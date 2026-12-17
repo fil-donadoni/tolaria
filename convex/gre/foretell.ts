@@ -116,13 +116,20 @@ export function isForetellCast(card: CardInstanceState): boolean {
     );
 }
 
-/** The auto-tap plan that pays the {2}, or `null` when it cannot be paid.
- *  Shared by {@link canForetell} and {@link applyForetell}. */
+/** The auto-tap plan that pays the {2} to foretell `cardInstanceId`, or
+ *  `null` when it cannot be paid. Shared by {@link canForetell} and
+ *  {@link applyForetell}. */
 export function foretellPaymentPlan(
     state: GameState,
-    player: PlayerState
+    player: PlayerState,
+    cardInstanceId: string
 ): AutoTapPlan | null {
-    return specialActionPaymentPlan(state, player, FORETELL_ACTION_COST);
+    return specialActionPaymentPlan(
+        state,
+        player,
+        FORETELL_ACTION_COST,
+        cardInstanceId
+    );
 }
 
 /** CR 702.143a / 116.2h — true iff `player` may foretell `card` right now: a
@@ -155,7 +162,7 @@ export function canForetell(
         return false;
     }
     if (computeExpectedInput(state)?.kind !== "priority") return false;
-    return foretellPaymentPlan(state, player) !== null;
+    return foretellPaymentPlan(state, player, card.id) !== null;
 }
 
 /** Every card in `player`'s hand they may foretell right now (CR 702.143a). */
@@ -240,7 +247,7 @@ export function applyForetell(
     if (!canForetell(state, player, card)) {
         throw new Error("Can't foretell that card right now");
     }
-    const plan = foretellPaymentPlan(state, player);
+    const plan = foretellPaymentPlan(state, player, cardInstanceId);
     if (plan === null) throw new Error("Can't afford the foretell cost");
     // CR 702.143a / 601.2h-analog — the {2} is a cost of the action: paid
     // first, and the card leaves the hand only once it is paid.
@@ -260,7 +267,7 @@ export function foretellInSearch(
     cardInstanceId: string
 ): void {
     if (!player.hand.some((c) => c.id === cardInstanceId)) return;
-    const plan = foretellPaymentPlan(state, player);
+    const plan = foretellPaymentPlan(state, player, cardInstanceId);
     if (plan) {
         const tapped = new Set(plan.map((step) => step.cardId));
         const srcList = player.battlefield;
