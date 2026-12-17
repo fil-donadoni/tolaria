@@ -1,7 +1,7 @@
-import { Button } from "~/components/ui/button";
+import FocusedChoice from "~/components/ui/focused-choice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "convex/react";
-import { Minus, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { PendingChoice, StackItem } from "~/types/game";
@@ -13,10 +13,13 @@ import { useSeatYields } from "~/hooks/useYieldPreferences";
 import { rememberedTriggerOrderFor, triggerOrderKeys } from "~/lib/yields";
 import { Checkbox } from "~/components/ui/checkbox";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
-import { fitTileWidth, modalChromePaddingX } from "~/lib/reorder-strip-width";
+import {
+    FOCUSED_CHOICE_MAX_W,
+    fitTileWidth,
+    modalChromePaddingX,
+} from "~/lib/reorder-strip-width";
 import { SLOT_SPRING } from "~/lib/board-motion";
 import StackAbilityTile from "./stack-ability-tile";
-import { withSymbols } from "~/lib/oracle-text";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** CR 603.3b (ADR 0058) — the simultaneous-trigger ordering picker. The chooser
@@ -211,12 +214,12 @@ export default function TriggerOrderPrompt({
                 stripWidthAt: (w) => order.length * (w + GAP) - GAP,
                 naturalTileW: NATURAL_TILE_W,
                 minTileW: MIN_TILE_W,
-                // `modalChromePaddingX` (review fix, issue #1765): derives the
-                // same padding numbers the `p-2 sm:p-6` / `px-0 sm:px-10`
-                // classes below actually render with, instead of a fixed
-                // desktop-shaped constant that left a 390px phone with no
-                // real room to shrink into.
-                availableWidth: viewportW - modalChromePaddingX(viewportW),
+                // `modalChromePaddingX` (issue #1765, #11649): the Focused
+                // Choice container's own chrome plus the strip wrapper's
+                // padding, against the container's widest extent.
+                availableWidth:
+                    Math.min(viewportW, FOCUSED_CHOICE_MAX_W) -
+                    modalChromePaddingX(viewportW),
             }),
         [order.length, viewportW]
     );
@@ -399,35 +402,19 @@ export default function TriggerOrderPrompt({
     if (autoOrdering) return null;
 
     return (
-        <div
-            className={`fixed inset-0 z-modal items-center justify-center modal-scrim p-2 sm:p-6 ${
-                isMinimized ? "hidden" : "flex"
-            }`}
+        // surface-form: focused-choice
+        <FocusedChoice
+            collapsed={isMinimized}
+            onCollapse={minimize}
+            title="Order your triggers"
+            subtitle={choice.prompt}
+            confirm={{
+                label: "Done",
+                onClick: handleConfirm,
+                disabled: submitting,
+            }}
         >
-            <div className="flex max-w-full flex-col gap-4">
-                {/* `h-11 w-11` (44px, #1770 mobile QA sweep touch-target
-                    audit): was `h-8 w-8` (32px). This row is the button's own
-                    — nothing else shares it — so growing it costs no layout. */}
-                <div className="flex items-center justify-end">
-                    <ControlTooltip
-                        label="Minimize — inspect the battlefield"
-                        trigger={
-                            <Button
-                                type="button"
-                                onClick={minimize}
-                                aria-label="Minimize choice dialog"
-                                variant="ghost"
-                                size="icon-large"
-                            >
-                                <Minus className="size-4" />
-                            </Button>
-                        }
-                    />
-                </div>
-                <p className="text-center text-sm text-muted-foreground">
-                    {withSymbols(choice.prompt)}
-                </p>
-
+            <div className="mx-auto flex max-w-full flex-col gap-4 short-viewport:gap-2">
                 {/* overflow-hidden (not auto): a lifted tile must never spawn a
                     scrollbar. Padding gives the lifted/scaled tile room
                     (shrunk to 0 on mobile, review fix issue #1765 —
@@ -532,17 +519,8 @@ export default function TriggerOrderPrompt({
                             </label>
                         }
                     />
-                    <Button
-                        type="button"
-                        disabled={submitting}
-                        onClick={handleConfirm}
-                        variant="primary"
-                        size="large"
-                    >
-                        Done
-                    </Button>
                 </div>
             </div>
-        </div>
+        </FocusedChoice>
     );
 }

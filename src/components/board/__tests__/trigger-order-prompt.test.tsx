@@ -63,7 +63,11 @@ function makeChoice(candidateIds: string[]): PendingChoice {
     } as unknown as PendingChoice;
 }
 
-function renderPrompt(candidateIds: string[], batch: StackItem[]) {
+function renderPrompt(
+    candidateIds: string[],
+    batch: StackItem[],
+    minimized = noopMinimized
+) {
     const gameCtx = {
         gameId: "game-id",
         playerId: "me",
@@ -78,7 +82,7 @@ function renderPrompt(candidateIds: string[], batch: StackItem[]) {
     } as unknown as React.ContextType<typeof GameContext>;
     return render(
         <GameContext value={gameCtx}>
-            <MinimizedChoiceContext value={noopMinimized}>
+            <MinimizedChoiceContext value={minimized}>
                 <TriggerOrderPrompt
                     choice={makeChoice(candidateIds)}
                     gameId={"game-id" as never}
@@ -261,18 +265,17 @@ describe("TriggerOrderPrompt", () => {
         }
     });
 
-    // #1770 mobile QA sweep touch-target audit: the minimize button rendered
-    // at `h-8 w-8` (32px) — under the 44px floor, and safe to grow here since
-    // it owns its own row.
-    it("sizes the minimize button to the 44px touch-target floor", () => {
-        const { getByLabelText } = renderPrompt(
+    // Issue #11649 — the ordering rides the shared Focused Choice container:
+    // its own "Look at the board" collapses the choice, no bespoke button.
+    it("collapses through the Focused Choice footer", () => {
+        const minimize = vi.fn();
+        const { getByText, queryByLabelText } = renderPrompt(
             ["a", "b"],
-            [stackItem("a", "text a"), stackItem("b", "text b")]
+            [stackItem("a", "t a"), stackItem("b", "t b")],
+            { ...noopMinimized, minimize }
         );
-        const btn = getByLabelText("Minimize choice dialog");
-        // The shared icon button's `--touch-min` floor: 44px under a coarse
-        // pointer (issue #11627 replaced the hand-made `h-11 w-11`).
-        expect(btn.className).toContain("min-h-[var(--touch-min)]");
-        expect(btn.className).toContain("min-w-[var(--touch-min)]");
+        expect(queryByLabelText("Minimize choice dialog")).toBeNull();
+        fireEvent.click(getByText("Look at the board"));
+        expect(minimize).toHaveBeenCalledTimes(1);
     });
 });
