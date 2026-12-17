@@ -1,6 +1,6 @@
 # How many enablers have a count a rule can read (ADR 0192, Amendment I)
 
-> **Measured at `5e4a5848f` (2026-12-17)**, with the script this note ships.
+> **Measured at `a537a44a5` (2026-12-17)**, with the script this note ships.
 
 ## The question
 
