@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards";
 import { shouldThink } from "../shouldThink";
+import type { Phase } from "../types";
 import {
     makeInstance,
     makePlayer,
@@ -204,7 +205,7 @@ describe("shouldThink — purity (issue #113)", () => {
 describe("shouldThink — the opponent's end step (CR 513.1)", () => {
     const RELIC = getCardByName("Relic of Sauron").id; // {3},{T}: draw two, discard
 
-    function relicBoard(phase: string, relic: boolean) {
+    function relicBoard(phase: Phase, relic: boolean) {
         return makeState({
             phase,
             activePlayerId: "p2",
