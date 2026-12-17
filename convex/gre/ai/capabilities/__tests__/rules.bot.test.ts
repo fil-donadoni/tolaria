@@ -256,6 +256,16 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Mole Man, Moloid Master",
             "Gifts Ungiven",
             "Noxious Vapors",
+            // Paid to keep a drawback away: a creature or an artifact
+            // sacrificed, two cards milled, a land an opponent picks.
+            "Lord of the Pit",
+            "Minion of Leshrac",
+            "Yawgmoth Demon",
+            "Deep Spawn",
+            "Demonic Hordes",
+            // Permanents sacrificed for damage dealt; cards discarded.
+            "Lich",
+            "Recall",
         ],
         // It draws; an Aura sacrificed only when its creature leaves; a scry
         // goes to the bottom; every card revealed goes to hand.
@@ -336,6 +346,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Carrion Feeder",
             // It explores: only a nonland card can go there.
             "Cenote Scout",
+            // Another creature sacrificed to keep a drawback away.
+            "Lord of the Pit",
+            "Minion of Leshrac",
         ],
         // Lands only: one that sacrifices itself, a cost of two Mountains,
         // every land destroyed.
@@ -729,6 +742,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Cataclysm",
             // "You may sacrifice this land."
             "Safe Haven",
+            // Paid to keep a drawback away: cards milled, a land of its
+            // controller's an opponent picks (ADR 0192 Amendment IV).
+            "Deep Spawn",
+            "Demonic Hordes",
+            // Nontoken permanents sacrificed; cards discarded.
+            "Lich",
+            "Recall",
         ],
         not: [
             // It explores: a land revealed goes to hand (CR 701.44a).
@@ -747,8 +767,6 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // Sacrificed only as the penalty for not paying.
             "Rupture Spire",
             "Crosis's Catacombs",
-            // The penalty for not paying, and the opponent chooses the land.
-            "Demonic Hordes",
             // A tax on what players cast or attack with.
             "Drought",
             "Flooded Woodlands",

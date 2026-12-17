@@ -500,6 +500,11 @@ export const lich = defineCard(() => ({
     // superseded by errata).
     manaCost: { B: 4 },
     types: ["Enchantment"],
+    // aiValue — the blind `base + MV` worth (8 + 10 × MV 4), kept explicit:
+    // the damage trigger's sketch below is for the readers of scripts, and
+    // walked as a value it reads as pure self-harm, below that floor, while
+    // the card's worth is the life it trades for cards.
+    aiValue: 48,
     triggerDescriptors: [
         {
             id: "lich-etb",
@@ -576,6 +581,22 @@ export const lich = defineCard(() => ({
                 if (sacPicks === undefined) return;
                 for (const id of sacPicks) ctx.sacrifice(id);
             },
+            // The same trigger as a script, for the readers of scripts: as
+            // many nontoken permanents of its controller's sacrificed as the
+            // damage dealt. The loss when there are too few has no Op.
+            aiEffects: [
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { isToken: false },
+                    count: { ref: "$event.amount" },
+                    prompt: "Lich: choose permanents to sacrifice.",
+                    bind: "$sacrificed",
+                },
+                { op: "sacrifice", permanents: { ref: "$sacrificed" } },
+            ],
         },
         {
             id: "lich-ltb",
@@ -678,6 +699,22 @@ export const lordOfThePit = defineCard(() => ({
                 if (pick === undefined) return;
                 ctx.sacrifice(pick[0]);
             },
+            // The same upkeep as a script, for the readers of scripts: a
+            // creature of its controller's sacrificed. The script cannot say
+            // "other than this one", nor the 7 damage when there is none.
+            aiEffects: [
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                    count: 1,
+                    prompt: "Sacrifice a creature other than Lord of the Pit.",
+                    bind: "$sacrificed",
+                },
+                { op: "sacrifice", permanents: { ref: "$sacrificed" } },
+            ],
         },
     ],
 }));

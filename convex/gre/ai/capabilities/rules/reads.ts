@@ -1152,16 +1152,28 @@ export function ownSacrificesOf(
 /** What a script's controller chooses and then sacrifices, or pays a "you
  *  may" with. */
 function scriptSacrifices(ops: readonly EffectOp[]): CardsMoved[] {
-    return sacrificesChosenBy(ops, (player) => player === "controller");
+    return sacrificesChosenBy(ops, (f) => f.player === "controller");
 }
 
-/** Each sacrifice in `ops` whose chooser `isChooser` accepts, with what it
+/** Each sacrifice of its controller's own permanents a site's script lets an
+ *  opponent pick (`player: "opponent"` over the controller's battlefield,
+ *  `zoneOwnerId: "controller"`): the price of a drawback left unpaid, still
+ *  a card of theirs put into their graveyard (ADR 0192 Amendment IV). The
+ *  opponent picks, so none is chosen. */
+export function opponentPickedSacrificesOf(site: ScriptedSite): CardsMoved[] {
+    return sacrificesChosenBy(
+        site.ops,
+        (f) => f.player === "opponent" && f.zoneOwnerId === "controller"
+    ).map((moved) => ({ ...moved, chosen: false }));
+}
+
+/** Each sacrifice in `ops` whose Op `isChooser` accepts, with what it
  *  takes: a choice of what to sacrifice, a choice of what to keep when lands
  *  can be among the rest (how many go is computed in play), or a "may"
  *  payment of one. */
 function sacrificesChosenBy(
     ops: readonly EffectOp[],
-    isChooser: (player: unknown) => boolean
+    isChooser: (op: Fields) => boolean
 ): CardsMoved[] {
     const given = new Set<string>();
     for (let i = 0; i < ops.length; i++) {
@@ -1172,7 +1184,7 @@ function sacrificesChosenBy(
     const out: CardsMoved[] = [];
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
-        if (!isChooser(f.player)) continue;
+        if (!isChooser(f)) continue;
         if (f.op === "choice") {
             const sacrifices =
                 f.kind === "sacrifice-permanents" ||
@@ -1235,11 +1247,13 @@ export function sharedSacrificesOf(
             if (op.op !== "forEach" || op.select.set !== "players") return;
             const body: EffectOp[] = [];
             childOpArrays(op).forEach((child) => flattenOps(child, body));
-            push(sacrificesChosenBy(body, (p) => refOf(p) === "$each"));
+            push(sacrificesChosenBy(body, (f) => refOf(f.player) === "$each"));
         });
         const asked = anyPlayerOf(fields(siteHead));
         if (asked !== null) {
-            push(sacrificesChosenBy(ops, (p) => fields(p).ref === asked));
+            push(
+                sacrificesChosenBy(ops, (f) => fields(f.player).ref === asked)
+            );
         }
     });
     return out;

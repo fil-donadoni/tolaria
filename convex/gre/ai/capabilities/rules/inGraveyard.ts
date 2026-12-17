@@ -21,8 +21,10 @@
 //     that accumulates, a choice as it enters, a choice or a payment in its
 //     script, asked of its controller, of every
 //     player (Tremble) or offered to whoever controls the permanent it targets
-//     (Chain of Vapor). Or every land its controller has destroyed
-//     (Armageddon), or lands they choose (Sundering Titan).
+//     (Chain of Vapor); one paid to avoid a drawback (Minion of Leshrac), or
+//     one of its controller's an opponent picks (Demonic Hordes). Or every
+//     land its controller has destroyed (Armageddon), or lands they choose
+//     (Sundering Titan).
 //   * From hand: a discard, as a cost or as an effect, of a card its
 //     controller chooses, of their whole hand, or asked of every player
 //     (Faithless Looting, Mind Over Matter, Wheel of Fortune).
@@ -38,21 +40,25 @@
 // of its means passing that variant moves, and is chosen (repeatable) when
 // any such means is. A card chosen as a cost — a sacrifice, a discard, a
 // search, the card itself — is chosen; the top of the library, a random
-// discard, a whole hand and a sweep are not. A spell, a cost to cast it, a
-// choice as it enters, an enters trigger and an ability that spends its own
-// card act once; another ability, a trigger that keeps firing, a cumulative
-// upkeep, a granted ability and retrace act again. A count computed in play
-// (X, a whole hand, a mill repeated while a condition holds, a reveal until
-// a card is found, every land) is reported unread and counts nothing, as
-// `go-wide`'s tokens are.
+// discard, a whole hand, a sweep and an opponent's pick are not. A spell, a
+// cost to cast it, a choice as it enters, an enters trigger and an ability
+// that spends its own card act once; another ability, a trigger that keeps
+// firing, a cumulative upkeep, a granted ability and retrace act again. A
+// count computed in play (X, a whole hand, a mill repeated while a condition
+// holds, a reveal until a card is found, every land) is reported unread and
+// counts nothing, as `go-wide`'s tokens are.
 //
-// Three limits (Amendment I, point 3): the card does it itself, the kind can
-// be the card moved (a discard of creature cards puts no land there), and it
-// happens on its controller's side. So not a land an opponent picks, one lost
-// only for not paying (Demonic Hordes, Rupture Spire), one paid as a tax on
-// casting or attacking (Drought); one land type destroyed (Boil), or one
-// target (Stone Rain, Misguided Rage), is aimed at an opponent, and so is a
-// discard asked of a target player.
+// Three limits (Amendment I, point 3, as Amendment IV amends it): the card
+// does it itself, the kind can be the card moved (a discard of creature cards
+// puts no land there), and it happens on its controller's side. A sacrifice
+// or a mill its controller makes to avoid a drawback counts (an upkeep
+// payment, damage: Lord of the Pit, Deep Spawn's two cards), and so does a
+// land of theirs an opponent picks (Demonic Hordes): the card still goes to
+// its controller's graveyard. Not the drawback itself, the card lost for not
+// paying (Rupture Spire, Deep Spawn), nor one paid as a tax on casting or
+// attacking (Drought); one land type destroyed (Boil), or one target (Stone
+// Rain, Misguided Rage), is aimed at an opponent, and so is a discard asked
+// of a target player.
 //
 // PAYOFF — the variant the card's own text checks (Amendment I, point 1).
 //
@@ -119,6 +125,7 @@ import {
     namesLand,
     offeredSacrificesOf,
     onlyType,
+    opponentPickedSacrificesOf,
     ownDiscardSourcesOf,
     ownMillsOf,
     ownSacrificesOf,
@@ -273,6 +280,8 @@ function graveyardMovesOf(def: ExpandedCardDefinition): GraveyardMove[] {
         const site = sites[i];
         const offered = offeredSacrificesOf(site);
         for (let o = 0; o < offered.length; o++) push(site.site, offered[o]);
+        const picked = opponentPickedSacrificesOf(site);
+        for (let o = 0; o < picked.length; o++) push(site.site, picked[o]);
         // Every land it has: how many is the board's.
         if (sweepsOwnLands(site.ops)) {
             push(site.site, { filter: LAND_CARD, cards: null, chosen: false });

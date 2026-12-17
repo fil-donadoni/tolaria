@@ -33,22 +33,10 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             reason: "its trigger answers only a land an opponent's spell or ability put there, so no card of its own deck feeds it",
         },
         {
-            // Lich
-            cardId: "4250caec-0e37-41be-9ec4-8938deb5f0d0",
-            rule: "in-graveyard.land.enabler",
-            reason: "the trigger that sacrifices its controller's permanents is a closure with no script beside it: no rule can read it",
-        },
-        {
             // Winds of Abandon
             cardId: "3bb17913-fe4d-4acd-9b75-71f5a90f898b",
             rule: "land-enters.enabler",
             reason: "the land enters under an opponent's control: the rule reads a pick made by each player of a loop as its controller's own, and this loop's body acts only for the controllers of the exiled creatures, who are opponents",
-        },
-        {
-            // Recall
-            cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
-            rule: "in-graveyard.land.enabler",
-            reason: "its body is a closure with no script beside it: no rule can read it",
         },
         {
             // Dryad's Revival
@@ -72,24 +60,6 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             // Forgotten Lore
             cardId: "fb01dd39-a957-4c1a-86cf-f31a699a154a",
             rule: "in-graveyard.payoff",
-            reason: "its body is a closure with no script beside it: no rule can read it",
-        },
-        {
-            // Recall
-            cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
-            rule: "in-graveyard.payoff",
-            reason: "its body is a closure with no script beside it: no rule can read it",
-        },
-        {
-            // Recall
-            cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
-            rule: "in-graveyard.enabler",
-            reason: "its body is a closure with no script beside it: no rule can read it",
-        },
-        {
-            // Recall
-            cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
-            rule: "discard.enabler",
             reason: "its body is a closure with no script beside it: no rule can read it",
         },
         {
@@ -151,5 +121,17 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             cardId: "7740ff55-67bb-409e-90f7-2c2c8b8c770a",
             rule: "cheat.enabler",
             reason: "it lets cards it exiled be played for life, with no Op putting one onto the battlefield",
+        },
+        {
+            // Demonic Hordes
+            cardId: "6c9bb8b1-fb79-4b99-ba09-c6e6c860de50",
+            rule: "in-graveyard.land.enabler",
+            reason: "answered no under the limit that left out a land an opponent picks; the owner overruled that limit on 2026-12-17 (ADR 0192 Amendment IV) and answered the family's question yes",
+        },
+        {
+            // Lich
+            cardId: "4250caec-0e37-41be-9ec4-8938deb5f0d0",
+            rule: "in-graveyard.enabler",
+            reason: "answered no in the seed-11 sample and yes in the seed-12 one (2026-12-17, ADR 0192 Amendment IV); the checked-in layer holds the earlier answer",
         },
     ];
