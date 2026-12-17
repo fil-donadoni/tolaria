@@ -12,10 +12,13 @@
 // window is one where acting matters:
 //   * its own main phase            → lands / spells / abilities to weigh;
 //   * a combat declaration window   → attackers / blockers to choose;
+//   * the opponent's end step       → the last window before the bot untaps,
+//                                     where the search holds its
+//                                     instant-speed plays (CR 513.1);
 //   * a non-empty stack             → a relevant instant-speed response.
-// An empty-stack priority window on someone else's turn (or the bot's own
-// non-main steps) is a hold-up window: the bot passes without searching, rather
-// than burning a search to cast nothing.
+// Any other empty-stack priority window on someone else's turn (or the bot's
+// own non-main steps) is a hold-up window: the bot passes without searching,
+// rather than burning a search to cast nothing.
 //
 // PURE: reads state, never mutates; identical inputs always give the same
 // answer. Reuses `decidingPlayer` (the exact window gating `search` uses) and
@@ -38,8 +41,8 @@ const COMBAT_DECLARATION_PHASES = new Set([
 
 /** Whether the bot's current decision window is worth a full ISMCTS search.
  *  False on trivial passes (only `pass` is legal, or an empty-stack hold-up
- *  window); true on main-phase, combat-declaration and relevant-instant
- *  windows. Pure. */
+ *  window); true on main-phase, combat-declaration, opponent's-end-step and
+ *  relevant-instant windows. Pure. */
 export function shouldThink(state: GameState, playerId: string): boolean {
     // Not the bot's window at all — nothing to think about.
     if (decidingPlayer(state) !== playerId) return false;
@@ -56,6 +59,14 @@ export function shouldThink(state: GameState, playerId: string): boolean {
 
     // The bot's own main phase: a non-pass move means a play worth weighing.
     if (MAIN_PHASES.has(state.phase) && state.activePlayerId === playerId) {
+        return true;
+    }
+
+    // CR 513.1: the end step has no turn-based actions; the active player
+    // gets priority once it begins. On the OPPONENT's turn it is the last
+    // window before the bot untaps, the one the search holds instant-speed
+    // draws and flash plays for — a gate closed here loses every such hold.
+    if (state.phase === "END_STEP" && state.activePlayerId !== playerId) {
         return true;
     }
 
