@@ -190,11 +190,11 @@ export interface LatentLens {
      *  controller doubles them (CR 111.2 scopes it on that controller).
      *  Present only on a lens attached to a real board; absent, a token Op
      *  prices its own `count` (×1). */
-    tokenYield?(
+    readonly tokenYield?: (
         toCaster: boolean,
         probe: TokenYieldProbe,
         count: number
-    ): number;
+    ) => number;
     /** True once `victimUnits` or `sweepUnits` has ANSWERED at least one slot off a REAL
      *  board — i.e. this script's board-affecting worth is MEASURED, not
      *  assumed from a representative victim.
@@ -689,11 +689,9 @@ export function contextAwareGrounding(
 /** The context-aware lens: the production prices, plus the board's
  *  token-creation yield when the caller wires one (issue #11273). */
 function contextAwareLatentLens(resolvers: ContextAwareResolvers): LatentLens {
-    const lens: { -readonly [K in keyof LatentLens]: LatentLens[K] } =
-        contextFreeLatentLens(resolvers.latentWeights);
-    if (resolvers.resolveTokenYield)
-        lens.tokenYield = resolvers.resolveTokenYield;
-    return lens;
+    const lens = contextFreeLatentLens(resolvers.latentWeights);
+    const tokenYield = resolvers.resolveTokenYield;
+    return tokenYield ? { ...lens, tokenYield } : lens;
 }
 
 /** Derives a ctx whose `isSourceBattlefieldRef` always answers `false` — for

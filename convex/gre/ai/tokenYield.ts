@@ -18,6 +18,13 @@
 
 import { withChangelingSubtypes } from "../../cards/abilities/changeling";
 import type { TokenSpec } from "../../cards/types";
+
+/** What a creation event reads off a token spec: an Op's `EffectTokenSpec`
+ *  and the engine's `TokenSpec` agree on these. */
+export type TokenYieldSpec = Pick<
+    TokenSpec,
+    "name" | "types" | "subtypes" | "staticAbilities"
+>;
 import { applyTokenCreatedReplacements } from "../replacements";
 import type { GameState } from "../state";
 
@@ -25,7 +32,7 @@ import type { GameState } from "../state";
  *  placeholder `createTokenCopy` creates each copy as (CR 707.5 — the copied
  *  characteristics are stamped after the creation event). */
 export type TokenYieldProbe =
-    | { readonly kind: "spec"; readonly spec: TokenSpec }
+    | { readonly kind: "spec"; readonly spec: TokenYieldSpec }
     | { readonly kind: "copy" };
 
 /** The placeholder every token copy is created as, the same one
