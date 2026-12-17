@@ -775,10 +775,10 @@ export function useHandCardCommit(
         // CR 107.3b — when an effect lets the caster cast this spell while
         // paying neither its mana cost nor an alternative cost that includes X
         // (a cast off the top of the library whose mana cost the permission
-        // replaced with life), "the only
-        // legal choice for X is 0", so there is no choice to collect: offering
-        // the stepper invites an announcement `announceCast` now rejects, and
-        // before that clamp it silently bought X = 5 for zero mana and one life
+        // replaced with life), "the only legal choice for X is 0", so there is
+        // no choice to collect: offering the stepper invites an announcement
+        // `announceCast` now rejects, and before that clamp it silently bought
+        // X = 5 for zero mana and one life
         // (CR 202.3e prices the card at X = 0 off the stack). The `payXLife`
         // ADDITIONAL cost (Toxic Deluge, Fire Covenant) is unaffected — it is
         // not part of the replaced mana cost, so its X is still chosen here.

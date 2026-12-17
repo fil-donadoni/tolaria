@@ -7,9 +7,9 @@
  *  the `--tw-ring-color` competition the battlefield card's hairline + outer
  *  glow already live in.
  *
- *  The roles are deliberately few, and no surface picks its own ring colour:
- *  one that does says the same thing as another in a different hue, or gives
- *  one hue two unrelated meanings.
+ *  The roles are deliberately few: a surface that picks its own colour for one
+ *  of these meanings says the same thing as another in a different hue, or
+ *  gives one hue two unrelated meanings.
  *
  *  - `candidate` — you MAY click this: a legal target (CR 601.2c), a legal
  *    choice, an eligible cost/sacrifice pick, a defending planeswalker you may
@@ -31,8 +31,9 @@
  *  beside arrows coloured by player.
  *
  *  Two MODIFIERS compose with a role rather than being one, and both land on
- *  the attacker currently choosing its target during the attack-with-all
- *  sequence (`useBattlefieldVisualState`):
+ *  the creature the viewer is choosing for: the attack-with-all sequence's
+ *  current attacker, or a clicked creature still waiting for its attack target
+ *  or its attacker (`useBattlefieldVisualState`):
  *
  *  - `card-ring-current` — a heavier ring and a soft inner halo, in the role's
  *    own colour. STATIC.
