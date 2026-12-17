@@ -191,6 +191,11 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "scripts/__tests__/full-catalogue-size.test.ts",
         admits: /^data\/full-catalogue\/|^(package\.json|scripts\/ensure-full-catalogue\.mjs|src\/lib\/fullCatalogue\.ts)$/,
     },
+    // data/full-catalogue/ and the Bot's planeswalker names — every name has a planeswalker print
+    {
+        test: "convex/limited/__tests__/planeswalkerNames.test.ts",
+        admits: /^data\/full-catalogue\/|^convex\/limited\/planeswalkerNames\.ts$/,
+    },
     // .claude/hooks/ and their registration in .claude/settings.json
     {
         test: "scripts/__tests__/hook-policy.test.ts",
