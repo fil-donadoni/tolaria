@@ -17,7 +17,7 @@
 // system report. A page that dies with no event at all (a crash, a killed
 // process) records nothing and stays a reported fault.
 //
-// The deadline's own silent advance carries the exit forward (issue #11331):
+// The deadline's own silent advance carries the exit forward:
 // it saves the next version with no client having acted, so a player who left
 // version N is just as gone from N + 1. Without the carry, a closed tab whose
 // opponent seat passes until it can act — the Bot owed again at N + 1, N + 2…
@@ -38,7 +38,7 @@
 // every save is `seq + 1`, and any later version is one a live page would
 // have rendered and reported itself. Same cost as the carry: a player back on
 // `seq + 1` to a dead driver goes unreported. The player's OWN move is the
-// same case (issue #13191): a page that goes away while the player is owed,
+// same case: a page that goes away while the player is owed,
 // with its request still in flight (a pass ending their turn), reports the
 // version it renders with the same flag; the move saves `seq + 1` with the
 // Bot owed, which the page never renders. The flag keeps its name.
