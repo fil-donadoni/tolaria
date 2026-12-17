@@ -105,6 +105,9 @@ export function filtersLands(filter: unknown): boolean {
     const f = fields(filter);
     const supertypes = asList((f.supertypes ?? f.supertype) as unknown);
     if (supertypes.includes("Basic")) return true;
+    // "A basic land card or Planet card": every alternative a land.
+    const either = asList(f.any as unknown);
+    if (either.length > 0) return either.every(filtersLands);
     return onlyLandTypes(asList((f.subtypes ?? f.subtype) as unknown));
 }
 

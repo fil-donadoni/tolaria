@@ -68,23 +68,32 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         tags: ["Griselbrand", "Oath of Druids"],
         not: ["Worldspine Wurm", "Forest"],
     },
-    // The enabler is a cheat whose card stays, read as the narrowest kind
-    // its pick lets through, from the zone it picks in.
+    // The enabler is a card put onto the battlefield with its mana cost
+    // unpaid, whatever happens to it after, read as the narrowest kind its
+    // pick lets through, from the zone it picks in.
     "cheat.creature-from-hand.enabler": {
-        tags: ["Elvish Piper", "Quicksilver Amulet"],
-        // Any permanent; one sacrificed at end of turn.
-        not: ["Show and Tell", "Sneak Attack"],
+        tags: [
+            "Elvish Piper",
+            "Quicksilver Amulet",
+            // Sacrificed at end of turn, or at once unless its cost is paid.
+            "Sneak Attack",
+            "Through the Breach",
+            "Flash",
+        ],
+        // Any permanent; a card of mana value X, the X paid.
+        not: ["Show and Tell", "Metathran Aerostat"],
     },
     "cheat.creature-from-library.enabler": {
         tags: [
             "Natural Order",
-            "Green Sun's Zenith",
             // Cards revealed or looked at off the top until one is put in.
             "Oath of Druids",
             "Thicket Elemental",
             "Aang, at the Crossroads",
         ],
-        not: ["Tinker", "Elvish Piper"],
+        // A card of mana value up to the X paid for it is tutored, not
+        // cheated: the owner's ruling of 2026-12-17.
+        not: ["Tinker", "Elvish Piper", "Green Sun's Zenith"],
     },
     "cheat.creature-from-graveyard.enabler": {
         tags: [
@@ -101,16 +110,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Young Necromancer",
             // The top creature card of the graveyard.
             "Mistmoon Griffin",
-        ],
-        // From hand; exiled again at the next end step, picked or the top
-        // one; any permanent card; lands only.
-        not: [
-            "Show and Tell",
+            // Exiled again at the next end step, picked or the top one.
             "Goryo's Vengeance",
             "Shallow Grave",
-            "Sun Titan",
-            "Splendid Reclamation",
+            "Corpse Dance",
         ],
+        // From hand; any permanent card; lands only.
+        not: ["Show and Tell", "Sun Titan", "Splendid Reclamation"],
     },
     "cheat.artifact-from-hand.enabler": {
         tags: ["Copper Gnomes", "Master Transmuter"],
@@ -139,7 +145,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Indomitable Creativity",
             "Deep Space 9",
         ],
-        not: ["Natural Order", "Tinker"],
+        // Lands only, one kind or another (a basic land or a Planet).
+        not: ["Natural Order", "Tinker", "Genesis Device"],
     },
     "cheat.permanent-from-graveyard.enabler": {
         tags: [
@@ -374,8 +381,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Obelisk of Undoing",
             "Escape Routes",
         ],
-        // A cheat whose card stays; a return from a graveyard; a bounce of
-        // lands only; a bounce of any player's creature.
+        // A cheat that never takes its card away; a return from a graveyard; a
+        // bounce of lands only; a bounce of any player's creature.
         not: ["Show and Tell", "Raise Dead", "Hallowed Ground", "Unsummon"],
     },
     "trigger.dies.payoff": {
@@ -392,8 +399,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "trigger.dies.enabler": {
         tags: ["Goblin Bombardment", "Flash"],
-        // A cheat whose card stays; a flicker, an exile, a bounce: the
-        // permanent leaves, it never dies (CR 700.4).
+        // A cheat that never takes its card away; a flicker, an exile, a
+        // bounce: the permanent leaves, it never dies (CR 700.4).
         not: [
             "Show and Tell",
             "Ephemerate",
