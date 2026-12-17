@@ -1,4 +1,4 @@
-// Player plaque states (ADR 0103, issue #2727 AC: "plaque states render for
+// Player plaque states (ADR 0103, AC: "plaque states render for
 // active / attacked / low life").
 //
 // The precedence itself is proved in `src/lib/__tests__/board-chrome-v4.test.ts`
