@@ -18,7 +18,10 @@
 // per route as `ownsReturn` in `SHELL_ROUTE_RULES`, not decided here — this
 // component renders whatever `shellShowsReturnBanner` let through.
 //
-// HEIGHT CONTRACT: `h-9` (`SHELL_RETURN_BANNER_PX`), `shrink-0`, inside the
+// HEIGHT CONTRACT: `max(2.25rem, --touch-min)` (`SHELL_RETURN_BANNER_PX` on a
+// fine pointer, `SHELL_RETURN_BANNER_COARSE_PX` on a coarse one, issue #13212:
+// the `small` button's touch floor is taller than 36px, so the band grows to it
+// instead of the button sticking out), `shrink-0`, inside the
 // shell's TOP band in every mode — so `shellBands` adds it to
 // `headerBandHeightPx` and `<main>` shrinks by exactly this much. A banner
 // that floated over the content instead would occlude a card row, which is a
@@ -109,7 +112,7 @@ export default function AppReturnBanner({
         // different shape, but the colour language now matches.
         <div
             data-slot="app-return-banner"
-            className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-surface px-3 text-xs"
+            className="flex h-[max(2.25rem,var(--touch-min))] shrink-0 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-surface px-3 text-xs"
         >
             <span className="flex min-w-0 items-center gap-2">
                 <span

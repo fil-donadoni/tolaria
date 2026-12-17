@@ -295,6 +295,11 @@ export const SHELL_BOTTOM_NAV_BAND_PX = 56;
  *  band in every mode, above `<main>`, so it is added to the header band. */
 export const SHELL_RETURN_BANNER_PX = 36;
 
+/** The same banner on a coarse pointer (issue #13212): its `small` button is
+ *  floored to `--touch-min` (44px, `--control-h-coarse`), so the band is
+ *  `max(2.25rem, var(--touch-min))` and grows to it rather than letting the
+ *  button stick out. */
+export const SHELL_RETURN_BANNER_COARSE_PX = 44;
 /** The three layout regimes `useViewportMode` reports, restated here so this
  *  module stays importable from a test that mounts no React at all. */
 export type ShellViewportMode = "portrait" | "landscape-compact" | "desktop";
@@ -306,6 +311,8 @@ export interface ShellBandInputs {
     viewport: ShellViewportMode;
     /** Whether the global return banner is showing. */
     returnBanner: boolean;
+    /** A coarse primary pointer (`--touch-min` 44px): the banner is taller. */
+    coarsePointer?: boolean;
     /** `env(safe-area-inset-bottom)` in px; only the bottom nav pays it. */
     safeAreaBottomPx?: number;
 }
@@ -324,7 +331,11 @@ export function shellBands(inputs: ShellBandInputs): {
         // `/game`: no bar, no nav, no banner. `<main>` IS the viewport.
         return { headerBandHeightPx: 0, bottomBandHeightPx: 0 };
     }
-    const banner = inputs.returnBanner ? SHELL_RETURN_BANNER_PX : 0;
+    const banner = !inputs.returnBanner
+        ? 0
+        : inputs.coarsePointer
+          ? SHELL_RETURN_BANNER_COARSE_PX
+          : SHELL_RETURN_BANNER_PX;
     if (inputs.mode === "immersive") {
         // Landscape phone (issue #2662) discriminates the same way the Browse
         // branch below already does — by HEIGHT (`landscape-compact`), never
