@@ -329,3 +329,9 @@ order of their widest row:
 The `cheat` and `in-graveyard` enablers come back with issues #13235 and
 #13236. The next wave by this count: `cheap-spell` and `trigger.enters`, then
 `artifact-count`.
+
+## What is owed after the answers
+
+Nothing for this wave: the samples are read, the sides that pass admitted, the
+store rebuilt once and the fingerprints exported. The two enablers that missed
+are issues #13235 and #13236, each drawn again after its rule changes.
