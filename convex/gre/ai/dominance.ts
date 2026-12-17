@@ -1,4 +1,4 @@
-// Dominance pruning for the bot's move enumeration (issue #1887).
+// Dominance pruning for the bot's move enumeration.
 //
 // The Brain used to offer — and about half the time PICK — moves whose
 // resolution is a PROVABLE no-op: Damnation with no creature on either
@@ -74,7 +74,7 @@
 // A resolution whose only lasting difference is the MOVER's own life total,
 // lower (CR 119.3), with the per-turn life-lost tally raised by the same
 // amount, harms its caster and buys nothing: a hand strip aimed at an empty
-// hand that charges its caster life (issue #12085). `forgiveOwnLifeLoss`
+// hand that charges its caster life. `forgiveOwnLifeLoss`
 // puts the life and the tally back on the settled side before the compare,
 // on the move-level probe only (`isDominatedDelta`; the choice-level and
 // sacrifice-payment readings are unchanged). Every other player's life,
@@ -142,7 +142,7 @@
 //     which is what revolt reads — an ability word with no rules entry of its
 //     own (CR 207.2c), Fatal Push's gate. Also stripped, so sacrificing purely
 //     to turn revolt on is prunable too.
-//   * Issue #10219 — a resolution that exiles the mover's OWN graveyard
+//   * A resolution that exiles the mover's OWN graveyard
 //     (CR 406.2) takes the just-sacrificed source on to exile, raising the
 //     mover's "a card left your graveyard this turn" tally by one. The source
 //     is accepted in exile and that one departure is un-counted, so exiling

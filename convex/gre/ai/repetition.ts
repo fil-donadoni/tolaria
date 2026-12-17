@@ -34,7 +34,7 @@
  * opponent's side or the stack does is judged through the margin: a lap that
  * helped the opponent reads as no progress; a lap that hurt them is progress.
  *
- * THE OTHER EXIT (issue #3657). A cost-free "may" answered yes can be a lap too:
+ * THE OTHER EXIT. A cost-free "may" answered yes can be a lap too:
  * two seats copying a self-copying discard spell at each other with empty hands
  * never reach a priority node they could pass at, and nothing else ends the
  * chain. There the decline is the floor `pass` is at a priority node. The margin
@@ -44,7 +44,7 @@
  * a yes is keyed by the exact position it was given in, and only a return to
  * that very position denies it.
  *
- * BELOW THE ROOT (issue #12997). A playout decides for both seats and meets the
+ * BELOW THE ROOT. A playout decides for both seats and meets the
  * same loops, so `rollout` keeps a history of its own per seat, empty where the
  * playout starts, and drops a repeat by the same rule (`withoutRepeats`).
  * Without it a free loop ran to the rollout's ply cap: the playout was scored
