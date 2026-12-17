@@ -137,7 +137,7 @@ export type CardClickInput = {
      *  viewer's own untapped source, with Priority or while paying. */
     canTapForMana: boolean;
     /** Every player's battlefield: a board-dependent source (Fellwar Stone)
-     *  reads its colours off it (CR 106.1). */
+     *  reads its colours off it (CR 106.7). */
     players: readonly ManaGatePlayer[];
 };
 

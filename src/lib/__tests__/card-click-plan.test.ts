@@ -114,7 +114,7 @@ describe("planCardClick — a lone mana choice is its symbols", () => {
         ]);
     });
 
-    it("a board-dependent source offers what the opposing lands make now (CR 106.1)", () => {
+    it("a board-dependent source offers what the opposing lands make now (CR 106.7)", () => {
         const items = menuOf(
             plan("Fellwar Stone", { theirs: ["Forest", "Underground Sea"] })
         );
