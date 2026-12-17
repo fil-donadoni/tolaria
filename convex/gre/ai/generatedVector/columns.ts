@@ -50,6 +50,7 @@ import {
 } from "../capabilities/admitted";
 import {
     capabilityMagnitudeKey,
+    capabilityQuantityKeys,
     capabilityRuleKey,
     capabilityRuleKeys,
 } from "../capabilities/derive";
@@ -418,7 +419,8 @@ let admittedOverride: readonly AdmittedCapabilityRow[] | undefined;
  *  admitted side of a goal (a family, or `<family>.<variant>`), and for an
  *  admitted side that MEETS its goal (`goalMeetingSide`) whose family declares
  *  a magnitude one `<goal>.<side>.<magnitude>` item more (ADR 0192, Decision
- *  3) — in code-unit order. A goal no derivation rule reads is refused by
+ *  3), and one `<goal>.enabler.<quantity>` item per quantity its family reads
+ *  of the enabler (Amendment I, point 6) — in code-unit order. A goal no derivation rule reads is refused by
  *  name: it could only ever count zero. */
 function admittedCapabilityKeys(): string[] {
     const rows = admittedOverride ?? ADMITTED_CAPABILITY_ROWS;
@@ -431,11 +433,12 @@ function admittedCapabilityKeys(): string[] {
         );
     }
     const magnitudes = rows.flatMap((row) => {
-        const key =
-            row.relation === goalMeetingSide(row.goal)
-                ? capabilityMagnitudeKey(row.goal)
-                : null;
-        return key === null ? [] : [key];
+        if (row.relation !== goalMeetingSide(row.goal)) return [];
+        const key = capabilityMagnitudeKey(row.goal);
+        return [
+            ...(key === null ? [] : [key]),
+            ...capabilityQuantityKeys(row.goal),
+        ];
     });
     return sorted([...keys, ...magnitudes]);
 }
@@ -521,7 +524,9 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // admitted goal and side, per zone, per seat — `cap.land-enters.
         // payoff.battlefield.self`. Unit counts: one per card tagged; a
         // magnitude item (`cap.cheat.creature-from-graveyard.payoff.
-        // mana-value.graveyard.self`) sums the tagged cards' magnitudes.
+        // mana-value.graveyard.self`) sums the tagged cards' magnitudes, and
+        // a quantity item (`cap.in-graveyard.land.enabler.cards.hand.self`)
+        // their enabler quantities.
         capability: {
             tag: "cap",
             axes: [admittedCapabilityKeys(), CAPABILITY_ZONES, SIDES],

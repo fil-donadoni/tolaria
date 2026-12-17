@@ -17,6 +17,7 @@ import {
     goalNeedingSide,
     meetingSide,
     needingSide,
+    type CapabilityQuantity,
     type CapabilitySide,
 } from "../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
@@ -100,6 +101,12 @@ export type RowRule =
           readonly read: (def: ExpandedCardDefinition) => NeedsReading;
       };
 
+/** How much an enabler gives one variant (`CAPABILITY_QUANTITIES`, ADR 0192
+ *  Amendment I, point 6), as unit counts: the cards it moves (a literal; a
+ *  count computed in play counts nothing and is reported unread), and 1 or 0
+ *  for whether its controller chooses them and whether it does it again. */
+export type EnablerQuantities = Readonly<Record<CapabilityQuantity, number>>;
+
 /** What a family's MEETS rule reads off one definition: the variants the
  *  card enables (null for a family that is one goal; empty when it enables
  *  none), with the magnitude and the zone it works from as `MeetsReading`
@@ -108,6 +115,9 @@ export interface FamilyMeetsReading {
     readonly variants: readonly (string | null)[];
     readonly magnitude?: number;
     readonly worksFrom?: SupplyZone;
+    /** How much the card gives each of `variants`, same order — set exactly
+     *  when its family reads quantities (`CapabilityFamily.quantities`). */
+    readonly quantities?: readonly EnablerQuantities[];
     readonly unread: readonly UnreadShape[];
 }
 

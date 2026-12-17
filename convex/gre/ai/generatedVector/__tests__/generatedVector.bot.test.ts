@@ -291,11 +291,13 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         ...implementedOps,
         ...implementedKeywords.map((row) => row.id),
         // A `cap` column's Capability (ADR 0192): a Capability Registry row,
-        // or a goal — a family and its variant (Amendment I, point 4).
+        // or a goal — a family and its variant (Amendment I, point 4) — and
+        // what its enabler gives (point 6).
         ...CAPABILITY_REGISTRY.map((row) => row.id),
         ...CAPABILITY_FAMILIES.flatMap((family) => [
             family.id,
             ...family.variants.map((variant) => variant.id),
+            ...family.quantities,
         ]),
     ]);
     const structural = new Set<string>([

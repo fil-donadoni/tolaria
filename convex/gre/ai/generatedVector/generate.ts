@@ -51,8 +51,14 @@ import {
     type PlayerState,
     type StackItem,
 } from "../../state";
-import { capabilitiesOf, capabilityMagnitudeKey } from "../capabilities/derive";
 import {
+    capabilitiesOf,
+    capabilityMagnitudeKey,
+    capabilityQuantityKeys,
+    type DerivedCapabilities,
+} from "../capabilities/derive";
+import {
+    capabilityGoal,
     goalMeetingSide,
     goalNeedingSide,
 } from "../../../cards/capabilityRegistry";
@@ -764,21 +770,46 @@ function addCapabilities(
                         columnAt(layout, "capability", row, position, side),
                         1
                     );
-                    const magnitude = r === 0 ? derived.magnitudes[k] : null;
-                    const key =
-                        magnitude === null
-                            ? null
-                            : capabilityMagnitudeKey(ids[k]);
-                    const at = key === null ? undefined : index.get(key);
-                    if (at === undefined || magnitude === null) continue;
-                    add(
-                        run,
-                        columnAt(layout, "capability", at, position, side),
-                        magnitude
-                    );
+                    if (r !== 0) continue;
+                    addMeetingAmounts(run, derived, k, position, side);
                 }
             }
         }
+    }
+}
+
+/** Adds the amounts the card meets its `k`-th goal with: its magnitude, and
+ *  its enabler quantities (`capabilityQuantityKeys`), each under its own
+ *  item when that item is admitted. */
+function addMeetingAmounts(
+    run: Run,
+    derived: DerivedCapabilities,
+    k: number,
+    position: number,
+    side: number
+): void {
+    const { layout } = run;
+    const index = layout.capabilityIndex;
+    const goal = derived.meets[k];
+    const magnitude = derived.magnitudes[k];
+    const magnitudeKey =
+        magnitude === null ? null : capabilityMagnitudeKey(goal);
+    const at = magnitudeKey === null ? undefined : index.get(magnitudeKey);
+    if (at !== undefined && magnitude !== null) {
+        add(run, columnAt(layout, "capability", at, position, side), magnitude);
+    }
+    const quantities = derived.quantities[k];
+    if (quantities === null) return;
+    const keys = capabilityQuantityKeys(goal);
+    const family = capabilityGoal(goal)!.family;
+    for (let q = 0; q < keys.length; q++) {
+        const row = index.get(keys[q]);
+        if (row === undefined) continue;
+        add(
+            run,
+            columnAt(layout, "capability", row, position, side),
+            quantities[family.quantities[q]]
+        );
     }
 }
 
