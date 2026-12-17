@@ -889,7 +889,7 @@ export const johtullWurm = defineCard(() => ({
 }));
 // Lhurgoyf — its power equals the number of creature cards in all graveyards and
 // its toughness is that number plus 1 (CR 604.3 / 613.4c CDA P/T, layer 7a). A
-// `pt-cda` whose `compute` counts `Creature`-typed cards across every player's
+// `pt-cda` whose `count` is the `Creature`-typed cards across every player's
 // graveyard from game state; the printed 0/0 base is the CDA target so the
 // effective P/T is exactly `{ n, n+1 }`. `.types` survives `projectPublicState`
 // (slimCard strips only `card`), so the count is identical on the wire — the
@@ -905,19 +905,12 @@ export const lhurgoyf = defineCard(() => ({
     subtypes: ["Lhurgoyf"],
     power: 0,
     toughness: 0,
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (_source, state) => {
-                let creatures = 0;
-                for (const player of state.players) {
-                    for (const card of player.graveyard) {
-                        if (card.types.includes("Creature")) creatures++;
-                    }
-                }
-                return { power: creatures, toughness: creatures + 1 };
-            },
+            appliesTo: "self",
+            count: { kind: "graveyard-cards", types: ["Creature"] },
+            toughnessPlus: 1,
         },
     ],
 }));

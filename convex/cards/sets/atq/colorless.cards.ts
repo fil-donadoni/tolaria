@@ -1044,6 +1044,37 @@ export const mishrasWarMachine = defineCard(() => ({
                 ctx.dealDamage({ type: "player", id: playerId }, 3);
                 ctx.tap(self);
             },
+            // The same upkeep as a script, for the readers of scripts.
+            aiEffects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        hand: {
+                            action: "discard",
+                            requirements: [{ filter: {}, count: 1 }],
+                        },
+                    },
+                    prompt: "Discard a card to avoid 3 damage from Mishra's War Machine?",
+                    bind: "$discarded",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$discarded" } },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: 3,
+                            to: { player: "controller" },
+                        },
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { ref: "$source" },
+                        },
+                    ],
+                },
+            ],
         },
     ],
 }));

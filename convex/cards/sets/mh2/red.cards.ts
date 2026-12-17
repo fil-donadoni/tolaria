@@ -1,11 +1,6 @@
 // mh2 — red cards (ADR 0043 colour split).
-import type { PermanentView, StaticEffectStateView } from "../../types";
-import {
-    countGraveyardCardTypes,
-    defineCard,
-    DELIRIUM_CARD_TYPES,
-    EFFECT_AFFECTS_SELF,
-} from "../../types";
+
+import { defineCard, DELIRIUM_CARD_TYPES } from "../../types";
 import { evokeTriggerDescriptor } from "../../abilities/evoke";
 import { dashTriggerDescriptor } from "../../abilities/dash";
 import { TREASURE_TOKEN } from "../../sharedTokens";
@@ -253,34 +248,18 @@ export const ragavanNimblePilferer = defineCard(() => ({
 //  able."
 //
 // Delirium is an ability word (CR 207.2c), no Mechanics Registry row. The
-// three continuous clauses share ONE delirium gate, expressed as three
-// `staticEffects[]` entries:
-//   - +2/+2 is `pt-buff` with `condition: hasDelirium` (CR 611.2c, the
-//     Carnage Interpreter shape, `clu/multicolor.cards.ts`).
-//   - flying is `keyword-grant` with `condition: hasDelirium` — a MATERIALIZED
-//     kind re-run by `recomputeContinuousEffects` on every stable transition
-//     (issue #1095), so the keyword appears/disappears live as the graveyard
-//     crosses the four-type threshold.
-//   - "attacks each combat if able" is `attack-requirement` with the NEW
-//     `condition` field (issue #1533): a RECOMPUTED kind evaluated at every
-//     `mustAttack` read (`convex/gre/combat.ts`), so a 1/1 that doesn't fly
-//     and is NOT forced to attack while delirium is off.
-/** "Four or more card types among cards in your graveyard" (CR 207.2c /
- *  CR 205.3). Reads the SOURCE's controller's graveyard through
- *  `StaticEffectStateView` — the same wire-projection-safe shape Barrowgoyf's
- *  graveyard CDA (`m3c/black.cards.ts`) and the count reader's `countTypes: true`
- *  branch (Unholy Heat, this file) use. FAIL-CLOSED: a missing graveyard view
- *  reads zero distinct types, withholding the buff rather than granting it
- *  spuriously. */
-function hasDelirium(
-    source: PermanentView,
-    state: StaticEffectStateView
-): boolean {
-    const controller = state.players.find((p) => p.id === source.controllerId);
-    if (!controller) return false;
-    return countGraveyardCardTypes(controller.graveyard) >= DELIRIUM_CARD_TYPES;
-}
-
+// three continuous clauses share ONE gate, the `graveyard-card-types`
+// condition of `compiledStaticEffects[]` (the count every Delirium reader
+// shares; a missing graveyard view reads zero types):
+//   - +2/+2 is `pt-buff`.
+//   - flying is `keyword-grant` — a MATERIALIZED kind re-run by
+//     `recomputeContinuousEffects` on every stable transition (issue #1095),
+//     so the keyword appears/disappears live as the graveyard crosses the
+//     four-type threshold.
+//   - "attacks each combat if able" is `attack-requirement` (issue #1533): a
+//     RECOMPUTED kind evaluated at every `mustAttack` read
+//     (`convex/gre/combat.ts`), so a 1/1 that doesn't fly is NOT forced to
+//     attack while delirium is off.
 // hand-tail: Delirium — As long as there are four or more card types among cards in your graveyard, this creature gets +2/+2, has flying, and attacks each combat if able. (#11297)
 export const dragonsRageChanneler = defineCard(() => ({
     id: "4ced112a-e775-4f97-97b3-74877e9dce12",
@@ -316,25 +295,34 @@ export const dragonsRageChanneler = defineCard(() => ({
             ],
         },
     ],
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-buff",
-            applies: EFFECT_AFFECTS_SELF,
-            condition: hasDelirium,
+            appliesTo: "self",
+            condition: {
+                kind: "graveyard-card-types",
+                atLeast: DELIRIUM_CARD_TYPES,
+            },
             power: 2,
             toughness: 2,
         },
         {
             kind: "keyword-grant",
-            applies: EFFECT_AFFECTS_SELF,
-            condition: hasDelirium,
+            appliesTo: "self",
+            condition: {
+                kind: "graveyard-card-types",
+                atLeast: DELIRIUM_CARD_TYPES,
+            },
             keyword: "flying",
         },
         {
             kind: "attack-requirement",
             id: "dragons-rage-channeler-attack-requirement",
             oracleText: "Dragon's Rage Channeler attacks each combat if able.",
-            condition: hasDelirium,
+            condition: {
+                kind: "graveyard-card-types",
+                atLeast: DELIRIUM_CARD_TYPES,
+            },
         },
     ],
 }));

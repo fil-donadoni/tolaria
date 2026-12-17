@@ -48,6 +48,7 @@ import { matchesPermanentFilter } from "./filters";
 import type { PermanentFilter } from "./filters";
 import {
     AURA_AFFECTS_HOST,
+    countGraveyardCardTypes,
     RECONFIGURE_LOSES_CREATURE_WHILE_ATTACHED,
 } from "./types";
 import type {
@@ -267,7 +268,14 @@ export type CompiledStaticCondition =
           /** "three or more LAND cards": only cards of one of these types
            *  count. Absent, every card does. */
           readonly types?: readonly CardType[];
+          /** "three or more LESSON cards": only cards of one of these
+           *  subtypes count. Absent, every card does. */
+          readonly subtypes?: readonly string[];
       }
+    /** Delirium (CR 207.2c) — "as long as there are four or more card types
+     *  among cards in your graveyard": the count every Delirium reader shares
+     *  (`countGraveyardCardTypes`). */
+    | { readonly kind: "graveyard-card-types"; readonly atLeast: number }
     /** CR 611.3a / 109.5 — "as long as an opponent controls a <descriptor>":
      *  the `controls` count, over the permanents the SOURCE controller's
      *  opponents control. */
@@ -293,6 +301,12 @@ export type CompiledCdaCount =
     | {
           readonly kind: "graveyard-cards";
           readonly types: readonly CardType[];
+      }
+    /** "the number of card types among cards in all graveyards" (Pyrogoyf),
+     *  or in the source controller's alone (Nethergoyf). */
+    | {
+          readonly kind: "graveyard-card-types";
+          readonly whose: "all" | "controller";
       }
     /** "its mana value" — the AFFECTED permanent's (CR 202.3). */
     | { readonly kind: "mana-value" }
@@ -321,10 +335,13 @@ export type CompiledControllerSpeedCount = {
  */
 export type CompiledPtBuffCount =
     /** "<type> card in your graveyard": the graveyard of the source's CURRENT
-     *  controller (CR 109.5), so a stolen permanent reads its new controller's. */
+     *  controller (CR 109.5), so a stolen permanent reads its new controller's.
+     *  `types` absent counts every card; `per` is how many make one ("for
+     *  every seven cards", rounded down). */
     | {
           readonly kind: "controller-graveyard-cards";
-          readonly types: readonly CardType[];
+          readonly types?: readonly CardType[];
+          readonly per?: number;
       }
     | CompiledControllerSpeedCount;
 
@@ -373,6 +390,8 @@ export type CompiledStaticEffect =
     | ({
           readonly kind: "pt-cda";
           readonly count: CompiledCdaCount;
+          /** "… and its toughness is equal to that number plus 1". */
+          readonly toughnessPlus?: number;
       } & CompiledStaticScope)
     /** CR 613.1d layer 4 — "<filter> is a creature in addition to its other
      *  types". */
@@ -497,6 +516,8 @@ export type CompiledStaticEffect =
           readonly kind: "attack-requirement";
           readonly id: string;
           readonly oracleText: string;
+          /** CR 611.3a — required only while the condition holds. */
+          readonly condition?: CompiledStaticCondition;
       }
     /**
      * CR 601.3a / 201.2a — "Spells with the chosen name can't be cast": the
@@ -726,7 +747,13 @@ function staticConditionHolds(
 ): boolean {
     if (condition.kind === "graveyard-count") {
         return (
-            countControllerGraveyardCards(condition.types, source, state) >=
+            countControllerGraveyardCards(condition, source, state) >=
+            condition.atLeast
+        );
+    }
+    if (condition.kind === "graveyard-card-types") {
+        return (
+            countGraveyardCardTypes(controllerGraveyard(source, state)) >=
             condition.atLeast
         );
     }
@@ -909,18 +936,51 @@ function controllerSpeed(
     return controller === undefined ? 0 : speedOf(controller);
 }
 
-/** CR 404.1 — the cards of `types` in the graveyard of `source`'s controller;
- *  every card there when no type is named. */
+/** A descriptor's condition as the `condition` its effect declares, or
+ *  nothing when it has none. */
+function conditionOf(condition: CompiledStaticCondition | undefined): {
+    condition?: (
+        source: PermanentView,
+        state: StaticEffectStateView,
+        ctx: StaticEffectContext
+    ) => boolean;
+} {
+    if (condition === undefined) return {};
+    return {
+        condition: (source, state, ctx) =>
+            staticConditionHolds(condition, source, state, ctx),
+    };
+}
+
+/** CR 404.1 — the graveyard of `source`'s controller. */
+function controllerGraveyard(
+    source: PermanentView,
+    state: StaticEffectStateView
+): StaticEffectStateView["players"][number]["graveyard"] {
+    const controller = state.players.find((p) => p.id === source.controllerId);
+    return controller?.graveyard ?? [];
+}
+
+/** The cards of `types` and of `subtypes` in the graveyard of `source`'s
+ *  controller; every card there when neither is named. */
 function countControllerGraveyardCards(
-    types: readonly CardType[] | undefined,
+    counted: {
+        readonly types?: readonly CardType[];
+        readonly subtypes?: readonly string[];
+    },
     source: PermanentView,
     state: StaticEffectStateView
 ): number {
-    const controller = state.players.find((p) => p.id === source.controllerId);
-    const graveyard = controller?.graveyard ?? [];
-    if (types === undefined) return graveyard.length;
-    return graveyard.filter((card) => types.some((t) => card.types.includes(t)))
-        .length;
+    const { types, subtypes } = counted;
+    const graveyard = controllerGraveyard(source, state);
+    if (types === undefined && subtypes === undefined) return graveyard.length;
+    return graveyard.filter(
+        (card) =>
+            (types === undefined ||
+                types.some((t) => card.types.includes(t))) &&
+            (subtypes === undefined ||
+                subtypes.some((t) => card.subtypes?.includes(t) === true))
+    ).length;
 }
 
 /** A compiled `pt-buff`'s amount: its literal pair, or that pair per count. */
@@ -934,7 +994,10 @@ function ptBuffAmount(
             const n =
                 count.kind === "controller-speed"
                     ? controllerSpeed(source, state)
-                    : countControllerGraveyardCards(count.types, source, state);
+                    : Math.floor(
+                          countControllerGraveyardCards(count, source, state) /
+                              (count.per ?? 1)
+                      );
             return { power: power * n, toughness: toughness * n };
         },
     };
@@ -1033,17 +1096,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 kind: "pt-buff",
                 applies: scopePredicate(descriptor),
                 ...ptBuffAmount(descriptor),
-                ...(condition !== undefined
-                    ? {
-                          condition: (source, state, ctx) =>
-                              staticConditionHolds(
-                                  condition,
-                                  source,
-                                  state,
-                                  ctx
-                              ),
-                      }
-                    : {}),
+                ...conditionOf(condition),
             };
         }
         case "pt-set":
@@ -1063,7 +1116,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                       toughness: descriptor.toughness,
                   };
         case "pt-cda": {
-            const count = descriptor.count;
+            const { count, toughnessPlus = 0 } = descriptor;
             return {
                 kind: "pt-cda",
                 applies: scopePredicate(descriptor),
@@ -1088,7 +1141,15 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                             state,
                             ctx
                         );
-                        return { power: n, toughness: n };
+                        return { power: n, toughness: n + toughnessPlus };
+                    }
+                    if (count.kind === "graveyard-card-types") {
+                        const n = countGraveyardCardTypes(
+                            count.whose === "controller"
+                                ? controllerGraveyard(source, state)
+                                : state.players.flatMap((p) => p.graveyard)
+                        );
+                        return { power: n, toughness: n + toughnessPlus };
                     }
                     const n =
                         count.kind === "mana-value"
@@ -1103,7 +1164,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                                       ).length,
                                   0
                               );
-                    return { power: n, toughness: n };
+                    return { power: n, toughness: n + toughnessPlus };
                 },
             };
         }
@@ -1150,17 +1211,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 ...(descriptor.zone !== undefined
                     ? { zone: descriptor.zone }
                     : {}),
-                ...(descriptor.condition !== undefined
-                    ? {
-                          condition: (source, state, ctx) =>
-                              staticConditionHolds(
-                                  descriptor.condition!,
-                                  source,
-                                  state,
-                                  ctx
-                              ),
-                      }
-                    : {}),
+                ...conditionOf(descriptor.condition),
             };
         case "keyword-remove":
             return {
@@ -1194,6 +1245,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 kind: "attack-requirement",
                 id: descriptor.id,
                 oracleText: descriptor.oracleText,
+                ...conditionOf(descriptor.condition),
             };
         case "block-restriction":
             if (descriptor.onlyAgainst !== undefined)
@@ -1365,21 +1417,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                                     },
                       }
                     : {}),
-                ...(condition !== undefined
-                    ? {
-                          condition: (
-                              source: PermanentView,
-                              state: StaticEffectStateView,
-                              ctx: StaticEffectContext
-                          ) =>
-                              staticConditionHolds(
-                                  condition,
-                                  source,
-                                  state,
-                                  ctx
-                              ),
-                      }
-                    : {}),
+                ...conditionOf(condition),
             };
         }
         case "attack-mana-tax": {
