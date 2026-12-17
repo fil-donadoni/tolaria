@@ -422,6 +422,10 @@ describe("check:ui surface table — Named Assertions", () => {
                 "visible role=dialog name=Help teach the Bot",
                 "reachable role=button name=Keep my decisions",
             ],
+            "dlg-seat-counters": [
+                "visible [data-seat-counters-sheet]",
+                "reachable role=button name=Lose 1 life",
+            ],
             "dlg-sideboarding": [
                 "visible role=dialog name=Sideboarding",
                 "reachable [data-ready-state]",

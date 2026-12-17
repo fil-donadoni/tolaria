@@ -1,3 +1,4 @@
+// surface-form: dialog
 import { useEffect, useState, type ReactNode } from "react";
 import type { Player } from "~/types/game";
 import type { PlayerInteraction } from "~/hooks/usePlayerInteraction";
