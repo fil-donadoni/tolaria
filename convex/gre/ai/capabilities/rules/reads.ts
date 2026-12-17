@@ -492,7 +492,7 @@ const GRAVEYARD_USE_OPS: ReadonlySet<unknown> = new Set([
 ]);
 
 /** What each card the site's script takes out of, or uses from, a graveyard
- *  its controller can own accepts: a return to hand, to the battlefield or on
+ *  its controller can own accepts: a card of their own spent into exile, a return to hand, to the battlefield or on
  *  top of the library, a cast from there, a payment made of those cards —
  *  picked, targeted, the top one or every one. A card of any graveyard it
  *  only exiles or buries in a library is aimed at an opponent, and a pick
@@ -582,7 +582,13 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
             }
             continue;
         }
-        if (!returns) continue;
+        // Exiled from its controller's own graveyard, for value (Sin, Spira's
+        // Punishment).
+        const spends =
+            f.op === "moveZone" &&
+            f.to === "exile" &&
+            f.player === "controller";
+        if (!returns && !spends) continue;
         const picked = picks.get(refOf(taken) ?? "");
         if (picked !== undefined) out.push(picked);
         const top = fields(taken);

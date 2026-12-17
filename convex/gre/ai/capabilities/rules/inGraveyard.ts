@@ -128,6 +128,7 @@ import {
 } from "./reads";
 import {
     grantedAbilitySitesOf,
+    grantedSitesOf,
     scriptedSitesOf,
     type ScriptedSite,
 } from "./sites";
@@ -553,7 +554,7 @@ function countAsks(
             }
         }
     }
-    const siteList = scriptedSitesOf(def);
+    const siteList = [...scriptedSitesOf(def), ...grantedSitesOf(def)];
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
         const site = siteList[siteAt];
         const counts = countsIn(site.ops);

@@ -225,6 +225,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Flash of Insight",
             // Cards it returns one by one among its targets.
             "Reap",
+            // Its own card there exiled for value; a use from there that an
+            // ability it grants makes.
+            "Sin, Spira's Punishment",
+            "Lost in Memories",
         ],
         // It draws; it counts land cards only; it exiles a card of any
         // graveyard; it picks among the cards it has just milled.
