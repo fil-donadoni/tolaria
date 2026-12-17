@@ -1,6 +1,7 @@
 import type { PodView } from "~/lib/controller-pod-view";
 import {
     CONTROLLER_POD_TONE_BAND,
+    CONTROLLER_POD_TONE_BAND_OVERLAY,
     CONTROLLER_POD_TONE_DOT,
 } from "~/lib/controller-pod-tone";
 
@@ -14,7 +15,8 @@ export default function ControllerPodBand({
 }: {
     view: PodView;
     /** Phone layouts (issue #11646): floats free of the layout, so it rounds
-     *  on every corner and carries its own shadow. */
+     *  on every corner, carries its own shadow and an opaque base under the
+     *  tint (issue #13211). */
     overlay?: boolean;
 }) {
     const { mode, tone, eyebrow, message, progress } = view;
@@ -27,7 +29,11 @@ export default function ControllerPodBand({
             data-tone={tone}
             className={`flex h-18 shrink-0 flex-col justify-center gap-0.5 border-l-4 px-3 ${
                 overlay ? "rounded-panel shadow-lg" : "rounded-t-panel"
-            } ${CONTROLLER_POD_TONE_BAND[tone]}`}
+            } ${
+                overlay
+                    ? CONTROLLER_POD_TONE_BAND_OVERLAY[tone]
+                    : CONTROLLER_POD_TONE_BAND[tone]
+            }`}
         >
             <div className="flex min-w-0 items-center gap-1.5 type-label font-semibold">
                 <span
