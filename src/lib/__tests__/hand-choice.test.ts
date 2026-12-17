@@ -31,6 +31,13 @@ describe("isSelectableHandChoiceCard", () => {
         expect(isSelectableHandChoiceCard(c, card("c2"), "me")).toBe(false);
     });
 
+    // Brainstorm's put-back is asked in the Focused Choice container, so the
+    // hand behind it is look-only (issue #11648).
+    it("is false for a pick the Focused Choice container asks", () => {
+        const c = choice({ putOnTop: true });
+        expect(isSelectableHandChoiceCard(c, card("c1"), "me")).toBe(false);
+    });
+
     it("is false when no choice is active", () => {
         expect(isSelectableHandChoiceCard(undefined, card("c1"), "me")).toBe(
             false

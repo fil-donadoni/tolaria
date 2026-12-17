@@ -1,11 +1,11 @@
 // Minimize / restore for blocking choice dialogs (issue #315). Verifies the
-// full UI contract across the two dialog surfaces:
+// full UI contract of the board prompt (the way back lives in the controller:
+// controller-pod.test.tsx, issue #11648):
 //  - PendingChoicePrompt banner: a visible minimize control invokes minimize()
-//  - MinimizedChoiceIndicator: a visible board badge that invokes restore()
 //  - the buffered selection (usePendingChoiceBuffer) is NEVER touched by the
 //    minimize/restore toggle, so in-progress picks survive the cycle
 //  - minimizing does NOT submit / advance the game (no submit dispatch)
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import type { Player } from "~/types/game";
 import { GameContext } from "~/hooks/useGameContext";
@@ -64,16 +64,10 @@ vi.mock("~/hooks/usePendingChoicePrimaryAction", () => ({
     }),
 }));
 
-// The single seam under test for the positioning describe block below — drive
-// it explicitly so jsdom's flaky matchMedia never decides the branch (same
-// pattern as pile-division-picker.test.tsx / prompt-banner-mobile-position.test.tsx).
-let portrait = false;
-vi.mock("~/hooks/useIsPortrait", () => ({
-    useIsPortrait: () => portrait,
-}));
+// Driven explicitly so the DOM shim's flaky matchMedia never decides the branch.
+vi.mock("~/hooks/useIsPortrait", () => ({ useIsPortrait: () => false }));
 
 import PendingChoicePrompt from "../pending-choice-prompt";
-import MinimizedChoiceIndicator from "../minimized-choice-indicator";
 import { MINIMIZE_BUTTON_INSET } from "../minimize-choice-button";
 
 const CHOICE = {
@@ -159,28 +153,12 @@ function renderPrompt(min: MinimizedChoice, buffer = makeBuffer()) {
     );
 }
 
-function renderIndicator(min: MinimizedChoice) {
-    return render(
-        <GameContext value={makeContext()}>
-            <PendingChoiceBufferContext value={makeBuffer()}>
-                <MinimizedChoiceContext value={min}>
-                    <MinimizedChoiceIndicator choice={CHOICE as never} />
-                </MinimizedChoiceContext>
-            </PendingChoiceBufferContext>
-        </GameContext>
-    );
-}
-
 beforeEach(() => {
     bufferState = [];
     submitResolutionChoice.mockClear();
     submitMayPay.mockClear();
     primaryConfirm.mockClear();
     cleanup();
-});
-
-afterEach(() => {
-    portrait = false;
 });
 
 describe("PendingChoicePrompt minimize control (issue #315)", () => {
@@ -236,34 +214,6 @@ describe("PendingChoicePrompt minimize control (issue #315)", () => {
     });
 });
 
-describe("MinimizedChoiceIndicator (issue #315)", () => {
-    it("renders a clearly visible, labelled board badge", () => {
-        const min = makeMinimized({ isMinimized: true });
-        const { container, getByText } = renderIndicator(min);
-        const btn = container.querySelector("button")!;
-        // v4 (ADR 0103 §3/§5, issue #2730): the WHOLE-badge `animate-pulse`
-        // glow this used to assert is retired — the visibility cue moved
-        // onto a single pulsing status dot (`dot-pulse-ring`, the same
-        // box-shadow-ring keyframe every HUD badge's "needs your input" dot
-        // uses now), which is still an always-visible, always-moving
-        // attention cue (#315's actual requirement) — just not a whole-
-        // button pulse anymore.
-        const dot = btn.querySelector("[aria-hidden]");
-        expect(dot).not.toBeNull();
-        expect(dot!.className).toContain("dot-pulse-ring");
-        // The choice kind label is surfaced ("Choose" for choose-permanents).
-        expect(getByText(/Choose/)).toBeTruthy();
-    });
-
-    it("clicking the indicator invokes restore() and does NOT submit", () => {
-        const min = makeMinimized({ isMinimized: true });
-        const { container } = renderIndicator(min);
-        fireEvent.click(container.querySelector("button")!);
-        expect(min.restore).toHaveBeenCalledTimes(1);
-        expect(submitResolutionChoice).not.toHaveBeenCalled();
-    });
-});
-
 describe("buffered selections survive minimize/restore (issue #315)", () => {
     it("the same buffer instance is read before and after a minimize toggle — minimize never clears it", () => {
         // Buffer holds an in-progress pick.
@@ -289,72 +239,5 @@ describe("buffered selections survive minimize/restore (issue #315)", () => {
         const restored = makeMinimized({ isMinimized: false });
         const { getByText } = renderPrompt(restored, buffer);
         expect(getByText(/1 \/ 2 selected/)).toBeTruthy();
-    });
-});
-
-// Issue #1762 fixup — MinimizedChoiceIndicator's migration to the shared
-// usePromptBannerPosition hook (review finding 3/4's fix) had zero regression
-// coverage: every other banner's portrait/landscape split is asserted in
-// prompt-banner-mobile-position.test.tsx and pile-division-picker.test.tsx,
-// but this badge — the file the widened source sweep was built to catch a
-// regression of — was never itself exercised through a real render with
-// useIsPortrait driven both ways. Mirrors the PileDivisionPicker positioning
-// block one-for-one.
-describe("MinimizedChoiceIndicator — mobile positioning (issue #1762)", () => {
-    it("portrait pins to the safe-area strip instead of centering on the board", () => {
-        portrait = true;
-        const min = makeMinimized({ isMinimized: true });
-        const { container } = renderIndicator(min);
-        const outer = container.firstElementChild as HTMLElement;
-        expect(outer.className).not.toContain("top-1/2");
-        expect(outer.className).not.toContain("left-1/2");
-        expect(outer.className).toContain("fixed");
-        expect(outer.className).toContain("env(safe-area-inset-top)");
-    });
-
-    it("landscape/desktop keeps the dead-center + draggable behavior unchanged", () => {
-        portrait = false;
-        const min = makeMinimized({ isMinimized: true });
-        const { container } = renderIndicator(min);
-        const outer = container.firstElementChild as HTMLElement;
-        expect(outer.className).toContain("top-1/2");
-        expect(outer.className).toContain("left-1/2");
-    });
-
-    // Issue #1823 review fixup (finding 2) — SUPERSEDES the original #1813
-    // behavior this test used to assert (a non-battlefield choice's minimized
-    // badge centered like the full dialog). The full dialog may legitimately
-    // center when there's nothing on the board to cover, but the minimized
-    // badge is a DIFFERENT surface with a different job: minimizing exists
-    // SPECIFICALLY to free up the board, and a centered badge still renders
-    // `w-full max-w-[22rem] pointer-events-auto` — a 352px clickable target
-    // dead center of the board that reopens the dialog on a tap meant for a
-    // card underneath, for EVERY choice kind, not only board-tap ones. The
-    // badge is now ALWAYS pinned regardless of the underlying choice.
-    it("stays pinned to the safe-area strip even when the underlying choice is not a battlefield pick", () => {
-        portrait = true;
-        const min = makeMinimized({ isMinimized: true });
-        const { container } = render(
-            <GameContext value={makeContext()}>
-                <PendingChoiceBufferContext value={makeBuffer()}>
-                    <MinimizedChoiceContext value={min}>
-                        <MinimizedChoiceIndicator
-                            choice={
-                                {
-                                    ...CHOICE,
-                                    kind: "search-library",
-                                    zone: "library",
-                                } as never
-                            }
-                        />
-                    </MinimizedChoiceContext>
-                </PendingChoiceBufferContext>
-            </GameContext>
-        );
-        const outer = container.firstElementChild as HTMLElement;
-        expect(outer.className).not.toContain("top-1/2");
-        expect(outer.className).not.toContain("left-1/2");
-        expect(outer.className).toContain("fixed");
-        expect(outer.className).toContain("env(safe-area-inset-top)");
     });
 });

@@ -11,7 +11,7 @@ export const MINIMIZE_BUTTON_INSET = "top-2.5 right-2.5";
 
 /** Minimize affordance shared by the blocking choice dialog surfaces (the
  *  `PendingChoicePrompt` banner and the library-pick modal — issue #315).
- *  Collapses the dialog to the board indicator; a pure view toggle that
+ *  Collapses the dialog into the controller; a pure view toggle that
  *  leaves the Pending Choice and its buffered selection untouched. */
 export default function MinimizeChoiceButton({
     className = "",

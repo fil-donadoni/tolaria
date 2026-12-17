@@ -669,6 +669,23 @@ describe("engagement guard — the entity predicates themselves", () => {
         ).toBe(1);
     });
 
+    it("a focused-choice declaration counts until the file renders the container (issue #11648)", () => {
+        const decl = "// surface-form: focused-choice\n";
+        expect(
+            count(`${decl}const A = () => <GameDialog open />;`)
+                .focusedChoiceOffContainer
+        ).toBe(1);
+        expect(
+            count(`${decl}const A = () => <FocusedChoice collapsed={false} />;`)
+                .focusedChoiceOffContainer
+        ).toBeUndefined();
+        expect(
+            count(
+                `// surface-form: dialog\nconst A = () => <GameDialog open />;`
+            ).focusedChoiceOffContainer
+        ).toBeUndefined();
+    });
+
     it("a form declaration on no surface, an unknown form, or two forms is refused", () => {
         expect(
             surfaceFormFaults("a.tsx", `// surface-form: dialog\nconst A = 1;`)

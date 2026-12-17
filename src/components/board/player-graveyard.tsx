@@ -1,3 +1,4 @@
+import { isBoardLookOnly } from "~/lib/focused-choice";
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import {
     cardHasLegalAction,
@@ -210,7 +211,7 @@ export default function PlayerGraveyard({
             onCardClick={onCardClick}
             // Issue #315 parity with the library picker: a blocking
             // graveyard pick owns a forceOpen grid modal (collapsible to
-            // the board indicator) with per-card selection rings and a
+            // the controller) with per-card selection rings and a
             // reachable Done button.
             forceOpen={isGraveyardChoice && !isMinimized}
             onMinimize={isGraveyardChoice ? minimize : undefined}
@@ -262,7 +263,8 @@ export default function PlayerGraveyard({
             renderCardAction={
                 player.id === playerId &&
                 !isGraveyardChoice &&
-                !isGraveyardTarget
+                !isGraveyardTarget &&
+                !isBoardLookOnly(pendingChoices, playerId)
                     ? (card, onClose) => {
                           const graveyardAbilities = getGraveyardStackAbilities(
                               card,

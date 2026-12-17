@@ -66,8 +66,8 @@ export function fitTileWidth(opts: {
     return minTileW;
 }
 
-/** Tailwind's default `sm` breakpoint (40rem). Both full-screen strip
- *  modals' own responsive chrome classes (`p-2 sm:p-6` on the overlay,
+/** Tailwind's default `sm` breakpoint (40rem). The full-screen strip
+ *  modal's own responsive chrome classes (`p-2 sm:p-6` on the overlay,
  *  `px-0 sm:px-10` on the strip wrapper) and `modalChromePaddingX` below key
  *  off this SAME threshold — so the padding the browser actually renders and
  *  the number fed into `fitTileWidth`'s `availableWidth` can never drift
@@ -86,14 +86,21 @@ const STRIP_WRAPPER_PADDING_X = { mobile: 0, desktop: 40 } as const; // px-0 / p
  *  making the responsive fit inert for every real scry. The overlay padding
  *  and the strip wrapper's own horizontal padding both shrink at the mobile
  *  breakpoint (`p-2 sm:p-6`, `px-0 sm:px-10`), and this function returns the
- *  EXACT same numbers those classes render with, so both full-screen pickers
- *  (`LibraryOrderPicker`, `TriggerOrderPrompt`) can derive `availableWidth`
+ *  EXACT same numbers those classes render with, so
+ *  `TriggerOrderPrompt` can derive `availableWidth`
  *  from the SAME source as the JSX rather than a separately-maintained
  *  constant. */
 export function modalChromePaddingX(viewportW: number): number {
     const bucket = viewportW < MOBILE_BREAKPOINT_PX ? "mobile" : "desktop";
     return (OVERLAY_PADDING_X[bucket] + STRIP_WRAPPER_PADDING_X[bucket]) * 2;
 }
+
+/** What surrounds a strip inside the Focused Choice container on a PHONE (both
+ *  sides combined): the layout box's 0.25rem gap to the viewport and the
+ *  body's 0.2rem focus inset, so a 3-card scry still fits 390px at the
+ *  readability floor. From the `sm` breakpoint up no tile shrinks
+ *  (`libraryStripShrinksAt`), so no number is needed. */
+export const FOCUSED_CHOICE_PHONE_CHROME_X = Math.ceil((4 + 3.2) * 2);
 
 /** Whether the library-order strip (`LibraryOrderPicker`) still SHRINKS its
  *  tiles to fit the viewport (issue #9813). Only below the mobile breakpoint:

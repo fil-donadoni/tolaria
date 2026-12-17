@@ -101,6 +101,7 @@ const LOAD_BEARING_RECIPES = [
     // Buttons (ADR 0103 tones).
     ".btn-base",
     ".btn-tone-primary",
+    ".btn-tone-pending",
     ".btn-tone-secondary",
     ".btn-tone-destructive",
     ".btn-tone-ghost",

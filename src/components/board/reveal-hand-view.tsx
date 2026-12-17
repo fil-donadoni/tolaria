@@ -50,7 +50,7 @@ export default function RevealHandView() {
             // Controlled + forceOpen: a blocking, undismissable modal that still
             // mounts its dialog for an EMPTY revealed hand (the controlled path
             // bypasses CardsPile's empty-zone early return). Minimizing flips
-            // both to collapse to the board indicator without acking.
+            // both to collapse into the controller without acking.
             open={!isMinimized}
             onOpenChange={() => {}}
             forceOpen={!isMinimized}

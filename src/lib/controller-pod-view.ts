@@ -53,7 +53,10 @@ export type PodPrimary = {
     label: string;
     /** The second line: where the press leads. */
     sub?: string;
-    tooltip: { label: string; description?: string };
+    /** Drawn before the label: the way back to a collapsed choice. */
+    icon?: "back";
+    /** Omitted when the label and the status band already say it all. */
+    tooltip?: { label: string; description?: string };
 };
 
 export type PodView = {
@@ -141,14 +144,14 @@ export function controllerPodView(input: PodViewInput): PodView {
                 action: {
                     key: "restore-choice",
                     label: "Back to the choice",
-                    tone: "primary",
+                    tone: "pending",
                     disabled: false,
                     shortcut: HOTKEYS.collapsePrompt,
                     onClick: restore,
                 },
                 mark: "action",
                 label: "Back to the choice",
-                tooltip: { label: "Reopen the choice you collapsed" },
+                icon: "back",
             },
             secondary: [],
         };

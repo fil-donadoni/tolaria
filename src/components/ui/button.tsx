@@ -17,14 +17,15 @@ import { withSymbols } from "~/lib/oracle-text";
  * were dropped rather than kept as a second recipe. shadcn/base-ui supplies
  * behaviour only, never colour (ADR 0007).
  *
- * The form: four tones (primary / secondary / ghost / destructive), three
+ * The form: five tones (primary / pending / secondary / ghost / destructive), three
  * sizes (small / regular / large), an icon-only square in the same three
  * sizes, an optional keycap, one radius (`.btn-base`, no pill). A text link
  * is a real `<a>` / router `<Link>` wearing `.text-link`, never a button
  * tone. The one close button is `close-button.tsx`, built on this.
  *
  * The tones' material (ADR 0103 §3): `primary` is the one opaque ivory plate
- * with a resting glow; `secondary` and `destructive` are hairline edges (no
+ * with a resting glow; `pending` is the same plate in the "the game waits for
+ * you" amber, for the one control that answers that state; `secondary` and `destructive` are hairline edges (no
  * fill), `ghost` stays text.
  */
 const buttonVariants = cva(
@@ -33,6 +34,7 @@ const buttonVariants = cva(
         variants: {
             variant: {
                 primary: "btn-tone-primary",
+                pending: "btn-tone-pending",
                 secondary: "btn-tone-secondary",
                 destructive: "btn-tone-destructive",
                 ghost: "btn-tone-ghost",

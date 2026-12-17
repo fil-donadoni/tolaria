@@ -2207,6 +2207,23 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
         },
     },
     {
+        slug: "focused-choice",
+        cards: true,
+        module: "board/library-order/library-order-picker.tsx",
+        label: "Focused Choice (scry)",
+        layer: "[role=dialog]",
+        layerAssert: {
+            label: "dialog: Scry",
+            locator: { role: "dialog", name: "Scry" },
+            check: "visible",
+        },
+        entry: {
+            label: "Look at the board",
+            locator: { role: "button", name: "Look at the board" },
+            check: "reachable",
+        },
+    },
+    {
         slug: "graveyard-target",
         cards: true,
         module: "board/graveyard-target-dialog.tsx",

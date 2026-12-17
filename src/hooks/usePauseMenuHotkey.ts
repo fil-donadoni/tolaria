@@ -5,7 +5,8 @@ import { HOTKEYS, matchesHotkey } from "~/lib/hotkeys";
  *  is in the DOM the keystroke is ITS dismissal, so the pause menu must not
  *  open behind it in the same keystroke. */
 const POPUP_SELECTORS = [
-    '[data-slot="dialog-content"]',
+    // `:not([hidden])` — a collapsed Focused Choice stays mounted.
+    '[data-slot="dialog-content"]:not([hidden])',
     '[data-slot="popover-content"]',
     '[data-slot="context-menu-content"]',
     '[data-slot="card-menu-content"]',

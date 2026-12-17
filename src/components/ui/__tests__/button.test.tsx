@@ -32,6 +32,7 @@ describe("Button — v4 tones (ADR 0103 §3)", () => {
     // name resolves to.
     it.each([
         ["primary", "btn-tone-primary"],
+        ["pending", "btn-tone-pending"],
         ["secondary", "btn-tone-secondary"],
         ["destructive", "btn-tone-destructive"],
         ["ghost", "btn-tone-ghost"],
@@ -39,7 +40,7 @@ describe("Button — v4 tones (ADR 0103 §3)", () => {
         expect(classTokens(renderButton({ variant }))).toContain(recipe);
     });
 
-    // Issue #11624: the four tones ARE the family — navigation is a real
+    // Issue #11624: the five tones ARE the family — navigation is a real
     // link (`.text-link`), never a button tone.
     it("offers no link tone (a type error, checked by tsc)", () => {
         // @ts-expect-error the `link` tone is retired (issue #11624)

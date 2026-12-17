@@ -55,12 +55,6 @@ export function BoardDeadSections() {
                             <span className="arrival-glow pointer-events-none absolute inset-0 card-corner" />
                         </div>
                     </Specimen>
-                    <Specimen label="minimized-choice pill" tone="plain">
-                        <span className="inline-flex animate-pulse items-center gap-2 rounded-full border border-accent bg-accent-soft px-3 py-1 text-xs text-accent-strong">
-                            Choice pending…
-                        </span>
-                        <Where>minimized-choice-indicator:26</Where>
-                    </Specimen>
                     <Specimen
                         label="attack-direction arrows + prompt info (QA)"
                         tone="next"

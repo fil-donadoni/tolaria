@@ -13,7 +13,13 @@ function Row({ children }: { children: React.ReactNode }) {
     return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }
 
-const TONES = ["primary", "secondary", "ghost", "destructive"] as const;
+const TONES = [
+    "primary",
+    "pending",
+    "secondary",
+    "ghost",
+    "destructive",
+] as const;
 const SIZES = ["small", "regular", "large"] as const;
 const SQUARES = ["icon-small", "icon-regular", "icon-large"] as const;
 
@@ -25,7 +31,7 @@ export function ButtonsSection() {
             title="Buttons"
             blurb={
                 <>
-                    ONE component, <code>ui/Button</code>: four tones, three
+                    ONE component, <code>ui/Button</code>: five tones, three
                     sizes (<code>regular</code> is the default), an icon-only
                     square in the same three sizes, an optional keycap, one
                     radius. Colour comes from the <code>.btn-tone-*</code>{" "}
@@ -39,7 +45,7 @@ export function ButtonsSection() {
         >
             <Sub
                 title="The button — tone × size"
-                note="ui/button.tsx · tones primary/secondary/ghost/destructive · sizes small/regular/large (issue #11624)"
+                note="ui/button.tsx · tones primary/pending/secondary/ghost/destructive · sizes small/regular/large (issue #11624)"
             >
                 <Specimen
                     label="<Button variant=… size=…>"

@@ -11,8 +11,8 @@
 // v4 (ADR 0103 §3/§5, issue #2730): a quiet HUD chip — hairline plate, a
 // STATIC muted dot — replacing the bespoke `bg-black/70` pill (a raw colour,
 // not a design token) with its pulsing `signal-pending` dot. The prototype's
-// `.px-hud` reserves the pulsing pending-coloured dot for "needs YOUR action"
-// (`MinimizedChoiceIndicator`); "the opponent is thinking" is calm information,
+// `.px-hud` reserves the pulsing pending-coloured dot for "needs YOUR action";
+// "the opponent is thinking" is calm information,
 // not a call to act, so the dot here is static and muted (`.dot.think`).
 import { cn } from "~/lib/utils";
 import { V4_PLATE } from "~/lib/board-chrome-v4";

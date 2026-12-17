@@ -717,6 +717,23 @@
         transition: transform var(--motion-sweep) var(--motion-ease-standard);
     }
 
+    /* Pending — the primary plate in the pod's "the game waits for you" amber
+       (issue #11648): the way back to a collapsed choice. It stands IN PLACE
+       of the primary, so there is still one plate per screen. */
+    .btn-tone-pending {
+        background-color: var(--color-signal-pending);
+        border-color: transparent;
+        color: var(--color-surface-base);
+        box-shadow: 0 8px 24px -12px
+            color-mix(in srgb, var(--color-signal-pending) 60%, transparent);
+    }
+    .btn-tone-pending:hover {
+        background-color: var(--color-signal-pending-strong);
+    }
+    .btn-tone-pending:active {
+        filter: brightness(0.92);
+    }
+
     /* Secondary — hairline: no plate, a control edge and the text colour. */
     .btn-tone-secondary {
         background-color: transparent;
@@ -960,25 +977,6 @@
     @keyframes card-ring-pulse {
         50% {
             opacity: 0.4;
-        }
-    }
-    /* Pulsing status dot (ADR 0103 §3, issue #2730): a box-shadow RING that
-     * expands and fades, the shape the `prototype/identity-v4` HUD badges use
-     * (`.px-hud.pulse .dot`, `px-pulse`) for "this needs your input NOW"
-     * (`MinimizedChoiceIndicator`). Replaces the v3 `shadow-[0_0_30px_...]`
-     * static glow: a glow reads as decoration, a widening ring reads as a
-     * heartbeat. `signal-pending` (amber, "game blocked on you",
-     * `design-tokens.ts`) is the semantic token — not `accent`, reserved for
-     * the one ivory primary action. Applied only under
-     * `prefers-reduced-motion: no-preference` (see that media block below). */
-    @keyframes dot-pulse-ring {
-        0%,
-        100% {
-            box-shadow: 0 0 0 0
-                color-mix(in srgb, var(--color-signal-pending) 60%, transparent);
-        }
-        50% {
-            box-shadow: 0 0 0 6px transparent;
         }
     }
     /* Hover brightens a ring only where a pointer can hover — the picker
@@ -1417,12 +1415,7 @@
         animation-name: draftSwipeNudgeX;
     }
 
-    /* 8. HUD badge status dot — pending choice minimized (issue #2730). */
-    .dot-pulse-ring {
-        animation: dot-pulse-ring 1.4s var(--motion-ease-symmetric) infinite;
-    }
-
-    /* 9. Breathing glow on the Sideboarding Ready CTA while it can fire
+    /* 8. Breathing glow on the Sideboarding Ready CTA while it can fire
        (issue #9820). The Settings "reduced" choice is honoured on the
        button itself (`in-data-[motion=reduced]:animate-none`). */
     .ready-glow {
