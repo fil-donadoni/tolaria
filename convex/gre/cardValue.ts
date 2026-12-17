@@ -741,6 +741,8 @@ function engineLensOf(board: LatentLens, latent: LatentWeights): LatentLens {
                   },
               }
             : {}),
+        // Issue #11273 — an engine's token Op reads the board's doublers.
+        ...(board.tokenYield ? { tokenYield: board.tokenYield } : {}),
         measured: () => measured,
     };
 }
