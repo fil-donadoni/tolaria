@@ -44,7 +44,7 @@ describe("strength in play (ADR 0192, Amendment III)", () => {
             // A size counted in play (CR 604.3), a copy, an engine written as
             // code, an ability no value is known for, a tax.
             "Nethergoyf",
-            "Vesuvan Doppelganger",
+            "Clone",
             "Necropotence",
             "Trinisphere",
             "Umezawa's Jitte",
