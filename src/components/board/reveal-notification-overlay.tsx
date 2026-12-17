@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { Panel } from "~/components/ui/panel";
 import { CloseButton } from "~/components/ui/close-button";
+import { useViewportMode } from "~/hooks/useViewportMode";
+import { DESKTOP_REVEAL_BOX_ANCHOR } from "~/lib/desktop-board-bands";
 import RevealDrainBar from "./reveal-drain-bar";
 import CardImage from "~/components/cards/card-image";
 
@@ -10,7 +12,8 @@ import CardImage from "~/components/cards/card-image";
  *  passes away, so the client times the box out on its own. */
 export const REVEAL_NOTIFICATION_MS = 5000;
 
-/** Timed, non-blocking box, top-left, for a private look or public reveal
+/** Timed, non-blocking box, top-left (on desktop a little below the
+ *  opponent's medallion, which owns that corner — issue #13159), for a private look or public reveal
  *  (`SpellContext.notifyReveal`, ADR 0026 / CR 400.2 look / CR 701.20
  *  reveal), or a public fail-to-find notice (CR 701.23b — a library search
  *  that found nothing; it carries no cards, only its heading). Issue #11644:
@@ -31,6 +34,7 @@ export const REVEAL_NOTIFICATION_MS = 5000;
  *  notice column, not part of this box. */
 export default function RevealNotificationOverlay() {
     const { pendingReveals, pendingChoices, playerId } = useGameContext();
+    const mode = useViewportMode();
     const [dismissed, setDismissed] = useState<ReadonlySet<string>>(
         () => new Set()
     );
@@ -88,7 +92,7 @@ export default function RevealNotificationOverlay() {
             data-testid="reveal-box"
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed left-2 top-2 z-modal max-w-[calc(50vw-0.5rem)] sm:max-w-sm"
+            className={`pointer-events-none fixed ${mode === "desktop" ? DESKTOP_REVEAL_BOX_ANCHOR : "left-2 top-2"} z-modal max-w-[calc(50vw-0.5rem)] sm:max-w-sm`}
         >
             <Panel
                 density="compact"

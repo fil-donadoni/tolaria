@@ -18,6 +18,12 @@ import type { ViewportMode } from "~/hooks/useViewportMode";
 import { BESIDE_CONTROLLER_STRIP } from "~/lib/controller-bar-metrics";
 import { PILE_TILE_BOX } from "~/lib/card-layout";
 import {
+    DESKTOP_OPPONENT_BATTLEFIELD_BAND,
+    DESKTOP_OPPONENT_HAND_BAND,
+    DESKTOP_VIEWER_BATTLEFIELD_BAND,
+    DESKTOP_VIEWER_HAND_BAND,
+} from "~/lib/desktop-board-bands";
+import {
     PORTRAIT_OPPONENT_BATTLEFIELD_BAND,
     PORTRAIT_OPPONENT_HAND_BAND,
     PORTRAIT_VIEWER_BATTLEFIELD_BAND,
@@ -81,12 +87,14 @@ vi.mock("../board-hand", () => ({
     default: (p: {
         cardWidth?: number;
         cardHeight?: number;
+        layout: (count: number, w: number, h: number) => { x: number }[];
         "data-testid"?: string;
     }) => (
         <div
             data-testid={p["data-testid"]}
             data-card-w={p.cardWidth}
             data-card-h={p.cardHeight}
+            data-full-hand-left={p.layout(10, 950, 160)[0].x}
         />
     ),
 }));
@@ -386,20 +394,20 @@ describe("landscape-compact seat chrome + pile rail (#1768)", () => {
 });
 
 describe("desktop and portrait are untouched by #1768", () => {
-    it("keeps the desktop bands byte-identical", () => {
+    it("keeps the desktop on its own bands", () => {
         ho.mode = "desktop";
         renderBoard(7);
         expect(slotOf("zone-opponent-hand").className).toBe(
-            "absolute left-0 right-[var(--right-piles-w)] top-0 h-[18%]"
+            DESKTOP_OPPONENT_HAND_BAND
         );
         expect(slotOf("zone-opponent-battlefield").className).toBe(
-            "absolute left-0 right-0 top-[18%] h-[32%]"
+            DESKTOP_OPPONENT_BATTLEFIELD_BAND
         );
         expect(slotOf("zone-player-battlefield").className).toBe(
-            "absolute left-0 right-0 top-1/2 h-[32%]"
+            DESKTOP_VIEWER_BATTLEFIELD_BAND
         );
         expect(slotOf("zone-player-hand").className).toBe(
-            "absolute left-0 right-[var(--right-piles-w)] bottom-0 h-[18%]"
+            DESKTOP_VIEWER_HAND_BAND
         );
         // No landscape footprint is forced on the desktop zones.
         expect(
@@ -412,6 +420,19 @@ describe("desktop and portrait are untouched by #1768", () => {
             "absolute right-3 bottom-3 z-30 flex flex-row-reverse items-start gap-2"
         );
     });
+
+    // Issue #13159 — the seat medallion fills the left corner up to 300 px, and
+    // the hand each seat is handed must start right of it.
+    it.each(["zone-opponent-hand", "zone-player-hand"])(
+        "desktop lays %s out clear of the seat medallion",
+        (zone) => {
+            ho.mode = "desktop";
+            renderBoard(7);
+            expect(
+                Number(screen.getByTestId(zone).dataset.fullHandLeft)
+            ).toBeGreaterThan(300);
+        }
+    );
 
     it("keeps the portrait bands byte-identical", () => {
         ho.mode = "portrait";

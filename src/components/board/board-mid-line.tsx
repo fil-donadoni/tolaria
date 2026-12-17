@@ -19,8 +19,8 @@
  *  It reads the SAME custom property each viewport mode's bands are tiled
  *  against rather than re-deriving a position, so it cannot drift from the
  *  boundary it is drawing: portrait `--portrait-midline`, landscape-compact
- *  `--landscape-midline`, desktop the flat 50% its two `h-[32%]` bands meet at
- *  (`board-surface.tsx`). `-translate-y-1/2` centres the 1px rule ON that
+ *  `--landscape-midline`, desktop the flat 50% its two battlefield bands meet
+ *  at (`desktop-board-bands.ts`). `-translate-y-1/2` centres the 1px rule ON that
  *  boundary instead of hanging it below.
  *
  *  Mounted FIRST among the board root's children so it paints beneath every

@@ -8,6 +8,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, cleanup, fireEvent, act } from "@testing-library/react";
 import { GameContext } from "~/hooks/useGameContext";
 import type { RevealNotification } from "~/types/game";
+import type { ViewportMode } from "~/hooks/useViewportMode";
 
 // Render the card as a testable stub (jsdom can't load the real srcset image).
 vi.mock("~/components/cards/card-image", () => ({
@@ -17,12 +18,20 @@ vi.mock("~/components/cards/card-image", () => ({
     ),
 }));
 
+const viewportHolder = vi.hoisted(() => ({ mode: "desktop" as ViewportMode }));
+vi.mock("~/hooks/useViewportMode", () => ({
+    useViewportMode: () => viewportHolder.mode,
+}));
+
 import RevealNotificationOverlay, {
     REVEAL_NOTIFICATION_MS,
 } from "~/components/board/reveal-notification-overlay";
 
 afterEach(cleanup);
-beforeEach(() => vi.useRealTimers());
+beforeEach(() => {
+    vi.useRealTimers();
+    viewportHolder.mode = "desktop";
+});
 
 const LOOK: RevealNotification = {
     id: "bauble:0:0",
@@ -155,12 +164,30 @@ describe("RevealNotificationOverlay (private look / public reveal popup)", () =>
         window.removeEventListener("keydown", passSpy);
     });
 
-    it("sits top-left and drains a bar over its timeout", () => {
+    // Issue #13159 — the opponent's medallion owns the desktop's top-left
+    // corner (12 px + 7rem tall = 124 px), so the box starts below it.
+    it("desktop: sits on the left, below the opponent's medallion", () => {
+        const { getByTestId } = renderOverlay([LOOK]);
+        const classes = getByTestId("reveal-box").className.split(/\s+/);
+        const top = classes.find((c) => /^top-\d+$/.test(c));
+        expect(Number(top?.slice(4)) * 4).toBeGreaterThan(124);
+        expect(classes.some((c) => /^left-\d+$/.test(c))).toBe(true);
+    });
+
+    it.each(["portrait", "landscape-compact"] as const)(
+        "%s: keeps the top-left corner",
+        (mode) => {
+            viewportHolder.mode = mode;
+            const { getByTestId } = renderOverlay([LOOK]);
+            const classes = getByTestId("reveal-box").className.split(/\s+/);
+            expect(classes).toContain("left-2");
+            expect(classes).toContain("top-2");
+        }
+    );
+
+    it("drains a bar over its timeout", () => {
         vi.useFakeTimers();
         const { getByTestId } = renderOverlay([LOOK]);
-        const box = getByTestId("reveal-box");
-        expect(box.className).toContain("left-2");
-        expect(box.className).toContain("top-2");
         expect(getByTestId("reveal-drain").style.transition).toBe("none");
         act(() => {
             vi.advanceTimersByTime(50);
