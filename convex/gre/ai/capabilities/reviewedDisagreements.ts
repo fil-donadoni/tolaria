@@ -45,12 +45,6 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             reason: "the land enters under an opponent's control: the rule reads a pick made by each player of a loop as its controller's own, and this loop's body acts only for the controllers of the exiled creatures, who are opponents",
         },
         {
-            // Season of the Burrow
-            cardId: "33bf9c60-4e58-48a4-8e53-abef7ab3b671",
-            rule: "land-enters.enabler",
-            reason: "the permanent card it returns from the graveyard is the target of one mode, and the rule reads a site's own targets, not a mode's",
-        },
-        {
             // Sevinne's Reclamation
             cardId: "7e68f4df-88ce-4e09-a03c-7edf40bff167",
             rule: "land-enters.enabler",

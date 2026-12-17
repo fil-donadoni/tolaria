@@ -76,13 +76,41 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Show and Tell", "Sneak Attack"],
     },
     "cheat.creature-from-library.enabler": {
-        tags: ["Natural Order", "Green Sun's Zenith"],
+        tags: [
+            "Natural Order",
+            "Green Sun's Zenith",
+            // Cards revealed or looked at off the top until one is put in.
+            "Oath of Druids",
+            "Thicket Elemental",
+            "Aang, at the Crossroads",
+        ],
         not: ["Tinker", "Elvish Piper"],
     },
     "cheat.creature-from-graveyard.enabler": {
-        tags: ["Reanimate", "Animate Dead", "Exhume"],
-        // From hand; exiled again at the next end step; any permanent card.
-        not: ["Show and Tell", "Goryo's Vengeance", "Sun Titan"],
+        tags: [
+            "Reanimate",
+            "Animate Dead",
+            "Exhume",
+            // Every creature card of the graveyards: at once, or exiled from
+            // there first by the same script.
+            "Twilight's Call",
+            "Living End",
+            "Living Death",
+            // The target of one mode, or of a reflexive trigger.
+            "Live or Die",
+            "Young Necromancer",
+            // The top creature card of the graveyard.
+            "Mistmoon Griffin",
+        ],
+        // From hand; exiled again at the next end step, picked or the top
+        // one; any permanent card; lands only.
+        not: [
+            "Show and Tell",
+            "Goryo's Vengeance",
+            "Shallow Grave",
+            "Sun Titan",
+            "Splendid Reclamation",
+        ],
     },
     "cheat.artifact-from-hand.enabler": {
         tags: ["Copper Gnomes", "Master Transmuter"],
@@ -103,12 +131,27 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "cheat.permanent-from-library.enabler": {
         // Enchantment cards.
-        tags: ["Enduring Ideal", "Academy Rector"],
+        tags: [
+            "Enduring Ideal",
+            "Academy Rector",
+            // Artifact or creature cards revealed and exiled, permanent cards
+            // exiled off the top, then put in.
+            "Indomitable Creativity",
+            "Deep Space 9",
+        ],
         not: ["Natural Order", "Tinker"],
     },
     "cheat.permanent-from-graveyard.enabler": {
-        tags: ["Sun Titan", "Archon of Falling Stars"],
-        not: ["Reanimate", "Goblin Welder"],
+        tags: [
+            "Sun Titan",
+            "Archon of Falling Stars",
+            // Every enchantment card; the target of one mode.
+            "Replenish",
+            "Season of the Burrow",
+        ],
+        // Creature cards; artifact cards; permanents exiled from the
+        // battlefield and returned.
+        not: ["Reanimate", "Goblin Welder", "Parallax Wave"],
     },
     "in-graveyard.any.enabler": {
         tags: [
@@ -188,8 +231,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Show and Tell"],
     },
     "trigger.attacks.payoff": {
-        tags: ["Emrakul, the Aeons Torn"],
-        not: ["Griselbrand"],
+        // Annihilator (CR 702.86a), training (CR 702.149a): a keyword that is
+        // an attack trigger.
+        tags: ["Emrakul, the Aeons Torn", "Gryff Rider"],
+        not: ["Griselbrand", "Young Wolf"],
     },
     "trigger.attacks.enabler": {
         // From hand, or from a graveyard: hasted, then gone at end of turn.
@@ -202,7 +247,12 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     "trigger.leaves.payoff": {
         tags: ["Thalakos Seer", "Watcher for Tomorrow", "Sundering Titan"],
         // Its death only; its departure to a graveyard only.
-        not: ["Worldspine Wurm", "Arcbound Ravager", "Griselbrand"],
+        not: [
+            "Worldspine Wurm",
+            "Arcbound Ravager",
+            "Young Wolf",
+            "Griselbrand",
+        ],
     },
     "trigger.leaves.enabler": {
         tags: [
@@ -221,7 +271,15 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Show and Tell", "Raise Dead", "Hallowed Ground", "Unsummon"],
     },
     "trigger.dies.payoff": {
-        tags: ["Worldspine Wurm", "Thalakos Seer", "Arcbound Ravager"],
+        tags: [
+            "Worldspine Wurm",
+            "Thalakos Seer",
+            "Arcbound Ravager",
+            // Undying (CR 702.93a) and persist (CR 702.79a) are death
+            // triggers the keyword alone declares.
+            "Young Wolf",
+            "Kitchen Finks",
+        ],
         not: ["Griselbrand"],
     },
     "trigger.dies.enabler": {

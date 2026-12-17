@@ -14,12 +14,25 @@ import { childOpArrays } from "../../effectOpChildren";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { isEtbAbility } from "../../triggerHead";
 
+/** What announces targets: a spell, an ability, a mode, a reflexive
+ *  trigger. */
+type TargetHost = {
+    targetRequirement?: TargetRequirement;
+    additionalTargetRequirements?: readonly TargetRequirement[];
+};
+
 /** A script-bearing site, as `generatedVector/profile.ts` reads one. */
-type ScriptSite = {
+type ScriptSite = TargetHost & {
     effects?: readonly EffectOp[];
     aiEffects?: readonly EffectOp[];
     modes?: readonly ScriptSite[];
 };
+
+/** One script and the targets its `{ target: i }` names index into. */
+interface SiteScript {
+    readonly script: readonly EffectOp[];
+    readonly targets: readonly TargetRequirement[];
+}
 
 /** A site that may hold an imperative body instead of a script. */
 type BodySite = ScriptSite & {
@@ -29,18 +42,26 @@ type BodySite = ScriptSite & {
 
 /** The top-level scripts of a site: its real `effects[]`, else the `aiEffects`
  *  shadow a closure card carries for the Bot, else each mode's — the same
- *  choice the per-Op value model and the Op profile make. */
-function siteScripts(site: ScriptSite, out: (readonly EffectOp[])[]): void {
+ *  choice the per-Op value model and the Op profile make. A mode that
+ *  announces targets of its own (CR 700.2c) indexes into those, any other
+ *  script into `inherited`. */
+function siteScripts(
+    site: ScriptSite,
+    inherited: readonly TargetRequirement[],
+    out: SiteScript[]
+): void {
+    const own = targetsOf(site);
+    const targets = own.length > 0 ? own : inherited;
     if (site.effects && site.effects.length > 0) {
-        out.push(site.effects);
+        out.push({ script: site.effects, targets });
         return;
     }
     if (site.aiEffects && site.aiEffects.length > 0) {
-        out.push(site.aiEffects);
+        out.push({ script: site.aiEffects, targets });
         return;
     }
     const modes = site.modes ?? [];
-    for (let i = 0; i < modes.length; i++) siteScripts(modes[i], out);
+    for (let i = 0; i < modes.length; i++) siteScripts(modes[i], targets, out);
 }
 
 /** One script-bearing site of a card and every Op in it, at any nesting
@@ -48,9 +69,12 @@ function siteScripts(site: ScriptSite, out: (readonly EffectOp[])[]): void {
 export interface ScriptedSite {
     readonly site: string;
     readonly ops: readonly EffectOp[];
-    /** The targets the site declares, in index order: `{ target: i }` in its
-     *  script names the i-th. */
+    /** Every target the site can announce: its own, each mode's, each
+     *  reflexive trigger's. Not an index space — what `{ target: i }` names
+     *  depends on the Op that says it (`targetAt`). */
     readonly targets: readonly TargetRequirement[];
+    /** Per Op, the targets its `{ target: i }` indexes into. */
+    readonly targetsByOp: ReadonlyMap<EffectOp, readonly TargetRequirement[]>;
     /** Where the card is while the site does its work: a spell and an
      *  enters trigger are the card arriving from hand; an ability activated
      *  by discarding the card itself works from hand; everything else from
@@ -74,10 +98,35 @@ export function flattenOps(script: readonly EffectOp[], out: EffectOp[]): void {
     }
 }
 
-function targetsOf(host: {
-    targetRequirement?: TargetRequirement;
-    additionalTargetRequirements?: readonly TargetRequirement[];
-}): TargetRequirement[] {
+/** The target the `index`-th name of `op`'s script stands for, as the mode or
+ *  the reflexive trigger it sits in announces it, else as the site does. */
+export function targetAt(
+    site: ScriptedSite,
+    op: EffectOp,
+    index: number | null
+): TargetRequirement | undefined {
+    return index === null ? undefined : site.targetsByOp.get(op)?.[index];
+}
+
+/** Records in `out` the targets every Op of `script` indexes into: `targets`,
+ *  until a reflexive trigger announces its own (CR 603.12). */
+function recordTargets(
+    script: readonly EffectOp[],
+    targets: readonly TargetRequirement[],
+    out: Map<EffectOp, readonly TargetRequirement[]>
+): void {
+    for (let i = 0; i < script.length; i++) {
+        const op = script[i];
+        out.set(op, targets);
+        const own = op.op === "reflexiveTrigger" ? targetsOf(op) : [];
+        const children = childOpArrays(op);
+        for (let c = 0; c < children.length; c++) {
+            recordTargets(children[c], own.length > 0 ? own : targets, out);
+        }
+    }
+}
+
+function targetsOf(host: TargetHost): TargetRequirement[] {
     const out: TargetRequirement[] = [];
     if (host.targetRequirement) out.push(host.targetRequirement);
     const more = host.additionalTargetRequirements ?? [];
@@ -87,20 +136,31 @@ function targetsOf(host: {
 
 function scriptedSite(
     site: string,
-    host: ScriptSite & {
-        targetRequirement?: TargetRequirement;
-        additionalTargetRequirements?: readonly TargetRequirement[];
-    },
+    host: ScriptSite,
     home: NeedHome,
     suppliesFrom: SupplyZone = home,
     extra?: readonly EffectOp[]
 ): ScriptedSite {
-    const scripts: (readonly EffectOp[])[] = [];
-    siteScripts(host, scripts);
-    if (extra) scripts.push(extra);
+    const own = targetsOf(host);
+    const scripts: SiteScript[] = [];
+    siteScripts(host, [], scripts);
+    if (extra) scripts.push({ script: extra, targets: own });
     const ops: EffectOp[] = [];
-    for (let i = 0; i < scripts.length; i++) flattenOps(scripts[i], ops);
-    return { site, ops, targets: targetsOf(host), home, suppliesFrom };
+    const targetsByOp = new Map<EffectOp, readonly TargetRequirement[]>();
+    for (let i = 0; i < scripts.length; i++) {
+        flattenOps(scripts[i].script, ops);
+        recordTargets(scripts[i].script, scripts[i].targets, targetsByOp);
+    }
+    const targets = new Set(own);
+    targetsByOp.forEach((list) => list.forEach((t) => targets.add(t)));
+    return {
+        site,
+        ops,
+        targets: [...targets],
+        targetsByOp,
+        home,
+        suppliesFrom,
+    };
 }
 
 /** An ability activated by discarding the card itself (cycling and its
@@ -189,8 +249,8 @@ function imperativeOnly(site: BodySite): boolean {
     const closure =
         typeof site.resolve === "function" || Array.isArray(site.resolveSteps);
     if (!closure) return false;
-    const scripts: (readonly EffectOp[])[] = [];
-    siteScripts(site, scripts);
+    const scripts: SiteScript[] = [];
+    siteScripts(site, [], scripts);
     return scripts.length === 0;
 }
 

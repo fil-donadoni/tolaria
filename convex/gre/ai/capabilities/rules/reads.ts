@@ -9,16 +9,12 @@ import {
     compiledStaticOf,
     type CompiledStaticEffect,
 } from "../../../../cards/compiledStatics";
-import type {
-    CardDefinition,
-    EffectOp,
-    TargetRequirement,
-} from "../../../../cards/types";
+import type { CardDefinition, EffectOp } from "../../../../cards/types";
 import { CASTABLE_PERMANENT_TYPES } from "../../../../cards/types";
 import { DISCARD_HAND_COUNT, LAND_TYPES, manaValue } from "../../../constants";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { childOpArrays } from "../../effectOpChildren";
-import { flattenOps, type ScriptedSite } from "./sites";
+import { flattenOps, targetAt, type ScriptedSite } from "./sites";
 
 /** A loosely-read object: the readers walk definition data whose exact Op
  *  shape varies by Op. */
@@ -275,8 +271,109 @@ export interface Placement {
 /** The binding an Op names the card itself by. */
 const SOURCE = "$source";
 
+/** Whether a script reveals, looks at or exiles cards off the top of a
+ *  library its controller can own: theirs, that of a player it names, or a
+ *  target player's when they may be the target. */
+function readsOwnLibrary(site: ScriptedSite, op: EffectOp): boolean {
+    const { player } = fields(op);
+    return refOf(player) !== null || millsOwn(site, op, player);
+}
+
+/** What an Op puts from the top of a library straight onto the battlefield,
+ *  as the filters of the cards it puts there: a reveal until a match (Oath of
+ *  Druids), a look that keeps (Aang, at the Crossroads), a reveal routed by
+ *  what the card is (Nadu). */
+function topOfLibraryFilters(site: ScriptedSite, op: EffectOp): unknown[] {
+    const f = fields(op);
+    const puts =
+        (f.op === "revealUntilMatch" && f.match === "battlefield") ||
+        (f.op === "lookDistribute" && f.keepTo === "battlefield");
+    if (puts) return readsOwnLibrary(site, op) ? [f.filter ?? {}] : [];
+    if (f.op !== "revealTopAndRoute" || !readsOwnLibrary(site, op)) return [];
+    return asList(f.routes as unknown)
+        .map(fields)
+        .filter((route) => route.to === "battlefield")
+        .map((route) => route.filter ?? {});
+}
+
+/** The cards a `forEach` walks, as the zone they came from and the filter they
+ *  passed — or null when the script does not say: the cards of a graveyard
+ *  (Replenish), those this script exiled from one and linked to itself (Living
+ *  End), those it revealed or exiled off the top of a library (Indomitable
+ *  Creativity, Deep Space 9). */
+function walkedCards(
+    site: ScriptedSite,
+    select: Fields
+): { from: string; filter: unknown } | null {
+    if (select.set === "graveyard") {
+        const { set: zone, controller, filter } = select;
+        return countsOwn({ zone, controller, filter })
+            ? { from: "graveyard", filter: filter ?? {} }
+            : null;
+    }
+    if (select.set === "exiledWithSource") {
+        for (let i = 0; i < site.ops.length; i++) {
+            const walk = site.ops[i];
+            if (walk.op !== "forEach") continue;
+            const links = walk.effects.some((inner) => {
+                const f = fields(inner);
+                return (
+                    f.op === "moveZone" &&
+                    f.to === "exile" &&
+                    f.linkToSource === true &&
+                    refOf(f.target) === EACH
+                );
+            });
+            if (links) return walkedCards(site, fields(walk.select));
+        }
+        return null;
+    }
+    if (select.set !== "bound") return null;
+    for (let i = 0; i < site.ops.length; i++) {
+        const op = site.ops[i];
+        const f = fields(op);
+        const bound =
+            (f.op === "revealUntilMatch" && f.bind === select.ref) ||
+            (f.op === "exileTopOfLibrary" && f.bindAll === select.ref);
+        if (bound && readsOwnLibrary(site, op)) {
+            return { from: "library", filter: select.filter ?? f.filter ?? {} };
+        }
+    }
+    return null;
+}
+
+/** The member a `forEach` body acts on. */
+const EACH = "$each";
+
+/** Every card a `forEach` of the script moves onto the battlefield as the
+ *  member it walks. A later Op naming `$each` is another walk's, so only the
+ *  move's own binding names the card afterwards. */
+function walkedPlacements(site: ScriptedSite): Placement[] {
+    const out: Placement[] = [];
+    for (let i = 0; i < site.ops.length; i++) {
+        const op = site.ops[i];
+        if (op.op !== "forEach") continue;
+        const body: EffectOp[] = [];
+        flattenOps(op.effects, body);
+        const move = body
+            .map(fields)
+            .find(
+                (f) =>
+                    f.op === "moveZone" &&
+                    f.to === "battlefield" &&
+                    refOf(f.target) === EACH
+            );
+        const walked = move && walkedCards(site, fields(op.select));
+        if (!walked) continue;
+        const refs = new Set<string>();
+        if (typeof move.bind === "string") refs.add(move.bind);
+        out.push({ ...walked, refs, flickered: false });
+    }
+    return out;
+}
+
 /** Every card the site's script moves onto the battlefield, with the choice
- *  or the target that picked it. */
+ *  or the target that picked it, or the walk or the reveal that found it. */
 export function placementsOf(site: ScriptedSite): Placement[] {
     const aliases = captureAliases(site.ops);
     const choices = new Map<string, Fields>();
@@ -290,13 +387,12 @@ export function placementsOf(site: ScriptedSite): Placement[] {
             exiled.add(f.bind);
         }
     }
-    const out: Placement[] = [];
+    const out: Placement[] = walkedPlacements(site);
     for (let i = 0; i < site.ops.length; i++) {
         const op = site.ops[i];
         const f = fields(op);
         if (f.op === "sacrificeAndReturn") {
-            const index = targetIndexOf(f.returned);
-            const target = index === null ? undefined : site.targets[index];
+            const target = targetAt(site, op, targetIndexOf(f.returned));
             out.push({
                 from: target?.zone ?? "battlefield",
                 filter: target,
@@ -305,14 +401,24 @@ export function placementsOf(site: ScriptedSite): Placement[] {
             });
             continue;
         }
-        if (f.op !== "moveZone" || f.to !== "battlefield") continue;
         const refs = new Set<string>();
         if (typeof f.bind === "string") refs.add(f.bind);
+        const found = topOfLibraryFilters(site, op);
+        for (let t = 0; t < found.length; t++) {
+            out.push({
+                from: "library",
+                filter: found[t],
+                refs,
+                flickered: false,
+            });
+        }
+        if (f.op !== "moveZone" || f.to !== "battlefield") continue;
         const picked = f.cards ?? f.target;
         const named = refOf(picked);
         const ref = named === null ? null : (aliases.get(named) ?? named);
         const index = targetIndexOf(picked);
-        if (ref === SOURCE) continue;
+        const { zone, position, filter } = fields(picked);
+        if (ref === SOURCE || ref === EACH) continue;
         if (ref !== null) {
             refs.add(ref);
             const choice = choices.get(ref);
@@ -323,7 +429,7 @@ export function placementsOf(site: ScriptedSite): Placement[] {
                 (flickered ? "exile" : undefined);
             out.push({ from, filter: choice?.filter, refs, flickered });
         } else if (index !== null) {
-            const target: TargetRequirement | undefined = site.targets[index];
+            const target = targetAt(site, op, index);
             out.push({
                 from:
                     (f.from as string | undefined) ??
@@ -333,6 +439,9 @@ export function placementsOf(site: ScriptedSite): Placement[] {
                 refs,
                 flickered: false,
             });
+        } else if (typeof zone === "string" && position !== undefined) {
+            // The top card of a zone (Shallow Grave).
+            out.push({ from: zone, filter, refs, flickered: false });
         }
     }
     return out;
@@ -419,8 +528,7 @@ export function bouncesOwnPermanent(site: ScriptedSite): boolean {
     return site.ops.some((op) => {
         const f = fields(op);
         if (f.op !== "moveZone" || !BOUNCE_ZONES.has(f.to)) return false;
-        const index = targetIndexOf(f.target);
-        const target = index === null ? undefined : site.targets[index];
+        const target = targetAt(site, op, targetIndexOf(f.target));
         return (
             target !== undefined &&
             target.controller === "you" &&
@@ -883,8 +991,7 @@ export function offeredSacrificesOf(site: ScriptedSite): CardsMoved[] {
     const bound = new Set<string>();
     for (let i = 0; i < site.ops.length; i++) {
         const f = fields(site.ops[i]);
-        const index = targetIndexOf(f.target);
-        const target = index === null ? undefined : site.targets[index];
+        const target = targetAt(site, site.ops[i], targetIndexOf(f.target));
         const mayBeOwn =
             target !== undefined && target.controller === undefined;
         if (mayBeOwn && typeof f.bind === "string") bound.add(f.bind);
@@ -1180,16 +1287,15 @@ export function ownMillsOf(site: ScriptedSite): (number | null)[] {
         } else {
             continue;
         }
-        if (millsOwn(site, f.player)) out.push(cards);
+        if (millsOwn(site, site.ops[i], f.player)) out.push(cards);
     }
     return out;
 }
 
 /** Whether a mill of `player`'s library can be its controller's own. */
-function millsOwn(site: ScriptedSite, player: unknown): boolean {
-    if (player === "controller" || refOf(player) === "$each") return true;
-    const index = targetIndexOf(player);
-    const target = index === null ? undefined : site.targets[index];
+function millsOwn(site: ScriptedSite, op: EffectOp, player: unknown): boolean {
+    if (player === "controller" || refOf(player) === EACH) return true;
+    const target = targetAt(site, op, targetIndexOf(player));
     return (
         target !== undefined &&
         asList(target.type as string | string[]).includes("player") &&
