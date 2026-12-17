@@ -23,7 +23,7 @@ the variants the rule gave a card, and one wrong variant makes the answer no.
 | ---------------------- | ----------------------: | --------: | -----: |
 | `in-graveyard` enabler |                   2,097 |        30 |     30 |
 | `in-graveyard` payoff  |                     517 |        30 |     30 |
-| `cheat` enabler        |                     176 |        30 |     23 |
+| `cheat` enabler        |                     184 |        30 |     15 |
 | `cheat` payoff         |                   9,295 |        30 |      4 |
 | `discard` enabler      |                     683 |        30 |     16 |
 | `discard` payoff       |                      44 |        30 |     30 |
@@ -80,6 +80,13 @@ Each is among the nominees unless marked.
 - A chosen card put from library into graveyard (Entomb) is already an
   `in-graveyard` enabler; it gets no row of its own.
 - The `cheat` payoff is judged in this wave.
+- A card put onto the battlefield with its mana cost unpaid is a `cheat`
+  enabler even when it is taken away again, at end of turn or at once:
+  Sneak Attack, Through the Breach, Flash, Goryo's Vengeance, Shallow Grave,
+  Corpse Dance. The rule used to ask that the card stay, a condition carried
+  over from the old rows and never ruled on. The `cheat` enabler sample was
+  drawn again with the same seed: those eight cards left the nominees, and
+  184 cards are tagged instead of 176.
 
 ## What is owed after the answers
 
