@@ -5,6 +5,7 @@ import { formatOracleText } from "~/lib/oracle-text";
 import CardImageLoader from "./card-image-loader";
 import TokenPlaceholder from "./token-placeholder";
 import CardPreviewAbilities from "./card-preview-abilities";
+import CardPreviewCapabilities from "./card-preview-capabilities";
 import CardPreviewBackFace from "./card-preview-back-face";
 import CardPreviewCounters from "./card-preview-counters";
 import CardPreviewEngineView from "./card-preview-engine-view";
@@ -78,6 +79,7 @@ export default function CardPreviewFace({
     abilityWordCounters,
     engineView,
     engineTree,
+    capabilities,
     insetHalf,
     otherFaceHalf,
     splitHalves,
@@ -244,8 +246,16 @@ export default function CardPreviewFace({
                     />
                 ))}
                 {otherFaceHalf && (
-                    <CardPreviewBackFace half={otherFaceHalf} size={size} />
+                    <CardPreviewBackFace
+                        half={otherFaceHalf}
+                        size={size}
+                        compactCapabilities={compactEngineView}
+                    />
                 )}
+                <CardPreviewCapabilities
+                    capabilities={capabilities}
+                    compact={compactEngineView}
+                />
                 <CardPreviewEngineView
                     badge={engineView}
                     tree={engineTree}
