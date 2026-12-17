@@ -8,7 +8,6 @@ import ArrowDefs from "./board-arrow-defs";
 import BoardArrowPath from "./board-arrow-path";
 
 const FOCUS_DEF_IDS = {
-    grad: "focus-arrow-grad",
     head: "focus-arrowhead",
     shadow: "focus-arrow-shadow",
     tail: "focus-arrow-tail",
@@ -68,12 +67,14 @@ export default function ArrowFocusLayer({
     boardRef,
     nodes,
     arrows,
+    viewerId,
 }: {
     /** An element spanning the board root (the arrow SVG). */
     boardRef: RefObject<Element | null>;
     nodes: ReadonlySet<string>;
     /** The lit arrows, in board-root coordinates. */
     arrows: readonly TargetArrow[];
+    viewerId: string | null | undefined;
 }) {
     const [measured, setMeasured] = useState<Measured | null>(null);
     useLayoutEffect(() => {
@@ -117,6 +118,7 @@ export default function ArrowFocusLayer({
                         <BoardArrowPath
                             key={arrow.key}
                             arrow={arrow}
+                            viewerId={viewerId}
                             strength="emphasized"
                             dimmed={false}
                             dimOpacity={1}

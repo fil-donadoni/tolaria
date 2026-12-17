@@ -9,7 +9,7 @@ export function ChipsSections() {
                 id="chips"
                 index="10"
                 title="Chips, badges & rings"
-                blurb="Every small labelled atom in the app: filter chips, segmented controls, timer, turn/priority signals, legality, counters, loyalty, combat-group and selection rings. Chromatic ones migrate to the signal tokens."
+                blurb="Every small labelled atom in the app: filter chips, segmented controls, timer, turn/priority signals, legality, counters, loyalty, selection rings. Chromatic ones migrate to the signal tokens."
             >
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                     <Specimen
@@ -100,10 +100,7 @@ export function ChipsSections() {
                             amber-500).
                         </p>
                     </Specimen>
-                    <Specimen
-                        label="Selection + combat rings (current)"
-                        tone="now"
-                    >
+                    <Specimen label="Selection rings (current)" tone="now">
                         <div className="flex flex-wrap items-center gap-3">
                             <span className="rounded-sm p-2 ring-2 ring-emerald-400">
                                 <span className="text-xs">picked</span>
@@ -114,17 +111,10 @@ export function ChipsSections() {
                             <span className="rounded-sm p-2 ring-2 ring-amber-400">
                                 <span className="text-xs">pending</span>
                             </span>
-                            <span className="rounded-sm p-2 ring-2 ring-red-500">
-                                <span className="text-xs">band A</span>
-                            </span>
-                            <span className="rounded-sm p-2 ring-2 ring-blue-500">
-                                <span className="text-xs">band B</span>
-                            </span>
                         </div>
                         <Where>
                             useBattlefieldVisualState ×7 · board-hand-card:233 ·
                             selectable-card:84 · cards-pile:107 · game-stack:226
-                            · combat-colors.ts
                         </Where>
                     </Specimen>
                     <NextScope>
@@ -166,28 +156,6 @@ export function ChipsSections() {
                                     }
                                 >
                                     <span className="text-xs">pending</span>
-                                </span>
-                                <span
-                                    className="rounded-sm p-2 ring-2"
-                                    style={
-                                        {
-                                            "--tw-ring-color":
-                                                "var(--color-combat-1)",
-                                        } as React.CSSProperties
-                                    }
-                                >
-                                    <span className="text-xs">band A</span>
-                                </span>
-                                <span
-                                    className="rounded-sm p-2 ring-2"
-                                    style={
-                                        {
-                                            "--tw-ring-color":
-                                                "var(--color-combat-2)",
-                                        } as React.CSSProperties
-                                    }
-                                >
-                                    <span className="text-xs">band B</span>
                                 </span>
                             </div>
                             <p className="mt-2 text-xs text-text-muted">

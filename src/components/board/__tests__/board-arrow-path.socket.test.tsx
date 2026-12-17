@@ -8,7 +8,7 @@ import type { TargetArrow } from "~/lib/target-arrow-geometry";
 
 afterEach(cleanup);
 
-const IDS = { grad: "g", head: "h", shadow: "s", tail: "t" };
+const IDS = { head: "h", shadow: "s", tail: "t" };
 
 function arrow(kind: TargetArrow["kind"]): TargetArrow {
     return {
@@ -27,6 +27,7 @@ function core(kind: TargetArrow["kind"]) {
         <svg>
             <BoardArrowPath
                 arrow={arrow(kind)}
+                viewerId="me"
                 strength="normal"
                 dimmed={false}
                 dimOpacity={0.14}
@@ -38,9 +39,14 @@ function core(kind: TargetArrow["kind"]) {
 }
 
 describe("BoardArrowPath origin socket (issue #9500)", () => {
-    it("a combat arrow starts on the socket marker", () => {
-        expect(core("combat")?.getAttribute("marker-start")).toBe("url(#t)");
-    });
+    it.each(["attack", "block"] as const)(
+        "an %s arrow starts on the socket marker",
+        (kind) => {
+            expect(core(kind)?.getAttribute("marker-start")).toMatch(
+                /^url\(#t-/
+            );
+        }
+    );
 
     it("a target arrow has no socket", () => {
         expect(core("target")?.getAttribute("marker-start")).toBeNull();

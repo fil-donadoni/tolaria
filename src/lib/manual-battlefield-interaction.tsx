@@ -36,7 +36,6 @@ const MANUAL_VISUAL: CardVisualState = {
     dimmed: false,
     combatOffset: "",
     ringClass: "",
-    badge: null,
 };
 
 export function makeManualBattlefieldInteraction(

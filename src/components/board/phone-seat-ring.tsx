@@ -98,6 +98,7 @@ export default function PhoneSeatRing({
             >
                 <span
                     data-seat-medallion-ring={ring ?? "none"}
+                    data-arrow-anchor-point
                     className={`relative flex size-11 shrink-0 items-center justify-center rounded-round border-2 bg-surface-elevated ${
                         lifeAt === "inside"
                             ? "text-text"

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { ANCHORS_REPOSITION_EVENT } from "~/hooks/anchor-reposition";
 import { useArrowAnchors, type AnchorKind } from "~/hooks/arrowAnchorContext";
-import { visibleRect } from "~/lib/visible-rect";
+import { visibleRect, type ViewportRect } from "~/lib/visible-rect";
 
 /** `data-arrow-anchor-*` attribute name per anchor kind. */
 const ANCHOR_ATTR: Record<AnchorKind, string> = {
@@ -9,29 +9,31 @@ const ANCHOR_ATTR: Record<AnchorKind, string> = {
     permanent: "data-arrow-anchor-permanent",
     player: "data-arrow-anchor-player",
     graveyard: "data-arrow-anchor-graveyard",
-    stackTarget: "data-arrow-anchor-stack-target",
 };
+
+/** Marks the part of an anchored box its arrows attach to, when that is not
+ *  the whole box (issue #11688): a stack row's card image, a seat's medallion
+ *  ring. The anchored box stays the hover and focus surface. */
+const ANCHOR_POINT_SELECTOR = "[data-arrow-anchor-point]";
 
 /** Kinds that live inside the stack panel's scroll container (issue #9326):
  *  a row scrolled out of the panel still has a full-size rect, OUTSIDE the
  *  panel, so its raw rect would start an arrow from nowhere. These kinds are
  *  measured by their VISIBLE part ({@link visibleRect}) — nothing visible, no
  *  anchor, no arrow. */
-const CLIPPED_KINDS: ReadonlySet<AnchorKind> = new Set([
-    "stack",
-    "stackTarget",
-]);
+const CLIPPED_KINDS: ReadonlySet<AnchorKind> = new Set(["stack"]);
 
-/** Where on its box an anchor sits: the centre, except a target line, whose
- *  arrow leaves its LEFT edge (issue #9326 — the arrows run from the line out
- *  across the board, never across the line's own text). */
-function anchorPoint(
-    kind: AnchorKind,
-    r: { left: number; top: number; width: number; height: number }
-): { x: number; y: number } {
-    return kind === "stackTarget"
-        ? { x: r.left, y: r.top + r.height / 2 }
-        : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+/** The box an anchor is the centre of: its marked attachment part, else the
+ *  anchored element itself — also when the part is scrolled out or not laid
+ *  out while the rest of the box still shows. `null` = nothing on screen. */
+function anchorRect(kind: AnchorKind, el: HTMLElement): ViewportRect | null {
+    const rectOf = (e: Element) =>
+        CLIPPED_KINDS.has(kind) ? visibleRect(e) : e.getBoundingClientRect();
+    const part = el.querySelector(ANCHOR_POINT_SELECTOR);
+    const partRect = part ? rectOf(part) : null;
+    return partRect && (partRect.width > 0 || partRect.height > 0)
+        ? partRect
+        : rectOf(el);
 }
 
 /** Marker attribute identifying the spatial board root — the coordinate space
@@ -124,9 +126,7 @@ export function useDomAnchorPublisher(
                 els.forEach((el) => {
                     const id = el.getAttribute(attr);
                     if (!id) return;
-                    const r = CLIPPED_KINDS.has(kind)
-                        ? visibleRect(el)
-                        : el.getBoundingClientRect();
+                    const r = anchorRect(kind, el);
                     // Scrolled out of its panel: no anchor (see CLIPPED_KINDS).
                     if (!r) return;
                     // A `display:none` ancestor (BoardPileChips' hidden dialog
@@ -139,10 +139,9 @@ export function useDomAnchorPublisher(
                     // omitting it from `seen` below lets the vanished-anchor
                     // cleanup unpublish the stale point.
                     if (r.width === 0 && r.height === 0) return;
-                    const p = anchorPoint(kind, r);
                     publish(kind, id, {
-                        x: p.x - rootRect.left,
-                        y: p.y - rootRect.top,
+                        x: r.left + r.width / 2 - rootRect.left,
+                        y: r.top + r.height / 2 - rootRect.top,
                     });
                     seen[kind].add(id);
                     nextOwned.push({ kind, id });

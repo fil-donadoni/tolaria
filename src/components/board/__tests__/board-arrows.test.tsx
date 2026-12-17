@@ -412,7 +412,7 @@ describe("BoardArrows — arrows never capture pointer events (issue #5853)", ()
     });
 });
 
-describe("BoardArrows — quiet at rest, hovered relationship above a focus veil (issue #9326)", () => {
+describe("BoardArrows — normal at rest, hovered relationship above a focus veil (issue #9326)", () => {
     beforeEach(() => cleanup());
 
     const strengthOf = (root: ParentNode, key: string) =>
@@ -420,9 +420,9 @@ describe("BoardArrows — quiet at rest, hovered relationship above a focus veil
             .querySelector(`path[data-arrow-key="${key}"]`)
             ?.getAttribute("data-arrow-strength");
 
-    it("a stack target arrow rests quiet; no veil while nothing is hovered", () => {
+    it("a stack target arrow rests at normal strength; no veil while nothing is hovered", () => {
         const { container } = renderHoverBoard(HOVER_STACK, HOVER_ANCHORS);
-        expect(strengthOf(container, "s1->permanent:perm:")).toBe("quiet");
+        expect(strengthOf(container, "s1->permanent:perm:")).toBe("normal");
         expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
             null
         );
@@ -451,7 +451,7 @@ describe("BoardArrows — quiet at rest, hovered relationship above a focus veil
         expect(document.querySelector("[data-testid='arrow-focus-veil']")).toBe(
             null
         );
-        expect(strengthOf(container, "s1->permanent:perm:")).toBe("quiet");
+        expect(strengthOf(container, "s1->permanent:perm:")).toBe("normal");
     });
 
     it("a combat arrow keeps its filament at rest and never raises the veil", () => {

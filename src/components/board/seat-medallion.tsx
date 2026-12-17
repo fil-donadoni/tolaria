@@ -52,6 +52,7 @@ export default function SeatMedallion({
                 <span
                     aria-hidden
                     data-seat-medallion-ring={ring ?? "none"}
+                    data-arrow-anchor-point
                     className="relative flex size-[88px] shrink-0 items-center justify-center rounded-round border-[3px] bg-surface-elevated type-section-title text-text-muted"
                     style={seatRingStyle(ring)}
                 >

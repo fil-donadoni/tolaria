@@ -26,7 +26,6 @@ const STATIC_VISUAL: CardVisualState = {
     dimmed: false,
     combatOffset: "",
     ringClass: "",
-    badge: null,
 };
 
 const noop = () => {};

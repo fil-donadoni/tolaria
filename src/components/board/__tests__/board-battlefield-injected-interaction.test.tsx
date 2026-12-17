@@ -75,7 +75,6 @@ function makeStubResult(overlayLabel: string): BattlefieldInteractionResult {
             dimmed: false,
             combatOffset: "",
             ringClass: "",
-            badge: null,
         }),
         canInteract: () => false,
         handleClick: () => {},

@@ -3,17 +3,28 @@ import { useArrowAnchors } from "~/hooks/arrowAnchorContext";
 import { useTargetingCancelGestures } from "~/hooks/useTargetingCancelGestures";
 import { useTargetingPointer } from "~/hooks/useTargetingPointer";
 import type { ActiveTargeting } from "~/hooks/useTargetingSession";
+import {
+    ARROW_HUE_STRONG,
+    arrowMarkerId,
+    arrowPaint,
+} from "~/lib/board-arrow-style";
 import { arrowPath, emptyAnchorMap } from "~/lib/target-arrow-geometry";
 import {
     targetingNodeKey,
     targetingNodePoint,
     type TargetingNode,
 } from "~/lib/targeting-session";
+import ArrowDefs from "./board-arrow-defs";
 
-/** Same gold filament tokens as `BoardArrows` (ADR 0007) — the targeting
- *  arrow reads as the arrow the choice will become. */
-const ACCENT = "var(--color-accent)";
-const STRONG = "var(--color-accent-strong)";
+const DEF_IDS = {
+    head: "targeting-arrowhead",
+    tail: "targeting-arrow-tail",
+    shadow: "targeting-arrow-shadow",
+};
+
+/** This overlay only ever draws the viewer's OWN open choice, so its decider
+ *  is the viewer, whatever their id. */
+const CHOOSER = "viewer";
 const NOOP = () => {};
 
 const NO_SESSION_NODES: TargetingNode[] = [];
@@ -26,6 +37,10 @@ const NO_SESSION_NODES: TargetingNode[] = [];
  * ringed, each legal target carries a pulsing pip, and `BoardArrows` dims the
  * rest of the board (it lights the session's nodes). Escape / right-click
  * cancels.
+ *
+ * Colour and line style are those of the arrow the choice will become (issue
+ * #11688): an attack in the viewer's colour, a target violet. The pips mark
+ * candidates, so they are violet in both, as the `candidate` card ring is.
  *
  * Touch: a finger has no hover, so no arrow is drawn — the source ring and
  * target pips still mark the choice.
@@ -54,6 +69,7 @@ export default function TargetingArrow({
 
     if (!session) return null;
 
+    const paint = arrowPaint(session.mode, CHOOSER, CHOOSER);
     const targetKeys = session.targets.map(targetingNodeKey);
     const locked = overKey !== null && targetKeys.includes(overKey);
     const lockedNode = locked
@@ -73,19 +89,7 @@ export default function TargetingArrow({
             data-targeting-sources={sources.map(targetingNodeKey).join(" ")}
             data-targeting-targets={targetKeys.join(" ")}
         >
-            <defs>
-                <marker
-                    id="targeting-arrowhead"
-                    markerWidth="9"
-                    markerHeight="9"
-                    refX="6"
-                    refY="4"
-                    orient="auto"
-                    markerUnits="userSpaceOnUse"
-                >
-                    <path d="M0,0.5 L8.5,4 L0,7.5 Q3,4 0,0.5 Z" fill={STRONG} />
-                </marker>
-            </defs>
+            <ArrowDefs ids={DEF_IDS} />
             {session.targets.map((node, i) => {
                 const p = targetingNodePoint(node, anchors, cardPoints);
                 if (!p) return null;
@@ -98,7 +102,7 @@ export default function TargetingArrow({
                         cy={p.y}
                         r={isLocked ? 9 : 6}
                         fill="none"
-                        stroke={STRONG}
+                        stroke={ARROW_HUE_STRONG.target}
                         strokeWidth={isLocked ? 2.4 : 1.6}
                         className={
                             isLocked ? undefined : "motion-safe:animate-pulse"
@@ -117,19 +121,21 @@ export default function TargetingArrow({
                             cy={from.y}
                             r={10}
                             fill="none"
-                            stroke={ACCENT}
+                            stroke={paint.color}
                             strokeWidth={2}
                         />
                         {tip && (
                             <path
                                 data-targeting-path
                                 data-locked={locked ? "true" : "false"}
+                                data-arrow-hue={paint.hue}
                                 d={arrowPath(from, tip)}
                                 fill="none"
-                                stroke={STRONG}
+                                stroke={paint.color}
+                                strokeDasharray={paint.dash}
                                 strokeWidth={locked ? 3 : 2}
                                 strokeLinecap="round"
-                                markerEnd="url(#targeting-arrowhead)"
+                                markerEnd={`url(#${arrowMarkerId(DEF_IDS.head, paint.hue)})`}
                             />
                         )}
                     </g>
