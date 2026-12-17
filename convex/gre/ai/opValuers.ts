@@ -2359,8 +2359,11 @@ function moveZonePoints(
  *     battlefield or on top: the card is chosen, not drawn blind, so it is the
  *     selected card `lookDistribute` prices, whatever zone it lands in.
  *   - A permanent card put from a hand onto the battlefield: it is never cast,
- *     so it is the cast it saves, one `tempo` unit — or, for a land, the
- *     extra land play it is.
+ *     so it is the cast it saves, one `tempo` unit. Not a land: CR 305.1, a
+ *     land is played, never cast, so no cast is saved, and the extra land it
+ *     is pays only while a land waits in the hand, which no context-free
+ *     reading sees (an ETB read in full in hand would outprice the cast that
+ *     finds no land to put).
  *  Signed by the player who moves it: a search an opponent makes is theirs.
  *  Any other pair (a self-mill, an exile from a hand) is unread, as before. */
 function pickedCardsMoveValue(
@@ -2378,12 +2381,12 @@ function pickedCardsMoveValue(
             tags: ["cardAdvantage"],
         };
     }
-    if (op.from === "hand" && op.to === "battlefield") {
-        // CR 305.1 — a land is played, never cast: the one it puts in is the
-        // extra land play `grantExtraLandDrops` prices.
-        return scope.landPicks.has(op.cards.ref)
-            ? { points: sign * EXTRA_LAND_DROP_VALUE, tags: ["ramp"] }
-            : { points: sign * priced(ctx, "tempo"), tags: ["tempo"] };
+    if (
+        op.from === "hand" &&
+        op.to === "battlefield" &&
+        !scope.landPicks.has(op.cards.ref)
+    ) {
+        return { points: sign * priced(ctx, "tempo"), tags: ["tempo"] };
     }
     return { points: 0, tags: ["tempo"] };
 }
