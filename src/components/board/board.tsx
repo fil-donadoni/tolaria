@@ -630,7 +630,11 @@ export default function Board({
                                             <PromptCollapsedContext
                                                 value={promptCollapsed}
                                             >
-                                                <main className="flex h-full w-full flex-col relative overflow-hidden">
+                                                {/* `clip`, not `hidden`: a hidden box
+                                                still scrolls when focus lands on
+                                                something past its edge, and no
+                                                gesture brings the board back. */}
+                                                <main className="flex h-full w-full flex-col relative overflow-clip">
                                                     <BoardBackground />
                                                     {/* The snapshot on screen is the
                                                 last resident one while the

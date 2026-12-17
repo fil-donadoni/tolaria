@@ -449,8 +449,9 @@ export default function GameStack({
                         none; the Game Menu carries the same control so it
                         stays reachable with the panel collapsed. "Manage
                         yields" (issue #3629) rides beside it, on the same
-                        count. */}
-                            <div className="flex gap-2 px-2 pt-2 empty:hidden">
+                        count; the two split the row, and wrap rather than
+                        leave the panel (issue #13149). */}
+                            <div className="flex flex-wrap gap-2 px-2 pt-2 empty:hidden">
                                 {!isManual && <ClearYieldsButton />}
                                 {!isManual && <ManageYieldsButton />}
                             </div>
