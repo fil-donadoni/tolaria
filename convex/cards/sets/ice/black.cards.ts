@@ -341,6 +341,9 @@ export const danceOfTheDead = defineCard(() => ({
         zone: "graveyard",
         controller: "any",
     },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [{ op: "moveZone", target: { target: 0 }, to: "battlefield" }],
     staticEffects: [
         {
             kind: "pt-buff",
@@ -2742,6 +2745,19 @@ export const songsOfTheDamned = defineCard(() => ({
     // field is a FIXED per-colour amount map, not an EffectValue — it cannot
     // carry a `count`. Planned-migratable. Blocked on: count-scaled produced
     // mana (an EffectValue-valued addMana amount).
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "graveyard",
+                controller: "controller",
+                filter: { type: "Creature" },
+            },
+            effects: [{ op: "addMana", mana: { B: 1 } }],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const creatures = ctx
             .getGraveyardCards(ctx.controller)

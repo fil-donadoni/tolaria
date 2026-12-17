@@ -45,18 +45,6 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             reason: "the land enters under an opponent's control: the rule reads a pick made by each player of a loop as its controller's own, and this loop's body acts only for the controllers of the exiled creatures, who are opponents",
         },
         {
-            // Sevinne's Reclamation
-            cardId: "7e68f4df-88ce-4e09-a03c-7edf40bff167",
-            rule: "land-enters.enabler",
-            reason: "its body is a closure with no script beside it: no rule can read it",
-        },
-        {
-            // Fast // Furious
-            cardId: "5b209759-6215-49e8-a6a0-a6c94040adb2",
-            rule: "in-graveyard.land.enabler",
-            reason: "the discard is on one half of a split card, and a half is not a site the rule reads",
-        },
-        {
             // Recall
             cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
             rule: "in-graveyard.land.enabler",

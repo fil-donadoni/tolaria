@@ -178,6 +178,11 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Fact or Fiction",
             // A token it makes discards a card as its cost.
             "Voldaren Epicure",
+            // Its other face does it: a split half, an inset spell, a back
+            // face (CR 709.1, 715.1, 712.1).
+            "Fast // Furious",
+            "Vastlands Scavenger",
+            "Conqueror's Galleon",
         ],
         // It draws; an Aura sacrificed only when its creature leaves; a scry
         // goes to the bottom; every card revealed goes to hand.
@@ -218,6 +223,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Spinning Darkness",
             "Crimestopper Sprite",
             "Flash of Insight",
+            // Cards it returns one by one among its targets.
+            "Reap",
         ],
         // It draws; it counts land cards only; it exiles a card of any
         // graveyard; it picks among the cards it has just milled.
@@ -259,6 +266,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Death or Glory",
             "Sutured Ghoul",
             "Huskburster Swarm",
+            // A copy of a creature card there; an amount for each one.
+            "Superior Spider-Man",
+            "Songs of the Damned",
+            "Order of Midnight",
         ],
         not: [
             "Werebear",

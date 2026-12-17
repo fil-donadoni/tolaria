@@ -28,6 +28,34 @@ export const occultEpiphany = defineCard(() => ({
     // over-count (folds draw + discardCard + createToken + getX, blind to both
     // the choice-count arithmetic and the distinct-types tally). Blocked on
     // choice-count + a distinct-types count, not on X alone.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        { op: "draw", player: "controller", count: { X: true } },
+        {
+            op: "choice",
+            kind: "choose-hand-card",
+            player: "controller",
+            zone: "hand",
+            count: { X: true },
+            prompt: "Discard X cards (Occult Epiphany).",
+            bind: "$discard",
+        },
+        { op: "discard", player: "controller", cards: { ref: "$discard" } },
+        {
+            op: "createToken",
+            controller: "controller",
+            token: {
+                name: "Spirit",
+                types: ["Creature"],
+                subtypes: ["Spirit"],
+                colors: ["W"],
+                power: 1,
+                toughness: 1,
+                staticAbilities: ["flying"],
+            },
+        },
+    ],
     resolveSteps: [
         (ctx: SpellContext) => {
             ctx.drawCards(ctx.controller, ctx.getX());

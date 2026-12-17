@@ -324,6 +324,9 @@ export const soulExchange = defineCard(() => ({
     // paid-cost object's subtypes; and the reanimated creature is named by the
     // graveyard-card target's post-return instance id, not a covered object
     // selector. Stays resolve().
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [{ op: "moveZone", target: { target: 0 }, to: "battlefield" }],
     resolve: (ctx: SpellContext) => {
         const t = ctx.targets[0];
         if (!t || t.type !== "graveyard-card" || !t.playerId) return;

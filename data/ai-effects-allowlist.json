@@ -277,12 +277,6 @@
     },
     {
         "class": "card",
-        "cardId": "6920c895-bc98-4871-a53f-219fa27a74e5",
-        "name": "Occult Epiphany",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "29b7a8b1-b98e-483a-87a4-73bd831c03d4",
         "name": "Path to Exile",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -355,12 +349,6 @@
     },
     {
         "class": "card",
-        "cardId": "7e68f4df-88ce-4e09-a03c-7edf40bff167",
-        "name": "Sevinne's Reclamation",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "35c3a78d-cc79-4187-929a-8aa1d1469990",
         "name": "Simulacrum",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -379,20 +367,8 @@
     },
     {
         "class": "card",
-        "cardId": "6cff3547-8c72-439a-91fe-ebe729dab748",
-        "name": "Songs of the Damned",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "eb8e00d2-2381-4d45-bed8-c9bf738a9419",
         "name": "Soul Burn",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
-        "cardId": "9f73597d-f453-4d37-b2ef-c54ef683a884",
-        "name": "Soul Exchange",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
     },
     {
@@ -898,13 +874,6 @@
     },
     {
         "class": "ability",
-        "cardId": "93372854-57e7-4db7-a1a6-376c9f49a514",
-        "name": "Dreams of the Dead",
-        "abilityId": "dreams-of-the-dead-reanimate",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "26e090d4-e7fe-403c-9aca-05c1b45ed238",
         "name": "Drop of Honey",
         "abilityId": "drop-of-honey-upkeep",
@@ -1104,13 +1073,6 @@
         "cardId": "5bbb260a-6763-4d1c-a009-4e34cd572519",
         "name": "Goblin Snowman",
         "abilityId": "goblin-snowman-ping",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "bbec4aa5-3319-43dc-8347-5633edbd7018",
-        "name": "Goblin Warrens",
-        "abilityId": "goblin-warrens-breed",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

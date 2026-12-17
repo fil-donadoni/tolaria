@@ -541,10 +541,26 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
         }
         if (f.op === "forEach") {
             const { set: zone, controller, filter } = fields(f.select);
+            // A walk that never names its member acts once for each (Songs of
+            // the Damned): a count.
+            const bodies = childOpArrays(op);
             const sweeps =
                 zone === "graveyard" &&
                 countsOwn({ zone, controller, filter }) &&
-                childOpArrays(op).some((body) => body.some(takesEach));
+                (bodies.some((body) => body.some(takesEach)) ||
+                    !JSON.stringify(bodies).includes(`"${EACH}"`));
+            // "Return up to X target cards": each target of the site.
+            if (
+                zone === "targets" ||
+                (fields(f.select).zone === "graveyard" && zone === undefined)
+            ) {
+                const picked = site.targets.filter(
+                    (t) => t.zone === "graveyard" && t.controller === "you"
+                );
+                if (bodies.some((body) => body.some(takesEach))) {
+                    out.push(...picked);
+                }
+            }
             const back =
                 zone === "exiledWithSource"
                     ? walkedCards(site, fields(f.select))
@@ -623,6 +639,17 @@ export function graveyardConditions(def: ExpandedCardDefinition): unknown[] {
         const condition = fields(fields(triggered[i]).headCondition);
         if (condition.kind === "graveyard-count") out.push({});
     }
+    return out;
+}
+
+/** What each card of a graveyard the permanent enters as a copy of is
+ *  (CR 707.2). */
+export function graveyardGuises(def: CardDefinition): unknown[] {
+    const out: unknown[] = [];
+    (def.entersWith?.asEnters ?? []).forEach((entry) => {
+        const copied = fields(entry).fromGraveyard;
+        if (copied !== undefined) out.push(copied);
+    });
     return out;
 }
 

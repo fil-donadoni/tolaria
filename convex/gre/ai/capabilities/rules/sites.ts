@@ -197,16 +197,62 @@ function triggeredHome(ability: TriggeredAbility): NeedHome {
 }
 
 /** Every script-bearing site of `def`: the spell itself, each activated
- *  ability (with the script a mana ability runs beside its mana) and each
- *  triggered ability. Not read: a back face, a split half, an Adventure, a
- *  token's own abilities — other objects than the card. */
+ *  ability (with the script a mana ability runs beside its mana), each
+ *  triggered ability, and those of its other faces. Not read: a token's own
+ *  abilities — another object than the card. */
 export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
-    const sites: ScriptedSite[] = [scriptedSite("spell", def, "hand")];
-    const activated: readonly ActivatedAbility[] = def.activatedAbilities ?? [];
+    return [
+        scriptedSite("spell", def, "hand"),
+        ...abilitySitesOf(def, ""),
+        ...faceSitesOf(def),
+    ];
+}
+
+/** The sites of the faces a card has beside its front: a split half (CR 709.1)
+ *  and an Adventure's inset spell (CR 715.1) are cast from hand, a preparation
+ *  card's is cast while its permanent is in play (CR 722.3a), a back face
+ *  (CR 712.1) is the card turned over — its spell, when it can be cast, from
+ *  hand. What a face pays to be cast is not read, and whether an ability of a
+ *  back face acts again is not either. */
+function faceSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
+    const sites: ScriptedSite[] = [];
+    const halves = def.splitHalves ?? [];
+    for (let i = 0; i < halves.length; i++) {
+        sites.push(scriptedSite(`splitHalves[${i}]`, halves[i], "hand"));
+    }
+    if (def.insetSpell) {
+        sites.push(
+            scriptedSite(
+                "insetSpell",
+                def.insetSpell,
+                def.insetSpell.kind === "prepare" ? "battlefield" : "hand"
+            )
+        );
+    }
+    if (def.backFace) {
+        sites.push(
+            scriptedSite("backFace.spell", def.backFace, "hand"),
+            ...abilitySitesOf(def.backFace, "backFace.")
+        );
+    }
+    return sites;
+}
+
+/** The abilities of a card or of one of its faces, as sites named with
+ *  `prefix` before their place. */
+function abilitySitesOf(
+    def: {
+        readonly activatedAbilities?: readonly ActivatedAbility[];
+        readonly triggeredAbilities?: readonly TriggeredAbility[];
+    },
+    prefix: string
+): ScriptedSite[] {
+    const sites: ScriptedSite[] = [];
+    const activated = def.activatedAbilities ?? [];
     activated.forEach((ability, i) =>
         sites.push(
             scriptedSite(
-                `activatedAbilities[${i}]`,
+                `${prefix}activatedAbilities[${i}]`,
                 ability,
                 activatedHome(ability),
                 ability.activateFromGraveyard ? "graveyard" : undefined,
@@ -214,11 +260,11 @@ export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
             )
         )
     );
-    const triggered: readonly TriggeredAbility[] = def.triggeredAbilities ?? [];
+    const triggered = def.triggeredAbilities ?? [];
     triggered.forEach((ability, i) =>
         sites.push({
             ...scriptedSite(
-                `triggeredAbilities[${i}]`,
+                `${prefix}triggeredAbilities[${i}]`,
                 ability,
                 triggeredHome(ability),
                 REPEATING_ARRIVAL_HEADS.has(ability.head?.kind ?? "")

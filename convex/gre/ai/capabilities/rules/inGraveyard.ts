@@ -107,6 +107,7 @@ import {
     graveyardCastCosts,
     graveyardConditions,
     graveyardCostReduction,
+    graveyardGuises,
     graveyardPicks,
     graveyardReturns,
     graveyardSearchesOf,
@@ -522,6 +523,10 @@ function countAsks(
             out.push([variantChecking(f.filter), FROM_HAND]);
         }
     });
+    const guises = graveyardGuises(def);
+    for (let i = 0; i < guises.length; i++) {
+        out.push([variantChecking(guises[i]), FROM_HAND]);
+    }
     const permission = def.graveyardPlayPermission;
     if (permission?.actions.includes("cast")) {
         const { cardTypes } = permission;

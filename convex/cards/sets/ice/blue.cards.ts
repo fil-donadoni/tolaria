@@ -387,6 +387,11 @@ export const dreamsOfTheDead = defineCard(() => ({
             // ability grant onto the reanimated creature (no Op wraps
             // `grantTriggeredAbilityPermanent`). Blocked on that Op; the
             // exile-on-leave clause has its Op, `exileOnLeave`.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                { op: "moveZone", target: { target: 0 }, to: "battlefield" },
+            ],
             resolve: (ctx: SpellContext) => {
                 const t = ctx.targets[0];
                 if (!t || t.type !== "graveyard-card" || !t.playerId) return;
