@@ -132,7 +132,9 @@ describe("CastExileCostDialog — delve variable-offset mode (CR 702.66)", () =>
                 playerId="p1"
             />
         );
-        const confirm = screen.getByRole("button", { name: /Exile 0\/3/ });
+        const confirm =
+            (expect(screen.getByText("0 of 3")).toBeTruthy(),
+            screen.getByRole("button", { name: "Exile" }));
         expect((confirm as HTMLButtonElement).disabled).toBe(false);
         fireEvent.click(confirm);
         expect(submitted).toEqual([
@@ -153,7 +155,9 @@ describe("CastExileCostDialog — delve variable-offset mode (CR 702.66)", () =>
         expect(
             screen.getAllByText(/at least 2 required/).length
         ).toBeGreaterThan(0);
-        const confirm = screen.getByRole("button", { name: /Exile 2\/3/ });
+        const confirm =
+            (expect(screen.getByText("2 of 3")).toBeTruthy(),
+            screen.getByRole("button", { name: "Exile" }));
         expect((confirm as HTMLButtonElement).disabled).toBe(false);
         fireEvent.click(confirm);
         expect(submitted).toEqual([
@@ -173,7 +177,9 @@ describe("CastExileCostDialog — delve variable-offset mode (CR 702.66)", () =>
         );
         // Deselect one of the two pre-seeded picks.
         fireEvent.click(screen.getAllByRole("button", { name: /Mountain/ })[0]);
-        const confirm = screen.getByRole("button", { name: /Exile 1\/3/ });
+        const confirm =
+            (expect(screen.getByText("1 of 3")).toBeTruthy(),
+            screen.getByRole("button", { name: "Exile" }));
         expect((confirm as HTMLButtonElement).disabled).toBe(true);
     });
 
@@ -193,6 +199,9 @@ describe("CastExileCostDialog — delve variable-offset mode (CR 702.66)", () =>
         fireEvent.click(cards[0]);
         fireEvent.click(cards[1]);
         // The second click is refused: max is 1.
-        expect(screen.getByRole("button", { name: /Exile 1\/1/ })).toBeTruthy();
+        expect(
+            (expect(screen.getByText("1 of 1")).toBeTruthy(),
+            screen.getByRole("button", { name: "Exile" }))
+        ).toBeTruthy();
     });
 });

@@ -7,8 +7,8 @@ import type { CardInstance, Player } from "~/types/game";
 import type { EffectCardFilter } from "@convex/cards/types";
 import { getDefinition } from "@convex/cards";
 import { matchesHandCardFilter } from "~/lib/card-utils";
-import GameDialog from "~/components/ui/game-dialog";
-import { Button } from "~/components/ui/button";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
@@ -37,6 +37,7 @@ export default function DiscardCostDialog({
     const cancelActivation = useMutation(api.game.cancelActivation);
     const [isPending, setIsPending] = useState(false);
     const [selected, setSelected] = useState<string[]>([]);
+    const { collapsed, collapse } = useLocalFocusedChoice("Discard");
 
     const eligible = useMemo(
         () =>
@@ -81,17 +82,24 @@ export default function DiscardCostDialog({
     }
 
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) void handleCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title="Discard a card"
             subtitle={`Select ${choice.count} card(s) to discard`}
-            size="wide"
-            dismissable={!isPending}
+            counter={`${selected.length} of ${choice.count}`}
+            cancel={{
+                label: "Cancel",
+                disabled: isPending,
+                onClick: () => void handleCancel(),
+            }}
+            confirm={{
+                label: "Discard",
+                disabled: isPending || selected.length !== choice.count,
+                onClick: () => void handleConfirm(),
+            }}
         >
-            <div className="flex flex-wrap justify-center gap-2 mt-2 p-1">
+            <div className="flex flex-wrap justify-center gap-2 p-1">
                 {eligible.map((card) => {
                     const isSel = selected.includes(card.id);
                     return (
@@ -112,16 +120,6 @@ export default function DiscardCostDialog({
                     );
                 })}
             </div>
-            <div className="mt-3 flex justify-end">
-                <Button
-                    type="button"
-                    variant="primary"
-                    disabled={isPending || selected.length !== choice.count}
-                    onClick={() => void handleConfirm()}
-                >
-                    Discard {selected.length}/{choice.count}
-                </Button>
-            </div>
-        </GameDialog>
+        </FocusedChoice>
     );
 }

@@ -1,8 +1,9 @@
 // surface-form: focused-choice
 import type { CardInstance } from "~/types/game";
 import { getDefinition } from "@convex/cards";
-import GameDialog from "~/components/ui/game-dialog";
-import { Button } from "~/components/ui/button";
+import { useState } from "react";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
@@ -26,17 +27,21 @@ export default function HarmonizeCreatureDialog({
     onPick: (creatureId: string | undefined) => void;
     onCancel: () => void;
 }) {
+    const [picked, setPicked] = useState<string | undefined>();
+    const { collapsed, collapse } = useLocalFocusedChoice("Harmonize");
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) onCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title="Harmonize"
             subtitle="Tap up to one untapped creature you control — its power reduces the generic mana of the harmonize cost"
-            size="wide"
+            cancel={{ label: "Cancel", onClick: onCancel }}
+            confirm={{
+                label: picked ? "Tap creature" : "Don't tap a creature",
+                onClick: () => onPick(picked),
+            }}
         >
-            <div className="flex flex-wrap justify-center gap-2 mt-2 p-1">
+            <div className="flex flex-wrap justify-center gap-2 p-1">
                 {creatures.map(({ card, power }) => (
                     <ControlTooltip
                         key={card.id}
@@ -44,9 +49,14 @@ export default function HarmonizeCreatureDialog({
                         trigger={
                             <button
                                 type="button"
-                                onClick={() => onPick(card.id)}
+                                aria-pressed={picked === card.id}
+                                onClick={() =>
+                                    setPicked(
+                                        picked === card.id ? undefined : card.id
+                                    )
+                                }
                                 aria-label={`Tap ${getDefinition(displayCardId(card)).name} (power ${power})`}
-                                className={`relative ${PILE_GRID_TILE_W} aspect-5/7 overflow-hidden transition-all cursor-pointer ${pickerRingClass(false)}`}
+                                className={`relative ${PILE_GRID_TILE_W} aspect-5/7 overflow-hidden transition-all cursor-pointer ${pickerRingClass(picked === card.id)}`}
                             >
                                 <CardImage card={card} />
                             </button>
@@ -54,15 +64,6 @@ export default function HarmonizeCreatureDialog({
                     />
                 ))}
             </div>
-            <div className="mt-3 flex justify-end">
-                <Button
-                    type="button"
-                    variant="primary"
-                    onClick={() => onPick(undefined)}
-                >
-                    Don&apos;t tap a creature
-                </Button>
-            </div>
-        </GameDialog>
+        </FocusedChoice>
     );
 }

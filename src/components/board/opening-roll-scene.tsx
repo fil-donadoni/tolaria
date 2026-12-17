@@ -1,4 +1,4 @@
-// surface-form: focused-choice
+// surface-form: dialog
 import { useEffect, useRef, type ReactNode } from "react";
 import { SECOND_DIE_DELAY_MS } from "~/hooks/useOpeningRoll";
 import { useViewportMode } from "~/hooks/useViewportMode";
@@ -22,6 +22,7 @@ export default function OpeningRollScene({
     landed,
     result,
     onSkip,
+    focusElsewhere = false,
     children,
 }: {
     /** The viewer's seat, drawn last; the other seat first. */
@@ -33,14 +34,17 @@ export default function OpeningRollScene({
     /** The sentence that states the result. */
     result: string;
     onSkip: () => void;
+    /** A choice opened over the scene takes the keyboard focus itself. */
+    focusElsewhere?: boolean;
     children?: ReactNode;
 }) {
     const compact = useViewportMode() === "landscape-compact";
     const scene = useRef<HTMLDivElement>(null);
     useEffect(() => {
+        if (landed && focusElsewhere) return;
         const action = landed && scene.current?.querySelector("button");
         (action || scene.current)?.focus();
-    }, [landed]);
+    }, [landed, focusElsewhere]);
     const seats = [
         { ...opponent, seat: "opponent", delayMs: SECOND_DIE_DELAY_MS },
         { ...me, seat: "self", delayMs: 0 },

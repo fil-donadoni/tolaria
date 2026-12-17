@@ -34,6 +34,8 @@ export function isOrderingChoice(choice: ChoiceShape): boolean {
         case "order-top":
         case "reorder-library":
         case "graveyard-order":
+        case "divide-piles":
+        case "pick-pile":
             return true;
         case "look-distribute":
             return !isLookDistributeGrid(choice);

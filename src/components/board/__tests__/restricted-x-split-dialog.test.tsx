@@ -54,6 +54,8 @@ describe("RestrictedXSplitDialog (CR 601.2f)", () => {
     it("clicking an option submits its points", () => {
         mount([0, 2]);
         fireEvent.click(screen.getByText("Move 2 to the fixed cost"));
+        expect(selectRestrictedXSplit).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         expect(selectRestrictedXSplit).toHaveBeenCalledWith({
             gameId: "g",
             playerId: "p1",
@@ -64,8 +66,8 @@ describe("RestrictedXSplitDialog (CR 601.2f)", () => {
     it("disables the options while a submission is pending", () => {
         selectRestrictedXSplit.mockReturnValue(new Promise(() => {}));
         mount([0, 1]);
-        fireEvent.click(screen.getByText("Reduce X first"));
-        fireEvent.click(screen.getByText("Move 1 to the fixed cost"));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         expect(selectRestrictedXSplit).toHaveBeenCalledTimes(1);
     });
 });

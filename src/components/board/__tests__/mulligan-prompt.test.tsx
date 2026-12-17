@@ -62,8 +62,7 @@ describe("MulliganPrompt (CR 103.5)", () => {
                 allPlayers={[player(), player({ id: "opp", name: "Opp" })]}
             />
         );
-        const title = screen.getByText("Mulligan");
-        expect(title.className).toContain("text-display");
+        const title = screen.getByRole("heading", { name: "Mulligan" });
         expect(title.className).not.toContain("font-beleren");
     });
 
@@ -76,7 +75,7 @@ describe("MulliganPrompt (CR 103.5)", () => {
                 allPlayers={[player(), player({ id: "opp", name: "Opp" })]}
             />
         );
-        fireEvent.click(screen.getByText("Keep"));
+        fireEvent.click(screen.getByRole("button", { name: "Keep" }));
         expect(declareMulligan).toHaveBeenCalledWith({
             gameId: "g1",
             playerId: "me",

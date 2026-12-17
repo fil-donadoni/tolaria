@@ -1047,7 +1047,6 @@ export default function Board({
                                                     {pendingChoices &&
                                                         pendingChoices.length >
                                                             0 &&
-                                                        !minimizedChoice.isMinimized &&
                                                         pendingChoices[0]
                                                             .playerId ===
                                                             viewerId &&

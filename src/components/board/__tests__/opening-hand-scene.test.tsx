@@ -95,7 +95,8 @@ describe("OpeningHandScene (CR 103.5)", () => {
 
         fireEvent.click(screen.getByText("a"));
         fireEvent.click(screen.getByText("b"));
-        expect(done().textContent).toBe("Put on bottom (1/1)");
+        expect(screen.getByText("1 of 1")).toBeTruthy();
+        expect((done() as HTMLButtonElement).disabled).toBe(false);
 
         fireEvent.click(done());
         expect(submit).toHaveBeenCalledOnce();

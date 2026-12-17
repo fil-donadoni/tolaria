@@ -348,11 +348,11 @@ describe("check:ui surface table — Named Assertions", () => {
             ],
             "dlg-cast-alt-hand-cost": [
                 "visible role=dialog name=Alternative cost",
-                "visible role=button name=Discard 0/1",
+                "visible role=button name=Discard",
             ],
             "dlg-cast-exile-cost": [
                 "visible role=dialog name=Flashback cost",
-                "visible role=button name=Exile 0/2",
+                "visible role=button name=Exile",
             ],
             "dlg-controller-phases": [
                 "visible role=dialog name=Turn phases",
@@ -364,15 +364,15 @@ describe("check:ui surface table — Named Assertions", () => {
             ],
             "dlg-convoke": [
                 "visible role=dialog name=Convoke",
-                "reachable role=button name=Tap 1/2",
+                "reachable role=button name=Tap creatures",
             ],
             "dlg-discard-cost": [
                 "visible role=dialog name=Discard a card",
-                "visible role=button name=Discard 0/1",
+                "visible role=button name=Discard",
             ],
             "dlg-exile-cost": [
                 "visible role=dialog name=Exile from a graveyard",
-                "visible role=button name=Exile 0/1",
+                "visible role=button name=Exile",
             ],
             "dlg-game-over": [
                 "visible role=dialog name=Game Over",
@@ -404,7 +404,7 @@ describe("check:ui surface table — Named Assertions", () => {
             ],
             "dlg-assist-player": [
                 "visible role=dialog name=Assist Magma Hellion",
-                "reachable role=button name=Pay it yourself",
+                "reachable role=button name=Confirm",
             ],
             "dlg-manual-game-over": [
                 "visible role=dialog name=Game Over",
@@ -422,6 +422,10 @@ describe("check:ui surface table — Named Assertions", () => {
                 "visible role=dialog name=Help teach the Bot",
                 "reachable role=button name=Keep my decisions",
             ],
+            "dlg-pile-division": [
+                "visible role=dialog name=Divide into Two Piles",
+                "visible role=button name=Done",
+            ],
             "dlg-seat-counters": [
                 "visible [data-seat-counters-sheet]",
                 "reachable role=button name=Lose 1 life",
@@ -431,7 +435,7 @@ describe("check:ui surface table — Named Assertions", () => {
                 "reachable [data-ready-state]",
             ],
             "game-pregame": [
-                "visible role=dialog name=Who goes first",
+                "visible role=dialog name=Play or draw?",
                 "reachable role=button name=Play first",
                 "contrast role=button name=Play first",
                 "reachable role=button name=Draw first",

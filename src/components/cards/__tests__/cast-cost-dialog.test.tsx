@@ -199,10 +199,10 @@ describe("CastCostDialog (CR 601.2b {X} + CR 702.33 Kicker)", () => {
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
-    it("ESC dismisses without confirming", () => {
+    it("Escape answers nothing: the cast stays asked", () => {
         const { onConfirm, onCancel } = renderDialog({ askX: true });
         fireEvent.keyDown(document.body, { key: "Escape" });
-        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(onCancel).not.toHaveBeenCalled();
         expect(onConfirm).not.toHaveBeenCalled();
     });
 });

@@ -8,8 +8,8 @@ import type { Color } from "@convex/cards/types";
 import { getDefinition } from "@convex/cards";
 import { STATIC_EFFECT_CTX } from "@convex/gre/layers";
 import { matchConvokePips, seedConvokeSelection } from "@convex/gre/payWith";
-import GameDialog from "~/components/ui/game-dialog";
-import { Button } from "~/components/ui/button";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
@@ -48,6 +48,7 @@ export default function ConvokeCreatureDialog({
     const selectConvokeCreatures = useMutation(api.game.selectConvokeCreatures);
     const cancelCast = useMutation(api.game.cancelCast);
     const [isPending, setIsPending] = useState(false);
+    const { collapsed, collapse } = useLocalFocusedChoice("Convoke");
 
     // CR 702.51a — eligible convoke fodder: the caster's OWN untapped creatures.
     const eligible = useMemo(
@@ -137,11 +138,9 @@ export default function ConvokeCreatureDialog({
     }
 
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) void handleCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title="Convoke"
             subtitle={
                 `Tap ${choice.min === choice.max ? choice.max : `${choice.min}–${choice.max}`} creature(s) you control — ` +
@@ -150,10 +149,19 @@ export default function ConvokeCreatureDialog({
                     ? ` (${choice.hybridPips.length} colored pip(s) must be covered)`
                     : "")
             }
-            size="wide"
-            dismissable={!isPending}
+            counter={`${selected.length} of ${choice.max}`}
+            cancel={{
+                label: "Cancel",
+                disabled: isPending,
+                onClick: () => void handleCancel(),
+            }}
+            confirm={{
+                label: "Tap creatures",
+                disabled: isPending || !requirementMet,
+                onClick: () => void handleConfirm(),
+            }}
         >
-            <div className="flex flex-wrap justify-center gap-2 mt-2 p-1">
+            <div className="flex flex-wrap justify-center gap-2 p-1">
                 {eligible.map((card) => {
                     const isSel = selected.includes(card.id);
                     return (
@@ -174,16 +182,6 @@ export default function ConvokeCreatureDialog({
                     );
                 })}
             </div>
-            <div className="mt-3 flex justify-end">
-                <Button
-                    type="button"
-                    variant="primary"
-                    disabled={isPending || !requirementMet}
-                    onClick={() => void handleConfirm()}
-                >
-                    {`Tap ${selected.length}/${choice.max}`}
-                </Button>
-            </div>
-        </GameDialog>
+        </FocusedChoice>
     );
 }
