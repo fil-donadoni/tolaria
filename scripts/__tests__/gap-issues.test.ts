@@ -2540,6 +2540,12 @@ describe("planLiveUnfiledMoves — a live claim no filing reconciles still moves
         expect(moves.map((m) => m.to)).toEqual([G["premodern-metagame"]]);
     });
 
+    it("leaves a hand-parented holder to its cutter", () => {
+        expect(
+            planLiveUnfiledMoves([claim(9, LOWEST_RANKED_TARGET, 123456)])
+        ).toEqual([]);
+    });
+
     it("lists residue as no move, unless the holder has no parent", () => {
         expect(
             planLiveUnfiledMoves([claim(3, null, G["vintage-cube"]!)])

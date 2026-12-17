@@ -707,6 +707,26 @@ export interface LiveUnfiledClaim {
     readonly parent: number | null;
 }
 
+/** The strongest umbrella any of one holder's live-unfiled keys lends, with
+ *  the row lending it; null when none of them can be banded (residue). */
+export function strongestLiveUmbrella(
+    rows: readonly LiveUnfiledClaim[]
+): { umbrella: number; row: LiveUnfiledClaim } | null {
+    let best: { umbrella: number; rank: number; row: LiveUnfiledClaim } | null =
+        null;
+    for (const row of rows) {
+        const family = PARTITIONED_KINDS[row.kind];
+        const umbrella =
+            family === undefined || row.target === null
+                ? null
+                : (BAND_UMBRELLAS[family][row.target] ?? null);
+        if (family === undefined || umbrella === null) continue;
+        const rank = umbrellaBandRank(family, umbrella) ?? Infinity;
+        if (best === null || rank < best.rank) best = { umbrella, rank, row };
+    }
+    return best;
+}
+
 /**
  * The re-parents for claim holders no filing reconciles (issue #13238) —
  * `planMove`'s rule, applied per ISSUE: a holder carrying several live-unfiled
@@ -725,22 +745,16 @@ export function planLiveUnfiledMoves(
     const moves: GapMove[] = [];
     for (const [issue, rows] of byIssue) {
         const family = PARTITIONED_KINDS[rows[0]!.kind]!;
-        let best: {
-            umbrella: number;
-            rank: number;
-            row: LiveUnfiledClaim;
-        } | null = null;
-        for (const row of rows) {
-            const umbrella =
-                row.target === null
-                    ? null
-                    : (BAND_UMBRELLAS[family][row.target] ?? null);
-            if (umbrella === null) continue;
-            const rank = umbrellaBandRank(family, umbrella) ?? Infinity;
-            if (best === null || rank < best.rank)
-                best = { umbrella, rank, row };
-        }
+        const best = strongestLiveUmbrella(rows);
         const row = best?.row ?? rows[0]!;
+        // A hand-parented holder (no umbrella of the family) is left to its
+        // cutter, as `clusterIssues` leaves a cluster (issue #4680).
+        if (
+            row.parent !== null &&
+            !RETIRED_UMBRELLAS.has(row.parent) &&
+            umbrellaKey(family, row.parent) === null
+        )
+            continue;
         const to = planParentMove(
             row.kind,
             best?.umbrella ?? null,

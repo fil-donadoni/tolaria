@@ -132,7 +132,7 @@ import {
     withPartitionBands,
     withUnlockBlockers,
     planLiveUnfiledMoves,
-    BAND_UMBRELLAS,
+    strongestLiveUmbrella,
     type LiveUnfiledClaim,
     type ClusterIssueState,
     type GapFiling,
@@ -1648,17 +1648,17 @@ async function main(): Promise<void> {
     if (dryRun) {
         // No network on a dry run: the parent is unread, so the preview names
         // the umbrella each holder would be reconciled under.
+        const byHolder = new Map<number, LiveUnfiledClaim[]>();
+        for (const c of liveUnfiled(() => null))
+            byHolder.set(c.issue, [...(byHolder.get(c.issue) ?? []), c]);
         const holders = new Map<number, string>();
-        for (const c of liveUnfiled(() => null)) {
-            const umbrella =
-                c.target === null
-                    ? undefined
-                    : BAND_UMBRELLAS["grammar-rules"][c.target];
+        for (const [issue, rows] of byHolder) {
+            const best = strongestLiveUmbrella(rows);
             holders.set(
-                c.issue,
-                umbrella === undefined
+                issue,
+                best === null
                     ? `residue (no ranked Target among the cards it reaches): keeps its parent`
-                    : `would reconcile under umbrella #${umbrella} [${c.target}] (moves only if its parent differs)`
+                    : `would reconcile under umbrella #${best.umbrella} [${best.row.target}] (moves only if its parent differs)`
             );
         }
         for (const [issue, what] of holders)
