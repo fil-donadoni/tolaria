@@ -237,11 +237,6 @@
         },
         {
             "entity": "handRolledFrame",
-            "file": "src/components/board/player-match-clock.tsx",
-            "reason": "a clock chip: an inline pill whose tone flips with the time left"
-        },
-        {
-            "entity": "handRolledFrame",
             "file": "src/components/board/sideboarding/sideboard-drop-pad.tsx",
             "reason": "a drop pad: a hit target whose border state is the drop feedback"
         },
