@@ -5,6 +5,7 @@ import type { ControllerCue } from "~/hooks/useControllerActions";
 import {
     CONTROLLER_POD_TONES,
     CONTROLLER_POD_TONE_BAND,
+    CONTROLLER_POD_TONE_BAND_OVERLAY,
     CONTROLLER_POD_TONE_DOT,
     controllerPodTone,
 } from "../controller-pod-tone";
@@ -27,7 +28,10 @@ describe("controllerPodTone", () => {
         for (const tone of CONTROLLER_POD_TONES) {
             const paints =
                 CONTROLLER_POD_TONE_DOT[tone].includes("signal-pending") ||
-                CONTROLLER_POD_TONE_BAND[tone].includes("signal-pending");
+                CONTROLLER_POD_TONE_BAND[tone].includes("signal-pending") ||
+                CONTROLLER_POD_TONE_BAND_OVERLAY[tone].includes(
+                    "signal-pending"
+                );
             expect(paints).toBe(tone === "blocked");
         }
     });

@@ -27,6 +27,7 @@ describe("ControllerPodBand — overlay opacity (issue #13211)", () => {
             );
             const band = container.querySelector("[data-controller-pod-band]");
             expect(band?.className).toMatch(/(^|\s)bg-surface(\s|$)/);
+            expect(band?.className).toMatch(/from-[a-z-]+\/10/);
         }
     );
 
