@@ -33,6 +33,7 @@ import type {
 import type { GameState } from "../state";
 import type { Feature } from "./featureBasis";
 import type { LatentWeights } from "./evalWeights";
+import type { TokenYieldProbe } from "./tokenYield";
 import { DEFAULT_EVAL_WEIGHTS } from "./evalWeights";
 import { SOURCE_CHOSEN_X_ON_CAST_REF } from "../effects/targetRef";
 
@@ -181,6 +182,19 @@ export interface LatentLens {
      *  when it trades itself for an effect (`dslSelfConsumingOption`).
      *  Present only on a lens attached to a real board. */
     readonly presenceWeight?: number;
+    /** Issue #11273 — how many tokens `count` requested tokens of `probe`
+     *  would actually be on this board, created under the caster
+     *  (`toCaster`) or under the opponent: the engine's own CR 614
+     *  token-creation replacements asked of a hypothetical event
+     *  (`tokenCreationYield`). An Anointed Procession under the tokens'
+     *  controller doubles them (CR 111.2 scopes it on that controller).
+     *  Present only on a lens attached to a real board; absent, a token Op
+     *  prices its own `count` (×1). */
+    tokenYield?(
+        toCaster: boolean,
+        probe: TokenYieldProbe,
+        count: number
+    ): number;
     /** True once `victimUnits` or `sweepUnits` has ANSWERED at least one slot off a REAL
      *  board — i.e. this script's board-affecting worth is MEASURED, not
      *  assumed from a representative victim.
@@ -612,6 +626,10 @@ export interface ContextAwareResolvers {
     /** Fitted per-dimension unit prices (issue #3398). Optional — a caller
      *  that does not run a ladder variant gets the production vector. */
     latentWeights?: LatentWeights;
+    /** Issue #11273 — the board's token-creation yield
+     *  (`LatentLens.tokenYield`). Optional — absent, a token Op prices its
+     *  own `count`. */
+    resolveTokenYield?: LatentLens["tokenYield"];
 }
 
 /** Context-aware grounding: real magnitudes and perspective at a decision
@@ -664,8 +682,18 @@ export function contextAwareGrounding(
         // need `EvalWeights` threaded from `search.ts` through `priorFor` —
         // a seam this issue's blast radius does not cover
         // (`docs/findings/choice-prior-latent-weights.md`).
-        latent: contextFreeLatentLens(resolvers.latentWeights),
+        latent: contextAwareLatentLens(resolvers),
     };
+}
+
+/** The context-aware lens: the production prices, plus the board's
+ *  token-creation yield when the caller wires one (issue #11273). */
+function contextAwareLatentLens(resolvers: ContextAwareResolvers): LatentLens {
+    const lens: { -readonly [K in keyof LatentLens]: LatentLens[K] } =
+        contextFreeLatentLens(resolvers.latentWeights);
+    if (resolvers.resolveTokenYield)
+        lens.tokenYield = resolvers.resolveTokenYield;
+    return lens;
 }
 
 /** Derives a ctx whose `isSourceBattlefieldRef` always answers `false` — for
