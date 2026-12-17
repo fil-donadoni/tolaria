@@ -6,6 +6,7 @@ import type { ContinuousEffect } from "@convex/gre/continuousEffects";
 import type { TargetPreventionShield } from "@convex/gre/state/declarations";
 import type { PlayerRestriction } from "@convex/gre/state";
 import type { TickClock } from "@convex/matchClock";
+import type { MatchScore } from "~/lib/seat-match-score";
 import type { TurnControlNotice } from "~/lib/turn-control";
 import type { FeedbackSnapshot } from "~/lib/feedback-sequence";
 import type {
@@ -227,6 +228,9 @@ type GameContext = {
      *  #2308, mirrored from the round onto the `games` row). Absent outside a
      *  round pairing and for an event with no round deadline. */
     roundDeadlineAt?: number;
+    /** The Bo3 Match's running Game score (issue #13135); absent outside a
+     *  Bo3, with no Match, or while the Match meta loads. */
+    matchScore?: MatchScore;
     showAllCards: boolean;
     debugAllActions: boolean;
     /** Re-point the client session to another game in-place (state swap, no

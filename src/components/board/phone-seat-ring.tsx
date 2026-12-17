@@ -12,6 +12,7 @@ import {
 } from "~/lib/board-chrome-v4";
 import { seatCounterRows } from "~/lib/seat-counter-rows";
 import AnimatedLifeTotal from "./animated-life-total";
+import SeatMatchPips from "./seat-match-pips";
 import SeatCountersSheet from "./seat-counters-sheet";
 
 type PhoneSeatRingProps = {
@@ -122,6 +123,10 @@ export default function PhoneSeatRing({
                     {lifeAt === "inside" && (
                         <span className="relative">{life}</span>
                     )}
+                    <SeatMatchPips
+                        playerId={player.id}
+                        className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-surface px-1 py-0.5"
+                    />
                     {counters > 0 && (
                         <span
                             data-seat-ring-count
