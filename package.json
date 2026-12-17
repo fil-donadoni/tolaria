@@ -20,6 +20,7 @@
         "capabilities:derive": "bun scripts/capabilities-derive.ts",
         "capability:sample": "bun scripts/capability-sample.ts",
         "capability:coverage": "bun scripts/capability-coverage.ts",
+        "capability:goals": "bun scripts/capability-goals.ts",
         "catalogue:pack": "bun scripts/catalogue-artifact.ts",
         "catalogue:shard-dictionary": "bun scripts/catalogue-shard-dictionary.ts",
         "perf:catalogue-cloud": "bun scripts/perf-catalogue-cloud.ts",
