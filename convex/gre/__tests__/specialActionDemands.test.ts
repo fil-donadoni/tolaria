@@ -65,6 +65,16 @@ const PLOTTER: CardDefinition = {
     plot: { X: 2 },
 };
 
+/** {U} sorcery, Plot {2}: castable from hand, so a Demand unless it is the
+ *  card being plotted. */
+const BLUE_PLOTTER: CardDefinition = {
+    ...BLUE_INSTANT,
+    id: "test-demand-blue-plotter",
+    name: "Test Demand Blue Plotter",
+    types: ["Sorcery"],
+    plot: { X: 2 },
+};
+
 /** {2}{R} sorcery, Suspend 2—{2}. */
 const SUSPENDER: CardDefinition = {
     ...BLUE_INSTANT,
@@ -80,7 +90,9 @@ function withCards<T>(fn: () => Promise<T>): Promise<T> {
     return withTemporaryDefinitionAsync(BLUE_INSTANT, () =>
         withTemporaryDefinitionAsync(BLUE_SORCERY, () =>
             withTemporaryDefinitionAsync(PLOTTER, () =>
-                withTemporaryDefinitionAsync(SUSPENDER, fn)
+                withTemporaryDefinitionAsync(BLUE_PLOTTER, () =>
+                    withTemporaryDefinitionAsync(SUSPENDER, fn)
+                )
             )
         )
     );
@@ -206,6 +218,19 @@ describe("special-action Auto-Tap preserves Demands (CR 116.2, ADR 0034)", () =>
                 "plot",
             ]);
             expect(islandTapped(after)).toBe(false);
+        });
+    });
+
+    it("the card the action moves is not a Demand on its own payment (CR 702.170a)", async () => {
+        await withCards(async () => {
+            // The plotted {U} sorcery leaves the hand: nothing else needs the
+            // Island, so the plan taps it exactly as with no Demand at all.
+            const state = board([own(BLUE_PLOTTER.id, "plot", "hand")], 2);
+            const after = await run(state, plotCard, "plot");
+            expect(getPlayer(after, "p1").exile.map((c) => c.id)).toEqual([
+                "plot",
+            ]);
+            expect(islandTapped(after)).toBe(true);
         });
     });
 
