@@ -6058,6 +6058,13 @@ export interface SpellContext {
         filter?: CardType | CardType[] | PermanentFilter,
         opts?: { cantBeRegenerated?: boolean }
     ) => void;
+    /** Runs `run` as ONE exile occurrence (CR 603.2c): every card put into
+     *  exile inside it — by the effect or by a CR 614 replacement such as Rest
+     *  in Peace — is reported in a single `CARDS_EXILED` when `run` returns.
+     *  The Effect Script's "destroy each" / "exile each" sweep opens it
+     *  (`execForEach`); `destroyAll` opens the same batch itself. A `run` that
+     *  suspends closes the batch with what it already exiled. */
+    asOneExileEvent: <T>(run: () => T) => T;
     /** Player draws N cards one at a time (CR 121.1). Stops if library empties; sets hasDrawnFromEmpty (CR 704.5b).
      *  Each draw funnels through the CR 614 draw-replacement seam
      *  (`planDrawStep`/`commitDrawPlan`), so a DETERMINISTIC replacement

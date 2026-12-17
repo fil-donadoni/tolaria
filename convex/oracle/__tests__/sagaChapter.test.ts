@@ -615,7 +615,8 @@ describe("gates: a chapter's script is judged like any ability's", () => {
 
     it("a chapter's card-dependent smoke skip quarantines without its fixture (CR 714.2b)", () => {
         const fixture = GOLDEN_FIXTURES.find(
-            (f) => f.card.name === "The Birth of Meletis"
+            (f) =>
+                f.card.name === "Era of Enlightenment // Hand of Enlightenment"
         )!;
         const { reasons } = runGates({
             oracleId: fixture.card.oracleId,
