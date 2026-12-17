@@ -301,7 +301,9 @@ export function computeAbilityWordCounters(
     controllerId: string,
     emblems?: EmblemInstance[],
     continuousEffects?: readonly ContinuousEffect[],
-    spellTally: SpellTally = { live: 0, onStack: false }
+    spellTally: SpellTally = { live: 0, onStack: false },
+    /** CR 611.3a — turn-gated statics read it (issue #12194). */
+    activePlayerId?: string
 ): Map<string, AbilityWordCounter> | null {
     if (!players.some((p) => p.id === controllerId)) return null;
     let state: StaticEffectStateView | null = null;
@@ -314,7 +316,12 @@ export function computeAbilityWordCounters(
             if (counters.has(matched)) continue;
             const row = rowForMatch(matched);
             if (!row?.count) continue;
-            state ??= toLayerState(players, emblems, continuousEffects);
+            state ??= toLayerState(
+                players,
+                emblems,
+                continuousEffects,
+                activePlayerId
+            );
             const have = row.count({
                 state,
                 controllerId,

@@ -57,7 +57,9 @@ export function damageAssignmentPlan(
     /** CR 613 (PRD #2064 S6) — the Continuous Effects Registry; layer 7's
      *  until-boundary modifications are entries, so the lethal thresholds below
      *  ignore every pump without it. */
-    continuousEffects?: readonly ContinuousEffect[]
+    continuousEffects?: readonly ContinuousEffect[],
+    /** CR 611.3a — the active player, for turn-gated statics (issue #12194). */
+    activePlayerId?: string
 ): DamageAssignmentPlan {
     const isAttacker = combat.attackerIds.includes(sourceId);
     const allCards: CardInstance[] = allPlayers.flatMap((p) => p.battlefield);
@@ -108,7 +110,8 @@ export function damageAssignmentPlan(
                                   allPlayers,
                                   blocker,
                                   emblems,
-                                  continuousEffects
+                                  continuousEffects,
+                                  activePlayerId
                               ),
                               damageMarked: blocker.damageMarked,
                           },
@@ -154,7 +157,8 @@ export function damageAssignmentProgressForSource(
     source: CardInstance,
     defenderId: string,
     emblems?: EmblemInstance[],
-    continuousEffects?: readonly ContinuousEffect[]
+    continuousEffects?: readonly ContinuousEffect[],
+    activePlayerId?: string
 ): DamageAssignmentProgress {
     return damageAssignmentProgress(
         damageAssignmentPlan(
@@ -163,9 +167,16 @@ export function damageAssignmentProgressForSource(
             source.id,
             defenderId,
             emblems,
-            continuousEffects
+            continuousEffects,
+            activePlayerId
         ),
         combat.damageAssignments?.[source.id] ?? {},
-        effectivePower(allPlayers, source, emblems, continuousEffects)
+        effectivePower(
+            allPlayers,
+            source,
+            emblems,
+            continuousEffects,
+            activePlayerId
+        )
     );
 }

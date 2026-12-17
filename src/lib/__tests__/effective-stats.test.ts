@@ -97,17 +97,29 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
         const me = makePlayer("me", [makeCreature()]);
         const players: Player[] = [me];
         const card = me.battlefield[0];
-        expect(effectivePower(players, card, undefined, undefined)).toBe(2);
-        expect(effectiveToughness(players, card, undefined, undefined)).toBe(1);
+        expect(
+            effectivePower(players, card, undefined, undefined, undefined)
+        ).toBe(2);
+        expect(
+            effectiveToughness(players, card, undefined, undefined, undefined)
+        ).toBe(1);
     });
 
     it("Castle grants +0/+2 to untapped creatures the controller controls", () => {
         const creature = makeCreature({ id: "lion" });
         const me = makePlayer("me", [creature, makeEnchant(CASTLE)]);
         const players: Player[] = [me];
-        expect(effectivePower(players, creature, undefined, undefined)).toBe(2);
         expect(
-            effectiveToughness(players, creature, undefined, undefined)
+            effectivePower(players, creature, undefined, undefined, undefined)
+        ).toBe(2);
+        expect(
+            effectiveToughness(
+                players,
+                creature,
+                undefined,
+                undefined,
+                undefined
+            )
         ).toBe(3);
     });
 
@@ -116,7 +128,13 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
         const me = makePlayer("me", [creature, makeEnchant(CASTLE)]);
         const players: Player[] = [me];
         expect(
-            effectiveToughness(players, creature, undefined, undefined)
+            effectiveToughness(
+                players,
+                creature,
+                undefined,
+                undefined,
+                undefined
+            )
         ).toBe(1);
     });
 
@@ -134,12 +152,18 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
         const me = makePlayer("me", [myLion, makeEnchant(CASTLE, "me")]);
         const opp = makePlayer("opp", [oppLion]);
         const players: Player[] = [me, opp];
-        expect(effectiveToughness(players, myLion, undefined, undefined)).toBe(
-            3
-        );
-        expect(effectiveToughness(players, oppLion, undefined, undefined)).toBe(
-            1
-        );
+        expect(
+            effectiveToughness(players, myLion, undefined, undefined, undefined)
+        ).toBe(3);
+        expect(
+            effectiveToughness(
+                players,
+                oppLion,
+                undefined,
+                undefined,
+                undefined
+            )
+        ).toBe(1);
     });
 
     it("Bad Moon buffs black creatures +1/+1 even when the card def is slimmed (regression)", () => {
@@ -176,10 +200,22 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
         const me = makePlayer("me", [blackCreature, makeEnchant(BAD_MOON)]);
         const players: Player[] = [me];
         expect(
-            effectivePower(players, blackCreature, undefined, undefined)
+            effectivePower(
+                players,
+                blackCreature,
+                undefined,
+                undefined,
+                undefined
+            )
         ).toBe(2);
         expect(
-            effectiveToughness(players, blackCreature, undefined, undefined)
+            effectiveToughness(
+                players,
+                blackCreature,
+                undefined,
+                undefined,
+                undefined
+            )
         ).toBe(2);
     });
 
@@ -213,8 +249,12 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
             attachedTo: "bear",
         };
         const me = makePlayer("me", [bear, aura]);
-        expect(effectivePower([me], bear, undefined, undefined)).toBe(2);
-        expect(effectiveToughness([me], bear, undefined, undefined)).toBe(4);
+        expect(
+            effectivePower([me], bear, undefined, undefined, undefined)
+        ).toBe(2);
+        expect(
+            effectiveToughness([me], bear, undefined, undefined, undefined)
+        ).toBe(4);
     });
 
     it("a Firebreathing pump reaches the host (regression: client view)", () => {
@@ -250,10 +290,22 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
         };
         const me = makePlayer("me", [bear, aura]);
         expect(
-            effectivePower([me], bear, undefined, [pumpEntry("bear", 1, 0)])
+            effectivePower(
+                [me],
+                bear,
+                undefined,
+                [pumpEntry("bear", 1, 0)],
+                undefined
+            )
         ).toBe(3);
         expect(
-            effectiveToughness([me], bear, undefined, [pumpEntry("bear", 1, 0)])
+            effectiveToughness(
+                [me],
+                bear,
+                undefined,
+                [pumpEntry("bear", 1, 0)],
+                undefined
+            )
         ).toBe(2);
     });
 
@@ -275,8 +327,12 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
             counters: { "+1/+1": 2 },
         };
         const me = makePlayer("me", [bear]);
-        expect(effectivePower([me], bear, undefined, undefined)).toBe(4);
-        expect(effectiveToughness([me], bear, undefined, undefined)).toBe(4);
+        expect(
+            effectivePower([me], bear, undefined, undefined, undefined)
+        ).toBe(4);
+        expect(
+            effectiveToughness([me], bear, undefined, undefined, undefined)
+        ).toBe(4);
     });
 
     // Wire-format invariant: every PermanentView field the layer system can
@@ -305,9 +361,9 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
                 attachedTo: "bear",
             };
             const me = makePlayer("me", [bear, aura]);
-            expect(effectiveToughness([me], bear, undefined, undefined)).toBe(
-                4
-            );
+            expect(
+                effectiveToughness([me], bear, undefined, undefined, undefined)
+            ).toBe(4);
         });
 
         it("a registry pump entry reaches the target (Firebreathing)", () => {
@@ -319,7 +375,13 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
             });
             const me = makePlayer("me", [bear]);
             expect(
-                effectivePower([me], bear, undefined, [pumpEntry("bear", 1, 0)])
+                effectivePower(
+                    [me],
+                    bear,
+                    undefined,
+                    [pumpEntry("bear", 1, 0)],
+                    undefined
+                )
             ).toBe(3);
         });
 
@@ -332,10 +394,12 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
                 counters: { "+1/+1": 2 },
             });
             const me = makePlayer("me", [bear]);
-            expect(effectivePower([me], bear, undefined, undefined)).toBe(4);
-            expect(effectiveToughness([me], bear, undefined, undefined)).toBe(
-                4
-            );
+            expect(
+                effectivePower([me], bear, undefined, undefined, undefined)
+            ).toBe(4);
+            expect(
+                effectiveToughness([me], bear, undefined, undefined, undefined)
+            ).toBe(4);
         });
 
         it("isTapped reaches predicates (Castle skips tapped creatures)", () => {
@@ -346,9 +410,15 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
                 isTapped: true,
             });
             const me = makePlayer("me", [tapped, makeEnchant(CASTLE)]);
-            expect(effectiveToughness([me], tapped, undefined, undefined)).toBe(
-                1
-            );
+            expect(
+                effectiveToughness(
+                    [me],
+                    tapped,
+                    undefined,
+                    undefined,
+                    undefined
+                )
+            ).toBe(1);
         });
 
         it("controllerId reaches predicates (Castle scopes to controller)", () => {
@@ -363,7 +433,13 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
             const me = makePlayer("me", [myLion, makeEnchant(CASTLE, "me")]);
             const opp = makePlayer("opp", [oppLion]);
             expect(
-                effectiveToughness([me, opp], oppLion, undefined, undefined)
+                effectiveToughness(
+                    [me, opp],
+                    oppLion,
+                    undefined,
+                    undefined,
+                    undefined
+                )
             ).toBe(1);
         });
 
@@ -385,7 +461,13 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
             };
             const me = makePlayer("me", [fakeArtifact, makeEnchant(CASTLE)]);
             expect(
-                effectiveToughness([me], fakeArtifact, undefined, undefined)
+                effectiveToughness(
+                    [me],
+                    fakeArtifact,
+                    undefined,
+                    undefined,
+                    undefined
+                )
             ).toBe(1);
         });
 
@@ -411,9 +493,9 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
                 attachedTo: "bear",
             };
             const me = makePlayer("me", [bear, aura]);
-            expect(effectiveToughness([me], bear, undefined, undefined)).toBe(
-                2
-            );
+            expect(
+                effectiveToughness([me], bear, undefined, undefined, undefined)
+            ).toBe(2);
         });
     });
 
@@ -427,11 +509,17 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
         });
         const me = makePlayer("me", [whiteLion, makeEnchant(BAD_MOON)]);
         const players: Player[] = [me];
-        expect(effectivePower(players, whiteLion, undefined, undefined)).toBe(
-            2
-        );
         expect(
-            effectiveToughness(players, whiteLion, undefined, undefined)
+            effectivePower(players, whiteLion, undefined, undefined, undefined)
+        ).toBe(2);
+        expect(
+            effectiveToughness(
+                players,
+                whiteLion,
+                undefined,
+                undefined,
+                undefined
+            )
         ).toBe(1);
     });
 
@@ -454,19 +542,34 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
             const lion = makeCreature({ id: "my-lion" });
             const players: Player[] = [makePlayer("me", [lion])];
             // Baseline (no emblem forwarded): 2/1.
-            expect(effectivePower(players, lion, undefined, undefined)).toBe(2);
             expect(
-                effectiveToughness(players, lion, undefined, undefined)
+                effectivePower(players, lion, undefined, undefined, undefined)
+            ).toBe(2);
+            expect(
+                effectiveToughness(
+                    players,
+                    lion,
+                    undefined,
+                    undefined,
+                    undefined
+                )
             ).toBe(1);
             // With the emblem: +1/+0 → 3/1 (toughness unchanged).
             expect(
-                effectivePower(players, lion, [sorinEmblem("me")], undefined)
+                effectivePower(
+                    players,
+                    lion,
+                    [sorinEmblem("me")],
+                    undefined,
+                    undefined
+                )
             ).toBe(3);
             expect(
                 effectiveToughness(
                     players,
                     lion,
                     [sorinEmblem("me")],
+                    undefined,
                     undefined
                 )
             ).toBe(1);
@@ -476,7 +579,13 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
             const lion = makeCreature({ id: "my-lion" });
             const players: Player[] = [makePlayer("me", [lion])];
             expect(
-                effectivePower(players, lion, [sorinEmblem("opp")], undefined)
+                effectivePower(
+                    players,
+                    lion,
+                    [sorinEmblem("opp")],
+                    undefined,
+                    undefined
+                )
             ).toBe(2);
         });
     });
@@ -511,11 +620,23 @@ describe("effectivePower / effectiveToughness (CR 611, 613)", () => {
                 exiledWith("e4", ["Artifact", "Creature"]),
             ];
             expect(
-                effectivePower([me, makePlayer("opp")], curator, [], undefined)
+                effectivePower(
+                    [me, makePlayer("opp")],
+                    curator,
+                    [],
+                    undefined,
+                    undefined
+                )
             ).toBe(7);
             me.exile.pop();
             expect(
-                effectivePower([me, makePlayer("opp")], curator, [], undefined)
+                effectivePower(
+                    [me, makePlayer("opp")],
+                    curator,
+                    [],
+                    undefined,
+                    undefined
+                )
             ).toBe(3);
         });
     });

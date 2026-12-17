@@ -440,7 +440,13 @@ export function useBattlefieldVisualState(
             if (isTurnEvasionBarred(attacker, blocker)) continue;
             if (
                 isSkulkBarred(attacker, blocker, (card) =>
-                    effectivePower(allPlayers, card, emblems, continuousEffects)
+                    effectivePower(
+                        allPlayers,
+                        card,
+                        emblems,
+                        continuousEffects,
+                        activePlayerId
+                    )
                 )
             ) {
                 continue;

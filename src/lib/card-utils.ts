@@ -216,8 +216,7 @@ export function withManaLayers<P extends LayerPlayersInput[number]>(
     continuousEffects: readonly ContinuousEffect[] | undefined
 ): Array<P & { layers: LayerStateView }> {
     const layers: LayerStateView = {
-        ...toLayerState(players, emblems, continuousEffects),
-        activePlayerId,
+        ...toLayerState(players, emblems, continuousEffects, activePlayerId),
     };
     return players.map((p) => ({ ...p, layers }));
 }
@@ -2169,7 +2168,12 @@ export function buildTriggerStateView(
     // for the P/T badge, still live here. The primitives are that PR's, reused
     // verbatim: no parallel cache, same inputs as the wrappers (emblems and
     // `continuousEffects`), so the derived P/T is field-for-field theirs.
-    const layerState = toLayerState(players, emblems, continuousEffects);
+    const layerState = toLayerState(
+        players,
+        emblems,
+        continuousEffects,
+        activePlayerId
+    );
     return {
         players: players.map((p) => ({
             id: p.id,

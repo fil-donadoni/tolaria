@@ -379,7 +379,8 @@ export function useControllerActions(): ControllerState {
                 source,
                 defenderId,
                 emblems,
-                continuousEffects
+                continuousEffects,
+                activePlayerId
             );
             if (!complete) return false;
         }

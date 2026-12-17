@@ -104,14 +104,21 @@ describe("exiled-with-source-totals CDA (CR 604.3, 607.2a)", () => {
             typeof effectivePower
         >[0];
         expect(
-            effectivePower(players, ghoul, wire.emblems, wire.continuousEffects)
+            effectivePower(
+                players,
+                ghoul,
+                wire.emblems,
+                wire.continuousEffects,
+                undefined
+            )
         ).toBe(3);
         expect(
             effectiveToughness(
                 players,
                 ghoul,
                 wire.emblems,
-                wire.continuousEffects
+                wire.continuousEffects,
+                undefined
             )
         ).toBe(6);
     });
