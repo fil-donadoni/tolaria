@@ -14,6 +14,8 @@ export function useLocalFocusedChoice(
 ): {
     collapsed: boolean;
     collapse: () => void;
+    /** Opens it again — for a screen with no controller to carry the way back. */
+    restore: () => void;
 } {
     const setLocalCollapse = useContext(
         MinimizedChoiceContext
@@ -33,5 +35,6 @@ export function useLocalFocusedChoice(
             if (active) setCollapsed((c) => !c);
         }, [active])
     );
-    return { collapsed, collapse };
+    const restore = useCallback(() => setCollapsed(false), []);
+    return { collapsed, collapse, restore };
 }

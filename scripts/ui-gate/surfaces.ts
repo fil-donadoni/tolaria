@@ -5423,8 +5423,8 @@ export const SURFACES: readonly Surface[] = [
         label: "Pregame gate — opening roll + play/draw (CR 103.1)",
         asserts: [
             {
-                label: "dialog: Who goes first",
-                locator: { role: "dialog", name: "Who goes first" },
+                label: "dialog: Play or draw?",
+                locator: { role: "dialog", name: "Play or draw?" },
                 check: "visible",
             },
             {

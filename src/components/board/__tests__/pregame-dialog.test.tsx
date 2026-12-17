@@ -137,6 +137,22 @@ describe("PregameDialog — the roll", () => {
         ).toBe(true);
     });
 
+    it("a collapsed choice has a way back on a screen with no board", async () => {
+        const r = show();
+        await wait(THROWN);
+        fireEvent.click(r.getByRole("button", { name: /Look at the board/ }));
+        expect(playButton(r)).toBeNull();
+        fireEvent.click(r.getByRole("button", { name: "Back to the choice" }));
+        expect(playButton(r)).not.toBeNull();
+    });
+
+    it("a C pressed before the dice land does not pre-collapse the choice", async () => {
+        const r = show();
+        fireEvent.keyDown(window, { key: "c" });
+        await wait(THROWN);
+        expect(playButton(r)).not.toBeNull();
+    });
+
     it("a click during the throw ends it", async () => {
         const r = show();
         await wait(100);

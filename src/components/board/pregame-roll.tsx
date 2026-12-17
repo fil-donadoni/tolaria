@@ -38,7 +38,6 @@ export default function PregameRoll({
     // The automatic start fires at most once, and never after a Continue.
     const started = useRef(false);
     const { landed, skip } = useOpeningRoll(match.matchId);
-    const { collapsed, collapse } = useLocalFocusedChoice("Play or draw");
 
     const submit = async (choice?: "play" | "draw") => {
         if (submitting) return;
@@ -56,6 +55,11 @@ export default function PregameRoll({
     };
 
     const kind = interstitialChoiceState(match, viewerId).kind;
+    const choiceOpen = kind === "prompt" && landed;
+    const { collapsed, collapse, restore } = useLocalFocusedChoice(
+        "Play or draw",
+        choiceOpen
+    );
     useEffect(() => {
         if (kind !== "auto" || !landed) return;
         const timer = setTimeout(() => {
@@ -82,6 +86,16 @@ export default function PregameRoll({
                 onSkip={skip}
                 focusElsewhere={kind === "prompt"}
             >
+                {choiceOpen && collapsed && (
+                    <Button
+                        type="button"
+                        variant="pending"
+                        size="large"
+                        onClick={restore}
+                    >
+                        Back to the choice
+                    </Button>
+                )}
                 {kind === "auto" && (
                     <Button
                         type="button"
@@ -102,7 +116,7 @@ export default function PregameRoll({
 
             {/* The choice itself rides the shared container once the dice are
             down (PRD issue #11621 § B, issue #11651). */}
-            {kind === "prompt" && landed && (
+            {choiceOpen && (
                 <FocusedChoice
                     collapsed={collapsed}
                     onCollapse={collapse}
