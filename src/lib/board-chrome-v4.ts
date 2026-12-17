@@ -21,9 +21,8 @@ import type { Combat } from "~/types/game";
  *  chrome the way `controller-action-tone.ts` is. */
 
 /** The v4 eyebrow: uppercase, 10px, .16em tracking, muted (ADR 0103 §4). The
- *  small label ABOVE a display-face value — a player's name over their life
- *  total, "Turn 6" over the phase name, a zone name over its count. Never
- *  monospace (the mono eyebrow is phase.rs's dev-dashboard signature, §4). */
+ *  small label ABOVE a display-face value — "Turn 6" over the phase name, a zone
+ *  name over its count. Never monospace (the mono eyebrow is phase.rs's dev-dashboard signature, §4). */
 export const V4_EYEBROW =
     "text-[10px] font-semibold uppercase leading-none tracking-[0.16em] text-text-muted";
 
@@ -218,8 +217,8 @@ export const SEAT_HUE = {
 } as const;
 
 /** The seat medallion ring's border + glow for one lit state
- *  ({@link seatMedallionRing}), shared by the desktop plaque and the phone
- *  ring. Dark: the strong hairline and no glow. Lit: the seat's hue and a soft
+ *  ({@link seatMedallionRing}), for the phone ring and the opening roll; the
+ *  desktop medallion has its own ({@link medallionRingStyle}). Dark: the strong hairline and no glow. Lit: the seat's hue and a soft
  *  halo in it. The one top-lit bevel is spelled inline because an inline
  *  `box-shadow` replaces the `inset-shadow-bevel` class's whole value; an
  *  `outer` shadow (the phone ring's plaque state) is appended after it. Both
@@ -239,4 +238,67 @@ export function seatRingStyle(
         boxShadow: `${base}${glow}${outer ? `, ${outer}` : ""}`,
         transition,
     };
+}
+
+/** The chip every seat counter wears — poison, speed, energy, experience, the
+ *  two locks, the clocks — over `Badge`'s `count` variant, so a row of them
+ *  reads as one set (owner's prototype, issue #13159). */
+export const SEAT_COUNTER_CHIP =
+    "bg-surface px-2 font-semibold text-text shadow-resting [&>svg]:size-3.5!";
+
+/** The DESKTOP medallion's ring band (owner's prototype, variant A; issue
+ *  #13159), fading out on one side. It is drawn in `currentColor`, because a
+ *  gradient cannot transition and a `color` can: the light still comes up on
+ *  `--motion-light`.
+ *
+ *  `state` is the seat's state shadow ({@link medallionStateShadow}), painted
+ *  round the ring: never a box around the whole seat. It sits on the band, not
+ *  with the turn's glow ({@link medallionGlowStyle}), so it paints over that
+ *  glow and appears at once. */
+export function medallionRingStyle(
+    ring: "self" | "opponent" | null,
+    state?: string
+): {
+    color: string;
+    backgroundImage: string;
+    boxShadow: string | undefined;
+    transition: string;
+} {
+    return {
+        color: ring ? SEAT_HUE[ring] : "var(--hairline-strong)",
+        backgroundImage:
+            "conic-gradient(from 210deg, currentColor, var(--hairline), currentColor)",
+        boxShadow: state,
+        transition:
+            "color var(--motion-light) var(--motion-ease-standard), box-shadow 200ms var(--motion-ease-standard)",
+    };
+}
+
+/** The relief under the desktop medallion's ring and, on the seat's turn, its
+ *  wide soft glow in the seat's hue. */
+export function medallionGlowStyle(ring: "self" | "opponent" | null): {
+    boxShadow: string;
+    transition: string;
+} {
+    const glow = ring
+        ? `, 0 0 22px color-mix(in oklab, ${SEAT_HUE[ring]} 47%, transparent)`
+        : "";
+    return {
+        boxShadow: `var(--shadow-raised)${glow}`,
+        transition:
+            "box-shadow var(--motion-light) var(--motion-ease-standard)",
+    };
+}
+
+/** {@link plaqueShadow} for the desktop medallion. Holding priority is the one
+ *  state that gets no line of its own: it is true for most of a player's own
+ *  turn, so a line would sit round the lit ring nearly always. It is a halo
+ *  only; the controller pod says whose priority it is in words. */
+export function medallionStateShadow(
+    ...args: Parameters<typeof plaqueShadow>
+): string | undefined {
+    const [state, isTargetable, isDamagePickable] = args;
+    if (state === "active" && !isTargetable && !isDamagePickable)
+        return "0 0 18px 1px color-mix(in oklab, var(--color-secondary-accent) 40%, transparent)";
+    return plaqueShadow(...args);
 }

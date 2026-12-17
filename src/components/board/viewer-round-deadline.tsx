@@ -10,10 +10,13 @@ import LimitedRoundDeadline from "~/components/limited/limited-round-deadline";
  *  server's (`expireRoundDeadline`). */
 export default function ViewerRoundDeadline({
     playerId,
+    chip = false,
 }: {
     playerId: string;
+    /** Drawn as a seat-counter chip, in the desktop medallion's row. */
+    chip?: boolean;
 }) {
     const { roundDeadlineAt, playerId: viewerId } = useGameContext();
     if (roundDeadlineAt === undefined || playerId !== viewerId) return null;
-    return <LimitedRoundDeadline deadlineAt={roundDeadlineAt} />;
+    return <LimitedRoundDeadline deadlineAt={roundDeadlineAt} chip={chip} />;
 }

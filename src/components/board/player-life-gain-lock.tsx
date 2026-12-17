@@ -3,7 +3,9 @@ import {
     playerRestrictionIsGameLong,
 } from "@convex/gre/playerRestrictions";
 import { useGameContext } from "~/hooks/useGameContext";
+import { Badge } from "@/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
 import { lifeGainLockSentence } from "~/lib/seat-counter-rows";
 
 /** "Can't gain life" badge shown beside the life total in
@@ -14,12 +16,11 @@ import { lifeGainLockSentence } from "~/lib/seat-counter-rows";
  *  there. The tooltip names the boundary that ends it. Reads `playerRestrictions` from the
  *  shared {@link useGameContext} (never prop-drilled GameState) through the
  *  engine's own reader, and renders nothing for an unlocked player. The glyph
- *  is a crossed-out heart in the semantic `danger` token (ADR 0007 — no
- *  chromatic Tailwind), sized like the poison and energy badges. */
+ *  is a crossed-out heart on the one seat-counter chip
+ *  (`SEAT_COUNTER_CHIP`). */
 type PlayerLifeGainLockProps = {
     playerId: string;
-    /** Portrait compact nameplate — mirrors {@link PlayerPoisonCounters}'s
-     *  `compact`: inline in the life row, no own `mt-0.5`. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 
@@ -40,8 +41,9 @@ export default function PlayerLifeGainLock({
         <ControlTooltip
             label={lifeGainLockSentence(gameLong)}
             trigger={
-                <div
-                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
+                <Badge
+                    variant="count"
+                    className={`${compact ? "" : "mt-0.5"} ${SEAT_COUNTER_CHIP}`}
                     aria-label="Can't gain life"
                     data-testid={`life-gain-lock-${playerId}`}
                 >
@@ -70,7 +72,7 @@ export default function PlayerLifeGainLock({
                             strokeLinecap="round"
                         />
                     </svg>
-                </div>
+                </Badge>
             }
         />
     );

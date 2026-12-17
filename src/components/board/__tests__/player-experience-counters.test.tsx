@@ -4,8 +4,8 @@ import PlayerExperienceCounters from "../player-experience-counters";
 import { getByHint } from "~/lib/__tests__/hint-queries";
 
 // Experience counters badge (CR 122.1 — a counter on a PLAYER) — renders only
-// when count > 0, shows the count, and uses the semantic accent token (ADR
-// 0007). A player resource that lives in state but never reaches the board is
+// when count > 0, shows the count, and wears the shared seat-counter chip on
+// semantic tokens (ADR 0007). A player resource that lives in state but never reaches the board is
 // the "passes its own tests, reads as done" failure mode, so this badge is part
 // of the mechanic, not a follow-up (issue #1969).
 describe("PlayerExperienceCounters (CR 122.1)", () => {
@@ -35,10 +35,13 @@ describe("PlayerExperienceCounters (CR 122.1)", () => {
         expect(getByHint(document.body, "1 experience counter")).toBeTruthy();
     });
 
-    it("uses the semantic accent token, not a chromatic class", () => {
+    it("wears the shared counter chip, on a semantic token", () => {
         const { container } = render(<PlayerExperienceCounters count={5} />);
         const badge = container.firstChild as HTMLElement;
-        expect(badge.className).toContain("text-accent");
+        expect(badge.className).toContain("text-text");
+        expect(badge.className).not.toMatch(
+            /text-(red|green|amber|yellow|purple|emerald)-/
+        );
     });
 
     it("drops its own vertical margin in the compact nameplate row", () => {

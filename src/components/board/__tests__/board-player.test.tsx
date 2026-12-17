@@ -458,9 +458,9 @@ describe("board player life totals (#280)", () => {
         expect(spatial.container.textContent).not.toContain("Monarch");
     });
 
-    it("shows a priority ring on the player who holds priority", () => {
-        // p1 has priority (default ctx), viewer is p2. The priority ring is a
-        // token-based box-shadow (teal `secondary-accent` for both seats),
+    it("glows round the ring of the player who holds priority", () => {
+        // p1 has priority (default ctx), viewer is p2. The priority cue is a
+        // token-based halo round the medallion's ring (teal, both seats),
         // not a chromatic Tailwind ring class (ADR 0007).
         const { container } = renderSpatial(
             makePlayer("p1"),
@@ -468,7 +468,7 @@ describe("board player life totals (#280)", () => {
             "top"
         );
         const plate = container.querySelector<HTMLElement>(
-            '[data-arrow-anchor-player="p1"]'
+            '[data-arrow-anchor-player="p1"] [data-seat-medallion-ring]'
         );
         expect(plate?.style.boxShadow).toContain("--color-secondary-accent");
     });

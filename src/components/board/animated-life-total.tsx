@@ -4,14 +4,13 @@ import { useLifeDelta } from "~/hooks/useLifeDelta";
 
 const GAIN = "var(--color-success-strong)";
 const LOSS = "var(--color-danger-strong)";
-const REST = "var(--color-accent-strong)";
 
 type Pop = { id: number; delta: number };
 
 /**
  * The player life total with its change effect (slice — life-change feedback).
  * On a change it does two things at once: the number itself flashes
- * red (loss) / green (gain) and scale-pulses back to the gold accent, and a
+ * red (loss) / green (gain) and scale-pulses back to its resting ivory, and a
  * signed "+N" / "−N" floats up over it and fades. Rapid changes stack their
  * floaters. Respects `prefers-reduced-motion` (no pulse/float, just the
  * settled number). Drop-in replacement for the static life `<div>` inside
@@ -22,12 +21,16 @@ export default function AnimatedLifeTotal({
     compact = false,
 }: {
     life: number;
-    /** The phone seat ring's step (`phone-seat-ring.tsx`): `text-lg`,
+    /** The phone seat ring's step (`phone-seat-ring.tsx`; the desktop
+     *  medallion's pill is `text-2xl`): `text-lg`,
      *  `leading-none`, so the number fits inside a 44px ring. */
     compact?: boolean;
 }) {
     const { delta, tick } = useLifeDelta(life);
     const reduce = useReducedMotion();
+    // The desktop pill reads in the board's text ivory (the prototype's); the
+    // phone ring keeps the brighter one, over its art and scrim.
+    const REST = compact ? "var(--color-accent-strong)" : "var(--color-text)";
     const color = delta === 0 ? REST : delta > 0 ? GAIN : LOSS;
 
     const [pops, setPops] = useState<Pop[]>([]);
@@ -52,7 +55,7 @@ export default function AnimatedLifeTotal({
                 className={
                     compact
                         ? "text-lg font-bold leading-none tabular-nums"
-                        : "type-display"
+                        : "text-2xl font-semibold leading-none tabular-nums"
                 }
                 initial={reduce ? false : { color, scale: 1 }}
                 animate={

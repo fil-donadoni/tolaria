@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import PlayerPoisonCounters from "../player-poison-counters";
 
 // Poison counters badge (CR 122 / 704.5c) — renders only when count > 0,
-// shows the count, and uses the semantic danger token (ADR 0007).
+// shows the count, and wears the shared seat-counter chip on semantic tokens (ADR 0007).
 describe("PlayerPoisonCounters (CR 122)", () => {
     it("renders nothing when count is zero", () => {
         const { container } = render(<PlayerPoisonCounters count={0} />);
@@ -34,9 +34,12 @@ describe("PlayerPoisonCounters (CR 122)", () => {
         expect(getByLabelText("9 poison counters")).toBeTruthy();
     });
 
-    it("uses the semantic danger token, not a chromatic class", () => {
+    it("wears the shared counter chip, on a semantic token", () => {
         const { container } = render(<PlayerPoisonCounters count={5} />);
         const badge = container.firstChild as HTMLElement;
-        expect(badge.className).toContain("text-danger-strong");
+        expect(badge.className).toContain("text-text");
+        expect(badge.className).not.toMatch(
+            /text-(red|green|amber|yellow|purple|emerald)-/
+        );
     });
 });

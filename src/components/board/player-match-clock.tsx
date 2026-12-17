@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { liveRemainingMs } from "@convex/matchClock";
 import { useGameContext } from "~/hooks/useGameContext";
 import { formatClock, MATCH_CLOCK_URGENT_MS } from "~/lib/matchClockFormat";
+import { Badge } from "@/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
 import { matchClockSentence } from "~/lib/seat-counter-rows";
 
 /** How often a RUNNING clock re-renders: the display has one-second
@@ -11,7 +13,7 @@ const TICK_MS = 1000;
 
 type PlayerMatchClockProps = {
     playerId: string;
-    /** Portrait compact nameplate — inline in the life row, no own `mt-0.5`. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 
@@ -47,13 +49,14 @@ export default function PlayerMatchClock({
         <ControlTooltip
             label={label}
             trigger={
-                <div
-                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center rounded-sm border px-1 type-secondary font-semibold leading-none tabular-nums ${
+                <Badge
+                    variant="count"
+                    className={`${compact ? "" : "mt-0.5"} ${SEAT_COUNTER_CHIP} ${
                         urgent
-                            ? "border-danger/50 bg-danger/10 text-danger-strong"
+                            ? "border-danger/60 text-danger-strong"
                             : running
-                              ? "border-accent/60 bg-accent/15 text-accent-strong"
-                              : "border-transparent text-text-muted"
+                              ? "border-accent/60"
+                              : "text-text-muted"
                     }`}
                     role="timer"
                     aria-label={label}
@@ -61,7 +64,7 @@ export default function PlayerMatchClock({
                     data-testid={`match-clock-${playerId}`}
                 >
                     {formatClock(remainingMs)}
-                </div>
+                </Badge>
             }
         />
     );

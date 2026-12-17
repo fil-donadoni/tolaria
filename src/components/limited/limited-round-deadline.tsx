@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
 
 /** How often the countdown re-renders. A round deadline runs minutes to
  *  days (`MIN_ROUND_DEADLINE_MINUTES`/`MAX_ROUND_DEADLINE_MINUTES`,
@@ -38,11 +40,14 @@ function formatRemaining(ms: number): string {
 export default function LimitedRoundDeadline({
     deadlineAt,
     closingLabel = "Round closing…",
+    chip = false,
 }: {
     deadlineAt: number | null;
     /** What the countdown reads once it reaches zero. A round's default; the
      *  clocked Bo3 sideboarding window (issue #2308) names its own. */
     closingLabel?: string;
+    /** Drawn as a seat-counter chip, beside a player's other counters. */
+    chip?: boolean;
 }) {
     const [now, setNow] = useState(() => Date.now());
 
@@ -56,6 +61,21 @@ export default function LimitedRoundDeadline({
 
     const remainingMs = Math.max(0, deadlineAt - now);
     const urgent = remainingMs <= URGENT_THRESHOLD_MS;
+    const text = remainingMs > 0 ? formatRemaining(remainingMs) : closingLabel;
+
+    if (chip) {
+        return (
+            <Badge
+                variant="count"
+                className={`${SEAT_COUNTER_CHIP} ${urgent ? "border-danger/60 text-danger-strong" : "text-text-muted"}`}
+                role="timer"
+                aria-live="polite"
+                data-testid="round-deadline"
+            >
+                {text}
+            </Badge>
+        );
+    }
 
     return (
         <span
@@ -69,7 +89,7 @@ export default function LimitedRoundDeadline({
             aria-live="polite"
             data-testid="round-deadline"
         >
-            {remainingMs > 0 ? formatRemaining(remainingMs) : closingLabel}
+            {text}
         </span>
     );
 }

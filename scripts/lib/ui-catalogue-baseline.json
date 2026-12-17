@@ -237,11 +237,6 @@
         },
         {
             "entity": "handRolledFrame",
-            "file": "src/components/board/player-match-clock.tsx",
-            "reason": "a clock chip: an inline pill whose tone flips with the time left"
-        },
-        {
-            "entity": "handRolledFrame",
             "file": "src/components/board/sideboarding/sideboard-drop-pad.tsx",
             "reason": "a drop pad: a hit target whose border state is the drop feedback"
         },
@@ -1049,11 +1044,6 @@
             "entity": "rawButton",
             "file": "src/components/board/seat-counters-sheet.tsx",
             "reason": "sheet rows: a 44px life step and full-width action rows that read as list rows of the sheet, not as Button pills"
-        },
-        {
-            "entity": "arbitraryShadow",
-            "file": "src/components/board/seat-medallion.tsx",
-            "reason": "the medallion's resting shadow composed with its inset bevel on one plate: the shadow level alone cannot carry the bevel"
         },
         {
             "entity": "handRolledFrame",
