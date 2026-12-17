@@ -1046,11 +1046,6 @@
             "reason": "sheet rows: a 44px life step and full-width action rows that read as list rows of the sheet, not as Button pills"
         },
         {
-            "entity": "arbitraryShadow",
-            "file": "src/components/board/seat-medallion.tsx",
-            "reason": "the medallion's resting shadow composed with its inset bevel on one plate: the shadow level alone cannot carry the bevel"
-        },
-        {
             "entity": "handRolledFrame",
             "file": "src/components/avatar/avatar-crop-editor.tsx",
             "reason": "a round portrait preview with a ring, not a container of content: Panel's header, padding and panel radius have no meaning on it"
