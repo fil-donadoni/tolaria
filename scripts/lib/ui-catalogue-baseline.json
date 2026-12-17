@@ -242,11 +242,6 @@
         },
         {
             "entity": "handRolledFrame",
-            "file": "src/components/board/player-nameplate.tsx",
-            "reason": "the nameplate is the player's seat plate, sized to a measured width where Panel's padding has no meaning"
-        },
-        {
-            "entity": "handRolledFrame",
             "file": "src/components/board/sideboarding/sideboard-drop-pad.tsx",
             "reason": "a drop pad: a hit target whose border state is the drop feedback"
         },
@@ -1034,6 +1029,46 @@
             "entity": "handRolledFrame",
             "file": "src/routes/design-system/sections-v3.tsx",
             "reason": "a design-system specimen: it renders the off-catalogue recipe or raw value on purpose, to show it beside the catalogue entity"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/avatar/avatar-art-results.tsx",
+            "reason": "the face of the button is the card's art crop itself, at the art aspect ratio, with its name beneath: no Button recipe has a meaning on it"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/phone-seat-ring.tsx",
+            "reason": "the seat's ring: the whole face of the button is the portrait medallion with its life total, a round hit area no Button size expresses"
+        },
+        {
+            "entity": "arbitraryTextSize",
+            "file": "src/components/board/phone-seat-ring.tsx",
+            "reason": "a 10px count badge pinned to the corner of the ring: smaller than the smallest named text step, which would not fit the 16px badge"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/board/seat-counters-sheet.tsx",
+            "reason": "sheet rows: a 44px life step and full-width action rows that read as list rows of the sheet, not as Button pills"
+        },
+        {
+            "entity": "arbitraryShadow",
+            "file": "src/components/board/seat-medallion.tsx",
+            "reason": "the medallion's resting shadow composed with its inset bevel on one plate: the shadow level alone cannot carry the bevel"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/avatar/avatar-crop-editor.tsx",
+            "reason": "a round portrait preview with a ring, not a container of content: Panel's header, padding and panel radius have no meaning on it"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/board/seat-medallion.tsx",
+            "reason": "a round portrait and its plate, not containers of content: Panel's header, padding and panel radius have no meaning on them"
+        },
+        {
+            "entity": "handRolledFrame",
+            "file": "src/components/settings/settings-avatar-section.tsx",
+            "reason": "a round portrait preview with a ring, not a container of content: Panel's header, padding and panel radius have no meaning on it"
         }
     ]
 }

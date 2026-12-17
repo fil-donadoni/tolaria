@@ -30,6 +30,7 @@
 import type { Id } from "@convex/_generated/dataModel";
 import type { PublicMatch } from "@convex/matches";
 import type { PendingTarget } from "~/types/game";
+import type { PlayerInteraction } from "~/hooks/usePlayerInteraction";
 import { GameContext } from "~/hooks/useGameContext";
 import {
     SkipPhasePrefsContext,
@@ -59,6 +60,7 @@ import PlaybookCaptureNotice from "~/components/board/playbook-capture-notice";
 import RandomRevealOverlay from "~/components/board/random-reveal-overlay";
 import { CLASH } from "./random-reveal-rounds-fixture";
 import RandomRevealRoundsSpecimen from "./random-reveal-rounds-specimen";
+import SeatCountersSheet from "~/components/board/seat-counters-sheet";
 import SideboardingDialog from "~/components/board/sideboarding-dialog";
 import { Section } from "./lib";
 import {
@@ -112,6 +114,23 @@ const PENDING_TARGET: PendingTarget = {
     count: 1,
     selected: [],
     zone: "graveyard",
+};
+
+/** A seat's interaction with a Manual Board's life stepper, so the sheet's
+ *  stepper row is laid out too. */
+const SEAT_INTERACTION: PlayerInteraction = {
+    isMe: true,
+    hasPriority: false,
+    isTargetable: false,
+    isDamageTargetPickable: false,
+    isPlayerPicked: false,
+    isDivideTarget: false,
+    divideAssigned: 0,
+    divideCanPlus: false,
+    incDivide: () => {},
+    decDivide: () => {},
+    handleClick: () => {},
+    onLifeStep: () => {},
 };
 
 /* ── The specimen table ───────────────────────────────────────────────── */
@@ -523,6 +542,19 @@ const SPECIMENS: OverlaySpecimen[] = [
                     gameId={GAME_ID}
                 />
             </RandomRevealRoundsSpecimen>
+        ),
+    },
+    {
+        slug: "seat-counters",
+        label: "Seat counters sheet",
+        file: "board/seat-counters-sheet.tsx",
+        render: (close) => (
+            <SeatCountersSheet
+                player={{ ...PLAYERS[0], poisonCounters: 2 }}
+                interaction={SEAT_INTERACTION}
+                landscape={false}
+                onClose={close}
+            />
         ),
     },
     {
