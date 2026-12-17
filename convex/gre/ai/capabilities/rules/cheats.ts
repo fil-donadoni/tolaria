@@ -9,14 +9,16 @@
 // creature, artifact or nonland permanent card, from hand, library or
 // graveyard).
 //
-//   * ENABLER — a cheat whose card STAYS (Reanimate, Show and Tell, Natural
-//     Order, Tinker): no later sacrifice, exile or return of it in the same
-//     script. Its pick is read as the first variant of its zone whose card
+//   * ENABLER — a card put onto the battlefield with its mana cost unpaid
+//     (Reanimate, Show and Tell, Natural Order, Tinker), whatever the same
+//     script does to it after: sacrificed or exiled at end of turn, or at
+//     once (Sneak Attack, Goryo's Vengeance, Flash), by the owner's ruling of
+//     2026-12-17. Its pick is read as the first variant of its zone whose card
 //     types hold every nonland permanent type the pick lets through (Animate
 //     Dead's creature card, Tinker's artifact card, Show and Tell's "artifact,
 //     creature, enchantment, or land" a permanent). A pick of lands only is
-//     `land-enters`'s; a cheat that takes its card away again is the
-//     `trigger` family's. A ceiling on the pick (a mana-value bound) narrows
+//     `land-enters`'s; a cheat that takes its card away again also enables
+//     the `trigger` family. A ceiling on the pick (a mana-value bound) narrows
 //     which cards; the card still asks for one (the bounded rows are the
 //     draft Bot's, ADR 0192).
 //   * PAYOFF — a card of the variant's kind (CR 110.4; a land has no mana
@@ -233,7 +235,8 @@ function cheatNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const cheats = cheatsOf(def);
     for (let i = 0; i < cheats.length; i++) {
         const cheat = cheats[i];
-        if (cheat.removal !== null) continue;
+        // A card taken away again is cheated all the same (Sneak Attack,
+        // Flash): the owner's ruling of 2026-12-17.
         const variant = variantOfCheat(cheat);
         if (variant === undefined || found.has(variant)) continue;
         found.set(variant, { from: cheat.site.home, suppliedIn: cheat.from });
