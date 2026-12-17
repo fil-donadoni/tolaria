@@ -285,7 +285,7 @@ describe("PlayerGraveyard — under a graveyard-zone target", () => {
             const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
             expect(pileProps.cards).toHaveLength(1);
             expect(pileProps.onCardClick).toBeUndefined();
-            expect(pileProps.forceOpen).toBe(false);
+            expect(pileProps.choice).toBeUndefined();
         }
     });
 });

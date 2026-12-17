@@ -127,7 +127,7 @@ export default function PlayerGraveyard({
     // Issue #6917 — the `actionable` ring: the cards whose Flashback / play /
     // graveyard-ability button below would be enabled, decided by the SAME
     // predicate and source builder those buttons read, in a plain Priority
-    // window and never while a graveyard pick or target owns the pile.
+    // window — which no owed choice or target selection is.
     const priorityWindowOpen = usePlainPriorityWindow();
     const graveyardStateView = buildTriggerStateView(
         allPlayers,
@@ -142,7 +142,7 @@ export default function PlayerGraveyard({
         { stack: stackItems, priorityPlayerId }
     );
     const actionableIds =
-        player.id === playerId && !isGraveyardChoice && !lookOnly
+        player.id === playerId && !isGraveyardChoice
             ? new Set(
                   player.graveyard
                       .filter((card) =>
