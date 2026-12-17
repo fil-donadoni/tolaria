@@ -29,15 +29,21 @@ const cardsPileSpy = vi.fn();
 vi.mock("../cards-pile", () => ({
     default: (props: {
         cards: CardInstance[];
-        forceOpen?: boolean;
+        choice?: {
+            collapsed: boolean;
+            onCollapse: () => void;
+            answer: {
+                mode: string;
+                min?: number;
+                max?: number;
+                required?: number;
+            };
+        };
         onCardClick?: (card: { id: string }) => void;
     }) => {
         cardsPileSpy(props);
         return <div data-testid="cards-pile" data-count={props.cards.length} />;
     },
-}));
-vi.mock("../library-search-confirm", () => ({
-    default: () => <div data-testid="confirm" />,
 }));
 
 const MIND_TWIST = getCardByName("Mind Twist").id;
@@ -147,7 +153,7 @@ describe("OutsideGameCardPick — the Wish pick (CR 400.11b)", () => {
         cardsPileSpy.mockClear();
         renderFor("p1");
         const props = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(props.forceOpen).toBe(true);
+        expect(props.choice?.collapsed).toBe(false);
         expect(
             props.cards.map((c: CardInstance) => (c.card as { id: string }).id)
         ).toEqual([MIND_TWIST]);

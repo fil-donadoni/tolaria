@@ -244,7 +244,8 @@ describe("CardsPile `actionable` ring", () => {
                     isFaceDown={false}
                     title="Graveyard"
                     layout={layout}
-                    forceOpen
+                    open
+                    onOpenChange={() => {}}
                     actionableIds={new Set(["b"])}
                 />
             );

@@ -16,12 +16,21 @@ const noopMinimized = {
 };
 
 // Capture the props CardsPile receives so we can assert the picker shape without
-// rendering the real modal. LibrarySearchConfirm (the footer) is a plain node.
+// rendering the real modal. The footer is the Focused Choice container's.
 const cardsPileSpy = vi.fn();
 vi.mock("../cards-pile", () => ({
     default: (props: {
         cards: CardInstance[];
-        forceOpen?: boolean;
+        choice?: {
+            collapsed: boolean;
+            onCollapse: () => void;
+            answer: {
+                mode: string;
+                min?: number;
+                max?: number;
+                required?: number;
+            };
+        };
         layout?: "fan" | "grid";
         selectedIds?: string[];
         eligibleIds?: ReadonlySet<string>;
@@ -30,9 +39,6 @@ vi.mock("../cards-pile", () => ({
         cardsPileSpy(props);
         return <div data-testid="cards-pile" data-count={props.cards.length} />;
     },
-}));
-vi.mock("../library-search-confirm", () => ({
-    default: () => <div data-testid="confirm" />,
 }));
 
 function makeCard(id: string, ownerId: string): CardInstance {
@@ -140,7 +146,7 @@ describe("HandCardPick (Thoughtseize opponent-hand pick, CR 608.2)", () => {
             pendingChoices: thoughtseizeChoice(),
         });
         const props = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(props.forceOpen).toBe(true);
+        expect(props.choice?.collapsed).toBe(false);
         expect(props.layout).toBe("grid");
         // Whole revealed hand is shown; only the nonland is selectable.
         expect(props.cards.map((c: CardInstance) => c.id)).toEqual([
@@ -249,7 +255,7 @@ describe("HandCardPick (Mind Warp/Leshrac's Sigil opponent-hand pick, discard-ha
             pendingChoices: mindWarpShapedChoice(),
         });
         const props = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(props.forceOpen).toBe(true);
+        expect(props.choice?.collapsed).toBe(false);
         expect(props.cards.map((c: CardInstance) => c.id)).toEqual([
             "c1",
             "c2",

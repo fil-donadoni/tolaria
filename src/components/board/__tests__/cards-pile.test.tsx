@@ -48,6 +48,22 @@ vi.mock("~/hooks/useInertialScroll", () => ({
     useInertialScroll: () => ({ current: null }),
 }));
 
+// A pick renders in the Focused Choice container; its footer and hotkeys are
+// `pile-pick-choice.test.tsx`'s. Here it is a marked box around the cards.
+vi.mock("../pile-pick-choice", () => ({
+    default: ({
+        collapsed,
+        children,
+    }: {
+        collapsed: boolean;
+        children: React.ReactNode;
+    }) => (
+        <div data-testid="pile-pick-choice" data-collapsed={String(collapsed)}>
+            {children}
+        </div>
+    ),
+}));
+
 /** The INTERACTION wrapper of a pile card — the clickable `<button>`, the
  *  dimmed ineligible `<div>`, or the passthrough slot.
  *
@@ -169,7 +185,8 @@ describe("CardsPile — filtered search eligibility (issue #933)", () => {
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={onCardClick}
                 eligibleIds={new Set(["artifact-1"])}
             />
@@ -201,7 +218,8 @@ describe("CardsPile — filtered search eligibility (issue #933)", () => {
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );
@@ -222,7 +240,8 @@ describe("CardsPile — filtered search eligibility (issue #933)", () => {
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
                 eligibleIds={new Set(["artifact-1"])}
                 selectedIds={["artifact-1"]}
@@ -241,7 +260,8 @@ describe("CardsPile — filtered search eligibility (issue #933)", () => {
                 cards={cards}
                 isFaceDown={false}
                 layout="fan"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={onCardClick}
                 eligibleIds={new Set(["artifact-1"])}
             />
@@ -359,7 +379,8 @@ describe("CardsPile — grid layout mobile density (issue #1817, round 2)", () =
                 cards={[card]}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );
@@ -386,7 +407,8 @@ describe("CardsPile — grid layout mobile density (issue #1817, round 2)", () =
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );
@@ -408,7 +430,8 @@ describe("CardsPile — grid layout mobile density (issue #1817, round 2)", () =
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
                 categories={categories}
             />
@@ -513,7 +536,8 @@ describe("CardsPile — grid tile responsive image sizing (issue #1817, round 2)
                 cards={[card]}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );
@@ -534,7 +558,8 @@ describe("CardsPile — grid tile responsive image sizing (issue #1817, round 2)
                 cards={[card]}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );
@@ -552,7 +577,8 @@ describe("CardsPile — grid tile responsive image sizing (issue #1817, round 2)
                 cards={[card]}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );
@@ -696,7 +722,8 @@ describe("CardsPile — segmented type filter footer (issue #2729, plain browse 
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 title="Graveyard"
             />
         );
@@ -724,7 +751,8 @@ describe("CardsPile — segmented type filter footer (issue #2729, plain browse 
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 title="Graveyard"
             />
         );
@@ -747,7 +775,8 @@ describe("CardsPile — segmented type filter footer (issue #2729, plain browse 
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 title="Graveyard"
             />
         );
@@ -766,7 +795,8 @@ describe("CardsPile — segmented type filter footer (issue #2729, plain browse 
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
                 title="Choose a card"
             />
@@ -776,30 +806,37 @@ describe("CardsPile — segmented type filter footer (issue #2729, plain browse 
         ).toBeNull();
     });
 
-    it("hides the filter footer when a `footer` is supplied on a plain grid browse (round-2 review, issue #2729) — RevealHandView's undismissable Done ack must never be painted over by a sibling sticky row", () => {
+    it("a blocking pick never grows the type filter, and renders in the Focused Choice container (issue #11650) — RevealHandView's undismissable Done ack must never be painted over", () => {
         const cards = [
             typedCard("bolt", ["Instant"]),
             typedCard("pup", ["Creature"]),
             typedCard("mtn", ["Land"]),
         ];
-        const { queryByRole, baseElement } = render(
+        const { queryByRole, getByTestId } = render(
             <CardsPile
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 title="Reveal hand"
-                footer={<button type="button">Done</button>}
+                choice={{
+                    collapsed: false,
+                    onCollapse: () => {},
+                    answer: { mode: "acknowledge" },
+                }}
             />
         );
         expect(
             queryByRole("radiogroup", { name: "Filter pile by card type" })
         ).toBeNull();
-        // Only ONE `sticky bottom-0` element may sit in the dialog scroller —
-        // the footer's — never two competing for the same edge.
-        const stickyBottoms = baseElement.querySelectorAll(".sticky.bottom-0");
-        expect(stickyBottoms.length).toBe(1);
-        expect(queryByRole("button", { name: "Done" })).toBeTruthy();
+        const container = getByTestId("pile-pick-choice");
+        expect(container.getAttribute("data-collapsed")).toBe("false");
+        // The cards sit in the container, not in the browse dialog.
+        expect(
+            container.querySelector('[data-testid="card-image-bolt"]')
+        ).not.toBeNull();
+        expect(queryByRole("dialog")).toBeNull();
     });
 });
 
@@ -845,7 +882,8 @@ describe("CardsPile — the picker ring travels with the hover tilt (issue #3426
                         cards={[card]}
                         isFaceDown={false}
                         layout={layout}
-                        forceOpen
+                        open
+                        onOpenChange={() => {}}
                         onCardClick={vi.fn()}
                         selectedIds={role === "selected" ? ["pick-1"] : []}
                     />
@@ -884,7 +922,8 @@ describe("CardsPile — the picker ring travels with the hover tilt (issue #3426
                 cards={cards}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
                 eligibleIds={new Set(["eligible-1"])}
             />
@@ -906,7 +945,8 @@ describe("CardsPile — the picker ring travels with the hover tilt (issue #3426
                 cards={[back]}
                 isFaceDown
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );
@@ -926,7 +966,8 @@ describe("CardsPile — the picker ring travels with the hover tilt (issue #3426
                 cards={[card]}
                 isFaceDown={false}
                 layout="grid"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
                 renderCardAction={() => (
                     <button type="button" data-testid="card-action">
@@ -960,7 +1001,8 @@ describe("CardsPile — the picker ring travels with the hover tilt (issue #3426
                 cards={cards}
                 isFaceDown={false}
                 layout="fan"
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 onCardClick={vi.fn()}
             />
         );

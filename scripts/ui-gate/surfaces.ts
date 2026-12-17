@@ -1776,19 +1776,20 @@ const BLOCK_DECLARATION_CTA = 'button:has-text("No Blockers")';
  *  desktop pod reads `Resolve` over a stack (issue #11645). */
 const PASS_PRIORITY_CTA =
     'button:text-is("Pass"), button:has(span:text-is("Pass")), button:has(span:text-is("Resolve"))';
-/** The modal card picker a mid-resolution choice opens (`CardsPile` inside a
- *  `GameDialog`, issue #3708). The column is the dialog's own scroll port; the
- *  tiles are the candidates, each carrying its instance id. */
-const CHOICE_PICKER = '[data-slot="game-dialog-column"]';
+/** The card picker a mid-resolution choice opens (`CardsPile` inside the
+ *  Focused Choice container, issue #11650). The body is the container's own
+ *  scroll port; the tiles are the candidates, each carrying its instance id. */
+const CHOICE_PICKER = '[data-slot="focused-choice-body"]';
 /** Every grid tile wraps its face in `CardTilt3D` (`cards-pile.tsx`), eligible
  *  and dimmed alike, so this counts CANDIDATES — not just the pickable ones.
  *  `data-flight-id` is the COLLAPSED pile's tile seam and is absent from the
  *  grid, which is how the first cut of this row read zero candidates against a
  *  picker that was showing seven. */
 const CHOICE_PICKER_CARD = `${CHOICE_PICKER} [data-card-tilt-root]`;
-/** `LibrarySearchConfirm`'s plate reads `Done (0/1)` while nothing is picked,
- *  so the label is not a constant — anchored on its stable head. */
-const CHOICE_PICKER_CONFIRM = `${CHOICE_PICKER} button:has-text("Done")`;
+/** The Focused Choice footer's Done (`pile-pick-choice.tsx`); how far along
+ *  the pick is reads in the footer's counter, not on the button. */
+const CHOICE_PICKER_CONFIRM =
+    '[data-focused-choice-footer] button:has-text("Done")';
 const STACK_YIELD_TOGGLE = "[data-stack-yield-toggle]";
 /** The board's stack panel (`game-stack.tsx`). */
 const GAME_STACK = '[data-testid="game-stack"]';
@@ -5827,9 +5828,13 @@ export const SURFACES: readonly Surface[] = [
         // Seven candidates, five of them eligible under the spell's own
         // filter, so the grid has something to scroll at phone width.
         id: "game-choice-prompt",
-        // The modal picker IS `CardsPile` under `forceOpen` (issue #3420) —
-        // same module as `game-zone-pile`, a different state of it.
-        mounts: ["src/components/board/cards-pile.tsx"],
+        // The picker IS `CardsPile` as a pick (issue #3420) — same module as
+        // `game-zone-pile`, a different state of it — wearing the Focused
+        // Choice container through `PilePickChoice` (issue #11650).
+        mounts: [
+            "src/components/board/cards-pile.tsx",
+            "src/components/board/pile-pick-choice.tsx",
+        ],
         needsGame: true,
         cards: true,
         settleTargets: [CHOICE_PICKER],
@@ -5837,21 +5842,19 @@ export const SURFACES: readonly Surface[] = [
         label: "Card-choice prompt — modal picker over the board",
         // The three things a card choice has to put on screen: the port the
         // candidates scroll in, a candidate, and the plate that commits the
-        // pick. The confirm is addressed by its FULL name — `LibrarySearchConfirm`
-        // renders `Done (${selected}/${max})`, and at assertion time (after the
-        // walk settles, before its cleanup picks anything) the buffer is empty
-        // and `max` is 1, so `Done (0/1)` is exact rather than approximate.
+        // pick. The counter beside it reads `0 of 1` at assertion time (after
+        // the walk settles, before its cleanup picks anything).
         asserts: [
             {
                 label: "choice picker scroll port",
-                locator: { selector: '[data-slot="game-dialog-column"]' },
+                locator: { selector: '[data-slot="focused-choice-body"]' },
                 check: "visible",
             },
             {
                 label: "choice candidate tile",
                 locator: {
                     selector:
-                        '[data-slot="game-dialog-column"] [data-card-tilt-root]',
+                        '[data-slot="focused-choice-body"] [data-card-tilt-root]',
                 },
                 check: "visible",
             },
@@ -5859,14 +5862,14 @@ export const SURFACES: readonly Surface[] = [
                 // VISIBLE, not reachable, and the difference is the app being
                 // right rather than the lane being lenient: the plate is
                 // `disabled` until the buffer holds `min` cards
-                // (`LibrarySearchConfirm`'s `canSubmit`), and at assertion time
+                // (`pile-pick-choice.tsx`'s `pilePickConfirm`), and at assertion time
                 // nothing is picked yet — so `reachable`, which trial-clicks,
                 // promises something this screen cannot offer and failed at all
                 // five viewports with `not actionable`. Same shape as the
                 // lobby's `Loadout primary action`, visible for the same
                 // reason (it is disabled with no deck).
                 label: "choice confirm plate",
-                locator: { role: "button", name: "Done (0/1)" },
+                locator: { role: "button", name: "Done" },
                 check: "visible",
             },
         ],
@@ -5900,7 +5903,7 @@ export const SURFACES: readonly Surface[] = [
             await settle(page, [CHOICE_PICKER]);
         },
         // ANSWER the choice. A pending choice is not scenery: the modal is
-        // `forceOpen`, so it paints over the debug sheet's edge toggle, and the
+        // a blocking pick, so it paints over the debug sheet's edge toggle, and the
         // next row's `ensureScenarioBoard` could not open the sheet to load its
         // own position. Loading a scenario clears mid-flight decisions
         // (`buildStateFromScenario`, issue #3515) — but only once it can be
@@ -5908,13 +5911,13 @@ export const SURFACES: readonly Surface[] = [
         // BOTH clicks are required, and the second is the one that matters.
         // Picking a tile only toggles the shared buffer: `GridCard` does call
         // `onClose()` beside the pick, but `CardsPile`'s `setIsOpen`
-        // short-circuits while `forceOpen` is set, so the dialog stays up and
+        // short-circuits while a pick (`choice`) owns the pile, so it stays up and
         // nothing submits on its own — `usePendingChoiceBuffer.submit()` has
-        // exactly one caller, `LibrarySearchConfirm`'s Done plate. The picker
+        // exactly one caller, `PilePickChoice`'s Done button. The picker
         // closes when the server resolves the choice and `HandCardPick` goes
         // inactive, which is what the next row needs: its
         // `ensureScenarioBoard` has to reach the debug sheet's edge toggle,
-        // and a `forceOpen` modal paints over it.
+        // and a blocking pick paints over it.
         async cleanup(page) {
             try {
                 await page

@@ -1,8 +1,6 @@
 import type { CardInstance } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
-import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
-import { Button } from "~/components/ui/button";
 import CardsPile from "./cards-pile";
 
 /** Modal viewer for a `reveal-hand` look choice (CR 401.4 / 400.2) — the
@@ -20,7 +18,6 @@ import CardsPile from "./cards-pile";
  *  exactly as the bot acks a `reveal-hand`. */
 export default function RevealHandView() {
     const { playerId, allPlayers, pendingChoices } = useGameContext();
-    const bufferCtx = usePendingChoiceBuffer();
     const { isMinimized, minimize } = useMinimizedChoice();
 
     const head = pendingChoices?.[0];
@@ -47,24 +44,17 @@ export default function RevealHandView() {
             isFaceDown={false}
             layout="grid"
             title={head.prompt ?? "Reveal hand"}
-            // Controlled + forceOpen: a blocking, undismissable modal that still
-            // mounts its dialog for an EMPTY revealed hand (the controlled path
-            // bypasses CardsPile's empty-zone early return). Minimizing flips
-            // both to collapse into the controller without acking.
+            // Controlled + a pick: a blocking, undismissable choice that still
+            // mounts for an EMPTY revealed hand (the controlled path bypasses
+            // CardsPile's empty-zone early return). Collapsing hides it into
+            // the controller without acking.
             open={!isMinimized}
             onOpenChange={() => {}}
-            forceOpen={!isMinimized}
-            onMinimize={minimize}
-            footer={
-                <Button
-                    type="button"
-                    variant="primary"
-                    disabled={bufferCtx.isPending}
-                    onClick={() => bufferCtx.submit()}
-                >
-                    Done
-                </Button>
-            }
+            choice={{
+                collapsed: isMinimized,
+                onCollapse: minimize,
+                answer: { mode: "acknowledge" },
+            }}
         />
     );
 }

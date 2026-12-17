@@ -51,7 +51,7 @@ import ManaLossConfirmDialog from "./mana-loss-confirm-dialog";
  *  kill was the EXTRA TAP through a drawer, not the chips' screen position.
  *  Because the cell is always mounted and always visible, the pile
  *  components' own blocking choice surfaces (`LibraryOrderPicker`, the
- *  `forceOpen` pile grids) are on-screen the instant a choice goes pending —
+ *  pile picks) are on-screen the instant a choice goes pending —
  *  no force-open plumbing needed, unlike the old drawer (which had to force
  *  itself open past a `hidden` wrapper).
  *

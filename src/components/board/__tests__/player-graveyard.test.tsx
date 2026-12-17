@@ -18,7 +18,16 @@ vi.mock("../cards-pile", () => ({
     default: (props: {
         cards: CardInstance[];
         layout?: "fan" | "grid";
-        forceOpen?: boolean;
+        choice?: {
+            collapsed: boolean;
+            onCollapse: () => void;
+            answer: {
+                mode: string;
+                min?: number;
+                max?: number;
+                required?: number;
+            };
+        };
         selectedIds?: string[];
         eligibleIds?: ReadonlySet<string>;
         onCardClick?: (card: { id: string }) => void;
@@ -110,7 +119,7 @@ describe("PlayerGraveyard", () => {
         // renders the ordered fan, top on the right.
         expect(pileProps.layout).toBe("fan");
         expect(pileProps.ordered).toBe(true);
-        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.choice?.collapsed).toBe(false);
         // The modal title must reflect the choice's own prompt — Exhume
         // reanimates to the battlefield, so a hardcoded "return to your hand"
         // default would mislabel it.
@@ -201,10 +210,12 @@ describe("PlayerGraveyard — may-pay graveyard leg", () => {
             buffer: { ...noopPendingChoiceBuffer, toggle },
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.choice?.collapsed).toBe(false);
         expect(pileProps.title).toBe(mayPayChoice.prompt);
-        expect(pileProps.footer.type.name).toBe("MayPayGraveyardConfirm");
-        expect(pileProps.footer.props.required).toBe(1);
+        expect(pileProps.choice?.answer).toEqual({
+            mode: "may-pay-return",
+            required: 1,
+        });
         pileProps.onCardClick({ id: "other-2" }); // not a candidate — no-op
         expect(toggle).not.toHaveBeenCalled();
         pileProps.onCardClick({ id: "forest-1" });
@@ -229,7 +240,11 @@ describe("PlayerGraveyard — may-pay graveyard leg", () => {
             ],
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.footer.type.name).toBe("LibrarySearchConfirm");
+        expect(pileProps.choice?.answer).toEqual({
+            mode: "pick",
+            min: 1,
+            max: 1,
+        });
     });
 
     it("stays a plain pile for a viewer who is not the payer", () => {
@@ -239,8 +254,7 @@ describe("PlayerGraveyard — may-pay graveyard leg", () => {
             pendingChoices: [mayPayChoice],
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBeFalsy();
-        expect(pileProps.footer).toBeUndefined();
+        expect(pileProps.choice).toBeUndefined();
     });
 });
 
