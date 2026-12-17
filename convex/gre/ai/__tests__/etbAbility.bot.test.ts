@@ -381,16 +381,6 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
         expect(dslRealizedAbilityScriptValue(guide)).toBeGreaterThan(0);
     });
 
-    it("a self ETB that schedules a delayed trigger stays realized — its consequence is still pending (Dash)", () => {
-        const ragavan = getDefinition(
-            getCardByName("Ragavan, Nimble Pilferer").id
-        );
-        const dash = ragavan.triggeredAbilities?.find(
-            (t) => t.id === "dash-haste-and-return"
-        );
-        expect(dash && isEtbAbility(dash)).toBe(false);
-    });
-
     it("a creature whose own ETB sacrifices it keeps no latent body; one that can pay to keep it does", () => {
         const phlage = getDefinition(
             getCardByName("Phlage, Titan of Fire's Fury").id

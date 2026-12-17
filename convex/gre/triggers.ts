@@ -356,9 +356,15 @@ export function buildWarpExileTrigger(
     state: GameState,
     permanentCardId: string,
     permanentInstanceId: string,
-    controllerId: string
+    controllerId: string,
+    /** The delayed instance's `triggerId` (`WARP_EXILE_TRIGGER_ID` or
+     *  `DASH_RETURN_TRIGGER_ID`). Stamped as `delayedTriggerId` so the item is
+     *  an ABILITY, not a spell (`isSpellStackItem`): Stifle can target it and a
+     *  Counterspell cannot, CR 603.7 / 113.1. */
+    triggerId: string = "warp-exile"
 ): StackItem {
     return {
+        delayedTriggerId: triggerId,
         id: allocInstanceId(state),
         card: { id: permanentCardId },
         controllerId,

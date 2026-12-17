@@ -18562,8 +18562,7 @@ describe("Effect Script construct: if (ADR 0045, CR 608.2c, issue #806)", () => 
     // the resolving ability's source. This is Backup's own predicate ("if
     // that's ANOTHER creature, it gains …") — exercised here through the real
     // production factory (`backupTrigger`) rather than a hand-rolled script,
-    // the same "reuse the production seam" precedent `dashTrigger` follows in
-    // dash.test.ts. This is the construct's OWN permanent test: any later
+    // the same "reuse the production seam" precedent `backupTrigger` follows. This is the construct's OWN permanent test: any later
     // card reusing `targetIsAnother` inherits this coverage free.
     describe("targetIsAnother predicate (issue #1315, CR 702.165a)", () => {
         const BACKUP_PROBE_ID = "test-effects-backup-probe";

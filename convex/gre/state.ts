@@ -450,7 +450,12 @@ import {
     drawnThisTurnCount,
 } from "./miracle";
 import { markReboundExiled, openReboundCastWindow } from "./rebound";
-import { applyWarpExile, scheduleWarpExile } from "./warp";
+import {
+    applyDashReturn,
+    applyWarpExile,
+    scheduleDashReturn,
+    scheduleWarpExile,
+} from "./warp";
 import {
     isProtectedFrom,
     isProtectedFromSource,
@@ -3646,8 +3651,13 @@ function resolveTopOfStackInner(state: GameState): StackItem | null {
     // mirroring the two branches above. `applyWarpExile` (`gre/warp.ts`) owns
     // the CR 400.7 identity question — the permanent may be gone, or may have
     // left and returned as a NEW object — and does nothing in either case.
+    // CR 702.109a — the DASH return rides the same seam (`gre/warp.ts`): the
+    // subject carries `warped` or `dashed`, never both, so the one that finds
+    // its marker does the work and the other finds nothing.
     if (top.warpTrigger) {
-        applyWarpExile(state, top.warpTrigger);
+        if (!applyWarpExile(state, top.warpTrigger)) {
+            applyDashReturn(state, top.warpTrigger);
+        }
         removeResolvingItem(state, top);
         return top;
     }
@@ -5303,6 +5313,11 @@ function finalizeSpellResolution(
         // and simply finds nothing to exile (CR 603.10).
         if (item.warped) {
             scheduleWarpExile(state, item);
+        }
+        // CR 702.109a / 608.3g — Dash's return is created at the same moment
+        // by the same rule; the haste is a static read off the same marker.
+        if (item.dashed) {
+            scheduleDashReturn(state, item);
         }
         // CR 702.143c — "foretold" names a CARD in exile or a SPELL that was
         // one; the permanent this spell becomes is neither. Left standing, the

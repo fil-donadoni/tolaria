@@ -1,103 +1,54 @@
-// `dashTriggerDescriptor` — the Trigger Descriptor for the SECOND half of Dash
-// (CR 702.109a), modelled as "When this creature enters, if its dash cost was
-// paid, it gains haste and it's returned to its owner's hand at the beginning
-// of the next end step." (`dashTrigger` is its expansion.)
+// Dash (CR 702.109a) — three abilities, none of them an enters trigger:
 //
-// 702.109a: "Dash [cost]" represents two abilities: a static ability that
-//           functions while the card is in a player's hand ("you may cast
-//           this creature by paying [cost] rather than paying its mana
-//           cost") and a triggered ability that functions on the
-//           battlefield ("when this creature enters, if its dash cost was
-//           paid, it gains haste and it's returned to its owner's hand at
-//           the beginning of the next end step"). Casting a spell using its
-//           dash ability follows the rules for paying alternative costs
-//           (601.2b, 601.2f-h).
+// 702.109a Dash represents three abilities: two static abilities that function
+//          on the stack and one that functions on the battlefield. "Dash
+//          [cost]" means "You may cast this card by paying [cost] rather than
+//          its mana cost", "If this spell's dash cost was paid, return the
+//          permanent this spell becomes to its owner's hand at the beginning of
+//          the next end step", and "As long as this permanent's dash cost was
+//          paid, it has haste". Casting a spell using its dash ability follows
+//          the rules for paying alternative costs (601.2b, 601.2f-h).
 //
-// The FIRST half (the alternative cast permission) is cost-system infra,
-// NOT this file: `CardDefinition.dash` (reuses the `AlternativeCost` shape,
-// CR 118.9 already governs paying it — extended with a `mana` leg since
-// Dash, unlike Gush/Evoke, is a mana-for-mana swap rather than a mana-for-
-// something-else substitution) is resolved by `convex/gre/alternativeCost.ts`'s
-// `getAlternativeCost` / `affordableAlternativeCosts` alongside the generic
-// `alternativeCosts[]` array; the cast-commit sites in `convex/game.ts` tag
-// the resulting stack item `dashed: true` whenever the chosen alt cost ===
-// `CardDefinition.dash` (compared by reference). That flag rides onto the
-// entering permanent for free — a stack item IS its `CardInstanceState`,
-// the same object — mirroring how CR 702.138b's `escaped` marker and CR
-// 702.74a's `evoked` marker already survive the stack→battlefield transition.
-//
-// This file is only the SECOND half: a Trigger Descriptor a card adds to its
-// own `triggerDescriptors` ALONGSIDE its real ETB effect(s). The printed CR
-// 702.109a words that half as a static haste ability plus a delayed return
-// the spell sets up; the engine models it as ONE entered trigger with two
-// clauses (haste grant + delayed return), both DSL Ops already shipped and
-// exercised elsewhere: `grantAbility`
-// (CR 611.2a / 613.1f, issue #843) and `delayedTrigger` (CR 603.7, ADR 0048,
-// issue #838). The "if its dash cost was paid" clause is checked once, as the
-// trigger would go on the stack, and not again on resolution — `dashed` cannot
-// change between the ETB event firing and this trigger resolving (nothing
-// un-dashes a permanent), so the CR 603.4 re-check would read the same answer.
-import type { TriggeredAbility } from "../types";
-import {
-    resolveCompiledTrigger,
-    type TriggerDescriptor,
-} from "../compiledTriggers";
+// Three halves, three homes:
+//   1. The alternative CAST cost is cost-system infra, not this file:
+//      `CardDefinition.dash` reuses the `AlternativeCost` shape (CR 118.9),
+//      resolved by `convex/gre/alternativeCost.ts`; the cast-commit sites in
+//      `convex/game.ts` stamp the resulting stack item `dashed: true`, which
+//      rides onto the entering permanent (a stack item IS its
+//      `CardInstanceState`, the `evoked`/`warped` precedent).
+//   2. The RETURN is engine infra, the Warp seam (`gre/warp.ts`): the delayed
+//      triggered ability is created as the permanent is put onto the
+//      battlefield by the resolving spell (CR 608.3g), with no stack use, and
+//      goes on the stack at the beginning of the next end step. It cannot be
+//      a trigger descriptor: nothing triggers on entry, so Stifle and Torpor
+//      Orb have nothing to hit, and CR 400.7 (the same object) needs the
+//      marker check `applyDashReturn` makes.
+//   3. The HASTE is this file: a static ability conditional on the marker,
+//      present from the instant of entry with no duration — `dashStaticEffects`
+//      below, a card's `compiledStaticEffects` entry.
+import type { CompiledStaticEffect } from "../compiledStatics";
+import { resolveCompiledStatic } from "../compiledStatics";
+import type { StaticEffect } from "../types";
 
-/**
- * The Dash haste-and-return trigger (CR 702.109a) as a Trigger Descriptor (ADR
- * 0182 §1): a card adds it to its `triggerDescriptors` alongside its own
- * descriptor(s), if any. `cardName` feeds the oracle-text reminder shown on
- * the stack.
- */
-export function dashTriggerDescriptor(cardName: string): TriggerDescriptor {
-    return {
-        id: "dash-haste-and-return",
-        oracleText: `When ${cardName} enters, if its dash cost was paid, it gains haste and it's returned to its owner's hand at the beginning of the next end step.`,
-        head: { kind: "entered", scope: "self" },
-        // Issue #1964 landed: the value model now prices this trigger's own
-        // `delayedTrigger{ moveZone $self -> hand }` (where `$self` is
-        // captured from `$source` below) as the self-bounce COST it is
-        // (`HAND_RETURN_SELF_COST` in `opValuers.ts`, the mirror of
-        // `HAND_RETURN_VALUE`), rather than the generic +55 "tempo" bounce
-        // benefit that used to combine with `grantAbility(haste)`'s +40 into
-        // a wrong +95 board-eval BONUS for dashing
-        // (`dslRealizedAbilityValueById(Ragavan, Nimble Pilferer)` used to
-        // measure 165 dashed vs 70 hard-cast). With the self-bounce correctly
-        // signed, deciding the gate no longer hands the bot an active wrong
-        // incentive — flipped back to the decidable `conditionOnSelf` its
-        // sibling `evokeTriggerDescriptor` already uses (issue #1936): the
-        // self-decided `dashed` condition expands to that `{ onSelf }` gate.
-        condition: { kind: "dashed" },
-        effects: [
-            // CR 702.109a — "it gains haste". No explicit duration is printed;
-            // an `end-of-turn` (CLEANUP) grant is functionally equivalent here
-            // since the delayed return below always relocates the permanent to
-            // hand before CLEANUP is reached (haste is moot once the permanent
-            // has left the battlefield either way).
-            {
-                op: "grantAbility",
-                target: { ref: "$source" },
-                ability: "haste",
-                duration: { phase: "end-of-turn" },
-            },
-            // CR 702.109a / 603.7a — "it's returned to its owner's hand at the
-            // beginning of the next end step".
-            {
-                op: "delayedTrigger",
-                timing: "next-end-step",
-                oracleText:
-                    "Return this creature to its owner's hand at the beginning of the next end step.",
-                capture: { $self: { ref: "$source" } },
-                effects: [
-                    { op: "moveZone", target: { ref: "$self" }, to: "hand" },
-                ],
-            },
-        ],
-    };
+/** CR 702.109a — "As long as this permanent's dash cost was paid, it has
+ *  haste": the static half, as the data a card lists in its
+ *  `compiledStaticEffects` beside `CardDefinition.dash`. A layer-6 keyword
+ *  grant on the permanent itself (CR 613.1f), re-read on every stable
+ *  transition, so an effect removing all abilities removes it while the
+ *  already created return (see `gre/warp.ts`) stands. */
+export function dashCompiledStatics(): CompiledStaticEffect[] {
+    return [
+        {
+            kind: "keyword-grant",
+            appliesTo: "self",
+            keyword: "haste",
+            condition: { kind: "dash-cost-paid" },
+        },
+    ];
 }
 
-/** The same trigger, expanded. Never a card file's call: a card lists the
- *  descriptor above (ADR 0182 §8). */
-export function dashTrigger(cardName: string): TriggeredAbility {
-    return resolveCompiledTrigger(dashTriggerDescriptor(cardName));
+/** The same static, expanded. Never a card file's call: a card lists the
+ *  descriptor above. */
+export function dashStaticEffects(): StaticEffect[] {
+    return dashCompiledStatics().map(resolveCompiledStatic);
 }

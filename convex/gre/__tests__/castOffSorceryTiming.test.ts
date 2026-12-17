@@ -86,8 +86,8 @@ registerTokenDefinition(timingProbe);
 
 // A steep-printed-cost creature with a cheap Dash leg — the vehicle for the
 // "cast with an alternative/additional cost" producer. Dash's OWN second
-// half (haste grant / end-step return) is irrelevant here; no `dashTrigger`
-// is attached.
+// half (haste static / end-step return) is irrelevant here; no
+// dash static is attached.
 const TIMING_ALT_COST_PROBE_ID = "test:timing-alt-cost-probe";
 const timingAltCostProbe: CardDefinition = {
     id: TIMING_ALT_COST_PROBE_ID,

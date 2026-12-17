@@ -5688,9 +5688,8 @@ export function finalizeTargetSelection(
         chosenAltCost !== undefined && chosenAltCost === cardDef.evoke;
     // CR 702.109a — the chosen alt cost IS the card's Dash cost (compared by
     // reference — `getAlternativeCost` resolves `def.dash` for its own id):
-    // the resulting stack item is tagged `dashed: true` below so the "gains
-    // haste, returned to hand at the next end step" trigger (`dashTrigger`)
-    // fires.
+    // the resulting stack item is tagged `dashed: true` below, the one marker
+    // both the haste static and the end-step return (`gre/warp.ts`) read.
     const isDashCost =
         chosenAltCost !== undefined && chosenAltCost === cardDef.dash;
     // CR 702.185a — the chosen alt cost IS the card's Warp cost (compared by
