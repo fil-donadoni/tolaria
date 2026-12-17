@@ -4,7 +4,7 @@
 // (`PlayerBattlefield` → `BattlefieldCard`, since deleted) already had: a
 // right-click context menu / touch action-sheet listing the permanent's activatable abilities, both
 // driven by the shared `useBattlefieldInteraction` hook (`getActivatable` +
-// `handleActivateAbility`) and the shared `PermanentCardMenu`.
+// `handleActivateAbility`) and the shared `CardChoiceMenu`.
 //
 // These tests render each board's battlefield against identical mocked mutations
 // + game context and compare the dispatched `activateAbility` / `tapUntap` args
@@ -830,7 +830,9 @@ describe("modal {X} activated ability (CR 700.2a / 107.3a, issue #3688)", () => 
         const { container } = renderSpatial(me, [me]);
         openMenuAndClick(container, "healer1", "Choose one");
         const body = within(document.body);
-        fireEvent.click(body.getByRole("button", { name: /You gain X life/ }));
+        fireEvent.click(
+            body.getByRole("menuitem", { name: /You gain X life/ })
+        );
         // The mode alone is not an activation: X is still owed.
         expect(activateAbility).not.toHaveBeenCalled();
         fireEvent.click(body.getByTestId("cost-confirm"));

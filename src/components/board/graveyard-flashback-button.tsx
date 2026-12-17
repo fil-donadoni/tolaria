@@ -33,12 +33,13 @@ export default function GraveyardFlashbackButton({
     // CR 702.180b — the harmonize creature is chosen before the cast pipeline
     // starts and read back at its dispatch point.
     const harmonizeCreatureRef = useRef<string | undefined>(undefined);
-    const [harmonizeClick, setHarmonizeClick] = useState<
-        React.MouseEvent | undefined
+    const [harmonizeCast, setHarmonizeCast] = useState<
+        { anchor: Element; keepPriority: boolean } | undefined
     >(undefined);
     const game = useGameContext();
     const {
         onCastClick,
+        startCast,
         modePickerOverlay,
         altCostPickerOverlay,
         phyrexianPickerOverlay,
@@ -127,7 +128,10 @@ export default function GraveyardFlashbackButton({
                             // fires `onCommitted` at the real dispatch point instead, so
                             // the dialog survives the choice sequence.
                             if (isHarmonize && harmonizeCreatures.length > 0) {
-                                setHarmonizeClick(e);
+                                setHarmonizeCast({
+                                    anchor: e.currentTarget,
+                                    keepPriority: e.ctrlKey || e.metaKey,
+                                });
                                 return;
                             }
                             harmonizeCreatureRef.current = undefined;
@@ -139,16 +143,18 @@ export default function GraveyardFlashbackButton({
                     </button>
                 }
             />
-            {harmonizeClick && (
+            {harmonizeCast && (
                 <HarmonizeCreatureDialog
                     creatures={harmonizeCreatures}
                     onPick={(creatureId) => {
                         harmonizeCreatureRef.current = creatureId;
-                        const click = harmonizeClick;
-                        setHarmonizeClick(undefined);
-                        onCastClick(click);
+                        setHarmonizeCast(undefined);
+                        startCast(
+                            harmonizeCast.anchor,
+                            harmonizeCast.keepPriority
+                        );
                     }}
-                    onCancel={() => setHarmonizeClick(undefined)}
+                    onCancel={() => setHarmonizeCast(undefined)}
                 />
             )}
             {modePickerOverlay}

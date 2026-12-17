@@ -33,7 +33,8 @@ function renderPicker(c: ModePickerConstraint) {
             modes={modes}
             cardName="Probe"
             onSelect={onSelect}
-            onCancel={vi.fn()}
+            anchor={null}
+            onClose={vi.fn()}
             multiSelect={{ constraint: c, onConfirm }}
         />
     );
@@ -122,11 +123,12 @@ describe("ModePicker single-mode path is unchanged", () => {
                 modes={modes}
                 cardName="Probe"
                 onSelect={onSelect}
-                onCancel={vi.fn()}
+                anchor={null}
+                onClose={vi.fn()}
             />
         );
         expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: /Mode B/ }));
+        fireEvent.click(screen.getByRole("menuitem", { name: /Mode B/ }));
         expect(onSelect).toHaveBeenCalledWith("b");
     });
 });

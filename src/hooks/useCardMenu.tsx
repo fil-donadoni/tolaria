@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import PermanentCardMenu from "~/components/board/permanent-card-menu";
+import CardChoiceMenu from "~/components/board/card-choice-menu";
 import { useOneClickAbility } from "~/hooks/useOneClickAbility";
 import type { ClickPlan, MenuManaOption } from "~/types/battlefield";
 
@@ -60,6 +60,10 @@ export function useCardMenu({
     function onClick(e: React.MouseEvent) {
         const viaTouch = touched.current;
         touched.current = false;
+        // What the card opens (a dialog, a picker, the confirm pill) is a
+        // portal: outside it in the DOM, still its child in the React tree, so
+        // a click in there bubbles back here. It is never this card's click.
+        if (!e.currentTarget.contains(e.target as Node)) return;
         const next = plan();
         if (next.kind === "today") {
             onPlainClick?.(e);
@@ -90,7 +94,7 @@ export function useCardMenu({
             touched.current = true;
         },
         menu: opened && items && (
-            <PermanentCardMenu
+            <CardChoiceMenu
                 items={items}
                 anchor={opened.anchor}
                 viaTouch={opened.viaTouch}

@@ -730,7 +730,7 @@ describe("CardPreview — Arena click model (#332)", () => {
             const utils = render(
                 <GameContext value={GAME_CTX}>
                     {/* Mirrors the real nesting: the card's click/context-menu
-                        affordances wrap CardPreview (PermanentCardMenu's
+                        affordances wrap CardPreview (CardChoiceMenu's
                         ContextMenuTrigger, the hand card's cast onClick). */}
                     <div
                         data-slot="context-menu-trigger"

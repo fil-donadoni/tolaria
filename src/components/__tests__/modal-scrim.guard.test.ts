@@ -131,12 +131,8 @@ describe("modal scrim carries the heavy blur (#1891)", () => {
             // action list and the controller phase sheet compose it (issue
             // #11633) and no longer carry the literal string themselves.
             "components/ui/sheet.tsx",
-            // Mode / alt-cost / Phyrexian / additional-cost cast-time pickers
-            // (issue #2731), joined by the mana-choice picker (issue #2920),
-            // all delegate their popover shell to the shared `AnchoredPicker`
-            // primitive, so the scrim now lives ONCE there instead of once
-            // per picker file — none of the five contain the literal string
-            // themselves any more.
+            // The right-click menu of a card with a Yield; the cast-time
+            // pickers are Card Menus, with no scrim of their own.
             "components/ui/anchored-picker.tsx",
         ];
         for (const site of SITES) {

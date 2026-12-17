@@ -1,12 +1,11 @@
 // Issue #2345 — a single left click on a library / graveyard / exile tile
 // used to open BOTH the pile's browse dialog AND its context menu at once
 // whenever the tile carried actions: the collapsed stack's own click handler
-// fired the dialog open, and the same click bubbled to the ancestor
-// `ContextMenuTrigger`, which synthesizes a `contextmenu` from any
-// un-`preventDefault`ed left click (`src/components/ui/context-menu.tsx`).
+// fired the dialog open, and the same click bubbled to the tile, which opens
+// its Card Menu on a left click (`pile-verb-menu.tsx`).
 //
 // Proven here through the REAL `PlayerGraveyard` + real `CardsPile` + real
-// `ContextMenu` (never a hand-built view — `.claude/rules/gre-development.md`
+// Card Menu (never a hand-built view — `.claude/rules/gre-development.md`
 // § Frontend wiring analysis / Proof-of-failure): one click on a non-empty
 // pile with actions opens the MENU (not the dialog), and the menu's first
 // item, "Browse pile…", opens the dialog in one further click.

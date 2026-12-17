@@ -1,13 +1,6 @@
-// surface-form: card-menu
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import { holdsExileCastPermission } from "@convex/gre/castCost";
 import { cardHasLegalAction, exileActionSources } from "~/lib/card-actionable";
-import {
-    ContextMenu,
-    ContextMenuContent,
-    ContextMenuItem,
-    ContextMenuTrigger,
-} from "@/components/ui/context-menu";
 import type { Player } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePileActions, NO_PILE_ACTIONS } from "~/hooks/usePileActionsContext";
@@ -17,6 +10,7 @@ import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import { exileChoiceCards, isExileChoiceActive } from "~/lib/exile-choice";
 import { orderLibrarySearchCards } from "~/lib/library-search-order";
 import CardsPile from "./cards-pile";
+import PileVerbMenu from "./pile-verb-menu";
 import { useZoneTargetCaption } from "~/hooks/useZoneTargetCaption";
 import ExileIcon from "../icons/exile-icon";
 import ExileCastButton from "./exile-cast-button";
@@ -39,7 +33,7 @@ export default function PlayerExile({
     const targetCaption = useZoneTargetCaption(player, "exile");
     const bufferCtx = usePendingChoiceBuffer();
     const { isMinimized, minimize } = useMinimizedChoice();
-    // The exile tile carries NO built-in context menu on the GRE board — the
+    // The exile tile carries NO built-in Card Menu on the GRE board — the
     // fallback is the empty set, so absent a `PileActionsProvider` the markup
     // below is byte-for-byte what it was (issue #2169).
     const pileActions = usePileActions(player, "exile", NO_PILE_ACTIONS);
@@ -50,7 +44,7 @@ export default function PlayerExile({
         menuActions,
         open: pileBrowseOpen,
         onOpenChange: pileBrowseOnOpenChange,
-        hasContextMenu,
+        hasCardMenu,
     } = usePileBrowseMenu(pileActions, open, onOpenChange);
 
     // CR 608.2 — mid-resolution exile pick (Dauthi Voidwalker's sacrifice:
@@ -175,11 +169,11 @@ export default function PlayerExile({
             // never while a blocking exile pick owns the modal. Issue #2345
             // — with pile actions present (and outside chip mode),
             // `usePileBrowseMenu` lifts this open state so the menu's
-            // "Browse pile…" item can drive it, and `hasContextMenu` tells
+            // "Browse pile…" item can drive it, and `hasCardMenu` tells
             // `CardsPile` to defer its own click to that menu.
             open={isExileChoice ? undefined : pileBrowseOpen}
             onOpenChange={isExileChoice ? undefined : pileBrowseOnOpenChange}
-            hasContextMenu={!isExileChoice && hasContextMenu}
+            hasCardMenu={!isExileChoice && hasCardMenu}
         />
     );
 
@@ -192,26 +186,7 @@ export default function PlayerExile({
             data-zone-owner={player.id}
             className="w-(--card-w-sm) aspect-5/7"
         >
-            {pileActions.length === 0 ? (
-                <div className="relative">{pile}</div>
-            ) : (
-                <ContextMenu>
-                    <ContextMenuTrigger>
-                        <div className="relative cursor-pointer">{pile}</div>
-                    </ContextMenuTrigger>
-                    <ContextMenuContent className="w-56">
-                        {menuActions.map((action) => (
-                            <ContextMenuItem
-                                key={action.key}
-                                inset
-                                onClick={action.onSelect}
-                            >
-                                {action.label}
-                            </ContextMenuItem>
-                        ))}
-                    </ContextMenuContent>
-                </ContextMenu>
-            )}
+            <PileVerbMenu actions={menuActions}>{pile}</PileVerbMenu>
         </div>
     );
 }

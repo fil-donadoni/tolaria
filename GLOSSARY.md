@@ -1767,8 +1767,8 @@ A full-screen centered overlay showing a card's art and oracle text at maximum l
 _Avoid_: Tooltip, zoom (overloaded — "zoom" is the desktop variant)
 
 **Action Sheet**:
-A bottom sheet listing available actions for a card when more than one is legal (cast, play land, activate abilities). Touch-device replacement for the desktop right-click context menu.
-_Avoid_: Context menu (that's the desktop variant), popup
+The bottom sheet the **Card Menu** becomes when the opener is a touch or the pointer is coarse: the same rows, full width. Never a second set of choices.
+_Avoid_: Context menu, popup
 
 **Long-Press**:
 A 400ms sustained touch on a card that opens the **Card Preview Overlay**. Cancelled if finger moves >10px (scroll intent). Provides visual feedback via progressive scale (1.05×).

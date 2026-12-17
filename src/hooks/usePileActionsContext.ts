@@ -4,7 +4,7 @@ import type { Player } from "~/types/game";
 /** The three pile tiles on the board's right rail (`board-piles.tsx`). */
 export type PileZone = "library" | "graveyard" | "exile";
 
-/** One entry in a pile tile's context menu. Deliberately NOT an
+/** One entry in a pile tile's Card Menu. Deliberately NOT an
  *  `ActivatableAbility`: a pile verb has a plain label, no oracle text and no
  *  keep-priority modifier. */
 export type PileAction = {
@@ -13,7 +13,7 @@ export type PileAction = {
     onSelect: () => void;
 };
 
-/** Produces the context-menu verbs for one `(player, zone)` pile tile.
+/** Produces the Card Menu verbs for one `(player, zone)` pile tile.
  *
  *  Unlike the battlefield-interaction (#2166) and controller-action (#2167)
  *  seams, this context carries a PLAIN FUNCTION rather than a hook. Those two

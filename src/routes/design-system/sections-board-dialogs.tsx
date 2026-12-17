@@ -36,7 +36,7 @@ import {
     SkipPhasePrefsContext,
     useSkipPhasePrefsState,
 } from "~/hooks/useSkipPhasePreferences";
-import PermanentCardMenu from "~/components/board/permanent-card-menu";
+import CardChoiceMenu from "~/components/board/card-choice-menu";
 import AttackAllConfirmDialog from "~/components/board/attack-all-confirm-dialog";
 import ManaLossConfirmDialog from "~/components/board/mana-loss-confirm-dialog";
 import CastAlternativeHandCostDialog from "~/components/board/cast-alternative-hand-cost-dialog";
@@ -48,7 +48,6 @@ import DiscardCostDialog from "~/components/board/discard-cost-dialog";
 import ExileCostDialog from "~/components/board/exile-cost-dialog";
 import GameOverDialog from "~/components/board/game-over-dialog";
 import GraveyardTargetDialog from "~/components/board/graveyard-target-dialog";
-import HandCardActionMenu from "~/components/board/hand-card-action-menu";
 import HarmonizeCreatureDialog from "~/components/board/harmonize-creature-dialog";
 import ManaSpendChoiceDialog from "~/components/board/mana-spend-choice-dialog";
 import RestrictedXSplitDialog from "~/components/board/restricted-x-split-dialog";
@@ -158,9 +157,9 @@ const SPECIMENS: OverlaySpecimen[] = [
     {
         slug: "activatable-ability",
         label: "Card Menu: abilities",
-        file: "board/permanent-card-menu.tsx",
+        file: "board/card-choice-menu.tsx",
         render: (close) => (
-            <PermanentCardMenu
+            <CardChoiceMenu
                 anchor={null}
                 items={[
                     {
@@ -180,8 +179,7 @@ const SPECIMENS: OverlaySpecimen[] = [
                         oracleText:
                             "{2}{R}, {T}: This creature deals 1 damage to any target.",
                     },
-                    // A row with NO mana symbols in it, on purpose: what
-                    // `dlg-activatable-ability` names.
+                    // The row `dlg-activatable-ability` addresses, by id.
                     {
                         id: "a3",
                         oracleText: "Sacrifice this creature: Draw a card.",
@@ -354,33 +352,32 @@ const SPECIMENS: OverlaySpecimen[] = [
     },
     {
         slug: "hand-card-actions",
-        label: "Hand card actions (ActionSheet)",
-        file: "board/hand-card-action-menu.tsx",
+        label: "Card Menu: bottom sheet",
+        file: "board/card-choice-menu.tsx",
+        // A hand card's two actions, opened by a touch: the sheet at every
+        // viewport, whatever the pointer.
         render: (close) => (
-            <HandCardActionMenu
-                abilities={[
+            <CardChoiceMenu
+                anchor={null}
+                viaTouch
+                items={[
                     {
                         id: "cycling",
                         oracleText: "{2}, Discard this card: Draw a card.",
                     },
+                    { id: "cast", oracleText: "Cast Lightning Bolt" },
                 ]}
-                onActivate={close}
-                primaryActions={[
-                    { label: "Cast Lightning Bolt", onSelect: close },
-                ]}
-                sheetOpen
-                onSheetClose={close}
-            >
-                <span className="sr-only">specimen hand card</span>
-            </HandCardActionMenu>
+                onSelect={close}
+                onClose={close}
+            />
         ),
     },
     {
         slug: "mana-choice",
         label: "Card Menu: mana symbols",
-        file: "board/permanent-card-menu.tsx",
+        file: "board/card-choice-menu.tsx",
         render: (close) => (
-            <PermanentCardMenu
+            <CardChoiceMenu
                 anchor={null}
                 items={[
                     {

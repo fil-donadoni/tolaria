@@ -230,12 +230,12 @@ describe("cast-option picker under a board cast permission (CR 118.9, #2706)", (
         // the assertion means: the label is the row's leading name. Still reds if
         // `altCostFor` renders `oracleText` — the printed sentence does not start
         // with "Cast with Aluren" (proof #2).
-        const freeRow = screen.getByRole("button", {
+        const freeRow = screen.getByRole("menuitem", {
             name: (accessibleName: string) =>
                 accessibleName.startsWith(ALUREN_ROW_LABEL),
         });
         expect(
-            screen.getByRole("button", { name: "Pay mana cost" })
+            screen.getByRole("menuitem", { name: "Pay mana cost" })
         ).toBeTruthy();
 
         fireEvent.click(freeRow);
@@ -265,10 +265,10 @@ describe("cast-option picker under a board cast permission (CR 118.9, #2706)", (
         // One surviving option is not a choice: no picker opens, and the row
         // the mutation would refuse is nowhere on screen.
         expect(
-            screen.queryByRole("button", { name: "Pay mana cost" })
+            screen.queryByRole("menuitem", { name: "Pay mana cost" })
         ).toBeNull();
         expect(
-            screen.queryByRole("button", {
+            screen.queryByRole("menuitem", {
                 name: (accessibleName: string) =>
                     accessibleName.startsWith(ALUREN_ROW_LABEL),
             })
@@ -289,7 +289,7 @@ describe("cast-option picker under a board cast permission (CR 118.9, #2706)", (
         fireEvent.click(el());
 
         expect(
-            screen.getByRole("button", { name: "Pay mana cost" })
+            screen.getByRole("menuitem", { name: "Pay mana cost" })
         ).toBeTruthy();
         expect(announceCast).not.toHaveBeenCalled();
     });
@@ -311,13 +311,13 @@ describe("cast-option picker under a board cast permission (CR 118.9, #2706)", (
         fireEvent.click(el());
 
         expect(
-            screen.queryByRole("button", {
+            screen.queryByRole("menuitem", {
                 name: (accessibleName: string) =>
                     accessibleName.startsWith("Dash"),
             })
         ).toBeNull();
         expect(
-            screen.queryByRole("button", { name: "Pay mana cost" })
+            screen.queryByRole("menuitem", { name: "Pay mana cost" })
         ).toBeNull();
         // One legal option left, so it dispatches with no picker at all.
         expect(announceCast).toHaveBeenCalledTimes(1);
@@ -335,13 +335,13 @@ describe("cast-option picker under a board cast permission (CR 118.9, #2706)", (
         fireEvent.click(el());
 
         expect(
-            screen.getByRole("button", {
+            screen.getByRole("menuitem", {
                 name: (accessibleName: string) =>
                     accessibleName.startsWith("Dash"),
             })
         ).toBeTruthy();
         expect(
-            screen.getByRole("button", { name: "Pay mana cost" })
+            screen.getByRole("menuitem", { name: "Pay mana cost" })
         ).toBeTruthy();
         expect(announceCast).not.toHaveBeenCalled();
     });
@@ -390,7 +390,7 @@ describe("cast-option picker under a board cast permission (CR 118.9, #2706)", (
         fireEvent.click(el());
 
         expect(
-            screen.queryByRole("button", { name: "Pay mana cost" })
+            screen.queryByRole("menuitem", { name: "Pay mana cost" })
         ).toBeNull();
         expect(announceCast).toHaveBeenCalledTimes(1);
         expect(announceCast.mock.calls[0][0].alternativeCostId).toBeUndefined();

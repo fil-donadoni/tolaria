@@ -178,7 +178,7 @@ describe("Per-card Yield reset on a battlefield permanent (issue #3556 comment)"
 
 // Issue #3616 — the reset lives on the PREVIEW gestures, never on the left
 // click. Rendered through the real battlefield card (its real CardImage →
-// CardPreview → PermanentCardMenu), so the gestures hit the same
+// CardPreview → CardChoiceMenu), so the gestures hit the same
 // elements a player's do.
 describe("The Yield reset rides the right click and the long-press, never the left click (issue #3616)", () => {
     const NEUTRAL_VS: CardVisualState = {

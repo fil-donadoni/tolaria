@@ -870,6 +870,10 @@ const LIMITED_LEAVE_EVENT = 'button:has-text("Leave Event")';
  *  it portals to `document.body`, so this is the only seam that names it. */
 const ACTION_SHEET = "[data-action-sheet]";
 
+/** The Card Menu's rows (`board/card-choice-menu.tsx`) in whichever form the
+ *  viewport's pointer gives them: bars beside the card, or the bottom sheet. */
+const CARD_CHOICE = "[data-card-choice]";
+
 /**
  * `draft-pool-stop` plus the one gesture that selects a Pool tile, leaving
  * whichever layer that selection opens in this viewport regime: the Pool's
@@ -2036,20 +2040,17 @@ interface DialogSpecimen {
 const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
     {
         slug: "activatable-ability",
-        module: "board/permanent-card-menu.tsx",
+        module: "board/card-choice-menu.tsx",
         label: "Card Menu: abilities",
-        layer: '[data-slot="card-menu-content"]',
+        layer: CARD_CHOICE,
         layerAssert: {
             label: "menu layer",
-            locator: { selector: '[data-slot="card-menu-content"]' },
+            locator: { selector: CARD_CHOICE },
             check: "visible",
         },
         entry: {
             label: "ability bar",
-            locator: {
-                role: "menuitem",
-                name: "Sacrifice this creature: Draw a card.",
-            },
+            locator: { selector: '[data-menu-row="a3"]' },
             check: "reachable",
         },
     },
@@ -2247,8 +2248,8 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
     },
     {
         slug: "hand-card-actions",
-        module: "board/hand-card-action-menu.tsx",
-        label: "Hand card actions (ActionSheet)",
+        module: "board/card-choice-menu.tsx",
+        label: "Card Menu: bottom sheet",
         layer: "[data-action-sheet]",
         layerAssert: {
             label: "sheet layer",
@@ -2263,7 +2264,7 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
     },
     {
         slug: "mana-choice",
-        module: "board/permanent-card-menu.tsx",
+        module: "board/card-choice-menu.tsx",
         label: "Card Menu: mana symbols",
         layer: '[data-slot="card-menu-content"]',
         layerAssert: {
@@ -2614,48 +2615,29 @@ const OVERLAY_SPECIMENS: readonly DialogSpecimen[] = [
  * fixture props (`src/routes/design-system/sections-cast-pickers.tsx`), and the
  * lane walks one `pick-*` row per opener, exactly as § 16's `dlg-*` rows.
  *
- * The anchored pickers (`AnchoredPicker`: additional cost, alternative cost,
- * yield preview, mode, Phyrexian) open where the opener was pressed and clamp
- * themselves to the viewport — their failure shape is a body that outgrows a
- * phone. Their rows are a label beside a caption, or mana-symbol images with no
- * alt text, so no row carries an accessible name worth promising: each is
- * addressed by the `data-testid` seam it already declares, or by the layer's
- * own contrast. `selectable-card` is the one inline specimen: a card with its
- * cast affordances rather than a layer.
+ * The mode, alternative-cost, additional-cost and Phyrexian pickers draw
+ * nothing of their own: each hands its rows to the Card Menu, so ONE titled
+ * specimen measures them all — bars beside the opener under a fine pointer, the
+ * bottom sheet under a coarse one. The yield preview menu is the one
+ * `AnchoredPicker` left; its row is addressed by the `data-testid` it declares.
  */
 const ANCHORED = '[data-slot="dialog-content"]';
 
 const CAST_PICKER_SPECIMENS: readonly DialogSpecimen[] = [
     {
-        slug: "additional-cost",
-        module: "cards/additional-cost-picker.tsx",
-        label: "Additional cost picker",
-        layer: ANCHORED,
+        slug: "card-choice",
+        module: "board/card-choice-menu.tsx",
+        label: "Card Menu: cast choice",
+        layer: CARD_CHOICE,
         layerAssert: {
-            label: "picker layer",
-            locator: { selector: ANCHORED },
+            label: "menu layer",
+            locator: { selector: CARD_CHOICE },
             check: "visible",
         },
         entry: {
-            label: "leg row: Pay 3 life",
-            locator: { selector: '[data-testid="additional-cost-leg-life"]' },
-            check: "reachable",
-        },
-    },
-    {
-        slug: "alt-cost",
-        module: "cards/alt-cost-picker.tsx",
-        label: "Alternative cost picker",
-        layer: ANCHORED,
-        layerAssert: {
-            label: "picker layer",
-            locator: { selector: ANCHORED },
-            check: "visible",
-        },
-        entry: {
-            label: "row: Pay mana cost",
-            locator: { role: "button", name: "Pay mana cost" },
-            check: "reachable",
+            label: "menu contrast",
+            locator: { selector: CARD_CHOICE },
+            check: "contrast",
         },
     },
     {
@@ -2695,22 +2677,6 @@ const CAST_PICKER_SPECIMENS: readonly DialogSpecimen[] = [
         },
     },
     {
-        slug: "mode",
-        module: "cards/mode-picker.tsx",
-        label: "Mode picker (anchored)",
-        layer: ANCHORED,
-        layerAssert: {
-            label: "picker layer",
-            locator: { selector: ANCHORED },
-            check: "visible",
-        },
-        entry: {
-            label: "picker contrast",
-            locator: { selector: ANCHORED },
-            check: "contrast",
-        },
-    },
-    {
         slug: "multi-mode",
         module: "cards/multi-mode-picker.tsx",
         label: "Multi-mode picker",
@@ -2726,42 +2692,6 @@ const CAST_PICKER_SPECIMENS: readonly DialogSpecimen[] = [
             label: "picker contrast",
             locator: { role: "dialog", name: "Cryptic Command" },
             check: "contrast",
-        },
-    },
-    {
-        slug: "phyrexian",
-        module: "cards/phyrexian-picker.tsx",
-        label: "Phyrexian mana picker",
-        layer: ANCHORED,
-        layerAssert: {
-            label: "picker layer",
-            locator: { selector: ANCHORED },
-            check: "visible",
-        },
-        entry: {
-            label: "picker contrast",
-            locator: { selector: ANCHORED },
-            check: "contrast",
-        },
-    },
-    {
-        slug: "selectable-card",
-        module: "cards/selectable-card.tsx",
-        label: "Selectable card",
-        cards: true,
-        layer: "[data-selectable-card-specimen]",
-        layerAssert: {
-            label: "card specimen",
-            locator: { selector: "[data-selectable-card-specimen]" },
-            check: "visible",
-        },
-        entry: {
-            label: "printed card face",
-            locator: {
-                selector:
-                    '[data-selectable-card-specimen] [data-card-face="printed"]',
-            },
-            check: "visible",
         },
     },
 ];
@@ -2850,8 +2780,7 @@ async function gotoCensusPage(page: Page, ctx: WalkContext): Promise<void> {
  * reuse it: Escape first (every dialog and anchored picker dismisses on it),
  * then the layer's own close control. Best-effort by design — a layer that
  * stays open is caught by `gotoCensusPage`'s count and costs one navigation,
- * never a leaked measurement. The inline `selectable-card` specimen has no
- * close path and is the section's last row; the count handles it the same way.
+ * never a leaked measurement.
  */
 async function closeSpecimenLayer(page: Page, layer: string): Promise<void> {
     const target = page.locator(layer).first();

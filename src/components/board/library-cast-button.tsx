@@ -43,6 +43,7 @@ export default function LibraryCastButton({
         modePickerOverlay,
         altCostPickerOverlay,
         phyrexianPickerOverlay,
+        additionalCostPickerOverlay,
         costDialogOverlay,
     } = useHandCardCommit(card, { onCommitted });
 
@@ -79,6 +80,7 @@ export default function LibraryCastButton({
             {modePickerOverlay}
             {altCostPickerOverlay}
             {phyrexianPickerOverlay}
+            {additionalCostPickerOverlay}
         </>
     );
 }

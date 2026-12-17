@@ -226,12 +226,12 @@ describe("cast-option picker for a split card (CR 709.3, ADR 0121)", () => {
         // CR 709.3 — the combined {2}{W}{U} is a characteristic in a zone,
         // never a price, so the row that would pay it must not exist.
         expect(
-            screen.queryByRole("button", { name: "Pay mana cost" })
+            screen.queryByRole("menuitem", { name: "Pay mana cost" })
         ).toBeNull();
         // …and BOTH halves are offered. The flag that removed the printed row
         // must not also remove these: it is set here for CR 709.3's reason,
         // not CR 118.9b's.
-        const rows = screen.getAllByRole("button", {
+        const rows = screen.getAllByRole("menuitem", {
             name: (accessibleName: string) =>
                 accessibleName.startsWith("Cast Stand") ||
                 accessibleName.startsWith("Cast Deliver"),
@@ -248,7 +248,7 @@ describe("cast-option picker for a split card (CR 709.3, ADR 0121)", () => {
         fireEvent.click(el());
 
         fireEvent.click(
-            screen.getByRole("button", {
+            screen.getByRole("menuitem", {
                 name: (accessibleName: string) =>
                     accessibleName.startsWith("Cast Deliver"),
             })
@@ -274,14 +274,14 @@ describe("cast-option picker for a split card (CR 709.3, ADR 0121)", () => {
             // The paid halves stay: the permission's CR 118.9b filter is for
             // a printed cost, and a split card's halves are no printed cost.
             expect(
-                screen.getAllByRole("button", {
+                screen.getAllByRole("menuitem", {
                     name: (accessibleName: string) =>
                         accessibleName.startsWith("Cast Stand") ||
                         accessibleName.startsWith("Cast Deliver"),
                 })
             ).toHaveLength(2);
             // CR 709.3a — one free row, for the covered half only.
-            const freeRows = screen.getAllByRole("button", {
+            const freeRows = screen.getAllByRole("menuitem", {
                 name: (accessibleName: string) =>
                     accessibleName.startsWith("Stand — ") ||
                     accessibleName.startsWith("Deliver — "),

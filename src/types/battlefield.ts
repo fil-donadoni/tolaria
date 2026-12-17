@@ -48,8 +48,11 @@ export type MenuManaOption = {
 };
 
 /** One row of the Card Menu: an ability with its whole text, `{…}` tokens
- *  included. */
+ *  included — or any other choice about one card (a verb, a mode, a way to
+ *  pay), with the words that name it. */
 export type MenuAbility = ActivatableAbility & {
+    /** A second line under the text: what the choice means or costs. */
+    hint?: string;
     /** The mana choices this ability offers now, drawn as symbols. */
     mana?: MenuManaOption[];
     /** A fixed-output mana ability beside another one: no choice of its own,

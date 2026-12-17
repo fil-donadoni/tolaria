@@ -5,7 +5,7 @@
 // left-click tap. This drives the REAL `useBattlefieldInteraction` reducer
 // end-to-end: `getActivatable` must surface the ability, `handleActivateAbility`
 // must open the mana-choice picker (not fire the mutation directly), and
-// picking an option in the REAL `PermanentCardMenu` must dispatch
+// picking an option in the REAL `CardChoiceMenu` must dispatch
 // `activateManaAbility` with the chosen `manaChoiceIndex` — never `tapUntap`.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, fireEvent, cleanup } from "@testing-library/react";
@@ -148,7 +148,7 @@ function player(id: string, battlefield: CardInstance[]): Player {
 
 type Interaction = ReturnType<typeof useBattlefieldInteraction>;
 
-/** Mounts the REAL hook + its `overlays` (where `PermanentCardMenu` lives) and
+/** Mounts the REAL hook + its `overlays` (where `CardChoiceMenu` lives) and
  *  exposes the latest interaction handle via a ref so a test can call
  *  `handleActivateAbility` and then inspect the picker DOM the resulting
  *  `overlays` re-render produces. */
