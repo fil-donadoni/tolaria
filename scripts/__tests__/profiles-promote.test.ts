@@ -114,6 +114,33 @@ describe("export -> profiles:promote round-trip (issue #8907)", () => {
         expect(judgedOf({ ...override, judged: [] })).toEqual([]);
     });
 
+    it("Capabilities: the yes answers travel with the questions they answer", () => {
+        const answers = {
+            judged: ["cheat.enabler", "discard.enabler"],
+            affirmed: ["cheat.enabler"],
+        };
+        const bare = { enabler: [], payoff: [], reviewed: true };
+        const exported = (
+            seedRow: Partial<typeof answers>,
+            dbRow: Partial<typeof answers>
+        ) =>
+            buildCapabilityExportFile(
+                {
+                    capabilities: {
+                        [firstCapabilityCard]: { ...bare, ...seedRow },
+                    },
+                },
+                [{ cardId: firstCapabilityCard, ...bare, ...dbRow }]
+            ).capabilities[firstCapabilityCard];
+        expect(exported(answers, {})).toMatchObject(answers);
+        expect(exported({}, answers)).toMatchObject(answers);
+        // A question answered again as a no leaves no yes behind.
+        expect(
+            exported(answers, { judged: ["cheat.enabler"], affirmed: [] })
+                .affirmed
+        ).toEqual([]);
+    });
+
     it("Archetypes: the promoted scope seed equals the exported effective rows", async () => {
         const exported = buildArchetypeExportFile(
             CUBE_SOURCE_KEY.toUpperCase(),
@@ -188,6 +215,21 @@ describe("profiles:promote refuses an invalid export and writes nothing (issue #
                 },
             },
             /judged on "land-enters", not a <goal>/,
+        ],
+        [
+            "a yes to a question never answered",
+            {
+                capabilities: {
+                    [firstCapabilityCard]: {
+                        enabler: [],
+                        payoff: [],
+                        reviewed: true,
+                        judged: ["discard.enabler"],
+                        affirmed: ["cheat.enabler"],
+                    },
+                },
+            },
+            /affirms "cheat.enabler", a question it was not judged on/,
         ],
         [
             "an unknown card",

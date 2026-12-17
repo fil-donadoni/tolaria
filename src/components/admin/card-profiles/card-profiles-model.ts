@@ -11,6 +11,8 @@ import {
 import type { Color } from "@convex/cards/types";
 import {
     CAPABILITY_REGISTRY,
+    capabilityGoal,
+    familyQuestion,
     meetingSide,
     storedRowOfGoal,
     type CapabilityRow,
@@ -251,6 +253,9 @@ export interface LayerSave {
     enabler: string[];
     payoff: string[];
     reviewed: boolean;
+    /** The yes or no to a question on a whole family, when one was asked
+     *  (`sampleQuestion` with no registry row). */
+    affirmed?: boolean;
 }
 
 /** The cards of the scope that carry `id` in `field` — the dialog line's
@@ -306,6 +311,49 @@ export function sampleRegistryRow(
     );
 }
 
+/** What the dialog asks while `sample` is judged: the words for its side, a
+ *  plain yes, and the registry row the answer is stored on — null for a family
+ *  sampled whole, whose yes is the question's own (`affirmed`). Undefined when
+ *  nothing can be asked. */
+export interface SampleQuestion {
+    readonly id: string;
+    readonly text: string;
+    readonly example: string | null;
+    readonly row: CapabilityRow | null;
+}
+
+export function sampleQuestion(
+    sample: CapabilitySampleFile
+): SampleQuestion | undefined {
+    const whole = familyQuestion(sample.capability);
+    if (whole !== null) {
+        return { id: sample.capability, ...whole[sample.relation], row: null };
+    }
+    const row = sampleRegistryRow(sample);
+    if (row === undefined) return undefined;
+    const [enablerText, payoffText] = descriptionHalves(
+        row.description,
+        "ENABLER:",
+        "PAYOFF:"
+    );
+    return {
+        id: row.id,
+        text: sample.relation === "enabler" ? enablerText : payoffText,
+        example: row.example[sample.relation],
+        row,
+    };
+}
+
+/** Whether the card's stored answer to `sample`'s family question is yes. */
+export function sampleAffirmed(
+    card: ScopeCardProfile,
+    sample: CapabilitySampleFile
+): boolean {
+    return (effectiveProfile(card)?.affirmed ?? []).includes(
+        capabilitySampleId(sample)
+    );
+}
+
 /** The Sample filter's options: one per drawn Capability Sample. */
 export function sampleOptions(
     samples: readonly CapabilitySampleFile[]
@@ -349,22 +397,36 @@ export function sampleView(
 /** What a save made in `sample`'s queue writes beside the toggles: the
  *  question added to the card's answered ones, or withdrawn, and the row's own
  *  review flag, which an answer to another question keeps. The answers of a row
- *  no longer reviewed were withdrawn with it, so they are dropped. `card` is
- *  the row as stored, not `sampleView`'s. */
+ *  no longer reviewed were withdrawn with it, so they are dropped. `yes` is
+ *  the answer to a question on a whole family, undefined for one stored on a
+ *  registry row. `card` is the row as stored, not `sampleView`'s. */
 export function sampleSave(
     card: ScopeCardProfile,
     sample: CapabilitySampleFile,
-    answered: boolean
-): { reviewed: boolean; judged: string[] } {
+    answered: boolean,
+    yes?: boolean
+): { reviewed: boolean; judged: string[]; affirmed?: string[] } {
     const question = capabilitySampleId(sample);
     const rowReviewed = layerReviewed(card, "capabilities") === true;
-    const before = rowReviewed ? (effectiveProfile(card)?.judged ?? []) : [];
+    const stored = rowReviewed ? effectiveProfile(card) : null;
+    const before = stored?.judged ?? [];
     const others = before.filter((entry) => entry !== question);
-    if (answered) return { reviewed: true, judged: [...others, question] };
+    const kept = (stored?.affirmed ?? []).filter((entry) =>
+        others.includes(entry)
+    );
+    // Sent only when there is a yes to keep, to write or to withdraw.
+    const affirmed = answered && yes === true ? [...kept, question] : kept;
+    const yeses =
+        yes !== undefined || effectiveProfile(card)?.affirmed !== undefined
+            ? { affirmed }
+            : {};
+    if (answered) {
+        return { reviewed: true, judged: [...others, question], ...yeses };
+    }
     const reviewed = before.includes(question)
         ? others.length > 0
         : rowReviewed;
-    return { reviewed, judged: others };
+    return { reviewed, judged: others, ...yeses };
 }
 
 /** How many of the sample's cards (`sampleView`) are judged, over every drawn
@@ -378,7 +440,8 @@ export function sampleJudged(cards: readonly ScopeCardProfile[] | undefined) {
 }
 
 /** The derivator's answer for one card of a sample, as the dialog shows it:
- *  YES or NO, and for a model's nominee the nominators. `null` when the card
+ *  YES or NO, for a tagged card of a whole family the goals it was tagged with
+ *  (a variant by its own name), and for a model's nominee the nominators. `null` when the card
  *  is not in the sample. */
 export function sampleVerdictText(
     sample: CapabilitySampleFile,
@@ -386,7 +449,16 @@ export function sampleVerdictText(
 ): { answer: "YES" | "NO"; detail: string | null } | null {
     const answer = derivedAnswer(sample, cardId);
     if (answer === null) return null;
-    if (answer) return { answer: "YES", detail: null };
+    if (answer) {
+        const tagged = sample.precision.find((card) => card.cardId === cardId);
+        const variants = (tagged?.goals ?? []).flatMap(
+            (goal) => capabilityGoal(goal)?.variant?.id ?? []
+        );
+        return {
+            answer: "YES",
+            detail: variants.length === 0 ? null : variants.join(", "),
+        };
+    }
     const nominee = sample.recall.find((card) => card.cardId === cardId);
     const by = (nominee?.nominatedBy ?? []).join(" and ");
     return {

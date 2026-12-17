@@ -166,6 +166,7 @@ const CAPABILITY_ROW_KEYS = [
     "comboEdges",
     "reviewed",
     "judged",
+    "affirmed",
     "rationale",
 ] as const;
 const ARCHETYPE_ROW_KEYS = ["archetypes", "reviewed", "rationale"] as const;
@@ -198,8 +199,10 @@ function capabilityRowErrors(where: string, row: unknown): string[] {
             errors.push(`${where}: "${field}" must be an array of strings`);
         }
     }
-    if (row.judged !== undefined && !isStringArray(row.judged)) {
-        errors.push(`${where}: "judged" must be an array of strings`);
+    for (const field of ["judged", "affirmed"] as const) {
+        if (row[field] !== undefined && !isStringArray(row[field])) {
+            errors.push(`${where}: "${field}" must be an array of strings`);
+        }
     }
     if (row.comboEdges !== undefined) {
         const edges = row.comboEdges;

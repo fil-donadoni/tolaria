@@ -543,6 +543,13 @@ export interface CapabilityVariant {
     readonly filter: CapabilityVariantFilter;
 }
 
+/** What a Capability Sample of a whole family asks of one card on one side, in
+ *  the owner's words, and a card that is a plain yes. */
+export interface CapabilityQuestion {
+    readonly text: string;
+    readonly example: string;
+}
+
 /** One family of goals. `statedBy` and `magnitude` are the family's, and
  *  every row read as one of its goals agrees with them. */
 export interface CapabilityFamily {
@@ -556,6 +563,15 @@ export interface CapabilityFamily {
     readonly quantities: readonly CapabilityQuantity[];
     /** Empty for a family that is one goal. */
     readonly variants: readonly CapabilityVariant[];
+    /** Set on a family sampled WHOLE, its rule judged and not each variant
+     *  (ADR 0192 Amendment I, point 4): its sample is keyed by the family id,
+     *  and its yes answers are the question's own (`affirmed` on a Card
+     *  Capabilities row), never a registry row the draft Bot reads. Null on a
+     *  family sampled goal by goal, each judged on the registry row it is
+     *  stored as (the Lands wave), or not sampled yet. */
+    readonly question: Readonly<
+        Record<CapabilitySide, CapabilityQuestion>
+    > | null;
 }
 
 /** The `cheat` family's variants (ADR 0192 Amendment I, point 4): WHAT is put
@@ -591,6 +607,16 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
             { id: "land", filter: { cardTypes: ["Land"] } },
             { id: "creature", filter: { cardTypes: ["Creature"] } },
         ],
+        question: {
+            enabler: {
+                text: "Can put a card into its controller's graveyard, by any means: itself as a cost it chooses to pay (a fetch land, cycling), a sacrifice, a discard, cards off the top of the library, a search. YES only if the goals listed are the right ones: a land card, a creature card, any card. NO: a card an opponent picks, a permanent lost only for not paying or when something else happens, a target player made to discard, a spell that goes there because it resolved.",
+                example: "Entomb",
+            },
+            payoff: {
+                text: "Reads its controller's graveyard and is paid by the cards there: it counts them (threshold), spends them (delve, escape, an exile cost), or takes them back, casts them or puts them onto the battlefield. YES only if the goals listed are the right ones: land cards, creature cards, any card. NO: a card that only exiles from graveyards, or only comes back itself (flashback).",
+                example: "Treasure Cruise",
+            },
+        },
     },
     {
         id: "cheat",
@@ -598,6 +624,16 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: "mana-value",
         quantities: [],
         variants: cheatVariants(),
+        question: {
+            enabler: {
+                text: "Puts a nonland card from hand, library or a graveyard onto the battlefield without its mana cost being paid, and the card STAYS. A limit on which card (a colour, a type, a mana value) is still YES. YES only if the goals listed are the right ones: which kind of card, from which zone. NO: one that takes the card away again (Sneak Attack, Goryo's Vengeance), one that finds lands only, one that returns only itself.",
+                example: "Animate Dead",
+            },
+            payoff: {
+                text: "Is a card a cheat can put onto the battlefield: a creature, an artifact or another nonland permanent card. How good it is does not matter. YES only if the goals listed are the right ones: a card that never stays in a graveyard (Worldspine Wurm) keeps the hand and library goals only. NO: an instant, a sorcery, a land that is nothing else.",
+                example: "Griselbrand",
+            },
+        },
     },
     // The event a permanent's own trigger pays on. `leaves` holds `dies`
     // (CR 700.4: dying is leaving to a graveyard): what kills a permanent
@@ -613,6 +649,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
             { id: "leaves", filter: { event: "leaves" } },
             { id: "dies", filter: { event: "dies" } },
         ],
+        question: null,
     },
     // The discard itself, watched by its payoff (madness, a trigger on
     // discarding); a discard that only fills the graveyard is `in-graveyard`'s.
@@ -622,6 +659,16 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: null,
         quantities: [],
         variants: [],
+        question: {
+            enabler: {
+                text: "Makes its controller discard a card, by any means: a cost, an effect, a whole hand, at random, every player at once, or the card discarding itself (cycling). NO: a target player or an opponent made to discard, a card put into the graveyard from anywhere but the hand (Entomb, a mill).",
+                example: "Faithless Looting",
+            },
+            payoff: {
+                text: "Is paid when its controller discards: madness, or a trigger on discarding. NO: a card that only uses what the discard left in the graveyard (delve, threshold, reanimation), a trigger on an opponent's discard.",
+                example: "Basking Rootwalla",
+            },
+        },
     },
     {
         id: "land-enters",
@@ -629,6 +676,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: null,
         quantities: [],
         variants: [],
+        question: null,
     },
     // Enabled by a spell paid the moment it is cast (a trigger on its own
     // casting, cascade, storm), never by a cantrip alone.
@@ -638,6 +686,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: null,
         quantities: [],
         variants: [],
+        question: null,
     },
     // `cheap-artifact`, renamed; its bounded `cheap-artifact-mv-1` stays the
     // draft Bot's.
@@ -647,6 +696,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: "mana-value",
         quantities: [],
         variants: [],
+        question: null,
     },
     {
         id: "cheap-spell",
@@ -654,6 +704,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: "mana-value",
         quantities: [],
         variants: [],
+        question: null,
     },
     {
         id: "go-wide",
@@ -661,6 +712,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: "tokens-made",
         quantities: [],
         variants: [],
+        question: null,
     },
     {
         id: "sacrifice-fodder",
@@ -668,6 +720,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: "tokens-made",
         quantities: [],
         variants: [],
+        question: null,
     },
 ];
 
@@ -727,6 +780,27 @@ export function goalNeedingSide(key: string): CapabilitySide {
 /** The side of goal `key` whose card MEETS the need — the other one. */
 export function goalMeetingSide(key: string): CapabilitySide {
     return goalNeedingSide(key) === "enabler" ? "payoff" : "enabler";
+}
+
+/** What a sample of `capability` asks on each side when `capability` is a
+ *  family sampled whole (`CapabilityFamily.question`); null for a goal of a
+ *  family sampled goal by goal, or a name outside the registry. */
+export function familyQuestion(
+    capability: string
+): Readonly<Record<CapabilitySide, CapabilityQuestion>> | null {
+    return (
+        CAPABILITY_FAMILIES.find((family) => family.id === capability)
+            ?.question ?? null
+    );
+}
+
+/** The goals a sample of `capability` draws from: every goal of a family
+ *  sampled whole, else the goal `capability` names; empty for neither. */
+export function sampleGoalKeys(capability: string): readonly string[] {
+    if (familyQuestion(capability) !== null) {
+        return familyGoals(capability).map((goal) => goal.key);
+    }
+    return GOAL_BY_KEY.has(capability) ? [capability] : [];
 }
 
 /** The variants of `family`, each as its id and its filter, in declaration

@@ -73,6 +73,43 @@ describe("Capability Sample — reviewed rows are regression fixtures", () => {
         }
     });
 
+    it("a family question is answered by `affirmed`, never by the registry rows the draft Bot reads", () => {
+        // Reanimate enables the cheat; the owner's yes is the question's own.
+        const yes: CapabilityLayerRow = {
+            cardId: idOf("Reanimate"),
+            enabler: [],
+            payoff: [],
+            reviewed: true,
+            judged: ["cheat.enabler"],
+            affirmed: ["cheat.enabler"],
+        };
+        expect(reviewedRowDisagreements([yes], definitionOf)).toEqual([]);
+        // The same row without the yes is a no, whatever it carries.
+        const no = {
+            ...yes,
+            enabler: ["reanimatable", "cheat-target"],
+            affirmed: undefined,
+        };
+        expect(reviewedRowDisagreements([no], definitionOf)).toEqual([
+            {
+                cardId: yes.cardId,
+                rule: "cheat.enabler",
+                derived: true,
+                reviewed: false,
+            },
+        ]);
+        // A family that is one goal answers the same way.
+        const looting: CapabilityLayerRow = {
+            cardId: idOf("Faithless Looting"),
+            enabler: [],
+            payoff: [],
+            reviewed: true,
+            judged: ["discard.enabler"],
+            affirmed: ["discard.enabler"],
+        };
+        expect(reviewedRowDisagreements([looting], definitionOf)).toEqual([]);
+    });
+
     it("the checked-in layer's reviewed rows disagree only where written down", () => {
         const found = reviewedRowDisagreements(layerRows(), definitionOf).map(
             keyOf
