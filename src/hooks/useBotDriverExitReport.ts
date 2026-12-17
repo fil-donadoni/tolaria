@@ -22,14 +22,23 @@
 // under way (consulting or submitted) carries `botMoved`, since the page can
 // be suspended before the version that move saves ever arrives (the flag
 // rides the next render: a hidden page suspended between a move's start and
-// its settle keeps the unflagged report). Known limits:
+// its settle keeps the unflagged report). The player's OWN move is the same
+// case from the other side (issue #13191): a page that goes away while the
+// player is owed reports nothing, unless its own request is still in flight —
+// a pass ending their turn, say, whose version, with the Bot owed, the page
+// never renders. Then it reports the version it renders, flagged the same way
+// (the wire field keeps its name `botMoved`: "a move from this page on that
+// version was under way"). In flight = the Convex client holds a request it
+// has not seen land (`hasInflightRequests`), which may be another of the
+// page's own requests rather than the move: that costs at most the same lost
+// report on the next version. Known limits:
 // a player who comes back to the SAME version and finds the driver dead gets
 // the advance unreported; and with the same game open in two tabs, the hidden
 // one reports every owed version, so a driver dying in the VISIBLE tab is
 // advanced unreported too. Both lose a report, never a move.
 
 import { useEffect, useRef } from "react";
-import { useMutation } from "convex/react";
+import { useConvex, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 
@@ -43,6 +52,11 @@ type ReportExit = (args: {
  *  consulting or submitted. */
 export type BotMovedOn = (seq: number) => boolean;
 
+/** The version the page renders, and whether the Bot is owed on it. */
+export type RenderedVersion = { seq: number; botOwed: boolean } | null;
+
+type Exit = { seq: number; botMoved: boolean };
+
 type Reported = { gameId: string; seq: number; botMoved: boolean } | null;
 
 function pageHidden(): boolean {
@@ -51,20 +65,34 @@ function pageHidden(): boolean {
     );
 }
 
+/** The exit a page leaving `version` owes, or `null`: the Bot owed there,
+ *  flagged when the driver's move on it is under way; or the player owed
+ *  there with a request of the page's own in flight — the move that saves the
+ *  next version (issue #13191). */
+export function exitOwed(
+    version: RenderedVersion,
+    botMovedOn: BotMovedOn,
+    requestInFlight: () => boolean
+): Exit | null {
+    if (version === null) return null;
+    const { seq, botOwed } = version;
+    if (botOwed) return { seq, botMoved: botMovedOn(seq) };
+    return requestInFlight() ? { seq, botMoved: true } : null;
+}
+
 /** Send one exit report unless this game's version was already reported
  *  as it stands — a version reported before the driver moved on it is sent
  *  once more with `botMoved`. Fire-and-forget: a rejection or a throw is
  *  swallowed. */
 function sendExit(
     report: ReportExit,
-    reported: { current: Reported },
+    dedupe: { reported: Reported },
     gameId: Id<"games">,
-    seq: number | null,
-    botMovedOn: BotMovedOn
+    exit: Exit | null
 ): void {
-    if (seq === null) return;
-    const botMoved = botMovedOn(seq);
-    const last = reported.current;
+    if (exit === null) return;
+    const { seq, botMoved } = exit;
+    const last = dedupe.reported;
     if (
         last &&
         last.gameId === gameId &&
@@ -73,7 +101,7 @@ function sendExit(
     ) {
         return;
     }
-    reported.current = { gameId, seq, botMoved };
+    dedupe.reported = { gameId, seq, botMoved };
     try {
         void report({ gameId, seq, ...(botMoved ? { botMoved } : {}) }).catch(
             () => {}
@@ -83,49 +111,65 @@ function sendExit(
     }
 }
 
+type InFlightReader = {
+    connectionState?: () => { hasInflightRequests: boolean };
+};
+
+/** What a send reads at send time, held in refs: every path fires from an
+ *  event or a cleanup that outlives the render it was bound in. */
+type ExitRefs = {
+    report: ReportExit;
+    version: RenderedVersion;
+    botMovedOn: BotMovedOn;
+    convex: InFlightReader;
+    /** The version last reported, per game: the dedupe for every path. */
+    reported: Reported;
+};
+
+/** The exit the page owes now, sent through the dedupe. */
+function sendOwedExit(refs: { current: ExitRefs }, gameId: Id<"games">): void {
+    const r = refs.current;
+    sendExit(
+        r.report,
+        r,
+        gameId,
+        exitOwed(r.version, r.botMovedOn, () => requestInFlight(r.convex))
+    );
+}
+
 /** Report, at most once per state version, that the player left the board
- *  while the Bot was owed `botOwedSeq` (`null` when the Bot is not owed).
- *  `botMovedOn` is read at send time. */
+ *  while the Bot was owed on the rendered `version` (`null`: no tick yet), or
+ *  while the player's own move from it was in flight. `botMovedOn` and the
+ *  in-flight read happen at send time. */
 export function useBotDriverExitReport(
     gameId: Id<"games">,
     botId: string | null,
-    botOwedSeq: number | null,
+    version: RenderedVersion,
     botMovedOn: BotMovedOn
 ): void {
     const reportDriverExit = useMutation(api.botLiveness.reportDriverExit);
-    const reportRef = useRef<ReportExit>(reportDriverExit);
-    const owedSeqRef = useRef<number | null>(null);
-    const botMovedOnRef = useRef<BotMovedOn>(botMovedOn);
-    // The version last reported, per game: the dedupe for every path.
-    const reportedRef = useRef<Reported>(null);
+    const convex = useConvex();
+    const refs = useRef<ExitRefs>({
+        report: reportDriverExit,
+        version: null,
+        botMovedOn,
+        convex,
+        reported: null,
+    });
 
     useEffect(() => {
-        reportRef.current = reportDriverExit;
-        botMovedOnRef.current = botMovedOn;
-        owedSeqRef.current = botId ? botOwedSeq : null;
-        // Still hidden, and the Bot owes a NEW version: the player is still
+        refs.current.report = reportDriverExit;
+        refs.current.botMovedOn = botMovedOn;
+        refs.current.convex = convex;
+        refs.current.version = botId ? version : null;
+        // Still hidden, and a NEW version owes an exit: the player is still
         // away from it.
-        if (pageHidden()) {
-            sendExit(
-                reportRef.current,
-                reportedRef,
-                gameId,
-                owedSeqRef.current,
-                botMovedOnRef.current
-            );
-        }
+        if (pageHidden()) sendOwedExit(refs, gameId);
     });
 
     useEffect(() => {
         if (!botId) return;
-        const send = () =>
-            sendExit(
-                reportRef.current,
-                reportedRef,
-                gameId,
-                owedSeqRef.current,
-                botMovedOnRef.current
-            );
+        const send = () => sendOwedExit(refs, gameId);
         const onVisibility = () => {
             if (pageHidden()) send();
         };
@@ -135,7 +179,16 @@ export function useBotDriverExitReport(
             window.removeEventListener("pagehide", send);
             document.removeEventListener("visibilitychange", onVisibility);
             send();
-            owedSeqRef.current = null;
+            refs.current.version = null;
         };
     }, [gameId, botId]);
+}
+
+/** Whether the Convex client holds a request it has not yet seen land. */
+function requestInFlight(convex: InFlightReader): boolean {
+    try {
+        return convex.connectionState?.().hasInflightRequests === true;
+    } catch {
+        return false;
+    }
 }

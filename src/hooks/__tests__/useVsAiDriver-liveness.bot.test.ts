@@ -214,7 +214,12 @@ vi.mock("convex/react", async () => {
         useConvex: () => convexClient,
     };
 });
-const convexClient = {};
+// Whether the page has a request of its own in flight — the player's move
+// sent, the version it saves not yet received (issue #13191).
+let pageRequestInFlight = false;
+const convexClient = {
+    connectionState: () => ({ hasInflightRequests: pageRequestInFlight }),
+};
 
 // The Brain Worker, stubbed. `brainResult` is what a consult resolves with;
 // `{ move: null }` is NOT hypothetical — `brain-client.ts`'s `worker.onerror`
@@ -623,6 +628,7 @@ beforeEach(() => {
         Promise.resolve({ advanced: true, outcome: "advanced" });
     reportConsultFailureImpl = () => Promise.resolve(null);
     reportDriverExitImpl = () => Promise.resolve(null);
+    pageRequestInFlight = false;
     stubDecideNone = true;
     stubDecideUnanswered = false;
     stubDecideThrows = false;
@@ -2026,6 +2032,46 @@ describe("a player who LEAVES the game is not a Bot fault (issue #10006)", () =>
         } finally {
             setVisibility("visible");
         }
+    });
+
+    it("a page that leaves with the player's OWN move in flight says so — the version that move saves, where the Bot is owed, is never rendered (issue #13191)", async () => {
+        try {
+            // CR 117 — the human holds priority at seq 49 and passes (the
+            // end of their turn); the server saves 50 with the Bot owed, but
+            // the page goes away before 50 arrives.
+            const board = priorityBoard();
+            board.priorityPlayerId = HUMAN;
+            publish(board, 49);
+            const { unmount } = renderHook(() => useVsAiDriver(GAME, BOT));
+            await advance(50);
+            pageRequestInFlight = true;
+
+            setVisibility("hidden");
+            window.dispatchEvent(new Event("pagehide"));
+            unmount();
+            expect(exits()).toEqual([
+                {
+                    ref: "reportDriverExit",
+                    args: { gameId: GAME, seq: 49, botMoved: true },
+                },
+            ]);
+        } finally {
+            setVisibility("visible");
+        }
+    });
+
+    it("a page closed with the player's own move in flight reports it on pagehide (issue #13191)", async () => {
+        const board = priorityBoard();
+        board.priorityPlayerId = HUMAN;
+        publish(board, 49);
+        renderHook(() => useVsAiDriver(GAME, BOT));
+        await advance(50);
+        pageRequestInFlight = true;
+
+        window.dispatchEvent(new Event("pagehide"));
+        expect(exits().map((c) => c.args)).toEqual([
+            { gameId: GAME, seq: 49, botMoved: true },
+        ]);
     });
 
     it("reports no exit when the player leaves while the Bot is NOT owed", async () => {
