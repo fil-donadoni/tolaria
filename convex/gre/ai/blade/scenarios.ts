@@ -9326,7 +9326,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // FAIL AGAIN at 8000, and read that non-monotone shape as
         // "branching": right-by-noise inside a window. It was taken on a tree
         // that could not simulate Dash AT ALL — `applyMoveInSearch` stamped no
-        // `dashed`, so `dashTrigger` never fired and the hasty attacker the
+        // `dashed`, so the dash static and return never applied and the hasty attacker the
         // whole line depends on did not exist in any rollout. The dash cast and
         // the hard cast were therefore the SAME position but for the cost, and
         // the "plateau" was two identical lines trading places on noise.

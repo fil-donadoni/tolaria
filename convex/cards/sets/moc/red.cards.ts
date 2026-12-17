@@ -4,7 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { dashTriggerDescriptor } from "../../abilities/dash";
+import { dashCompiledStatics } from "../../abilities/dash";
 import { backupTriggerDescriptor } from "../../abilities/triggers/backupTrigger";
 
 // Death-Greeter's Champion — {2}{R} Creature — Human Warrior, 2/1 (MOC 30).
@@ -15,8 +15,8 @@ import { backupTriggerDescriptor } from "../../abilities/triggers/backupTrigger"
 //
 // DSL-first (ADR 0045) — entirely factory-composed, no per-card resolve():
 //   - Dash: `CardDefinition.dash` (the `AlternativeCost` mana-leg shape) +
-//     `dashTriggerDescriptor(name)` (`abilities/dash.ts`) for the haste-grant +
-//     next-end-step return.
+//     `dashCompiledStatics()` (`abilities/dash.ts`) for the conditional haste
+//     static; the next-end-step return is engine infra (`gre/warp.ts`).
 //   - Backup 1: `backupTriggerDescriptor(1, ["double strike"])` — the SAME one
 //     Consuming Aetherborn (`mom/black.cards.ts`) already proved, granting the
 //     card's own printed ability (double strike) to a non-self target.
@@ -37,8 +37,8 @@ export const deathGreetersChampion = defineCard(() => ({
     // always, per CR 702.4, AND is what backupTriggerDescriptor(1, [...]) grants a
     // non-self target).
     staticAbilities: ["backup 1", "double strike"],
-    triggerDescriptors: [
-        backupTriggerDescriptor(1, ["double strike"]),
-        dashTriggerDescriptor("Death-Greeter's Champion"),
-    ],
+    triggerDescriptors: [backupTriggerDescriptor(1, ["double strike"])],
+    // CR 702.109a — "As long as this permanent's dash cost was paid, it has
+    // haste." The return is engine infra (`gre/warp.ts`), not a descriptor.
+    compiledStaticEffects: dashCompiledStatics(),
 }));

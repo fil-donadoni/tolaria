@@ -18,11 +18,7 @@ import type {
 import { masterOfDeath } from "../../../cards/sets/mh2/index.cards";
 import { expandCompiledTriggers } from "../../../cards/compiledTriggers";
 import { whiteout } from "../../../cards/sets/ice/index.cards";
-import { dashTrigger } from "../../../cards/abilities/dash";
-import {
-    dslAbilityScriptOpValue,
-    dslRealizedAbilityScriptValue,
-} from "../cardScriptValue";
+import { dslAbilityScriptOpValue } from "../cardScriptValue";
 
 /** A minimal card carrying exactly ONE triggered ability, so the ability's
  *  own script value is the WHOLE result (no other ability's contribution to
@@ -127,20 +123,5 @@ describe("dslAbilityScriptOpValue — zone-aware self-bounce (issue #1964)", () 
         const v = dslAbilityScriptOpValue(def);
         expect(v?.points).toBeGreaterThan(0);
         expect(v?.tags).not.toContain("self-cost");
-    });
-});
-
-describe("dashTrigger — realized ability value through the FULL zone/capture path (issue #1964)", () => {
-    it("charges the self-bounce (via the delayedTrigger's own capture) as a cost on a battlefield-zoned dash trigger", () => {
-        const def = defWith(dashTrigger("Test Dash Creature"));
-        // dashTrigger has no `zone` (an ETB trigger — CR 702.109a functions
-        // on the battlefield), so this is the battlefield path: the fix must
-        // reach THROUGH the delayedTrigger's `capture: { $self: { ref:
-        // "$source" } }` to price the nested `{ ref: "$self" }` move.
-        expect(dashTrigger("Test Dash Creature").zone).toBeUndefined();
-        const value = dslRealizedAbilityScriptValue(def);
-        // grantAbility(haste) [+40] + the now-correctly-signed self-bounce
-        // [-55, HAND_RETURN_SELF_COST] nets negative.
-        expect(value).toBeLessThan(0);
     });
 });
