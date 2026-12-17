@@ -7,8 +7,9 @@
 //
 // PAYOFF — a card paid when its controller discards: madness (CR 702.35a),
 // read from hand, the card discarded itself; a trigger on cycling the card
-// (CR 702.29c: a discard of itself), read from hand too; a trigger on its controller's
-// discard (a `card-discarded` head of scope `your` or `each`), read in play.
+// (CR 702.29c: a discard of itself), read from hand too; a trigger on its
+// controller's discard (a `card-discarded` head of scope `your` or `each`),
+// read in play.
 // A trigger on discarding whose filter is a closure (no Trigger Head) is
 // reported unread. What it reads of its enabler is the discard, made wherever
 // that card works from (`WHERE_IT_WORKS`).

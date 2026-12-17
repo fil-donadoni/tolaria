@@ -3,9 +3,10 @@
 > **Measured at `ef8c9a2d7` (2026-12-17)**, with the rules of the PR that ships
 > this note.
 
-Six samples drawn with seed 11 and waiting for the owner, who answers them in
-the Card Profile editor under the **Capability Sample** filter. Nothing is read
-or admitted yet.
+Six samples drawn with seed 11 and read once; five drawn again with seed 12 and
+waiting for the owner, who answers them in
+the Card Profile editor under the **Capability Sample** filter. Nothing is
+admitted yet.
 
 ## The question
 
@@ -92,6 +93,82 @@ Each is among the nominees unless marked.
 The `cheat` enabler sample was drawn again with the same seed after both
 rulings, and after a fix that reads "a basic land or a Planet" as lands only
 (Genesis Device): 175 cards are tagged instead of 176.
+
+## The first reading (2026-12-17)
+
+The seed-11 samples, judged by the owner in the production editor, read with the
+rules of `fcf009c29`:
+
+| sample                 | precision (wrong / drawn) | recall (missed / drawn) | outcome    |
+| ---------------------- | ------------------------: | ----------------------: | ---------- |
+| `in-graveyard` enabler |                    1 / 30 |                 10 / 30 | miss       |
+| `in-graveyard` payoff  |                    2 / 30 |                 14 / 30 | miss       |
+| `cheat` enabler        |         2 / 12, 18 unread |                  3 / 15 | incomplete |
+| `cheat` payoff         |                    0 / 30 |                   0 / 4 | pass       |
+| `discard` enabler      |                    0 / 30 |                  7 / 16 | miss       |
+| `discard` payoff       |                    1 / 30 |                  5 / 30 | pass       |
+
+Almost nothing is tagged wrongly. What fails is recall: cards whose text does
+the thing in less common words.
+
+**Rulings** (ADR 0192, Amendment II): a capped cheat counts only above what its
+controller could pay for by then; a `cheat` payoff has mana value 4 or more; a
+trigger on cycling the card itself is a `discard` payoff; a card of one's own
+graveyard put back into the library uses the graveyard.
+
+**What the rules learned.**
+
+- `cheat` enabler: 175 cards tagged to 139. 37 capped cheats leave (Goblin
+  Engineer, the Rebel and Mercenary searchers, Sun Titan), and so does Gaea's
+  Balance, which finds lands only. Emperor of Bones and Superior Spider-Man
+  enter.
+- `cheat` payoff: 9,295 to 3,639.
+- `in-graveyard` payoff: 517 to 538. Seven static abilities written as closures are
+  now data (Lhurgoyf, Barrowgoyf, Pyrogoyf, Nethergoyf, Dragon's Rage
+  Channeler, Gran-Gran, Dark Matter Manipulator); delirium as a trigger's
+  condition, creature cards above a card, a card exiled from a graveyard and
+  then put into play.
+- `in-graveyard` enabler: 2,097 to 2,126. The player whose upkeep it is (Oath
+  of Druids), a token that mills or explores (Mole Man, a Map), cards found and
+  split by an opponent (Gifts Ungiven), a hand swept (Noxious Vapors).
+- `discard` enabler: 683 to 689.
+- `discard` payoff: 44 to 73, the 29 cards with a cycling trigger.
+
+Mishra's War Machine is now an Effect Script; Memory Jar, Barrowgoyf and Wall of
+Tombstones carry a sketch. Oath of Lim-Dûl cannot: its sketch falls below the
+card's floor, as Recall's, Mind Bomb's, Transmute Artifact's and Forgotten
+Lore's do.
+
+**Answers that turn.** Sixteen cards the owner answered yes for the `cheat`
+payoff are no under the floor: Aether Channeler, Arcbound Prototype, Bloodlust
+Inciter, Civic Gardener, Fire Sages, Foundry Screecher, Galactic Wayfarer,
+Ghostly Wings, Golden-Tail Disciple, Kami of Ancient Law, Leovold, Emissary of
+Trest, Master of Death, Mesmeric Trance, Nethergoyf, Patchwork Gnomes, Turtle
+Power!. The seed carries them as no; the owner re-reads this list.
+
+**Two answers to confirm.** Dryad's Revival and Grist, the Hunger Tide were
+answered no for the `in-graveyard` payoff, though one returns a card from the
+graveyard, as Regrowth does, and the other counts the creature cards there. They
+stay as answered, each a line of `reviewedDisagreements.ts`.
+
+## The second draw, seed 12
+
+Five samples are drawn again, each after its rule changed. The `discard` payoff
+is not: it passed, and the cards that entered since are the ones the owner ruled
+on.
+
+| sample                 | tagged in the catalogue | precision | recall |
+| ---------------------- | ----------------------: | --------: | -----: |
+| `in-graveyard` enabler |                   2,126 |        30 |     21 |
+| `in-graveyard` payoff  |                     538 |        30 |     28 |
+| `cheat` enabler        |                     139 |        30 |     30 |
+| `cheat` payoff         |                   3,639 |        30 |     28 |
+| `discard` enabler      |                     689 |        30 |     22 |
+
+The nominees of the `cheat` payoff are now a real question: strong permanents of
+mana value 3 or less (Phyrexian Dreadnought, Oko, Umezawa's Jitte). Those of the
+`cheat` enabler hold the capped cheats and the cards that cast a spell for
+free.
 
 ## What is owed after the answers
 

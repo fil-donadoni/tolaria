@@ -9,7 +9,7 @@ import { adaptAbility } from "../../abilities/adapt";
 // Nethergoyf — {B} Creature — Lhurgoyf, printed */1+*.
 // "Nethergoyf's power is equal to the number of card types among cards in your
 //  graveyard and its toughness is equal to that number plus 1." (CR 604.3 /
-//  613.4c CDA P/T, layer 7a — a `pt-cda` whose `compute` counts DISTINCT card
+//  613.4c CDA P/T, layer 7a — a `pt-cda` whose `count` is the DISTINCT card
 //  types among the controller's graveyard, printed 0/0 base as the CDA target.)
 // "Escape—{2}{B}, Exile any number of other cards from your graveyard with four
 //  or more card types among them." (CR 702.138 — the escape capability, engine

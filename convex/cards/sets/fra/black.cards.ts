@@ -85,7 +85,7 @@ export const sanctumLurker = defineCard(() => ({
 //   - the ETB is `enteredTrigger` (CR 603.6a) over the shipped `mill` Op
 //     (CR 701.17a — the top three cards of your library into your graveyard);
 //   - the second line is a layer-7c `pt-buff` on itself (CR 613.4c) whose
-//     `computeFor` re-reads the controller's graveyard at every stat read: one
+//     `count` (one per seven) re-reads the controller's graveyard at every stat read: one
 //     step of +2/+0 per FULL seven cards ("for every seven" counts whole
 //     groups, so the quotient rounds down).
 // hand-tail: This creature gets +2/+0 for every seven cards in your graveyard. (#8613)

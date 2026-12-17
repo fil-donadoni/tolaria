@@ -14,7 +14,7 @@ import { defineCard } from "../../types";
 // to any target."
 //
 // P/T HALF (CR 604.3 / 613.4c CDA, layer 7a): a `pt-cda` static effect whose
-// `compute` counts DISTINCT card types among cards in ALL graveyards — the
+// `count` is the DISTINCT card types among cards in ALL graveyards — the
 // IDENTICAL shape already shipped for Barrowgoyf (m3c/black.cards.ts); reused
 // verbatim (the one card-type-count-across-all-graveyards CDA).
 //

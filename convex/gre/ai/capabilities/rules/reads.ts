@@ -397,6 +397,16 @@ function capturedTargets(ops: readonly EffectOp[]): Map<string, number> {
     return out;
 }
 
+/** What a choice's pick accepts: its filter, or one of its categories' when
+ *  it asks for one card of each (Gaea's Balance). */
+function pickFilterOf(choice: Fields | undefined): unknown {
+    if (choice?.filter !== undefined) return choice.filter;
+    const categories = asList(choice?.categories as unknown);
+    return categories.length === 0
+        ? undefined
+        : { any: categories.map((category) => fields(category).filter) };
+}
+
 /** Every card the site's script moves onto the battlefield, with the choice
  *  or the target that picked it, or the walk or the reveal that found it. */
 export function placementsOf(site: ScriptedSite): Placement[] {
@@ -466,7 +476,8 @@ export function placementsOf(site: ScriptedSite): Placement[] {
                 (flickered ? "exile" : undefined);
             // A target the delayed trigger took with it (earthbend's land).
             const filter =
-                choice?.filter ?? targetAt(site, op, captured.get(ref) ?? null);
+                pickFilterOf(choice) ??
+                targetAt(site, op, captured.get(ref) ?? null);
             out.push({ from, filter, refs, flickered });
         } else if (index !== null) {
             const target = targetAt(site, op, index);
@@ -578,7 +589,7 @@ const GRAVEYARD_USE_OPS: ReadonlySet<unknown> = new Set([
  *  return to hand, to the battlefield or on top of the library, a cast from
  *  there, a payment made of those cards — picked, targeted, the top one or
  *  every one. A card of their own buried in their library counts too (Soldevi
- *  Digger, by the owner's ruling of 2026-12-17); a card of any graveyard it
+ *  Digger, ADR 0192 Amendment II); a card of any graveyard it
  *  only exiles or buries is aimed at an opponent, and a pick among the cards
  *  the same script has just put there reads no graveyard. */
 export function graveyardReturns(site: ScriptedSite): unknown[] {

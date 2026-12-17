@@ -182,6 +182,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Natural Order",
             "Tinker",
             "Genesis Device",
+            // A land card of each basic land type.
+            "Gaea's Balance",
             "Rathi Fiend",
             "Lin Sivvi, Defiant Hero",
         ],

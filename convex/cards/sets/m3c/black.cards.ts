@@ -12,7 +12,7 @@ import { defineCard } from "../../types";
 // you may put a creature card from among them into your hand."
 //
 // P/T HALF (CR 604.3 / 613.4c CDA, layer 7a): a `pt-cda` static effect whose
-// `compute` counts DISTINCT card types among cards in ALL graveyards —
+// `count` is the DISTINCT card types among cards in ALL graveyards —
 // generalizes the already-shipped Nethergoyf pattern (mh3/black.cards.ts, "your
 // graveyard" only) to every player's graveyard, the one delta the oracle
 // text asks for.
