@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import type { Player } from "~/types/game";
 import { ABOVE_CONTROLLER_BAR } from "~/lib/controller-bar-metrics";
+import { DESKTOP_VIEWER_BATTLEFIELD_BAND } from "~/lib/desktop-board-bands";
 import {
     PORTRAIT_HAND_BAND_H,
     PORTRAIT_HAND_BAND_VAR,
@@ -213,8 +214,7 @@ describe("portrait bands never run under the hand strip (#1760)", () => {
         ho.portrait = false;
         renderBoard(7);
         const bf = slotOf("battlefield-me");
-        expect(bf.className).toContain("top-1/2");
-        expect(bf.className).toContain("h-[32%]");
+        expect(bf.className).toBe(DESKTOP_VIEWER_BATTLEFIELD_BAND);
         expect(bf.className).not.toContain("var(--portrait-midline)");
     });
 });

@@ -134,7 +134,8 @@ Scenarios are DB rows, not code (ADR 0044) — the panel lists whatever the
 deployment has.
 
 1. From a live board: click the slim `»` tab on the LEFT EDGE, just above the
-   portrait controller bar (`[data-debug-sheet-toggle]`), or press the
+   portrait controller bar, or above the viewer's medallion on desktop
+   (`[data-debug-sheet-toggle]`), or press the
    backquote key. The debug **sheet** opens (issue #3403 — it replaced the
    bottom-left dev rail; there is no `Debug ▼` button any more). It is
    non-modal and pointer-undismissable on purpose: the point is to watch the

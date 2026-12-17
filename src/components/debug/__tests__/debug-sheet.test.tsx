@@ -8,6 +8,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, cleanup, screen, fireEvent } from "@testing-library/react";
 import type { Id } from "@convex/_generated/dataModel";
+import type { ViewportMode } from "~/hooks/useViewportMode";
+
+const viewportHolder = vi.hoisted(() => ({ mode: "desktop" as ViewportMode }));
+vi.mock("~/hooks/useViewportMode", () => ({
+    useViewportMode: () => viewportHolder.mode,
+}));
 
 vi.mock("../debug-panel", () => ({
     default: () => <div data-testid="debug-actions" />,
@@ -45,6 +51,7 @@ function sheet() {
 beforeEach(() => {
     cleanup();
     localStorage.clear();
+    viewportHolder.mode = "desktop";
 });
 
 describe("DebugSheet — edge toggle (issue #3403)", () => {
@@ -56,6 +63,7 @@ describe("DebugSheet — edge toggle (issue #3403)", () => {
     });
 
     it("is pinned to the left edge, clear of the portrait controller bar", () => {
+        viewportHolder.mode = "portrait";
         renderSheet();
         const cls = toggle().className;
         expect(cls).toContain("left-0");
@@ -65,6 +73,19 @@ describe("DebugSheet — edge toggle (issue #3403)", () => {
         expect(cls).not.toContain("bottom-28");
         // Slim: a tab, not a panel. `w-5` is 20px.
         expect(cls).toContain("w-5");
+    });
+
+    // Issue #13159 — the viewer's medallion fills the desktop's bottom-left
+    // corner up to 124 px from the edge, and the mana pool floats over it up to
+    // 160 px; the tab must cover neither.
+    it("stands above the viewer's medallion and its mana pool on desktop", () => {
+        renderSheet();
+        const bottom = toggle()
+            .className.split(/\s+/)
+            .find((c) => /^bottom-\d+$/.test(c));
+        expect(Number(bottom?.slice("bottom-".length)) * 4).toBeGreaterThan(
+            160
+        );
     });
 
     it("sits above the board but below the sheet it opens", () => {

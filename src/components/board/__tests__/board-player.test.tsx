@@ -126,9 +126,6 @@ beforeEach(() => {
     cleanup();
 });
 
-/** The top-EDGE anchor exactly — `top-1`, never a midline anchor. */
-const TOP_EDGE_ANCHOR = /\btop-1\b(?!\/)/;
-
 describe("seat anchoring — nothing under the portrait bottom bar (#1759, #1814)", () => {
     function anchorClass(side: "top" | "bottom") {
         const { container } = renderSpatial(
@@ -147,16 +144,37 @@ describe("seat anchoring — nothing under the portrait bottom bar (#1759, #1814
         expect(className).toContain(PORTRAIT_VIEWER_CHROME_BOTTOM);
     });
 
-    it("landscape/desktop keep the classic bottom-edge anchor", () => {
-        portrait = false;
-        expect(anchorClass("bottom")).toContain("bottom-1");
-    });
+    // Issue #13159 — the owner's verdict on the prototype (`?plate=A`): the
+    // seats stand in the LEFT corners, 12 px from both edges, never centred.
+    it.each([
+        ["top", "top-3"],
+        ["bottom", "bottom-3"],
+    ] as const)(
+        "desktop puts the %s seat in its left corner",
+        (side, edgeClass) => {
+            const classes = anchorClass(side).split(/\s+/);
+            expect(classes).toContain("left-3");
+            expect(classes).toContain(edgeClass);
+            expect(classes).not.toContain("play-area-center-x");
+            expect(classes).not.toContain("-translate-x-1/2");
+        }
+    );
 
-    it("desktop pins the opponent's plaque to the top edge", () => {
-        // `\btop-1\b(?!\/)` and NOT `toContain("top-1")`: the substring also
-        // matches a `top-1/2`-style midline anchor. The phone anchors are
-        // `phone-seat-ring.test.tsx`'s.
-        expect(anchorClass("top")).toMatch(TOP_EDGE_ANCHOR);
+    it("desktop hangs the opponent's mana pool from the seat's LEFT edge, so it grows into the board", () => {
+        const { container } = renderSpatial(
+            makePlayer("p1", {
+                manaPool: { W: 1, U: 1, B: 1, R: 1, G: 1, C: 1 },
+            }),
+            { playerId: "p2" },
+            "top"
+        );
+        const pool = container.querySelector<HTMLElement>(
+            '[data-testid="mana-pool"]'
+        )!;
+        const classes = pool.className.split(/\s+/);
+        expect(classes).toContain("left-0");
+        expect(classes).toContain("top-full");
+        expect(classes).not.toContain("right-0");
     });
 });
 
@@ -403,7 +421,7 @@ describe("board player life totals (#280)", () => {
         const top = renderSpatial(makePlayer("p1"), { playerId: "p2" }, "top");
         expect(
             top.container.querySelector(
-                '.top-1 [data-arrow-anchor-player="p1"]'
+                '.top-3 [data-arrow-anchor-player="p1"]'
             )
         ).toBeTruthy();
 
@@ -416,26 +434,9 @@ describe("board player life totals (#280)", () => {
         );
         expect(
             bottom.container.querySelector(
-                '.bottom-1 [data-arrow-anchor-player="p2"]'
+                '.bottom-3 [data-arrow-anchor-player="p2"]'
             )
         ).toBeTruthy();
-    });
-
-    it("centers the nameplate on the play area via the shared utility", () => {
-        // Play-area layout rule: the nameplate wrapper centers on the play area
-        // (viewport minus the right strip) through the single documented
-        // `.play-area-center-x` utility (index.css), combined with the
-        // `-translate-x-1/2` half-shift — NOT an inline `left-[calc(...)]`.
-        const { container } = renderSpatial(
-            makePlayer("p1"),
-            { playerId: "p2" },
-            "top"
-        );
-        const wrapper = container.querySelector<HTMLElement>(
-            ".play-area-center-x"
-        );
-        expect(wrapper).toBeTruthy();
-        expect(wrapper!.className).toContain("-translate-x-1/2");
     });
 
     it("no longer shows the Monarch on the nameplate — it moved to a marker tile beside the piles (#1305)", () => {

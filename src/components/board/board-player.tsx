@@ -12,6 +12,10 @@ import {
     LANDSCAPE_OPPONENT_SEAT_ANCHOR,
     LANDSCAPE_VIEWER_SEAT_ANCHOR,
 } from "~/lib/landscape-board-bands";
+import {
+    DESKTOP_OPPONENT_SEAT_ANCHOR,
+    DESKTOP_VIEWER_SEAT_ANCHOR,
+} from "~/lib/desktop-board-bands";
 import PlayerNameplate from "./player-nameplate";
 import PhoneSeatRing from "./phone-seat-ring";
 import PlayerManaPool from "./player-mana-pool";
@@ -26,7 +30,8 @@ type BoardPlayerProps = {
 
 /** Where this seat's chrome anchors on the board, per viewport.
  *
- *  - **desktop**: the full plaque, centred on the play area at its edge.
+ *  - **desktop**: the full medallion in the left corner of its edge
+ *    (issue #13159); the hand bands start right of it.
  *  - **portrait** (issue #13112, layout A): the opponent's ring sits at the
  *    end of their hand strip, left of the piles column — the strip gives up
  *    that room (`PORTRAIT_OPPONENT_HAND_BAND`), so the ring covers no card.
@@ -45,8 +50,9 @@ function seatAnchorClass(side: "top" | "bottom", mode: ViewportMode): string {
         return side === "top"
             ? PORTRAIT_OPPONENT_SEAT_ANCHOR
             : `play-area-center-x -translate-x-1/2 ${PORTRAIT_VIEWER_CHROME_BOTTOM}`;
-    if (side === "top") return "play-area-center-x -translate-x-1/2 top-1";
-    return "play-area-center-x -translate-x-1/2 bottom-1";
+    return side === "top"
+        ? DESKTOP_OPPONENT_SEAT_ANCHOR
+        : DESKTOP_VIEWER_SEAT_ANCHOR;
 }
 
 /** The viewer's floating chrome: the mana pool plus the player-level
@@ -141,7 +147,9 @@ export default function BoardPlayer({ player, side }: BoardPlayerProps) {
                 {isViewer ? (
                     viewerFloatingChrome(player, "above", false)
                 ) : (
-                    <PlayerManaPool player={player} />
+                    // Hung from the seat's left edge: end-aligned, a wide pool
+                    // would grow off the screen's left side.
+                    <PlayerManaPool player={player} placement="below" />
                 )}
                 <PlayerNameplate
                     player={player}

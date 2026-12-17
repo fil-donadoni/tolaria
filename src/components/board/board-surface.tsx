@@ -16,14 +16,16 @@ import {
     landscapeBandVars,
     type LandscapeCardMetrics,
 } from "~/lib/landscape-board-bands";
+import {
+    DESKTOP_OPPONENT_BATTLEFIELD_BAND,
+    DESKTOP_OPPONENT_HAND_BAND,
+    DESKTOP_VIEWER_BATTLEFIELD_BAND,
+    DESKTOP_VIEWER_HAND_BAND,
+    desktopHandLayout,
+} from "~/lib/desktop-board-bands";
 import { rightPilesWidth } from "~/lib/right-piles-width";
 import { isCombatLineHot } from "~/lib/board-chrome-v4";
-import {
-    fanLayout,
-    CARD_WIDTH,
-    CARD_HEIGHT,
-    type Placement,
-} from "~/lib/board-layout";
+import { CARD_WIDTH, CARD_HEIGHT, type Placement } from "~/lib/board-layout";
 import { ArrowAnchorProvider } from "~/hooks/useArrowAnchors";
 import { ArrowHighlightProvider } from "~/hooks/ArrowHighlightProvider";
 import type { ManualArrowPair } from "~/lib/target-arrow-geometry";
@@ -44,9 +46,10 @@ import PriorityIndicator from "./priority-indicator";
 import TurnChangeSweep from "./turn-change-sweep";
 
 /** Hand: shallow fanned arc, baseline near the bottom of its zone so the dome
- *  lifts upward into view (`fanLayout`, #251). */
+ *  lifts upward into view (`fanLayout`, #251), clear of the seat medallion in
+ *  the corner (`desktopHandLayout`). */
 function handLayout(count: number, width: number, height: number): Placement[] {
-    return fanLayout({ count, width, baseY: height * 0.6 });
+    return desktopHandLayout({ count, width, baseY: height * 0.6 });
 }
 
 /** Opponent hand: slimmer backs (≈70% size) tucked higher up so only a small
@@ -60,7 +63,7 @@ function opponentHandLayout(
     width: number,
     height: number
 ): Placement[] {
-    return fanLayout({
+    return desktopHandLayout({
         count,
         width,
         baseY: height * 0.72,
@@ -259,7 +262,7 @@ export default function BoardSurface({
                                             ? PORTRAIT_OPPONENT_HAND_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_OPPONENT_HAND_BAND
-                                              : "absolute left-0 right-[var(--right-piles-w)] top-0 h-[18%]"
+                                              : DESKTOP_OPPONENT_HAND_BAND
                                     }
                                 >
                                     {isPortrait ? (
@@ -313,7 +316,7 @@ export default function BoardSurface({
                                             ? PORTRAIT_OPPONENT_BATTLEFIELD_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_OPPONENT_BATTLEFIELD_BAND
-                                              : "absolute left-0 right-0 top-[18%] h-[32%]"
+                                              : DESKTOP_OPPONENT_BATTLEFIELD_BAND
                                     }
                                 >
                                     <BoardBattlefield
@@ -351,7 +354,7 @@ export default function BoardSurface({
                                               PORTRAIT_VIEWER_BATTLEFIELD_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_VIEWER_BATTLEFIELD_BAND
-                                              : "absolute left-0 right-0 top-1/2 h-[32%]"
+                                              : DESKTOP_VIEWER_BATTLEFIELD_BAND
                                     }
                                 >
                                     <BoardBattlefield
@@ -388,7 +391,7 @@ export default function BoardSurface({
                                               PORTRAIT_VIEWER_HAND_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_VIEWER_HAND_BAND
-                                              : "absolute left-0 right-[var(--right-piles-w)] bottom-0 h-[18%]"
+                                              : DESKTOP_VIEWER_HAND_BAND
                                     }
                                 >
                                     {isPortrait ? (
