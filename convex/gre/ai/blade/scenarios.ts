@@ -38339,4 +38339,114 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #12452. The free Once Upon a Time cast topped the material tie-break, the `last-window-deferral` hold swapped it for the outcome-equal `pass`, and the outcome-equal land drop `free-development` takes over a `pass` was lost: that rule had already run. Before the fix: `pass` on every seed. Every hold that answers `pass` now yields to an outcome-equal land drop at the selector's one exit (`landDropOverHeldPass`): a land drop spends nothing a held action needs.",
     },
+    {
+        // DISCRIMINATING PAIR, anchor (issue #11273). The same tutor into the
+        // same two-card library; the half below adds one token doubler under
+        // the searcher. Neither half proves anything alone: a Bot blind to the
+        // doubler passes this one, and a Bot that always takes the token
+        // spell passes the other.
+        label: "token doubler: tutors the flier over a one-Beast instant with no doubler",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a token doubler under the searcher",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Demonic Tutor", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                    tapped: true,
+                },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                    tapped: true,
+                },
+                { name: "Beast Attack", owner: "me", zone: "library" },
+                { name: "Mahamoti Djinn", owner: "me", zone: "library" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 0,
+            life: { me: 20, opp: 20 },
+        },
+        setup: [
+            { kind: "cast", card: "Demonic Tutor", by: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Mahamoti Djinn" }],
+        },
+        note: "Issue #11273, anchor of the token-doubler pair. Beast Attack makes ONE 4/4 Beast; a 5/6 flier is the better card to hold. The tutor taps the last two untapped lands, so neither card is cast this turn and the pick is decided by what each is worth in hand.",
+    },
+    {
+        label: "token doubler: tutors the Beast instant beside its own doubler",
+        pairOf: {
+            anchor: "token doubler: tutors the flier over a one-Beast instant with no doubler",
+            discriminant: {
+                kind: "card",
+                detail: "a token doubler under the searcher",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Demonic Tutor", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                    tapped: true,
+                },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                    tapped: true,
+                },
+                {
+                    name: "Anointed Procession",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Beast Attack", owner: "me", zone: "library" },
+                { name: "Mahamoti Djinn", owner: "me", zone: "library" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 0,
+            life: { me: 20, opp: 20 },
+        },
+        setup: [
+            { kind: "cast", card: "Demonic Tutor", by: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Beast Attack" }],
+        },
+        note: "Issue #11273, half of the token-doubler pair. Anointed Procession under the searcher makes Beast Attack two 4/4 Beasts (CR 614.1a, CR 111.2), eight power for one card against the Djinn's five. The `createToken` valuer priced the Op's own count, so the card in hand read as one Beast with the doubler out; it now asks the engine's token-creation replacements how many the creation yields (`LatentLens.tokenYield`). Measured: Mahamoti Djinn on all five seeds before the fix, Beast Attack on all five after. The lands are tapped on purpose: with mana open, the rollouts cast Beast Attack and the engine doubles it, so the pair passed before the fix too.",
+    },
 ];

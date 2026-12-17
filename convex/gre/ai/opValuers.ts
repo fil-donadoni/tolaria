@@ -2453,8 +2453,15 @@ const createToken: Valuer<"createToken"> = (op, ctx) => {
               spec.staticAbilities ?? []
           )
         : NONCREATURE_TOKEN_VALUE; // a utility token (Clue, Treasure) — flat presence
+    // CR 614.1a / 111.2 (issue #11273) — the tokens a doubler under their
+    // controller adds, asked of the board through the engine's own
+    // replacement loop; with no board, the Op's own count.
+    const sign = tokenRecipientSign(op.controller, ctx);
+    const yielded =
+        ctx.latent.tokenYield?.(sign === 1, { kind: "spec", spec }, count) ??
+        count;
     return {
-        points: tokenRecipientSign(op.controller, ctx) * per * count,
+        points: sign * per * yielded,
         tags: tagScaling(scaling || ptScaling, "tokens"),
     };
 };
@@ -2479,8 +2486,12 @@ const createTokenCopy: Valuer<"createTokenCopy"> = (op, ctx) => {
         ctx.latent.weights.tokens * creatureValueRaw(power, toughness, []);
     const tags = tagScaling(true, "tokens");
     if (isAnnouncedTarget(op.source)) tags.push("targeted");
+    // Issue #11273 — the doubled copies, as `createToken` reads them.
+    const sign = tokenRecipientSign(op.controller, ctx);
+    const yielded =
+        ctx.latent.tokenYield?.(sign === 1, { kind: "copy" }, count) ?? count;
     return {
-        points: tokenRecipientSign(op.controller, ctx) * per * count,
+        points: sign * per * yielded,
         tags,
     };
 };
