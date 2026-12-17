@@ -1,7 +1,7 @@
 // MOC red — per-colour card behavior tests (ADR 0043 parallel test file).
 //
 // Death-Greeter's Champion composes ONLY already-exercised constructs:
-// `dashTrigger` (proven by the synthetic probe in
+// the Dash haste static (proven by the synthetic probe in
 // `convex/gre/__tests__/dash.test.ts`) and `backupTrigger` (proven by
 // Consuming Aetherborn, `mom/black.cards.ts`). This file pins the CARD — the
 // definition + both triggers wired together — not the underlying machinery.
@@ -112,50 +112,25 @@ describe("Death-Greeter's Champion (Dash + Backup 1 + double strike, CR 702.109/
         });
     });
 
-    it("dash: entering dashed grants haste and schedules a next-end-step return", () => {
-        const source = makeInstance(deathGreetersChampion.id, {
-            id: "champ3",
-            controllerId: "p1",
-            ownerId: "p1",
-            dashed: true,
-        });
+    it("dash: entering dashed has haste at once and schedules a next-end-step return, no trigger", () => {
         const state = makeState({
-            players: [
-                makePlayer("p1", { battlefield: [source] }),
-                makePlayer("p2"),
-            ],
+            players: [makePlayer("p1"), makePlayer("p2")],
         });
         state.stack.push({
-            ...source,
+            ...makeInstance(deathGreetersChampion.id, {
+                id: "champ3",
+                controllerId: "p1",
+                ownerId: "p1",
+            }),
             zone: "stack",
             castById: "p1",
-            triggeredAbilityId: "dash-haste-and-return",
-            triggerSourceId: source.id,
-            triggerEvent: {
-                type: "PERMANENT_ENTERED",
-                instanceId: source.id,
-                controllerId: "p1",
-                types: ["Creature"],
-            } as StackItem["triggerEvent"],
-            targets: [],
-        });
+            dashed: true,
+        } as StackItem);
         resolveTopOfStack(state);
         const after = state.players[0].battlefield.find(
             (c) => c.id === "champ3"
         )!;
-        expect(
-            continuousEffectsInLayer(state, 6)
-                .filter(
-                    (e) =>
-                        e.affected.kind === "instances" &&
-                        e.affected.instanceIds.includes(after.id)
-                )
-                .some(
-                    (e) =>
-                        e.payload.kind === "keyword-grant" &&
-                        e.payload.keyword === "haste"
-                )
-        ).toBe(true);
+        expect(after.staticAbilities).toContain("haste");
         expect(state.delayedTriggers ?? []).toHaveLength(1);
     });
 });

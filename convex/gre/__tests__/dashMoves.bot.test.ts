@@ -22,8 +22,8 @@
 //      already proves is LEGAL for a human and this file proves is now
 //      VISIBLE to the Bot;
 //   3. the search sandbox actually stamps `dashed: true` on the resulting
-//      permanent, so `dashTrigger`'s `conditionOnSelf` can decide TRUE and
-//      the haste grant / delayed return fire inside a rollout — without this
+//      permanent, so the haste static and the delayed return (`scheduleDashReturn`)
+//      apply inside a rollout — without this
 //      half, enumerating the move alone would still leave the trigger inert
 //      in every simulated line.
 
@@ -39,7 +39,7 @@ import { applyMoveForSearch } from "../applyMove";
 import { evaluate } from "../evaluate";
 import type { GameState } from "../state";
 import { ragavanNimblePilferer } from "../../cards/sets/mh2/red.cards";
-import { dashTrigger } from "../../cards/abilities/dash";
+import { dashStaticEffects } from "../../cards/abilities/dash";
 import type { ExpandedCardDefinition } from "../../cards/types";
 
 const MOUNTAIN = getCardByName("Mountain").id;
@@ -86,7 +86,7 @@ const expensiveDashProbe: ExpandedCardDefinition = {
     subtypes: ["Warrior"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [dashTrigger("Expensive Dash Probe")],
+    staticEffects: dashStaticEffects(),
 };
 registerTokenDefinition(expensiveDashProbe);
 
@@ -160,7 +160,7 @@ describe("Dash — Bot move enumeration (CR 702.109a, issue #1964)", () => {
         ).toHaveLength(0);
     });
 
-    it("the search sandbox stamps dashed:true, so the dash trigger's conditionOnSelf can decide TRUE", () => {
+    it("the search sandbox stamps dashed:true, so the haste static and the return can apply", () => {
         const state = ragavanBoard(2);
         const dashMove = ragavanCasts(state).find(
             (m) => m.kind === "cast-spell" && m.alternativeCostId === "dash"

@@ -214,8 +214,8 @@ const MODE_FIXTURES: Record<CastMode, ModeFixture> = {
             expect(m.faceDown).toBe(true);
         },
     },
-    // CR 702.109a — the marker `dashTrigger` reads for the haste grant and the
-    // delayed return to hand.
+    // CR 702.109a — the marker the haste static and `scheduleDashReturn`
+    // read for the haste and the delayed return to hand.
     dash: {
         card: "Ragavan, Nimble Pilferer",
         land: MOUNTAIN,

@@ -289,7 +289,12 @@ export type CompiledStaticCondition =
     | { readonly kind: "you-have-max-speed" }
     /** CR 702.195b — "As long as you have an enduring story, …": the SOURCE's
      *  controller has the Storied designation (`gre/enduringStory.ts`). */
-    | { readonly kind: "you-have-an-enduring-story" };
+    | { readonly kind: "you-have-an-enduring-story" }
+    /** CR 702.109a — "As long as this permanent's dash cost was paid": the
+     *  `dashed` marker the cast stamped on the stack item that became the
+     *  permanent, read off the SOURCE itself. Cleared as it leaves the
+     *  battlefield (CR 400.7), so a new object never carries it. */
+    | { readonly kind: "dash-cost-paid" };
 
 /**
  * CR 604.3 — what a compiled characteristic-defining P/T counts. Each member
@@ -765,6 +770,9 @@ function staticConditionHolds(
     }
     if (condition.kind === "you-have-an-enduring-story") {
         return hasEnduringStory(state, source.controllerId);
+    }
+    if (condition.kind === "dash-cost-paid") {
+        return source.dashed === true;
     }
     if (condition.kind === "opponent-controls") {
         let matched = 0;

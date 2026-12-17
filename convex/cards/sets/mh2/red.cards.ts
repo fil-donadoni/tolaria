@@ -2,7 +2,7 @@
 
 import { defineCard, DELIRIUM_CARD_TYPES } from "../../types";
 import { evokeTriggerDescriptor } from "../../abilities/evoke";
-import { dashTriggerDescriptor } from "../../abilities/dash";
+import { dashCompiledStatics } from "../../abilities/dash";
 import { TREASURE_TOKEN } from "../../sharedTokens";
 
 // Mine Collapse — {3}{R} Instant. "If it's your turn, you may sacrifice a
@@ -152,7 +152,8 @@ export const unholyHeat = defineCard(() => ({
 // `grantCastFromExile(..., "this-turn")`, sourced from the DAMAGED player's
 // library rather than the caster's own. Dash is the SAME
 // factory-composed shape as Death-Greeter's Champion (moc/red.cards.ts):
-// `CardDefinition.dash` + `dashTriggerDescriptor(name)`.
+// `CardDefinition.dash` + `dashCompiledStatics()` (the haste static; the
+// end-step return is engine infra, CR 702.109a).
 export const ragavanNimblePilferer = defineCard(() => ({
     id: "a9738cda-adb1-47fb-9f4c-ecd930228c4d", // MH2 138
     name: "Ragavan, Nimble Pilferer",
@@ -236,8 +237,10 @@ export const ragavanNimblePilferer = defineCard(() => ({
                 },
             ],
         },
-        dashTriggerDescriptor("Ragavan, Nimble Pilferer"),
     ],
+    // CR 702.109a — "As long as this permanent's dash cost was paid, it has
+    // haste." The return is engine infra (`gre/warp.ts`), not a descriptor.
+    compiledStaticEffects: dashCompiledStatics(),
 }));
 
 // Dragon's Rage Channeler — {R} Creature — Human Shaman, 1/1 (MH2 121,

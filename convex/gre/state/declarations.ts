@@ -1878,9 +1878,9 @@ export type CardInstanceState = {
      *  alternative cost === `CardDefinition.dash`) and rides onto the
      *  resulting battlefield permanent for free (a stack item IS its
      *  CardInstanceState, the `escaped`/`evoked` precedent). Read by the
-     *  `dashTrigger` template's `condition` (`convex/cards/abilities/dash.ts`)
-     *  to decide whether the "gains haste, returned to hand at the next end
-     *  step" half of Dash fires. See {@link PermanentView.dashed} for the
+     *  haste static's `dash-cost-paid` condition
+     *  (`convex/cards/abilities/dash.ts`) and by `scheduleDashReturn` /
+     *  `applyDashReturn` (`gre/warp.ts`), the end-step return. See {@link PermanentView.dashed} for the
      *  full doc. */
     dashed?: boolean;
     /** CR 702.185a — true iff this permanent's spell was cast for its Warp

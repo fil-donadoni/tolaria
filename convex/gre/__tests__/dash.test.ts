@@ -32,7 +32,12 @@
 //   - serialization round-trip of `dashed`
 //   - the frontend wiring SURFACE: `projectPublicState` carries the field
 import { describe, it, expect } from "vitest";
-import { resolveTopOfStack, type GameState, type StackItem } from "../state";
+import {
+    removePermanentTo,
+    resolveTopOfStack,
+    type GameState,
+    type StackItem,
+} from "../state";
 import {
     getAlternativeCost,
     affordableAlternativeCosts,
@@ -50,7 +55,12 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { registerTokenDefinition } from "../../cards";
 import type { ExpandedCardDefinition } from "../../cards/types";
-import { dashTrigger } from "../../cards/abilities/dash";
+import {
+    compiledStaticOf,
+    expandCompiledStatics,
+} from "../../cards/compiledStatics";
+import { dashStaticEffects } from "../../cards/abilities/dash";
+import { deathGreetersChampion } from "../../cards/sets/moc/red.cards";
 import { ragavanNimblePilferer } from "../../cards/sets/mh2/red.cards";
 
 // A dash creature: printed cost is a steep {X:5}{R} (6 mana value), its dash
@@ -67,9 +77,39 @@ const dashProbe: ExpandedCardDefinition = {
     subtypes: ["Warrior"],
     power: 2,
     toughness: 2,
-    triggeredAbilities: [dashTrigger("Dash Probe")],
+    staticEffects: dashStaticEffects(),
 };
 registerTokenDefinition(dashProbe);
+
+/** "Creatures entering don't cause abilities to trigger." (Torpor Orb) */
+const ORB_ID = "test:dash-torpor-orb";
+registerTokenDefinition({
+    id: ORB_ID,
+    name: "Dash Test Orb",
+    rarity: "rare",
+    manaCost: { X: 2 },
+    types: ["Artifact"],
+    staticEffects: [
+        {
+            kind: "trigger-suppression",
+            id: "test-dash-orb-suppression",
+            events: ["PERMANENT_ENTERED"],
+            filter: { types: "Creature" },
+            oracleText: "Creatures entering don't cause abilities to trigger.",
+        },
+    ],
+} satisfies ExpandedCardDefinition);
+
+/** "All permanents lose all abilities." (CR 613.1f) */
+const HUMILITY_PROBE_ID = "test:dash-humility";
+registerTokenDefinition({
+    id: HUMILITY_PROBE_ID,
+    name: "Dash Test Humility",
+    rarity: "rare",
+    manaCost: { X: 2, W: 2 },
+    types: ["Enchantment"],
+    staticEffects: [{ kind: "ability-loss", applies: () => true }],
+} satisfies ExpandedCardDefinition);
 
 function handCard(cardId: string, id: string, controllerId = "p1") {
     return makeInstance(cardId, {
@@ -188,173 +228,231 @@ describe("Dash — cast commit pays the dash mana AND tags the stack item (CR 60
     });
 });
 
-describe("Dash — CR 702.109a haste grant + next-end-step return", () => {
-    it("a DASHED Dash Probe gains haste, then is returned to hand at the next end step", () => {
-        const probeStack: StackItem = {
+// CR 702.109a is three STATIC abilities, none a trigger. The haste is a
+// conditional static present from the instant of entry; the return is a delayed
+// triggered ability created as the permanent is put onto the battlefield
+// (CR 608.3g) and put on the stack only at the beginning of the next end step.
+function dashedOnBattlefield(opts?: { dashed?: boolean; id?: string }): {
+    state: GameState;
+    id: string;
+} {
+    const id = opts?.id ?? "probe";
+    const state = makeState({
+        players: [makePlayer("p1"), makePlayer("p2")],
+        activePlayerId: "p1",
+        priorityPlayerId: "p1",
+        phase: "PRECOMBAT_MAIN",
+    });
+    state.stack.push({
+        ...handCard(DASH_PROBE_ID, id),
+        zone: "stack",
+        castById: "p1",
+        ...(opts?.dashed === false ? {} : { dashed: true }),
+    } as StackItem);
+    resolveTopOfStack(state);
+    return { state, id };
+}
+
+function onBoard(state: GameState, id: string) {
+    return state.players[0].battlefield.find((c) => c.id === id);
+}
+
+describe("Dash — haste + return as static abilities (CR 702.109a, CR 608.3g)", () => {
+    it("a DASHED creature has haste the instant it enters, with nothing on the stack", () => {
+        const { state, id } = dashedOnBattlefield();
+        expect(onBoard(state, id)?.staticAbilities).toContain("haste");
+        expect(state.stack).toHaveLength(0);
+        expect(
+            collectTriggers(state, [
+                {
+                    type: "PERMANENT_ENTERED",
+                    instanceId: id,
+                    controllerId: "p1",
+                    cardId: DASH_PROBE_ID,
+                    types: ["Creature"],
+                },
+            ])
+        ).toHaveLength(0);
+    });
+
+    it("schedules the return at entry (no stack), fires at the next end step, returns the card to its owner's hand", () => {
+        const { state, id } = dashedOnBattlefield();
+        expect(state.delayedTriggers).toHaveLength(1);
+        expect(state.delayedTriggers![0].timing).toBe("next-end-step");
+        // CR 603.7d — controlled by the player who controlled the spell as it resolved.
+        expect(state.delayedTriggers![0].controller).toBe("p1");
+        expect(state.stack).toHaveLength(0);
+
+        fireDelayedTriggers(state, "next-end-step");
+        expect(state.stack).toHaveLength(1);
+        resolveTopOfStack(state);
+
+        expect(onBoard(state, id)).toBeUndefined();
+        expect(state.players[0].hand.some((c) => c.id === id)).toBe(true);
+    });
+
+    it("a creature cast for its mana cost gets neither haste nor the return", () => {
+        const { state, id } = dashedOnBattlefield({ dashed: false });
+        expect(onBoard(state, id)?.staticAbilities ?? []).not.toContain(
+            "haste"
+        );
+        expect(state.delayedTriggers?.length ?? 0).toBe(0);
+    });
+
+    it("Torpor Orb: haste and the return both stand (no entering trigger exists to suppress)", () => {
+        const state = makeState({
+            players: [makePlayer("p1"), makePlayer("p2")],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            phase: "PRECOMBAT_MAIN",
+        });
+        state.players[1].battlefield.push(
+            makeInstance(ORB_ID, {
+                id: "orb",
+                controllerId: "p2",
+                ownerId: "p2",
+            })
+        );
+        state.stack.push({
             ...handCard(DASH_PROBE_ID, "probe"),
             zone: "stack",
             castById: "p1",
             dashed: true,
-        };
-        const state = makeState({
-            players: [makePlayer("p1"), makePlayer("p2")],
-        });
-        state.stack.push(probeStack);
-        // ETB: the permanent enters the battlefield.
+        } as StackItem);
         resolveTopOfStack(state);
-        const onBoard = state.players[0].battlefield.find(
-            (c) => c.id === "probe"
-        );
-        expect(onBoard).toBeDefined();
-        expect(onBoard!.dashed).toBe(true);
-
-        // Fire + resolve the dash trigger (haste grant + schedule the delayed
-        // return).
-        const triggers = collectTriggers(state, [
-            {
-                type: "PERMANENT_ENTERED",
-                instanceId: "probe",
-                controllerId: "p1",
-                cardId: DASH_PROBE_ID,
-                types: ["Creature"],
-            },
-        ]);
-        expect(triggers).toHaveLength(1);
-        state.stack.push(...triggers);
-        resolveTopOfStack(state);
-
-        // CR 702.109a — "it gains haste".
-        const hasted = state.players[0].battlefield.find(
-            (c) => c.id === "probe"
-        );
-        expect(hasted?.staticAbilities).toContain("haste");
-        // CR 603.7a — the next-end-step return is scheduled.
-        expect(state.delayedTriggers?.length).toBe(1);
-        expect(state.delayedTriggers![0].timing).toBe("next-end-step");
-
-        // Fire the next-end-step delayed trigger and resolve it.
+        expect(onBoard(state, "probe")?.staticAbilities).toContain("haste");
         fireDelayedTriggers(state, "next-end-step");
         resolveTopOfStack(state);
-
-        // CR 702.109a — "returned to its owner's hand".
-        expect(state.players[0].battlefield.some((c) => c.id === "probe")).toBe(
-            false
-        );
+        expect(onBoard(state, "probe")).toBeUndefined();
         expect(state.players[0].hand.some((c) => c.id === "probe")).toBe(true);
     });
 
-    it("a HARD-CAST Dash Probe (no dash) does NOT gain haste and is NOT scheduled to bounce", () => {
-        const probeStack: StackItem = {
-            ...handCard(DASH_PROBE_ID, "probe"),
+    it("Stifle: a countered return leaves the creature on the battlefield, still hasty on later turns", () => {
+        const { state, id } = dashedOnBattlefield();
+        fireDelayedTriggers(state, "next-end-step");
+        expect(state.stack).toHaveLength(1);
+        state.stack.pop(); // the return is countered
+        state.turn += 1;
+        expect(onBoard(state, id)).toBeDefined();
+        expect(onBoard(state, id)?.staticAbilities).toContain("haste");
+        expect(onBoard(state, id)?.dashed).toBe(true);
+    });
+
+    it("a dashed creature that left and re-entered is a new object: not returned, no haste (CR 400.7)", () => {
+        const { state, id } = dashedOnBattlefield();
+        // Leaves (dies) and comes back as a new, hard-cast object under the same id.
+        removePermanentTo(state, id, "graveyard");
+        state.players[0].graveyard = [];
+        state.stack.push({
+            ...handCard(DASH_PROBE_ID, id),
             zone: "stack",
             castById: "p1",
-        };
-        const state = makeState({
-            players: [makePlayer("p1"), makePlayer("p2")],
-        });
-        state.stack.push(probeStack);
+        } as StackItem);
         resolveTopOfStack(state);
-
-        const triggers = collectTriggers(state, [
-            {
-                type: "PERMANENT_ENTERED",
-                instanceId: "probe",
-                controllerId: "p1",
-                cardId: DASH_PROBE_ID,
-                types: ["Creature"],
-            },
-        ]);
-        // Not dashed: the check-time condition fails, no trigger fires at all.
-        expect(triggers).toHaveLength(0);
-
-        const onBoard = state.players[0].battlefield.find(
-            (c) => c.id === "probe"
+        expect(onBoard(state, id)).toBeDefined();
+        expect(onBoard(state, id)?.staticAbilities ?? []).not.toContain(
+            "haste"
         );
-        expect(onBoard?.staticAbilities ?? []).not.toContain("haste");
-        expect(state.delayedTriggers?.length ?? 0).toBe(0);
-        expect(onBoard).toBeDefined();
+
+        fireDelayedTriggers(state, "next-end-step");
+        resolveTopOfStack(state);
+        expect(onBoard(state, id)).toBeDefined();
+        expect(state.players[0].hand.some((c) => c.id === id)).toBe(false);
+    });
+
+    it("losing all abilities removes the haste but not the already created return (CR 613.1f)", () => {
+        const { state, id } = dashedOnBattlefield();
+        const lossSource = makeInstance(HUMILITY_PROBE_ID, {
+            id: "humility",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        state.stack.push({
+            ...lossSource,
+            zone: "stack",
+            castById: "p2",
+        } as StackItem);
+        resolveTopOfStack(state);
+        expect(onBoard(state, id)?.staticAbilities ?? []).not.toContain(
+            "haste"
+        );
+
+        fireDelayedTriggers(state, "next-end-step");
+        expect(state.stack).toHaveLength(1);
+        resolveTopOfStack(state);
+        expect(onBoard(state, id)).toBeUndefined();
+        expect(state.players[0].hand.some((c) => c.id === id)).toBe(true);
+    });
+
+    it("state survives a save/load between entry and the end step", () => {
+        const { state, id } = dashedOnBattlefield();
+        const restored = expandState(compactState(state));
+        fireDelayedTriggers(restored, "next-end-step");
+        resolveTopOfStack(restored);
+        expect(onBoard(restored, id)).toBeUndefined();
+        expect(restored.players[0].hand.some((c) => c.id === id)).toBe(true);
+    });
+
+    it("the haste is in the client projection (wire format)", () => {
+        const { state, id } = dashedOnBattlefield();
+        const projected = projectPublicState(state, 1, "p1");
+        const slim = projected.players[0].battlefield.find((c) => c.id === id);
+        expect(slim?.staticAbilities).toContain("haste");
     });
 });
 
-// ---------------------------------------------------------------------------
-// Issue #2412 fixup round 3 (PR review finding). `dashTrigger`'s OWN template
-// is the direct battlefield→hand bounce `resetBattlefieldTransientState`
-// (CR 400.7, `convex/gre/state.ts`) is supposed to gate: the "next end step"
-// delayed trigger does `moveZone $self → hand`, which runs the permanent
-// through `removePermanentTo`'s hand/library branch — NOT through
-// `resetStackTransientState` (that function only reaches a permanent
-// re-entering the stack). `resetBattlefieldTransientState` had no
-// `delete card.dashed` (nor `evoked`/`escaped`), so the bounced object kept
-// `dashed: true`, and a later HARD recast's
-// `{ ...card, ...(isDashCost ? { dashed: true } : {}) }` spread in
-// `finalizeTargetSelection`/`tryAutoCommitPendingCast` never clears an
-// inherited value it doesn't itself set — reproduced with the shipped card
-// (Ragavan, Nimble Pilferer, MH2) whose own `dashTrigger` IS this exact
-// interaction: dash → resolve → end-of-turn self-bounce → hard recast would
-// silently gain haste and re-schedule ANOTHER end-step bounce, every game,
-// no counter/Regrowth round trip needed.
-// ---------------------------------------------------------------------------
-describe("Dash — battlefield-side leak: end-step self-bounce then HARD recast does not leak (CR 400.7 / issue #2412 fixup round 3)", () => {
-    it("a HARD recast of Ragavan after a dashed end-step self-bounce does not gain haste or re-schedule the end-step return", () => {
+describe("Dash — shipped cards use the static model (issue #13131)", () => {
+    it.each([ragavanNimblePilferer, deathGreetersChampion])(
+        "%o carries the haste static and no enters trigger for Dash",
+        (factory) => {
+            const def = expandCompiledStatics(factory());
+            expect(
+                (def.staticEffects ?? []).some((e) => {
+                    const d = compiledStaticOf(e);
+                    return (
+                        d?.kind === "keyword-grant" &&
+                        d.keyword === "haste" &&
+                        d.condition?.kind === "dash-cost-paid"
+                    );
+                })
+            ).toBe(true);
+            expect(
+                (def.triggerDescriptors ?? []).some(
+                    (t) => t.id === "dash-haste-and-return"
+                )
+            ).toBe(false);
+        }
+    );
+});
+
+// Issue #2412 fixup round 3 — the leak shape under the static model: a dashed
+// Ragavan returned at the end step reaches hand with no memory of being dashed,
+// so a HARD recast gains no haste and schedules no second return.
+describe("Dash — battlefield-side leak: end-step return then HARD recast does not leak (CR 400.7)", () => {
+    it("a HARD recast of Ragavan after a dashed return does not gain haste or schedule a return", () => {
         const RAGAVAN_ID = ragavanNimblePilferer().id;
         const state = makeState({
             players: [makePlayer("p1"), makePlayer("p2")],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            phase: "PRECOMBAT_MAIN",
         });
-
-        // 1. Cast Ragavan DASHED — stamp `dashed: true` directly on the stack
-        //    item, exactly like `tryAutoCommitPendingCast`'s real cast-commit
-        //    seam (already covered by the "cast commit tags the stack item"
-        //    describe block above; this test is about the EXIT, not payment).
-        const ragavanStack: StackItem = {
+        state.stack.push({
             ...handCard(RAGAVAN_ID, "rag"),
             zone: "stack",
             castById: "p1",
             dashed: true,
-        };
-        state.stack.push(ragavanStack);
+        } as StackItem);
         resolveTopOfStack(state);
-        const onBoard = state.players[0].battlefield.find(
-            (c) => c.id === "rag"
-        );
-        expect(onBoard).toBeDefined();
-        expect(onBoard!.dashed).toBe(true);
-
-        // 2. Fire Ragavan's OWN `dashTrigger` (haste grant + schedule the
-        //    next-end-step return) through the real ETB trigger path.
-        const etbTriggers = collectTriggers(state, [
-            {
-                type: "PERMANENT_ENTERED",
-                instanceId: "rag",
-                controllerId: "p1",
-                cardId: RAGAVAN_ID,
-                types: ["Creature"],
-            },
-        ]);
-        expect(etbTriggers.map((t) => t.triggeredAbilityId)).toContain(
-            "dash-haste-and-return"
-        );
-        state.stack.push(...etbTriggers);
-        resolveTopOfStack(state);
+        expect(onBoard(state, "rag")?.staticAbilities).toContain("haste");
         expect(state.delayedTriggers?.length).toBe(1);
 
-        // 3. Fire the next-end-step delayed trigger: `moveZone $self → hand`
-        //    — a DIRECT battlefield→hand bounce, never re-entering the stack.
-        //    This runs through `removePermanentTo`'s hand branch, which calls
-        //    `resetBattlefieldTransientState` (NOT `resetStackTransientState`
-        //    — the already-fixed stack-side chokepoint from round 2).
         fireDelayedTriggers(state, "next-end-step");
         resolveTopOfStack(state);
-        expect(state.players[0].battlefield.some((c) => c.id === "rag")).toBe(
-            false
-        );
         const inHand = state.players[0].hand.find((c) => c.id === "rag");
         expect(inHand).toBeDefined();
-        // The core assertion the fix guarantees: a self-bounced dashed
-        // permanent reaches hand with no memory of having been dashed.
         expect((inHand as { dashed?: boolean }).dashed).toBe(undefined);
 
-        // 4. Recast, HARD (no dash), through the real production cast-commit
-        //    path (`finalizeTargetSelection`). Ragavan costs {R}.
         state.players[0].manaPool.R = 1;
         finalizeTargetSelection(
             state,
@@ -367,37 +465,11 @@ describe("Dash — battlefield-side leak: end-step self-bounce then HARD recast 
             },
             "p1"
         );
-        const recast = state.stack.find((s) => s.id === "rag");
-        expect(recast).toBeDefined();
-        expect(recast?.dashed).toBe(undefined);
-
-        // 5. Resolve to the battlefield and re-run the real ETB trigger scan.
-        //    A hard-cast Ragavan must NOT re-offer `dash-haste-and-return` —
-        //    on pre-fix code the stale `dashed: true` survives step 4's
-        //    spread and this would incorrectly appear, granting haste and
-        //    scheduling ANOTHER end-step self-bounce.
+        expect(state.stack.find((s) => s.id === "rag")?.dashed).toBe(undefined);
         resolveTopOfStack(state);
-        expect(state.players[0].battlefield.some((c) => c.id === "rag")).toBe(
-            true
-        );
-        const hardCastTriggers = collectTriggers(state, [
-            {
-                type: "PERMANENT_ENTERED",
-                instanceId: "rag",
-                controllerId: "p1",
-                cardId: RAGAVAN_ID,
-                types: ["Creature"],
-            },
-        ]);
-        expect(hardCastTriggers.map((t) => t.triggeredAbilityId)).not.toContain(
-            "dash-haste-and-return"
-        );
-
-        // No haste grant, no re-scheduled end-step return.
-        const hardCastOnBoard = state.players[0].battlefield.find(
-            (c) => c.id === "rag"
-        );
-        expect(hardCastOnBoard?.staticAbilities ?? []).not.toContain("haste");
+        const hardCast = onBoard(state, "rag");
+        expect(hardCast).toBeDefined();
+        expect(hardCast?.staticAbilities ?? []).not.toContain("haste");
         expect(state.delayedTriggers?.length ?? 0).toBe(0);
     });
 });

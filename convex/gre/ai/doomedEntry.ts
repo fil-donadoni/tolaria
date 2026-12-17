@@ -241,15 +241,18 @@ const DELAYED_DEPARTURE_PASSED: Partial<
 
 /** Whether the scheduled delayed trigger `trigger` removes `body` when it
  *  fires: an inline body sacrificing, destroying or exiling a captured binding
- *  holding `body` at its top level (CR 603.7a), or a warp exile of the
- *  permanent the warp spell became (CR 702.185a), which is still that object
- *  only while it carries the warp marker (CR 400.7). */
+ *  holding `body` at its top level (CR 603.7a), or a warp exile / dash return of
+ *  the permanent the spell became (CR 702.185a / 702.109a), which is still that
+ *  object only while it carries the cast-mode marker (CR 400.7). */
 function delayedTriggerRemoves(
     trigger: DelayedTriggerInstance,
     body: CardInstanceState
 ): boolean {
     if (trigger.warpCardInstanceId !== undefined) {
-        return trigger.warpCardInstanceId === body.id && !!body.warped;
+        return (
+            trigger.warpCardInstanceId === body.id &&
+            (!!body.warped || !!body.dashed)
+        );
     }
     if (!trigger.effects) return false;
     return departingRefsIn(trigger.effects).some((ref) => {

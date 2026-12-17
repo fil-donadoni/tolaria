@@ -33,7 +33,7 @@
 // So this file is a pure CARD-LAYER factory, not engine code: it pairs the
 // board-visible `staticAbilities` reminder string with the `selfCostReduction`
 // data that enforces it, exactly the way Dash pairs `dash: {...}` with
-// `dashTrigger(name)`. Declaring the two separately on each card would let
+// `compiledStaticEffects: dashCompiledStatics()`. Declaring the two separately on each card would let
 // them drift (a card could print the keyword and enforce nothing — the
 // deathtouch/hexproof shape Guard A exists to catch); building both from one
 // call makes that impossible.

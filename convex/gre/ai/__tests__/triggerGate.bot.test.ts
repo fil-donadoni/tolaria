@@ -29,7 +29,6 @@
 import { describe, it, expect } from "vitest";
 import { getAllCards, getDefinition } from "../../../cards";
 import { evokeTrigger } from "../../../cards/abilities/evoke";
-import { dashTrigger } from "../../../cards/abilities/dash";
 import { enteredTrigger } from "../../../cards/abilities/triggers/enteredTrigger";
 import { diedTrigger } from "../../../cards/abilities/triggers/diedTrigger";
 import type {
@@ -50,9 +49,6 @@ import { isEtbAbility } from "../triggerHead";
 
 /** Solitude (mh2/white) — the reference Evoke Incarnation. */
 const SOLITUDE_ID = "47a6234f-309f-4e03-9263-66da48b57153";
-
-/** Ragavan, Nimble Pilferer (mh2/red) — the reference Dash card. */
-const RAGAVAN_ID = "a9738cda-adb1-47fb-9f4c-ecd930228c4d";
 
 /** The MH2 Incarnations and the ECL evoke trio all share `evokeTrigger`, so
  *  the fix is template-wide, not card-wide. */
@@ -223,73 +219,6 @@ describe("triggered-ability gates in the value model (CR 603.4, issue #1936)", (
                     evoked,
                     `${def.name}: the spent evoke sacrifice is no part of the realized reading`
                 ).toBe(hardCast);
-            }
-        });
-    });
-
-    describe("Dash (CR 702.109a) — self-bounce priced as a cost (issue #1964)", () => {
-        // Dash's `self.dashed` predicate is decidable in exactly the same way
-        // Evoke's `self.evoked` is. Before #1964 the trigger's BODY was
-        // wrong-signed in the value model: `delayedTrigger{ moveZone $source →
-        // hand }` scored as a generic bounce (+55 "tempo") when returning your
-        // OWN creature is a cost, so deciding the gate would have paid the bot
-        // +95 to dash (`grantAbility(haste)` +40, the bounce +55) — measured
-        // as `dslRealizedAbilityValueById(Ragavan, Nimble Pilferer)` = 165
-        // dashed vs 70 hard-cast. Left the gate UNDECIDABLE (a plain
-        // `condition`) until the self-bounce was modelled as a cost.
-        //
-        // #1964 fixed the sign (`HAND_RETURN_SELF_COST` in `opValuers.ts`,
-        // threaded through the `delayedTrigger`'s own `capture` so the nested
-        // `{ ref: "$self" }` is recognized as aliasing `$source`) and flipped
-        // `dashTrigger` back to the decidable `conditionOnSelf` — this block
-        // now asserts the CORRECTED behaviour (rewritten, not deleted, per
-        // the #1964 PR: the old assertion of the +95 bonus encoded the bug).
-        it("declares a DECIDABLE { onSelf } gate on the dash trigger", () => {
-            const onSelf = onSelfOf(dashTrigger("Test"));
-            expect(onSelf(selfView({ dashed: true }))).toBe(true);
-            expect(onSelf(selfView())).toBe(false);
-        });
-
-        it("no longer pays a board-eval bonus to dash — dashed scores at or below hard-cast", () => {
-            const dashed = dslRealizedAbilityValueById(
-                RAGAVAN_ID,
-                selfView({ dashed: true })
-            );
-            const hardCast = dslRealizedAbilityValueById(
-                RAGAVAN_ID,
-                selfView()
-            );
-            // Haste (+40) minus the now-correctly-signed self-bounce cost
-            // (-55, `HAND_RETURN_SELF_COST`) nets NEGATIVE — dashing is
-            // strictly below hard-cast on this static axis, not merely tied.
-            // The real trade (an extra hasty attack step now vs. keeping the
-            // body/tempo) is what `selectRootMove`/`evaluate.ts` weighs at
-            // search time against the actual board (the blade entry below).
-            expect(dashed).toBeLessThan(hardCast);
-        });
-
-        it("holds for every card built on the shared dash template", () => {
-            const cards = getAllCards().filter((def) =>
-                (def.triggeredAbilities ?? []).some(
-                    (t) => t.id === "dash-haste-and-return"
-                )
-            );
-            expect(cards.length).toBeGreaterThanOrEqual(2);
-            for (const def of cards) {
-                const dashed = dslRealizedAbilityScriptValue(
-                    def,
-                    undefined,
-                    selfView({ dashed: true })
-                );
-                const hardCast = dslRealizedAbilityScriptValue(
-                    def,
-                    undefined,
-                    selfView()
-                );
-                expect(
-                    dashed,
-                    `${def.name}: dashing must not score above hard-casting`
-                ).toBeLessThanOrEqual(hardCast);
             }
         });
     });

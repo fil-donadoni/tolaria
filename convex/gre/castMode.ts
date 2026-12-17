@@ -158,10 +158,10 @@ const CAST_MODE_CENSUS: Record<CastMode, CastModeRow> = {
         subject: (def) => def,
         stamp: (state, item) => turnFaceDown(state, item, "morph"),
     },
-    // CR 702.109a — the `dashed` marker `dashTrigger`
-    // (`convex/cards/abilities/dash.ts`) reads via `conditionOnSelf`. Without
-    // it neither the haste grant nor the delayed return to hand can ever fire
-    // inside a search, so the tree prices a dashed creature as a permanent one.
+    // CR 702.109a — the `dashed` marker the haste static
+    // (`convex/cards/abilities/dash.ts`) and the delayed return
+    // (`scheduleDashReturn`, `gre/warp.ts`) read. Without it neither can ever
+    // apply inside a search, so the tree prices a dashed creature as a permanent one.
     dash: {
         idOf: (def) => def?.dash?.id,
         subject: (def) => def,

@@ -9917,12 +9917,11 @@ export interface PermanentView {
     /** CR 702.109a — true iff this permanent was cast for its Dash cost (set
      *  on the stack item at cast commit when the chosen alternative cost ===
      *  `CardDefinition.dash`; rides onto the entering permanent for free, the
-     *  `escaped`/`evoked` precedent). Read by the `dashTrigger` template's
-     *  `condition` ("if its dash cost was paid, it gains haste and is
-     *  returned to hand at the next end step") — a check-time (CR 603.4)
-     *  predicate, not an intervening-if: the flag cannot change between the
-     *  ETB event firing and this trigger resolving, so no resolve-time
-     *  re-check plumbing is needed. */
+     *  `escaped`/`evoked` precedent). Read by the haste
+     *  static's `dash-cost-paid` condition ("As long as this permanent's dash
+     *  cost was paid, it has haste") and by the end-step return
+     *  (`gre/warp.ts`). Cleared as the permanent leaves the battlefield
+     *  (CR 400.7), so a new object carries neither. */
     dashed?: boolean;
     /** CR 702.176a — true iff this permanent's impending cost was paid (set
      *  on the stack item at cast commit when the chosen alternative cost ===
@@ -25753,9 +25752,11 @@ export interface CardDefinition {
      *  `escaped`/`evoked` precedent). Unlike `evoke`, Dash's alt cost carries a
      *  real MANA leg (`AlternativeCost.mana`, not a permanent/life/hand
      *  give-up) — CR 702.109a is a mana-for-mana swap, not a mana-for-something
-     *  substitution. The SECOND half (haste + delayed return) is a real
-     *  triggered ability a card lists in its own `triggerDescriptors[]` via the
-     *  `dashTriggerDescriptor` template (`convex/cards/abilities/dash.ts`), gated on
+     *  substitution. The other two abilities (CR 702.109a) are not triggers:
+     *  the return is engine infra (`convex/gre/warp.ts`, scheduled at entry),
+     *  the haste a conditional static a card lists in its own
+     *  `compiledStaticEffects[]` via `dashCompiledStatics()`
+     *  (`convex/cards/abilities/dash.ts`), gated on
      *  `CardInstanceState.dashed`. By convention this card's
      *  `AlternativeCost.id` is `"dash"`. */
     dash?: AlternativeCost;
@@ -25777,8 +25778,7 @@ export interface CardDefinition {
      *  `warped: true` (`convex/game.ts`), which rides onto the entering
      *  permanent for free (a stack item IS its `CardInstanceState`).
      *
-     *  The SECOND half is NOT a card-authored `TriggeredAbility` (the way
-     *  `dashTrigger` is): the delayed ability must decide, at the end step,
+     *  The SECOND half is NOT a card-authored `TriggeredAbility`: the delayed ability must decide, at the end step,
      *  whether the permanent it watches is still the SAME object (CR 400.7 —
      *  one that left and returned is a new object and must not be chased),
      *  which no check-time predicate available to a delayed body can express.

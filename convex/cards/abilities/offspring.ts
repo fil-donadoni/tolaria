@@ -27,7 +27,7 @@
 // printed mana cost is still paid in full, plus the offspring cost.
 //
 // TRIGGER HALF — {@link offspringTrigger}, a reusable template rather than a
-// per-card literal, following the shape `dashTrigger` established: another
+// per-card literal, following the shape the retired Dash trigger established: another
 // keyword whose abilities CR 702.109a spells out separately, whose cast-time
 // half is cost-system infra and whose battlefield half is a template a card
 // lists in its own `triggerDescriptors[]`. The two halves are

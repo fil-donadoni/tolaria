@@ -84,21 +84,48 @@ export function scheduleWarpExile(
     state: GameState,
     permanent: CardInstanceState
 ): void {
+    scheduleCastModeDeparture(state, permanent, WARP_EXILE_TRIGGER_ID);
+}
+
+/** CR 702.109a — Dash's second static ability, created at the same moment and
+ *  by the same rule as Warp's (CR 608.3g): "If this spell's dash cost was paid,
+ *  return the permanent this spell becomes to its owner's hand at the beginning
+ *  of the next end step". Called from `finalizeSpellResolution` as the
+ *  permanent is put onto the battlefield, a no-op for a spell whose dash cost
+ *  was not paid, and nothing uses the stack until the end step (CR 603.7).
+ *
+ *  Same instance shape as Warp's, told apart only by `triggerId`: at fire time
+ *  the subject carries `dashed` or `warped`, never both (one alternative cost
+ *  per cast), and `resolveTopOfStackInner` asks whichever marker it holds. */
+export function scheduleDashReturn(
+    state: GameState,
+    permanent: CardInstanceState
+): void {
+    scheduleCastModeDeparture(state, permanent, DASH_RETURN_TRIGGER_ID);
+}
+
+/** One delayed triggered ability "at the beginning of the next end step" about
+ *  the permanent a cast-mode spell became (Warp CR 702.185a, Dash CR 702.109a).
+ *
+ *  CR 603.7d — "the controller of that delayed triggered ability is the player
+ *  who controlled that spell as it resolved", which for a permanent spell is
+ *  the player it entered under (CR 110.2). NOT the owner: Warp's "its OWNER may
+ *  cast this card" governs the PERMISSION the ability grants, not the ability
+ *  itself, and the two genuinely differ for a spell cast by a non-owner
+ *  (issue #3000). `applyWarpExile` reads the owner off the exiled card for the
+ *  grant, so each clause answers about its own player. */
+function scheduleCastModeDeparture(
+    state: GameState,
+    permanent: CardInstanceState,
+    triggerId: string
+): void {
     state.nextDelayedSeq = (state.nextDelayedSeq ?? 0) + 1;
     state.delayedTriggers = [
         ...(state.delayedTriggers ?? []),
         {
             id: `delayed-${state.nextDelayedSeq}`,
             sourceCardId: (permanent.card as { id?: string }).id ?? "",
-            triggerId: WARP_EXILE_TRIGGER_ID,
-            // CR 603.7d — "the controller of that delayed triggered ability is
-            // the player who controlled that spell as it resolved", which for a
-            // permanent spell is the player it entered under (CR 110.2). NOT
-            // the owner: 702.185a's "its OWNER may cast this card" governs the
-            // PERMISSION the ability grants, not the ability itself, and the two
-            // genuinely differ for a spell cast by a non-owner (issue #3000).
-            // `applyWarpExile` reads the owner off the exiled card for the
-            // grant, so each clause answers about its own player.
+            triggerId,
             controller: permanent.controllerId,
             timing: "next-end-step",
             payload: {},
@@ -112,6 +139,10 @@ export function scheduleWarpExile(
  *  the field is not optional on the instance, and a stable id is what makes a
  *  scheduled warp exile recognisable in a serialized state. */
 export const WARP_EXILE_TRIGGER_ID = "warp-exile";
+
+/** The `triggerId` of a scheduled Dash return (CR 702.109a); same reasoning as
+ *  {@link WARP_EXILE_TRIGGER_ID}. */
+export const DASH_RETURN_TRIGGER_ID = "dash-return";
 
 /** CR 702.185a resolution — "exile the permanent this spell becomes … its owner
  *  may cast this card after the current turn has ended for as long as it
@@ -148,4 +179,26 @@ export function applyWarpExile(state: GameState, permanentId: string): boolean {
     // no second exile.
     moved.warpExiledOnTurn = state.turn;
     return true;
+}
+
+/** CR 702.109a resolution — "return the permanent this spell becomes to its
+ *  owner's hand". `permanentId` is the instance the ability was created
+ *  against; CR 400.7 is the same two-part find as Warp's: gone is nothing
+ *  (CR 603.10), and one that left and RETURNED is a new object whose `dashed`
+ *  marker `resetBattlefieldTransientState` cleared on the way out. The
+ *  haste, a static conditional on the same marker, is not asked here: an effect
+ *  that removed all abilities removed it, and the return stands (CR 613.1f).
+ *
+ *  Returns true iff a permanent was actually returned. */
+export function applyDashReturn(
+    state: GameState,
+    permanentId: string
+): boolean {
+    const subject = state.players
+        .flatMap((p) => p.battlefield)
+        .find((c) => c.id === permanentId && c.dashed === true);
+    if (!subject) return false;
+    // The funnel every bounce uses: it lands in the card's OWNER's hand.
+    const moved = removePermanentTo(state, permanentId, "hand");
+    return moved !== null && moved.zone === "hand";
 }
