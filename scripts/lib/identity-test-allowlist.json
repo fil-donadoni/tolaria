@@ -551,11 +551,6 @@
     },
     {
         "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
-        "test": "row presentation — gloss, cluster, example (issue #8891) > every row carries a non-empty provides gloss, requires gloss, cluster and example",
-        "reason": "Census: every CAPABILITY_REGISTRY row carries both gloss halves, a listed cluster and an example."
-    },
-    {
-        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "row presentation — gloss, cluster, example (issue #8891) > every cluster files at least one row",
         "reason": "Partition check: every CAPABILITY_CLUSTERS entry files at least one registry row."
     },
@@ -1123,5 +1118,20 @@
         "file": "convex/gre/ai/capabilities/__tests__/ruleCoverage.bot.test.ts",
         "test": "Capability rule coverage (ADR 0192 Amendment I) > a row agrees with its family on who states the goal and on its magnitude",
         "reason": "Census: relates each registry row to the family its goal names, across two independently written tables."
+    },
+    {
+        "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
+        "test": "the two sides are named by meaning (ADR 0192 Amendment I, point 2) > the cheat and trigger rows are stated by their enabler, every other unbounded row by its payoff",
+        "reason": "Pin on ADR 0192 Amendment I point 2: the six enabler-stated rows, every other unbounded row defaults to payoff"
+    },
+    {
+        "file": "convex/limited/__tests__/planeswalkerNames.test.ts",
+        "test": "planeswalker print guard > has no row for a name outside the list",
+        "reason": "Partition check: PLANESWALKER_PRINT_IDS keys equal PLANESWALKER_NAMES exactly"
+    },
+    {
+        "file": "src/lib/__tests__/portrait-board-bands.test.ts",
+        "test": "the opponent's seat ring by their hand (issue #13112) > the hand strip ends PORTRAIT_OPPONENT_SEAT_W short of the right edge",
+        "reason": "Class drift tie: the hand strip class spelling must follow PORTRAIT_OPPONENT_SEAT_W (same file, Tailwind needs a literal class)"
     }
 ]
