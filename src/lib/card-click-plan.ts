@@ -108,7 +108,7 @@ function manaTapRows(
     });
 }
 
-/** What picking one option costs beyond the tap (CR 605.3a): its price, and
+/** What picking one option costs beyond the tap (CR 118.1): its price, and
  *  whether it sacrifices the source — a sacrifice land's {G}{G} must not read
  *  like a free second amount (issue #3630). */
 function optionCostLabel(
@@ -137,7 +137,7 @@ export type CardClickInput = {
      *  viewer's own untapped source, with Priority or while paying. */
     canTapForMana: boolean;
     /** Every player's battlefield: a board-dependent source (Fellwar Stone)
-     *  reads its colours off it (CR 106.1). */
+     *  reads its colours off it (CR 106.7). */
     players: readonly ManaGatePlayer[];
 };
 

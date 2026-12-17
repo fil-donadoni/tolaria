@@ -42,7 +42,7 @@ export type MenuManaOption = {
      *  payment taps) or the ability activation (`activateManaAbility`). */
     route: "tap" | "activate";
     /** What THIS option costs beyond the tap ("Pay 1 life"), null when free
-     *  (CR 605.3a): two options may make the same mana at different prices. */
+     *  (CR 118.1): two options may make the same mana at different prices. */
     costLabel: string | null;
 };
 
