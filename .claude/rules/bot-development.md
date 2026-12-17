@@ -8,7 +8,8 @@ globs:
 
 # Bot Development Rules
 
-You are in the Bot — read `/bot-change` first (full seam map + doctrine).
+Touching the Bot (the `globs:` above; this file loads in every session) →
+read `/bot-change` first (full seam map + doctrine).
 
 - Every behaviour change ships a `must` blade entry in the same PR
   (`convex/gre/ai/blade/`) — a discriminating pair when the fix is a
@@ -24,11 +25,8 @@ You are in the Bot — read `/bot-change` first (full seam map + doctrine).
 - Strength number = Held-out Agreement (PRD issue #3980): a claim owes its
   delta + green `must`. Ladder = unowed experiment (ADR 0138), by hand, large
   claim only, never to explain WHY a decision happened.
-- Tests are `*.bot.test.ts` (`bot-suite-boundary.test.ts`).
 - A new `EvalTerms` key needs its row in `src/lib/ai/eval-term-labels.ts`, the
   ONE table the DecisionTrace line and legend render from
   (`Record<keyof EvalTerms, …>`: `tsc` reds on a missing row; #2686's
   `manaDevelopment` was invisible in both).
 - Determinism: fixed `iterations`, never wall-clock (`timeMs`).
-- A NEW CARD owes a Bot reachability walk even with no bot path in its diff
-  (`gre-development.md` § Bot reachability).

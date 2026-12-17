@@ -18,7 +18,6 @@ points at, and every `§` anchor cited from the codebase resolves here.
   (#2514); a bare id on a line without `CR ` is the one shape it cannot see.
   Resolving proves only the id: the comment must still say what the printed
   rule says.
-- Every mechanic MUST reference its CR section in code comments.
 - Flag any deviation from CR explicitly — what's simplified and why.
 
 ## DSL-first authoring (ADR 0045)
@@ -75,7 +74,7 @@ the Op vocabulary.
   object literal, two paragraphs up, or with no issue ref exempts NOTHING and
   reds. Sibling `// hand-tail: <fragment> (#issue)` (issue #3867): same checks, a card
   hand-written by decision. (3) Sits in the one-time **baseline**
-  (`convex/cards/__tests__/compilerRoundTrip.baseline.ts`, 1,719 cards), which
+  (`convex/cards/__tests__/compilerRoundTrip.baseline.ts`), which
   cannot be APPENDED to and drains as cards graduate. Enforced by
   `compilerRoundTrip.test.ts`; scanner in
   `scripts/lib/compiler-gap-markers.ts`. Presence only — liveness is the
@@ -85,10 +84,6 @@ the Op vocabulary.
     / `CARD_DEFECT_ROWS` / `UNDETERMINED_ROWS`, issue #3050, ADR 0114 §5), and
     the label is CHECKED against the card's live verdict rather than written
     (`scripts/lib/baseline-triage.ts`; report: `bun run oracle:triage`).
-
-**Guard B polices markers; it does not licence them.** A `tracked-by:` ref
-makes an already-accepted divergence findable — it never makes one
-acceptable. The default is no marker: implement the clause.
 
 **A MECHANIC is implemented WHOLE — never partially shipped behind a marker.**
 When work on a keyword/keyword action/CR 701–702 rule begins, every subrule of
@@ -298,10 +293,6 @@ data fixed for the entity's life. Narrowed read set → read-set test.
 
 ## Code patterns
 
-- Game state mutations are pure functions (no side effects, no async)
-- Card definitions are DATA; `resolve()` only when justified
-- Types from `convex/cards/types.ts` / `convex/gre/state.ts`; constants and
-  helpers from `convex/gre/constants.ts` — never local
 - Mana abilities use `useStack: false` (CR 605.3b)
 
 ## Doc comments: the mechanism, not an issue log (issue #6170)

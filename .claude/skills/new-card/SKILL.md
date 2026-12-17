@@ -180,8 +180,7 @@ seams by hand over the card's `opsUsed` from §2
 the outcome in the PR.
 
 The diff here is `data/**` artefacts only: no `convex/cards/sets/**`, no
-`convex/gre/**`, so **no preset scenario is owed** — say "none owed" under the
-heading, which is what `land` reads.
+`convex/gre/**`.
 
 **Already hand-written AND `ready`?** That is a `migration` gap, not this
 skill: the hand-written twin is retired under ADR 0114 through the issue
