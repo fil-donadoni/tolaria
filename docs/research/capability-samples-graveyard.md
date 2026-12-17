@@ -67,8 +67,8 @@ Each is among the nominees unless marked.
 
 - **A static ability that is a closure**: Lhurgoyf, Barrowgoyf, Pyrogoyf,
   Dragon's Rage Channeler, Gran-Gran, Dark Matter Manipulator.
-- **A closure whose sketch would misprice the card for the Bot**: Recall, Mind
-  Bomb, Transmute Artifact, Forgotten Lore. The sketch's value falls below the
+- **A closure whose sketch would misprice the card for the Bot**: Recall (read
+  since issue #13235), Mind Bomb, Transmute Artifact, Forgotten Lore. The sketch's value falls below the
   card's floor, and the guard on sketches refuses it.
 - **Text taken from the top card of the graveyard**: Volrath's Shapeshifter
   (not nominated).
@@ -191,6 +191,22 @@ on. Nor is the `cheat` payoff, which is measured.
 
 The nominees of the `cheat` enabler hold the capped cheats and the cards that
 cast a spell for free.
+
+## The second reading of the `in-graveyard` enabler, and seed 13 (issue #13235)
+
+Read on the owner's export of 2026-12-17: precision 1 wrong of 30 (Dwarven
+Landslide, a land sacrificed for kicker), recall 7 missed of 21: a miss. Five of
+the seven pay a drawback with a card of their own (Lord of the Pit, Minion of
+Leshrac, Yawgmoth Demon, Deep Spawn, Demonic Hordes); Lich and Recall were
+closures. ADR 0192, Amendment IV, counts the drawback's price, a land an
+opponent picks included; the six closures carry a sketch, and Lich and Recall
+state their `base + MV` floor as `aiValue`, so the guard on sketches no longer
+refuses Recall's.
+
+Measured at `7a19ea182` (2026-12-17): 2,133 cards tagged, the seven among them.
+Drawn again with seed 13: 30 precision, 14 recall, the recall half the seed-12
+nominees the owner answered no. The seed-12 answers are not in the checked-in
+layer yet.
 
 ## What is owed after the answers
 

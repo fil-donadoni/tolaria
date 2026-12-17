@@ -307,12 +307,6 @@
     },
     {
         "class": "card",
-        "cardId": "33296718-0625-4422-a65c-b21cf99c52ec",
-        "name": "Recall",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "bf2e3a8a-b386-474d-b8e9-4c2d56a2b742",
         "name": "Remove Enchantments",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -825,13 +819,6 @@
     },
     {
         "class": "ability",
-        "cardId": "69c9e4a5-735f-471c-ab1a-6e6d50ba5724",
-        "name": "Deep Spawn",
-        "abilityId": "deep-spawn-upkeep-mill",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "9dd6a230-6bc0-499c-b7fd-4aaa2569f98f",
         "name": "Deep Water",
         "abilityId": "deep-water-replace",
@@ -1308,27 +1295,6 @@
     },
     {
         "class": "ability",
-        "cardId": "4250caec-0e37-41be-9ec4-8938deb5f0d0",
-        "name": "Lich",
-        "abilityId": "lich-damage",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "4250caec-0e37-41be-9ec4-8938deb5f0d0",
-        "name": "Lich",
-        "abilityId": "lich-etb",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "4250caec-0e37-41be-9ec4-8938deb5f0d0",
-        "name": "Lich",
-        "abilityId": "lich-ltb",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "3c31a957-ad1e-40cc-b3c4-2f4caa492b77",
         "name": "Living Armor",
         "abilityId": "living-armor-counters",
@@ -1346,13 +1312,6 @@
         "cardId": "c9e753a2-a7d0-4d37-ae65-b5a1b5039a6e",
         "name": "Living Artifact",
         "abilityId": "living-artifact-vitality",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "2926777a-4f6e-4965-ba83-22cf7df02602",
-        "name": "Lord of the Pit",
-        "abilityId": "lord-of-the-pit-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1458,13 +1417,6 @@
         "cardId": "3f3ff5fb-4126-4a18-b540-2beaae382e59",
         "name": "Mind Whip",
         "abilityId": "mind-whip-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "61278908-a1b4-4b4c-84f5-498ca41fc6b6",
-        "name": "Minion of Leshrac",
-        "abilityId": "minion-of-leshrac-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -2095,13 +2047,6 @@
         "cardId": "5149ffff-d38f-458e-bcfa-a4b6b332a0b4",
         "name": "Xenic Poltergeist",
         "abilityId": "xenic-poltergeist-animate",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "04bbd231-0d5f-4cbf-92a7-10d2c5c4b82c",
-        "name": "Yawgmoth Demon",
-        "abilityId": "yawgmoth-demon-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

@@ -1955,6 +1955,42 @@ export const minionOfLeshrac = defineCard(() => ({
                     ctx.tap({ type: "permanent", id: ctx.sourceInstanceId });
                 }
             },
+            // The same upkeep as a script, for the readers of scripts. The
+            // script cannot say "other than this creature".
+            aiEffects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        permanent: {
+                            action: "sacrifice",
+                            filter: {
+                                types: "Creature",
+                                controllerRelation: "you",
+                            },
+                            count: 1,
+                        },
+                    },
+                    prompt: "Sacrifice another creature, or take 5 damage from Minion of Leshrac (which then taps it)?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$paid" } },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: 5,
+                            to: { player: "controller" },
+                        },
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { ref: "$source" },
+                        },
+                    ],
+                },
+            ],
         },
     ],
     activatedAbilities: [
