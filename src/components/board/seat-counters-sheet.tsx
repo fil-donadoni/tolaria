@@ -5,7 +5,9 @@ import type { PlayerInteraction } from "~/hooks/usePlayerInteraction";
 import { useGameContext } from "~/hooks/useGameContext";
 import { Sheet, SheetContent } from "~/components/ui/sheet";
 import { V4_EYEBROW } from "~/lib/board-chrome-v4";
+import { seatMatchScoreSentence } from "~/lib/seat-match-score";
 import { seatCounterRows, type SeatCounterKind } from "~/lib/seat-counter-rows";
+import SeatMatchPips from "./seat-match-pips";
 import PlayerPoisonCounters from "./player-poison-counters";
 import PlayerSpeed from "./player-speed";
 import PlayerEnergyCounters from "./player-energy-counters";
@@ -60,7 +62,7 @@ export default function SeatCountersSheet({
     landscape,
     onClose,
 }: SeatCountersSheetProps) {
-    const { playerRestrictions, matchClock } = useGameContext();
+    const { playerRestrictions, matchClock, matchScore } = useGameContext();
     const clockRunning = matchClock?.runningPlayerId === player.id;
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -107,6 +109,16 @@ export default function SeatCountersSheet({
                             life {player.life}
                         </span>
                     </div>
+                    {matchScore && (
+                        <div className={rowClass} data-seat-match-score>
+                            <span className="flex w-20 shrink-0 justify-center">
+                                <SeatMatchPips playerId={player.id} />
+                            </span>
+                            <span className="text-sm leading-snug text-text-muted">
+                                {seatMatchScoreSentence(matchScore, player.id)}
+                            </span>
+                        </div>
+                    )}
                     {onLifeStep && (
                         <div className={rowClass} data-seat-life-steps>
                             <button

@@ -12,6 +12,7 @@ import {
 import { medallionStateShadow, plaqueState } from "~/lib/board-chrome-v4";
 import AnimatedLifeTotal from "./animated-life-total";
 import SeatMedallion from "./seat-medallion";
+import SeatMatchPips from "./seat-match-pips";
 import { useSeatAvatar } from "~/hooks/useSeatAvatar";
 import PlayerPoisonCounters from "./player-poison-counters";
 import PlayerSpeed from "./player-speed";
@@ -207,6 +208,7 @@ export default function PlayerNameplate({
                 ring={medallionRing}
                 stateShadow={stateShadow}
                 avatar={avatar}
+                pips={<SeatMatchPips playerId={player.id} tooltip />}
                 counters={
                     // Six live chips wrap onto a second row beside the ring;
                     // the medallion's fixed height keeps the seat still.

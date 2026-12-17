@@ -4,6 +4,7 @@ import {
     PromptCollapsedContext,
 } from "~/hooks/usePromptCollapsed";
 import { usePromptCollapseHotkey } from "~/hooks/usePromptCollapseHotkey";
+import { matchScoreOf } from "~/lib/seat-match-score";
 import { promptCollapseKey } from "~/lib/prompt-collapse-key";
 import { useResilientQuery } from "~/hooks/useResilientQuery";
 import { useDefinitionsResident } from "~/hooks/useDefinitionsResident";
@@ -618,6 +619,7 @@ export default function Board({
                     showAllCards,
                     debugAllActions,
                     matchClock,
+                    matchScore: matchScoreOf(match),
                     roundDeadlineAt: game?.limitedRoundDeadlineAt,
                     onSwitchGame,
                 }}
