@@ -5,10 +5,11 @@
 // tosses and lets the winner choose; the dice only SHOW that toss.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useGameContext } from "~/hooks/useGameContext";
 import { artSrc } from "../board-ground-prototype/ground-proto-params";
-import D20 from "./d20";
-import { endRoll, useRoll } from "./roll-state";
+import Die from "./die";
+import DieSwitcher from "./die-switcher";
+import { useDieVariant } from "./die-variant";
+import { endRoll, startRoll, useRoll } from "./roll-state";
 
 const SELF = "#34d399";
 const OPP = "#fb7185";
@@ -22,9 +23,11 @@ const CSS = `
 @media (prefers-reduced-motion: reduce){.d20-tumble,.d20-drop{animation-duration:1ms}}
 `;
 
-export default function RollProto() {
+type RollProtoProps = { me?: string; them?: string };
+
+export default function RollProto({ me, them }: RollProtoProps) {
     const roll = useRoll();
-    const { allPlayers } = useGameContext();
+    const die = useDieVariant();
     const [settled, setSettled] = useState(0);
     useEffect(() => {
         if (!roll) return;
@@ -37,7 +40,7 @@ export default function RollProto() {
     const iWin = roll.mine > roll.theirs;
     const seats = [
         {
-            name: allPlayers[1]?.name ?? "Opponent",
+            name: them ?? "Opponent",
             hue: OPP,
             art: artSrc(6),
             value: roll.theirs,
@@ -45,7 +48,7 @@ export default function RollProto() {
             delay: 180,
         },
         {
-            name: allPlayers[0]?.name ?? "You",
+            name: me ?? "You",
             hue: SELF,
             art: artSrc(3),
             value: roll.mine,
@@ -68,16 +71,17 @@ export default function RollProto() {
             onClick={() => !done && setSettled(roll.n)}
         >
             <style>{CSS}</style>
+            <DieSwitcher onRoll={startRoll} />
             <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-text-secondary">
                 Who goes first
             </div>
-            <div className="flex items-start gap-24">
+            <div className="flex items-start gap-3 sm:gap-24">
                 {seats.map((s) => {
                     const lit = done && s.won;
                     return (
                         <div
                             key={s.hue}
-                            className="flex w-56 flex-col items-center gap-3"
+                            className="flex w-[10.5rem] flex-col sm:w-56 items-center gap-3"
                             style={{
                                 opacity: done && !s.won ? 0.55 : 1,
                                 transition: "opacity 400ms ease",
@@ -104,10 +108,15 @@ export default function RollProto() {
                             <div className="max-w-full truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-text-primary">
                                 {s.name}
                             </div>
-                            <D20
+                            <Die
+                                key={die}
+                                variant={die}
                                 value={s.value}
                                 hue={s.hue}
-                                delay={done ? -5000 : s.delay}
+                                side={s.hue === SELF ? 1 : -1}
+                                delay={s.delay}
+                                landed={done}
+                                lit={lit}
                             />
                         </div>
                     );
@@ -119,7 +128,7 @@ export default function RollProto() {
                         className="flex flex-col items-center gap-3"
                         style={{ animation: "roll-in 300ms ease-out both" }}
                     >
-                        <div className="text-xl font-semibold text-text-primary">
+                        <div className="px-4 text-center text-xl font-semibold text-text-primary">
                             {iWin
                                 ? `You rolled ${roll.mine} against ${roll.theirs} — your choice`
                                 : `${seats[0].name} rolled ${roll.theirs} against ${roll.mine} and plays first`}

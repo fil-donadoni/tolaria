@@ -6,6 +6,7 @@ import AmbientPageGround from "@/components/ui/ambient-page-ground";
 import SurfaceReadyMarker from "@/components/ui/surface-ready-marker";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import GalleryProto from "./design-system/gallery-prototype/gallery-proto";
+import DiceBench from "@/components/board/roll-prototype/dice-bench";
 import { FoundationsSections } from "./design-system/sections-foundations";
 import { ButtonsSection } from "./design-system/sections-buttons";
 import { BannersSection } from "./design-system/sections-banners";
@@ -45,6 +46,9 @@ export default function DesignSystemRoute() {
     // gallery instead of the census.
     if (new URLSearchParams(window.location.search).has("gallery"))
         return <GalleryProto />;
+    // PROTOTYPE (throwaway, issue #11680): `?dice=1` shows the d20 variants.
+    if (new URLSearchParams(window.location.search).has("dice"))
+        return <DiceBench />;
     return (
         <div className="relative flex-1 bg-surface-base text-text">
             <SurfaceReadyMarker />

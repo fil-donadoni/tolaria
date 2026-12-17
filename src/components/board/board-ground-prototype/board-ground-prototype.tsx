@@ -1,5 +1,6 @@
 // PROTOTYPE (throwaway) — board ground variants on the real /game route.
 // Four grounds, switchable via `?ground=0|A|B|C` (+ `art=1..8`, `gi=0.5|1|1.5|2`).
+import { useGameContext } from "~/hooks/useGameContext";
 import AmbientPageGround from "~/components/ui/ambient-page-ground";
 import RollProto from "../roll-prototype/roll-proto";
 import PlateProto from "../plate-prototype/plate-proto";
@@ -17,6 +18,7 @@ import { useGroundProtoParams } from "./ground-proto-params";
 
 export default function BoardGroundPrototype() {
     const { ground, art, intensity } = useGroundProtoParams();
+    const { allPlayers } = useGameContext();
     return (
         <>
             {ground === "0" && <AmbientPageGround ring />}
@@ -35,7 +37,7 @@ export default function BoardGroundPrototype() {
             <NoticeProto />
             <PodProto />
             <CardMenuProto />
-            <RollProto />
+            <RollProto me={allPlayers[0]?.name} them={allPlayers[1]?.name} />
             <FxProtoToolbar />
         </>
     );
