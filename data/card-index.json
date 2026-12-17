@@ -10654,6 +10654,16 @@
         "source": "compiled"
     },
     {
+        "name": "Blood Speaker",
+        "scryfallId": "f218bb94-d5a2-41f6-8bca-b689dcd09a43",
+        "oracleId": "2659c0ea-9ae0-4be3-b9f7-5a38230815ad",
+        "firstSet": "chk",
+        "firstPrintId": "f218bb94-d5a2-41f6-8bca-b689dcd09a43",
+        "firstPrintSet": "chk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Blood Vassal",
         "scryfallId": "7e692dea-750b-40b2-9440-8b570e67c23e",
         "oracleId": "f792f40d-1d37-4854-98da-e4020c6a44d4",
