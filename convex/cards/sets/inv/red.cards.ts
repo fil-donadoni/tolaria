@@ -38,9 +38,9 @@ function noOpponentWhiteOrBlueCreature(
 // countered flag, issue #1065; CR 701.8 destroy + CR 701.19c regen
 // suppression.)
 //
-// Stays on `SpellContext.destroyAll`, which makes the deaths one exile event
-// when a replacement exiles them (CR 603.2c); a `forEach`/`destroy` sweep makes
-// one each (docs/findings/12725-destroy-sweep-is-many-exile-events.md).
+// Stays on `SpellContext.destroyAll`. A `forEach`/`destroy` sweep is now the
+// same one exile event when a replacement exiles the victims (CR 603.2c), so
+// the closure is no longer needed for that; moving it to data is its own change.
 export const obliterate = defineCard(() => ({
     id: "cdabde40-2143-4677-b7b4-ea8fbf9b1f25",
     rarity: "rare",
