@@ -18,12 +18,13 @@
 //     Dead's creature card, Tinker's artifact card, Show and Tell's "artifact,
 //     creature, enchantment, or land" a permanent). A pick of lands only is
 //     `land-enters`'s; a cheat that takes its card away again also enables
-//     the `trigger` family. A ceiling on the pick (a mana-value bound) narrows
-//     which cards; the card still asks for one (the bounded rows are the
-//     draft Bot's, ADR 0192).
+//     the `trigger` family. A ceiling on the pick (a mana-value bound) has to
+//     be above the mana its controller could pay by then, else the card is
+//     tutored at its price, not cheated over the top (Goblin Engineer, Green
+//     Sun's Zenith against Unearth), by the owner's rulings of 2026-12-17.
 //   * PAYOFF — a card of the variant's kind (CR 110.4; a land has no mana
-//     cost to cheat, CR 202.1b), with its mana value as the magnitude, that
-//     stays in the zone the cheat reads it in: one with a triggered ability
+//     cost to cheat, CR 202.1b) of at least the mana value its variant
+//     names (worth cheating in), with its mana value as the magnitude, that stays in the zone the cheat reads it in: one with a triggered ability
 //     functioning from the graveyard that moves the card itself out again
 //     (Worldspine Wurm, Emrakul, the Aeons Torn) is never there when a
 //     reanimation spell looks, and pays off no graveyard variant.
@@ -62,6 +63,7 @@ import {
 import { liveKeywordTriggerInstances } from "../../../../cards/abilities/liveKeywordTriggers";
 import type {
     ExpandedCardDefinition,
+    ManaCost,
     TriggeredAbility,
 } from "../../../../cards/types";
 import type {
@@ -74,11 +76,13 @@ import type {
 } from "../types";
 import {
     actsOnSource,
+    asList,
     bouncesOwnPermanent,
     fields,
     filtersLands,
     hasType,
     hastedPlacement,
+    linkedReturnsOf,
     manaValueOf,
     NONLAND_PERMANENT_TYPES,
     ownSacrificesOf,
@@ -127,7 +131,6 @@ function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
             if (from === undefined) continue;
             if (!passesNonlandPermanent(placement.filter)) continue;
             if (filtersLands(placement.filter)) continue;
-            if (boundByPaidX(placement.filter)) continue;
             out.push({
                 site,
                 from,
@@ -137,17 +140,82 @@ function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
             });
         }
     }
+    // A card an ability of its own exiled first (Emperor of Bones).
+    const linked = linkedReturnsOf(siteList);
+    for (let i = 0; i < linked.length; i++) {
+        const { site, filter, refs } = linked[i];
+        const from = CHEAT_ZONES.find((zone) => zone === linked[i].from);
+        if (from === undefined || !passesNonlandPermanent(filter)) continue;
+        if (!putsLinkedIn(site) || filtersLands(filter)) continue;
+        const placement = { from, filter, refs, flickered: false };
+        out.push({
+            site,
+            from,
+            removal: removalOf(site, placement),
+            hasted: hastedPlacement(site, placement),
+            filter,
+        });
+    }
     return out;
 }
 
-/** Whether a pick's mana value is bounded by the X its spell or ability paid
- *  (Green Sun's Zenith): its controller pays about what the card costs, so
- *  it is tutored, not cheated — the owner's ruling of 2026-12-17. */
-function boundByPaidX(filter: unknown): boolean {
-    const { manaValueAtMost, manaValueEquals } = fields(filter);
-    return [manaValueAtMost, manaValueEquals].some(
-        (bound) => fields(bound).X === true
+/** Whether a site puts a card exiled with its source onto the battlefield. */
+function putsLinkedIn(site: ScriptedSite): boolean {
+    return site.ops
+        .map(fields)
+        .some(
+            (f) =>
+                f.op === "moveZone" &&
+                f.to === "battlefield" &&
+                fields(f.target).exiledWithSource === true
+        );
+}
+
+/** The highest mana value a pick lets through: a number its text fixes, `"X"`
+ *  for the X its spell or ability paid, or null when nothing bounds it, or
+ *  only what happens in play does (the card sacrificed, a power, counters). */
+function ceilingOf(filter: unknown): number | "X" | null {
+    const f = fields(filter);
+    const { manaValueAtMost, manaValueEquals, manaCostEquals } = f;
+    const bounds = [manaValueAtMost, manaValueEquals, fields(f.mvFilter).max];
+    for (let i = 0; i < bounds.length; i++) {
+        const bound = bounds[i];
+        if (typeof bound === "number") return bound;
+        if (bound === "X" || fields(bound).X === true) return "X";
+    }
+    if (manaCostEquals === undefined) return null;
+    const costs = asList(manaCostEquals as ManaCost | readonly ManaCost[]);
+    return Math.max(...costs.map((cost) => manaValueOf({ manaCost: cost })));
+}
+
+/** The mana the card's controller can pay by the time `site` does its work,
+ *  one land a turn: what the card costs, or the ability if it costs more, and
+ *  one more for a turn gone by — a creature that taps for its ability
+ *  (CR 302.6), a trigger on anything but the card's arrival. */
+function manaByThen(def: ExpandedCardDefinition, site: ScriptedSite): number {
+    const own = manaValueOf(def);
+    const abilities = def.activatedAbilities ?? [];
+    const at = abilities.findIndex(
+        (_, i) => site.site === `activatedAbilities[${i}]`
     );
+    if (at >= 0) {
+        const { mana, tap } = abilities[at].cost;
+        const waits = tap === true && hasType(def, "Creature") ? 1 : 0;
+        return Math.max(own + waits, manaValueOf({ manaCost: mana }));
+    }
+    return site.head !== undefined && site.home === "battlefield"
+        ? own + 1
+        : own;
+}
+
+/** Whether a cheat finds no more than its controller could pay for at that
+ *  point of the game — up to the X paid for it (Green Sun's Zenith), or up to
+ *  a mana value within reach by then (Goblin Engineer): it tutors the card,
+ *  it does not go over the top. The owner's rulings of 2026-12-17. */
+function onlyTutors(def: ExpandedCardDefinition, cheat: Cheat): boolean {
+    const ceiling = ceilingOf(cheat.filter);
+    if (ceiling === null) return false;
+    return ceiling === "X" || ceiling <= manaByThen(def, cheat.site);
 }
 
 function isPermanentCard(def: ExpandedCardDefinition): boolean {
@@ -220,8 +288,9 @@ function staysIn(def: ExpandedCardDefinition, zone: CheatZone): boolean {
 
 function cheatMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const variants = VARIANTS.filter(
-        ([, { cardTypes, from }]) =>
+        ([, { cardTypes, from, manaValueAtLeast }]) =>
             (cardTypes ?? []).some((type) => hasType(def, type)) &&
+            manaValueOf(def) >= (manaValueAtLeast ?? 0) &&
             (from ?? []).every((zone) => staysIn(def, zone))
     ).map(([variant]) => variant);
     return variants.length === 0
@@ -249,6 +318,7 @@ function cheatNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
         const cheat = cheats[i];
         // A card taken away again is cheated all the same (Sneak Attack,
         // Flash): the owner's ruling of 2026-12-17.
+        if (onlyTutors(def, cheat)) continue;
         const variant = variantOfCheat(cheat);
         if (variant === undefined || found.has(variant)) continue;
         found.set(variant, { from: cheat.site.home, suppliedIn: cheat.from });

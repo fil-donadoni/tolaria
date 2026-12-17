@@ -2,7 +2,7 @@
 // `import * as m3c from "./sets/m3c/index.cards"` re-exports this module.
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
-import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
+import { defineCard } from "../../types";
 
 // Barrowgoyf — {2}{B} Creature — Lhurgoyf, printed */1+* (Vintage Cube
 // residue, issue #1305, parent PRD #620). "Deathtouch, lifelink. Barrowgoyf's
@@ -41,24 +41,12 @@ export const barrowgoyf = defineCard(() => ({
     power: 0,
     toughness: 0,
     staticAbilities: ["deathtouch", "lifelink"],
-    staticEffects: [
+    compiledStaticEffects: [
         {
-            // CR 604.3 — power = distinct card types among cards in ALL
-            // graveyards; toughness = that + 1 (Tarmogoyf-style CDA, layer
-            // 7a). Generalizes Nethergoyf's controller-only compute
-            // (mh3/black.cards.ts) to every player's graveyard.
             kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (_source, state) => {
-                const types = new Set<string>();
-                for (const player of state.players) {
-                    for (const c of player.graveyard) {
-                        for (const t of c.types) types.add(t);
-                    }
-                }
-                const n = types.size;
-                return { power: n, toughness: n + 1 };
-            },
+            appliesTo: "self",
+            count: { kind: "graveyard-card-types", whose: "all" },
+            toughnessPlus: 1,
         },
     ],
     triggerDescriptors: [
@@ -116,6 +104,14 @@ export const barrowgoyf = defineCard(() => ({
                     );
                 }
             },
+            // What the closure does, for the readers of scripts.
+            aiEffects: [
+                {
+                    op: "mill",
+                    player: "controller",
+                    count: { ref: "$event.amount" },
+                },
+            ],
         },
     ],
 }));

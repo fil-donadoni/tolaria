@@ -608,13 +608,6 @@
     },
     {
         "class": "ability",
-        "cardId": "f979fc86-2c7e-49b3-965e-607a203cbfb1",
-        "name": "Barrowgoyf",
-        "abilityId": "barrowgoyf-combat-damage",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "f131fd27-18da-47ca-b59f-135bcac83abd",
         "name": "Blessing",
         "abilityId": "blessing-pump",
@@ -1420,13 +1413,6 @@
     },
     {
         "class": "ability",
-        "cardId": "a15d33d6-7213-4482-a1be-ac0a73644af6",
-        "name": "Memory Jar",
-        "abilityId": "memory-jar-activate",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "7b28762d-1ab7-460e-b433-27f5fa858959",
         "name": "Mercenaries",
         "abilityId": "mercenaries-prevent",
@@ -1493,13 +1479,6 @@
         "cardId": "8a720448-017f-4f4a-9501-678245eaed17",
         "name": "Mishra's Bauble",
         "abilityId": "mishras-bauble-look",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "8f6b4652-a1d4-418f-a89b-6a977a920a9e",
-        "name": "Mishra's War Machine",
-        "abilityId": "mishras-war-machine-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -2081,13 +2060,6 @@
         "cardId": "cba1238c-1969-452d-8112-124cbbd49417",
         "name": "Walking Wall",
         "abilityId": "walking-wall-mobilize",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "55da1e86-fe18-486a-b510-f941e6f6e378",
-        "name": "Wall of Tombstones",
-        "abilityId": "wall-of-tombstones-set-toughness",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

@@ -4,7 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import type { SpellContext } from "../../types";
-import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
+import { defineCard } from "../../types";
 
 // Pyrogoyf — {3}{R} Creature — Lhurgoyf, printed */1+* (Vintage Cube FREE
 // wave 3, parent PRD #1525). "Pyrogoyf's power is equal to the
@@ -51,23 +51,12 @@ export const pyrogoyf = defineCard(() => ({
     subtypes: ["Lhurgoyf"],
     power: 0,
     toughness: 0,
-    staticEffects: [
+    compiledStaticEffects: [
         {
-            // CR 604.3 — power = distinct card types among cards in ALL
-            // graveyards; toughness = that + 1 (Lhurgoyf-style CDA, layer 7a).
-            // Same compute as Barrowgoyf (m3c/black.cards.ts).
             kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (_source, state) => {
-                const types = new Set<string>();
-                for (const player of state.players) {
-                    for (const c of player.graveyard) {
-                        for (const t of c.types) types.add(t);
-                    }
-                }
-                const n = types.size;
-                return { power: n, toughness: n + 1 };
-            },
+            appliesTo: "self",
+            count: { kind: "graveyard-card-types", whose: "all" },
+            toughnessPlus: 1,
         },
     ],
     triggerDescriptors: [

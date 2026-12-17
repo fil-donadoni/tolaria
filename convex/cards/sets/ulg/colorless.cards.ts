@@ -80,6 +80,32 @@ export const memoryJar = defineCard(() => ({
                     payload
                 );
             },
+            // What the closure does but the hands set aside and given back, for
+            // the readers of scripts.
+            aiEffects: [
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        { op: "draw", player: { ref: "$each" }, count: 7 },
+                    ],
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-step",
+                    oracleText:
+                        "At the beginning of the next end step, each player discards their hand.",
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: { set: "players" },
+                            effects: [
+                                { op: "discard", player: { ref: "$each" } },
+                            ],
+                        },
+                    ],
+                },
+            ],
         },
     ],
     delayedTriggers: [

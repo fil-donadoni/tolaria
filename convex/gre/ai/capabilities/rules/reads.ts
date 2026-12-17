@@ -209,7 +209,7 @@ export function hasType(def: CardDefinition, type: string): boolean {
 
 /** The card's mana value (CR 202.3), the magnitude of the rows that declare
  *  one. */
-export function manaValueOf(def: CardDefinition): number {
+export function manaValueOf(def: Pick<CardDefinition, "manaCost">): number {
     return manaValue(def.manaCost);
 }
 
@@ -507,6 +507,57 @@ export function graveyardPicks(site: ScriptedSite): unknown[] {
     return out;
 }
 
+/** One card a script moves out of the exile its own source put it in. */
+export interface LinkedReturn {
+    readonly site: ScriptedSite;
+    /** The zone an ability of the card exiled it from. */
+    readonly from: string;
+    readonly filter: unknown;
+    readonly refs: ReadonlySet<string>;
+}
+
+/** Each card an ability puts onto the battlefield, or takes back, among those
+ *  another ability of the card exiled with it (CR 607.2a): Emperor of Bones'
+ *  creature card, exiled from a graveyard. */
+export function linkedReturnsOf(
+    sites: readonly ScriptedSite[]
+): LinkedReturn[] {
+    let from: string | undefined;
+    const back: LinkedReturn[] = [];
+    for (let s = 0; s < sites.length; s++) {
+        const site = sites[s];
+        for (let i = 0; i < site.ops.length; i++) {
+            const f = fields(site.ops[i]);
+            if (f.op !== "moveZone") continue;
+            if (f.to === "exile" && f.linkToSource === true) {
+                const target = targetAt(
+                    site,
+                    site.ops[i],
+                    targetIndexOf(f.target)
+                );
+                if (target?.controller !== "opponent") from ??= target?.zone;
+            }
+            if (!RETURN_ZONES.has(f.to)) continue;
+            if (fields(f.target).exiledWithSource !== true) continue;
+            const refs = new Set<string>();
+            if (typeof f.bind === "string") refs.add(f.bind);
+            back.push({ site, from: "", filter: f.filter ?? {}, refs });
+        }
+    }
+    if (from === undefined) return [];
+    const zone = from;
+    return back.map((taken) => ({ ...taken, from: zone }));
+}
+
+/** Whether an amount of the script counts the nontoken creatures that went to
+ *  its controller's graveyard this turn (Caller of the Claw). */
+export function countsCreaturesBuriedThisTurn(value: unknown): boolean {
+    if (value === null || typeof value !== "object") return false;
+    const counted = fields(fields(value).nontokenCreaturesToGraveyardThisTurn);
+    if (counted.of === "controller") return true;
+    return Object.values(value).some(countsCreaturesBuriedThisTurn);
+}
+
 /** The zones a card taken back from a graveyard goes to. */
 const RETURN_ZONES: ReadonlySet<unknown> = new Set([
     "hand",
@@ -526,9 +577,10 @@ const GRAVEYARD_USE_OPS: ReadonlySet<unknown> = new Set([
  *  its controller can own accepts: a card of their own spent into exile, a
  *  return to hand, to the battlefield or on top of the library, a cast from
  *  there, a payment made of those cards — picked, targeted, the top one or
- *  every one. A card buried in a library gains its controller nothing, a card
- *  of any graveyard it only exiles is aimed at an opponent, and a pick among
- *  the cards the same script has just put there reads no graveyard. */
+ *  every one. A card of their own buried in their library counts too (Soldevi
+ *  Digger, by the owner's ruling of 2026-12-17); a card of any graveyard it
+ *  only exiles or buries is aimed at an opponent, and a pick among the cards
+ *  the same script has just put there reads no graveyard. */
 export function graveyardReturns(site: ScriptedSite): unknown[] {
     const picks = new Map<string, unknown>();
     const out: unknown[] = [];
@@ -608,8 +660,7 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
         const taken = f.cards ?? f.target ?? f.card;
         const target = targetAt(site, op, targetIndexOf(taken));
         if (target?.zone === "graveyard") {
-            const buried = f.op === "moveZone" && !returns && f.to !== "exile";
-            const mine = target.controller === "you" && !buried;
+            const mine = target.controller === "you";
             if (mine || (returns && target.controller !== "opponent")) {
                 out.push(target);
             }
@@ -621,7 +672,8 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
             f.op === "moveZone" &&
             f.to === "exile" &&
             f.player === "controller";
-        if (!returns && !spends) continue;
+        const buries = f.op === "moveZone" && f.to === "library";
+        if (!returns && !spends && !buries) continue;
         const picked = picks.get(refOf(taken) ?? "");
         if (picked !== undefined) out.push(picked);
         const top = fields(taken);
@@ -655,6 +707,19 @@ export function graveyardCastCosts(def: CardDefinition): unknown[] {
     return out;
 }
 
+/** The trigger conditions counting any card there: threshold, delirium. */
+const ANY_CARD_CONDITIONS: ReadonlySet<unknown> = new Set([
+    "graveyard-count",
+    "graveyard-card-types",
+]);
+
+/** The trigger conditions counting creature cards above the card itself
+ *  (Nether Shadow, CR 404.2). */
+const CREATURES_ABOVE_CONDITIONS: ReadonlySet<unknown> = new Set([
+    "graveyard-creature-cards-above",
+    "graveyard-creature-above",
+]);
+
 /** What each condition an ability checks on its controller's graveyard
  *  counts (threshold, delirium): an activation condition (CR 602.5) or the
  *  condition of a trigger (CR 603.4). */
@@ -676,7 +741,10 @@ export function graveyardConditions(def: ExpandedCardDefinition): unknown[] {
     const triggered = def.triggeredAbilities ?? [];
     for (let i = 0; i < triggered.length; i++) {
         const condition = fields(fields(triggered[i]).headCondition);
-        if (condition.kind === "graveyard-count") out.push({});
+        if (ANY_CARD_CONDITIONS.has(condition.kind)) out.push({});
+        if (CREATURES_ABOVE_CONDITIONS.has(condition.kind)) {
+            out.push({ type: "Creature" });
+        }
     }
     return out;
 }
@@ -1447,7 +1515,8 @@ function tokenDiscardsOf(ops: readonly EffectOp[]): CardsMoved[] {
 /** What each discard a script asks of its controller takes: a whole hand
  *  (how many is computed in play) and cards at random are not chosen. A
  *  target player who also draws by the same script may be its controller
- *  (Dack Fayden); one only made to discard is an opponent. */
+ *  (Dack Fayden), and so may one who may copy the spell (Chain of Smog); one
+ *  only made to discard is an opponent. */
 function scriptDiscardsOf(site: ScriptedSite): CardsMoved[] {
     const { ops } = site;
     const out: CardsMoved[] = [];
@@ -1455,7 +1524,8 @@ function scriptDiscardsOf(site: ScriptedSite): CardsMoved[] {
     const looting = new Set<unknown>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
-        const index = f.op === "draw" ? targetIndexOf(f.player) : null;
+        const gains = f.op === "draw" || f.op === "copyResolvingSpell";
+        const index = gains ? targetIndexOf(f.player) : null;
         if (index !== null && millsOwn(site, ops[i], f.player)) {
             looting.add(targetAt(site, ops[i], index));
         }
@@ -1464,8 +1534,7 @@ function scriptDiscardsOf(site: ScriptedSite): CardsMoved[] {
         const { player } = fields(op);
         const index = targetIndexOf(player);
         return (
-            player === "controller" ||
-            refOf(player) === EACH ||
+            namesOwnPlayer(site, player) ||
             (index !== null && looting.has(targetAt(site, op, index)))
         );
     };
@@ -1480,6 +1549,15 @@ function scriptDiscardsOf(site: ScriptedSite): CardsMoved[] {
         const f = fields(ops[i]);
         if (!own(ops[i])) continue;
         if (f.op === "mayPay") out.push(...discardLeg(f.cost));
+        // All of it but what is kept (Noxious Vapors).
+        const sweep = fields(f.sweep);
+        if (f.op === "chooseCategorized" && sweep.action === "discard") {
+            out.push({
+                filter: sweep.filter ?? {},
+                cards: null,
+                chosen: false,
+            });
+        }
         // A discard that names no cards takes the whole hand; one at
         // random can take any card of it.
         if (f.op === "discard" && f.cards === undefined) {
@@ -1509,8 +1587,9 @@ function scriptDiscardsOf(site: ScriptedSite): CardsMoved[] {
 }
 
 /** Each search of its controller's library whose found cards go to the
- *  graveyard (Entomb), with its site: what it accepts (`{}` for any card) and
- *  how many it finds, of its controller's choice. */
+ *  graveyard, all of them (Entomb) or those a player then picks among them
+ *  (Gifts Ungiven), with its site: what it accepts (`{}` for any card) and
+ *  how many go there, of its controller's choice or not. */
 export function graveyardSearchesOf(
     sites: readonly ScriptedSite[]
 ): (CardsMoved & { readonly site: string })[] {
@@ -1527,22 +1606,34 @@ export function graveyardSearchesOf(
             ) {
                 continue;
             }
-            const buried = ops.some((op) => {
-                const moved = fields(op);
-                return (
-                    moved.op === "moveZone" &&
-                    moved.to === "graveyard" &&
-                    refOf(moved.cards) === f.bind
-                );
-            });
-            if (buried) {
-                out.push({
-                    filter: f.filter ?? {},
-                    cards: choiceCount(f.count),
-                    chosen: true,
-                    site: sites[s].site,
+            const buried = (bind: unknown): boolean =>
+                ops.some((op) => {
+                    const moved = fields(op);
+                    return (
+                        moved.op === "moveZone" &&
+                        moved.to === "graveyard" &&
+                        refOf(moved.cards) === bind
+                    );
                 });
-            }
+            const split = ops
+                .map(fields)
+                .find(
+                    (then) =>
+                        then.op === "choice" &&
+                        typeof then.bind === "string" &&
+                        asList(then.candidates as unknown).some(
+                            (candidate) => refOf(candidate) === f.bind
+                        ) &&
+                        buried(then.bind)
+                );
+            if (!buried(f.bind) && split === undefined) continue;
+            const picked = buried(f.bind) ? f : split!;
+            out.push({
+                filter: f.filter ?? {},
+                cards: choiceCount(picked.count),
+                chosen: picked.player === "controller",
+                site: sites[s].site,
+            });
         }
     }
     return out;
@@ -1642,9 +1733,21 @@ function millOf(
     }
 }
 
+/** Whether `player` is the script's controller, every player in turn, or the
+ *  one a trigger firing for every player is about (Oath of Druids). */
+function namesOwnPlayer(site: ScriptedSite, player: unknown): boolean {
+    if (player === "controller") return true;
+    // The whole reference: a trigger's player is a field of its event.
+    const { ref } = fields(player);
+    return (
+        typeof ref === "string" &&
+        (ref === EACH || ref === anyPlayerOf(fields(site.head)))
+    );
+}
+
 /** Whether a mill of `player`'s library can be its controller's own. */
 function millsOwn(site: ScriptedSite, op: EffectOp, player: unknown): boolean {
-    if (player === "controller" || refOf(player) === EACH) return true;
+    if (namesOwnPlayer(site, player)) return true;
     const target = targetAt(site, op, targetIndexOf(player));
     return (
         target !== undefined &&

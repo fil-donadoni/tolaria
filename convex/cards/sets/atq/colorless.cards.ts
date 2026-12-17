@@ -1009,41 +1009,36 @@ export const mishrasWarMachine = defineCard(() => ({
             // op: "ge", right: 1 }`.
             // protocol card: the discard prompt is raised only on a non-empty
             // hand (above). The upkeep is the controller's own.
-            resolve: (ctx) => {
-                const playerId = ctx.controller;
-                const self: TargetSelection = {
-                    type: "permanent",
-                    id: ctx.sourceInstanceId,
-                };
-                const handIds = ctx.getHandIds(playerId);
-                if (handIds.length > 0) {
-                    const accept = ctx.requestMayPay({
-                        playerId,
-                        choiceId: playerId,
-                        prompt: "Discard a card to avoid 3 damage from Mishra's War Machine?",
-                    });
-                    if (accept === undefined) return;
-                    if (accept) {
-                        const picked = ctx.requestChoice({
-                            playerId,
-                            choiceId: `${playerId}-discard`,
-                            kind: "choose-hand-card",
-                            zone: "hand",
-                            count: 1,
-                            prompt: "Discard a card.",
-                        });
-                        if (picked === undefined) return;
-                        if (picked.length > 0) {
-                            ctx.discardCard(playerId, picked[0]);
-                            return;
-                        }
-                    }
-                }
-                // No discard: 3 damage to you, then tap self ("if it deals
-                // damage to you this way, tap it").
-                ctx.dealDamage({ type: "player", id: playerId }, 3);
-                ctx.tap(self);
-            },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: {
+                        hand: {
+                            action: "discard",
+                            requirements: [{ filter: {}, count: 1 }],
+                        },
+                    },
+                    prompt: "Discard a card to avoid 3 damage from Mishra's War Machine?",
+                    bind: "$discarded",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$discarded" } },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: 3,
+                            to: { player: "controller" },
+                        },
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { ref: "$source" },
+                        },
+                    ],
+                },
+            ],
         },
     ],
 }));

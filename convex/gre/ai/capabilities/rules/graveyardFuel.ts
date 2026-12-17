@@ -6,7 +6,8 @@
 // (delve, threshold, `rules/inGraveyard.ts`).
 //
 // PAYOFF — a card paid when its controller discards: madness (CR 702.35a),
-// read from hand, the card discarded itself; a trigger on its controller's
+// read from hand, the card discarded itself; a trigger on cycling the card
+// (CR 702.29c: a discard of itself), read from hand too; a trigger on its controller's
 // discard (a `card-discarded` head of scope `your` or `each`), read in play.
 // A trigger on discarding whose filter is a closure (no Trigger Head) is
 // reported unread. What it reads of its enabler is the discard, made wherever
@@ -60,14 +61,26 @@ function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     return { variants: [null], worksFrom, unread: [] };
 }
 
-/** Madness works from hand: the card discarded is the payoff itself. */
-const MADNESS: CapabilityAsk = { from: "hand", suppliedIn: WHERE_IT_WORKS };
+/** Madness, and a trigger on cycling the card, work from hand: the card
+ *  discarded is the payoff itself. */
+const DISCARDED_ITSELF: CapabilityAsk = {
+    from: "hand",
+    suppliedIn: WHERE_IT_WORKS,
+};
 
 /** A discard trigger works on the battlefield. */
 const ON_DISCARD: CapabilityAsk = {
     from: "battlefield",
     suppliedIn: WHERE_IT_WORKS,
 };
+
+/** Whether a trigger's head fires on cycling the card itself (CR 702.29c:
+ *  discarding it to pay for its cycling), alone or among others (Grixis
+ *  Sojourners). */
+function watchesOwnCycling(head: TriggeredAbility["head"]): boolean {
+    if (head?.kind === "union") return head.heads.some(watchesOwnCycling);
+    return head?.kind === "cycled";
+}
 
 /** Whether a trigger's head fires on its controller's own discard. */
 function watchesOwnDiscard(ability: TriggeredAbility): boolean {
@@ -93,8 +106,11 @@ function unreadDiscardTriggers(def: ExpandedCardDefinition): UnreadShape[] {
 
 function readNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const unread = unreadDiscardTriggers(def);
-    if (def.madness !== undefined) {
-        return { needs: [{ variant: null, asks: MADNESS }], unread };
+    const cycles = (def.triggeredAbilities ?? []).some((ability) =>
+        watchesOwnCycling(ability.head)
+    );
+    if (def.madness !== undefined || cycles) {
+        return { needs: [{ variant: null, asks: DISCARDED_ITSELF }], unread };
     }
     const watches = (def.triggeredAbilities ?? []).some(watchesOwnDiscard);
     return watches

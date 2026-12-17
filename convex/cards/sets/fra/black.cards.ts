@@ -3,7 +3,7 @@
 // Cards are classified by the colour identity of their mana cost:
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
+import { defineCard } from "../../types";
 import type { PermanentView } from "../../types";
 import { empowerJaceOps } from "../../abilities/empowerJace";
 
@@ -108,20 +108,13 @@ export const darkMatterManipulator = defineCard(() => ({
             effects: [{ op: "mill", player: "controller", count: 3 }],
         },
     ],
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-buff",
-            applies: EFFECT_AFFECTS_SELF,
-            computeFor: (source, state) => {
-                const graveyardSize = (
-                    state.players.find((p) => p.id === source.controllerId)
-                        ?.graveyard ?? []
-                ).length;
-                return {
-                    power: 2 * Math.floor(graveyardSize / 7),
-                    toughness: 0,
-                };
-            },
+            appliesTo: "self",
+            power: 2,
+            toughness: 0,
+            count: { kind: "controller-graveyard-cards", per: 7 },
         },
     ],
 }));

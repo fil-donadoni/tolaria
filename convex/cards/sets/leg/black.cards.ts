@@ -899,6 +899,22 @@ export const wallOfTombstones = defineCard(() => ({
                     "indefinite"
                 );
             },
+            // What the closure reads, for the readers of scripts.
+            aiEffects: [
+                {
+                    op: "pump",
+                    target: { ref: "$source" },
+                    power: 0,
+                    toughness: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            filter: { type: "Creature" },
+                        },
+                    },
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
         },
     ],
 }));

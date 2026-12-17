@@ -905,19 +905,12 @@ export const lhurgoyf = defineCard(() => ({
     subtypes: ["Lhurgoyf"],
     power: 0,
     toughness: 0,
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-cda",
-            applies: EFFECT_AFFECTS_SELF,
-            compute: (_source, state) => {
-                let creatures = 0;
-                for (const player of state.players) {
-                    for (const card of player.graveyard) {
-                        if (card.types.includes("Creature")) creatures++;
-                    }
-                }
-                return { power: creatures, toughness: creatures + 1 };
-            },
+            appliesTo: "self",
+            count: { kind: "graveyard-cards", types: ["Creature"] },
+            toughnessPlus: 1,
         },
     ],
 }));
