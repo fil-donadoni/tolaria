@@ -117,10 +117,11 @@ describe("modal scrim carries the heavy blur (#1891)", () => {
     });
 
     it("every known full-screen overlay site uses the shared utility", () => {
-        // The seven sites the #1891 sweep migrated — a rename or a new copy
-        // that drops back to ad-hoc scrim styling fails here by name.
+        // The sites the #1891 sweep migrated — a rename or a new copy
+        // that drops back to ad-hoc scrim styling fails here by name. The
+        // trigger-order prompt left this list for the Focused Choice
+        // container (issue #11649), whose Dialog owns its scrim.
         const SITES = [
-            "components/board/trigger-order-prompt.tsx",
             "components/board/random-reveal-overlay.tsx",
             "components/cards/card-preview.tsx",
             // The shadcn dialog and alert dialog share one scrim recipe

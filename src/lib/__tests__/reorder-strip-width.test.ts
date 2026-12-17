@@ -97,19 +97,19 @@ describe("fitTileWidth (issue #1765)", () => {
         expect(stripWidthAt(fitted)).toBeCloseTo(500, 5);
     });
 
-    // Review fix (issue #1765): the chrome padding is now breakpoint-aware —
-    // these assert the ACTUAL pixel numbers the Tailwind classes render
-    // (`p-2 sm:p-6` on the overlay, `px-0 sm:px-10` on the strip wrapper),
+    // Review fix (issue #1765): the chrome padding is breakpoint-aware —
+    // these assert the ACTUAL pixel numbers the container and the strip
+    // wrapper render (the Focused Choice gap and inset, `px-0 sm:px-10`),
     // not a restatement of `modalChromePaddingX`'s own formula, so a change
     // to either class without a matching change here fails the test.
-    it("returns the desktop chrome (p-6 + px-10, both sides) at and above the sm breakpoint", () => {
-        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX)).toBe(128); // (24 + 40) * 2
-        expect(modalChromePaddingX(1024)).toBe(128);
+    it("returns the desktop chrome (container chrome + px-10, both sides) at and above the sm breakpoint", () => {
+        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX)).toBe(95); // 15 + 40 * 2
+        expect(modalChromePaddingX(1024)).toBe(95);
     });
 
-    it("returns the shrunk mobile chrome (p-2 + px-0, both sides) below the sm breakpoint", () => {
-        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX - 1)).toBe(16); // (8 + 0) * 2
-        expect(modalChromePaddingX(390)).toBe(16);
+    it("returns the shrunk mobile chrome (container chrome + px-0, both sides) below the sm breakpoint", () => {
+        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX - 1)).toBe(15); // 15 + 0
+        expect(modalChromePaddingX(390)).toBe(15);
     });
 
     // The whole point of shrinking the chrome (not just the tile floor): at
