@@ -99,3 +99,19 @@ export function canViewEngineView(
 ): boolean {
     return user?.isAdmin === true;
 }
+
+/**
+ * Whether the card preview renders the Capabilities section — the goals a card
+ * is an enabler or a payoff of, and the shapes the derivator could not read
+ * (issue #13164, ADR 0192). Same population as {@link canSubmitVerdicts}: a
+ * tester checks a derived tag against the card, and every admin is a tester.
+ * Fails CLOSED while the current-user query is in flight (`undefined`).
+ *
+ * Cosmetic: the tags are derived client-side from public card definitions, so
+ * nothing secret is hidden; this only decides whether the section renders.
+ */
+export function canViewCapabilities(
+    user: AdminGateUser | null | undefined
+): boolean {
+    return user?.isTester === true || user?.isAdmin === true;
+}
