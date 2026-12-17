@@ -1127,8 +1127,8 @@
         },
         {
             "entity": "focusedChoiceOffContainer",
-            "file": "src/components/board/pregame-dialog.tsx",
-            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+            "file": "src/components/board/opening-roll-scene.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its own full-screen scene (issue #11681)"
         },
         {
             "entity": "focusedChoiceOffContainer",
