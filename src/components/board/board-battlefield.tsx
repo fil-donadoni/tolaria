@@ -54,7 +54,7 @@ export type BattlefieldRowClassifier = {
     backRowRank: (card: CardInstance) => number;
 };
 
-/** Neutral visual state for a phased-out permanent (CR 702.26): no combat ring,
+/** Neutral visual state for a phased-out permanent (CR 702.26): no state ring,
  *  no tap-target highlight, not interactive — `BoardBattlefieldCard` reads
  *  `phased` for its dim/inert treatment. */
 const INERT_VISUAL: CardVisualState = {
@@ -63,7 +63,6 @@ const INERT_VISUAL: CardVisualState = {
     dimmed: false,
     combatOffset: "",
     ringClass: "",
-    badge: null,
 };
 
 type BoardBattlefieldProps = {
@@ -114,7 +113,7 @@ const DEFAULT_ROW_CLASSIFIER: BattlefieldRowClassifier = {
  *  it resolves the interaction hook via {@link useBattlefieldInteractionHook}
  *  (the real {@link useBattlefieldInteraction} absent a provider) and calls it
  *  ONCE, unconditionally, right here — and hands each permanent its
- *  {@link CardVisualState} (combat rings, tap, marked damage, legal-target
+ *  {@link CardVisualState} (state rings, tap, marked damage, legal-target
  *  highlight) plus its click handler and click plan to
  *  {@link BoardBattlefieldCard}. The hook's `overlays` node (the activation
  *  dialogs, and a mana choice no card click opened) is mounted here. Isolating the hook CALL in this component (rather than

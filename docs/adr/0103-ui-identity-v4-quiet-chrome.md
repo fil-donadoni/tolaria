@@ -119,7 +119,10 @@ design-system page's "Catalogue scale" section).
    amber only when the game is blocked on the player; every other amber on the
    board moves to another token (issue #11686). An arrow takes the colour of
    whoever decided it relative to the viewer (self green, opponent rose),
-   targets are violet — existing signal tokens, no new hue.
+   targets are violet — existing signal tokens, no new hue. Kinds also differ
+   by line style (attack solid, block dashed, target dotted), and the arrows
+   alone carry the blocker–attacker pairing: the four combat-group ring hues
+   are gone (owner's verdict on issue #11687, shipped by issue #11688).
 
 What this record rejected stays rejected: no serif display, no brass, no navy
 ground, no editorial hero. Out of the style PRD by the owner's ruling: a lit

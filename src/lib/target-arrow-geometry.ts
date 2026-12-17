@@ -11,6 +11,7 @@
  * engineer positions by sampling the moving DOM at an instant.
  */
 
+import type { ArrowKind } from "~/lib/board-arrow-style";
 import type { Combat, StackItem } from "~/types/game";
 
 /** A resolved anchor point in board-root coordinates (px). Both endpoints of
@@ -33,25 +34,7 @@ export type AnchorMap = {
     player: Record<string, AnchorPoint>;
     /** Graveyard owner (player) ids. */
     graveyard: Record<string, AnchorPoint>;
-    /** A stack row's Targets block (issue #9326): one anchor per target line,
-     *  keyed {@link stackTargetLineAnchorId}, plus the block header, keyed
-     *  {@link stackTargetHeaderAnchorId} — where a zone-card target's arrow
-     *  starts (the line's left edge; the header while the block is collapsed). */
-    stackTarget: Record<string, AnchorPoint>;
 };
-
-/** Anchor id of one target line inside a stack row's Targets block. */
-export function stackTargetLineAnchorId(
-    stackItemId: string,
-    target: Pick<NonNullable<StackItem["targets"]>[number], "type" | "id">
-): string {
-    return `${stackItemId}|${target.type}:${target.id}`;
-}
-
-/** Anchor id of a stack row's Targets block header ("Targets · N"). */
-export function stackTargetHeaderAnchorId(stackItemId: string): string {
-    return `${stackItemId}|header`;
-}
 
 /** Highlight node id of a zone pile (issue #9326): a zone-card target's arrow
  *  ends on the pile, so the pile — not the card inside it — is the node that
@@ -64,16 +47,20 @@ export function zonePileNodeId(
     return `${zone}-pile:${ownerId}`;
 }
 
-/** Arrow category. `target` = stack item → its target (1-hop highlight on
- *  hover). `combat` = blocker → the attacker it blocks (transitive cluster
- *  highlight on hover, so a whole combat knot lights up together). */
-export type ArrowKind = "target" | "combat";
-
 /** One resolved arrow: a stable key, both endpoints, and a precomputed curved
  *  SVG path string connecting them. */
 export type TargetArrow = {
     key: string;
+    /** `target` gets a 1-hop highlight on hover; `attack` / `block` light their
+     *  whole transitive combat cluster ({@link isCombatArrow}). */
     kind: ArrowKind;
+    /** Combat arrows: the player who decided it — the attacking player for an
+     *  attack (CR 508.1a), the defending player for a block (CR 509.1a). The
+     *  arrow's colour is relative to this ({@link arrowPaint}); a target arrow
+     *  needs none. It is the source creature's controller even when an effect
+     *  lets the attacking player choose the blocks (Melee): the owner's
+     *  verdict on issue #11687. */
+    deciderId?: string | null;
     /** Source node id (stack item id for targets, blocker permanent id for
      *  combat) — used to resolve hover highlight incidence. */
     fromId: string;
@@ -84,7 +71,7 @@ export type TargetArrow = {
     /** Target arrows only: the stack item the arrow belongs to and, for an
      *  ability, its source permanent — the relationship's SOURCE nodes, which
      *  light together whichever of them the arrow starts at (issue #9326: a
-     *  zone-card arrow starts at its target line, yet hovering the ability's
+     *  zone-card arrow starts at its stack row, yet hovering the ability's
      *  source permanent must still focus it). Absent on manual arrows. */
     stackItemId?: string;
     sourcePermanentId?: string;
@@ -99,6 +86,11 @@ export type TargetArrow = {
     path: string;
 };
 
+/** An attack or block arrow: hover lights its whole combat cluster. */
+function isCombatArrow(arrow: TargetArrow): boolean {
+    return arrow.kind !== "target";
+}
+
 /** Empty registry — convenient default before any zone has published. */
 export function emptyAnchorMap(): AnchorMap {
     return {
@@ -106,7 +98,6 @@ export function emptyAnchorMap(): AnchorMap {
         permanent: {},
         player: {},
         graveyard: {},
-        stackTarget: {},
     };
 }
 
@@ -171,8 +162,17 @@ function resolveArrowSource(
         // lights the arrows it actually emits.
         if (onBoard) return { id: sourceId, point: onBoard };
     }
-    const row = anchors.stack[item.id];
-    return row ? { id: item.id, point: row } : null;
+    return stackRowSource(item, anchors);
+}
+
+/** The stack item's own row (its card image), or `null` while it is not on
+ *  screen. */
+function stackRowSource(
+    item: StackItem,
+    anchors: AnchorMap
+): { id: string; point: AnchorPoint } | null {
+    const point = anchors.stack[item.id];
+    return point ? { id: item.id, point } : null;
 }
 
 /** The ability's source permanent id (CR 602.2a / 603.3), or undefined for a
@@ -180,28 +180,6 @@ function resolveArrowSource(
 function sourcePermanentOf(item: StackItem): string | undefined {
     const isAbility = !!item.abilityId || !!item.triggeredAbilityId;
     return isAbility ? (item.triggerSourceId ?? item.id) : undefined;
-}
-
-/**
- * Where ONE target's arrow starts (issue #9326). A target that lives in a zone
- * pile (`graveyard-card`) is listed by its own line in the stack row's Targets
- * block — the line names WHICH card in the pile, the arrow says WHERE the pile
- * is — so its arrow leaves that line (the block header while collapsed). No
- * line or header anchor (the row is scrolled out of the stack panel, or not
- * rendered) → no arrow: never a fallback to some other start point. Every
- * other target keeps the item's own source ({@link resolveArrowSource}).
- */
-function resolveTargetSource(
-    item: StackItem,
-    target: NonNullable<StackItem["targets"]>[number],
-    itemSource: { id: string; point: AnchorPoint } | null,
-    anchors: AnchorMap
-): { id: string; point: AnchorPoint } | null {
-    if (target.type !== "graveyard-card") return itemSource;
-    const point =
-        anchors.stackTarget[stackTargetLineAnchorId(item.id, target)] ??
-        anchors.stackTarget[stackTargetHeaderAnchorId(item.id)];
-    return point ? { id: item.id, point } : null;
 }
 
 /** The node a target arrow ends on: the pile for a zone-card target. */
@@ -220,7 +198,10 @@ function targetNodeId(
  * last: a divide-as-you-choose spell (Arc Lightning's three) draws one arrow
  * each. A pair is skipped when either endpoint has no anchor yet (the registry
  * hasn't published it), so partially laid-out boards never draw an arrow into
- * the origin. Arrow keys are stable across renders so React reconciles rather
+ * the origin. A target that lives in a zone pile (`graveyard-card`) always
+ * leaves the stack row, even for an ability whose source is on the
+ * battlefield: the row's Targets block names WHICH card in the pile, the arrow
+ * says WHERE the pile is (issue #9326). Arrow keys are stable across renders so React reconciles rather
  * than remounts as placements move.
  */
 export function buildTargetArrows(
@@ -230,15 +211,11 @@ export function buildTargetArrows(
     const arrows: TargetArrow[] = [];
     for (const item of stack) {
         if (!item.targets || item.targets.length === 0) continue;
+        const row = stackRowSource(item, anchors);
         const itemSource = resolveArrowSource(item, anchors);
         const sourcePermanentId = sourcePermanentOf(item);
         for (const target of item.targets) {
-            const source = resolveTargetSource(
-                item,
-                target,
-                itemSource,
-                anchors
-            );
+            const source = target.type === "graveyard-card" ? row : itemSource;
             if (!source) continue;
             const to = resolveTarget(target, anchors);
             if (!to) continue;
@@ -287,7 +264,9 @@ export function buildCombatArrows(
     defenderId?: string | null,
     /** Attackers whose target is still unchosen (CR 508.1b): no attack
      *  arrow until it is. */
-    undecidedAttackerIds: readonly string[] = []
+    undecidedAttackerIds: readonly string[] = [],
+    /** The attacking player — who decided every attack arrow. */
+    attackingPlayerId?: string | null
 ): TargetArrow[] {
     if (!combat) return [];
     const assignments = combat.blockerAssignments ?? {};
@@ -333,7 +312,8 @@ export function buildCombatArrows(
             if (!to) continue;
             arrows.push({
                 key: `block:${blocker}->${attacker}`,
-                kind: "combat",
+                kind: "block",
+                deciderId: defenderId,
                 fromId: blocker,
                 toId: attacker,
                 clusterId: find(attacker),
@@ -358,7 +338,8 @@ export function buildCombatArrows(
         if (!to) continue;
         arrows.push({
             key: `attack:${attacker}->${targetId}`,
-            kind: "combat",
+            kind: "attack",
+            deciderId: attackingPlayerId,
             fromId: attacker,
             toId: targetId,
             clusterId: find(attacker),
@@ -421,7 +402,7 @@ export function buildManualArrows(
 export type ArrowHighlight = {
     keys: Set<string>;
     nodes: Set<string>;
-    focus: ArrowKind;
+    focus: "target" | "combat";
 };
 
 /** All arrows in the combat cluster `clusterId`, with their endpoint nodes. */
@@ -432,7 +413,7 @@ function combatCluster(
     const keys = new Set<string>();
     const nodes = new Set<string>();
     for (const a of arrows) {
-        if (a.kind === "combat" && a.clusterId === clusterId) {
+        if (isCombatArrow(a) && a.clusterId === clusterId) {
             keys.add(a.key);
             nodes.add(a.fromId);
             nodes.add(a.toId);
@@ -484,7 +465,7 @@ export function resolveArrowHighlight(
         const a = arrows.find((x) => x.key === hovered.key);
         if (!a) return null;
         // Combat arrow → whole cluster; target arrow → just this peer pair.
-        if (a.kind === "combat" && a.clusterId !== undefined) {
+        if (isCombatArrow(a) && a.clusterId !== undefined) {
             return combatCluster(arrows, a.clusterId);
         }
         return {
@@ -504,7 +485,7 @@ export function resolveArrowHighlight(
     const nodes = new Set<string>([id]);
     const clusters = new Set<string>();
     for (const a of arrows) {
-        if (a.kind !== "combat" || a.clusterId === undefined) continue;
+        if (!isCombatArrow(a) || a.clusterId === undefined) continue;
         if (a.fromId === id || a.toId === id) clusters.add(a.clusterId);
     }
     for (const c of clusters) {

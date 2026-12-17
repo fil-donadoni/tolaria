@@ -92,7 +92,6 @@ const NEUTRAL_VS: CardVisualState = {
     dimmed: false,
     combatOffset: "",
     ringClass: "",
-    badge: null,
 };
 
 function renderCard(card: CardInstance, badged?: ReadonlySet<string>) {

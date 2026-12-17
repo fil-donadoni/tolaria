@@ -3,12 +3,7 @@ import type { AnchorMap, AnchorPoint } from "~/lib/target-arrow-geometry";
 
 /** The anchor kinds, mirroring the `data-arrow-anchor-*` key space and the
  *  {@link AnchorMap} buckets. */
-export type AnchorKind =
-    | "stack"
-    | "permanent"
-    | "player"
-    | "graveyard"
-    | "stackTarget";
+export type AnchorKind = "stack" | "permanent" | "player" | "graveyard";
 
 export type ArrowAnchorContextValue = {
     /** Publish (or move) an anchor point in board-root coordinates. Idempotent;

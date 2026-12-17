@@ -35,6 +35,11 @@ type BoardArrowsProps = {
     /** The player being attacked this combat — the nameplate anchor attack
      *  arrows point at when no planeswalker target is chosen (CR 508.1a). */
     defenderId?: string | null;
+    /** The attacking player: who decided the attack arrows (CR 508.1a). */
+    activePlayerId?: string | null;
+    /** The seat looking at the board — arrow colours are relative to it
+     *  (issue #11688). */
+    viewerId?: string | null;
     /** Bump when the seat→player-id assignment changes (solo viewer swap):
      *  the DOM publisher only re-measures on resize/scroll/stack-change, so
      *  without this the player anchors stay swapped after a swap and every
@@ -58,25 +63,20 @@ type BoardArrowsProps = {
 const DIM = 0.14;
 
 const BOARD_DEF_IDS = {
-    grad: "board-arrow-grad",
     head: "board-arrowhead",
     shadow: "board-arrow-shadow",
     tail: "board-arrow-tail",
 };
 
-/** A stack target arrow (issue #9326) — drawn quiet at rest. Combat and
- *  Manual Mode arrows carry no stack item and keep today's filament. */
-function restStrength(arrow: TargetArrow): ArrowStrength {
-    return arrow.stackItemId ? "quiet" : "normal";
-}
-
 /**
  * SVG arrow layer for the spatial board (PRD #249, slices #257 / combat-read).
- * Draws two unified-style families of metallic-gold arrows:
+ * Draws three kinds of arrow, told apart by line style and coloured by who
+ * decided them relative to the viewer (`arrowPaint`, issue #11688):
  *
  * - **target** — each stack item → the permanents / players / stack items it
  *   targets (US#14);
- * - **combat** — each blocker → the attacker it blocks (US#17), drawn while
+ * - **attack** — each attacker → the player or planeswalker it attacks;
+ * - **block** — each blocker → the attacker it blocks (US#17), drawn while
  *   blocks are declared.
  *
  * Endpoints come from the {@link useArrowAnchors} registry (shared layout
@@ -99,6 +99,8 @@ export default function BoardArrows({
     stack,
     combat,
     defenderId,
+    activePlayerId,
+    viewerId,
     anchorRevision,
     extraArrows,
     targetingNodeIds,
@@ -112,7 +114,7 @@ export default function BoardArrows({
     const stackKey = useMemo(() => stack.map((s) => s.id).join(","), [stack]);
     useDomAnchorPublisher(
         svgRef,
-        ["stack", "player", "graveyard", "stackTarget"],
+        ["stack", "player", "graveyard"],
         `${stackKey}|${anchorRevision ?? ""}`,
         // The portrait bottom bar mounts as a sibling of the board root
         // (`board.tsx`), outside where this scan would otherwise look — the
@@ -130,11 +132,20 @@ export default function BoardArrows({
                 combat,
                 anchors,
                 defenderId,
-                undecidedAttackerIds
+                undecidedAttackerIds,
+                activePlayerId
             ),
             ...buildManualArrows(extraArrows ?? [], anchors),
         ],
-        [stack, combat, anchors, defenderId, extraArrows, undecidedAttackerIds]
+        [
+            stack,
+            combat,
+            anchors,
+            defenderId,
+            activePlayerId,
+            extraArrows,
+            undecidedAttackerIds,
+        ]
     );
 
     // Passive arrow hover (issue #5853): the board root's pointer position is
@@ -231,16 +242,14 @@ export default function BoardArrows({
                 const active = highlight ? highlight.keys.has(arrow.key) : true;
                 // When a relationship is hovered, EVERY arrow in it is
                 // emphasized together (not just the one under the cursor), so a
-                // combat cluster lights up as a single unit. Nothing hovered:
-                // a stack target arrow rests quiet (issue #9326).
+                // combat cluster lights up as a single unit.
                 const strength: ArrowStrength =
-                    active && highlight !== null
-                        ? "emphasized"
-                        : restStrength(arrow);
+                    active && highlight !== null ? "emphasized" : "normal";
                 return (
                     <BoardArrowPath
                         key={arrow.key}
                         arrow={arrow}
+                        viewerId={viewerId}
                         strength={strength}
                         dimmed={!active}
                         dimOpacity={DIM}
@@ -253,6 +262,7 @@ export default function BoardArrows({
                     boardRef={svgRef}
                     nodes={targetFocus.nodes}
                     arrows={focusArrows}
+                    viewerId={viewerId}
                 />
             )}
         </svg>

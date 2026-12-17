@@ -211,7 +211,10 @@ export default function StackRow({
                 }`}
                 data-choice-selected={isSelected ? "true" : undefined}
             >
-                <span className="relative block w-16 shrink-0 self-start">
+                <span
+                    data-arrow-anchor-point
+                    className="relative block w-16 shrink-0 self-start"
+                >
                     {kind ? (
                         // Ability/trigger tile: art crop + kind badge (never a
                         // bare card image for a non-spell stack object).

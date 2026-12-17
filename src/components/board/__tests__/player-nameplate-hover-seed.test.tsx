@@ -97,3 +97,18 @@ describe("PlayerNameplate hover seed (issue #9500)", () => {
         ).toBeTruthy();
     });
 });
+
+describe("PlayerNameplate — where its arrows land (issue #11688)", () => {
+    it("the medallion ring is the attachment part of the player anchor", () => {
+        const { container } = render(
+            <GameContext value={ctx}>
+                <PlayerNameplate player={player} interaction={interaction} />
+            </GameContext>
+        );
+        const parts = container.querySelectorAll(
+            '[data-arrow-anchor-player="p2"] [data-arrow-anchor-point]'
+        );
+        expect(parts).toHaveLength(1);
+        expect(parts[0].hasAttribute("data-seat-medallion-ring")).toBe(true);
+    });
+});

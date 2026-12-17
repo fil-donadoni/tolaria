@@ -482,10 +482,6 @@ export const SIGNAL_TOKENS: readonly ColorTokenSpec[] = [
         hex: "#ffffff",
         role: "actionable, bright",
     },
-    { name: "combat-1", hex: "#ef4444", role: "combat group ring" },
-    { name: "combat-2", hex: "#3b82f6", role: "combat group ring" },
-    { name: "combat-3", hex: "#22c55e", role: "combat group ring" },
-    { name: "combat-4", hex: "#eab308", role: "combat group ring" },
 ] as const;
 
 /** Categorical chart-series hues (issue #2586, dataviz skill) — identity

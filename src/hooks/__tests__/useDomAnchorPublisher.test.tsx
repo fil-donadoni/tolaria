@@ -414,13 +414,20 @@ describe("useDomAnchorPublisher — board-root reflow (issue #6236)", () => {
     });
 });
 
-// Issue #9326 — stack rows and their target lines live inside the stack
-// panel's SCROLL container. A row scrolled out of the panel keeps a full-size
-// rect outside it, so the raw rect started arrows "from nowhere". These kinds
-// are measured by their VISIBLE part: none visible → no anchor → no arrow.
-function ClippedHarness({ rowTop }: { rowTop: number }) {
+// Issue #9326 — stack rows live inside the stack panel's SCROLL container. A
+// row scrolled out of the panel keeps a full-size rect outside it, so the raw
+// rect started arrows "from nowhere". A row is measured by its VISIBLE part:
+// none visible → no anchor → no arrow. Issue #11688 — its arrows attach to the
+// card image (`data-arrow-anchor-point`), not to the centre of the row.
+function ClippedHarness({
+    rowTop,
+    art = false,
+}: {
+    rowTop: number;
+    art?: boolean;
+}) {
     const ref = useRef<HTMLDivElement>(null);
-    useDomAnchorPublisher(ref, ["stack", "stackTarget"], String(rowTop));
+    useDomAnchorPublisher(ref, ["stack"], String(rowTop));
     const box = (x: number, y: number, w: number, h: number) =>
         ({
             left: x,
@@ -458,14 +465,16 @@ function ClippedHarness({ rowTop }: { rowTop: number }) {
                                 box(500, rowTop, 300, 80);
                     }}
                 >
-                    <span
-                        data-arrow-anchor-stack-target="row|graveyard-card:c1"
-                        ref={(el) => {
-                            if (el)
-                                el.getBoundingClientRect = () =>
-                                    box(520, rowTop + 40, 200, 30);
-                        }}
-                    />
+                    {art && (
+                        <span
+                            data-arrow-anchor-point
+                            ref={(el) => {
+                                if (el)
+                                    el.getBoundingClientRect = () =>
+                                        box(510, rowTop, 60, 40);
+                            }}
+                        />
+                    )}
                 </div>
             </div>
         </div>
@@ -473,18 +482,25 @@ function ClippedHarness({ rowTop }: { rowTop: number }) {
 }
 
 describe("useDomAnchorPublisher — stack panel anchors are clipped to the panel (issue #9326)", () => {
-    it("a target line anchors at its LEFT edge, vertically centred", () => {
+    it("a row anchors at the centre of its card image, not of the row", () => {
         const { value } = makeRegistry();
         render(
             <ArrowAnchorContext.Provider value={value}>
-                <ClippedHarness rowTop={120} />
+                <ClippedHarness rowTop={120} art />
             </ArrowAnchorContext.Provider>
         );
-        expect(value.anchors.stackTarget["row|graveyard-card:c1"]).toEqual({
-            x: 520,
-            y: 175,
-        });
-        expect(value.anchors.stack.row).toEqual({ x: 650, y: 160 });
+        expect(value.anchors.stack.row).toEqual({ x: 540, y: 140 });
+    });
+
+    it("the image scrolled out while the row still shows: the row's visible slice", () => {
+        const { value } = makeRegistry();
+        render(
+            <ArrowAnchorContext.Provider value={value}>
+                <ClippedHarness rowTop={50} art />
+            </ArrowAnchorContext.Provider>
+        );
+        // Image 50..90 is above the panel (100..300); row 50..130 shows 100..130.
+        expect(value.anchors.stack.row).toEqual({ x: 650, y: 115 });
     });
 
     it("a row half scrolled out anchors at the centre of its VISIBLE slice", () => {
@@ -512,8 +528,5 @@ describe("useDomAnchorPublisher — stack panel anchors are clipped to the panel
             </ArrowAnchorContext.Provider>
         );
         expect(value.anchors.stack.row).toBeUndefined();
-        expect(
-            value.anchors.stackTarget["row|graveyard-card:c1"]
-        ).toBeUndefined();
     });
 });

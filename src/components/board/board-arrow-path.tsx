@@ -1,23 +1,25 @@
 import type { TargetArrow } from "~/lib/target-arrow-geometry";
 import {
-    ARROW_ACCENT,
-    ARROW_STRONG,
+    ARROW_HUE_STRONG,
+    arrowMarkerId,
+    arrowPaint,
     type ArrowDefIds,
     type ArrowStrength,
 } from "~/lib/board-arrow-style";
 
-/** Resting opacity of a quiet arrow. */
-const QUIET_OPACITY = 0.4;
-
-/** One metallic-gold arrow (`<g>` of aura + gradient core + hairline). */
+/** One arrow (`<g>` of aura + core + hairline), coloured by who decided it and
+ *  styled by its kind ({@link arrowPaint}, issue #11688). */
 export default function BoardArrowPath({
     arrow,
+    viewerId,
     strength,
     dimmed,
     dimOpacity,
     ids,
 }: {
     arrow: TargetArrow;
+    /** The seat looking at the board: its own arrows read green. */
+    viewerId: string | null | undefined;
     strength: ArrowStrength;
     /** Outside the hovered relationship. */
     dimmed: boolean;
@@ -25,54 +27,54 @@ export default function BoardArrowPath({
     ids: ArrowDefIds;
 }) {
     const emphasized = strength === "emphasized";
-    const quiet = strength === "quiet";
+    const paint = arrowPaint(arrow.kind, arrow.deciderId, viewerId);
     return (
         <g
-            opacity={dimmed ? dimOpacity : quiet ? QUIET_OPACITY : 1}
+            opacity={dimmed ? dimOpacity : 1}
             style={{ transition: "opacity 140ms ease" }}
-            filter={quiet ? undefined : `url(#${ids.shadow})`}
+            filter={`url(#${ids.shadow})`}
         >
-            {/* Soft gold aura (no dark channel, no heavy glow) — dropped at
-                rest for a quiet arrow, which is a thread, not a wire. */}
-            {!quiet && (
+            {/* Soft aura under an unbroken line only: behind a dashed or dotted
+                one it would fill the gaps that tell the kinds apart. */}
+            {!paint.dash && (
                 <path
                     d={arrow.path}
                     fill="none"
-                    stroke={ARROW_ACCENT}
+                    stroke={paint.color}
                     strokeWidth={emphasized ? 9 : 6}
                     strokeLinecap="round"
                     opacity={emphasized ? 0.32 : 0.18}
                 />
             )}
-            {/* Gradient core + arrowhead — the body of the wire. */}
+            {/* Core + arrowhead — the body of the wire. */}
             <path
                 data-arrow-key={arrow.key}
                 data-arrow-kind={arrow.kind}
+                data-arrow-hue={paint.hue}
                 data-arrow-strength={dimmed ? "dimmed" : strength}
                 d={arrow.path}
                 fill="none"
-                stroke={`url(#${ids.grad})`}
-                strokeWidth={emphasized ? 3.4 : quiet ? 1.2 : 2.4}
+                stroke={paint.color}
+                strokeDasharray={paint.dash}
+                strokeWidth={emphasized ? 3.4 : 2.4}
                 strokeLinecap="round"
-                markerEnd={`url(#${ids.head})`}
+                markerEnd={`url(#${arrowMarkerId(ids.head, paint.hue)})`}
                 markerStart={
-                    ids.tail && arrow.kind === "combat"
-                        ? `url(#${ids.tail})`
+                    paint.socket
+                        ? `url(#${arrowMarkerId(ids.tail, paint.hue)})`
                         : undefined
                 }
             />
-            {/* Bright hairline highlight along the top — gives the filament
-                its metallic catch-light. */}
-            {!quiet && (
-                <path
-                    d={arrow.path}
-                    fill="none"
-                    stroke={ARROW_STRONG}
-                    strokeWidth={emphasized ? 1.1 : 0.8}
-                    strokeLinecap="round"
-                    opacity={0.9}
-                />
-            )}
+            {/* Bright hairline highlight along the top — the catch-light. */}
+            <path
+                d={arrow.path}
+                fill="none"
+                stroke={ARROW_HUE_STRONG[paint.hue]}
+                strokeDasharray={paint.dash}
+                strokeWidth={emphasized ? 1.1 : 0.8}
+                strokeLinecap="round"
+                opacity={0.9}
+            />
         </g>
     );
 }

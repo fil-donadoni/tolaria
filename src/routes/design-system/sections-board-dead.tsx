@@ -73,45 +73,29 @@ export function BoardDeadSections() {
                                 className="h-10 w-28 shrink-0"
                                 aria-hidden
                             >
-                                <defs>
-                                    <linearGradient
-                                        id="ds-arrow-grad"
-                                        x1="0"
-                                        y1="0"
-                                        x2="1"
-                                        y2="0"
-                                    >
-                                        <stop
-                                            offset="0%"
-                                            stopColor="var(--color-accent)"
-                                        />
-                                        <stop
-                                            offset="100%"
-                                            stopColor="var(--color-accent-strong)"
-                                        />
-                                    </linearGradient>
-                                </defs>
                                 <path
                                     d="M4 32 C 40 34, 74 20, 108 10"
                                     fill="none"
-                                    stroke="url(#ds-arrow-grad)"
+                                    stroke="var(--color-signal-self)"
                                     strokeWidth="2.4"
                                     strokeLinecap="round"
                                 />
                                 <path
                                     d="M104 4 L116 8 L106 16 Z"
-                                    fill="var(--color-accent-strong)"
+                                    fill="var(--color-signal-self-strong)"
                                 />
                             </svg>
                             <MockCard label="Planeswalker" />
                         </div>
                         <p className="mt-2 text-xs text-text-muted">
                             While declaring attackers, every declared attacker
-                            draws a gold filament to its target — the defending
-                            player&apos;s nameplate or the chosen planeswalker —
-                            reusing the board-arrows layer (blocker arrows
-                            already exist). Plus an info box during the prompt:
-                            what to click, how to retarget, how to confirm.
+                            draws a solid line to its target — the defending
+                            player&apos;s medallion or the chosen planeswalker —
+                            green for the viewer&apos;s own attack, rose for the
+                            opponent&apos;s. Blocks are dashed, targets dotted
+                            violet (board-arrow-style.ts). Plus an info box
+                            during the prompt: what to click, how to retarget,
+                            how to confirm.
                         </p>
                         <Where>
                             target-arrow-geometry.ts (buildCombatArrows → +

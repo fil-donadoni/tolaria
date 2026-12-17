@@ -495,6 +495,8 @@ export default function BoardSurface({
                             stack={stackItems}
                             combat={combat}
                             extraArrows={extraArrows}
+                            viewerId={viewerId}
+                            activePlayerId={activePlayerId}
                             defenderId={
                                 orderedPlayers.find(
                                     (p) => p.id !== activePlayerId

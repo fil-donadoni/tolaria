@@ -116,16 +116,13 @@ describe("Targets block — every viewport lists every target with WHERE it is",
         });
     }
 
-    it("collapses to its header — the lines go, the header anchor stays", () => {
+    it("collapses to its header and opens again", () => {
         const { container } = renderStack();
         const toggle = container.querySelector<HTMLElement>(
             "[data-stack-targets-toggle]"
         )!;
         fireEvent.click(toggle);
         expect(container.querySelector("[data-stack-target-line]")).toBeNull();
-        expect(toggle.getAttribute("data-arrow-anchor-stack-target")).toBe(
-            "bolt|header"
-        );
         fireEvent.click(toggle);
         expect(
             container.querySelectorAll("[data-stack-target-line]")
@@ -179,8 +176,18 @@ describe("Targets block — a graveyard card names its position in its zone", ()
         const { container } = renderWith(stack, [rival]);
         const line = container.querySelector("[data-stack-target-line]");
         expect(line?.textContent).toContain("#2 in Rival's graveyard");
-        expect(line?.getAttribute("data-arrow-anchor-stack-target")).toBe(
-            "reanimate|graveyard-card:elf-2"
+    });
+});
+
+describe("A stack row's arrows leave its card image (issue #11688)", () => {
+    it("the art tile is the row anchor's one attachment part", () => {
+        const { container } = renderStack();
+        const parts = container.querySelectorAll(
+            '[data-arrow-anchor-stack="bolt"] [data-arrow-anchor-point]'
         );
+        expect(parts).toHaveLength(1);
+        // The image column, not the text block holding the Targets lines.
+        expect(parts[0].querySelector("[data-stack-targets]")).toBeNull();
+        expect(parts[0].textContent).not.toContain("Targets");
     });
 });

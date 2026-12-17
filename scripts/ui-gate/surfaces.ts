@@ -6013,7 +6013,7 @@ export const SURFACES: readonly Surface[] = [
     {
         // Issue #9326 — the stack rows' Targets blocks over a six-object
         // stack: graveyard cards named with their position, a player, and a
-        // spell on the stack, the lines the zone-card arrows leave from.
+        // spell on the stack.
         id: "game-stack-targets",
         cards: true,
         needsGame: true,
@@ -6021,7 +6021,7 @@ export const SURFACES: readonly Surface[] = [
         entries: ["src/routes/lobby.route.tsx", "src/routes/game.route.tsx"],
         label: "Stack targets — rows list their targets (issue #9326)",
         // The Targets block of a row and one of its lines: a graveyard card
-        // named with its position, the line its arrow leaves from.
+        // named with its position.
         asserts: [
             {
                 label: "stack row Targets block",

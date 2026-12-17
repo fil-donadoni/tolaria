@@ -271,11 +271,11 @@ export function FoundationsSections() {
                     <>
                         343 chromatic Tailwind utilities in 71 files (ADR 0007
                         breach): turn/priority emerald-rose-amber, selection
-                        violet, combat-group red/blue/green/yellow, buff/debuff
-                        emerald/red, plus one-off ambers. All collapse onto
-                        tokens: <code>signal-self/opponent/pending/target</code>{" "}
-                        (+strong), <code>combat-1..4</code>, and the existing{" "}
-                        <code>success/danger</code> families for buff/debuff.
+                        violet, buff/debuff emerald/red, plus one-off ambers.
+                        All collapse onto tokens:{" "}
+                        <code>signal-self/opponent/pending/target</code>{" "}
+                        (+strong) and the existing <code>success/danger</code>{" "}
+                        families for buff/debuff.
                     </>
                 }
             >
@@ -312,11 +312,6 @@ export function FoundationsSections() {
                                     "red-600 damage badge",
                                     "danger (fill)",
                                     "danger",
-                                ],
-                                [
-                                    "combat-colors.ts red/blue/green/yellow-500",
-                                    "combat-1..4",
-                                    "combat-1",
                                 ],
                                 [
                                     "white rings (divide targets)",
