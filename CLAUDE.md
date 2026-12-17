@@ -222,7 +222,7 @@ Resident only if acting without it is a mistake **before** opening any file.
 <PR#>`, `bun run gate:wait <PR#>`; a red gate on your head is yours to
     repair before the batch forms.
 
-### The pipeline (ADR 0191, in effect since the cut, issue #12433)
+### The pipeline (ADR 0191, issue #12433)
 
 Jobs, numbers, rollback: `docs/agents/quality-gates.md`,
 `docs/guides/github-pipeline.md`.
@@ -311,8 +311,7 @@ its line, then confirm. `cr:check` / `cr:sync` track a newer document, outside
 
 ## Implemented engine capabilities
 
-Once deferred, now **shipped** — not out of scope. Unbuilt? Flag explicitly
-(rare).
+**Shipped and in scope.** Unbuilt? Flag explicitly (rare).
 
 - **Layer system** (`gre/layers.ts`, CR 611/613): P/T (7a–7e), color (5),
   type add (4), ability grant/removal (6), control (2), text-changing (3).
@@ -320,8 +319,6 @@ Once deferred, now **shipped** — not out of scope. Unbuilt? Flag explicitly
   `staticEffects[]` with `applies`.
 - **Replacement effects** (`gre/replacements.ts`)
 - **Complex/choice triggers**, simultaneous-trigger APNAP ordering (CR 603.3b)
-- **Effect Script DSL** + Mechanics Registry (ADR 0045/0046) — mandatory
-  authoring default
 
 ## Out of Scope
 

@@ -1,27 +1,9 @@
 # Frontend & browser-verification rules
 
-Loaded **on demand** — this file enters context the first time a session reads
-a file under `src/`, and costs nothing to a session that never does. The
-resident indexes are `.claude/rules/frontend-components.md` and
-`.claude/rules/chrome-debug.md`; this is the full text they point at.
-
-## Component structure
-
-- ONE component per file — no exceptions
-- Extract visual state computation into named functions or dedicated files
-- Use `useGameContext()` for shared game state — never prop-drill GameState
-- All UI text MUST be in English
-
-## Type safety
-
-- Import types from `convex/` (source of truth) — never define local game types
-- Import constants/helpers from `convex/gre/constants.ts` — no local copies
-- Frontend MAY import pure engine modules from `convex/gre/` and `convex/limited/` (client Brain, Draft Lab) — no **authority**: no client-side engine run yields persisted or trusted state; every real move goes through a public `convex/game.ts` mutation, re-validated server-side (ADR 0074)
-
-## After changes
-
-- Targeted `bunx vitest run <paths touched>`; `land:ready` runs `tsc`, the gate the rest (ADR 0191)
-- `bun run check:ui --surface=<ids>` when you want to SEE the change — a tool, never owed (§ below)
+Loaded **on demand**, at the first read of a file under `src/`. The
+invariants are resident (root `CLAUDE.md` § Code Organization, § Key boundary;
+`.claude/rules/frontend-components.md`, `chrome-debug.md`); this file holds
+what they point at.
 
 ## Browser verification
 

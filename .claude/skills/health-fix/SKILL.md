@@ -170,8 +170,8 @@ Prove **each** guard, the fix's and the class's:
 4. revert, re-run, watch it go green;
 5. **state what you broke**, in the PR body.
 
-`bun run proof --break <file>:<pattern> --test <path>` does steps 2–4 and prints
-the `proof-receipt` a code-lane PR owes (§ 6); run it on the committed head.
+`bun run proof --break <file>:<pattern> --test <path>` does steps 2–4; run it
+on the committed head. It is a tool: no receipt is owed (ADR 0191 §5).
 
 Re-run every proof after ALL edits are in: two fixes proven red in isolation
 can defeat each other.
@@ -180,9 +180,8 @@ can defeat each other.
 
 This is the one PR class that lands on a base branch already known to be red,
 so it is not exempt. Spawn exactly **one** reviewer subagent, routed as
-`/next-ticket` § 4 routes: `model: opus` for a diff touching `convex/gre/**` or
-`**/ai/**`, `model: sonnet` for anything else with code, no review for a
-docs-only diff. Fix blocking findings here, re-run the targeted tests, and do
+`/next-ticket` § 4 routes: `model: opus` for any diff with code, no review for
+a docs-only diff. Fix blocking findings here, re-run the targeted tests, and do
 not re-review.
 
 ## 6. Hand off — `land:ready`, like every other PR
@@ -202,15 +201,8 @@ verdict's `note`.
 
 The PR body names: the step you reproduced and how, the cause, the fix, the
 class guard, and what you broke to prove each — plus `Closes #<N>` for the
-issue you opened, and the three sections `land:ready` REFUSES a hand-off without:
-
-- a `proof` receipt per guarding test, for the pushed head, on a code-lane PR;
-
-- a ```json `{ label, spec }`fence under a`## Preset scenario`heading
-whenever the diff touches`convex/gre/**`or`convex/cards/sets/**` — "none
-  owed" in that section when it genuinely is not (a gate or script repair);
-- a byte-exact `bun run check:ui` receipt whenever the diff can reach the DOM,
-  or one line saying it cannot.
+issue you opened. No receipt of any kind, no `## Preset scenario` and no
+`check:ui` line are owed (ADR 0191 §5).
 
 A hand-typed `gh pr merge` is denied (`deny-guard.sh` § 1).
 
