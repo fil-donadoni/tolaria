@@ -4,6 +4,7 @@ import type { PendingChoice, PendingTarget } from "~/types/game";
 import type { MayPayCost } from "@convex/cards/types";
 import { tryGetDefinition } from "@convex/cards";
 import { normalizeMayPayCost, wantsSpellTarget } from "~/lib/card-utils";
+import { isGraveyardTargetForViewer } from "~/lib/graveyard-targets";
 
 /** UI label shown as the source tag on a pending choice prompt
  *  (the bold leading word, e.g. "Sacrifice — choose ...").
@@ -322,6 +323,10 @@ export function pendingTargetWantsBoard(
         return false;
     }
     if (wantsSpellTarget(pendingTarget.targetType)) {
+        return false;
+    }
+    // Picked in its own container, never by a tap on the board.
+    if (isGraveyardTargetForViewer(pendingTarget, viewerPlayerId)) {
         return false;
     }
     const types = Array.isArray(pendingTarget.targetType)

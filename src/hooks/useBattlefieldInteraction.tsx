@@ -187,7 +187,7 @@ export function useBattlefieldInteraction(player: Player) {
     const viewerOwes =
         !actingLocked &&
         viewerOwesInput(game, playerId) &&
-        !isBoardLookOnly(game.pendingChoices, playerId);
+        !isBoardLookOnly(game, playerId);
     // Melee (#669) — under `blocksDeclaredByAttacker` the attacking (active) player declares
     // blocks; otherwise the defending (non-active) player does.
     const blockDeclarerId = blocksDeclaredByAttacker

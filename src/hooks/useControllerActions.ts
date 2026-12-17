@@ -20,6 +20,7 @@ import {
 import type { ControllerRequest } from "~/lib/controller-request-copy";
 import { useManaTapOtherRequest } from "~/lib/mana-tap-other-request";
 import { describePaymentRequest } from "~/lib/payment-request";
+import { isGraveyardTargetForViewer } from "~/lib/graveyard-targets";
 import { describeTargetSource } from "~/lib/target-source";
 import { formatModeTargetProvenance } from "~/lib/mode-target-provenance";
 import { describeTargetRequest } from "~/lib/target-request";
@@ -222,6 +223,10 @@ export function useControllerActions(): ControllerState {
     // Issue #9980 — inputs the viewer owes that hold no priority: target
     // selection (CR 601.2c) and the Keep / Mulligan declaration (CR 103.5).
     const isChoosingTargets = pendingTarget?.playerId === playerId;
+    // Answered off the board, which is look-only behind it: no key passes.
+    const owesChoice =
+        !!pendingChoiceAction ||
+        isGraveyardTargetForViewer(pendingTarget, playerId);
     // CR 508.1c/1g / 701.21a — the attack-declaration land tax parks the
     // declaration on a sacrifice pick the viewer owes (issue #11647).
     const attackSacrifice =
@@ -540,11 +545,11 @@ export function useControllerActions(): ControllerState {
                 e.preventDefault();
                 if (hasPassTurnIntent) {
                     handleCancelAutoPass();
-                } else if (!hasPendingIntent && !pendingChoiceAction) {
+                } else if (!hasPendingIntent && !owesChoice) {
                     // Same window as Space's fall-through below: a P pressed
                     // before the payment banner renders must not end the turn.
-                    // Nor while a mandatory choice awaits this viewer: the
-                    // server rejects every pass then (ADR 0047). Over a Pass
+                    // Nor while a choice or a graveyard target awaits this
+                    // viewer: the server rejects every pass then (ADR 0047). Over a Pass
                     // Until Action this switches it to Pass Turn.
                     handleEndTurn();
                 }
@@ -681,7 +686,7 @@ export function useControllerActions(): ControllerState {
                     // Pass Until Action (issue #5782, on Enter since issue
                     // #7423): Enter again cancels it.
                     handleCancelAutoPass();
-                } else if (!hasPendingIntent && !pendingChoiceAction) {
+                } else if (!hasPendingIntent && !owesChoice) {
                     // Same window as Space's fall-through above: Enter meant as
                     // "cancel the payment I just started" must not arm a pass
                     // because the banner hasn't rendered yet. Same for a
@@ -709,6 +714,7 @@ export function useControllerActions(): ControllerState {
         autoTapForAttackTax,
         cancelAttackTax,
         pendingChoiceAction,
+        owesChoice,
         autoTap,
         declineSubstitution,
         isSelectingAttackers,
@@ -1276,7 +1282,7 @@ export function useControllerActions(): ControllerState {
     } else if (request === "targets" && targetView) {
         const { cardName, provenance } = describeTargetSource(
             pendingTarget!,
-            viewerPlayer,
+            allPlayers,
             stackItems
         );
         const source = provenance

@@ -258,78 +258,34 @@ describe("PlayerGraveyard — may-pay graveyard leg", () => {
     });
 });
 
-// Issue #1650 — Emry, Lurker of the Loch's "{T}: Choose target artifact card
-// in your graveyard." is the first ACTIVATED ability whose target lives in a
-// graveyard, so the pile's `selectTarget` routing (CR 601.2c) is now on a
-// card's critical path. Asserted through the real component: a
-// `zone: "graveyard"` + `controller: "you"` pending target makes the OWN
-// pile's cards clickable and submits a `graveyard-card` selection, while the
-// opponent's pile stays inert under the same pending target.
-describe("PlayerGraveyard — graveyard-zone target routing (Emry, issue #1650)", () => {
-    const emryPendingTarget = {
-        playerId: "me",
-        cardInstanceId: "emry",
-        kind: "ability",
-        abilityId: "emry-lurker-of-the-loch-graveyard-cast",
-        targetType: "Artifact",
-        zone: "graveyard",
-        controller: "you",
-        count: 1,
-        selected: [],
-    } as unknown as GameContextValue["pendingTarget"];
-
-    it("clicking a card in YOUR graveyard submits a graveyard-card selection", () => {
-        cardsPileSpy.mockClear();
-        selectTargetSpy.mockClear();
-        const player = makePlayer([makeCard("gy-artifact")]);
-        renderWithContext(<PlayerGraveyard player={player} />, "me", {
-            pendingTarget: emryPendingTarget,
-        });
-        const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.onCardClick).toBeTypeOf("function");
-        pileProps.onCardClick({ id: "gy-artifact" });
-        expect(selectTargetSpy).toHaveBeenCalledTimes(1);
-        expect(selectTargetSpy.mock.calls[0][0]).toMatchObject({
-            playerId: "me",
-            targetType: "graveyard-card",
-            targetId: "gy-artifact",
-            targetPlayerId: "me",
-        });
-    });
-
-    // QA (Restock, global ring bug): a multi-target graveyard pick's inline
-    // pile never forwarded `selectedIds` for the target-routing branch (only
-    // for the choice-buffer branch), so an already-picked card kept the
-    // yellow candidate ring instead of switching to green.
-    it("forwards pendingTarget.selected as selectedIds so a picked card gets the green ring", () => {
-        cardsPileSpy.mockClear();
-        const player = makePlayer([
-            makeCard("gy-artifact"),
-            makeCard("gy-artifact-2"),
-        ]);
-        renderWithContext(<PlayerGraveyard player={player} />, "me", {
-            pendingTarget: {
-                ...emryPendingTarget,
-                count: 2,
-                selected: [{ type: "graveyard-card", id: "gy-artifact" }],
-            } as unknown as GameContextValue["pendingTarget"],
-        });
-        const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.selectedIds).toEqual(["gy-artifact"]);
-    });
-
-    it("leaves the OPPONENT's graveyard inert under a controller: 'you' requirement", () => {
-        cardsPileSpy.mockClear();
-        selectTargetSpy.mockClear();
-        const theirs = {
-            ...makePlayer([makeCard("their-artifact")]),
-            id: "opp",
-        };
-        renderWithContext(<PlayerGraveyard player={theirs} />, "me", {
-            pendingTarget: emryPendingTarget,
-        });
-        const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.onCardClick).toBeUndefined();
-        expect(selectTargetSpy).not.toHaveBeenCalled();
+// A graveyard target is picked in its own container (issue #12181), so the
+// pile behind it is for looking: it opens, and no card in it is a button.
+describe("PlayerGraveyard — under a graveyard-zone target", () => {
+    it("takes no pick, whoever owns the pile", () => {
+        for (const id of ["me", "opp"]) {
+            cardsPileSpy.mockClear();
+            renderWithContext(
+                <PlayerGraveyard
+                    player={{ ...makePlayer([makeCard("gy-artifact")]), id }}
+                />,
+                "me",
+                {
+                    pendingTarget: {
+                        playerId: "me",
+                        cardInstanceId: "emry",
+                        kind: "ability",
+                        targetType: "Artifact",
+                        zone: "graveyard",
+                        controller: "any",
+                        count: 1,
+                        selected: [],
+                    },
+                }
+            );
+            const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
+            expect(pileProps.cards).toHaveLength(1);
+            expect(pileProps.onCardClick).toBeUndefined();
+            expect(pileProps.forceOpen).toBe(false);
+        }
     });
 });

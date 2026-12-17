@@ -4,8 +4,10 @@ import { useGameContext } from "./useGameContext";
 import { MinimizedChoiceContext } from "./useMinimizedChoice";
 import type { ControllerState } from "./useControllerActions";
 import { controllerPodView, type PodView } from "~/lib/controller-pod-view";
+import { isGraveyardTargetForViewer } from "~/lib/graveyard-targets";
 import { passDestination } from "~/lib/pass-destination";
 import { pendingChoiceSourceLabel } from "~/lib/pending-choice-labels";
+import { describeTargetSource } from "~/lib/target-source";
 import { turnControlText } from "~/lib/turn-control";
 
 /** Reads the board state the desktop pod speaks for and hands it to the pure
@@ -18,6 +20,8 @@ export function useControllerPodView(controller: ControllerState): PodView {
         stackCount,
         combat,
         pendingChoices,
+        pendingTarget,
+        stackItems,
         extraCombatOwed,
         turnControl,
         allPlayers,
@@ -28,10 +32,16 @@ export function useControllerPodView(controller: ControllerState): PodView {
     const choice = pendingChoices?.[0];
     // `mulligan-bottom` is asked inside the opening-hand scene, which never
     // collapses.
-    const isCollapsed =
-        !!minimized?.isMinimized &&
-        choice?.playerId === playerId &&
-        choice.kind !== "mulligan-bottom";
+    const isChoiceMine =
+        choice?.playerId === playerId && choice.kind !== "mulligan-bottom";
+    const collapsedLabel = !minimized?.isMinimized
+        ? undefined
+        : isChoiceMine
+          ? pendingChoiceSourceLabel(choice)
+          : pendingTarget && isGraveyardTargetForViewer(pendingTarget, playerId)
+            ? describeTargetSource(pendingTarget, allPlayers, stackItems)
+                  .cardName
+            : undefined;
 
     return controllerPodView({
         cue: controller.cue,
@@ -52,11 +62,8 @@ export function useControllerPodView(controller: ControllerState): PodView {
             extraCombatOwed: extraCombatOwed ?? false,
         }),
         collapsedChoice:
-            isCollapsed && choice && minimized
-                ? {
-                      label: pendingChoiceSourceLabel(choice),
-                      restore: minimized.restore,
-                  }
+            minimized && collapsedLabel !== undefined
+                ? { label: collapsedLabel, restore: minimized.restore }
                 : undefined,
         botThinking,
         turnControl: turnControl
