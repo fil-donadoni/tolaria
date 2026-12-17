@@ -20,6 +20,7 @@ import {
 } from "~/lib/battlefield-stacks";
 import { useBattlefieldGrouping } from "~/hooks/useBattlefieldGrouping";
 import { attachmentHostName, attachmentLabel } from "~/lib/attachment";
+import { combatSlotZIndex } from "~/lib/combat-slot-z-index";
 import { toLayerState } from "~/lib/effective-stats";
 import SpatialZone, { type SpatialItem } from "./spatial-zone";
 import BoardBattlefieldCard from "./board-battlefield-card";
@@ -443,8 +444,9 @@ export default function BoardBattlefield({
                 anchorIds: slotAnchorIds(host),
                 node: renderHostWithAuras(host),
                 // Lift a host with attached satellites over its neighbours so its
-                // corner peek-stack / ×N badge is not hidden behind them.
-                zIndex: hostHasAttachments(host.id) ? 30 : undefined,
+                // corner peek-stack / ×N badge is not hidden behind them; lift a
+                // creature in combat over the opposing row (issue #13210).
+                zIndex: combatSlotZIndex(host, hostHasAttachments(host.id)),
                 arrivalGlow: arrivalDeferIds?.has(group.key) === true,
             };
         }
