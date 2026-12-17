@@ -156,8 +156,7 @@ self-contained, because the tracker is about to be closed:
 - **Sites table** — every file that must change, one row each.
 - **Design questions** — the open forks from Phase 5.
 - **Definition of done** — including the standing per-slice obligations
-  (proof-of-failure on new tests, frontend wiring walked, debug scenario
-  emitted in the PR receipt as `{ label, spec }`).
+  (proof-of-failure on new tests, frontend wiring walked).
 - **Card names are Scryfall links** (`docs/agents/issue-tracker.md` § Card names are Scryfall links) — every card name in the
   body is the link `bun run card:link "<Card Name>"` prints, never a bare name
   or a hand-built URL. When the slices are cut through `/to-tickets`, tell it

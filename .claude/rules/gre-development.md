@@ -18,9 +18,7 @@ deviation explicitly.
 A new card's effect is an **Effect Script by default** (`effects: EffectOp[]`).
 `resolve()` / `resolveSteps` / `effect` are for protocol-like cards only, with
 an explicit `// protocol card: <why>` + a PR note. **A missing Op is not a
-justification** — stop and open an issue. Consult
-`convex/cards/mechanicsRegistry.ts` first: sole name authority for keywords
-and Ops.
+justification** — stop and open an issue.
 
 - **Guard A — keyword-must-be-implemented (#962).** A shipped card's
   `staticAbilities[]` must resolve to a registry row with `status: "implemented"`,
@@ -113,8 +111,7 @@ Enforced by `convex/cards/__tests__/engineIdentifierNames.test.ts` (issue
 
 ## Code patterns
 
-Pure functions, no async. Card definitions are DATA. Types, constants: never
-local copies (CLAUDE.md § Code Organization). Mana abilities use
+Pure functions, no async. Mana abilities use
 `useStack: false` (CR 605.3b).
 
 ## Primitive reuse (mandatory)

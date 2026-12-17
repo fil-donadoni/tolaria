@@ -23,63 +23,14 @@ import type { CardInstanceState, GameState, PlayerState } from "../state";
 import type { CardType } from "../../cards/types";
 ```
 
-### 2. Test helpers (copy from existing tests, adapt as needed)
+### 2. Test helpers — import, never copy
 
-Three standard builders — always present:
+Builders come from `convex/cards/__tests__/setup.helper.ts` (`makeInstance`,
+`makePlayer`, `makeState`, `pushSpell`), as in nearly every GRE test:
 
 ```typescript
-function makeCard(
-    cardData: Record<string, unknown>,
-    overrides: Partial<CardInstanceState> = {}
-): CardInstanceState {
-    return {
-        id: overrides.id ?? crypto.randomUUID(),
-        card: cardData,
-        types: (cardData.types as CardType[]) ?? [],
-        subtypes: (cardData.subtypes as string[]) ?? [],
-        power: cardData.power as number | undefined,
-        toughness: cardData.toughness as number | undefined,
-        staticAbilities: (cardData.staticAbilities as string[]) ?? [],
-        controllerId: "p1",
-        ownerId: "p1",
-        zone: "hand",
-        isTapped: false,
-        ...overrides,
-    };
-}
-
-function makePlayer(overrides: Partial<PlayerState> = {}): PlayerState {
-    return {
-        id: "p1",
-        name: "Player 1",
-        bgColor: "#000",
-        life: 20,
-        deck: {},
-        hand: [],
-        library: [],
-        graveyard: [],
-        exile: [],
-        battlefield: [],
-        manaPool: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 },
-        ...overrides,
-    };
-}
-
-function makeGameState(overrides: Partial<GameState> = {}): GameState {
-    return {
-        players: [makePlayer({ id: "p1" }), makePlayer({ id: "p2" })],
-        stack: [],
-        turn: 1,
-        activePlayerId: "p1",
-        priorityPlayerId: "p1",
-        passCount: 0,
-        phase: "PRECOMBAT_MAIN",
-        ...overrides,
-    };
-}
+import { makeInstance, makePlayer, makeState } from "../../cards/__tests__/setup.helper";
 ```
-
-**Note:** `makeCard` signature varies slightly between test files. In `phases.test.ts` it takes `overrides` with an optional `card` field. In `rules.test.ts` it takes `cardData` as first arg. Read existing test files to match the style closest to the module being tested.
 
 ### 3. Card fixtures
 
@@ -101,7 +52,7 @@ describe("functionName", () => {
     describe("topic (CR {number})", () => {
         it("describes expected behavior", () => {
             // Arrange
-            const state = makeGameState({
+            const state = makeState({
                 /* overrides */
             });
             // Act
@@ -122,18 +73,14 @@ describe("functionName", () => {
 
 ## What to test
 
-For each function or rule:
-
-1. **Happy path** — basic correct behavior
-2. **Negative cases** — illegal actions, invalid states
-3. **Edge cases** — empty zones, turn 1 special rules, 0 values
-4. **CR compliance** — reference the specific rule number being validated
+Happy path, illegal actions and invalid states, edge cases (empty zones, turn 1,
+0 values) — each naming the rule it validates.
 
 **Never restate a test that already exists.** Before writing a block, grep for
 the behaviour: if the engine suite (or the callee's suite) already asserts it,
 do not copy it into the card or caller file — a duplicate block is a project
-antipattern, refused by `land` (`bun run check:duplicate-test-blocks`,
-issue #4620). Same shape, different inputs → `it.each`.
+antipattern (`bun run check:duplicate-test-blocks`, issue #4620). Same shape,
+different inputs → `it.each`.
 
 ## Running tests
 

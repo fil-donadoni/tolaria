@@ -223,7 +223,7 @@ not invariants.
 <PR#>`, `bun run gate:wait <PR#>`; a red gate on your head is yours to
     repair before the batch forms.
 
-### The pipeline (ADR 0191, in effect since the cut, issue #12433)
+### The pipeline (ADR 0191, issue #12433)
 
 Jobs, numbers, rollback: `docs/agents/quality-gates.md`,
 `docs/guides/github-pipeline.md`.
@@ -312,8 +312,7 @@ its line, then confirm. `cr:check` / `cr:sync` track a newer document, outside
 
 ## Implemented engine capabilities
 
-Once deferred, now **shipped** — not out of scope. Unbuilt? Flag explicitly
-(rare).
+**Shipped and in scope.** Unbuilt? Flag explicitly (rare).
 
 - **Layer system** (`gre/layers.ts`, CR 611/613): P/T (7a–7e), color (5),
   type add (4), ability grant/removal (6), control (2), text-changing (3).
@@ -321,8 +320,6 @@ Once deferred, now **shipped** — not out of scope. Unbuilt? Flag explicitly
   `staticEffects[]` with `applies`.
 - **Replacement effects** (`gre/replacements.ts`)
 - **Complex/choice triggers**, simultaneous-trigger APNAP ordering (CR 603.3b)
-- **Effect Script DSL** + Mechanics Registry (ADR 0045/0046) — mandatory
-  authoring default
 
 ## Out of Scope
 
@@ -359,7 +356,8 @@ training data). Skills: `npx convex ai-files install`.
 
 # Bot Development Rules
 
-You are in the Bot — read `/bot-change` first (full seam map + doctrine).
+Touching the Bot (the `globs:` above; this file loads in every session) →
+read `/bot-change` first (full seam map + doctrine).
 
 - Every behaviour change ships a `must` blade entry in the same PR
   (`convex/gre/ai/blade/`) — a discriminating pair when the fix is a
@@ -375,14 +373,11 @@ You are in the Bot — read `/bot-change` first (full seam map + doctrine).
 - Strength number = Held-out Agreement (PRD issue #3980): a claim owes its
   delta + green `must`. Ladder = unowed experiment (ADR 0138), by hand, large
   claim only, never to explain WHY a decision happened.
-- Tests are `*.bot.test.ts` (`bot-suite-boundary.test.ts`).
 - A new `EvalTerms` key needs its row in `src/lib/ai/eval-term-labels.ts`, the
   ONE table the DecisionTrace line and legend render from
   (`Record<keyof EvalTerms, …>`: `tsc` reds on a missing row; #2686's
   `manaDevelopment` was invisible in both).
 - Determinism: fixed `iterations`, never wall-clock (`timeMs`).
-- A NEW CARD owes a Bot reachability walk even with no bot path in its diff
-  (`gre-development.md` § Bot reachability).
 
 ## Browser Verification Rules
 
@@ -392,9 +387,7 @@ You are in the Bot — read `/bot-change` first (full seam map + doctrine).
 scope line, no label. The full walk runs once a night (`ui-nightly.yml`):
 one `health-red` issue per surface family with a broken Floor, and a visual
 diff against the previous night. A layout regression is found there, after
-the merge, and repaired forward. The Batch Gate's browser smoke (log in,
-start a match, one move, the Bot answers) is the only browser check a merge
-waits on, and it runs on the batch, not in a session.
+the merge, and repaired forward.
 
 **`bun run check:ui` is a tool, run by hand** when you want to SEE a change
 (`--surface=<ids>` for the ones you touched): own Vite + headless Chrome,
@@ -412,17 +405,11 @@ for the opponent.
 
 <!-- source: .claude/rules/frontend-components.md -->
 
-- **ONE component per file** — no exceptions; visual state computation goes in
-  named functions or dedicated files.
+- **ONE component per file**; visual state computation goes in named functions
+  or dedicated files.
 - `useGameContext()` for shared game state — never prop-drill GameState.
 - **Catalogue first**: `docs/guides/design-system-catalogue.md`.
 - **All UI text MUST be in English.**
-- Types from `convex/`, constants/helpers from `convex/gre/constants.ts`;
-  authority stays server-side (ADR 0074) — CLAUDE.md § Code Organization,
-  § Key boundary.
-- After changes: targeted `bunx vitest run <paths touched>`. No PR owes a
-  browser walk (ADR 0191 §5); `bun run check:ui --surface=<ids>` is the tool
-  when you want to see a change (`chrome-debug.md`).
 
 ## GRE Development Rules
 
@@ -442,9 +429,7 @@ deviation explicitly.
 A new card's effect is an **Effect Script by default** (`effects: EffectOp[]`).
 `resolve()` / `resolveSteps` / `effect` are for protocol-like cards only, with
 an explicit `// protocol card: <why>` + a PR note. **A missing Op is not a
-justification** — stop and open an issue. Consult
-`convex/cards/mechanicsRegistry.ts` first: sole name authority for keywords
-and Ops.
+justification** — stop and open an issue.
 
 - **Guard A — keyword-must-be-implemented (#962).** A shipped card's
   `staticAbilities[]` must resolve to a registry row with `status: "implemented"`,
@@ -537,8 +522,7 @@ Enforced by `convex/cards/__tests__/engineIdentifierNames.test.ts` (issue
 
 ### Code patterns
 
-Pure functions, no async. Card definitions are DATA. Types, constants: never
-local copies (CLAUDE.md § Code Organization). Mana abilities use
+Pure functions, no async. Mana abilities use
 `useStack: false` (CR 605.3b).
 
 ### Primitive reuse (mandatory)
