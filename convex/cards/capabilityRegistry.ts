@@ -308,7 +308,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         },
         example: { enabler: "Show and Tell", payoff: "Griselbrand" },
         description:
-            "ENABLER: an effect that puts a permanent onto the battlefield from HAND or LIBRARY for good, with no sacrifice or return clause (Show and Tell, Natural Order, Oath of Druids) needs this from its target. The one-shot cheats (Sneak Attack, Through the Breach, Flash) do NOT need it: their target is sacrificed, so they keep needing `value-on-etb` / `value-on-attack` / `value-on-death`. Accepted imprecision: the row carries no colour or type axis, so a needing card restricted to a subset (Natural Order finds only a GREEN creature) also matches a card meeting it it can never fetch (Griselbrand). PAYOFF: a permanent (creature, artifact or enchantment) far more powerful than its mana value lets the deck cast on curve — in practice mana value 7 or more, or 6 when it is reanimatable on its size — and worth having PERMANENTLY on the battlefield without paying its cost (Griselbrand, an eight-drop that draws seven). Every card meeting `reanimatable` on its size also meets this; the converse does not hold — Emrakul, the Aeons Torn, Worldspine Wurm and Blightsteel Colossus never stay in a graveyard, so they meet this and not `reanimatable`.",
+            "ENABLER: an effect that puts a permanent onto the battlefield from HAND or LIBRARY for good, with no sacrifice or return clause (Show and Tell, Natural Order, Oath of Druids) needs this from its target. The one-shot cheats (Sneak Attack, Through the Breach, Flash) do NOT need it: their target is sacrificed, so they keep needing `value-on-etb` / `value-on-attack` / `value-on-death`. Accepted imprecision: the row carries no colour or type axis, so a needing card restricted to a subset (Natural Order finds only a GREEN creature) also matches a card meeting it it can never fetch (Griselbrand). PAYOFF: a permanent (creature, artifact or enchantment) far more powerful than its mana value lets the deck cast on curve — by what it does in play, not by its cost — and worth having PERMANENTLY on the battlefield without paying its cost (Griselbrand, an eight-drop that draws seven). Every card meeting `reanimatable` on its size also meets this; the converse does not hold — Emrakul, the Aeons Torn, Worldspine Wurm and Blightsteel Colossus never stay in a graveyard, so they meet this and not `reanimatable`.",
     },
     {
         id: "value-on-etb",
@@ -425,7 +425,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
         },
         example: { enabler: "Tinker", payoff: "Blightsteel Colossus" },
         description:
-            "ENABLER: an effect that puts an ARTIFACT onto the battlefield without paying its cost — from library (Tinker sacrifices a cheap artifact to fetch one), from graveyard or by swapping it with an artifact already in play (Goblin Welder) — or that sets the cheat up by putting the chosen big artifact where such an effect reaches it (Goblin Engineer's enters trigger puts one into the graveyard for the Welder) needs this from its target. Distinct from `cheap-artifact`, the opposite end (a Signet fills the artifact count and is Tinker's sacrifice, never its target); from `cheat-target`, which carries no type axis — Tinker needs this row INSTEAD, so it never pairs with Griselbrand; and from `reanimatable`, which speaks of graveyards only: Tinker never touches one, and Blightsteel Colossus shuffles itself out of the graveyard yet is Tinker's best target. Accepted imprecision: a graveyard needing card (Goblin Welder) also matches a card meeting it that never stays in the graveyard (Blightsteel Colossus), as `cheat-target` accepts for its subset-restricted needing cards. PAYOFF: an artifact whose mana value is far above what the deck casts — in practice mana value 6 or more, at least twice what the effect cheating it costs — and that is worth having on the battlefield without paying for it (Blightsteel Colossus, a twelve-drop for Tinker's three mana; Myr Battlesphere, Portal to Phyrexia).",
+            "ENABLER: an effect that puts an ARTIFACT onto the battlefield without paying its cost — from library (Tinker sacrifices a cheap artifact to fetch one), from graveyard or by swapping it with an artifact already in play (Goblin Welder) — or that sets the cheat up by putting the chosen big artifact where such an effect reaches it (Goblin Engineer's enters trigger puts one into the graveyard for the Welder) needs this from its target. Distinct from `cheap-artifact`, the opposite end (a Signet fills the artifact count and is Tinker's sacrifice, never its target); from `cheat-target`, which carries no type axis — Tinker needs this row INSTEAD, so it never pairs with Griselbrand; and from `reanimatable`, which speaks of graveyards only: Tinker never touches one, and Blightsteel Colossus shuffles itself out of the graveyard yet is Tinker's best target. Accepted imprecision: a graveyard needing card (Goblin Welder) also matches a card meeting it that never stays in the graveyard (Blightsteel Colossus), as `cheat-target` accepts for its subset-restricted needing cards. PAYOFF: an artifact far stronger in play than what the deck casts, and that is worth having on the battlefield without paying for it (Blightsteel Colossus, a twelve-drop for Tinker's three mana; Myr Battlesphere, Portal to Phyrexia).",
     },
 
     // ── Spells cluster ───────────────────────────────────────────────────
@@ -587,6 +587,12 @@ export interface CapabilityFamily {
  *  magnitude. */
 export const WORTH_CHEATING_BODY = { power: 3, toughness: 3 } as const;
 
+/** What the cheapest cheat costs (Reanimate): a card that costs no more saves
+ *  nothing by being cheated in, however strong (Ragavan, Mother of Runes). A
+ *  cost read as a cost, the only use the `cheat` payoff makes of a mana value
+ *  (ADR 0192, Amendment III). */
+export const CHEAPEST_CHEAT_MANA_VALUE = 1;
+
 /** The `cheat` family's variants (ADR 0192 Amendment I, point 4): WHAT is put
  *  onto the battlefield — a creature card, an artifact card, any nonland
  *  permanent card (`CASTABLE_PERMANENT_TYPES`) — by WHERE FROM, one zone
@@ -643,7 +649,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
                 example: "Animate Dead",
             },
             payoff: {
-                text: "Is a card worth putting onto the battlefield with a cheat: a nonland permanent card that is strong once in play, by its body, its keywords or what it does (Snapcaster Mage's flashback), whatever its mana cost: Barrowgoyf costs three and is a YES. YES only if the goals listed are the right ones: a card that never stays in a graveyard (Worldspine Wurm) keeps the hand and library goals only. NO: a weak permanent, no better in play than a plain 3/3, however much it costs; one that sacrifices itself on entering; an instant, a sorcery, a land that is nothing else.",
+                text: "Is a card worth putting onto the battlefield with a cheat: a nonland permanent card that is strong once in play, by its body, its keywords or what it does (Snapcaster Mage's flashback), whatever its mana cost above one: Barrowgoyf costs three and is a YES. YES only if the goals listed are the right ones: a card that never stays in a graveyard (Worldspine Wurm) keeps the hand and library goals only. NO: a weak permanent, no better in play than a plain 3/3, however much it costs; one that costs one mana or less, which any cheat costs too (Ragavan); one that sacrifices itself on entering; an instant, a sorcery, a land that is nothing else.",
                 example: "Griselbrand",
             },
         },

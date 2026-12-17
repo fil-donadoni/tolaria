@@ -9,7 +9,10 @@
 // not move a card in or out of a Capability.
 //
 // What it leaves out, by design: an upkeep or another standing drawback (the
-// deck's to judge), an ability that spends the card itself, a mana ability.
+// deck's to judge) and a mana ability. A card that can spend itself (Kami of
+// Ancient Law, Mindslaver) is worth the better of staying and being spent,
+// never both. Each part is capped as the hand reading caps it: a card that
+// wins the game (Epic Struggle) would drown every other in a sum.
 // Flash adds nothing: it is a way to cast the card, and this one is not cast.
 //
 // A fixed bonus a creature's static ability gives, to itself (Kird Ape) or to
@@ -28,13 +31,16 @@ import type {
     ExpandedCardDefinition,
     StaticEffect,
 } from "../../../../cards/types";
-import { entryCounterPtDelta } from "../../../cardValue";
+import {
+    entryCounterPtDelta,
+    MAX_LATENT_SCRIPT_VALUE,
+} from "../../../cardValue";
 import { isManaAbilityDefinition } from "../../../constants";
 import { creatureValueRaw } from "../../../creatureBody";
 import {
     dslEtbAbilityScriptValue,
     dslRealizedAbilityScriptValue,
-    dslStandingAbilityScriptValue,
+    dslStandingAbilityInPlayValue,
     etbSelfSacrificeWeight,
     isCompleteScript,
 } from "../../cardScriptValue";
@@ -159,17 +165,37 @@ function hasUnpricedAbility(def: ExpandedCardDefinition): boolean {
     );
 }
 
+/** Whether an activated ability spends the card itself from play. */
+function spendsItself({ cost, activateFromHand }: ActivatedAbility): boolean {
+    return (
+        activateFromHand !== true &&
+        (cost.sacrifice === true || cost.exileThis === true)
+    );
+}
+
 /** Whether an activated ability says nothing of what the card does by staying
  *  in play: it makes mana, spends the card, or works from hand. */
 function leavesNoTrace(ability: ActivatedAbility): boolean {
-    const { sacrifice, exileThis, discardThis } = ability.cost;
     return (
         isManaAbilityDefinition(ability) ||
         ability.activateFromHand === true ||
-        sacrifice === true ||
-        exileThis === true ||
-        discardThis === true
+        ability.cost.discardThis === true ||
+        spendsItself(ability)
     );
+}
+
+/** The card with its abilities that spend it and make no mana, and no
+ *  other. */
+function onlySpending(def: ExpandedCardDefinition): ExpandedCardDefinition {
+    return {
+        ...def,
+        triggeredAbilities: undefined,
+        delayedTriggers: undefined,
+        activatedAbilities: (def.activatedAbilities ?? []).filter(
+            (ability) =>
+                spendsItself(ability) && !isManaAbilityDefinition(ability)
+        ),
+    };
 }
 
 /** Whether a noncreature permanent could be read: an attachment by what it
@@ -193,6 +219,9 @@ function noncreatureReadWhole(def: ExpandedCardDefinition): boolean {
             !hasUnpricedAbility(standing)
         );
     }
+    // What it does by being spent has to have a price too (Memory Jar has
+    // none).
+    if (hasUnpricedAbility(onlySpending(def))) return false;
     return (
         isCompleteScript(standing) ||
         (standing.activatedAbilities.length === 0 &&
@@ -216,10 +245,14 @@ function readWhole(def: ExpandedCardDefinition): boolean {
 
 export function strengthInPlay(def: ExpandedCardDefinition): StrengthReading {
     const ctx = contextFreeGrounding(FIT_BASE_EVAL_WEIGHTS.latent);
+    const capped = (points: number) =>
+        Math.min(Math.max(0, points), MAX_LATENT_SCRIPT_VALUE);
+    const staying =
+        bodyOf(def) + capped(dslStandingAbilityInPlayValue(def, ctx) ?? 0);
+    const spent = capped(dslRealizedAbilityScriptValue(onlySpending(def), ctx));
+    const entering = dslEtbAbilityScriptValue(def, ctx);
     const worth =
-        bodyOf(def) +
-        dslEtbAbilityScriptValue(def, ctx) +
-        Math.max(0, dslStandingAbilityScriptValue(def, ctx) ?? 0);
+        Math.min(entering, MAX_LATENT_SCRIPT_VALUE) + Math.max(staying, spent);
     const reference = creatureValueRaw(
         WORTH_CHEATING_BODY.power,
         WORTH_CHEATING_BODY.toughness,

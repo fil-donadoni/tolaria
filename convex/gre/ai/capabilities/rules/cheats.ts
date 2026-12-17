@@ -24,7 +24,8 @@
 //     Sun's Zenith against Unearth), by the owner's rulings of 2026-12-17.
 //   * PAYOFF — a card of the variant's kind (CR 110.4; a land has no mana
 //     cost to cheat, CR 202.1b) that is strong once in play, or that cannot
-//     be read whole (`strengthInPlay`), with its strength as the magnitude,
+//     be read whole (`strengthInPlay`), that costs more than the cheapest
+//     cheat, with its strength as the magnitude,
 //     and that stays in the zone the cheat reads it in: one with a trigger
 //     functioning from the graveyard that moves the card itself out again
 //     (Worldspine Wurm, Emrakul, the Aeons Torn) is never there when a
@@ -58,6 +59,7 @@
 //     departure to any zone among them.
 
 import {
+    CHEAPEST_CHEAT_MANA_VALUE,
     familyVariantFilters,
     type CapabilityVariantFilter,
 } from "../../../../cards/capabilityRegistry";
@@ -289,13 +291,24 @@ function staysIn(def: ExpandedCardDefinition, zone: CheatZone): boolean {
     return !def.shuffleFromAnywhere && !leavesGraveyardByItself(def);
 }
 
+/** Whether casting the card costs no more than cheating it in would: it has a
+ *  mana cost (CR 202.1b: one with none cannot be paid for) and a low one. */
+function savesNothing(def: ExpandedCardDefinition): boolean {
+    return (
+        def.manaCost !== undefined &&
+        manaValueOf(def) <= CHEAPEST_CHEAT_MANA_VALUE
+    );
+}
+
 function cheatMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const variants = VARIANTS.filter(
         ([, { cardTypes, from }]) =>
             (cardTypes ?? []).some((type) => hasType(def, type)) &&
             (from ?? []).every((zone) => staysIn(def, zone))
     ).map(([variant]) => variant);
-    if (variants.length === 0) return { variants, unread: [] };
+    if (variants.length === 0 || savesNothing(def)) {
+        return { variants: [], unread: [] };
+    }
     const { points, whole } = strengthInPlay(def);
     if (whole && points <= 1) return { variants: [], unread: [] };
     // A card not read whole is taken for the reference body at least.

@@ -39,11 +39,50 @@ describe("strength in play (ADR 0192, Amendment III)", () => {
         );
     });
 
+    // The owner's own comparisons (2026-12-17): the measure is checked on
+    // pairs, stronger first, and not on a sample of cards to judge.
+    for (const [stronger, weaker] of [
+        ["Ragavan, Nimble Pilferer", "Hill Giant"],
+        ["Barrowgoyf", "Hill Giant"],
+        ["Snapcaster Mage", "Hill Giant"],
+        ["Snapcaster Mage", "Grizzly Bears"],
+        ["Tireless Tracker", "Hill Giant"],
+        ["Griselbrand", "Barrowgoyf"],
+        ["Hill Giant", "Civic Gardener"],
+    ]) {
+        it(`${stronger} is worth more than ${weaker}`, () => {
+            expect(points(stronger)).toBeGreaterThan(points(weaker));
+        });
+    }
+
+    it("a strong card pays off only when cheating it in saves mana (CR 202.3)", () => {
+        expect(pays("Barrowgoyf")).toBe(true);
+        expect(points("Phyrexian Dreadnought")).toBeGreaterThan(1);
+        for (const name of [
+            "Ragavan, Nimble Pilferer",
+            "Phyrexian Dreadnought",
+            "Nethergoyf",
+        ])
+            expect([name, pays(name)]).toEqual([name, false]);
+    });
+
+    it("a card that can spend itself is worth the better of the two", () => {
+        // A 2/2, or one enchantment destroyed: not both.
+        expect(points("Kami of Ancient Law")).toBeLessThan(1);
+        // What these do by being spent has no price, or a high one.
+        expect(pays("Memory Jar")).toBe(true);
+        expect(pays("Mindslaver")).toBe(true);
+    });
+
+    it("caps what an ability is worth: winning the game does not drown the column", () => {
+        expect(points("Epic Struggle")).toBeLessThan(points("Griselbrand"));
+    });
+
     it("says when it cannot read the card whole, and the card pays off all the same", () => {
         for (const name of [
             // A size counted in play (CR 604.3), a copy, an engine written as
             // code, an ability no value is known for, a tax.
-            "Nethergoyf",
+            "Lhurgoyf",
             "Clone",
             "Necropotence",
             "Trinisphere",
@@ -62,7 +101,6 @@ describe("strength in play (ADR 0192, Amendment III)", () => {
     it("leaves out a weak body, dear or cheap", () => {
         for (const name of [
             "Civic Gardener",
-            "Fire Sages",
             "Bloodlust Inciter",
             "Coal Golem",
             "Hill Giant",

@@ -44,7 +44,7 @@ import {
     type LatentCastRoute,
     dslRealizedAbilityScriptValue,
     dslSpellScriptValue,
-} from "./ai";
+} from "./ai/cardScriptValue";
 import { parsePtCounter } from "./ai/opValuers";
 import type { GroundingContext, LatentLens } from "./ai/grounding";
 import { declaresDamageShield } from "./ai/replacementPricing";

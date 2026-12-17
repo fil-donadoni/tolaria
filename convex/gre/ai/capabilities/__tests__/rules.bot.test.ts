@@ -869,7 +869,7 @@ describe("what a tagged card carries", () => {
         );
         // A size counted in play: the reference body's, at least.
         expect(
-            of("Nethergoyf", "cheat.creature-from-graveyard")
+            of("Lhurgoyf", "cheat.creature-from-graveyard")
         ).toBeGreaterThanOrEqual(1);
         expect(of("Mox Pearl", "artifact-count")).toBe(0);
         expect(of("Lightning Bolt", "cheap-spell")).toBe(1);

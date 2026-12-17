@@ -521,7 +521,7 @@
             "payoff": ["self-mills", "discard-outlet"],
             "reviewed": true,
             "judged": ["cheat.payoff", "discard.payoff"],
-            "affirmed": ["cheat.payoff"]
+            "affirmed": []
         },
         "6920c895-bc98-4871-a53f-219fa27a74e5": {
             "enabler": ["discard-outlet", "cheap-spell"],
@@ -4304,7 +4304,7 @@
             "payoff": [],
             "reviewed": true,
             "judged": ["cheat.payoff"],
-            "affirmed": []
+            "affirmed": ["cheat.payoff"]
         },
         "1d50bf06-97ab-4874-a484-9289f41dc98e": {
             "enabler": [],
@@ -4784,7 +4784,7 @@
             "payoff": [],
             "reviewed": true,
             "judged": ["cheat.payoff"],
-            "affirmed": []
+            "affirmed": ["cheat.payoff"]
         },
         "72242dff-15ca-4da0-b3ae-9984d037b31f": {
             "enabler": [],
@@ -5218,7 +5218,7 @@
             "payoff": [],
             "reviewed": true,
             "judged": ["cheat.payoff"],
-            "affirmed": []
+            "affirmed": ["cheat.payoff"]
         },
         "be1df367-8e85-4fd8-aa6f-f02a478fecb3": {
             "enabler": [],

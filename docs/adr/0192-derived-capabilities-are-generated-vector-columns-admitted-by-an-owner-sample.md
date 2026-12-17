@@ -394,9 +394,10 @@ a floor on mana value, being cheap made it unfit. The owner's rulings:
 
 1. **The bar is strength in play.** A payoff of `cheat` beats a plain 3/3
    (`WORTH_CHEATING_BODY`, Hill Giant) by its body, its keywords, what it does
-   on entering and what it can do after. Its mana value is never read. The
-   measure is the Bot's own (`rules/strength.ts`), on the base weights and not
-   the fitted ones, so that a refit retags nothing.
+   on entering and what it can do after. The measure is the Bot's own
+   (`rules/strength.ts`), for a card in play and not in hand, on the base
+   weights and not the fitted ones, so that a refit retags nothing. A card that
+   can spend itself is worth the better of staying and being spent.
 2. **Abilities count.** Snapcaster Mage is a 2/1 whose worth is its flashback:
    the body alone would leave it out. Flash adds nothing here, because it is a
    way to cast a card and this one is put in.
@@ -405,14 +406,22 @@ a floor on mana value, being cheap made it unfit. The owner's rulings:
    too many than Necropotence missed. A fixed bonus is read (Kird Ape is a 2/3),
    and so are a mana rock and an Aura or Equipment that only gives a bonus to a
    host it enters without.
-4. **The magnitude of `cheat` is that strength**, in reference bodies, in place
-   of the mana value: what a stronger card is worth more is learned.
-5. **On the enabler side the mana value stays**, because there it is a cost: a
-   capped cheat is compared with what its controller could pay for by then
+4. **A cost is read only as a cost.** A card that costs one mana or less is no
+   payoff, however strong (Ragavan, Mother of Runes): the cheapest cheat costs
+   as much (`CHEAPEST_CHEAT_MANA_VALUE`), so nothing is saved. On the enabler
+   side a ceiling is compared with what its controller could pay for by then
    (Amendment II, point 1).
+5. **The magnitude of `cheat` is that strength**, in reference bodies, in place
+   of the mana value: what a stronger card is worth more is learned.
+6. **A computed measure is not sampled.** Decision 6 asks the owner to judge
+   what a card's text does. How strong a card is comes out of a calculation, so
+   the `cheat` payoff has no sample: it is checked on pairs the owner states,
+   stronger first (`strength.bot.test.ts`: Ragavan over Hill Giant).
 
 The baseline does not move with the deck or the format yet. An upkeep drawback
-is not counted; a body that sacrifices itself on entering (Uro) is.
+is not counted; a body that sacrifices itself on entering (Uro) is. The measure
+inherits the Bot's own mistakes: Mother of Runes still reads below Hill Giant,
+and Stoneforge Mystic's abilities have no price.
 
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md

@@ -3,7 +3,7 @@
 > **Measured at `ef8c9a2d7` (2026-12-17)**, with the rules of the PR that ships
 > this note.
 
-Six samples drawn with seed 11 and read once; five drawn again with seed 12 and
+Six samples drawn with seed 11 and read once; four drawn again with seed 12 and
 waiting for the owner, who answers them in
 the Card Profile editor under the **Capability Sample** filter. Nothing is
 admitted yet.
@@ -112,7 +112,8 @@ Almost nothing is tagged wrongly. What fails is recall: cards whose text does
 the thing in less common words.
 
 **Rulings** (ADR 0192, Amendment II): a capped cheat counts only above what its
-controller could pay for by then; a `cheat` payoff has mana value 4 or more; a
+controller could pay for by then; a `cheat` payoff has mana value 4 or more (replaced the
+same day, below); a
 trigger on cycling the card itself is a `discard` payoff; a card of one's own
 graveyard put back into the library uses the graveyard.
 
@@ -139,47 +140,57 @@ Tombstones carry a sketch. Oath of Lim-Dûl cannot: its sketch falls below the
 card's floor, as Recall's, Mind Bomb's, Transmute Artifact's and Forgotten
 Lore's do.
 
-**The bar on the `cheat` payoff, redone (2026-12-17).** The floor on mana value
-left out Barrowgoyf, which is cheap and strong. ADR 0192, Amendment III, measures
-what a permanent does in play against a plain 3/3 instead, its abilities
-included (Snapcaster Mage: a 2/1 plus the flashback it gives). In units of that
-3/3, on `993b0b6a5` plus this rule: Griselbrand 3.06, Rotting Regisaur 1.55, Barrowgoyf 1.24 (its
-size is counted in play, so at least a 3/3), Serra Angel 1.41, Snapcaster Mage
-1.01, Grizzly Bears 0.84. 1,463 of the cards tagged are in only because they could
-not be read whole, and that is where the wrong ones will be: noncreature
-permanents above all.
+**The `cheat` payoff, redone (2026-12-17).** The floor on mana value left out
+Barrowgoyf, which is cheap and strong. ADR 0192, Amendment III, measures what a
+permanent does in play against a plain 3/3 instead, its abilities included, and
+asks that it cost more than the cheapest cheat. In units of that 3/3, on
+`993b0b6a5` plus this rule:
 
-**Answers that turn.** Eleven cards the owner answered yes for the `cheat` payoff
-are no under this bar: Arcbound Prototype, Bloodlust Inciter, Civic Gardener,
-Dwarven Armory, Elven Riders, Fire Sages, Ghostly Wings, Golden-Tail Disciple,
-Hoar Shade, Kami of Ancient Law, Patchwork Gnomes. The seed carries them as no;
-the owner re-reads this list.
+| card              | mana value | strength | payoff            |
+| ----------------- | ---------: | -------: | ----------------- |
+| Griselbrand       |          8 |     3.82 | yes               |
+| Rotting Regisaur  |          3 |     1.55 | yes               |
+| Serra Angel       |          5 |     1.41 | yes               |
+| Barrowgoyf        |          3 |     1.24 | yes, size unread  |
+| Tireless Tracker  |          3 |     1.24 | yes               |
+| Ragavan           |          1 |     1.10 | no, it costs one  |
+| Snapcaster Mage   |          2 |     1.01 | yes               |
+| Mother of Runes   |          1 |     0.90 | no, it costs one  |
+| Grizzly Bears     |          2 |     0.84 | no                |
+
+5,549 cards are tagged, 1,190 of them only because they could not be read whole:
+the weak ones are there, noncreature permanents above all. The other way round,
+an engine is priced for one use (Mind Over Matter, Goblin Bombardment) and stays
+out. Mother of Runes below a 3/3 is the Bot's own valuation, in a game too.
+
+The owner does not judge this side: it is a calculation, checked on pairs they
+state (`strength.bot.test.ts`). Its sample is withdrawn.
+
+**Answers that turn.** Nine cards the owner answered yes for the `cheat` payoff
+are no under this rule: Bloodlust Inciter, Civic Gardener, Dwarven Armory, Elven
+Riders, Ghostly Wings, Golden-Tail Disciple, Hoar Shade, Kami of Ancient Law,
+Nethergoyf. The seed carries them as no.
 
 **Two answers to confirm.** Dryad's Revival and Grist, the Hunger Tide were
 answered no for the `in-graveyard` payoff, though one returns a card from the
 graveyard, as Regrowth does, and the other counts the creature cards there. They
 stay as answered, each a line of `reviewedDisagreements.ts`.
 
-## The second draw, seeds 12 and 13
+## The second draw, seed 12
 
-Five samples are drawn again, each after its rule changed. The `discard` payoff
+Four samples are drawn again, each after its rule changed. The `discard` payoff
 is not: it passed, and the cards that entered since are the ones the owner ruled
-on.
+on. Nor is the `cheat` payoff, which is measured.
 
 | sample                 | tagged in the catalogue | precision | recall |
 | ---------------------- | ----------------------: | --------: | -----: |
 | `in-graveyard` enabler |                   2,126 |        30 |     21 |
 | `in-graveyard` payoff  |                     538 |        30 |     28 |
 | `cheat` enabler        |                     139 |        30 |     30 |
-| `cheat` payoff (13)    |                   5,280 |        30 |     28 |
 | `discard` enabler      |                     689 |        30 |     22 |
 
-The `cheat` payoff was drawn again with seed 13 after Amendment III. Its nominees
-are strong cards the bar leaves out (Ragavan, Mother of Runes, Uro, which
-sacrifices itself) and engines whose one use is priced low (Mind Over Matter).
-Those
-of the `cheat` enabler hold the capped cheats and the cards that cast a spell
-for free.
+The nominees of the `cheat` enabler hold the capped cheats and the cards that
+cast a spell for free.
 
 ## What is owed after the answers
 
