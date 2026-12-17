@@ -87,6 +87,7 @@ import type {
     UnreadShape,
 } from "../types";
 import {
+    asList,
     cardCanAnswer,
     costSpendsItself,
     countsIn,
@@ -154,9 +155,43 @@ function siteRepeats(
         return ability !== undefined && !abilitySpendsItself(ability.cost);
     }
     if (site.startsWith("triggeredAbilities")) {
-        return sites.find((s) => s.site === site)?.suppliesFrom !== "hand";
+        const trigger = sites.find((s) => s.site === site);
+        return (
+            trigger !== undefined &&
+            trigger.suppliesFrom !== "hand" &&
+            !headActsOnce(trigger.head)
+        );
     }
     return false;
+}
+
+/** The heads on the card's own arrival or departure (CR 603.6a, 603.6c,
+ *  603.10a): it passes that way once. */
+const OWN_PASSAGE_KINDS: ReadonlySet<string> = new Set([
+    "entered",
+    "died",
+    "left",
+    "sacrificed",
+    "left-to-graveyard",
+    "graveyard-entry",
+]);
+const ARRIVAL_OR_DEPARTURE_KINDS: ReadonlySet<string> = new Set([
+    "enters-or-leaves",
+    "enters-or-sacrificed",
+]);
+
+/** Whether a Trigger Head fires only on the card's own arrival or
+ *  departure — every head of a union so. */
+function headActsOnce(head: ScriptedSite["head"]): boolean {
+    if (head === undefined) return false;
+    const f = fields(head);
+    if (f.kind === "union") {
+        return asList(f.heads as unknown).every((member) =>
+            headActsOnce(member as ScriptedSite["head"])
+        );
+    }
+    if (ARRIVAL_OR_DEPARTURE_KINDS.has(f.kind as string)) return true;
+    return OWN_PASSAGE_KINDS.has(f.kind as string) && f.scope === "self";
 }
 
 /** Whether an activation cost spends the card it is on (CR 701.21, 702.29a):

@@ -15,7 +15,7 @@ import type {
     TargetRequirement,
 } from "../../../../cards/types";
 import { CASTABLE_PERMANENT_TYPES } from "../../../../cards/types";
-import { LAND_TYPES, manaValue } from "../../../constants";
+import { DISCARD_HAND_COUNT, LAND_TYPES, manaValue } from "../../../constants";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { childOpArrays } from "../../effectOpChildren";
 import { flattenOps, type ScriptedSite } from "./sites";
@@ -1044,9 +1044,14 @@ function costDiscardsOf(cost: unknown): CardsMoved[] {
         });
     }
     if (c.discardAtRandom !== undefined) {
+        // `DISCARD_HAND_COUNT` is the whole hand: how many is the hand's.
+        const random = c.discardAtRandom;
         out.push({
             filter: {},
-            cards: literalCount(c.discardAtRandom),
+            cards:
+                typeof random === "number" && random >= DISCARD_HAND_COUNT
+                    ? null
+                    : literalCount(random),
             chosen: false,
         });
     }
