@@ -1,8 +1,8 @@
 // PR #2356 follow-up (finding 1/2 — no open issue, referenced from the PR
 // body). #2345's click-collision fix added an early return in `CardsPile`:
-// `if (!cards.length && (!controlled || hasContextMenu))` renders the
+// `if (!cards.length && (!controlled || hasCardMenu))` renders the
 // ordinary empty-zone placeholder and returns BEFORE the `<GameDialog>` at
-// the bottom of the component ever mounts. For the `hasContextMenu` half of
+// the bottom of the component ever mounts. For the `hasCardMenu` half of
 // that condition (a Manual Game library tile, whose 8 verbs — including the
 // menu's own "Browse pile…" item — are offered unconditionally regardless of
 // pile size, `src/lib/manual-pile-actions.ts`), that meant the pile menu's
@@ -19,7 +19,7 @@
 // This file pins BOTH halves of the fixed branch directly against `CardsPile`
 // (no test previously touched either): the fully-uncontrolled empty pile
 // (no menu — nothing to browse, no dialog needed) and the
-// `controlled && hasContextMenu` empty pile (a menu exists — the dialog must
+// `controlled && hasCardMenu` empty pile (a menu exists — the dialog must
 // stay mounted and drivable even at zero cards).
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
@@ -69,7 +69,7 @@ describe("CardsPile — empty-pile branch (PR #2356 follow-up)", () => {
         expect(isDialogOpen(baseElement as HTMLElement)).toBe(false);
     });
 
-    it("controlled + hasContextMenu empty pile (Manual Game empty library menu): placeholder renders AND the dialog stays mounted, opening when the caller flips `open`", () => {
+    it("controlled + hasCardMenu empty pile (Manual Game empty library menu): placeholder renders AND the dialog stays mounted, opening when the caller flips `open`", () => {
         const onOpenChange = vi.fn();
         const { rerender, baseElement, getByText } = render(
             <CardsPile
@@ -79,7 +79,7 @@ describe("CardsPile — empty-pile branch (PR #2356 follow-up)", () => {
                 emptyLabel="Library is empty"
                 open={false}
                 onOpenChange={onOpenChange}
-                hasContextMenu
+                hasCardMenu
             />
         );
 
@@ -100,7 +100,7 @@ describe("CardsPile — empty-pile branch (PR #2356 follow-up)", () => {
                 emptyLabel="Library is empty"
                 open={true}
                 onOpenChange={onOpenChange}
-                hasContextMenu
+                hasCardMenu
             />
         );
         expect(isDialogOpen(baseElement as HTMLElement)).toBe(true);

@@ -6,6 +6,8 @@ import { Sheet, SheetContent } from "~/components/ui/sheet";
 export type ActionSheetItem = {
     key: string;
     label: React.ReactNode;
+    /** A second, quieter line under the label. */
+    hint?: React.ReactNode;
     onSelect: (e: React.MouseEvent | React.TouchEvent) => void;
     /** A choice inside the row (a mana ability's symbols): the row's text
      *  labels the group and each choice is its own target. */
@@ -22,6 +24,10 @@ type ActionSheetProps = {
     open: boolean;
     onClose: () => void;
     items: ActionSheetItem[];
+    /** The sheet's title row and accessible name ("Actions" without one). */
+    title?: string;
+    /** One line under the title: what is being asked. */
+    subtitle?: string;
 };
 
 /**
@@ -34,18 +40,28 @@ export default function ActionSheet({
     open,
     onClose,
     items,
+    title,
+    subtitle,
+    ...dataAttributes
 }: ActionSheetProps) {
     const id = useId();
     return (
         <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
             <SheetContent
                 side="bottom"
-                aria-label="Actions"
+                title={title}
+                aria-label={title ?? "Actions"}
                 // Queryable handle (issue #2584) — the sheet portals to
                 // `document.body`, so a test scoping a click to it has nothing
                 // else to select on.
                 data-action-sheet
+                {...dataAttributes}
             >
+                {subtitle && (
+                    <p className="px-3 pb-2 text-xs text-text-muted">
+                        {subtitle}
+                    </p>
+                )}
                 <div className="flex flex-col gap-[var(--menu-row-gap)] px-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
                     {items.map((item) =>
                         item.choices ? (
@@ -79,6 +95,7 @@ export default function ActionSheet({
                             <button
                                 key={item.key}
                                 type="button"
+                                data-menu-row={item.key}
                                 // `--menu-row-h` (44px, ADR 0103 §5) — a MIN,
                                 // so a wrapping label still grows the row.
                                 className="w-full min-h-[var(--menu-row-h)] text-left px-4 py-3 text-sm text-text rounded-lg active:bg-surface-elevated transition-colors"
@@ -88,6 +105,11 @@ export default function ActionSheet({
                                 }}
                             >
                                 {withSymbols(item.label)}
+                                {item.hint && (
+                                    <span className="block text-xs text-text-muted">
+                                        {withSymbols(item.hint)}
+                                    </span>
+                                )}
                             </button>
                         )
                     )}

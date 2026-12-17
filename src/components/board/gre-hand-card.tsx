@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { isSelectableHandChoiceCard } from "~/lib/hand-choice";
 import { isSeenByOpponent } from "~/lib/hand-knowledge";
+import { useCardMenu } from "~/hooks/useCardMenu";
 import { useHandCardCommit } from "~/hooks/useHandCardCommit";
 import { useDragToCommit } from "~/hooks/useDragToCommit";
 import { useTapStageConfirm } from "~/hooks/useTapStageConfirm";
@@ -25,6 +26,7 @@ import {
     type CardInstanceState,
 } from "@convex/gre/state";
 import type { PlayLandFace } from "@convex/cards/modalDfc";
+import { planFromVerbs } from "~/lib/card-click-plan";
 import { extractMutationErrorMessage } from "~/lib/mutation-error";
 import {
     hasPendingGameIntent,
@@ -35,13 +37,19 @@ import { actionableRingClass, cardHasLegalAction } from "~/lib/card-actionable";
 import CardImage from "../cards/card-image";
 import CardTilt3D from "./card-tilt-3d";
 import SeenByOpponentBadge from "./seen-by-opponent-badge";
-import HandCardActionMenu, {
-    type HandCardPrimaryAction,
-} from "./hand-card-action-menu";
 import HandCardConfirmPill from "./hand-card-confirm-pill";
 import type { BoardHandCardProps } from "./board-hand-card";
 import { CARD_RING_TILE_CLASS, cardRingClass } from "~/lib/card-ring";
 import { expectedInputAdmits } from "~/lib/expected-input";
+
+/** One thing the card offers beside its hand abilities — cast it (CR 601),
+ *  play it as a land (CR 305), plot it (CR 702.170a): a row of its menu, or
+ *  what the click does when it is the only one. */
+type HandCardPrimaryAction = {
+    key: string;
+    label: string;
+    onSelect: (keepPriority: boolean) => void;
+};
 
 /** Upward travel (px) of a card STAGED by a touch tap (#1767) — the same
  *  "lifting out of the hand" read as the drag gesture, at a rest offset. */
@@ -271,7 +279,7 @@ export default function GreHandCard({
 
     const {
         onPlayClick,
-        onCastClick,
+        startCast,
         modePickerOverlay,
         altCostPickerOverlay,
         phyrexianPickerOverlay,
@@ -287,16 +295,18 @@ export default function GreHandCard({
     // meaning to cast.
     const commit = (e: React.MouseEvent | React.PointerEvent) => {
         if (canPlay && !canCast) onPlayClick(landFaces[0] ?? "front");
-        else if (canCast) onCastClick(e);
+        else if (canCast) cast(e.ctrlKey || e.metaKey);
     };
+    // Every picker of the cast is glued to the card, whatever started it: the
+    // menu row or the confirm pill is gone by the time one opens.
+    const cast = (keepPriority: boolean) =>
+        startCast(stageRootRef.current, keepPriority);
 
     // Left-click affordance model (the user's requested UX):
     //  - the card's options are its hand abilities (Cycling) + its primary
     //    play/cast action when currently legal;
-    //  - MORE THAN ONE option → a left click opens a menu (desktop context
-    //    menu / mobile action-sheet) listing every option, so a low hand row
-    //    can never hide an option off-screen (the old bottom-anchored button
-    //    was clipped below the viewport);
+    //  - MORE THAN ONE option → a left click opens the Card Menu (a bottom
+    //    sheet on touch) listing every option;
     //  - EXACTLY ONE option → the left click performs it directly (a normal
     //    spell casts as before; a Cycling-only card — e.g. Miscalculation with
     //    no legal cast at an empty stack — cycles);
@@ -347,12 +357,26 @@ export default function GreHandCard({
     // so never what a gesture commits, but options the menu names beside the
     // cast.
     const specialActions: HandCardPrimaryAction[] = [
-        ...(plotOffered ? [{ label: "Plot", onSelect: plotThisCard }] : []),
+        ...(plotOffered
+            ? [{ key: "plot", label: "Plot", onSelect: plotThisCard }]
+            : []),
         ...(foretellOffered
-            ? [{ label: "Foretell", onSelect: foretellThisCard }]
+            ? [
+                  {
+                      key: "foretell",
+                      label: "Foretell",
+                      onSelect: foretellThisCard,
+                  },
+              ]
             : []),
         ...(suspendOffered
-            ? [{ label: "Suspend", onSelect: suspendThisCard }]
+            ? [
+                  {
+                      key: "suspend",
+                      label: "Suspend",
+                      onSelect: suspendThisCard,
+                  },
+              ]
             : []),
     ];
     // CR 712.12 / 712.11c (ADR 0122 §2) — a card in hand can offer MORE THAN
@@ -392,15 +416,10 @@ export default function GreHandCard({
     );
     const primaryActions: HandCardPrimaryAction[] = [
         ...(canCast && actionWindowOpen
-            ? [
-                  {
-                      label: "Cast",
-                      onSelect: (e: React.MouseEvent | React.TouchEvent) =>
-                          onCastClick(e as React.MouseEvent),
-                  },
-              ]
+            ? [{ key: "cast", label: "Cast", onSelect: cast }]
             : []),
         ...landFaces.map((face) => ({
+            key: `play:${face}`,
             // An ordinary land keeps the historic "Play land" wording. A
             // MODAL card always names the face, whether or not its front face
             // happens to be castable right now: the card's art and name read
@@ -434,12 +453,6 @@ export default function GreHandCard({
     // special actions.
     const gestureEnabled =
         commitEnabled && primaryActions.length - specialActions.length <= 1;
-
-    // Touch-vs-desktop tap detection for the menu: touchstart flags the next
-    // click as a tap so it opens the action-sheet, while a desktop left click
-    // falls through to the ContextMenuTrigger which synthesizes the menu.
-    const [sheetOpen, setSheetOpen] = useState(false);
-    const isTouchRef = useRef(false);
 
     const { state, handlers } = useDragToCommit({
         commitEnabled: gestureEnabled,
@@ -513,6 +526,34 @@ export default function GreHandCard({
         }
     }, [state.dragging, state.pointerX, onDragMove, onDragEnd]);
 
+    // A click while a previous intent round-trips is refused by the commit
+    // guards (`hasPendingGameIntent()`), never queued. Say so on the card —
+    // "disable while pending": a waiting cursor + dimmed image on every card
+    // that has something to click, so the refused click is visibly refused
+    // instead of silently lost (issue #9981).
+    const intentBusy = intentInFlight && (optionCount > 0 || actionable);
+
+    const { menu, ...menuHandlers } = useCardMenu({
+        // Busy: nothing to pick from — every row would hit a refusing guard
+        // (issue #9981).
+        plan: () =>
+            useMenu && !intentBusy
+                ? planFromVerbs([
+                      ...handAbilities,
+                      ...primaryActions.map(({ key, label }) => ({
+                          id: key,
+                          oracleText: label,
+                      })),
+                  ])
+                : { kind: "today" },
+        onActivate: (id, keepPriority) => {
+            const action = primaryActions.find(({ key }) => key === id);
+            if (action) action.onSelect(keepPriority);
+            else activateHandAbility(id, keepPriority);
+        },
+        onPlainClick: (e) => onPlainClick(e),
+    });
+
     // Choice-toggle variant (CR 608.2). Rendered AFTER every hook above runs so
     // the rules-of-hooks contract holds; the drag pipeline is already inert
     // (`commitEnabled` is false during a hand choice) so the card never casts.
@@ -562,55 +603,15 @@ export default function GreHandCard({
           ? `translate(0px, -${STAGED_LIFT_PX}px) scale(1.06)`
           : undefined;
 
-    // A click while a previous intent round-trips is refused by the commit
-    // guards (`hasPendingGameIntent()`), never queued. Say so on the card —
-    // "disable while pending": a waiting cursor + dimmed image on every card
-    // that has something to click, so the refused click is visibly refused
-    // instead of silently lost (issue #9981).
-    const intentBusy = intentInFlight && (optionCount > 0 || actionable);
-
-    // Non-drag left click. With a menu, a desktop click falls through to the
-    // ContextMenuTrigger (opens the menu) and a touch tap opens the action-sheet;
-    // with a single option the click performs it directly (cycling-only card, or
-    // the normal play/cast commit).
-    const onRootClick = (e: React.MouseEvent) => {
-        // Every overlay this card opens — the cost dialog (X / kicker /
-        // buyback), the mode / alt-cost / Phyrexian pickers, the confirm pill —
-        // is a PORTAL: outside the card in the DOM, but still a CHILD of it in
-        // the React tree, so React bubbles its clicks straight back into this
-        // handler. A click on one of them is never this card's click. Letting it
-        // through re-entered the commit path after a cast-with-dialog and, on
-        // touch, RE-STAGED the card that had just been cast (`consumeClick`
-        // sees the touch pointer type left by the tap) — a stray floating
-        // "Cast" pill over a card no longer in hand, whose tap fired a SECOND
-        // commit. The same guard the drag pipeline already applies to its
-        // click-swallow (`useDragToCommit.onClickCapture`): only a click
-        // PHYSICALLY inside the card counts.
-        if (!e.currentTarget.contains(e.target as Node)) return;
-        if (useMenu) {
-            // Busy: no sheet to pick from — every entry would hit a refusing
-            // guard (issue #9981).
-            // Desktop: the ContextMenuTrigger opens its menu from this same
-            // click unless it is default-prevented.
-            if (intentBusy) {
-                e.preventDefault();
-                isTouchRef.current = false;
-                return;
-            }
-            if (isTouchRef.current) {
-                isTouchRef.current = false;
-                e.preventDefault();
-                e.stopPropagation();
-                setSheetOpen(true);
-            }
-            return;
-        }
+    // The click of a card with at most one option: it takes it.
+    const onPlainClick = (e: React.MouseEvent) => {
+        if (useMenu) return;
         if (cyclingOnlyClick) {
             activateHandAbility(handAbilities[0].id, e.ctrlKey || e.metaKey);
             return;
         }
         if (specialOnlyClick) {
-            specialActions[0].onSelect(e);
+            specialActions[0].onSelect(false);
             return;
         }
         if (!commitEnabled) return;
@@ -643,14 +644,7 @@ export default function GreHandCard({
                       : "") +
                 (allowHorizontalPan ? "touch-pan-x" : "touch-none")
             }
-            onClick={onRootClick}
-            onTouchStart={
-                useMenu
-                    ? () => {
-                          isTouchRef.current = true;
-                      }
-                    : undefined
-            }
+            {...menuHandlers}
             onPointerDown={(e) => {
                 tapStage.onPointerDown(e);
                 handlers.onPointerDown(e);
@@ -711,27 +705,18 @@ export default function GreHandCard({
                     }}
                 />
             )}
+        </div>
+    );
+
+    return (
+        <>
+            {cardEl}
+            {menu}
             {modePickerOverlay}
             {altCostPickerOverlay}
             {phyrexianPickerOverlay}
             {additionalCostPickerOverlay}
             {costDialogOverlay}
-        </div>
-    );
-
-    // A card with two or more options (Cycling + a legal play/cast) wraps its
-    // clickable element in the action menu; a card with one option keeps the
-    // direct click-to-act behaviour (no one-item menu).
-    if (!useMenu) return cardEl;
-    return (
-        <HandCardActionMenu
-            abilities={handAbilities}
-            onActivate={activateHandAbility}
-            primaryActions={primaryActions}
-            sheetOpen={sheetOpen}
-            onSheetClose={() => setSheetOpen(false)}
-        >
-            {cardEl}
-        </HandCardActionMenu>
+        </>
     );
 }

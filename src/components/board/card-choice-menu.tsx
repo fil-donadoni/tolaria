@@ -10,21 +10,29 @@ import {
     CardMenuSymbol,
     CardMenuSymbols,
 } from "~/components/ui/card-menu";
+import { useCoarsePointer } from "~/hooks/useCoarsePointer";
 import { manaOptionLabel } from "~/lib/mana-option-label";
 import { formatOracleText } from "~/lib/oracle-text";
 import ManaPips from "./mana-pips";
 
-type PermanentCardMenuProps = {
-    items: readonly MenuAbility[];
+type CardChoiceMenuProps<Item extends MenuAbility> = {
+    items: readonly Item[];
     /** The card the menu is glued to; null when it is not on screen. */
     anchor: Element | null;
-    /** Opened by a touch: rows arrive as a bottom sheet (ADR 0101). */
+    /** Opened by a touch: rows arrive as a bottom sheet (ADR 0101), as they
+     *  always do where the primary pointer is coarse. */
     viaTouch?: boolean;
+    /** What the choice is about, when the click that led here is already
+     *  behind (a cost or mode asked on the way to the stack): the card's
+     *  name, and under it what is being asked. */
+    title?: string;
+    subtitle?: string;
     onSelect: (
-        ability: MenuAbility,
+        item: Item,
         keepPriority: boolean,
         option?: MenuManaOption
     ) => void;
+    /** The menu is done: dismissed, or right after a pick. */
     onClose: () => void;
 };
 
@@ -43,16 +51,21 @@ function pricesDiffer(mana: readonly MenuManaOption[]): boolean {
     return mana.some((o) => o.costLabel !== mana[0].costLabel);
 }
 
-/** The choice ON one card (PRD #11621 §B): a lone mana choice floats its
- *  symbols over the card, anything else is one bar per ability beside it. Shows
- *  what `planCardClick` decided; the pick goes back through `onSelect`. */
-export default function PermanentCardMenu({
+/** THE choice ON one card (PRD #11621 §B): a permanent's abilities, a hand
+ *  card's actions, a pile's verbs, a mode, a way to pay. A lone mana choice
+ *  floats its symbols over the card, anything else is one bar per row beside
+ *  it. It shows what its caller decided (`planCardClick` for a permanent); the
+ *  pick goes back through `onSelect`. */
+export default function CardChoiceMenu<Item extends MenuAbility>({
     items,
     anchor,
     viaTouch = false,
+    title,
+    subtitle,
     onSelect,
     onClose,
-}: PermanentCardMenuProps) {
+}: CardChoiceMenuProps<Item>) {
+    const coarsePointer = useCoarsePointer();
     const lone = items.length === 1 ? items[0] : undefined;
 
     if (lone?.mana) {
@@ -93,14 +106,18 @@ export default function PermanentCardMenu({
         );
     }
 
-    if (viaTouch) {
+    if (viaTouch || coarsePointer) {
         return (
             <ActionSheet
                 open
+                data-card-choice="sheet"
                 onClose={onClose}
+                title={title}
+                subtitle={subtitle}
                 items={items.map((item) => ({
                     key: item.id,
                     label: formatOracleText(item.oracleText),
+                    hint: item.hint && formatOracleText(item.hint),
                     choices: item.mana?.map((option) => ({
                         key: String(option.index),
                         name: optionName(option),
@@ -127,8 +144,19 @@ export default function PermanentCardMenu({
             <CardMenuContent
                 placement="beside"
                 anchor={anchor}
-                aria-label="Abilities"
+                data-card-choice="menu"
+                aria-label={title ?? "Actions"}
             >
+                {title && (
+                    <CardMenuCaption>
+                        {title}
+                        {subtitle && (
+                            <span className="block text-text-muted">
+                                {subtitle}
+                            </span>
+                        )}
+                    </CardMenuCaption>
+                )}
                 {items.map((item) =>
                     item.mana ? (
                         <CardMenuChoiceBar
@@ -164,11 +192,17 @@ export default function PermanentCardMenu({
                     ) : (
                         <CardMenuBar
                             key={item.id}
+                            data-menu-row={item.id}
                             onClick={(e) =>
                                 onSelect(item, holdsPriority(e), item.fixedMana)
                             }
                         >
                             {formatOracleText(item.oracleText)}
+                            {item.hint && (
+                                <span className="block text-xs text-text-muted">
+                                    {formatOracleText(item.hint)}
+                                </span>
+                            )}
                         </CardMenuBar>
                     )
                 )}

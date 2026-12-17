@@ -112,9 +112,9 @@ describe("modal mode picker closes on cast (Lorehold Charm)", () => {
         renderButton();
         fireEvent.click(screen.getByRole("button", { name: "Flashback" }));
         // The picker is up with both modes offered.
-        expect(screen.getByRole("button", { name: /Mode two/ })).toBeTruthy();
+        expect(screen.getByRole("menuitem", { name: /Mode two/ })).toBeTruthy();
 
-        fireEvent.click(screen.getByRole("button", { name: /Mode two/ }));
+        fireEvent.click(screen.getByRole("menuitem", { name: /Mode two/ }));
 
         expect(announceCast).toHaveBeenCalledTimes(1);
         expect(announceCast.mock.calls[0][0]).toMatchObject({
@@ -122,7 +122,7 @@ describe("modal mode picker closes on cast (Lorehold Charm)", () => {
             chosenModeIds: ["reanimate"],
         });
         // …and no mode button is left on screen.
-        expect(screen.queryByRole("button", { name: /Mode one/ })).toBeNull();
-        expect(screen.queryByRole("button", { name: /Mode two/ })).toBeNull();
+        expect(screen.queryByRole("menuitem", { name: /Mode one/ })).toBeNull();
+        expect(screen.queryByRole("menuitem", { name: /Mode two/ })).toBeNull();
     });
 });

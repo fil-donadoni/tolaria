@@ -59,7 +59,7 @@ export type SurfaceClass = "phone" | "roomy-coarse" | "roomy-fine";
  * Layout-only (ADR 0009): this drives which SHAPE an overlay takes, never input
  * detection — pointer and touch handlers stay dual-bound regardless.
  */
-const COARSE_POINTER_QUERY = "(pointer: coarse)";
+export const COARSE_POINTER_QUERY = "(pointer: coarse)";
 
 function subscribe(onStoreChange: () => void): () => void {
     if (typeof window === "undefined" || !window.matchMedia) return () => {};

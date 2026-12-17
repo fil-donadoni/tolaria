@@ -1,14 +1,7 @@
-// surface-form: card-menu
 import type { Color, ModeOption } from "@convex/cards/types";
-import GameDialog from "~/components/ui/game-dialog";
-import AnchoredPicker, {
-    AnchoredPickerRow,
-} from "@/components/ui/anchored-picker";
-import ManaSymbol from "~/components/cards/mana-symbol";
-import { formatOracleText } from "~/lib/oracle-text";
+import CardChoiceMenu from "~/components/board/card-choice-menu";
 import MultiModePicker from "~/components/cards/multi-mode-picker";
 import type { ModePickerConstraint } from "~/lib/mode-picker-constraint";
-import { Button } from "~/components/ui/button";
 
 /** What the picker renders: the shared {@link ModeOption} display surface, plus
  *  the OPTIONAL colour pip. `color` lives on `SpellMode`, not on the shared
@@ -21,10 +14,12 @@ type PickerMode = ModeOption & { color?: Color };
 type ModePickerProps = {
     modes: ReadonlyArray<PickerMode>;
     cardName: string;
-    variant?: "dialog" | "portal";
-    position?: { x: number; y: number };
+    /** The card being cast, or whose ability is activated: the menu opens
+     *  beside it. */
+    anchor: Element | null;
     onSelect: (modeId: string) => void;
-    onCancel: () => void;
+    /** Dismissed, or right after a pick. */
+    onClose: () => void;
     /** ADR 0094 (issue #2264) — present when the mode list declares a
      *  `ModeSelection`: the picker becomes multi-select, sized by
      *  `constraint`, and commits through `onConfirm` instead of `onSelect`.
@@ -35,78 +30,12 @@ type ModePickerProps = {
     };
 };
 
-function ModeRow({
-    mode,
-    onSelect,
-}: {
-    mode: PickerMode;
-    onSelect: (id: string) => void;
-}) {
-    return (
-        <Button
-            variant="ghost"
-            key={mode.id}
-            type="button"
-            onClick={() => onSelect(mode.id)}
-            className="flex-col items-start gap-0.5 px-3 py-2.5 text-left font-sans tracking-normal whitespace-normal hover:border-border-strong"
-        >
-            <span className="flex items-center gap-1.5 type-body font-medium text-text">
-                {mode.color && (
-                    <ManaSymbol symbol={mode.color} className="size-4" />
-                )}
-                {formatOracleText(mode.label)}
-            </span>
-            <span className="text-xs text-text-disabled">
-                {formatOracleText(mode.oracleText)}
-            </span>
-        </Button>
-    );
-}
-
-function ModePickerPortal({
-    modes,
-    cardName,
-    position,
-    onSelect,
-    onCancel,
-}: ModePickerProps & { position: { x: number; y: number } }) {
-    return (
-        <AnchoredPicker
-            position={position}
-            rowCount={modes.length}
-            onCancel={onCancel}
-            title={cardName}
-        >
-            {modes.map((mode) => (
-                <AnchoredPickerRow
-                    key={mode.id}
-                    onSelect={() => onSelect(mode.id)}
-                >
-                    <span className="flex items-center gap-1.5 type-body font-medium text-text">
-                        {mode.color && (
-                            <ManaSymbol
-                                symbol={mode.color}
-                                className="size-4"
-                            />
-                        )}
-                        {formatOracleText(mode.label)}
-                    </span>
-                    <span className="text-xs text-text-disabled">
-                        {formatOracleText(mode.oracleText)}
-                    </span>
-                </AnchoredPickerRow>
-            ))}
-        </AnchoredPicker>
-    );
-}
-
 export default function ModePicker({
     modes,
     cardName,
-    variant = "dialog",
-    position,
+    anchor,
     onSelect,
-    onCancel,
+    onClose,
     multiSelect,
 }: ModePickerProps) {
     if (multiSelect) {
@@ -116,36 +45,23 @@ export default function ModePicker({
                 cardName={cardName}
                 constraint={multiSelect.constraint}
                 onConfirm={multiSelect.onConfirm}
-                onCancel={onCancel}
+                onCancel={onClose}
             />
         );
     }
-    if (variant === "portal" && position) {
-        return (
-            <ModePickerPortal
-                modes={modes}
-                cardName={cardName}
-                position={position}
-                onSelect={onSelect}
-                onCancel={onCancel}
-            />
-        );
-    }
-
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) onCancel();
-            }}
+        <CardChoiceMenu
+            items={modes.map((mode) => ({
+                id: mode.id,
+                oracleText: mode.color
+                    ? `{${mode.color}} ${mode.label}`
+                    : mode.label,
+                hint: mode.oracleText,
+            }))}
+            anchor={anchor}
             title={cardName}
-            dismissable
-        >
-            <div className="flex flex-col gap-1.5 mt-2">
-                {modes.map((mode) => (
-                    <ModeRow key={mode.id} mode={mode} onSelect={onSelect} />
-                ))}
-            </div>
-        </GameDialog>
+            onSelect={({ id }) => onSelect(id)}
+            onClose={onClose}
+        />
     );
 }

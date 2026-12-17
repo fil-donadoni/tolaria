@@ -18,9 +18,13 @@ export type OverlaySpecimen = {
     label: string;
     /** Module the census row is keyed on, under `src/components/`. */
     file: string;
-    /** `anchor` is where the opener was pressed: an anchored picker opens
-     *  there, the way a real one opens next to the card that was cast. */
-    render: (close: () => void, anchor: AnchorPoint) => React.ReactNode;
+    /** `at` is where the opener was pressed and `opener` the button itself: a
+     *  Card Menu opens beside it, the way a real one opens beside its card. */
+    render: (
+        close: () => void,
+        at: AnchorPoint,
+        opener: Element
+    ) => React.ReactNode;
 };
 
 export default function OverlaySpecimens({
@@ -38,7 +42,8 @@ export default function OverlaySpecimens({
 }) {
     const [open, setOpen] = useState<{
         slug: string;
-        anchor: AnchorPoint;
+        at: AnchorPoint;
+        opener: Element;
     } | null>(null);
     const close = () => setOpen(null);
     const mounted = specimens.find((s) => s.slug === open?.slug);
@@ -55,7 +60,8 @@ export default function OverlaySpecimens({
                             onClick={(e) =>
                                 setOpen({
                                     slug: s.slug,
-                                    anchor: { x: e.clientX, y: e.clientY },
+                                    at: { x: e.clientX, y: e.clientY },
+                                    opener: e.currentTarget,
                                 })
                             }
                         >
@@ -83,7 +89,11 @@ export default function OverlaySpecimens({
                     Close specimen
                 </button>
             )}
-            {wrap(mounted && open ? mounted.render(close, open.anchor) : null)}
+            {wrap(
+                mounted && open
+                    ? mounted.render(close, open.at, open.opener)
+                    : null
+            )}
         </>
     );
 }

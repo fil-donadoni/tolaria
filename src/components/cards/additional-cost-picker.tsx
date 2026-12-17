@@ -1,9 +1,5 @@
-// surface-form: card-menu
 import type { AdditionalCostLeg } from "@convex/cards/types";
-import AnchoredPicker, {
-    AnchoredPickerRow,
-} from "@/components/ui/anchored-picker";
-import { formatOracleText } from "~/lib/oracle-text";
+import CardChoiceMenu from "~/components/board/card-choice-menu";
 
 type AdditionalCostPickerProps = {
     /** The PAYABLE legs of the card's caster-chosen additional cost
@@ -11,11 +7,12 @@ type AdditionalCostPickerProps = {
      *  so every row here is one `announceCast` accepts. */
     legs: ReadonlyArray<AdditionalCostLeg>;
     cardName: string;
-    /** Anchor position (client px) — the picker opens next to the cast card. */
-    position: { x: number; y: number };
+    /** The card being cast: the menu opens beside it. */
+    anchor: Element | null;
     /** Called with the chosen `AdditionalCostLeg.id`. */
     onSelect: (legId: string) => void;
-    onCancel: () => void;
+    /** Dismissed, or right after a pick. */
+    onClose: () => void;
 };
 
 /** Cast-time picker for a CASTER-CHOSEN additional cost (CR 601.2b / 118.8 —
@@ -28,36 +25,25 @@ type AdditionalCostPickerProps = {
  *
  *  Unlike `AltCostPicker` there is NO "pay the normal cost" row: an additional
  *  cost is paid ALONGSIDE the mana cost (CR 118.8), never instead of it, and a
- *  disjunction obliges exactly one leg. Shares its popover shell with the
- *  other cast-time pickers via `AnchoredPicker` (issue #2731). */
+ *  disjunction obliges exactly one leg. */
 export default function AdditionalCostPicker({
     legs,
     cardName,
-    position,
+    anchor,
     onSelect,
-    onCancel,
+    onClose,
 }: AdditionalCostPickerProps) {
     return (
-        <AnchoredPicker
-            position={position}
-            rowCount={legs.length}
-            onCancel={onCancel}
+        <CardChoiceMenu
+            items={legs.map((leg) => ({
+                id: leg.id,
+                oracleText: leg.label,
+                hint: "Additional cost — paid as well as the mana cost",
+            }))}
+            anchor={anchor}
             title={cardName}
-        >
-            {legs.map((leg) => (
-                <AnchoredPickerRow
-                    key={leg.id}
-                    onSelect={() => onSelect(leg.id)}
-                    data-testid={`additional-cost-leg-${leg.id}`}
-                >
-                    <span className="type-body font-medium text-text">
-                        {formatOracleText(leg.label)}
-                    </span>
-                    <span className="text-xs text-text-disabled">
-                        Additional cost — paid as well as the mana cost
-                    </span>
-                </AnchoredPickerRow>
-            ))}
-        </AnchoredPicker>
+            onSelect={({ id }) => onSelect(id)}
+            onClose={onClose}
+        />
     );
 }

@@ -358,7 +358,7 @@ export const GRAIN_TOKENS: readonly TokenSpec[] = [
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 9. Identity v4 — menu rows (ADR 0103 §5, issue #2731). Anchored pickers,
+// 9. Identity v4 — menu rows (ADR 0103 §5, issue #2731). Card Menu bars,
 //    ContextMenu rows and ActionSheet items share one row height and gap.
 // ─────────────────────────────────────────────────────────────────────────────
 export const MENU_ROW_TOKENS: readonly TokenSpec[] = [
@@ -397,7 +397,7 @@ export const V4_TOKEN_GROUPS: readonly TokenGroup[] = [
     {
         id: "v4-menu-row",
         title: "Menu rows",
-        blurb: "Anchored pickers (mode, alt cost, Phyrexian, additional cost, mana), ContextMenu rows and ActionSheet items all read one row-height/gap pair instead of each hard-coding its own padding, so a choice reads as the same size wherever it appears (ADR 0103 §5, issue #2731).",
+        blurb: "Card Menu bars (abilities, hand actions, pile verbs, modes, costs), ContextMenu rows and ActionSheet items all read one row-height/gap pair instead of each hard-coding its own padding, so a choice reads as the same size wherever it appears (ADR 0103 §5, issue #2731).",
         tokens: MENU_ROW_TOKENS,
     },
 ] as const;

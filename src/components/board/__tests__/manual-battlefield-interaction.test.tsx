@@ -77,7 +77,7 @@ vi.mock("../spatial-zone", () => ({
 vi.mock("../combat-panels", () => ({ default: () => null }));
 
 const { default: BoardBattlefield } = await import("../board-battlefield");
-const { default: PermanentCardMenu } = await import("../permanent-card-menu");
+const { default: CardChoiceMenu } = await import("../card-choice-menu");
 
 function build(cardOverrides = {}) {
     const dispatch = spyDispatch();
@@ -185,7 +185,7 @@ describe("manual battlefield interaction through the shared board (#2169)", () =
             // oxlint-disable-next-line typescript/no-explicit-any
         } as any);
         render(
-            <PermanentCardMenu
+            <CardChoiceMenu
                 items={abilities}
                 anchor={null}
                 viaTouch

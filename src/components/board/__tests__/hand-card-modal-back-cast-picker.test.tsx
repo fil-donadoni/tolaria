@@ -175,10 +175,10 @@ describe("cast-option picker for a modal double-faced card (CR 712.11b)", () => 
         fireEvent.click(el());
 
         expect(
-            screen.getByRole("button", { name: "Pay mana cost" })
+            screen.getByRole("menuitem", { name: "Pay mana cost" })
         ).toBeTruthy();
         expect(
-            screen.getByRole("button", {
+            screen.getByRole("menuitem", {
                 name: (accessibleName: string) =>
                     accessibleName.startsWith("Cast Modal Probe Behemoth"),
             })
@@ -192,7 +192,7 @@ describe("cast-option picker for a modal double-faced card (CR 712.11b)", () => 
         fireEvent.click(el());
 
         fireEvent.click(
-            screen.getByRole("button", {
+            screen.getByRole("menuitem", {
                 name: (accessibleName: string) =>
                     accessibleName.startsWith("Cast Modal Probe Behemoth"),
             })

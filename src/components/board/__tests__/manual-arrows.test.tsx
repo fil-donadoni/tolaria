@@ -94,7 +94,7 @@ vi.mock("../spatial-zone", () => ({
 vi.mock("../combat-panels", () => ({ default: () => null }));
 
 const { default: BoardBattlefield } = await import("../board-battlefield");
-const { default: PermanentCardMenu } = await import("../permanent-card-menu");
+const { default: CardChoiceMenu } = await import("../card-choice-menu");
 
 function makeContext(
     allPlayers: Player[]
@@ -366,7 +366,7 @@ describe("an arrow can be removed from the acting card's menu (#2171 AC2)", () =
 
         const abilities = interaction.getActivatable(stubCard("bolt"));
         render(
-            <PermanentCardMenu
+            <CardChoiceMenu
                 items={abilities}
                 anchor={null}
                 viaTouch

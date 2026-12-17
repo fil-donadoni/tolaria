@@ -327,9 +327,9 @@ describe("check:ui surface table — Named Assertions", () => {
      *  - the `0/N` confirm plates are promised `visible`, not `reachable`:
      *    they are DISABLED until the chooser has picked, which is the state
      *    the specimen mounts in and the state worth photographing;
-     *  - the two ActionSheet menus and the AnchoredPicker have no `role=
-     *    dialog`, so they are addressed by the `data-action-sheet` /
-     *    `data-slot` seams they already declare;
+     *  - the Card Menu has no `role=dialog` in either form, so it is
+     *    addressed by the `data-slot` / `data-action-sheet` seams it
+     *    declares;
      *  - the mana pickers and the graveyard picker promise `contrast` over
      *    the layer instead of a control: their rows are pip images
      *    (`<img alt="R">`) or card tiles named after a fixture's card, and
@@ -339,8 +339,8 @@ describe("check:ui surface table — Named Assertions", () => {
     it("the board-dialog specimens and the pregame gate promise their entry points", () => {
         expectPromised({
             "dlg-activatable-ability": [
-                'visible [data-slot="card-menu-content"]',
-                "reachable role=menuitem name=Sacrifice this creature: Draw a card.",
+                "visible [data-card-choice]",
+                'reachable [data-menu-row="a3"]',
             ],
             "dlg-attack-all": [
                 "visible role=dialog name=Attack with all",
@@ -472,10 +472,9 @@ describe("check:ui surface table — Named Assertions", () => {
     });
 
     /**
-     * Issue #4420's half: the eight cast pickers on `/admin/design-system`
-     * § 18. The anchored pickers' rows are a label over a caption, or mana
-     * symbols rendered as alt-less images, so they are addressed by the
-     * `data-testid` seams they already declare or by the layer's contrast;
+     * Issue #4420's half: the cast pickers on `/admin/design-system` § 18. One
+     * Card Menu row stands for the mode, alternative-cost, additional-cost and
+     * Phyrexian pickers (issue #11653), which only hand it their rows;
      * `multi-mode` skips its `Confirm` plate for the same reason
      * `dlg-manual-verb` does — the census page has buttons of that name;
      * `cast-cost`'s `Cast` plate is DISABLED at rest (X opens empty), so it
@@ -483,13 +482,9 @@ describe("check:ui surface table — Named Assertions", () => {
      */
     it("the cast-picker specimens promise their entry points", () => {
         expectPromised({
-            "pick-additional-cost": [
-                'visible [data-slot="dialog-content"]',
-                'reachable [data-testid="additional-cost-leg-life"]',
-            ],
-            "pick-alt-cost": [
-                'visible [data-slot="dialog-content"]',
-                "reachable role=button name=Pay mana cost",
+            "pick-card-choice": [
+                "visible [data-card-choice]",
+                "contrast [data-card-choice]",
             ],
             "pick-card-preview-yield": [
                 'visible [data-slot="dialog-content"]',
@@ -499,21 +494,9 @@ describe("check:ui surface table — Named Assertions", () => {
                 "visible role=dialog name=Cast cost specimen",
                 "visible role=button name=Cast",
             ],
-            "pick-mode": [
-                'visible [data-slot="dialog-content"]',
-                'contrast [data-slot="dialog-content"]',
-            ],
             "pick-multi-mode": [
                 "visible role=dialog name=Cryptic Command",
                 "contrast role=dialog name=Cryptic Command",
-            ],
-            "pick-phyrexian": [
-                'visible [data-slot="dialog-content"]',
-                'contrast [data-slot="dialog-content"]',
-            ],
-            "pick-selectable-card": [
-                "visible [data-selectable-card-specimen]",
-                'visible [data-selectable-card-specimen] [data-card-face="printed"]',
             ],
         });
     });

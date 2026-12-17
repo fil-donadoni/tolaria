@@ -332,7 +332,7 @@ for it is `dlg-<slug>`:
 
 | Slug                     | Layer                                  | Module                                  |
 | ------------------------ | -------------------------------------- | --------------------------------------- |
-| `activatable-ability`    | `[data-slot="card-menu-content"]`      | `permanent-card-menu.tsx`               |
+| `activatable-ability`    | `[data-card-choice]`                   | `card-choice-menu.tsx`                  |
 | `attack-all`             | `role=dialog` Attack with all          | `attack-all-confirm-dialog.tsx`         |
 | `cast-alt-hand-cost`     | `role=dialog` Alternative cost         | `cast-alternative-hand-cost-dialog.tsx` |
 | `cast-exile-cost`        | `role=dialog` Flashback cost           | `cast-exile-cost-dialog.tsx`            |
@@ -343,8 +343,8 @@ for it is `dlg-<slug>`:
 | `exile-cost`             | `role=dialog` Exile from a graveyard   | `exile-cost-dialog.tsx`                 |
 | `game-over`              | `role=dialog` Game Over                | `game-over-dialog.tsx`                  |
 | `graveyard-target`       | `role=dialog` Lightning Bolt           | `graveyard-target-dialog.tsx`           |
-| `hand-card-actions`      | `[data-action-sheet]`                  | `hand-card-action-menu.tsx`             |
-| `mana-choice`            | `[data-slot="card-menu-content"]`      | `permanent-card-menu.tsx`               |
+| `hand-card-actions`      | `[data-action-sheet]`                  | `card-choice-menu.tsx`                  |
+| `mana-choice`            | `[data-slot="card-menu-content"]`      | `card-choice-menu.tsx`                  |
 | `mana-spend`             | `role=dialog` Choose mana to spend     | `mana-spend-choice-dialog.tsx`          |
 | `restricted-x-split`     | `role=dialog` Apply the cost reduction | `restricted-x-split-dialog.tsx`         |
 | `assist-player`          | `role=dialog` Assist Magma Hellion     | `assist-player-dialog.tsx`              |
@@ -417,7 +417,7 @@ the specimen fires a mutation unless Submit is pressed.
 
 ## Cast picker specimens (2026-09-25)
 
-The eight `src/components/cards/**` overlays a cast walks through, walked since
+The overlays a cast walks through, walked since
 issue #4420 (slice of the census debt issue #4402). Each opens at one instant of
 one cast the lane cannot set up on demand, so `/admin/design-system` §
 **18 Cast pickers** mounts each from fixture props
@@ -428,30 +428,23 @@ like §§ 16–17.
 Each opener carries `data-cast-picker-specimen="<slug>"`, and the lane's row
 for it is `pick-<slug>`:
 
-| Slug                 | Layer                             | Module                        |
-| -------------------- | --------------------------------- | ----------------------------- |
-| `additional-cost`    | `[data-slot="dialog-content"]`    | `additional-cost-picker.tsx`  |
-| `alt-cost`           | `[data-slot="dialog-content"]`    | `alt-cost-picker.tsx`         |
-| `card-preview-yield` | `[data-slot="dialog-content"]`    | `card-preview-yield-menu.tsx` |
-| `cast-cost`          | `role=dialog` Cast cost specimen  | `cast-cost-dialog.tsx`        |
-| `mode`               | `[data-slot="dialog-content"]`    | `mode-picker.tsx`             |
-| `multi-mode`         | `role=dialog` Cryptic Command     | `multi-mode-picker.tsx`       |
-| `phyrexian`          | `[data-slot="dialog-content"]`    | `phyrexian-picker.tsx`        |
-| `selectable-card`    | `[data-selectable-card-specimen]` | `selectable-card.tsx`         |
+| Slug                 | Layer                            | Module                              |
+| -------------------- | -------------------------------- | ----------------------------------- |
+| `card-choice`        | `[data-card-choice]`             | `board/card-choice-menu.tsx`        |
+| `card-preview-yield` | `[data-slot="dialog-content"]`   | `cards/card-preview-yield-menu.tsx` |
+| `cast-cost`          | `role=dialog` Cast cost specimen | `cards/cast-cost-dialog.tsx`        |
+| `multi-mode`         | `role=dialog` Cryptic Command    | `cards/multi-mode-picker.tsx`       |
 
-**The anchored pickers open where the opener was pressed** and clamp to the
-viewport, the way a real one opens beside the card that was cast — their
-failure shape is a body that outgrows a phone. Their rows are a label over a
-caption, or mana symbols rendered as alt-less images, so the lane addresses
-them by the `data-testid` seams they already declare or by the layer's
-contrast, never by a row's accessible name.
+**One Card Menu row for four pickers** (issue #11653). The mode,
+alternative-cost, additional-cost and Phyrexian pickers draw nothing of their
+own: each hands its rows to the Card Menu, so `card-choice` measures them all.
+It opens beside the opener under a fine pointer and as the bottom sheet under a
+coarse one; `[data-card-choice]` (`menu` / `sheet`) names either form. Its rows
+are addressed by `data-menu-row`, never by a name a mana symbol sits in.
 
 **`Cast` is DISABLED at rest.** `CastCostDialog` mounts already `open` (as
 `useHandCardCommit` mounts it), so its closed→open reset never runs and X opens
 empty; `pick-cast-cost` promises the plate `visible`, not `reachable`.
-
-**`selectable-card` is inline**, not a layer: the opener mounts the card below
-the opener grid, and the walk scrolls it on screen before the probe measures.
 
 ## /settings (2026-09-23)
 

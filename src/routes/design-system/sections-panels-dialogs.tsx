@@ -166,10 +166,7 @@ export function PanelsDialogsSections() {
                         >
                             Open live demo
                         </button>
-                        <Where>
-                            permanent-card-menu · hand-card-action-menu ·
-                            selectable-card
-                        </Where>
+                        <Where>card-choice-menu</Where>
                     </Specimen>
                     <Specimen label="D · AnchoredPicker overlay" tone="now">
                         <div className="rounded-lg bg-black/90 p-3 ring-1 ring-white/20">
@@ -179,10 +176,7 @@ export function PanelsDialogsSections() {
                                 into it
                             </p>
                         </div>
-                        <Where>
-                            alt-cost · mode · phyrexian · library-order ·
-                            trigger-order
-                        </Where>
+                        <Where>card-preview-yield-menu</Where>
                     </Specimen>
                 </div>
 

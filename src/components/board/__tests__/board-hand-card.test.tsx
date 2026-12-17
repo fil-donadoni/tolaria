@@ -616,6 +616,70 @@ describe("BoardHandCard Cycling affordance (CR 702.29a, #689)", () => {
 // dispatches `activateManaAbility`, never `activateAbility`, and — being a mana
 // ability — stays offered while the viewer pays for ANOTHER spell, but never
 // while its own cast is being paid (CR 601.2a).
+// Issue #11653 — a card with more than one thing to do asks in the Card Menu.
+describe("BoardHandCard with several actions (issue #11653)", () => {
+    const cyclingCast = () => {
+        cardDef = {
+            name: "Miscalculation",
+            activatedAbilities: [
+                {
+                    id: "cycling",
+                    oracleText: "Cycling {2}",
+                    cost: { mana: { generic: 2 } },
+                    useStack: true,
+                    activateFromHand: true,
+                },
+            ],
+        };
+        renderCard(makeCard("misc", ["cast"]));
+    };
+    const rows = () =>
+        screen.queryAllByRole("menuitem").map((row) => row.textContent);
+
+    it("a left click opens the Card Menu with every action and dispatches none", () => {
+        cyclingCast();
+        fireEvent.click(el());
+        expect(rows()).toEqual(["Cycling ", "Cast"]);
+        expect(
+            document.querySelector(
+                '[data-card-choice="menu"] img[data-symbol="{2}"]'
+            )
+        ).not.toBeNull();
+        expect(announceCast).not.toHaveBeenCalled();
+        expect(activateAbility).not.toHaveBeenCalled();
+    });
+
+    it("picking a row does that action only, and Ctrl keeps priority", () => {
+        cyclingCast();
+        fireEvent.click(el());
+        fireEvent.click(screen.getByRole("menuitem", { name: "Cast" }), {
+            ctrlKey: true,
+        });
+        expect(announceCast).toHaveBeenCalledTimes(1);
+        expect(announceCast.mock.calls[0][0]).toMatchObject({
+            cardInstanceId: "misc",
+            keepPriority: true,
+        });
+        expect(activateAbility).not.toHaveBeenCalled();
+        expect(rows()).toEqual([]);
+    });
+
+    it("a touch tap opens the same rows as a bottom sheet", () => {
+        cyclingCast();
+        fireEvent.touchStart(el());
+        fireEvent.click(el());
+        expect(rows()).toEqual([]);
+        expect(document.querySelector("[data-action-sheet]")).not.toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: /Cycling/ }));
+        expect(activateAbility).toHaveBeenCalledTimes(1);
+        expect(activateAbility.mock.calls[0][0]).toMatchObject({
+            cardInstanceId: "misc",
+            abilityId: "cycling",
+        });
+        expect(announceCast).not.toHaveBeenCalled();
+    });
+});
+
 describe("BoardHandCard hand mana ability (CR 113.6m / 605.3a, #5326)", () => {
     const guideMana = {
         id: "elvish-spirit-guide-mana",
@@ -725,7 +789,7 @@ describe("BoardHandCard without Expected Input (issue #3616)", () => {
         fireEvent.touchStart(el());
         fireEvent.click(el());
         expect(
-            document.querySelector('[data-slot="context-menu-content"]')
+            document.querySelector('[data-slot="card-menu-content"]')
         ).toBeNull();
         expect(document.querySelector("[data-action-sheet]")).toBeNull();
         expect(playCard).not.toHaveBeenCalled();
@@ -1297,19 +1361,19 @@ describe("BoardHandCard manual verb menu (issue #2347)", () => {
     // AC-1 ("on touch it opens the action sheet") — PR #2359 review: this was
     // asserted nowhere. Every other test in this describe block fires a plain
     // `click`, which reaches the verb menu via the DESKTOP path
-    // (`ContextMenuTrigger` synthesizes a `contextmenu` from the click) —
+    // (the Card Menu anchored to the card) —
     // dropping `onClick={manualAbilityClick.onClick}` /
     // `onTouchStart={manualAbilityClick.onTouchStart}` from `ManualHandCard`
     // left every one of them green. Only a `touchstart` THEN `click` exercises
     // the touch branch, which opens the ActionSheet instead — a structurally
     // different surface (plain `<button>`s, no `role="menuitem"`) — and
     // suppresses the desktop menu via `stopPropagation`.
-    it("a touch tap opens the action sheet, not the desktop context menu (AC-1)", () => {
+    it("a touch tap opens the action sheet, not the anchored Card Menu (AC-1)", () => {
         renderManual(manualHandCardInstance("hand1"));
         fireEvent.touchStart(el());
         fireEvent.click(el());
 
-        // The desktop ContextMenu's items carry role="menuitem" — none open.
+        // The Card Menu's bars carry role="menuitem" — none open.
         expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
         // The action sheet's own items are plain buttons.
         const sheetItem = screen.getByRole("button", {

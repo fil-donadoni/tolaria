@@ -73,7 +73,7 @@ import type {
     MenuManaOption,
 } from "~/types/battlefield";
 import { INTRINSIC_LAND_MANA_ID, planCardClick } from "~/lib/card-click-plan";
-import PermanentCardMenu from "~/components/board/permanent-card-menu";
+import CardChoiceMenu from "~/components/board/card-choice-menu";
 import ManaTapOtherBanner from "~/components/board/mana-tap-other-banner";
 import {
     manaTapOtherRequestFor,
@@ -1561,11 +1561,9 @@ export function useBattlefieldInteraction(player: Player) {
                 />
             )}
             {manaChoiceState && (
-                <PermanentCardMenu
+                <CardChoiceMenu
                     items={manaChoiceState.plan.items}
-                    anchor={document.querySelector(
-                        `[data-arrow-anchor-permanent="${manaChoiceState.cardId}"]`
-                    )}
+                    anchor={permanentElement(manaChoiceState.cardId)}
                     onSelect={(ability, _keepPriority, option) => {
                         const { cardId, tapOtherIds } = manaChoiceState;
                         setManaChoiceState(null);
@@ -1585,19 +1583,25 @@ export function useBattlefieldInteraction(player: Player) {
                 <ModePicker
                     modes={abilityModeChoiceState.modes}
                     cardName={abilityModeChoiceState.cardName}
+                    anchor={permanentElement(
+                        abilityModeChoiceState.cardInstanceId
+                    )}
                     onSelect={(modeId) => commitAbilityModes([modeId])}
                     multiSelect={abilityModePickerMultiSelect(
                         abilityModeChoiceState
                     )}
-                    onCancel={() => setAbilityModeChoiceState(null)}
+                    onClose={() => setAbilityModeChoiceState(null)}
                 />
             )}
             {abilityPhyrexianChoiceState && (
                 <PhyrexianPicker
                     choices={abilityPhyrexianChoiceState.choices}
                     cardName={abilityPhyrexianChoiceState.cardName}
+                    anchor={permanentElement(
+                        abilityPhyrexianChoiceState.cardInstanceId
+                    )}
                     onSelect={commitAbilityPhyrexian}
-                    onCancel={() => setAbilityPhyrexianChoiceState(null)}
+                    onClose={() => setAbilityPhyrexianChoiceState(null)}
                 />
             )}
             {abilityXChoiceState && (
@@ -1666,4 +1670,9 @@ export function useBattlefieldInteraction(player: Player) {
         overlays,
         clicksInert: !viewerOwes,
     };
+}
+
+/** The permanent on screen, for a menu glued to it; null when it has none. */
+function permanentElement(cardId: string): Element | null {
+    return document.querySelector(`[data-arrow-anchor-permanent="${cardId}"]`);
 }

@@ -1,6 +1,7 @@
 // The gesture half of the Card Menu (issue #11652): when a click opens it,
 // when a click passes through to the card, and when an open menu must go.
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { createPortal } from "react-dom";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 import type { ClickPlan } from "~/types/battlefield";
 import { useCardMenu } from "../useCardMenu";
@@ -98,5 +99,26 @@ describe("useCardMenu", () => {
         fireEvent.click(getByTestId("card"));
         expect(onPlainClick).not.toHaveBeenCalled();
         expect(isOpen()).toBe(true);
+    });
+
+    it("a click inside something the card opened is not the card's click", () => {
+        const onPlainClick = vi.fn();
+        function WithDialog() {
+            const { menu, ...handlers } = useCardMenu({
+                plan: () => MANA,
+                onActivate: () => {},
+                onPlainClick,
+            });
+            return (
+                <div {...handlers}>
+                    {createPortal(<button>in a dialog</button>, document.body)}
+                    {menu}
+                </div>
+            );
+        }
+        const { getByText } = render(<WithDialog />);
+        fireEvent.click(getByText("in a dialog"));
+        expect(isOpen()).toBe(false);
+        expect(onPlainClick).not.toHaveBeenCalled();
     });
 });

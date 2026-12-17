@@ -59,7 +59,7 @@ type ModePickerState = {
     buyback: boolean | undefined;
     payFlashSurcharge: boolean | undefined;
     keepPriority: boolean | undefined;
-    position: { x: number; y: number };
+    anchor: Element | null;
 };
 
 type AltCostPickerState = {
@@ -68,7 +68,7 @@ type AltCostPickerState = {
     buyback: boolean | undefined;
     payFlashSurcharge: boolean | undefined;
     keepPriority: boolean | undefined;
-    position: { x: number; y: number };
+    anchor: Element | null;
     /** CR 107.3a / 601.2h (issue #4506) — the DISTINCT colours chosen for X
      *  on a `requiresDistinctColorX` Kicker. A board permission's alternative
      *  cost (Aluren) DOES compose with a kicked cast — any creature MV ≤ 3,
@@ -109,7 +109,7 @@ type AdditionalCostPickerState = {
     buyback: boolean | undefined;
     payFlashSurcharge: boolean | undefined;
     keepPriority: boolean | undefined;
-    position: { x: number; y: number };
+    anchor: Element | null;
     /** The legs the caster can currently AFFORD (CR 601.2h) — an unpayable leg
      *  is never offered, so clicking a row can't throw a hard rejection. */
     legs: AdditionalCostLeg[];
@@ -124,7 +124,7 @@ type PhyrexianPickerState = {
     buyback: boolean | undefined;
     payFlashSurcharge: boolean | undefined;
     keepPriority: boolean | undefined;
-    position: { x: number; y: number };
+    anchor: Element | null;
     choices: PhyrexianSplitChoice[];
     /** CR 601.2b — the additional-cost leg already chosen upstream, carried so
      *  the final dispatch still sends it (the Phyrexian step is downstream of
@@ -134,7 +134,7 @@ type PhyrexianPickerState = {
 
 /** Cost-choice dialog state (CR 601.2b {X} + CR 702.33 Kicker + CR 702.27 buyback
  *  ). Opened before the mode / alt-cost pickers when the card needs a
- *  numeric X and/or a kicker/buyback decision; `position` is captured at click
+ *  numeric X and/or a kicker/buyback decision; `anchor` is captured at click
  *  time so the downstream pickers can still anchor to the card after the
  *  dialog closes. */
 type CostDialogState = {
@@ -165,7 +165,7 @@ type CostDialogState = {
      *  `undefined` for every other cast, which is how the dialog tells this
      *  cap apart from the flashback-exile one it falls back to. */
     discardXMaxX: number | undefined;
-    position: { x: number; y: number };
+    anchor: Element | null;
 };
 
 /** CR 601.2b / 118.4 (issue #2714) — how many cards the caster could announce
@@ -392,7 +392,7 @@ export function useHandCardCommit(
     // CR 700.2 modal mode picker, then CR 118.9 alternative-cost picker, then
     // the actual `announceCast`. Factored out of `onCastClick` so the same tail
     // runs whether the choices came from the `CastCostDialog` or (for a card
-    // with neither X nor kicker) directly. `position` is captured at click time
+    // with neither X nor kicker) directly. `anchor` is captured at click time
     // so the mode / alt-cost pickers still anchor to the card.
     function proceedAfterCost(params: {
         chosenX: number | undefined;
@@ -400,7 +400,7 @@ export function useHandCardCommit(
         buyback: boolean | undefined;
         payFlashSurcharge: boolean | undefined;
         keepPriority: boolean | undefined;
-        position: { x: number; y: number };
+        anchor: Element | null;
         /** CR 601.2b / 118.8 — set once the caster has picked a leg of a
          *  caster-chosen ADDITIONAL cost; the leg picker below re-enters this
          *  same tail with it filled in, so the remaining announcement steps
@@ -419,7 +419,7 @@ export function useHandCardCommit(
             buyback,
             payFlashSurcharge,
             keepPriority,
-            position,
+            anchor,
             additionalCostLegId,
             chosenXColors,
         } = params;
@@ -437,7 +437,7 @@ export function useHandCardCommit(
                 buyback,
                 payFlashSurcharge,
                 keepPriority,
-                position,
+                anchor,
             });
             return;
         }
@@ -654,7 +654,7 @@ export function useHandCardCommit(
                     buyback,
                     payFlashSurcharge,
                     keepPriority,
-                    position,
+                    anchor,
                     altCosts: options,
                     printedCostAvailable,
                     replacementDeclinable: declineRow,
@@ -715,7 +715,7 @@ export function useHandCardCommit(
                     buyback,
                     payFlashSurcharge,
                     keepPriority,
-                    position,
+                    anchor,
                     legs,
                 });
                 return;
@@ -735,7 +735,7 @@ export function useHandCardCommit(
                 buyback,
                 payFlashSurcharge,
                 keepPriority,
-                position,
+                anchor,
                 choices: phyrexianChoices,
                 additionalCostLegId,
             });
@@ -753,19 +753,21 @@ export function useHandCardCommit(
         });
     }
 
-    const onCastClick = (e: React.MouseEvent | React.PointerEvent) => {
+    /** Starts the cast. `anchor` is the card on screen: every picker the cast
+     *  opens on its way to the stack is glued to it, so it must outlive the
+     *  gesture — never the menu row or button that is gone by then. */
+    const startCast = (
+        anchor: Element | null,
+        holdPriority: boolean = false
+    ) => {
         // Outside the window no dialog or picker may even open.
         if (!castWindowOpen) return;
-        const keepPriority = e.ctrlKey || e.metaKey || undefined;
+        const keepPriority = holdPriority || undefined;
         const def = getDefinition(cardInstance.card.id);
         // CR 107.3 / 601.2b: X in the mana cost is chosen before announcement.
         // CR 702.33: Kicker is an optional additional cost decided at cast time.
         // CR 702.27: Buyback is likewise an optional additional cost decided at
         // cast time.
-        // Anchor on currentTarget (the handler-bound element) — more stable than
-        // `e.target` which may be a nested child. Falls back to the pointer
-        // coords if the rect is degenerate. Captured now so the downstream
-        // mode / alt-cost pickers can still anchor after the cost dialog closes.
         // X is chosen before announcement whether it lives in the mana cost
         // (CR 107.3, e.g. Fireball) or is a "pay X life" additional cost
         // (CR 601.2b / 118.4, e.g. Toxic Deluge, Fire Covenant). Both send
@@ -805,12 +807,6 @@ export function useHandCardCommit(
                 !exileRouteLocksX(cardInstance.exileCastRouteChoice)) ||
             def.additionalCosts?.payXLife === true ||
             discardXMaxX !== undefined;
-        const anchor = e.currentTarget as HTMLElement | null;
-        const rect = anchor?.getBoundingClientRect();
-        const position =
-            rect && rect.width > 0 && rect.height > 0
-                ? { x: rect.right + 8, y: rect.top }
-                : { x: e.clientX + 8, y: e.clientY + 8 };
         // A spell needing an X value and/or a kicker/buyback decision collects
         // all of them in one in-game dialog (replacing the old native
         // prompt/confirm) before the cast pipeline resumes.
@@ -862,7 +858,7 @@ export function useHandCardCommit(
                 buyback: def.buyback !== undefined,
                 flashSurcharge,
                 discardXMaxX,
-                position,
+                anchor,
             });
             return;
         }
@@ -872,9 +868,13 @@ export function useHandCardCommit(
             buyback: undefined,
             payFlashSurcharge: undefined,
             keepPriority,
-            position,
+            anchor,
         });
     };
+
+    /** The plain click on the card, or on the one button that casts it. */
+    const onCastClick = (e: React.MouseEvent | React.PointerEvent) =>
+        startCast(e.currentTarget, e.ctrlKey || e.metaKey);
 
     const def = getDefinition(cardInstance.card.id);
     function commitModesFromPicker(
@@ -902,8 +902,7 @@ export function useHandCardCommit(
             <ModePicker
                 modes={def.modes}
                 cardName={def.name}
-                variant="portal"
-                position={modePickerState.position}
+                anchor={modePickerState.anchor}
                 onSelect={(modeId) =>
                     commitModesFromPicker(modePickerState, [modeId])
                 }
@@ -945,7 +944,7 @@ export function useHandCardCommit(
                           }
                         : undefined
                 }
-                onCancel={() => setModePickerState(null)}
+                onClose={() => setModePickerState(null)}
             />
         ) : null;
 
@@ -962,7 +961,7 @@ export function useHandCardCommit(
                 declineRowLabel={altCostPickerState.declineRowLabel}
                 altCostChoices={altCostPickerState.altCostChoices}
                 cardName={def.name}
-                position={altCostPickerState.position}
+                anchor={altCostPickerState.anchor}
                 onSelect={(altCostId, declineManaCostReplacement) => {
                     const {
                         chosenX,
@@ -990,7 +989,7 @@ export function useHandCardCommit(
                         chosenXColors,
                     });
                 }}
-                onCancel={() => setAltCostPickerState(null)}
+                onClose={() => setAltCostPickerState(null)}
             />
         ) : null;
 
@@ -999,7 +998,7 @@ export function useHandCardCommit(
             <PhyrexianPicker
                 choices={phyrexianPickerState.choices}
                 cardName={def.name}
-                position={phyrexianPickerState.position}
+                anchor={phyrexianPickerState.anchor}
                 onSelect={(lifePips) => {
                     const {
                         chosenX,
@@ -1021,7 +1020,7 @@ export function useHandCardCommit(
                         additionalCostLegId,
                     });
                 }}
-                onCancel={() => setPhyrexianPickerState(null)}
+                onClose={() => setPhyrexianPickerState(null)}
             />
         ) : null;
 
@@ -1031,7 +1030,7 @@ export function useHandCardCommit(
             <AdditionalCostPicker
                 legs={additionalCostPickerState.legs}
                 cardName={def.name}
-                position={additionalCostPickerState.position}
+                anchor={additionalCostPickerState.anchor}
                 onSelect={(legId) => {
                     const {
                         chosenX,
@@ -1039,7 +1038,7 @@ export function useHandCardCommit(
                         buyback,
                         payFlashSurcharge,
                         keepPriority,
-                        position,
+                        anchor,
                     } = additionalCostPickerState;
                     setAdditionalCostPickerState(null);
                     // Re-enter the SAME announcement tail with the leg filled
@@ -1053,11 +1052,11 @@ export function useHandCardCommit(
                         buyback,
                         payFlashSurcharge,
                         keepPriority,
-                        position,
+                        anchor,
                         additionalCostLegId: legId,
                     });
                 }}
-                onCancel={() => setAdditionalCostPickerState(null)}
+                onClose={() => setAdditionalCostPickerState(null)}
             />
         ) : null;
 
@@ -1085,7 +1084,7 @@ export function useHandCardCommit(
                 payFlashSurcharge,
                 chosenXColors,
             }) => {
-                const { keepPriority, position } = costDialogState;
+                const { keepPriority, anchor } = costDialogState;
                 setCostDialogState(null);
                 proceedAfterCost({
                     chosenX,
@@ -1093,7 +1092,7 @@ export function useHandCardCommit(
                     buyback,
                     payFlashSurcharge,
                     keepPriority,
-                    position,
+                    anchor,
                     chosenXColors,
                 });
             }}
@@ -1104,6 +1103,7 @@ export function useHandCardCommit(
     return {
         onPlayClick,
         onCastClick,
+        startCast,
         modePickerOverlay,
         altCostPickerOverlay,
         phyrexianPickerOverlay,
