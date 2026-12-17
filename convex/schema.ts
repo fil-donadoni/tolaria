@@ -296,27 +296,6 @@ export default defineSchema({
     botSideboardings: defineTable(botSideboardingFields).index("by_match", [
         "matchId",
     ]),
-    // RETIRED with the server Verdict judge (issue #10243): nothing reads or
-    // writes either counter table below. They stay defined only until every
-    // deployment has been emptied of their rows, then leave the schema
-    // (issue #10771). The per-game position counter, ONE row per game:
-    verdictJudgeBudgets: defineTable({
-        gameId: v.id("games"),
-        userId: v.id("users"),
-        humanId: v.string(),
-        botId: v.string(),
-        // A solo game (issue #10088): one person plays both seats, so both
-        // are judged — `humanId` / `botId` are then its first / second seat.
-        solo: v.optional(v.boolean()),
-        positions: v.number(),
-        updatedAt: v.number(),
-    }).index("by_gameId", ["gameId"]),
-    // The retired judge's per-USER counter, ONE row per user.
-    verdictJudgeUserBudgets: defineTable({
-        userId: v.id("users"),
-        windowStart: v.number(),
-        positions: v.number(),
-    }).index("by_userId", ["userId"]),
     // Manual Mode state (ADR 0080) — mirrors gameStates, one row per game,
     // patched in place. State is opaque JSON (no compile-time shape); the
     // import-graph boundary guard ensures nothing here imports from convex/gre/.
