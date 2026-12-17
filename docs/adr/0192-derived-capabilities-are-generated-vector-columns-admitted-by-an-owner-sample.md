@@ -221,7 +221,9 @@ their slice); `cheat` is the second (issue #13109): nine variants, creature,
 artifact or nonland permanent card by hand, library or graveyard, its
 enabler any card put in with its mana cost unpaid, even one taken away again
 at end of turn or at once (Sneak Attack, Flash: the owner's ruling of
-2026-12-17, which replaced "whose card stays"); `trigger` is the third (issue #13110):
+2026-12-17, which replaced "whose card stays"), never one whose mana value is
+bounded by the X paid for it (Green Sun's Zenith: a tutor, ruled the same
+day); `trigger` is the third (issue #13110):
 enters, attacks, leaves and dies, each a filter on the event, leaves holding
 dies — a bounce, a flicker or a cheat that exiles its card enables leaves, not
 dies; `discard`, `spells-cast` and `artifact-count` are rules of their own

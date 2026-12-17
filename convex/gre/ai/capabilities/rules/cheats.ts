@@ -75,6 +75,7 @@ import type {
 import {
     actsOnSource,
     bouncesOwnPermanent,
+    fields,
     filtersLands,
     hasType,
     hastedPlacement,
@@ -126,6 +127,7 @@ function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
             if (from === undefined) continue;
             if (!passesNonlandPermanent(placement.filter)) continue;
             if (filtersLands(placement.filter)) continue;
+            if (boundByPaidX(placement.filter)) continue;
             out.push({
                 site,
                 from,
@@ -136,6 +138,16 @@ function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
         }
     }
     return out;
+}
+
+/** Whether a pick's mana value is bounded by the X its spell or ability paid
+ *  (Green Sun's Zenith): its controller pays about what the card costs, so
+ *  it is tutored, not cheated — the owner's ruling of 2026-12-17. */
+function boundByPaidX(filter: unknown): boolean {
+    const { manaValueAtMost, manaValueEquals } = fields(filter);
+    return [manaValueAtMost, manaValueEquals].some(
+        (bound) => fields(bound).X === true
+    );
 }
 
 function isPermanentCard(def: ExpandedCardDefinition): boolean {

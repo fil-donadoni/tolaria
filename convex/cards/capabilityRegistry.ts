@@ -626,7 +626,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         variants: cheatVariants(),
         question: {
             enabler: {
-                text: "Puts a nonland card from hand, library or a graveyard onto the battlefield without its mana cost being paid, whatever happens to it after: sacrificed or exiled at end of turn, or at once (Sneak Attack, Goryo's Vengeance, Flash), is still YES. A limit on which card (a colour, a type, a mana value) is still YES. YES only if the goals listed are the right ones: which kind of card, from which zone. NO: one that finds lands only, one that returns only itself.",
+                text: "Puts a nonland card from hand, library or a graveyard onto the battlefield without its mana cost being paid, whatever happens to it after: sacrificed or exiled at end of turn, or at once (Sneak Attack, Goryo's Vengeance, Flash), is still YES. A limit on which card (a colour, a type, a mana value) is still YES. YES only if the goals listed are the right ones: which kind of card, from which zone. NO: one that finds lands only (a basic land or a Planet), one that returns only itself, a tutor whose card's mana value is bounded by the X paid for it (Green Sun's Zenith, Chord of Calling).",
                 example: "Animate Dead",
             },
             payoff: {

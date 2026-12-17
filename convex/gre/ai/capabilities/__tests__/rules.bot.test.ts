@@ -80,19 +80,20 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Through the Breach",
             "Flash",
         ],
-        // Any permanent.
-        not: ["Show and Tell"],
+        // Any permanent; a card of mana value X, the X paid.
+        not: ["Show and Tell", "Metathran Aerostat"],
     },
     "cheat.creature-from-library.enabler": {
         tags: [
             "Natural Order",
-            "Green Sun's Zenith",
             // Cards revealed or looked at off the top until one is put in.
             "Oath of Druids",
             "Thicket Elemental",
             "Aang, at the Crossroads",
         ],
-        not: ["Tinker", "Elvish Piper"],
+        // A card of mana value up to the X paid for it is tutored, not
+        // cheated: the owner's ruling of 2026-12-17.
+        not: ["Tinker", "Elvish Piper", "Green Sun's Zenith"],
     },
     "cheat.creature-from-graveyard.enabler": {
         tags: [
@@ -144,7 +145,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Indomitable Creativity",
             "Deep Space 9",
         ],
-        not: ["Natural Order", "Tinker"],
+        // Lands only, one kind or another (a basic land or a Planet).
+        not: ["Natural Order", "Tinker", "Genesis Device"],
     },
     "cheat.permanent-from-graveyard.enabler": {
         tags: [
