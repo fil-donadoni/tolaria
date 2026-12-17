@@ -219,7 +219,7 @@ function noncreatureReadWhole(def: ExpandedCardDefinition): boolean {
             !hasUnpricedAbility(standing)
         );
     }
-    // What it does by being spent has to have a price too (Memory Jar has
+    // What it does by being spent has to have a price too (Jester's Cap has
     // none).
     if (hasUnpricedAbility(onlySpending(def))) return false;
     return (

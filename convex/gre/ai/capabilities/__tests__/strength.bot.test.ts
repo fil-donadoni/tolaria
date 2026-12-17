@@ -69,9 +69,11 @@ describe("strength in play (ADR 0192, Amendment III)", () => {
     it("a card that can spend itself is worth the better of the two", () => {
         // A 2/2, or one enchantment destroyed: not both.
         expect(points("Kami of Ancient Law")).toBeLessThan(1);
-        // What these do by being spent has no price, or a high one.
+        // What these do by being spent is worth more than a 3/3.
         expect(pays("Memory Jar")).toBe(true);
         expect(pays("Mindslaver")).toBe(true);
+        // What this one does has no price: unread, so let in.
+        expect(pays("Jester's Cap")).toBe(true);
     });
 
     it("caps what an ability is worth: winning the game does not drown the column", () => {
