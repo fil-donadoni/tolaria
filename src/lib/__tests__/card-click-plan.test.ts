@@ -131,7 +131,7 @@ describe("planCardClick — a lone mana choice is its symbols", () => {
         expect(plan("Fellwar Stone")).toEqual({ kind: "today" });
     });
 
-    it("says what each symbol costs when prices differ (CR 605.3a)", () => {
+    it("says what each symbol costs when prices differ (CR 118.1)", () => {
         const [item] = menuOf(plan("Adarkar Wastes"));
         expect(item.mana?.map((o) => o.costLabel)).toEqual([
             null,
@@ -148,7 +148,7 @@ describe("planCardClick — a lone mana choice is its symbols", () => {
         expect(item.mana).toHaveLength(5);
     });
 
-    it("a sacrifice source names the sacrifice once, on the ability (CR 605.3a)", () => {
+    it("a sacrifice source names the sacrifice once, on the ability (CR 118.1)", () => {
         const [item] = menuOf(plan("Lotus Petal"));
         expect(item.costText).toBe("{T}, Sacrifice this artifact");
         expect(item.mana?.every((o) => o.costLabel === "Sacrifice")).toBe(true);
@@ -249,7 +249,7 @@ describe("planCardClick — a lone non-mana ability", () => {
         expect(menuOf(plan(name))).toHaveLength(1);
     });
 
-    it("a mana ability that charges mana shows its bar (CR 605.3c)", () => {
+    it("a mana ability that charges mana shows its bar (CR 118.1)", () => {
         const items = menuOf(
             plan("Izzet Signet", { offered: ["izzet-signet-mana"] })
         );

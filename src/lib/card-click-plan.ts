@@ -108,7 +108,7 @@ function manaTapRows(
     });
 }
 
-/** What picking one option costs beyond the tap (CR 605.3a): its price, and
+/** What picking one option costs beyond the tap (CR 118.1): its price, and
  *  whether it sacrifices the source — a sacrifice land's {G}{G} must not read
  *  like a free second amount (issue #3630). */
 function optionCostLabel(
