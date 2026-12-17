@@ -255,7 +255,7 @@ export function useBattlefieldInteraction(player: Player) {
         // The pick object changes with every tap, `tapOtherPicked` included.
     }, [manaTapOtherPick?.sourceId, tapOtherPicked, tapOtherTitle]);
 
-    // Board-coupled visual state (combat rings, tap, damage, legal-target
+    // Board-coupled visual state (state rings, tap, damage, legal-target
     // highlight) and the interaction predicate live in the shared visual-state
     // hook so both boards read identical state (#256). Re-exposed here so a
     // consumer gets visuals + interaction from one call. The client-local

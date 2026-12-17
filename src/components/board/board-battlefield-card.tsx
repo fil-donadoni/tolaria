@@ -54,7 +54,7 @@ const TAP_ROTATION_DEG = 90;
 type BoardBattlefieldCardProps = {
     card: CardInstance;
     /** Board-coupled visual state computed by `useBattlefieldVisualState`
-     *  (combat rings, tap, legal-target highlight, dim, badge). The SAME
+     *  (state rings, tap, legal-target highlight, dim). The SAME
      *  computation the classic board uses — reused as-is (#256). */
     vs: CardVisualState;
     /** The permanent's plain click, from the shared `useBattlefieldInteraction`

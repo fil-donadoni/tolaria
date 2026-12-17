@@ -57,7 +57,9 @@ export type TargetArrow = {
     /** Combat arrows: the player who decided it — the attacking player for an
      *  attack (CR 508.1a), the defending player for a block (CR 509.1a). The
      *  arrow's colour is relative to this ({@link arrowPaint}); a target arrow
-     *  needs none. */
+     *  needs none. It is the source creature's controller even when an effect
+     *  lets the attacking player choose the blocks (Melee): the owner's
+     *  verdict on issue #11687. */
     deciderId?: string | null;
     /** Source node id (stack item id for targets, blocker permanent id for
      *  combat) — used to resolve hover highlight incidence. */
