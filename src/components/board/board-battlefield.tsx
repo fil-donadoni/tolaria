@@ -63,7 +63,6 @@ const INERT_VISUAL: CardVisualState = {
     dimmed: false,
     combatOffset: "",
     ringClass: "",
-    badge: null,
 };
 
 type BoardBattlefieldProps = {

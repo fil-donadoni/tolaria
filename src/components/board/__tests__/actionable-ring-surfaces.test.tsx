@@ -81,7 +81,6 @@ const NEUTRAL_VS: CardVisualState = {
     dimmed: false,
     combatOffset: "",
     ringClass: "",
-    badge: null,
 };
 
 const ABILITY = [{ id: "a1", oracleText: "{T}: Do a thing." }];

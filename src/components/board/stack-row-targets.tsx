@@ -2,10 +2,6 @@ import { useEffect, useState, type SyntheticEvent } from "react";
 import { Crosshair, ChevronRight } from "lucide-react";
 import type { Player, StackItem } from "~/types/game";
 import { stackTargetLines } from "~/lib/stack-target-line";
-import {
-    stackTargetHeaderAnchorId,
-    stackTargetLineAnchorId,
-} from "~/lib/target-arrow-geometry";
 import { repositionAnchors } from "~/hooks/anchor-reposition";
 import TargetThumb from "./target-thumb";
 
@@ -19,9 +15,7 @@ const LINE_THUMB_W = 26;
  * the stack (spell)", "on your battlefield", "player"). It collapses like
  * every other game box (header only).
  *
- * A zone-card target's arrow leaves its line's left edge (the header's while
- * collapsed): each line and the header carry a `data-arrow-anchor-stack-target`
- * anchor the arrow layer measures.
+ * The arrows leave the row's card image, never these lines (issue #11688).
  *
  * The header toggle is a plain clickable span, not a `role="button"`: the
  * whole row is already a button (spell targeting), and a control nested in a
@@ -40,7 +34,7 @@ export default function StackRowTargets({
     viewerId: string;
 }) {
     const [open, setOpen] = useState(true);
-    // Collapsing moves every line (and the rows below) with no resize or
+    // Collapsing moves the rows below with no resize or
     // scroll event: ask the anchor publishers to re-measure.
     useEffect(() => {
         repositionAnchors();
@@ -60,9 +54,6 @@ export default function StackRowTargets({
             className="mt-0.5 flex flex-col gap-1 border-t border-border-strong/60 pt-1"
         >
             <span
-                data-arrow-anchor-stack-target={stackTargetHeaderAnchorId(
-                    item.id
-                )}
                 data-stack-targets-toggle
                 onClick={toggle}
                 className="flex cursor-pointer items-center gap-1 type-label font-semibold text-text-muted hover:text-text"
@@ -78,10 +69,6 @@ export default function StackRowTargets({
                 lines.map((line) => (
                     <span
                         key={`${line.target.type}:${line.target.id}`}
-                        data-arrow-anchor-stack-target={stackTargetLineAnchorId(
-                            item.id,
-                            line.target
-                        )}
                         data-stack-target-line
                         className="flex items-center gap-2"
                     >

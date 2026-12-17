@@ -509,10 +509,6 @@ describe("identity v4 — inset card rings (ADR 0103 §8, issue #2724)", () => {
             ".card-ring-attacking": "--color-signal-pending",
             ".card-ring-pending": "--color-signal-pending",
             ".card-ring-actionable": "--color-signal-actionable",
-            ".card-ring-combat-1": "--color-combat-1",
-            ".card-ring-combat-2": "--color-combat-2",
-            ".card-ring-combat-3": "--color-combat-3",
-            ".card-ring-combat-4": "--color-combat-4",
         };
         for (const [selector, token] of Object.entries(roles)) {
             const body = ruleBody(selector);

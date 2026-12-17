@@ -187,7 +187,6 @@ describe("The Yield reset rides the right click and the long-press, never the le
         dimmed: false,
         combatOffset: "",
         ringClass: "",
-        badge: null,
     };
     const MANA_ABILITY = {
         id: "noble-mana",

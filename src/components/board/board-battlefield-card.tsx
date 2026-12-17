@@ -113,7 +113,7 @@ type BoardBattlefieldCardProps = {
  *  glance, sourced from the shared pure {@link CardVisualState} computation
  *  (`useBattlefieldVisualState`) so the classic and spatial boards never
  *  diverge:
- *  - combat grouping ring (`vs.ringClass`) + combat-group badge (`vs.badge`),
+ *  - the card's state ring (`vs.ringClass`),
  *  - tapped rotation (90° visual rotate at FULL card size, issue #1994) — the
  *    rotation lives on an inert presentational layer INSIDE this card's own
  *    unrotated slot box, never on the interactive box itself, so tapping a
@@ -276,11 +276,6 @@ export default function BoardBattlefieldCard({
             </div>
         </div>
     ) : null;
-
-    // The combat-group numeric badge (`vs.badge`) is intentionally NOT rendered
-    // on the spatial board: the blocker → attacker arrows now convey combat
-    // grouping, so the numeric indicator is redundant here (it stays on the
-    // classic board).
 
     const darkenOverlay =
         (vs.interactive && !vs.enabled) || vs.dimmed ? (

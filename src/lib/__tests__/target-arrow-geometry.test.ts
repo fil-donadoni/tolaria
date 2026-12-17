@@ -68,7 +68,6 @@ describe("buildTargetArrows — endpoint mapping", () => {
             stack: { s1: { x: 0, y: 0 }, s0: { x: 5, y: 5 } },
             player: { p2: { x: 20, y: 20 } },
             graveyard: { p2: { x: 30, y: 30 } },
-            stackTarget: { "s1|graveyard-card:gc1": { x: 2, y: 2 } },
         });
         const arrows = buildTargetArrows(stack, map);
         expect(arrows.map((a) => a.to)).toEqual([
@@ -181,7 +180,7 @@ describe("buildCombatArrows — blocker → attacker", () => {
         const arrows = buildCombatArrows(c, map);
         expect(arrows).toHaveLength(2);
         for (const a of arrows) {
-            expect(a.kind).toBe("combat");
+            expect(a.kind).toBe("block");
             expect(a.toId).toBe("att");
             expect(a.to).toEqual({ x: 500, y: 100 });
         }
@@ -240,7 +239,7 @@ describe("buildCombatArrows — attacker → attack target (QA / CR 508.1a)", ()
         const arrows = buildCombatArrows(c, map, "p2");
         expect(arrows).toHaveLength(2);
         for (const a of arrows) {
-            expect(a.kind).toBe("combat");
+            expect(a.kind).toBe("attack");
             expect(a.toId).toBe("p2");
             expect(a.to).toEqual({ x: 500, y: 40 });
         }
@@ -567,56 +566,40 @@ describe("buildCombatArrows — attackers still choosing a target (CR 508.1b)", 
     });
 });
 
-describe("buildTargetArrows — a zone-card target's arrow leaves its target line (issue #9326)", () => {
+describe("buildTargetArrows — a zone-card target's arrow leaves the stack row (issues #9326, #11688)", () => {
     const reanimate = stackItem("s1", [
         { type: "graveyard-card", id: "elf-2", playerId: "p2" },
         { type: "player", id: "p2" },
     ]);
+    const ability = {
+        ...reanimate,
+        abilityId: "a1",
+        triggerSourceId: "perm-src",
+    } as StackItem;
     const base = {
-        stack: { s1: { x: 0, y: 0 } },
+        permanent: { "perm-src": { x: 50, y: 50 } },
         player: { p2: { x: 20, y: 20 } },
         graveyard: { p2: { x: 300, y: 30 } },
     };
 
-    it("starts at the line's anchor and ends on the pile, which is its target node", () => {
-        const map = anchors({
-            ...base,
-            stackTarget: {
-                "s1|graveyard-card:elf-2": { x: 7, y: 9 },
-                "s1|header": { x: 7, y: 3 },
-            },
-        });
-        const [zone, player] = buildTargetArrows([reanimate], map);
+    it("starts at the row and ends on the pile, which is its target node", () => {
+        const map = anchors({ ...base, stack: { s1: { x: 7, y: 9 } } });
+        const [zone] = buildTargetArrows([reanimate], map);
         expect(zone.from).toEqual({ x: 7, y: 9 });
         expect(zone.to).toEqual({ x: 300, y: 30 });
         expect(zone.toId).toBe(zonePileNodeId("graveyard", "p2"));
         expect(zone.stackItemId).toBe("s1");
-        // A player target keeps the row as its source.
-        expect(player.from).toEqual({ x: 0, y: 0 });
     });
 
-    it("starts at the block header while the block is collapsed", () => {
-        const map = anchors({
-            ...base,
-            stackTarget: { "s1|header": { x: 7, y: 3 } },
-        });
-        expect(buildTargetArrows([reanimate], map)[0].from).toEqual({
-            x: 7,
-            y: 3,
-        });
+    it("an ability's zone-card arrow leaves its row, its other arrows the source permanent", () => {
+        const map = anchors({ ...base, stack: { s1: { x: 7, y: 9 } } });
+        const [zone, player] = buildTargetArrows([ability], map);
+        expect(zone.from).toEqual({ x: 7, y: 9 });
+        expect(player.from).toEqual({ x: 50, y: 50 });
     });
 
-    it("draws no zone-card arrow when the line is not on screen (row scrolled out) — never from the row or the permanent instead", () => {
-        const ability = {
-            ...reanimate,
-            abilityId: "a1",
-            triggerSourceId: "perm-src",
-        } as StackItem;
-        const map = anchors({
-            ...base,
-            permanent: { "perm-src": { x: 50, y: 50 } },
-        });
-        const arrows = buildTargetArrows([ability], map);
+    it("draws no zone-card arrow when the row is scrolled out — never from the permanent instead", () => {
+        const arrows = buildTargetArrows([ability], anchors(base));
         expect(arrows.map((a) => a.key)).toEqual(["s1->player:p2:"]);
     });
 });
@@ -636,15 +619,11 @@ describe("resolveArrowHighlight — the focus of a zone-card relationship (issue
         stack: { s1: { x: 0, y: 0 }, s2: { x: 0, y: 40 } },
         permanent: { "perm-src": { x: 50, y: 50 } },
         graveyard: { p2: { x: 300, y: 30 } },
-        stackTarget: {
-            "s1|graveyard-card:elf-2": { x: 7, y: 9 },
-            "s2|graveyard-card:elf-1": { x: 7, y: 49 },
-        },
     });
     const arrows = buildTargetArrows([ability, spell], map);
     const pile = zonePileNodeId("graveyard", "p2");
 
-    it("hovering the ability's SOURCE PERMANENT lights the arrow leaving its row's line, the row and the pile", () => {
+    it("hovering the ability's SOURCE PERMANENT lights the arrow leaving its row, the row and the pile", () => {
         const h = resolveArrowHighlight(arrows, { nodeId: "perm-src" })!;
         expect(h.focus).toBe("target");
         expect([...h.keys]).toEqual(["s1->graveyard-card:elf-2:p2"]);

@@ -28,9 +28,10 @@
  *    Painted from its OWN token, `signal-actionable`; decided by the single
  *    predicate in `card-actionable.ts` and shown only when no other role owns
  *    the card.
- *  - `combat-1..4` — combat-group identity: WHICH attacker a blocker is paired
- *    with (`src/lib/combat-colors.ts`). Not a state, a pairing, and the one
- *    axis the three ADR roles do not cover — kept unchanged.
+ *
+ *  WHICH attacker a blocker is paired with is not a ring: the block arrows
+ *  carry it (issue #11688 — four group hues gave green and red a second
+ *  meaning beside arrows coloured by player).
  *
  *  Two MODIFIERS compose with a role rather than being one, and both land on
  *  the attacker currently choosing its target during the attack-with-all
@@ -52,11 +53,7 @@ export type CardRingRole =
     | "selected"
     | "attacking"
     | "pending"
-    | "actionable"
-    | "combat-1"
-    | "combat-2"
-    | "combat-3"
-    | "combat-4";
+    | "actionable";
 
 /** The class string for one role. Always includes `card-ring`, which carries
  *  the pseudo-element machinery AND the proportional card corner, so a ring can
@@ -64,14 +61,6 @@ export type CardRingRole =
 export function cardRingClass(role: CardRingRole): string {
     return `card-ring card-ring-${role}`;
 }
-
-/** Combat-group index (0-3) → role. Mirrors `COMBAT_GROUP_RING`'s ordering. */
-export const COMBAT_GROUP_ROLE: readonly CardRingRole[] = [
-    "combat-1",
-    "combat-2",
-    "combat-3",
-    "combat-4",
-] as const;
 
 /** A tile box that HOSTS a `.card-ring` and can be OVERLAPPED by a sibling
  *  tile must be its own stacking context (issue #3426).

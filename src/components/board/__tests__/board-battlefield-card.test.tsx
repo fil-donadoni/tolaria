@@ -3,7 +3,7 @@
 //
 // Asserts the contract (observable structure), not pixels:
 //  - emits `data-arrow-anchor-permanent` so target arrows attach,
-//  - renders the combat grouping ring + badge from the supplied CardVisualState,
+//  - renders the state ring from the supplied CardVisualState,
 //  - rotates 90° when tapped, dims when the vs says so,
 //  - shows marked damage + effective P/T for creatures, computed from the
 //    projected `allPlayers` (wire-format: reads only public/full fields),
@@ -111,7 +111,6 @@ const NEUTRAL_VS: CardVisualState = {
     dimmed: false,
     combatOffset: "",
     ringClass: "",
-    badge: null,
 };
 
 function renderCard(
@@ -159,24 +158,19 @@ describe("BoardBattlefieldCard visual state + anchors (#256)", () => {
         ).toBeTruthy();
     });
 
-    it("renders the combat grouping ring + offset but NOT the numeric badge", () => {
+    it("renders the state ring + combat offset", () => {
         const vs: CardVisualState = {
             ...NEUTRAL_VS,
-            ringClass: "card-ring card-ring-combat-1",
-            badge: { color: "bg-combat-1", index: 0 },
+            ringClass: "card-ring card-ring-attacking",
             combatOffset: "-translate-y-8",
         };
-        const { container, queryByText } = renderCard(makeCreature(), vs);
+        const { container } = renderCard(makeCreature(), vs);
         // Ring is applied to the framed face element.
         expect(
-            container.querySelector(".card-ring.card-ring-combat-1")
+            container.querySelector(".card-ring.card-ring-attacking")
         ).toBeTruthy();
         // Combat offset is applied to the outer slot wrapper.
         expect(container.querySelector(".-translate-y-8")).toBeTruthy();
-        // The numeric combat-group badge is intentionally NOT rendered on the
-        // spatial board — the blocker → attacker arrows convey the grouping
-        // (combat-read). The badge index would have shown "1".
-        expect(queryByText("1")).toBeNull();
     });
 
     // #1770 follow-up from #1802's review: the desktop `-translate-y-8`

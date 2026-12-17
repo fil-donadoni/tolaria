@@ -27,7 +27,6 @@ vi.mock("~/hooks/useBattlefieldInteractionContext", () => ({
             dimmed: false,
             combatOffset: "",
             ringClass: "",
-            badge: null,
         }),
         canInteract: () => false,
         handleClick: () => {},

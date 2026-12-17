@@ -157,3 +157,20 @@ describe("useBattlefieldVisualState — awaiting blockers (issue #10373)", () =>
         ).toBe(true);
     });
 });
+
+describe("useBattlefieldVisualState — a declared block adds no ring (issue #11688)", () => {
+    it("a paired attacker and its blocker look like an unpaired one: the arrow carries the pairing", () => {
+        const combat = {
+            attackerIds: ["atk1"],
+            confirmed: true,
+            blockerAssignments: { b1: ["atk1"] },
+            blockersConfirmed: true,
+        };
+        const ringOf = (board: Player, card: CardInstance) =>
+            renderFor(board, makeAttackSequence(), {
+                combat,
+            }).result.current.getVisualState(card).ringClass;
+        expect(ringOf(opp, attacker)).toBe("");
+        expect(ringOf(me, blocker)).toBe("");
+    });
+});

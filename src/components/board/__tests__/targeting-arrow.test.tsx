@@ -361,6 +361,44 @@ describe("TargetingArrow (issue #9163)", () => {
         });
         expect(path()!.dataset.locked).toBe("true");
         expect(path()!.getAttribute("d")).toMatch(/ 300 40$/);
+        // Issue #11688 — it already reads as the target arrow it will become.
+        expect(path()!.dataset.arrowHue).toBe("target");
+        raf.mockRestore();
+    });
+
+    it("an attack being aimed reads as the viewer's own attack arrow, its candidates as targets (issue #11688)", async () => {
+        const raf = vi
+            .spyOn(window, "requestAnimationFrame")
+            .mockImplementation((cb) => {
+                cb(0);
+                return 0;
+            });
+        const { container } = renderBoard({
+            players: attackBoard(),
+            ctx: ATTACK_CTX,
+            awaiting: ["a1"],
+            anchors: [
+                { kind: "permanent", id: "a1", point: { x: 10, y: 20 } },
+                { kind: "permanent", id: "pw1", point: { x: 300, y: 40 } },
+            ],
+        });
+        await act(async () => {
+            fireEvent.pointerMove(window, {
+                clientX: 50,
+                clientY: 50,
+                pointerType: "mouse",
+            });
+        });
+        const path = container.querySelector<SVGPathElement>(
+            "[data-targeting-path]"
+        )!;
+        expect(path.dataset.arrowHue).toBe("self");
+        expect(path.getAttribute("stroke-dasharray")).toBeNull();
+        expect(
+            container
+                .querySelector('[data-targeting-pip="permanent:pw1"]')!
+                .getAttribute("stroke")
+        ).toContain("signal-target");
         raf.mockRestore();
     });
 

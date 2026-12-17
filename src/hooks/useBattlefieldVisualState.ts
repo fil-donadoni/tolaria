@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { CardInstance, Player } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
@@ -53,8 +52,7 @@ import {
     activeSacrificeSelection,
     nextSacrificeRequirement,
 } from "~/lib/sacrifice-selection";
-import { COMBAT_GROUP_BG } from "~/lib/combat-colors";
-import { cardRingClass, COMBAT_GROUP_ROLE } from "~/lib/card-ring";
+import { cardRingClass } from "~/lib/card-ring";
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import type { CardVisualState } from "~/types/battlefield";
 
@@ -85,7 +83,7 @@ export interface ManaTapOtherPick {
 
 /** Board-coupled visual state for one player's battlefield (PRD #249, slice
  *  #256). This is the single source of truth for how a permanent reads on the
- *  board: combat grouping rings, tap state, marked damage badges, and
+ *  board: state rings, tap state, marked damage badges, and
  *  legal-target / legal-choice highlighting during selection.
  *
  *  The spatial battlefield (`board-battlefield-card.tsx`) consumes the
@@ -421,22 +419,6 @@ export function useBattlefieldVisualState(
     function isAttackedPlaneswalker(card: CardInstance): boolean {
         return Object.values(attackTargets).includes(card.id);
     }
-
-    const combatGroupColors = useMemo(() => {
-        const map: Record<string, number> = {};
-        if (!combat) return map;
-        const attackersWithBlockers = new Set(
-            Object.values(combat.blockerAssignments).flat()
-        );
-        let colorIdx = 0;
-        for (const attackerId of combat.attackerIds) {
-            if (attackersWithBlockers.has(attackerId)) {
-                map[attackerId] = colorIdx % COMBAT_GROUP_ROLE.length;
-                colorIdx++;
-            }
-        }
-        return map;
-    }, [combat]);
 
     function canBlockAnyAttacker(blocker: CardInstance): boolean {
         if (!combat) return false;
@@ -868,8 +850,8 @@ export function useBattlefieldVisualState(
         // (ADR 0103 §8, issue #2724) — an inset pseudo-element ring on the
         // card's own printed corner, never an outward Tailwind `ring-*`. The
         // ten branches this used to have spoke five palettes for three
-        // meanings; `src/lib/card-ring.ts` documents the collapse and the two
-        // distinctions that survive it (`pending`, `combat-N`).
+        // meanings; `src/lib/card-ring.ts` documents the collapse and the one
+        // distinction that survives it (`pending`).
         let ringClass = "";
         // A legal target ALSO gets a soft OUTER glow, matching the targetable
         // player nameplate (player-nameplate.tsx). It is the wrapper's own
@@ -912,28 +894,13 @@ export function useBattlefieldVisualState(
         } else if (pendingBlockerId === card.id) {
             ringClass = cardRingClass("pending");
         } else if (
-            card.isAttacking &&
-            combatGroupColors[card.id] !== undefined
+            selectedAttackerIds.includes(card.id) &&
+            !combat?.confirmed
         ) {
-            ringClass = cardRingClass(
-                COMBAT_GROUP_ROLE[combatGroupColors[card.id]]
-            );
-        } else {
-            const targetAtkIds = blockerAssignments[card.id];
-            const firstAtkId = targetAtkIds?.[0];
-            if (firstAtkId && combatGroupColors[firstAtkId] !== undefined) {
-                ringClass = cardRingClass(
-                    COMBAT_GROUP_ROLE[combatGroupColors[firstAtkId]]
-                );
-            } else if (
-                selectedAttackerIds.includes(card.id) &&
-                !combat?.confirmed
-            ) {
-                // Declared this combat, not yet confirmed. Was `ring-danger`;
-                // "attacking" is the ADR role and `signal-pending` its token —
-                // an unconfirmed declaration is exactly a pending attack.
-                ringClass = cardRingClass("attacking");
-            }
+            // Declared this combat, not yet confirmed. Was `ring-danger`;
+            // "attacking" is the ADR role and `signal-pending` its token —
+            // an unconfirmed declaration is exactly a pending attack.
+            ringClass = cardRingClass("attacking");
         }
         if (!ringClass && isTargetSelected) {
             // An already-picked target: multi-target picks (Pyrokinesis's
@@ -1023,24 +990,6 @@ export function useBattlefieldVisualState(
             }
         }
 
-        // Badge
-        let badge: { color: string; index: number } | null = null;
-        if (combatGroupColors[card.id] !== undefined) {
-            badge = {
-                color: COMBAT_GROUP_BG[combatGroupColors[card.id]],
-                index: combatGroupColors[card.id],
-            };
-        } else {
-            const targetAtkIds = blockerAssignments[card.id];
-            const firstAtkId = targetAtkIds?.[0];
-            if (firstAtkId && combatGroupColors[firstAtkId] !== undefined) {
-                badge = {
-                    color: COMBAT_GROUP_BG[combatGroupColors[firstAtkId]],
-                    index: combatGroupColors[firstAtkId],
-                };
-            }
-        }
-
         // CR 601.2d — a legal target of an active divide-as-you-choose spell
         // gets an on-card [−] N [+] stepper (not click-to-target). Same
         // legality predicate that drives the candidate ring.
@@ -1053,7 +1002,6 @@ export function useBattlefieldVisualState(
             dimmed,
             combatOffset,
             ringClass,
-            badge,
             tooltip,
             divideTarget,
             targetGlow,
