@@ -601,8 +601,8 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
 
 /** What each cost to cast the card paid with cards of its controller's
  *  graveyard accepts (`{}` for any card): a leg of an alternative cost or a
- *  kicker (Spinning Darkness), evidence collected (CR 701.59a), or cards
- *  exiled to flash it back. */
+ *  kicker (Spinning Darkness), cards exiled to flash it back, or
+ *  collect evidence (CR 701.59a). */
 export function graveyardCastCosts(def: CardDefinition): unknown[] {
     const out: unknown[] = [];
     const legs: unknown[] = [
@@ -1528,9 +1528,10 @@ export function ownMillsOf(site: ScriptedSite): CardsMoved[] {
 
 /** What one Op puts from the top of a library into a graveyard, or null for an
  *  Op that puts none there: a mill (of X, or repeated while a condition holds:
- *  computed), a surveil (CR 701.25a, up to so many), an explore (a nonland
- *  card, CR 701.44a), a manifest dread (the one of two not manifested,
- *  CR 701.62a), the rest of a look, a dig or a reveal, a pile. */
+ *  computed), a surveil of up to so many (CR 701.25a),
+ *  an explore of a nonland card (CR 701.44a),
+ *  a manifest dread, the one of two not manifested (CR 701.62a),
+ *  the rest of a look, a dig or a reveal, a pile. */
 function millOf(
     site: ScriptedSite,
     op: EffectOp

@@ -336,6 +336,34 @@ Built: `bun run capability:goals`; the reading (issue #13073) is
 `artifact-count` count card types, which the vector already counts everywhere
 but in the library and exile.
 
+**Second wave (2026-12-17, issue #12726): `in-graveyard`, `cheat`, `discard`,
+sampled by family.** Point 4's "the owner samples a family's rule" is built: a
+sample is drawn per family and per side, asks the family's own question
+(`CapabilityFamily.question`), and shows the variants the rule gave each card;
+one wrong variant makes the answer no. The answer is kept apart from the tags,
+because `enabler` and `payoff` are the draft Bot's vocabulary and hold no
+family: `judged` lists the questions answered, and `affirmed` those answered
+yes. The regression guard reads both.
+
+What a goal reads, as drawn for these samples:
+
+- **Taking cards back from one's graveyard is a payoff of `in-graveyard`**, of
+  the variant its filter asks for (Raise Dead: creature), as is a spell that
+  costs less, or a condition that holds, for the cards there.
+- **Surveil, explore, manifest dread, a pile or the rest of a look are
+  enablers**, though nobody chooses which card goes: the library's top is the
+  controller's own. They enter the admitted `in-graveyard.land` enabler side
+  too, so the stored vectors are rebuilt with this wave's admission.
+- **A chosen card put from library into graveyard (Entomb) is no goal of its
+  own**: it is an `in-graveyard` enabler, its choice carried by point 6's
+  chosen count. Ruled by the owner on 2026-12-17.
+- **The other faces of a card are read** — a split half, an Adventure, a
+  prepared spell, a back face. The costs of casting a face are not.
+
+The `cheat` payoff is sampled in this wave by the owner's ruling, though it is
+a card type under another name. The samples and what the rules cannot read are
+in `docs/research/capability-samples-graveyard.md`.
+
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
 [adr-0182]: 0182-triggers-are-data-every-card-authors-the-trigger-descriptor.md
