@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { interstitialChoiceState } from "../play-draw-choice";
+import {
+    interstitialChoiceState,
+    nextGameChooserLine,
+} from "../play-draw-choice";
 
 // Play/draw interstitial UI state (#394, CR 103.4). The pure resolver decides
 // whether the viewer is prompted, the choice auto-resolves (bot), or the viewer
@@ -64,5 +67,74 @@ describe("interstitialChoiceState (#394)", () => {
     it("auto-continues when no chooser is recorded (legacy fallback)", () => {
         const s = interstitialChoiceState(meta({}), "u1");
         expect(s.kind).toBe("auto");
+    });
+});
+
+// Games two and three show no die: a plain statement says who chooses and why
+// (issue #11681, CR 103.1).
+describe("nextGameChooserLine", () => {
+    const line = (
+        viewerId: string,
+        overrides: Partial<Parameters<typeof nextGameChooserLine>[0]> = {},
+        scores: [number, number] = [0, 1]
+    ) =>
+        nextGameChooserLine(
+            {
+                ...meta({ playDrawChooserId: "u1" }),
+                currentGameNumber: 1,
+                players: [
+                    { id: "u1", name: "Ann", score: scores[0] },
+                    { id: "u2", name: "Bob", score: scores[1] },
+                ],
+                ...overrides,
+            },
+            viewerId
+        );
+
+    it("tells the loser they choose, and the winner who does", () => {
+        expect(line("u1")).toBe("You lost game 1 — you choose");
+        expect(line("u2")).toBe("Ann lost game 1 and chooses who plays first");
+    });
+
+    it("says the Bot plays first when the Bot lost", () => {
+        const players = [
+            { id: "u1-p1", name: "Ann", score: 1 },
+            { id: "u1-p2", name: "Chandra", score: 0 },
+        ];
+        expect(
+            line("u1-p1", {
+                players,
+                vsAi: true,
+                solo: true,
+                playDrawChooserId: "u1-p2",
+            })
+        ).toBe("Chandra lost game 1 and plays first");
+    });
+
+    it("names the seat in Solo, where the user is both", () => {
+        const players = [
+            { id: "u1-p1", name: "Ann (P1)", score: 1 },
+            { id: "u1-p2", name: "Ann (P2)", score: 0 },
+        ];
+        expect(
+            line("u1-p1", { players, solo: true, playDrawChooserId: "u1-p2" })
+        ).toBe("Ann (P2) lost game 1 and chooses who plays first");
+    });
+
+    it("never claims a loss for a drawn game", () => {
+        expect(line("u1", {}, [0, 0])).toBe(
+            "Game 1 was a draw — you choose again"
+        );
+        expect(line("u2", {}, [0, 0])).toBe(
+            "Game 1 was a draw — Ann chooses again"
+        );
+        // Two games, one win: which of the two was drawn is not on the wire.
+        expect(line("u1", { currentGameNumber: 2 })).toBe(
+            "You lost the last decided game — you choose"
+        );
+    });
+
+    it("has nothing to say without a recorded chooser", () => {
+        expect(line("u1", { playDrawChooserId: undefined })).toBeNull();
     });
 });

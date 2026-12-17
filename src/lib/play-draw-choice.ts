@@ -52,3 +52,77 @@ export function interstitialChoiceState(
 
     return { kind: "waiting" };
 }
+
+type SeatName = Pick<PublicMatch["players"][number], "id" | "name">;
+
+/** The viewer's own seat; in Solo, where they hold both, the first. */
+export function viewerSeatOf<P extends SeatName>(
+    match: { players: P[] },
+    viewerId: string
+): P {
+    return (
+        match.players.find((p) => p.id === viewerId) ??
+        match.players.find((p) => seatBelongsToViewer(p.id, viewerId)) ??
+        match.players[0]
+    );
+}
+
+type ChooserMatch<P extends SeatName = SeatName> = Pick<
+    PublicMatch,
+    "playDrawChooserId" | "vsAi" | "solo"
+> & { players: P[] };
+
+/** Who chooses, as the viewer would say it: `"you"` for their own seat, the
+ *  name otherwise — and always the name in Solo, where both seats are theirs. */
+function chooserAs(
+    match: ChooserMatch,
+    viewerId: string
+): { you: boolean; name: string } {
+    const name =
+        match.players.find((p) => p.id === match.playDrawChooserId)?.name ??
+        "A player";
+    const bothMine = match.solo === true && match.vsAi !== true;
+    const you =
+        !bothMine && interstitialChoiceState(match, viewerId).kind === "prompt";
+    return { you, name };
+}
+
+/** The sentence under the opening roll's dice (CR 103.1, issue #11681). */
+export function openingRollResult(
+    match: ChooserMatch,
+    viewerId: string,
+    roll: { winner: number; loser: number }
+): string {
+    const { you, name } = chooserAs(match, viewerId);
+    const rolled = `rolled ${roll.winner} against ${roll.loser}`;
+    if (you) return `You ${rolled} — your choice`;
+    return interstitialChoiceState(match, viewerId).kind === "auto"
+        ? `${name} ${rolled} and plays first`
+        : `${name} ${rolled} and chooses`;
+}
+
+/** Who chooses before game two or three, and why (CR 103.1): the previous
+ *  game's loser, or after a draw whoever chose last. `null` without a recorded
+ *  chooser. When a match of two games holds one win, which of the two was drawn
+ *  is not on the wire; the chooser lost the decided one either way. */
+export function nextGameChooserLine(
+    match: ChooserMatch<SeatName & { score: number }> & {
+        currentGameNumber: number;
+    },
+    viewerId: string
+): string | null {
+    if (match.playDrawChooserId === undefined) return null;
+    const { you, name } = chooserAs(match, viewerId);
+    const won = match.players.reduce((sum, p) => sum + p.score, 0);
+    if (won === 0) {
+        return `Game ${match.currentGameNumber} was a draw — ${you ? "you choose" : `${name} chooses`} again`;
+    }
+    const lost =
+        won === match.currentGameNumber
+            ? `lost game ${match.currentGameNumber}`
+            : "lost the last decided game";
+    if (you) return `You ${lost} — you choose`;
+    return interstitialChoiceState(match, viewerId).kind === "auto"
+        ? `${name} ${lost} and plays first`
+        : `${name} ${lost} and chooses who plays first`;
+}

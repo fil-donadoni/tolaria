@@ -158,7 +158,7 @@ describe("GameDialog (issue #597, Zelda-TotK shape)", () => {
         expect(classTokens(headerRow())).toContain("items-center");
     });
 
-    // A centred dialog (Coin toss, Game Over) must not keep the left-aligned
+    // A centred dialog (Game Over) must not keep the left-aligned
     // header language: a left title over a centred body reads as an accident.
     // `.panel-title-clear` is dropped with it — it pays an inline-START
     // padding, which would shift a centred title off centre, and a centred

@@ -3,6 +3,7 @@ import { useState } from "react";
 import TitleTreatment from "@/components/ui/title-treatment";
 import OrnamentalDivider from "@/components/ui/ornamental-divider";
 import ControllerPodSpecimens from "./controller-pod-specimens";
+import OpeningRollSpecimen from "./opening-roll-specimen";
 import SeatMedallionSpecimens from "./seat-medallion-specimens";
 import { Section, Specimen, Where } from "./lib";
 
@@ -123,6 +124,9 @@ export function BoardDeadSections() {
                 </div>
                 <div className="mt-3">
                     <SeatMedallionSpecimens />
+                </div>
+                <div className="mt-3">
+                    <OpeningRollSpecimen />
                 </div>
             </Section>
 

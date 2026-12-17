@@ -1,9 +1,15 @@
-// G1 coin-toss + play/draw gate (CR 103.2-103.4). Covers the three viewer roles
-// resolved by `interstitialChoiceState` and the `chooseFirstPlayer` dispatch.
+// The opening roll + play/draw gate (CR 103.1). Covers the three viewer roles
+// resolved by `interstitialChoiceState`, the `chooseFirstPlayer` dispatch, and
+// when the roll is thrown, skipped or already over (issue #11681).
 // See `../pregame-dialog`.
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, fireEvent, cleanup } from "@testing-library/react";
 import type { PublicMatch } from "@convex/matches";
+import { openingRoll } from "~/lib/opening-roll";
+import {
+    resetMotionPreferenceForTests,
+    setMotionPreference,
+} from "~/lib/motion-allowed";
 import PregameDialog from "../pregame-dialog";
 
 const chooseFirstPlayer = vi.fn(() => Promise.resolve({ gameId: "g1" }));
@@ -11,10 +17,12 @@ let matchValue: PublicMatch | null | undefined;
 
 vi.mock("convex/react", () => ({
     useMutation: () => chooseFirstPlayer,
-    useQuery: () => matchValue,
+    useQuery: (query: { _name: string }) =>
+        query._name === "getMatch" ? matchValue : [],
 }));
 vi.mock("@convex/_generated/api", () => ({
     api: {
+        users: { seatAvatars: { _name: "seatAvatars" } },
         matches: { getMatch: { _name: "getMatch" } },
         game: { chooseFirstPlayer: { _name: "chooseFirstPlayer" } },
     },
@@ -37,90 +45,178 @@ function baseMatch(overrides: Partial<PublicMatch> = {}): PublicMatch {
     };
 }
 
+/** Longer than the throw, shorter than the Bot's reading pause. */
+const THROWN = 2100;
+const BOT_PAUSE = 3000;
+
 beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
     chooseFirstPlayer.mockClear();
     matchValue = baseMatch();
 });
+afterEach(() => {
+    cleanup();
+    resetMotionPreferenceForTests();
+    vi.useRealTimers();
+});
 
-describe("PregameDialog — prompt (this client won the toss)", () => {
-    it("shows the toss winner and Play/Draw choices", () => {
-        matchValue = baseMatch({ playDrawChooserId: "me" });
-        const { getByText, getAllByText } = render(
-            <PregameDialog matchId={matchValue.matchId} viewerId="me" />
-        );
-        // Subtitle + the sr-only DialogDescription both carry the toss text.
-        expect(getAllByText("Me won the toss").length).toBeGreaterThan(0);
-        expect(getByText("Play")).toBeTruthy();
-        expect(getByText("Draw")).toBeTruthy();
+const wait = (ms: number) =>
+    act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+    });
+const show = (viewerId = "me") =>
+    render(<PregameDialog matchId={matchValue!.matchId} viewerId={viewerId} />);
+const playButton = (r: ReturnType<typeof show>) =>
+    r.queryByRole("button", { name: "Play first" });
+/** The number on each seat's die, in seat order on screen. */
+const dice = (r: ReturnType<typeof show>) =>
+    r
+        .getAllByRole("img", { name: /^d20: / })
+        .map((d) => d.getAttribute("aria-label"));
+
+describe("PregameDialog — the roll", () => {
+    it("throws one die per seat and offers the choice only once they land", async () => {
+        const r = show();
+        expect(dice(r)).toHaveLength(2);
+        expect(playButton(r)).toBeNull();
+        await wait(THROWN);
+        expect(playButton(r)).not.toBeNull();
     });
 
-    it("clicking Play submits choice 'play'", () => {
-        matchValue = baseMatch({ playDrawChooserId: "me" });
-        const { getByText } = render(
-            <PregameDialog matchId={matchValue.matchId} viewerId="me" />
+    it("shows the same numbers to both players, the higher to the chooser", async () => {
+        const roll = openingRoll("m1", "me");
+        const mine = show("me");
+        await wait(THROWN);
+        // The viewer's seat is drawn last, the other seat first.
+        expect(dice(mine)).toEqual([
+            `d20: ${roll.loser}`,
+            `d20: ${roll.winner}`,
+        ]);
+        expect(mine.getByRole("status").textContent).toContain(
+            `You rolled ${roll.winner} against ${roll.loser}`
         );
-        fireEvent.click(getByText("Play"));
-        expect(chooseFirstPlayer).toHaveBeenCalledWith({
-            matchId: "m1",
-            choice: "play",
-        });
+        mine.unmount();
+        localStorage.clear();
+        const theirs = show("opp");
+        await wait(THROWN);
+        expect(dice(theirs)).toEqual([
+            `d20: ${roll.winner}`,
+            `d20: ${roll.loser}`,
+        ]);
+        expect(theirs.getByRole("status").textContent).toContain(
+            `Me rolled ${roll.winner} against ${roll.loser}`
+        );
     });
 
-    it("clicking Draw submits choice 'draw'", () => {
-        matchValue = baseMatch({ playDrawChooserId: "me" });
-        const { getByText } = render(
-            <PregameDialog matchId={matchValue.matchId} viewerId="me" />
-        );
-        fireEvent.click(getByText("Draw"));
-        expect(chooseFirstPlayer).toHaveBeenCalledWith({
-            matchId: "m1",
-            choice: "draw",
-        });
+    it("a click during the throw ends it", async () => {
+        const r = show();
+        await wait(100);
+        fireEvent.click(r.getByRole("dialog"));
+        expect(playButton(r)).not.toBeNull();
+    });
+
+    it("a player who reloads mid-roll lands on the result, choice included", async () => {
+        const first = show();
+        await wait(100);
+        first.unmount();
+        expect(playButton(show())).not.toBeNull();
+    });
+
+    it("rolls again for another match", () => {
+        show().unmount();
+        matchValue = baseMatch({ matchId: "m2" as PublicMatch["matchId"] });
+        expect(playButton(show())).toBeNull();
+    });
+
+    it("with motion off the results are there at once", () => {
+        setMotionPreference("reduced");
+        const r = show();
+        expect(dice(r)).toHaveLength(2);
+        expect(playButton(r)).not.toBeNull();
     });
 });
 
-describe("PregameDialog — waiting (opponent won the toss)", () => {
-    it("shows a waiting notice and no choice buttons", () => {
+describe("PregameDialog — prompt (this client won the roll)", () => {
+    it.each([
+        ["Play first", "play"],
+        ["Draw first", "draw"],
+    ])("%s submits '%s'", async (name, choice) => {
+        const r = show();
+        await wait(THROWN);
+        fireEvent.click(r.getByRole("button", { name }));
+        expect(chooseFirstPlayer).toHaveBeenCalledWith({
+            matchId: "m1",
+            choice,
+        });
+    });
+
+    it("in Solo names the seat that won, since the user holds both", async () => {
+        matchValue = baseMatch({
+            solo: true,
+            playDrawChooserId: "u-p2",
+            players: baseMatch().players.map((p, i) => ({
+                ...p,
+                id: `u-p${i + 1}`,
+                name: `Fil (P${i + 1})`,
+            })),
+        });
+        const r = show("u-p1");
+        await wait(THROWN);
+        expect(r.getByRole("status").textContent).toContain("Fil (P2) rolled");
+        expect(playButton(r)).not.toBeNull();
+    });
+});
+
+describe("PregameDialog — waiting (opponent won the roll)", () => {
+    it("says who chooses and offers no choice", async () => {
         matchValue = baseMatch({ playDrawChooserId: "opp" });
-        const { queryByText, getByText } = render(
-            <PregameDialog matchId={matchValue.matchId} viewerId="me" />
-        );
-        expect(getByText("Opp")).toBeTruthy();
-        expect(queryByText("Play")).toBeNull();
-        expect(queryByText("Draw")).toBeNull();
+        const r = show();
+        await wait(THROWN + BOT_PAUSE);
+        expect(r.getByRole("status").textContent).toMatch(/Opp rolled/);
+        expect(r.getByText(/Waiting for Opp/)).toBeTruthy();
+        expect(r.queryAllByRole("button")).toEqual([]);
         expect(chooseFirstPlayer).not.toHaveBeenCalled();
     });
 });
 
-describe("PregameDialog — auto (vs-AI bot won the toss)", () => {
-    it("auto-continues once with no explicit choice", async () => {
+describe("PregameDialog — auto (vs-AI bot won the roll)", () => {
+    beforeEach(() => {
         // vs-AI Match whose chooser is the bot seat (`-p2`, ADR 0000).
         matchValue = baseMatch({
             vsAi: true,
             playDrawChooserId: "user-p2",
-            players: [
-                {
-                    id: "user-p1",
-                    name: "Me",
-                    bgColor: "#000",
-                    score: 0,
-                    ready: false,
-                },
-                {
-                    id: "user-p2",
-                    name: "AI",
-                    bgColor: "#111",
-                    score: 0,
-                    ready: false,
-                },
-            ],
+            players: baseMatch().players.map((p, i) => ({
+                ...p,
+                id: `user-p${i + 1}`,
+                name: i === 0 ? "Me" : "Chandra Nalaar",
+            })),
         });
-        render(
-            <PregameDialog matchId={matchValue.matchId} viewerId="user-p1" />
+    });
+
+    it("leaves the result on screen, then continues once with no choice", async () => {
+        const r = show("user-p1");
+        await wait(THROWN);
+        expect(r.getByRole("status").textContent).toMatch(
+            /Chandra Nalaar rolled \d+ against \d+ and plays first/
         );
-        await waitFor(() => {
-            expect(chooseFirstPlayer).toHaveBeenCalledTimes(1);
+        expect(chooseFirstPlayer).not.toHaveBeenCalled();
+        await wait(BOT_PAUSE);
+        expect(chooseFirstPlayer).toHaveBeenCalledTimes(1);
+        expect(chooseFirstPlayer).toHaveBeenCalledWith({
+            matchId: "m1",
+            choice: undefined,
         });
-        expect(chooseFirstPlayer).toHaveBeenCalledWith({ matchId: "m1" });
+    });
+
+    it("Continue skips the pause, and a failed start can be retried", async () => {
+        chooseFirstPlayer.mockRejectedValueOnce(new Error("offline"));
+        const r = show("user-p1");
+        await wait(THROWN);
+        fireEvent.click(r.getByRole("button", { name: "Continue" }));
+        await wait(BOT_PAUSE);
+        expect(chooseFirstPlayer).toHaveBeenCalledTimes(1);
+        fireEvent.click(r.getByRole("button", { name: "Continue" }));
+        expect(chooseFirstPlayer).toHaveBeenCalledTimes(2);
     });
 });

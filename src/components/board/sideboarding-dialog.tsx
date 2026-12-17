@@ -7,7 +7,10 @@ import type { PublicMatch } from "@convex/matches";
 import GameDialog from "~/components/ui/game-dialog";
 import { useGameContext } from "~/hooks/useGameContext";
 import type { SideboardSplit } from "~/lib/deckSideboard";
-import { interstitialChoiceState } from "~/lib/play-draw-choice";
+import {
+    interstitialChoiceState,
+    nextGameChooserLine,
+} from "~/lib/play-draw-choice";
 import SideboardOpponentStatus from "./sideboard-opponent-status";
 import SideboardEditor from "./sideboarding/sideboard-editor";
 import LimitedRoundDeadline from "~/components/limited/limited-round-deadline";
@@ -105,6 +108,8 @@ export default function SideboardingDialog({
             />
         ) : null;
 
+    const chooserLine = nextGameChooserLine(match, viewerId);
+
     if (!seat || !seat.deck) {
         // Nothing for this client to sideboard (e.g. waiting on the opponent in
         // a 2-player Match). Show a passive waiting notice with the opponent's
@@ -120,6 +125,11 @@ export default function SideboardingDialog({
                     <p className="text-text-muted text-sm text-center">
                         Waiting for the other player to finish sideboarding…
                     </p>
+                    {chooserLine && (
+                        <p className="text-center type-secondary text-text-muted">
+                            {chooserLine}
+                        </p>
+                    )}
                     {opponent && (
                         <SideboardOpponentStatus opponent={opponent} />
                     )}
@@ -214,6 +224,7 @@ export default function SideboardingDialog({
                 lockedSize={lockedSize}
                 gameNumber={gameNumber}
                 isChooser={isChooser}
+                chooserLine={chooserLine}
                 playDraw={playDraw}
                 onPlayDraw={setPlayDraw}
                 opponent={opponent}

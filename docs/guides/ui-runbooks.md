@@ -2,7 +2,7 @@
 
 **Click sequences that get you to a screen.** Read a runbook instead of
 rediscovering the navigation — the rediscovery costs a dozen snapshots and it
-gets the branches wrong (the single-active-game guard, the coin toss, the
+gets the branches wrong (the single-active-game guard, the opening roll, the
 per-seat mulligan).
 
 How to drive the browser at all, and what to measure once you arrive:
@@ -59,11 +59,12 @@ Tables, Decks. Every choice of a match lives in the **Constructed setup flow**
     swallows every later click on the board: the symptom is a click timing out
     against `<div data-slot="dialog-overlay">`, not anything that names a deck.
 
-5. Click **Start match**. The route changes to `/game` and the coin-toss
-   dialog opens. (Next time, the home's Last Match **Play again** starts the
-   same setup in one click.)
-6. Click `Play` (or `Draw`). The toss is decided server-side; the dialog only
-   asks the winner to choose.
+5. Click **Start match**. The route changes to `/game` and the opening roll
+   plays (`Who goes first`, about two seconds; a click ends it). Next time, the
+   home's Last Match **Play again** starts the same setup in one click.
+6. Click `Play first` (or `Draw first`). Who won is decided server-side; the
+   dice only show it, and the winner chooses. A page reloaded mid-roll lands on
+   the result.
 7. The opening-hand scene, **once per seat**. Click `Keep` for the first seat;
    the viewer auto-switches to the other seat and the scene shows that hand —
    click `Keep` again. A seat that took a mulligan then picks its bottom cards
@@ -199,7 +200,7 @@ holds the stress label and its card names to the catalogue;
 `ui-gate-game-scenarios.test.ts` holds all six to §4 — each writes BOTH
 `activePlayer` and `priority` down rather than inheriting either, and each
 rebuilds into a position the engine owes its input to the **human** seat, which
-is what keeps the coin toss, the dealt hand and the Bot out
+is what keeps the opening roll, the dealt hand and the Bot out
 of what the probe measures. Note that the human seat is not always the ACTIVE
 one: `combat-scenario.json` declares `activePlayer: "opp"` because a block is a
 turn-based action owed to the defending player (CR 509.1a), so the seat that
@@ -373,9 +374,9 @@ expects `Tap 0/2` there is reading this page, not the screen.
 
 `game-pregame` is the one board row that is NOT a specimen: the dialog opens a
 live `getMatch` on a real Match. Reach it by starting a solo game from cold
-(§ Start a solo game from cold) and **stopping before the `Play` click** — the
-`Coin toss` dialog with its Play/Draw pair is the screen. A game already past
-its toss cannot be rewound, so the lane reports the surface UNWALKED rather
+(§ Start a solo game from cold) and **stopping before the `Play first` click** —
+the `Who goes first` scene with its Play first / Draw first pair is the screen.
+A game already past its roll cannot be rewound, so the lane reports the surface UNWALKED rather
 than measuring the board behind it; the row's cleanup clicks the gate and the
 two mulligan `Keep`s through, leaving the board rows below it the state they
 have always had.

@@ -437,7 +437,7 @@ async function clickPromptIfPresent(
  * left a `[role=dialog]` standing that nothing in the walk could answer. Every
  * short prompt label here goes through `:text-is()` for that reason. */
 export const MULLIGAN_KEEP = 'button:text-is("Keep")';
-export const PREGAME_PLAY = '[role=dialog] button:text-is("Play")';
+export const PREGAME_PLAY = '[role=dialog] button:text-is("Play first")';
 const BANNER_RESUME = 'button:text-is("Resume")';
 const BANNER_LEAVE = 'button:text-is("Leave")';
 const BANNER_CONCEDE = 'button:text-is("Concede Match")';
@@ -1315,7 +1315,7 @@ async function ensureBoard(page: Page, ctx: WalkContext): Promise<void> {
     // mulligan dialog open, and every later click on the board timed out
     // against its modal scrim. That is what had `game-board` and `game-stress`
     // sitting on stale `unwalked` rows.
-    await clickPromptIfPresent(page, "button:text-is('Play')", 6000);
+    await clickPromptIfPresent(page, PREGAME_PLAY, 6000);
     for (let seat = 0; seat < 2; seat++) {
         if (!(await clickPromptIfPresent(page, MULLIGAN_KEEP, 6000))) break;
         await settle(page);
@@ -1942,9 +1942,10 @@ export async function recreateLaneGame(
     ctx.createdGame = false;
 }
 
-/** The pregame gate's own dialog (`pregame-dialog.tsx`): the coin toss, and
- *  the play/draw choice the toss winner owes (CR 103.1). */
-const PREGAME_GATE = '[role=dialog]:has-text("Coin toss")';
+/** The pregame gate's own scene (`opening-roll-scene.tsx`): the opening roll,
+ *  and the play/draw choice its winner owes (CR 103.1). Named by its choice, so
+ *  it is measured once the dice are down. */
+const PREGAME_GATE = '[role=dialog]:has-text("Play first")';
 /** The same layer as PLAIN CSS. `settle.ts` hands its targets to
  *  `querySelectorAll` in the page, which does not know Playwright's
  *  `:has-text()` engine and throws `not a valid selector` — measured, and it
@@ -5443,7 +5444,7 @@ export const SURFACES: readonly Surface[] = [
     {
         // Issue #4419 — THE PREGAME GATE, the first screen of every match and
         // the census's sharpest `DEBT` row: every other game walk clicks
-        // through it (`ensureBoard`'s `button:text-is('Play')`), so the one
+        // through it (`ensureBoard`'s `PREGAME_PLAY`), so the one
         // dialog every player meets before any board was photographed at no
         // viewport. Its own row because it is a different SCREEN and a
         // different moment — there is no board to measure yet, and the choice
@@ -5455,26 +5456,26 @@ export const SURFACES: readonly Surface[] = [
         needsGame: true,
         settleTargets: [PREGAME_GATE_BOX],
         entries: ["src/routes/lobby.route.tsx", "src/routes/game.route.tsx"],
-        label: "Pregame gate — coin toss + play/draw (CR 103.1)",
+        label: "Pregame gate — opening roll + play/draw (CR 103.1)",
         asserts: [
             {
-                label: "dialog: Coin toss",
-                locator: { role: "dialog", name: "Coin toss" },
+                label: "dialog: Who goes first",
+                locator: { role: "dialog", name: "Who goes first" },
                 check: "visible",
             },
             {
-                label: "choice: Play",
-                locator: { role: "button", name: "Play" },
+                label: "choice: Play first",
+                locator: { role: "button", name: "Play first" },
                 check: "reachable",
             },
             {
-                label: "choice: Play contrast",
-                locator: { role: "button", name: "Play" },
+                label: "choice: Play first contrast",
+                locator: { role: "button", name: "Play first" },
                 check: "contrast",
             },
             {
-                label: "choice: Draw",
-                locator: { role: "button", name: "Draw" },
+                label: "choice: Draw first",
+                locator: { role: "button", name: "Draw first" },
                 check: "reachable",
             },
         ],

@@ -212,7 +212,7 @@ export function plaqueShadow(
 
 /** The ring's lit hue, by seat — the seat-coloured signal tokens (ADR 0103
  *  §3: here, "it is this seat's turn"). */
-const SEAT_RING_HUE = {
+export const SEAT_HUE = {
     self: "var(--color-signal-self)",
     opponent: "var(--color-signal-opponent)",
 } as const;
@@ -232,10 +232,10 @@ export function seatRingStyle(
         "border-color var(--motion-light) var(--motion-ease-standard), box-shadow var(--motion-light) var(--motion-ease-standard)";
     const base = "var(--inset-shadow-bevel), var(--shadow-resting)";
     const glow = ring
-        ? `, 0 0 14px 1px color-mix(in oklab, ${SEAT_RING_HUE[ring]} 45%, transparent)`
+        ? `, 0 0 14px 1px color-mix(in oklab, ${SEAT_HUE[ring]} 45%, transparent)`
         : "";
     return {
-        borderColor: ring ? SEAT_RING_HUE[ring] : "var(--hairline-strong)",
+        borderColor: ring ? SEAT_HUE[ring] : "var(--hairline-strong)",
         boxShadow: `${base}${glow}${outer ? `, ${outer}` : ""}`,
         transition,
     };

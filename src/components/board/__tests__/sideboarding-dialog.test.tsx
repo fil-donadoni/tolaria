@@ -200,6 +200,28 @@ describe("SideboardingDialog Ready gate (issue #395)", () => {
         expect(draw.getAttribute("aria-checked")).toBe("true");
     });
 
+    it("says who chooses and why, to both players, with no die (issue #11681)", () => {
+        const { getByText, queryByRole, rerender } = renderDialog(
+            <SideboardingDialog
+                match={baseMatch({ playDrawChooserId: "opp" })}
+                viewerId="me"
+            />
+        );
+        expect(
+            getByText("Opp lost game 1 and chooses who plays first")
+        ).toBeTruthy();
+        rerender(
+            wrap(
+                <SideboardingDialog
+                    match={baseMatch({ playDrawChooserId: "me" })}
+                    viewerId="me"
+                />
+            )
+        );
+        expect(getByText(/You lost .* you choose/)).toBeTruthy();
+        expect(queryByRole("img", { name: /^d20: / })).toBeNull();
+    });
+
     it("shows a waiting notice when the viewer has no seat to sideboard", () => {
         // The projection strips the opponent's deck contents; a viewer whose own
         // seat carries no deck copy has nothing to edit → waiting state.
