@@ -10,6 +10,7 @@ import {
     plaqueState,
     seatRingStyle,
 } from "~/lib/board-chrome-v4";
+import { seatMatchScoreSentence } from "~/lib/seat-match-score";
 import { seatCounterRows } from "~/lib/seat-counter-rows";
 import AnimatedLifeTotal from "./animated-life-total";
 import SeatMatchPips from "./seat-match-pips";
@@ -48,7 +49,7 @@ export default function PhoneSeatRing({
     underAttack = false,
     className = "",
 }: PhoneSeatRingProps) {
-    const { playerRestrictions, matchClock } = useGameContext();
+    const { playerRestrictions, matchClock, matchScore } = useGameContext();
     const [sheetOpen, setSheetOpen] = useState(false);
     const nodeHover = useArrowNodeHover(player.id);
     const avatar = useSeatAvatar(player.id);
@@ -77,7 +78,7 @@ export default function PhoneSeatRing({
     const initial = (player.name.trim()[0] ?? "?").toUpperCase();
     const label = `${player.name}: life ${player.life}${
         counters > 0 ? `, ${counters} counter${counters === 1 ? "" : "s"}` : ""
-    }`;
+    }${matchScore ? `, ${seatMatchScoreSentence(matchScore, player.id)}` : ""}`;
     const life = (
         <AnimatedLifeTotal key={player.id} life={player.life} compact />
     );
@@ -125,7 +126,7 @@ export default function PhoneSeatRing({
                     )}
                     <SeatMatchPips
                         playerId={player.id}
-                        className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-surface px-1 py-0.5"
+                        className="absolute -top-2 left-0 rounded-full bg-surface px-1 py-0.5"
                     />
                     {counters > 0 && (
                         <span

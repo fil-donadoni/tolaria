@@ -9,7 +9,7 @@ const bo3 = { bestOf: 3 as const, currentGameNumber: 2, players };
 
 describe("matchScoreOf (issue #13135)", () => {
     it("is absent for Bo1, no Match and a Match still loading", () => {
-        expect(matchScoreOf({ ...bo3, bestOf: 1 as never })).toBeUndefined();
+        expect(matchScoreOf({ ...bo3, bestOf: 1 } as never)).toBeUndefined();
         expect(matchScoreOf(null)).toBeUndefined();
         expect(matchScoreOf(undefined)).toBeUndefined();
     });

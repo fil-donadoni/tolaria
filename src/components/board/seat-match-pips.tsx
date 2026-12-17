@@ -1,3 +1,8 @@
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "~/components/ui/tooltip";
 import { useGameContext } from "~/hooks/useGameContext";
 import {
     BO3_GAMES_TO_WIN,
@@ -6,7 +11,7 @@ import {
 
 type SeatMatchPipsProps = {
     playerId: string;
-    /** `tooltip`: the sentence is a native tooltip too (desktop/tablet). */
+    /** `tooltip`: the sentence is an instant tooltip too (desktop/tablet). */
     tooltip?: boolean;
     className?: string;
 };
@@ -23,12 +28,11 @@ export default function SeatMatchPips({
     if (!matchScore) return null;
     const sentence = seatMatchScoreSentence(matchScore, playerId);
     const won = matchScore.scores[playerId] ?? 0;
-    return (
+    const pips = (
         <span
             data-seat-match-pips={playerId}
             role="img"
             aria-label={sentence}
-            title={tooltip ? sentence : undefined}
             className={`inline-flex shrink-0 items-center gap-1 ${className}`}
         >
             {Array.from({ length: BO3_GAMES_TO_WIN }, (_, i) => (
@@ -44,5 +48,12 @@ export default function SeatMatchPips({
                 />
             ))}
         </span>
+    );
+    if (!tooltip) return pips;
+    return (
+        <Tooltip iconOnly>
+            <TooltipTrigger render={pips} />
+            <TooltipContent side="bottom">{sentence}</TooltipContent>
+        </Tooltip>
     );
 }

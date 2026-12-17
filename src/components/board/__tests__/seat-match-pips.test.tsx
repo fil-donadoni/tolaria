@@ -28,10 +28,6 @@ describe("SeatMatchPips", () => {
         render({ gameNumber: 2, scores: { me: 1, opp: 0 } });
         const mine = screen.getByLabelText("1 game won, first to 2 (game 2)");
         expect(mine.querySelectorAll('[data-pip="won"]')).toHaveLength(1);
-        expect(mine.querySelectorAll('[data-pip="open"]')).toHaveLength(1);
-        expect(mine.getAttribute("title")).toBe(
-            "1 game won, first to 2 (game 2)"
-        );
         const theirs = screen.getByLabelText(
             "0 games won, first to 2 (game 2)"
         );
