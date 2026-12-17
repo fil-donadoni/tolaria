@@ -94,7 +94,8 @@ export default function PilePickChoice({
         if (picked.isSkip && !confirm.disabled)
             skipHotkey = () => void submit();
     }
-    useSkipHotkey(skipHotkey);
+    // Collapsed, the player is looking at the board: N answers nothing.
+    useSkipHotkey(collapsed ? null : skipHotkey);
 
     const heading = focusedChoiceHeading(title, "Choose cards");
     return (

@@ -255,7 +255,6 @@ describe("PlayerGraveyard — may-pay graveyard leg", () => {
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
         expect(pileProps.choice).toBeUndefined();
-        expect(pileProps.choice).toBeUndefined();
     });
 });
 

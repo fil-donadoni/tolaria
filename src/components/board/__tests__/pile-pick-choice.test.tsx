@@ -161,4 +161,31 @@ describe("PilePickChoice", () => {
         render(pile({ mode: "pick", min: 0, max: 1 }, { collapsed: true }));
         expect(screen.getByText("the cards")).toBeInTheDocument();
     });
+
+    it("lets Space from the title reach the board's confirm hotkey, but not from a control", () => {
+        const onKey = vi.fn();
+        window.addEventListener("keydown", onKey);
+        render(pile({ mode: "pick", min: 0, max: 1 }));
+        fireEvent.keyDown(screen.getByRole("heading", { name: "Search" }), {
+            key: " ",
+        });
+        expect(onKey).toHaveBeenCalledTimes(1);
+        fireEvent.keyDown(screen.getByRole("button", { name: "Skip" }), {
+            key: " ",
+        });
+        expect(onKey).toHaveBeenCalledTimes(1);
+        window.removeEventListener("keydown", onKey);
+    });
+
+    it("N answers nothing while the choice is collapsed", () => {
+        const submit = vi.fn(async () => {});
+        render(
+            pile(
+                { mode: "pick", min: 0, max: 1 },
+                { collapsed: true, buffer: { ...baseBuffer, submit } }
+            )
+        );
+        fireEvent.keyDown(window, { key: "n" });
+        expect(submit).not.toHaveBeenCalled();
+    });
 });

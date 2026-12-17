@@ -20,6 +20,11 @@ export type FocusedChoiceAction = {
 /** Space and Enter press the focused control here. The board's window hotkeys
  *  cancel both whatever their target, so they must not get that far. */
 function keepPressKeys(e: React.KeyboardEvent) {
+    // Focus rests on the title when the choice opens: there nothing is
+    // pressed, so Space still reaches the board's confirm hotkey (a pile
+    // pick answers from the buffer, issue #11650).
+    if (e.target instanceof HTMLElement && e.target.dataset.focusedChoiceTitle)
+        return;
     if (e.key === " " || e.key === "Enter") e.stopPropagation();
 }
 
@@ -84,6 +89,7 @@ export default function FocusedChoice({
                             <DialogTitle
                                 ref={titleRef}
                                 tabIndex={-1}
+                                data-focused-choice-title
                                 style={{ outline: "none" }}
                                 className="text-xl font-semibold text-parchment sm:text-2xl"
                             >
