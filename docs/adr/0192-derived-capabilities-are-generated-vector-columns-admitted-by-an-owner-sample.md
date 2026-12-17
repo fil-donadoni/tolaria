@@ -330,7 +330,8 @@ nearly every card enables says nothing.
 Built: `bun run capability:goals`; the reading (issue #13073) is
 `docs/research/capability-goals-real-lists.md`. No enabler side is saturated on
 56 lists (63% at most); the payoffs of `cheat` and the enabler of
-`artifact-count` count card types the vector already counts.
+`artifact-count` count card types, which the vector already counts everywhere
+but in the library and exile.
 
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md

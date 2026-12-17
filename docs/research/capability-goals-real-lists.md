@@ -31,15 +31,17 @@ share is 63% (`cheap-spell`, in Stiflenought); among the families of issue
 22% of its cards on that side. So no enabler side is ruled out by this
 reading.
 
-**The `cheat` payoffs say nothing the vector does not already know.** They are
+**The `cheat` payoffs mostly repeat what the vector already knows.** They are
 the card types under another name: every creature card, every artifact card,
 every nonland permanent card. `cheat.permanent-from-*.payoff` is in all 56
 lists and reaches 77%, and the three zones of one kind give the same count in
 all but six lists. `artifact-count.enabler` is the same count as
 `cheat.artifact-from-hand.payoff`. The vector already counts cards by type
-(the `type` columns), and a nonland permanent is close to a sum of them. These
-sides are useful to the Deck Needs join, which compares them with an enabler,
-and for the mana value beside them. As counts of their own they add nothing.
+(the `type` columns) in hand, on the battlefield and in the graveyard, so there
+these sides add only the mana value beside them. The library and the seat's
+exile are different: the `type` columns do not read them and the `cap` columns
+do. How many creature cards are left to find is exactly what a Natural Order
+depends on, and no other column says it.
 
 **Amulet Titan** stands out on land arrivals, and is an ordinary deck on the
 broad graveyard goals:
@@ -54,9 +56,10 @@ broad graveyard goals:
 | `trigger.dies.enabler`       |            0 |          0% | 38% Samwise      |
 | `spells-cast.enabler`        |            0 |          0% | 13% Living End   |
 
-Its `trigger.enters.payoff` count is wide because a bounce land or a Crumbling
-Vestige has a trigger on its own arrival: the rule reads the event, not how
-much it pays.
+Of its 26 `trigger.enters.payoff` cards, 11 are bounce lands and Crumbling
+Vestiges, whose arrival trigger is hardly a reward: the rule reads the event,
+not how much it pays. The other 15 (Primeval Titan, Arboreal Grazer, Spelunking
+and their kin) are still 25% of the deck.
 
 ### Family by family
 
@@ -65,24 +68,24 @@ same goal. In the others the goal can never be met and paid in one deck.
 
 | family           | widest enabler share | lists with both sides | reading                                                                                                                            |
 | ---------------- | -------------------: | --------------------: | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `in-graveyard`   |           60% (any)  | any 17, land 9, creature 0 | broad, not saturated. `any` is enabled in all 56 lists, so its presence says nothing and its count does. No list holds a `creature` payoff |
+| `in-graveyard`   |           60% (any)  | any 17, land 9, creature 0 | `land` admitted. Broad, not saturated. `any` is enabled in all 56 lists, so its presence says nothing and its count does. No list holds a `creature` payoff |
 | `cheat`          |                  17% |  0 to 5 per variant   | the enablers are rare and tell decks apart; the payoffs are card types. `artifact-from-hand` and `artifact-from-graveyard` have no enabler here |
 | `trigger`        |   38% (leaves, dies) | enters 2, attacks 0, leaves 2, dies 4 | informative on both sides. `leaves` and `dies` enablers are the same cards in all but two of the lists (Esper Blink, Goryo's)               |
 | `discard`        |                  33% |                     3 | enabled in 46 lists, paid in 3                                                                                                      |
 | `spells-cast`    |                  13% |                     1 | narrowed as intended: 2 lists                                                                                                       |
-| `artifact-count` |                  58% |                     2 | the enabler is the artifact count; only the payoff adds something                                                                   |
+| `artifact-count` |                  58% |                     2 | the enabler is the artifact count; outside the library only the payoff adds something                                                                   |
 | `land-enters`    |                  40% |                     3 | admitted; not saturated                                                                                                             |
 
 ## What the next admission should take from it
 
-1. **Admit `cheat` for its enablers.** Its payoff columns duplicate the type
-   counts; the admission is per side, so the sample can be spent on the
-   enablers. The same holds for `artifact-count`, whose payoff is the side to
-   sample.
+1. **Sample the `cheat` enablers first.** They are what tells decks apart, and
+   the admission is per side. The payoff columns would add two things only: the
+   count in the library and in exile, and the mana value. The same holds for
+   `artifact-count`, whose payoff is the side to sample first.
 2. **`in-graveyard.creature` has no payoff on any list.** The variant is not
    empty (30 payoffs in the catalogue), but these lists cannot show what its
    columns are worth.
-3. **Two misses, both silent.** The derivator neither tags these cards nor
+3. **Two gaps, both silent.** The derivator neither tags these cards nor
    reports them unread, so they belong in the recall half of the second wave
    (issue #12726):
     - **Living End** is no `cheat` enabler. It exiles the creature cards, then
@@ -90,8 +93,9 @@ same goal. In the others the goal can never be met and paid in one deck.
       from hand, library or graveyard and never follows it through exile. It is
       the namesake of that wave's deck, which therefore reads zero
       `cheat` enablers.
-    - **Young Wolf** is no `trigger.dies` payoff. Undying is a death trigger
-      (CR 702.93a) written as a keyword, and the rule reads only written
+    - **Undying and persist** make no `trigger.dies` payoff: Young Wolf is
+      missed, and Kitchen Finks is tagged for its arrival only. Both keywords are
+      death triggers (CR 702.93a, CR 702.79a), and the rule reads only written
       triggers and, for attacks, annihilator.
 
 ## The spread, verbatim

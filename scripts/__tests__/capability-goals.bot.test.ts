@@ -12,10 +12,13 @@ import { withAdmittedCapabilities } from "../../convex/gre/ai/generatedVector/co
 import {
     formatGoalReport,
     goalSpread,
+    goalTargets,
+    parseCapabilityGoalsArgs,
     readDeckGoals,
     resolveGoalDeck,
     type GoalDeck,
 } from "../lib/capability-goals";
+import { parseTargetRegistry } from "../lib/targets";
 
 /** A bare definition: nothing any reader fires on unless a test adds it. */
 function card(name: string): CardDefinition {
@@ -141,6 +144,51 @@ describe("capability:goals — how many cards of a list sit on each side of a go
             median: 0.5,
             widest: { deck: "wide", share: 0.9 },
         });
+    });
+
+    it("the median of an even number of lists is the mean of the middle two", () => {
+        const reads = [1, 2, 4, 9].map((outlets) =>
+            reading(
+                deck(`d${outlets}`, [
+                    ["Outlet", outlets],
+                    ["Bystander", 10 - outlets],
+                ])
+            )
+        );
+        expect(goalSpread(reads, "discard", "enabler").median).toBeCloseTo(0.3);
+    });
+
+    it("reads every deck list, ranked or not, or the named ones; a pool is no list", () => {
+        const registry = parseTargetRegistry(
+            JSON.stringify({
+                handTailFloor: 2,
+                handTailFiling: false,
+                clusterCutThreshold: 5,
+                targets: [
+                    { id: "one", kind: "deck-list", source: "a.json" },
+                    {
+                        id: "cube",
+                        kind: "name-list",
+                        source: "c.txt",
+                        priority: 1,
+                    },
+                    {
+                        id: "two",
+                        kind: "deck-list",
+                        source: "b.json",
+                        priority: 2,
+                    },
+                ],
+            })
+        );
+        const ids = (named: string[]) =>
+            goalTargets(registry, named).map((row) => row.id);
+        expect(ids([])).toEqual(["one", "two"]);
+        expect(ids(parseCapabilityGoalsArgs(["--target", "two"]))).toEqual([
+            "two",
+        ]);
+        expect(() => ids(["cube"])).toThrow(/cube/);
+        expect(() => parseCapabilityGoalsArgs(["--bogus"])).toThrow(/bogus/);
     });
 
     it("resolves a list to its definitions with their copies, a split entry summed, a double-faced name by its front", () => {
