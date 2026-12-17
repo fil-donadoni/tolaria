@@ -351,8 +351,8 @@ What a goal reads, as drawn for these samples:
   the variant its filter asks for (Raise Dead: creature), as is a spell that
   costs less, or a condition that holds, for the cards there.
 - **Surveil, explore, manifest dread, a pile or the rest of a look are
-  enablers**, though nobody chooses which card goes: the library's top is the
-  controller's own. They enter the admitted `in-graveyard.land` enabler side
+  enablers**, counted as unchosen: their controller may say what to keep, but
+  only among the cards that come off the top of the library. They enter the admitted `in-graveyard.land` enabler side
   too, so the stored vectors are rebuilt with this wave's admission.
 - **A chosen card put from library into graveyard (Entomb) is no goal of its
   own**: it is an `in-graveyard` enabler, its choice carried by point 6's

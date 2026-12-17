@@ -113,7 +113,7 @@ triggers. The rows that moved most:
 | `in-graveyard.creature.payoff`          |          0 to 11 |                   — |                17% |
 | `cheat.creature-from-library.enabler`   |           4 to 7 |                 13% |                13% |
 | `cheat.creature-from-graveyard.enabler` |           4 to 5 |                 17% |                17% |
-| `cheat.permanent-from-graveyard.enabler` |          1 to 4 |                  3% |                 7% |
+| `cheat.permanent-from-graveyard.enabler` |          1 to 3 |                  3% |                 7% |
 
 Point 2 no longer holds: a card that takes creature cards back from its
 graveyard pays `in-graveyard.creature`, and eleven lists hold one. No enabler

@@ -212,7 +212,8 @@ export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
  *  and an Adventure's inset spell (CR 715.1) are cast from hand, a preparation
  *  card's is cast while its permanent is in play (CR 722.3a), a back face
  *  (CR 712.1) is the card turned over — its spell, when it can be cast, from
- *  hand. What a face pays to be cast is not read, and whether an ability of a
+ *  hand. A meld face needs another card beside it, so it is not this card's
+ *  (CR 712.4a). What a face pays to be cast is not read, and whether an ability of a
  *  back face acts again is not either. */
 function faceSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
     const sites: ScriptedSite[] = [];
@@ -229,7 +230,7 @@ function faceSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
             )
         );
     }
-    if (def.backFace) {
+    if (def.backFace && def.backFace.kind !== "meld") {
         sites.push(
             scriptedSite("backFace.spell", def.backFace, "hand"),
             ...abilitySitesOf(def.backFace, "backFace.")

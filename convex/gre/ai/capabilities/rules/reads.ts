@@ -381,16 +381,41 @@ function walkedPlacements(site: ScriptedSite): Placement[] {
     return out;
 }
 
+/** The target each name a delayed trigger captured stands for. */
+function capturedTargets(ops: readonly EffectOp[]): Map<string, number> {
+    const out = new Map<string, number>();
+    for (let i = 0; i < ops.length; i++) {
+        const capture = fields(fields(ops[i]).capture);
+        Object.keys(capture).forEach((name) => {
+            const index = targetIndexOf(capture[name]);
+            if (index !== null) out.set(name, index);
+        });
+    }
+    return out;
+}
+
 /** Every card the site's script moves onto the battlefield, with the choice
  *  or the target that picked it, or the walk or the reveal that found it. */
 export function placementsOf(site: ScriptedSite): Placement[] {
     const aliases = captureAliases(site.ops);
+    const captured = capturedTargets(site.ops);
     const choices = new Map<string, Fields>();
     const exiled = new Set<string>();
     for (let i = 0; i < site.ops.length; i++) {
         const f = fields(site.ops[i]);
-        if (f.op === "choice" && typeof f.bind === "string") {
+        if (
+            (f.op === "choice" || f.op === "selectAtRandom") &&
+            typeof f.bind === "string"
+        ) {
             choices.set(f.bind, f);
+        }
+        if (f.op === "divideIntoPiles") {
+            const { set: zone, filter } = fields(f.objects);
+            [f.chosenBind, f.otherBind].forEach((bind) => {
+                if (typeof bind === "string") {
+                    choices.set(bind, { zone, filter });
+                }
+            });
         }
         if (f.op === "exile" && typeof f.bind === "string") {
             exiled.add(f.bind);
@@ -436,7 +461,10 @@ export function placementsOf(site: ScriptedSite): Placement[] {
                 (f.from as string | undefined) ??
                 (choice?.zone as string | undefined) ??
                 (flickered ? "exile" : undefined);
-            out.push({ from, filter: choice?.filter, refs, flickered });
+            // A target the delayed trigger took with it (earthbend's land).
+            const filter =
+                choice?.filter ?? targetAt(site, op, captured.get(ref) ?? null);
+            out.push({ from, filter, refs, flickered });
         } else if (index !== null) {
             const target = targetAt(site, op, index);
             out.push({
@@ -492,11 +520,12 @@ const GRAVEYARD_USE_OPS: ReadonlySet<unknown> = new Set([
 ]);
 
 /** What each card the site's script takes out of, or uses from, a graveyard
- *  its controller can own accepts: a card of their own spent into exile, a return to hand, to the battlefield or on
- *  top of the library, a cast from there, a payment made of those cards —
- *  picked, targeted, the top one or every one. A card of any graveyard it
- *  only exiles or buries in a library is aimed at an opponent, and a pick
- *  among the cards the same script has just put there reads no graveyard. */
+ *  its controller can own accepts: a card of their own spent into exile, a
+ *  return to hand, to the battlefield or on top of the library, a cast from
+ *  there, a payment made of those cards — picked, targeted, the top one or
+ *  every one. A card buried in a library gains its controller nothing, a card
+ *  of any graveyard it only exiles is aimed at an opponent, and a pick among
+ *  the cards the same script has just put there reads no graveyard. */
 export function graveyardReturns(site: ScriptedSite): unknown[] {
     const picks = new Map<string, unknown>();
     const out: unknown[] = [];
@@ -508,7 +537,7 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
         if (
             f.op === "selectAtRandom" &&
             f.zone === "graveyard" &&
-            (own || f.player === undefined) &&
+            (f.zoneOwnerId === undefined || f.zoneOwnerId === "controller") &&
             typeof f.bind === "string"
         ) {
             picks.set(f.bind, f.filter ?? {});
@@ -576,7 +605,8 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
         const taken = f.cards ?? f.target ?? f.card;
         const target = targetAt(site, op, targetIndexOf(taken));
         if (target?.zone === "graveyard") {
-            const mine = target.controller === "you";
+            const buried = f.op === "moveZone" && !returns && f.to !== "exile";
+            const mine = target.controller === "you" && !buried;
             if (mine || (returns && target.controller !== "opponent")) {
                 out.push(target);
             }
@@ -1418,28 +1448,34 @@ function tokenDiscardsOf(ops: readonly EffectOp[]): CardsMoved[] {
 function scriptDiscardsOf(site: ScriptedSite): CardsMoved[] {
     const { ops } = site;
     const out: CardsMoved[] = [];
-    const looting = new Set<number>();
+    // By the requirement, not its place: each mode has a target 0 of its own.
+    const looting = new Set<unknown>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
         const index = f.op === "draw" ? targetIndexOf(f.player) : null;
         if (index !== null && millsOwn(site, ops[i], f.player)) {
-            looting.add(index);
+            looting.add(targetAt(site, ops[i], index));
         }
     }
-    const own = (player: unknown): boolean =>
-        player === "controller" ||
-        refOf(player) === EACH ||
-        looting.has(targetIndexOf(player) ?? -1);
+    const own = (op: EffectOp): boolean => {
+        const { player } = fields(op);
+        const index = targetIndexOf(player);
+        return (
+            player === "controller" ||
+            refOf(player) === EACH ||
+            (index !== null && looting.has(targetAt(site, op, index)))
+        );
+    };
     const discarded = new Set<string>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
         // Whose hand: a card chosen from another player's is theirs.
-        const ref = f.op === "discard" && own(f.player) ? refOf(f.cards) : null;
+        const ref = f.op === "discard" && own(ops[i]) ? refOf(f.cards) : null;
         if (ref !== null) discarded.add(ref);
     }
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
-        if (!own(f.player)) continue;
+        if (!own(ops[i])) continue;
         if (f.op === "mayPay") out.push(...discardLeg(f.cost));
         // A discard that names no cards takes the whole hand; one at
         // random can take any card of it.

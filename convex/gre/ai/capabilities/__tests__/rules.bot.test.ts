@@ -150,8 +150,16 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Season of the Burrow",
         ],
         // Creature cards; artifact cards; permanents exiled from the
-        // battlefield and returned.
-        not: ["Reanimate", "Goblin Welder", "Parallax Wave"],
+        // battlefield and returned; creature cards picked at random or split
+        // into piles; a land that comes back itself.
+        not: [
+            "Reanimate",
+            "Goblin Welder",
+            "Parallax Wave",
+            "Moldgraf Monstrosity",
+            "Death or Glory",
+            "Ba Sing Se",
+        ],
     },
     "in-graveyard.any.enabler": {
         tags: [
@@ -231,8 +239,11 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Lost in Memories",
         ],
         // It draws; it counts land cards only; it exiles a card of any
-        // graveyard; it picks among the cards it has just milled.
+        // graveyard; it picks among the cards it has just milled; it buries
+        // one in the library.
         not: [
+            "Epitaph Golem",
+            "Soldevi Digger",
             "Ancestral Recall",
             "Knight of the Reliquary",
             "Scrabbling Claws",
@@ -302,8 +313,16 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
         // A search into the graveyard and a mill fill it, never discarding:
         // they enable `in-graveyard`.
-        // A target player only made to discard is an opponent.
-        not: ["Entomb", "Thought Scour", "Ancestral Recall", "Mind Rot"],
+        // A target player only made to discard is an opponent, also when
+        // another mode lets one draw. A meld face needs its other card.
+        not: [
+            "Entomb",
+            "Thought Scour",
+            "Ancestral Recall",
+            "Mind Rot",
+            "Consult the Necrosages",
+            "Urza, Lord Protector",
+        ],
     },
     "discard.payoff": {
         // Madness (CR 702.35a); a trigger on its controller's discard.

@@ -39164,6 +39164,7 @@
         {"id":"701.23a","line":"// CR 701.23a — the source watches an opponent search, and stays put.","sites":1,"status":"confirmed","ruleHash":"f420684504dbcbb4"},
         {"id":"702.33a","line":"* commits (CR 702.33a, ADR 0079). */","sites":1,"status":"baseline"},
         {"id":"613.7","line":"/** CR 613.7 layer timestamp. Present on the rows PRD #2064 S6b rebuilds","sites":1,"status":"baseline"},
+        {"id":"712.4a","line":"* (CR 712.4a). What a face pays to be cast is not read, and whether an ability of a","sites":1,"status":"confirmed","ruleHash":"de4b02ad27077266"},
         {"id":"104.3a","line":"// Lethal by force: 20 damage into a 20-life bot (CR 104.3a).","sites":1,"status":"baseline"},
         {"id":"607.2a","line":"* - `capturedBindings` — CR 608.2h / 607.2a: the rows its abilities","sites":1,"status":"confirmed","ruleHash":"426e2ed6b1cfd27c"},
         {"id":"508.4","line":"* which never \"attacked\" (CR 508.4). */","sites":1,"status":"confirmed","ruleHash":"3d37f977e25ace52"},

@@ -82,34 +82,6 @@ export const goblinWarrens = defineCard(() => ({
             // without paying the full cost (CR 118.3). The `if` predicate can't
             // test a choice binding's cardinality, so the cost-gating is not
             // expressible (same class as Psychic Frog, #841). Stays resolve().
-            // What the body does, as the sketch the Bot and the Capability derivator
-            // read; never executed.
-            aiEffects: [
-                {
-                    op: "choice",
-                    kind: "sacrifice-permanents",
-                    player: "controller",
-                    zone: "battlefield",
-                    filter: { subtype: "Goblin" },
-                    count: 2,
-                    prompt: "Sacrifice two Goblins (Goblin Warrens).",
-                    bind: "$goblins",
-                },
-                { op: "sacrifice", permanents: { ref: "$goblins" } },
-                {
-                    op: "createToken",
-                    controller: "controller",
-                    count: 3,
-                    token: {
-                        name: "Goblin",
-                        types: ["Creature"],
-                        subtypes: ["Goblin"],
-                        colors: ["R"],
-                        power: 1,
-                        toughness: 1,
-                    },
-                },
-            ],
             resolve: (ctx: SpellContext) => {
                 const goblins = ctx.getBattlefieldIds(ctx.controller, {
                     subtypes: "Goblin",

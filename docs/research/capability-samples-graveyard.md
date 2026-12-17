@@ -21,11 +21,11 @@ the variants the rule gave a card, and one wrong variant makes the answer no.
 
 | sample                 | tagged in the catalogue | precision | recall |
 | ---------------------- | ----------------------: | --------: | -----: |
-| `in-graveyard` enabler |                   2,101 |        30 |     30 |
-| `in-graveyard` payoff  |                     524 |        30 |     30 |
-| `cheat` enabler        |                     178 |        30 |     23 |
+| `in-graveyard` enabler |                   2,097 |        30 |     30 |
+| `in-graveyard` payoff  |                     517 |        30 |     30 |
+| `cheat` enabler        |                     176 |        30 |     23 |
 | `cheat` payoff         |                   9,295 |        30 |      4 |
-| `discard` enabler      |                     686 |        30 |     16 |
+| `discard` enabler      |                     683 |        30 |     16 |
 | `discard` payoff       |                      44 |        30 |     30 |
 
 **How the nominees were chosen.** From the Oracle text of every untagged card,
@@ -52,10 +52,11 @@ The first scan found mostly real misses, so the rules were widened first:
 - `discard` enabler: a kicker, a target player who loots, an ability the card
   grants, the Blood tokens it makes.
 - `trigger`: undying and persist as deaths, training and annihilator as attacks.
-- On every row: a split half, an Adventure, a prepared spell and a back face.
+- On every row: a split half, an Adventure, a prepared spell and a back face (not a
+  meld face, which needs another card).
 
-Seven cards written as closures carry a sketch the rules can read: Dance of the
-Dead, Dreams of the Dead, Goblin Warrens, Occult Epiphany, Sevinne's
+Six cards written as closures carry a sketch the rules can read: Dance of the
+Dead, Dreams of the Dead, Occult Epiphany, Sevinne's
 Reclamation, Songs of the Damned and Soul Exchange. Sin, Spira's Punishment had
 one, now longer.
 

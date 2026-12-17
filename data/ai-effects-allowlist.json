@@ -806,13 +806,6 @@
         "class": "ability",
         "cardId": "e7c53ba4-9956-4cd6-85ca-2d6b61a5127c",
         "name": "Dance of the Dead",
-        "abilityId": "dance-of-the-dead-ltb",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "e7c53ba4-9956-4cd6-85ca-2d6b61a5127c",
-        "name": "Dance of the Dead",
         "abilityId": "dance-of-the-dead-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
@@ -1073,6 +1066,13 @@
         "cardId": "5bbb260a-6763-4d1c-a009-4e34cd572519",
         "name": "Goblin Snowman",
         "abilityId": "goblin-snowman-ping",
+        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
+    },
+    {
+        "class": "ability",
+        "cardId": "bbec4aa5-3319-43dc-8347-5633edbd7018",
+        "name": "Goblin Warrens",
+        "abilityId": "goblin-warrens-breed",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
