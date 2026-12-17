@@ -131,8 +131,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A ceiling above what it costs.
             "Unearth",
             "Helping Hand",
-            // The card an ability of its own exiled from a graveyard.
+            // The card an ability of its own exiled from a graveyard; a
+            // creature card there it enters as a copy of.
             "Emperor of Bones",
+            "Superior Spider-Man",
         ],
         // From hand; any permanent card; lands only; a ceiling its controller
         // could pay by then, or the X paid.

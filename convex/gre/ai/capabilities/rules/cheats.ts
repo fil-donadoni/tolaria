@@ -80,6 +80,7 @@ import {
     bouncesOwnPermanent,
     fields,
     filtersLands,
+    graveyardGuises,
     hasType,
     hastedPlacement,
     linkedReturnsOf,
@@ -300,7 +301,9 @@ function cheatMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
 
 /** The variant a cheat's pick is read as: the first of its zone whose card
  *  types hold every nonland permanent type the pick lets through. */
-function variantOfCheat(cheat: Cheat): string | undefined {
+function variantOfCheat(
+    cheat: Pick<Cheat, "from" | "filter">
+): string | undefined {
     const passing = NONLAND_PERMANENT_TYPES.filter((type) =>
         passesType(cheat.filter, type)
     );
@@ -322,6 +325,17 @@ function cheatNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
         const variant = variantOfCheat(cheat);
         if (variant === undefined || found.has(variant)) continue;
         found.set(variant, { from: cheat.site.home, suppliedIn: cheat.from });
+    }
+    // A creature card in a graveyard it enters as a copy of (CR 707.2): its
+    // body for the price of this one (Superior Spider-Man).
+    const guises = graveyardGuises(def);
+    for (let i = 0; i < guises.length; i++) {
+        const copied = { from: "graveyard", filter: guises[i] } as const;
+        if (!passesNonlandPermanent(copied.filter)) continue;
+        if (filtersLands(copied.filter)) continue;
+        const variant = variantOfCheat(copied);
+        if (variant === undefined || found.has(variant)) continue;
+        found.set(variant, { from: "hand", suppliedIn: "graveyard" });
     }
     const needs: VariantNeed[] = VARIANTS.filter(([variant]) =>
         found.has(variant)
