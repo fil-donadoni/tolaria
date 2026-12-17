@@ -101,6 +101,16 @@ describe("ViewerRoundDeadline (issue #2308)", () => {
         expect(timers[0].textContent).toBe("30m 0s left");
     });
 
+    it("wears the seat-counter chip in the medallion's row", () => {
+        renderWithBoardContext(<ViewerRoundDeadline playerId="me" chip />, {
+            ctx: { playerId: "me", roundDeadlineAt: T0 + 30 * 60_000 },
+        });
+        const timer = screen.getByRole("timer");
+        expect(timer.className).toContain("rounded-round");
+        expect(timer.className).toMatch(/(^| )h-6( |$)/);
+        expect(timer.textContent).toBe("30m 0s left");
+    });
+
     it("renders nothing outside a round pairing with a deadline", () => {
         renderWithBoardContext(<ViewerRoundDeadline playerId="me" />, {
             ctx: { playerId: "me" },

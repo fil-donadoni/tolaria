@@ -481,7 +481,7 @@
 
 /* ── The text scale (PRD #11621 §I, issue #11625) ──
  * Seven named steps — the PRD's six plus the owner's "display" (issue
- * #11664, row I: life, result, die). Nothing under 12px but the uppercase
+ * #11664, row I: result, die). Nothing under 12px but the uppercase
  * label at 11px, and that label is the one uppercase step, on the one
  * uppercase tracking (`--tracking-caps`). Titles and display are set in the
  * chrome DISPLAY register (ADR 0103 §4: the same four declarations

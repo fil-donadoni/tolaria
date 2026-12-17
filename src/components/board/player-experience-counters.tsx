@@ -1,22 +1,22 @@
 import { Badge } from "@/components/ui/badge";
 import { experienceCounterSentence } from "~/lib/seat-counter-rows";
-import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Experience counters badge shown under the player name in
+import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
+
+/** Experience counters badge shown under the player name in
  *  {@link PlayerNameplate}. CR 122.1 — "A counter is a marker placed on an
  *  object or player"; experience counters sit on the PLAYER, are never removed
  *  by any rule, and survive the permanent that granted them leaving the
  *  battlefield (CR 122.2's zone-change loss is object-scoped). Rendered only
  *  when the count is greater than zero. Uses the official experience-counter
  *  glyph (the chevron/star medal MTG prints on the Commander 2015 experience
- *  token) inline as an SVG, in the semantic `accent` token (ADR 0007 — no
- *  chromatic Tailwind). Mirrors {@link PlayerPoisonCounters} and
+ *  token) inline as an SVG, on the one seat-counter chip
+ *  (`SEAT_COUNTER_CHIP`). Mirrors {@link PlayerPoisonCounters} and
  *  {@link PlayerEnergyCounters} (issue #1969). */
 type PlayerExperienceCountersProps = {
     /** Experience counters on the player. Absent / zero hides the badge. */
     count: number | undefined;
-    /** Portrait / landscape compact nameplate — mirrors
-     *  {@link PlayerPoisonCounters}'s `compact`: renders inline in the SAME
-     *  row as life/name/poison/energy, no own `mt-0.5`, spacing from the parent
-     *  row's `gap` instead. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 
@@ -32,7 +32,7 @@ export default function PlayerExperienceCounters({
             trigger={
                 <Badge
                     variant="count"
-                    className={`${compact ? "" : "mt-0.5"} text-accent`}
+                    className={`${compact ? "" : "mt-0.5"} ${SEAT_COUNTER_CHIP}`}
                     aria-label={`${count} experience counters`}
                 >
                     <ExperienceGlyph />
@@ -44,8 +44,8 @@ export default function PlayerExperienceCounters({
 }
 
 /** The experience glyph — a laurel-flanked chevron, the mark MTG prints on the
- *  experience counter token. `currentColor` so it inherits the surrounding
- *  `text-accent`. */
+ *  experience counter token. `currentColor` so it inherits the
+ *  chip's text colour. */
 function ExperienceGlyph() {
     return (
         <svg

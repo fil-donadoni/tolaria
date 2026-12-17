@@ -35,7 +35,7 @@ export default function SeatMedallionSpecimens() {
         <Specimen
             label="seat medallion — ring, initial, life pill, name"
             tone="now"
-            note="the ring lights in the seat's hue on that seat's turn; no avatar yet, so the initial sits in the ring"
+            note="the ring and the pill's edge light in the seat's hue on that seat's turn; with no avatar chosen the initial sits in the ring"
         >
             <div className="flex flex-wrap gap-3">
                 {STATES.map((s) => (
@@ -48,7 +48,7 @@ export default function SeatMedallionSpecimens() {
                             <SeatMedallion
                                 name={s.name}
                                 life={
-                                    <span className="type-display text-accent-strong">
+                                    <span className="text-2xl font-semibold leading-none tabular-nums text-text">
                                         {s.life}
                                     </span>
                                 }

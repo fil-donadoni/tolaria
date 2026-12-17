@@ -76,15 +76,15 @@ describe("DebugSheet — edge toggle (issue #3403)", () => {
     });
 
     // Issue #13159 — the viewer's medallion fills the desktop's bottom-left
-    // corner up to 124 px from the edge, and the mana pool floats over it up to
-    // 160 px; the tab must cover neither.
+    // corner up to 108 px from the edge, and the mana pool floats over it up to
+    // about 144 px; the tab must cover neither.
     it("stands above the viewer's medallion and its mana pool on desktop", () => {
         renderSheet();
         const bottom = toggle()
             .className.split(/\s+/)
             .find((c) => /^bottom-\d+$/.test(c));
         expect(Number(bottom?.slice("bottom-".length)) * 4).toBeGreaterThan(
-            160
+            144
         );
     });
 
