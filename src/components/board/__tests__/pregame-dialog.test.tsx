@@ -200,6 +200,7 @@ describe("PregameDialog — auto (vs-AI bot won the roll)", () => {
         expect(r.getByRole("status").textContent).toMatch(
             /Chandra Nalaar rolled \d+ against \d+ and plays first/
         );
+        await wait(1500);
         expect(chooseFirstPlayer).not.toHaveBeenCalled();
         await wait(BOT_PAUSE);
         expect(chooseFirstPlayer).toHaveBeenCalledTimes(1);
