@@ -51,6 +51,7 @@ import { contextFreeGrounding, isEachPlayerRef } from "./grounding";
 import { blinkReturnedBindings } from "./pendingReturn";
 import { isDefensiveKeyword } from "./defensiveKeyword";
 import { isProtectionAbility } from "../protection";
+import { filtersLands } from "./capabilities/rules/reads";
 
 type OpOf<K extends EffectOp["op"]> = Extract<EffectOp, { op: K }>;
 
@@ -291,6 +292,8 @@ type ScriptScope = {
      *  ({@link withTemporaryExiles}) — and, inside that trigger's body, the
      *  `capture` aliases of those names. */
     readonly temporaryExiles: ReadonlySet<string>;
+    /** Names bound by a `choice` only land cards pass ({@link withLandPick}). */
+    readonly landPicks: ReadonlySet<string>;
 };
 
 /** The scope a script walk starts from — nothing bound yet. */
@@ -301,6 +304,7 @@ const EMPTY_SCRIPT_SCOPE: ScriptScope = {
     counteredSourceBindings: new Set<string>(),
     ownPermanents: new Set<string>(),
     temporaryExiles: new Set<string>(),
+    landPicks: new Set<string>(),
 };
 
 /** A valuer: projects one Op onto the feature basis under a grounding mode,
@@ -1573,6 +1577,15 @@ function namesOwnPermanent(
     );
 }
 
+/** Records the name a `choice` binds when only land cards pass its filter
+ *  (`filtersLands`): what a later `moveZone` of the pick puts in is a land. */
+function withLandPick(scope: ScriptScope, op: EffectOp): ScriptScope {
+    if (op.op !== "choice" || !op.bind || !filtersLands(op.filter)) {
+        return scope;
+    }
+    return { ...scope, landPicks: new Set([...scope.landPicks, op.bind]) };
+}
+
 /** Adds one attributed binding name, returning `scope` itself when it is
  *  already there (the set is additive — a script never un-binds a name, and
  *  `validate.ts` rejects re-declaring one within a scope). */
@@ -2346,12 +2359,14 @@ function moveZonePoints(
  *     battlefield or on top: the card is chosen, not drawn blind, so it is the
  *     selected card `lookDistribute` prices, whatever zone it lands in.
  *   - A permanent card put from a hand onto the battlefield: it is never cast,
- *     so it is the cast it saves, one `tempo` unit.
+ *     so it is the cast it saves, one `tempo` unit — or, for a land, the
+ *     extra land play it is.
  *  Signed by the player who moves it: a search an opponent makes is theirs.
  *  Any other pair (a self-mill, an exile from a hand) is unread, as before. */
 function pickedCardsMoveValue(
     op: Extract<EffectOp, { op: "moveZone"; cards: unknown }>,
-    ctx: GroundingContext
+    ctx: GroundingContext,
+    scope: ScriptScope
 ): OpValue {
     const sign = recipientSign(op.player, ctx);
     if (
@@ -2364,7 +2379,11 @@ function pickedCardsMoveValue(
         };
     }
     if (op.from === "hand" && op.to === "battlefield") {
-        return { points: sign * priced(ctx, "tempo"), tags: ["tempo"] };
+        // CR 305.1 — a land is played, never cast: the one it puts in is the
+        // extra land play `grantExtraLandDrops` prices.
+        return scope.landPicks.has(op.cards.ref)
+            ? { points: sign * EXTRA_LAND_DROP_VALUE, tags: ["ramp"] }
+            : { points: sign * priced(ctx, "tempo"), tags: ["tempo"] };
     }
     return { points: 0, tags: ["tempo"] };
 }
@@ -2373,7 +2392,7 @@ const moveZone: Valuer<"moveZone"> = (op, ctx, scope) => {
     // The player/from/to shape (a self-directed library/hand shuffle-in, e.g.
     // "put your hand on the bottom of your library") carries no `to` zone worth
     // scoring as removal/advantage — treat as neutral library manipulation.
-    if ("cards" in op) return pickedCardsMoveValue(op, ctx);
+    if ("cards" in op) return pickedCardsMoveValue(op, ctx, scope);
     if (!("to" in op) || !("target" in op)) {
         // Issue #5162 — `$each`'s whole hand shuffled into its library, on
         // one side of a Differential Reading: the hand leaves as a discard's.
@@ -5127,6 +5146,7 @@ export function valueEffectScript(
         const op = effects[i];
         walkScope = withBindingsOf(walkScope, op, ctx);
         walkScope = withTemporaryExiles(walkScope, op, ctx, blinked);
+        walkScope = withLandPick(walkScope, op);
         const value = valueOp(op, ctx, walkScope);
         const weight = contingentBindingWeight(op, walkScope);
         acc = addValues(
