@@ -1,7 +1,9 @@
 // The mana leg of a special action (CR 116.2) that pays a cost — the
-// companion summon (CR 702.139a), foretell (CR 702.143a), suspend
-// (CR 702.62a), the turn-up of a morph (CR 702.37e) and the plot action
-// (CR 702.170a).
+// companion summon (CR 702.139a),
+// foretell (CR 702.143a),
+// suspend (CR 702.62a),
+// plot (CR 702.170a),
+// and the turn-up of a morph (CR 702.37e).
 // Neither is a spell cast, so neither goes through `pendingCast`: the cost is
 // solved and paid in the one call that takes the action, from an auto-tap
 // plan the action's own legality predicate already accepted.
