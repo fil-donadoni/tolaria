@@ -67,7 +67,7 @@ type BoardPortraitChipsProps = {
  *  OPPONENT'S seat. The viewer's own mount (in the bottom bar) is likewise the
  *  sole mount of `PlayerLibrary` / `PlayerGraveyard` / `PlayerExile` for that
  *  seat, which matters beyond display: those own the BLOCKING pile choice
- *  surfaces (`LibraryOrderPicker`, the `forceOpen` pile grids for library
+ *  surfaces (`LibraryOrderPicker`, the pile picks for library
  *  search / graveyard / exile picks). Because the bar is always mounted AND
  *  always visible (no `hidden` wrapper, no drawer to open), those surfaces
  *  are on-screen the instant a choice goes pending — no force-open plumbing

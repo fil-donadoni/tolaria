@@ -49,7 +49,7 @@ export default function PlayerExile({
     // CR 608.2 — mid-resolution exile pick (Dauthi Voidwalker's sacrifice:
     // "choose an exiled card an opponent owns with a void counter on it").
     // The pile switches to the buffered-choice path, mirroring the graveyard
-    // picker (forceOpen grid + per-card rings + Done footer). The selectable
+    // picker (a Focused Choice grid + per-card rings + its fixed footer). The selectable
     // pile is the zone OWNER's — usually the chooser's opponent.
     const head = pendingChoices?.[0];
     const isExileChoice = isExileChoiceActive(head, player, playerId);
