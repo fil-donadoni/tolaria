@@ -54,10 +54,11 @@ const DEBUG_SHEET_SHORTCUT_KEY = HOTKEYS.toggleDebugSheet.keys[0];
  * The edge toggle is a slim tab pinned to the left edge just above the
  * portrait controller bar ({@link ABOVE_CONTROLLER_BAR}, #1759/#1764) — the
  * same clearance the rail used, so it cannot be covered by the bar when the
- * command row wraps. On desktop it sits just above the viewer's medallion,
- * which owns the bottom-left corner (issue #13159). It sits at `z-dev-overlay` (45): above the board/HUD (40)
- * so it stays tappable, below the sheet itself (`z-sheet`, 50) so the open
- * sheet paints over it rather than around it.
+ * command row wraps. On desktop it sits above the viewer's medallion, which
+ * owns the bottom-left corner, and the mana pool floating on it (issue
+ * #13159). It sits at `z-dev-overlay` (45): above the board/HUD (40) so it
+ * stays tappable, below the sheet itself (`z-sheet`, 50) so the open sheet
+ * paints over it rather than around it.
  */
 export default function DebugSheet({
     gameId,
@@ -85,7 +86,7 @@ export default function DebugSheet({
                 aria-label={`${open ? "Close" : "Open"} the debug sheet (${DEBUG_SHEET_SHORTCUT_KEY})`}
                 aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
-                className={`fixed ${desktop ? "bottom-33" : `${ABOVE_CONTROLLER_BAR} md:bottom-4`} left-0 z-dev-overlay flex h-11 w-5 items-center justify-center rounded-r-md border border-l-0 border-border-subtle bg-black/70 font-mono text-[10px] text-text-muted shadow hover:text-parchment`}
+                className={`fixed ${desktop ? "bottom-48" : `${ABOVE_CONTROLLER_BAR} md:bottom-4`} left-0 z-dev-overlay flex h-11 w-5 items-center justify-center rounded-r-md border border-l-0 border-border-subtle bg-black/70 font-mono text-[10px] text-text-muted shadow hover:text-parchment`}
             >
                 {open ? "«" : "»"}
             </button>
