@@ -141,7 +141,7 @@ describe("Card Menu — GRE → wire → UI → game.ts (issue #11652)", () => {
         expect(after.players[0].battlefield[0].isTapped).toBe(true);
     });
 
-    it("a board-dependent source's symbol is the colour the server adds (CR 106.1)", async () => {
+    it("a board-dependent source's symbol is the colour the server adds (CR 106.7)", async () => {
         const state = stateWith("Fellwar Stone", ["Forest", "Mountain"]);
         const { container } = renderBoard(state);
         clickSubject(container);

@@ -1048,7 +1048,7 @@ export function useBattlefieldInteraction(player: Player) {
     }
 
     /** Carries out one mana option: the tap (toward the cost being paid, or
-     *  into the pool) or the tapless activation (CR 605.1a / 605.3c). */
+     *  into the pool) or the tapless activation (CR 605.1a). */
     function submitManaOption(
         cardInstanceId: string,
         abilityId: string,
