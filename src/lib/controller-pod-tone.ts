@@ -46,3 +46,17 @@ export const CONTROLLER_POD_TONE_BAND: Record<ControllerPodTone, string> = {
     blocked:
         "border-signal-pending bg-signal-pending/10 text-signal-pending-strong",
 };
+
+/** The band floating over cards (phone overlay, issue #13211): the same tone
+ *  tint, laid as a flat gradient layer over an opaque `bg-surface` base, so the
+ *  message stays legible over any card behind it. Whole class names. */
+export const CONTROLLER_POD_TONE_BAND_OVERLAY: Record<
+    ControllerPodTone,
+    string
+> = {
+    waiting:
+        "border-text-disabled bg-surface bg-linear-to-b from-text-disabled/10 to-text-disabled/10 text-text-muted",
+    go: "border-signal-self bg-surface bg-linear-to-b from-signal-self/10 to-signal-self/10 text-signal-self-strong",
+    blocked:
+        "border-signal-pending bg-surface bg-linear-to-b from-signal-pending/10 to-signal-pending/10 text-signal-pending-strong",
+};
