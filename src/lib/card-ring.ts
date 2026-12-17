@@ -7,12 +7,9 @@
  *  the `--tw-ring-color` competition the battlefield card's hairline + outer
  *  glow already live in.
  *
- *  The roles are deliberately few. Before #2724 the board alone emitted ten
- *  ring branches across five palettes (`signal-self` for BOTH "selected" and
- *  "the attacker being aimed", `danger` for a declared attacker, `accent/40`
- *  and `accent/50` for two flavours of "you may click this"), and the pickers
- *  used a sixth pair (`signal-pending` candidate / `signal-self` selected).
- *  Three of those five said the same thing in different colours.
+ *  The roles are deliberately few: a surface that picks its own colour for one
+ *  of these meanings says the same thing as another in a different hue, or
+ *  gives one hue two unrelated meanings.
  *
  *  - `candidate` — you MAY click this: a legal target (CR 601.2c), a legal
  *    choice, an eligible cost/sacrifice pick, a defending planeswalker you may
@@ -24,18 +21,19 @@
  *    Same token as `attacking` on purpose (see `index.css`): the two cannot
  *    co-occur, but the source should not call a blocker an attacker.
  *  - `actionable` — the viewer holds a plain Priority window and this card has
- *    a legal action (cast, play, activate, summon, turn face up; issue #6917).
+ *    a legal action (cast, play, activate, summon, turn face up).
  *    Painted from its OWN token, `signal-actionable`; decided by the single
  *    predicate in `card-actionable.ts` and shown only when no other role owns
  *    the card.
  *
  *  WHICH attacker a blocker is paired with is not a ring: the block arrows
- *  carry it (issue #11688 — four group hues gave green and red a second
- *  meaning beside arrows coloured by player).
+ *  carry it. A hue per block group would give green and red a second meaning
+ *  beside arrows coloured by player.
  *
  *  Two MODIFIERS compose with a role rather than being one, and both land on
- *  the attacker currently choosing its target during the attack-with-all
- *  sequence (`useBattlefieldVisualState`):
+ *  the creature the viewer is choosing for: the attack-with-all sequence's
+ *  current attacker, or a clicked creature still waiting for its attack target
+ *  or its attacker (`useBattlefieldVisualState`):
  *
  *  - `card-ring-current` — a heavier ring and a soft inner halo, in the role's
  *    own colour. STATIC.
@@ -46,7 +44,7 @@
  *  current attacker and the ones already declared, so with
  *  `prefers-reduced-motion: reduce` the pulse never runs and the two would be
  *  pixel-identical — a distinction carried by motion alone is a distinction a
- *  reduced-motion player never receives (issue #2724 review).
+ *  reduced-motion player never receives.
  */
 export type CardRingRole =
     | "candidate"
