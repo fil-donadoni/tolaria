@@ -226,7 +226,10 @@ dies; `discard`, `spells-cast` and `artifact-count` are rules of their own
 (issue #13111): the discard payoff watches the discard (madness, a trigger on
 discarding) while delve and threshold are `in-graveyard`'s, and a spell enables
 `spells-cast` only when it pays on being cast (a trigger on its own casting,
-cascade, storm). The Lands goals are admitted, `land-enters` and `in-graveyard.land`
+cascade, storm). Point 6 is built for `in-graveyard` (issue #13074): its
+enabler rule reads the three quantities, `cap` items of the admitted
+`in-graveyard.land` enabler side; the share of each family's enablers with a
+readable count is `docs/research/capability-enabler-counts.md`. The Lands goals are admitted, `land-enters` and `in-graveyard.land`
 (issue #12725).
 
 **What the first wave showed.** The owner's answers on the Lands samples were

@@ -29,7 +29,9 @@
 // (`CapabilityFamily.magnitude`): the meeting card's mana value, the tokens it
 // makes. The rule reads it; the goal states the fact and the magnitude how
 // much, and no rule compares either with a number (`__tests__/
-// ruleSource.bot.test.ts`).
+// ruleSource.bot.test.ts`). An enabler's QUANTITIES ride the same way where
+// its family reads them (`CapabilityFamily.quantities`, Amendment I, point
+// 6): the cards it moves, whether they are chosen, whether it acts again.
 //
 // Computed once per definition OBJECT and kept, as the card's Op profile is
 // (`generatedVector/profile.ts`): a definition does not change between two
