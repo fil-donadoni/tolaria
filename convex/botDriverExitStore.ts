@@ -37,7 +37,11 @@
 // carries and drops the flag) or a player who is back. One version only:
 // every save is `seq + 1`, and any later version is one a live page would
 // have rendered and reported itself. Same cost as the carry: a player back on
-// `seq + 1` to a dead driver goes unreported.
+// `seq + 1` to a dead driver goes unreported. The player's OWN move is the
+// same case (issue #13191): a page that goes away while the player is owed,
+// with its request still in flight (a pass ending their turn), reports the
+// version it renders with the same flag; the move saves `seq + 1` with the
+// Bot owed, which the page never renders. The flag keeps its name.
 //
 // ONE row per game, patched in place; no consent-gated payload (the seq and a
 // timestamp, both the server's own coordinates). Deleted with its game by
@@ -54,8 +58,9 @@ export const driverExitFields = {
     /** The state version the driver last saw with the Bot owed. */
     seq: v.number(),
     at: v.number(),
-    /** The driver's move for the Bot on `seq` was under way (consulting or
-     *  submitted) when the player left: the version it saves is left too. */
+    /** A move from the page on `seq` was under way when the player left —
+     *  the driver's for the Bot (consulting or submitted) or the player's own
+     *  request in flight (issue #13191): the version it saves is left too. */
     botMoved: v.optional(v.boolean()),
 };
 
