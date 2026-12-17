@@ -603,9 +603,8 @@ describe("Zone chips, inline in the bar (#1815 review fixup)", () => {
     });
 
     it("a blocking library order pick (order-top, CR 701.22 scry) surfaces the drag picker with zero taps", () => {
-        // `order-top`/`reorder-library` route through `LibraryOrderPicker`
-        // (`createPortal` to `document.body`, not a GameDialog `role=dialog`)
-        // — the one force-open branch the pre-fixup coverage never exercised
+        // `order-top`/`reorder-library` route through `LibraryOrderPicker`,
+        // the Focused Choice container — the one force-open branch the pre-fixup coverage never exercised
         // (#1815 review finding 3).
         const choice = {
             kind: "order-top",
@@ -638,8 +637,12 @@ describe("Zone chips, inline in the bar (#1815 review fixup)", () => {
             pendingChoices: [choice],
         });
 
-        expect(screen.getByText("Order the top of your library")).toBeTruthy();
-        expect(screen.getByLabelText("Minimize choice dialog")).toBeTruthy();
+        expect(
+            screen.getByRole("dialog", { description: choice.prompt })
+        ).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "Look at the board" })
+        ).toBeTruthy();
     });
 });
 

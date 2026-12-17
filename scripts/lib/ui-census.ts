@@ -80,6 +80,7 @@ import { isRouteModulePath, isStaffOnlyRouteEntry } from "./ui-staff-routes";
 /** JSX tags that paint an independent layer. See the boundary note above. */
 export const OVERLAY_PRIMITIVES = [
     "GameDialog",
+    "FocusedChoice",
     "DialogContent",
     "SheetContent",
     "ActionSheet",
@@ -98,6 +99,7 @@ const ROLE_DIALOG_RE = /role=["']dialog["']/;
  */
 export const OVERLAY_PRIMITIVE_MODULES = new Set([
     "src/components/ui/game-dialog.tsx",
+    "src/components/ui/focused-choice.tsx",
     "src/components/ui/dialog.tsx",
     "src/components/ui/sheet.tsx",
     "src/components/ui/action-sheet.tsx",
@@ -386,6 +388,7 @@ export const CATALOGUE_ENTITIES = [
     "iconSize",
     "handRolledFrame",
     "surfaceWithoutForm",
+    "focusedChoiceOffContainer",
     "pageOutsideModel",
 ] as const;
 
@@ -411,6 +414,8 @@ export const CATALOGUE_FIX: Readonly<Record<CatalogueEntity, string>> = {
         "use the shared `Panel` (`src/components/ui/panel.tsx`) instead of a bordered, rounded, filled container",
     surfaceWithoutForm:
         "declare the surface's form with a `surface-form: <form>` comment (card-menu, board-guidance, focused-choice, dialog)",
+    focusedChoiceOffContainer:
+        "render a `surface-form: focused-choice` surface through the one container, `FocusedChoice` (`src/components/ui/focused-choice.tsx`), never its own dialog or overlay",
     pageOutsideModel:
         "render the page through the page container (`PAGE_MODEL_PRIMITIVES`)",
 };
@@ -714,12 +719,25 @@ export function countCatalogueOffenders(
     if (file.endsWith(".tsx") && !SURFACE_PRIMITIVE_MODULES.has(file)) {
         const isSurface =
             SURFACE_TAG_RE.test(code) || ROLE_SURFACE_RE.test(code);
-        if (isSurface && declaredSurfaceForms(text).length === 0) {
+        const forms = declaredSurfaceForms(text);
+        if (isSurface && forms.length === 0) {
             add("surfaceWithoutForm", 1);
+        }
+        // Every Focused Choice wears the ONE container (owner ruling on issue
+        // #11648), so restyling it restyles them all: a file declaring the
+        // form but drawing its own shell counts until it migrates.
+        if (
+            forms.includes("focused-choice") &&
+            !FOCUSED_CHOICE_TAG_RE.test(code)
+        ) {
+            add("focusedChoiceOffContainer", 1);
         }
     }
     return counts;
 }
+
+/** The Focused Choice container's own tag. */
+const FOCUSED_CHOICE_TAG_RE = /<FocusedChoice\b/;
 
 /** Every `surface-form:` declaration in a file's raw text. */
 export function declaredSurfaceForms(text: string): string[] {

@@ -88,7 +88,7 @@ export default function TriggerOrderPrompt({
     const { pendingTriggerBatch } = useGameContext();
     const submitResolutionChoice = useMutation(api.game.submitResolutionChoice);
     const [submitting, setSubmitting] = useState(false);
-    // Issue #315 — collapse this full-screen picker to the board indicator so
+    // Issue #315 — collapse this full-screen picker into the controller so
     // the chooser can inspect the battlefield mid-order, then restore.
     const { isMinimized, minimize } = useMinimizedChoice();
 

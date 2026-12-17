@@ -958,6 +958,14 @@ describe("identity v4 — primitive recipes (ADR 0103, issue #2723)", () => {
             expect(body).toContain("box-shadow: 0 8px 24px");
         });
 
+        it("pending is the amber plate with the same dark label", () => {
+            const body = ruleBody(css, ".btn-tone-pending");
+            expect(body).toContain(
+                "background-color: var(--color-signal-pending)"
+            );
+            expect(body).toContain("color: var(--color-surface-base)");
+        });
+
         // The hierarchy the ADR is after: ONE plate per screen. A garnet
         // Concede plate beside an ivory Confirm plate is two primary actions.
         it.each([".btn-tone-secondary", ".btn-tone-destructive"] as const)(

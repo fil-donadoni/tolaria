@@ -43,22 +43,22 @@
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/deck-builder.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/game.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/limited-deck-builder.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/limited-draft-room.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
@@ -93,17 +93,17 @@
         {
             "entity": "rawButton",
             "file": "src/components/lobby/deck-tile-shelf.tsx",
-            "reason": "the shared deck tile itself: the one module that builds a deck's tile-wide activation button for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 \u00a7I, issue #11639)"
+            "reason": "the shared deck tile itself: the one module that builds a deck's tile-wide activation button for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 §I, issue #11639)"
         },
         {
             "entity": "handRolledFrame",
             "file": "src/components/lobby/deck-tile-shelf.tsx",
-            "reason": "the shared deck tile itself: the one module that builds a deck's tile frame for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 \u00a7I, issue #11639)"
+            "reason": "the shared deck tile itself: the one module that builds a deck's tile frame for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 §I, issue #11639)"
         },
         {
             "entity": "rawButton",
             "file": "src/components/lobby/deck-tile-row.tsx",
-            "reason": "the shared deck tile itself: the one module that builds a deck's row-wide overlay activation button for the join list and the Limited Deck Archive (PRD #11621 \u00a7I, issue #11639)"
+            "reason": "the shared deck tile itself: the one module that builds a deck's row-wide overlay activation button for the join list and the Limited Deck Archive (PRD #11621 §I, issue #11639)"
         },
         {
             "entity": "arbitraryTextSize",
@@ -263,7 +263,7 @@
         {
             "entity": "handRolledFrame",
             "file": "src/components/limited/limited-event-menu.tsx",
-            "reason": "a dropdown panel built by hand on the limited event menu; the shared dropdown-menu is not yet adopted here \u2014 tracked-by: #11634 follow-up if it recurs"
+            "reason": "a dropdown panel built by hand on the limited event menu; the shared dropdown-menu is not yet adopted here — tracked-by: #11634 follow-up if it recurs"
         },
         {
             "entity": "handRolledFrame",
@@ -863,7 +863,7 @@
         {
             "entity": "arbitraryTextSize",
             "file": "src/lib/board-chrome-v4.ts",
-            "reason": "the board's chrome recipes (labels and chips at 9\u201310px), the one module that writes them for every board surface"
+            "reason": "the board's chrome recipes (labels and chips at 9–10px), the one module that writes them for every board surface"
         },
         {
             "entity": "arbitraryTextSize",
@@ -1069,6 +1069,81 @@
             "entity": "handRolledFrame",
             "file": "src/components/settings/settings-avatar-section.tsx",
             "reason": "a round portrait preview with a ring, not a container of content: Panel's header, padding and panel radius have no meaning on it"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/assist-player-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/attack-all-confirm-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/cast-alternative-hand-cost-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/cast-exile-cost-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/convoke-creature-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/discard-cost-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/exile-cost-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/graveyard-target-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/harmonize-creature-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/mana-spend-choice-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/mulligan-prompt.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/opening-roll-scene.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its own full-screen scene (issue #11681)"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/board/restricted-x-split-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/cards/cast-cost-dialog.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
+        },
+        {
+            "entity": "focusedChoiceOffContainer",
+            "file": "src/components/cards/multi-mode-picker.tsx",
+            "reason": "migrates to the FocusedChoice container in issue #11650 or #11651 (PRD #11621 § B); until then it keeps its GameDialog shell"
         }
     ]
 }

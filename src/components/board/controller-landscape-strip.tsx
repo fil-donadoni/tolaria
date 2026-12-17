@@ -164,7 +164,7 @@ export default function ControllerLandscapeStrip({
                 // (`landscape-board-bands.test.ts`'s arithmetic guard, which
                 // reads `CONTROLLER_STRIP_FIXED_WIDTH_PX` for the SAME
                 // number this class renders at). Buttons stay full-width
-                // pills (`truncate` absorbs a long label); only the RAIL
+                // pills (a long label wraps or truncates); only the RAIL
                 // narrowed, not the 44px touch-target floor on either axis.
                 className="fixed right-2 top-1/2 z-hud flex w-24 -translate-y-1/2 flex-col gap-1.5"
             >

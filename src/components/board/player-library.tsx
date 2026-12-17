@@ -19,6 +19,7 @@ import LibraryOrderPicker from "./library-order/library-order-picker";
 import LibraryCastButton from "./library-cast-button";
 import LibraryPlayLandButton from "./library-play-land-button";
 import { buildLibraryPileModel } from "~/lib/library-knowledge";
+import { isLookDistributeGrid } from "~/lib/focused-choice";
 import { orderLibrarySearchCards } from "~/lib/library-search-order";
 import { canAddCategorizedPick } from "@convex/gre/categorizedPick";
 import { canAddDistinctPick } from "@convex/gre/distinctPick";
@@ -88,11 +89,8 @@ export default function PlayerLibrary({
     const orderPickOwnerForGrid = head?.zoneOwnerId ?? head?.playerId;
     const isLookDistributeGridPick =
         !!head &&
-        head.kind === "look-distribute" &&
+        isLookDistributeGrid(head) &&
         head.zone === "library" &&
-        (head.destination === "graveyard" ||
-            head.destination === "exile" ||
-            head.randomizeRest === true) &&
         head.playerId === playerId &&
         player.id === orderPickOwnerForGrid &&
         !!player.libraryPeek;
@@ -323,7 +321,7 @@ export default function PlayerLibrary({
                         : "Library"
             }
             onCardClick={onCardClick}
-            // Issue #315 — collapse the blocking picker to the board indicator
+            // Issue #315 — collapse the blocking picker into the controller
             // while minimized. The Pending Choice stays active and the buffered
             // selection is untouched; restoring re-opens this same modal.
             forceOpen={isLibraryPick && !isMinimized}

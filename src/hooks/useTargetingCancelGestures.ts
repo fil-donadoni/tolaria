@@ -5,7 +5,8 @@ import { HOTKEYS, matchesHotkey } from "~/lib/hotkeys";
 /** Overlays that own <kbd>Escape</kbd> / right-click themselves: while one is
  *  open the gesture is ITS dismissal, not the target choice's cancel. */
 const OVERLAY_SELECTORS = [
-    '[data-slot="dialog-content"]',
+    // `:not([hidden])` — a collapsed Focused Choice stays mounted.
+    '[data-slot="dialog-content"]:not([hidden])',
     '[data-slot="popover-content"]',
     '[data-slot="context-menu-content"]',
     '[data-slot="card-menu-content"]',

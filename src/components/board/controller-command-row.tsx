@@ -1,4 +1,4 @@
-import { FastForward, Hand } from "lucide-react";
+import { FastForward, Hand, Maximize2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { usePrimaryClickGuard } from "~/hooks/usePrimaryClickGuard";
@@ -66,6 +66,9 @@ export default function ControllerCommandRow({ view }: { view: PodView }) {
                     size="large"
                     className="min-w-44 shrink"
                 >
+                    {primary.icon === "back" && (
+                        <Maximize2 className="size-4" aria-hidden />
+                    )}
                     <span className="flex min-w-0 flex-col items-center leading-tight">
                         <span className="max-w-full truncate">
                             {withSymbols(primary.label)}

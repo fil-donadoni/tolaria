@@ -120,7 +120,6 @@ describe("modal scrim carries the heavy blur (#1891)", () => {
         // The seven sites the #1891 sweep migrated — a rename or a new copy
         // that drops back to ad-hoc scrim styling fails here by name.
         const SITES = [
-            "components/board/library-order/library-order-picker.tsx",
             "components/board/trigger-order-prompt.tsx",
             "components/board/random-reveal-overlay.tsx",
             "components/cards/card-preview.tsx",

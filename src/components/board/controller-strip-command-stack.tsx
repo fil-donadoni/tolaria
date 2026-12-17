@@ -11,7 +11,7 @@ import { withSymbols } from "~/lib/oracle-text";
  *  other answers or, on the player's own priority, the two standing passes.
  *
  *  **Why the primary gets its own line.** The rail is ~6rem wide, so every
- *  control takes the full rail width: the widest real label fits, and each
+ *  control takes the full rail width: a long label wraps to two lines, and each
  *  control is a far bigger touch target than a circle. Every button
  *  dispatches the descriptor's own `onClick`, the IDENTICAL mutation the
  *  desktop pod dispatches. View layer only. */
@@ -44,10 +44,13 @@ export default function ControllerStripCommandStack({
                         : "secondary"
                 }
                 size="large"
-                className="w-full"
+                className="w-full px-2"
             >
                 <span className="flex min-w-0 flex-col items-center leading-tight">
-                    <span className="max-w-full truncate">
+                    {/* Two lines, not a cut: a collapsed choice's only way
+                        back reads "Back to the choice" (issue #11648). No icon
+                        here: the column is too narrow for both. */}
+                    <span className="line-clamp-2 max-w-full text-center whitespace-normal">
                         {withSymbols(primary.label)}
                     </span>
                     {primary.sub && (

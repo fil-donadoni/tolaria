@@ -22,7 +22,6 @@
 // `cardInstanceIds`, the bottom cards (ordered) as `secondZoneIds`.
 import { Button } from "~/components/ui/button";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type {
     LookDistributeDestination,
     LookDistributeKeepTo,
@@ -32,20 +31,21 @@ import {
     type PickCategory,
 } from "@convex/gre/categorizedPick";
 import { SLOT_SPRING } from "~/lib/board-motion";
-import { Minus, Hand, Layers, Skull, Swords } from "lucide-react";
+import { Hand, Layers, Skull, Swords } from "lucide-react";
 import { activateTileOnKey } from "~/lib/card-tile-keyboard";
 import { cardDefName } from "~/lib/restricted-mana";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
+import { useViewportHeight } from "~/hooks/useViewportHeight";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
 import {
     fitTileWidth,
     libraryStripShrinksAt,
-    modalChromePaddingX,
+    FOCUSED_CHOICE_PHONE_CHROME_X,
 } from "~/lib/reorder-strip-width";
 import OrderCard from "./order-card";
 import DeckMock from "./deck-mock";
 import {
-    CARD_W as CARD_W_NATURAL,
+    naturalTileWidthAt,
     MIN_CARD_W,
     cardHeightFor,
     deckWidthFor,
@@ -55,8 +55,8 @@ import {
 } from "./constants";
 import { computeLayout, insertionIndex, type Zone } from "./layout";
 import { useEdgeAutoScroll } from "./useEdgeAutoScroll";
-import { withSymbols } from "~/lib/oracle-text";
-import { ControlTooltip } from "~/components/ui/control-tooltip";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { focusedChoiceHeading } from "~/lib/focused-choice";
 
 /** Zone label chrome (phase 2, winner A): every picker zone declares its name
  *  + ordering hint + icon up front — the fused text labels under the strip are
@@ -86,8 +86,12 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
         >
             <Icon className="h-4 w-4" />
             <div className="leading-tight">
-                <p className="type-label font-bold">{meta.title}</p>
-                <p className="type-secondary opacity-80">{meta.hint}</p>
+                <p className="type-label font-bold whitespace-nowrap">
+                    {meta.title}
+                </p>
+                <p className="type-secondary opacity-80 short-viewport:hidden">
+                    {meta.hint}
+                </p>
             </div>
         </div>
     );
@@ -265,10 +269,8 @@ export default function LibraryOrderPicker({
      *  ignored by the `putBack` caller). Both are INSTANCE ids. */
     onConfirm: (topTopmostFirst: string[], secondIds: string[]) => void;
 }) {
-    // Issue #315 — collapse this full-screen picker to the board indicator so
-    // the chooser can inspect the battlefield mid-order, then restore. Hidden
-    // via `display:none` (not unmounted) so the drag-ordering state survives a
-    // minimize/restore cycle; the Pending Choice (CR 608.2) stays active.
+    // The container hides without unmounting, so the drag order survives a
+    // look at the board (issue #315).
     const { isMinimized, minimize } = useMinimizedChoice();
 
     // `distribute` mode's LEFT zone follows `destination` (issue #1101,
@@ -395,21 +397,19 @@ export default function LibraryOrderPicker({
     // this layout's OWN footprint function (its docs: the total strip width is
     // affine in the tile width regardless of the zones/gaps below), so no
     // hardcoded pixel width lives in this component's math. `availableWidth`
-    // is derived from `modalChromePaddingX` (review fix, issue #1765) — the
-    // SAME source the overlay's `p-2 sm:p-6` and the strip wrapper's
-    // `px-0 sm:px-10` classes below render with, so a 390px phone's actually-
-    // smaller chrome, not a desktop-shaped fixed constant, feeds the fit —
-    // otherwise even a 2-4 card scry always bottomed out at MIN_CARD_W and
-    // deferred to scroll.
+    // is what the Focused Choice box leaves the strip on a phone
+    // (`FOCUSED_CHOICE_PHONE_CHROME_X`), so even a 3-card scry fits 390px.
     //
     // Desktop/tablet (issue #9813): no shrink at all — every tile keeps the
     // natural CARD_W whatever the batch size, and the horizontal scroll plus
-    // edge auto-scroll (below) carry a large reorder. Only a phone fits.
+    // edge auto-scroll (below) carry a large reorder. Only a phone fits: in
+    // portrait by width, in landscape by height (`naturalTileWidthAt`).
     const viewportW = useViewportWidth();
+    const naturalCardW = naturalTileWidthAt(useViewportHeight());
     const cardW = useMemo(
         () =>
             !libraryStripShrinksAt(viewportW)
-                ? CARD_W_NATURAL
+                ? naturalCardW
                 : fitTileWidth({
                       stripWidthAt: (w) =>
                           computeLayout(
@@ -420,12 +420,19 @@ export default function LibraryOrderPicker({
                               detachRight,
                               w
                           ).stripW,
-                      naturalTileW: CARD_W_NATURAL,
+                      naturalTileW: naturalCardW,
                       minTileW: MIN_CARD_W,
-                      availableWidth:
-                          viewportW - modalChromePaddingX(viewportW),
+                      availableWidth: viewportW - FOCUSED_CHOICE_PHONE_CHROME_X,
                   }),
-        [second.length, top.length, hasSecond, detached, detachRight, viewportW]
+        [
+            second.length,
+            top.length,
+            hasSecond,
+            detached,
+            detachRight,
+            viewportW,
+            naturalCardW,
+        ]
     );
     const cardH = cardHeightFor(cardW);
 
@@ -768,43 +775,37 @@ export default function LibraryOrderPicker({
     };
 
     const containerH = cardH + LIFT;
+    const { title, subtitle } = focusedChoiceHeading(
+        prompt,
+        putBack
+            ? "Put back on top"
+            : graveyardOrder
+              ? "Order your graveyard"
+              : distribute
+                ? "Choose cards to keep"
+                : "Arrange the cards"
+    );
 
-    // Portalled to <body>: on the portrait board this picker mounts inside
-    // BoardPileChips' `hidden` wrapper (display:none), and `fixed` does NOT
-    // escape an ancestor that is unrendered — the overlay rendered but was
-    // invisible (Portent's reorder never appeared on mobile). The portal
-    // detaches the overlay from that ancestor chain for every mount path
-    // (desktop pile column, portrait chips, PutBackPicker).
-    return createPortal(
-        <div
-            className={`fixed inset-0 z-modal items-center justify-center modal-scrim p-2 sm:p-6 ${
-                isMinimized ? "hidden" : "flex"
-            }`}
+    // `FocusedChoice` portals to <body>: on the portrait board this picker
+    // mounts inside BoardPileChips' `hidden` wrapper, and `fixed` does not
+    // escape an ancestor that is unrendered.
+    return (
+        // surface-form: focused-choice
+        <FocusedChoice
+            collapsed={isMinimized}
+            onCollapse={minimize}
+            title={title}
+            subtitle={subtitle}
+            counter={
+                keep !== undefined ? `${top.length} of ${keep}` : undefined
+            }
+            confirm={{
+                label: "Done",
+                onClick: handleConfirm,
+                disabled: confirmDisabled,
+            }}
         >
-            <div className="flex max-w-full flex-col gap-4">
-                {/* `h-11 w-11` (44px, #1770 mobile QA sweep touch-target
-                    audit): was `h-8 w-8` (32px). This row is the button's own
-                    — nothing else shares it — so growing it costs no layout. */}
-                <div className="flex items-center justify-end">
-                    <ControlTooltip
-                        label="Minimize — inspect the battlefield"
-                        trigger={
-                            <Button
-                                type="button"
-                                onClick={minimize}
-                                aria-label="Minimize choice dialog"
-                                variant="ghost"
-                                size="icon-large"
-                            >
-                                <Minus className="size-4" />
-                            </Button>
-                        }
-                    />
-                </div>
-                <p className="text-center text-sm text-muted-foreground">
-                    {withSymbols(prompt)}
-                </p>
-
+            <div className="mx-auto flex w-fit min-w-[min(100%,34rem)] max-w-full flex-col gap-4 short-viewport:gap-2">
                 {/* Zone labels ABOVE the strip (phase 2, winner A): every zone
                     declares name + ordering hint + icon before you drag. The
                     right zone is the accent one when it's YOURS (hand). */}
@@ -828,10 +829,8 @@ export default function LibraryOrderPicker({
                     (`useEdgeAutoScroll`). The dragged card's `dragX` is clamped within
                     `stripW` (never past either strip edge), so a drag never
                     fights the scroll. Horizontal padding gives the scaled edge
-                    cards + their drop-shadow room to breathe (shrunk to 0 on
-                    mobile, review fix issue #1765, so a narrow phone spends
-                    that room on tile width instead — `modalChromePaddingX`
-                    above already accounts for it).
+                    cards + their drop-shadow room to breathe; on a phone the
+                    strip runs to the box's edge instead.
                     `justify-center-safe` (not `justify-center`, review fix):
                     plain `justify-center` on an overflowing flex child clamps
                     `scrollLeft` at 0 the moment the centered content is wider
@@ -843,7 +842,7 @@ export default function LibraryOrderPicker({
                 <div
                     ref={scrollerRef}
                     onScroll={refreshDragPointer}
-                    className="flex justify-center-safe overflow-x-auto overflow-y-hidden px-0 sm:px-10 py-8"
+                    className="flex justify-center-safe overflow-x-auto overflow-y-hidden px-0 pb-8 pt-2 sm:px-10 short-viewport:pt-0 short-viewport:pb-2"
                 >
                     <div
                         ref={containerRef}
@@ -965,31 +964,20 @@ export default function LibraryOrderPicker({
                         })}
                     </div>
                 </div>
-
-                <div className="flex flex-col items-center gap-2">
-                    <Button
-                        type="button"
-                        disabled={confirmDisabled}
-                        onClick={handleConfirm}
-                        variant="primary"
-                        size="large"
-                    >
-                        Done
-                    </Button>
-                    {graveyardOrder && (
-                        <Button
-                            type="button"
-                            disabled={submitting}
-                            onClick={graveyardOrder.onOrderRandomly}
-                            variant="secondary"
-                            size="regular"
-                        >
-                            Order randomly
-                        </Button>
-                    )}
-                </div>
             </div>
-        </div>,
-        document.body
+
+            {graveyardOrder && (
+                <Button
+                    type="button"
+                    disabled={submitting}
+                    onClick={graveyardOrder.onOrderRandomly}
+                    variant="secondary"
+                    size="regular"
+                    className="self-center"
+                >
+                    Order randomly
+                </Button>
+            )}
+        </FocusedChoice>
     );
 }
