@@ -1,3 +1,4 @@
+// surface-form: focused-choice
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -10,6 +11,8 @@ import {
     openingRollResult,
     viewerSeatOf,
 } from "~/lib/play-draw-choice";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import OpeningRollScene from "./opening-roll-scene";
 
 /** How long the result stays up when the Bot won and nobody has to choose. */
@@ -35,6 +38,7 @@ export default function PregameRoll({
     // The automatic start fires at most once, and never after a Continue.
     const started = useRef(false);
     const { landed, skip } = useOpeningRoll(match.matchId);
+    const { collapsed, collapse } = useLocalFocusedChoice("Play or draw");
 
     const submit = async (choice?: "play" | "draw") => {
         if (submitting) return;
@@ -67,53 +71,57 @@ export default function PregameRoll({
     const roll = openingRoll(match.matchId, chooserId);
 
     return (
-        <OpeningRollScene
-            me={me}
-            opponent={opponent}
-            chooserId={chooserId}
-            roll={roll}
-            landed={landed}
-            result={openingRollResult(match, viewerId, roll)}
-            onSkip={skip}
-        >
-            {kind === "prompt" && (
-                <div className="flex gap-2">
+        <>
+            <OpeningRollScene
+                me={me}
+                opponent={opponent}
+                chooserId={chooserId}
+                roll={roll}
+                landed={landed}
+                result={openingRollResult(match, viewerId, roll)}
+                onSkip={skip}
+                focusElsewhere={kind === "prompt"}
+            >
+                {kind === "auto" && (
                     <Button
                         type="button"
                         variant="primary"
                         size="large"
                         disabled={submitting}
-                        onClick={() => void submit("play")}
+                        onClick={() => void submit()}
                     >
-                        Play first
+                        Continue
                     </Button>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        size="large"
-                        disabled={submitting}
-                        onClick={() => void submit("draw")}
-                    >
-                        Draw first
-                    </Button>
-                </div>
-            )}
-            {kind === "auto" && (
-                <Button
-                    type="button"
-                    variant="primary"
-                    size="large"
-                    disabled={submitting}
-                    onClick={() => void submit()}
+                )}
+                {kind === "waiting" && (
+                    <p className="type-secondary text-text-muted">
+                        {`Waiting for ${chooser.name} to choose to play or draw…`}
+                    </p>
+                )}
+            </OpeningRollScene>
+
+            {/* The choice itself rides the shared container once the dice are
+            down (PRD issue #11621 § B, issue #11651). */}
+            {kind === "prompt" && landed && (
+                <FocusedChoice
+                    collapsed={collapsed}
+                    onCollapse={collapse}
+                    title="Play or draw?"
+                    subtitle={openingRollResult(match, viewerId, roll)}
+                    cancel={{
+                        label: "Draw first",
+                        disabled: submitting,
+                        onClick: () => void submit("draw"),
+                    }}
+                    confirm={{
+                        label: "Play first",
+                        disabled: submitting,
+                        onClick: () => void submit("play"),
+                    }}
                 >
-                    Continue
-                </Button>
+                    <div />
+                </FocusedChoice>
             )}
-            {kind === "waiting" && (
-                <p className="type-secondary text-text-muted">
-                    {`Waiting for ${chooser.name} to choose to play or draw…`}
-                </p>
-            )}
-        </OpeningRollScene>
+        </>
     );
 }

@@ -123,6 +123,8 @@ describe("PlayerGraveyard harmonize cast affordance (CR 702.180)", () => {
         fireEvent.click(
             screen.getByRole("button", { name: "Tap Bears (power 2)" })
         );
+        expect(announceCast).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Tap creature" }));
         expect(announceCast).toHaveBeenCalledTimes(1);
         expect(announceCast.mock.calls[0][0]).toMatchObject({
             cardInstanceId: "gy-stories",

@@ -10,7 +10,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { CardInstance, Player } from "~/types/game";
 import { getDefinition } from "@convex/cards";
-import GameDialog from "~/components/ui/game-dialog";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import { Button } from "~/components/ui/button";
 import CardImage from "~/components/cards/card-image";
 import { pickerRingClass } from "~/lib/picker-ring";
@@ -48,6 +49,7 @@ export default function ExileCostDialog({
     const selectExileCost = useMutation(api.game.selectActivationExileCost);
     const cancelActivation = useMutation(api.game.cancelActivation);
     const [isPending, setIsPending] = useState(false);
+    const { collapsed, collapse } = useLocalFocusedChoice("Exile cost");
     const [chosenOwnerId, setChosenOwnerId] = useState<string | null>(null);
     const [selected, setSelected] = useState<string[]>([]);
 
@@ -139,11 +141,9 @@ export default function ExileCostDialog({
     }
 
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) void handleCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title={
                 isEvidence
                     ? "Collect evidence"
@@ -158,8 +158,23 @@ export default function ExileCostDialog({
                       ? "Choose a graveyard"
                       : `Select ${choice.count} ${choice.cardType ?? "card"} card(s) to ${toBottom ? "put on the bottom of your library" : "exile"}`
             }
-            size="wide"
-            dismissable={!isPending}
+            counter={
+                needsOwnerChoice
+                    ? undefined
+                    : isEvidence
+                      ? `${selectedManaValue} of ${evidenceThreshold}`
+                      : `${selected.length} of ${choice.count}`
+            }
+            cancel={{
+                label: "Cancel",
+                disabled: isPending,
+                onClick: () => void handleCancel(),
+            }}
+            confirm={{
+                label: toBottom ? "Put on bottom" : "Exile",
+                disabled: isPending || !requirementMet || needsOwnerChoice,
+                onClick: () => void handleConfirm(),
+            }}
         >
             {needsOwnerChoice ? (
                 <div className="flex flex-col gap-2 mt-2">
@@ -203,20 +218,8 @@ export default function ExileCostDialog({
                             );
                         })}
                     </div>
-                    <div className="mt-3 flex justify-end">
-                        <Button
-                            type="button"
-                            variant="primary"
-                            disabled={isPending || !requirementMet}
-                            onClick={() => void handleConfirm()}
-                        >
-                            {isEvidence
-                                ? `Exile ${selected.length} (mana value ${selectedManaValue}/${evidenceThreshold})`
-                                : `${toBottom ? "Put" : "Exile"} ${selected.length}/${choice.count}`}
-                        </Button>
-                    </div>
                 </>
             ) : null}
-        </GameDialog>
+        </FocusedChoice>
     );
 }

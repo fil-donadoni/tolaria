@@ -69,6 +69,7 @@ describe("ManaSpendChoiceDialog (CR 601.2g)", () => {
             />
         );
         fireEvent.click(screen.getByAltText("U"));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         expect(resolveManaSpendChoice).toHaveBeenCalledWith({
             gameId: "g",
             playerId: "p1",
@@ -89,6 +90,9 @@ describe("ManaSpendChoiceDialog (CR 601.2g)", () => {
         // One pick short of `generic` — no submission yet.
         expect(resolveManaSpendChoice).not.toHaveBeenCalled();
         fireEvent.click(screen.getByAltText("B"));
+        // Picking alone never submits: the footer's Confirm does.
+        expect(resolveManaSpendChoice).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         expect(resolveManaSpendChoice).toHaveBeenCalledWith({
             gameId: "g",
             playerId: "p1",
@@ -112,6 +116,7 @@ describe("ManaSpendChoiceDialog (CR 601.2g)", () => {
             />
         );
         fireEvent.click(screen.getByAltText("U"));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         const uButton = screen
             .getByAltText("U")
             .closest("button")! as HTMLButtonElement;
@@ -132,12 +137,7 @@ describe("ManaSpendChoiceDialog (CR 601.2g)", () => {
                 playerId="p1"
             />
         );
-        // Dismiss via the dialog's own open-change handler (Escape key
-        // routes through Radix's onOpenChange, exercised here directly via
-        // the rendered dialog's overlay/backdrop click semantics is brittle
-        // in jsdom — assert the wiring instead by invoking the escape key,
-        // which Radix Dialog handles for us).
-        fireEvent.keyDown(document, { key: "Escape" });
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         await Promise.resolve();
         expect(cancelActivation).toHaveBeenCalledWith({
             gameId: "g",

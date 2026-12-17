@@ -67,12 +67,16 @@ const wait = (ms: number) =>
     });
 const show = (viewerId = "me") =>
     render(<PregameDialog matchId={matchValue!.matchId} viewerId={viewerId} />);
+/** The roll scene; once the choice opens over it, the scene is hidden from the
+ *  accessibility tree, like any modal's background. */
+const scene = (r: ReturnType<typeof show>) =>
+    r.getByRole("dialog", { name: "Who goes first", hidden: true });
 const playButton = (r: ReturnType<typeof show>) =>
     r.queryByRole("button", { name: "Play first" });
 /** The number on each seat's die, in seat order on screen. */
 const dice = (r: ReturnType<typeof show>) =>
     r
-        .getAllByRole("img", { name: /^d20: / })
+        .getAllByRole("img", { name: /^d20: /, hidden: true })
         .map((d) => d.getAttribute("aria-label"));
 
 describe("PregameDialog — the roll", () => {
@@ -93,9 +97,9 @@ describe("PregameDialog — the roll", () => {
             `d20: ${roll.loser}`,
             `d20: ${roll.winner}`,
         ]);
-        expect(mine.getByRole("status").textContent).toContain(
-            `You rolled ${roll.winner} against ${roll.loser}`
-        );
+        expect(
+            mine.getByRole("status", { hidden: true }).textContent
+        ).toContain(`You rolled ${roll.winner} against ${roll.loser}`);
         mine.unmount();
         localStorage.clear();
         const theirs = show("opp");
@@ -104,9 +108,9 @@ describe("PregameDialog — the roll", () => {
             `d20: ${roll.winner}`,
             `d20: ${roll.loser}`,
         ]);
-        expect(theirs.getByRole("status").textContent).toContain(
-            `Me rolled ${roll.winner} against ${roll.loser}`
-        );
+        expect(
+            theirs.getByRole("status", { hidden: true }).textContent
+        ).toContain(`Me rolled ${roll.winner} against ${roll.loser}`);
     });
 
     it("without WebGL2 both numbers are still drawn once the dice land", async () => {
@@ -122,17 +126,21 @@ describe("PregameDialog — the roll", () => {
         expect(drawn()).toEqual([String(roll.loser), String(roll.winner)]);
     });
 
-    it("holds the keyboard focus, and hands it to the choice", async () => {
+    it("holds the keyboard focus during the throw, then hands the choice its own modal", async () => {
         const r = show();
-        expect(document.activeElement).toBe(r.getByRole("dialog"));
+        expect(document.activeElement).toBe(scene(r));
         await wait(THROWN);
-        expect(document.activeElement).toBe(playButton(r));
+        const choice = r.getByRole("dialog", { name: /Play or draw/ });
+        expect(choice.contains(playButton(r))).toBe(true);
+        expect(
+            choice.contains(r.getByRole("button", { name: "Draw first" }))
+        ).toBe(true);
     });
 
     it("a click during the throw ends it", async () => {
         const r = show();
         await wait(100);
-        fireEvent.click(r.getByRole("dialog"));
+        fireEvent.click(scene(r));
         expect(playButton(r)).not.toBeNull();
     });
 
@@ -183,7 +191,9 @@ describe("PregameDialog — prompt (this client won the roll)", () => {
         });
         const r = show("u-p1");
         await wait(THROWN);
-        expect(r.getByRole("status").textContent).toContain("Fil (P2) rolled");
+        expect(r.getByRole("status", { hidden: true }).textContent).toContain(
+            "Fil (P2) rolled"
+        );
         expect(playButton(r)).not.toBeNull();
     });
 });
@@ -193,7 +203,9 @@ describe("PregameDialog — waiting (opponent won the roll)", () => {
         matchValue = baseMatch({ playDrawChooserId: "opp" });
         const r = show();
         await wait(THROWN + BOT_PAUSE);
-        expect(r.getByRole("status").textContent).toMatch(/Opp rolled/);
+        expect(r.getByRole("status", { hidden: true }).textContent).toMatch(
+            /Opp rolled/
+        );
         expect(r.getByText(/Waiting for Opp/)).toBeTruthy();
         expect(r.queryAllByRole("button")).toEqual([]);
         expect(chooseFirstPlayer).not.toHaveBeenCalled();
@@ -217,7 +229,7 @@ describe("PregameDialog — auto (vs-AI bot won the roll)", () => {
     it("leaves the result on screen, then continues once with no choice", async () => {
         const r = show("user-p1");
         await wait(THROWN);
-        expect(r.getByRole("status").textContent).toMatch(
+        expect(r.getByRole("status", { hidden: true }).textContent).toMatch(
             /Chandra Nalaar rolled \d+ against \d+ and plays first/
         );
         await wait(1500);

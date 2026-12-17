@@ -27,6 +27,7 @@ export function useControllerPodView(controller: ControllerState): PodView {
         allPlayers,
     } = useGameContext();
     const minimized = useContext(MinimizedChoiceContext);
+    const localCollapse = minimized?.localCollapse;
     const botThinking = useBotThinking();
 
     const choice = pendingChoices?.[0];
@@ -64,7 +65,7 @@ export function useControllerPodView(controller: ControllerState): PodView {
         collapsedChoice:
             minimized && collapsedLabel !== undefined
                 ? { label: collapsedLabel, restore: minimized.restore }
-                : undefined,
+                : (localCollapse ?? undefined),
         botThinking,
         turnControl: turnControl
             ? {

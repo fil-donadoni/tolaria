@@ -2083,8 +2083,8 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
             check: "visible",
         },
         entry: {
-            label: "confirm: Discard 0/1",
-            locator: { role: "button", name: "Discard 0/1" },
+            label: "confirm: Discard",
+            locator: { role: "button", name: "Discard" },
             check: "visible",
         },
     },
@@ -2100,8 +2100,8 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
             check: "visible",
         },
         entry: {
-            label: "confirm: Exile 0/2",
-            locator: { role: "button", name: "Exile 0/2" },
+            label: "confirm: Exile",
+            locator: { role: "button", name: "Exile" },
             check: "visible",
         },
     },
@@ -2148,12 +2148,11 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
             locator: { role: "dialog", name: "Convoke" },
             check: "visible",
         },
-        // `Tap 1/2`, not `0/2`: the tapper opens with the minimum already
-        // picked, so this plate is the one confirm in the family that is
-        // ENABLED at rest.
+        // The tapper opens with the minimum already picked, so this plate is
+        // the one confirm in the family that is ENABLED at rest.
         entry: {
-            label: "confirm: Tap 1/2",
-            locator: { role: "button", name: "Tap 1/2" },
+            label: "confirm: Tap creatures",
+            locator: { role: "button", name: "Tap creatures" },
             check: "reachable",
         },
     },
@@ -2169,8 +2168,8 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
             check: "visible",
         },
         entry: {
-            label: "confirm: Discard 0/1",
-            locator: { role: "button", name: "Discard 0/1" },
+            label: "confirm: Discard",
+            locator: { role: "button", name: "Discard" },
             check: "visible",
         },
     },
@@ -2186,8 +2185,8 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
             check: "visible",
         },
         entry: {
-            label: "confirm: Exile 0/1",
-            locator: { role: "button", name: "Exile 0/1" },
+            label: "confirm: Exile",
+            locator: { role: "button", name: "Exile" },
             check: "visible",
         },
     },
@@ -2358,8 +2357,8 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
             check: "visible",
         },
         entry: {
-            label: "decline: Pay it yourself",
-            locator: { role: "button", name: "Pay it yourself" },
+            label: "confirm: Confirm",
+            locator: { role: "button", name: "Confirm" },
             check: "reachable",
         },
     },
@@ -2450,6 +2449,24 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
         },
     },
     {
+        slug: "pile-division",
+        cards: true,
+        module: "board/pile-division/pile-division-picker.tsx",
+        label: "Pile division",
+        layer: "[role=dialog]",
+        layerAssert: {
+            label: "dialog: Divide into Two Piles",
+            locator: { role: "dialog", name: "Divide into Two Piles" },
+            check: "visible",
+        },
+        // Disabled at rest: every card still waits in the revealed row.
+        entry: {
+            label: "confirm: Done",
+            locator: { role: "button", name: "Done" },
+            check: "visible",
+        },
+    },
+    {
         slug: "seat-counters",
         module: "board/seat-counters-sheet.tsx",
         label: "Seat counters sheet",
@@ -2507,8 +2524,8 @@ const OVERLAY_SPECIMENS: readonly DialogSpecimen[] = [
         label: "Opening hand",
         layer: "[role=dialog]",
         layerAssert: {
-            label: "dialog: Opening hand",
-            locator: { role: "dialog", name: "Opening hand" },
+            label: "dialog: Mulligan",
+            locator: { role: "dialog", name: "Mulligan" },
             check: "visible",
         },
         entry: {
@@ -5426,7 +5443,10 @@ export const SURFACES: readonly Surface[] = [
                 check: "reachable",
             },
         ],
-        mounts: ["src/components/board/opening-roll-scene.tsx"],
+        mounts: [
+            "src/components/board/opening-roll-scene.tsx",
+            "src/components/board/pregame-roll.tsx",
+        ],
         async walk(page, ctx) {
             await ensurePregameGate(page, ctx);
         },

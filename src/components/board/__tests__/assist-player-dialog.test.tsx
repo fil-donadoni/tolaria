@@ -61,7 +61,8 @@ describe("AssistPlayerDialog", () => {
     it("names the candidate by their display name and submits their id", async () => {
         renderDialog();
         expect(screen.getByText("Assist Magma Hellion")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "Ask Rival" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Ask Rival" }));
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() =>
             expect(selectAssistPlayer).toHaveBeenCalledWith({
                 gameId: "game",
@@ -73,9 +74,7 @@ describe("AssistPlayerDialog", () => {
 
     it("declining names no one", async () => {
         renderDialog();
-        fireEvent.click(
-            screen.getByRole("button", { name: "Pay it yourself" })
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
         await waitFor(() =>
             expect(selectAssistPlayer).toHaveBeenCalledWith({
                 gameId: "game",
@@ -83,5 +82,17 @@ describe("AssistPlayerDialog", () => {
             })
         );
         expect(cancelCast).not.toHaveBeenCalled();
+    });
+
+    it("cancels the cast from the footer", async () => {
+        renderDialog();
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await waitFor(() =>
+            expect(cancelCast).toHaveBeenCalledWith({
+                gameId: "game",
+                playerId: "me",
+            })
+        );
+        expect(selectAssistPlayer).not.toHaveBeenCalled();
     });
 });
