@@ -2,6 +2,9 @@
 // definition, as the section reads them.
 import { describe, it, expect } from "vitest";
 import { getCardByName, tryGetDefinition } from "@convex/cards";
+import { modalBackFaceDefinitionId } from "@convex/cards/modalDfc";
+import { buildPreviewBody } from "~/lib/preview-body";
+import type { CardInstance } from "~/types/game";
 import { buildPreviewCapabilities } from "~/lib/preview-capabilities";
 
 const def = (name: string) => tryGetDefinition(getCardByName(name).id)!;
@@ -41,10 +44,40 @@ describe("buildPreviewCapabilities", () => {
 });
 
 describe("buildPreviewBody carries the Capabilities", () => {
-    it("a modal back face's twin is read for the other-face section", async () => {
-        const { buildPreviewBody } = await import("~/lib/preview-body");
+    const FRONT = getCardByName("Jennifer Walters").id;
+    const TWIN = modalBackFaceDefinitionId(FRONT);
+
+    it("a face of its own carries its tags; Plains carries none", () => {
         const body = buildPreviewBody(getCardByName("Armageddon").id);
         expect(body.capabilities?.enabler.length).toBeGreaterThan(0);
-        expect(body.otherFaceHalf).toBeNull();
+        expect(
+            buildPreviewBody(getCardByName("Plains").id).capabilities
+        ).toBeNull();
+    });
+
+    it("a modal front shows its back face's tags in the other-face section", () => {
+        const body = buildPreviewBody(FRONT);
+        expect(body.otherFaceHalf?.face).toBe("back");
+        expect(body.otherFaceHalf?.capabilities).toEqual(
+            buildPreviewCapabilities(tryGetDefinition(TWIN))
+        );
+        expect(body.otherFaceHalf?.capabilities).not.toBeNull();
+    });
+
+    it("a modal back shows the front's tags in the other-face section", () => {
+        const body = buildPreviewBody(TWIN);
+        expect(body.otherFaceHalf?.face).toBe("front");
+        expect(body.otherFaceHalf?.capabilities).toEqual(
+            buildPreviewCapabilities(tryGetDefinition(FRONT))
+        );
+        expect(body.otherFaceHalf?.capabilities).not.toBeNull();
+    });
+
+    it("a token carries none, on either face", () => {
+        const body = buildPreviewBody(FRONT, {
+            isToken: true,
+        } as CardInstance);
+        expect(body.capabilities).toBeNull();
+        expect(body.otherFaceHalf?.capabilities).toBeNull();
     });
 });

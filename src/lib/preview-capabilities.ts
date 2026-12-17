@@ -10,7 +10,10 @@ import {
     capabilitiesOf,
 } from "@convex/gre/ai/capabilities";
 import { derivedSides } from "@convex/gre/ai/capabilities/derive";
-import { capabilityGoal } from "@convex/cards/capabilityRegistry";
+import {
+    capabilityGoal,
+    goalMeetingSide,
+} from "@convex/cards/capabilityRegistry";
 import type { CapabilitySide } from "@convex/cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "@convex/cards/types";
 
@@ -60,7 +63,10 @@ export function buildPreviewCapabilities(
     const rowsOf = (side: CapabilitySide): PreviewCapabilityRow[] =>
         sides[side].map((goal) => {
             const met = derived.meets.indexOf(goal);
-            const value = met >= 0 ? derived.magnitudes[met] : null;
+            const value =
+                met >= 0 && goalMeetingSide(goal) === side
+                    ? derived.magnitudes[met]
+                    : null;
             const unit = capabilityGoal(goal)?.family.magnitude ?? null;
             return {
                 goal,

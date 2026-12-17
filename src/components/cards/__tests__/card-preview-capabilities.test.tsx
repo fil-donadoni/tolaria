@@ -56,7 +56,7 @@ describe("Capabilities section (issue #13164)", () => {
             '[data-capability-goal="cheap-spell"]'
         );
         expect(cheap?.textContent).toContain("derived");
-        expect(cheap?.textContent).toContain("4");
+        expect(cheap?.textContent).toMatch(/mana-value 4/);
         expect(queryByText("Engine view")).toBeNull();
     });
 
