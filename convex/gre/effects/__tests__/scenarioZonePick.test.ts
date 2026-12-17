@@ -325,6 +325,19 @@ describe("a zone-card pick moved by moveZone (CR 701.23a, CR 608.2d, CR 400.7)",
         );
         expect(shuffle?.label).toContain("1 card(s) kept");
     });
+
+    it("a reveal of the search's picks is visibility only: the move stays modelled (CR 701.20a)", () => {
+        const [choice, move] = pickThenMove("library");
+        const reveal = {
+            op: "reveal",
+            player: "controller",
+            cards: { ref: "$picked" },
+        } as EffectOp;
+        const plan = runPlan([choice!, reveal, move!, SHUFFLE]);
+        expect(
+            plan.assertions.some((a) => a.label.startsWith("moveZone"))
+        ).toBe(true);
+    });
 });
 
 describe('a search capped by the firing event\'s amount — "up to that many" (CR 120.3, CR 701.23a)', () => {

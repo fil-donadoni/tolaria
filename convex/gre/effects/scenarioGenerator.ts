@@ -1438,6 +1438,10 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
 function analyseOpFully(op: EffectOp, req: Requirements): void {
     const before = req.skips.length;
     req.currentOp = op;
+    if (isZonePickReveal(op, req)) {
+        req.currentOp = undefined;
+        return;
+    }
     countZonePickReads(op, req);
     analyseOp(op, req);
     recordSlotBinding(op, req);
@@ -4998,6 +5002,22 @@ function deferZonePickSkip(
 ): void {
     const at = req.skips.length;
     pick.deferred[at] = (pick.deferred[at] ?? []).concat([skip]);
+}
+
+/** CR 701.20a — "search your library for a card, reveal it, put it into your
+ *  hand": a `reveal` of a recorded zone pick's cards, by the pick's own chooser,
+ *  only stamps who knows them (visibility); it moves and counts nothing, so it
+ *  is not a second read of the pick and leaves the pick's `moveZone` modelled. */
+function isZonePickReveal(op: EffectOp, req: Requirements): boolean {
+    if (op.op !== "reveal" || !("cards" in op)) return false;
+    const pick = req.zonePicks.get(op.cards.ref);
+    return (
+        pick !== undefined &&
+        pick.movedBy === undefined &&
+        pick.zone === "library" &&
+        op.player === pick.choice.player &&
+        holdsOnlyKeys(op, ["op", "player", "cards"])
+    );
 }
 
 /** Counts the recorded zone picks `op` reads (`ChoiceZonePick.reads`). */
@@ -11730,6 +11750,14 @@ function planWith(
     const assertions: Assertion[] = [];
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
+        // A reveal of a seeded zone pick (`isZonePickReveal`) asserts nothing:
+        // the pick's `moveZone` assertion reads where its cards went.
+        if (
+            op.op === "reveal" &&
+            "cards" in op &&
+            built.zonePicks?.[op.cards.ref] !== undefined
+        )
+            continue;
         // A skipped Op never reaches here (`buildScenario` returned its skip);
         // the guard only narrows the key to the analysed Ops.
         const assertor = isScenarioSkipped(op)
