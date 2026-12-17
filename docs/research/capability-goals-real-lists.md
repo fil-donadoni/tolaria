@@ -111,9 +111,14 @@ triggers. The rows that moved most:
 | `in-graveyard.land.enabler`             |         54 to 54 |                 45% |                60% |
 | `in-graveyard.creature.enabler`         |         46 to 52 |                 42% |                43% |
 | `in-graveyard.creature.payoff`          |          0 to 11 |                   — |                17% |
-| `cheat.creature-from-library.enabler`   |           4 to 7 |                 13% |                13% |
-| `cheat.creature-from-graveyard.enabler` |           4 to 5 |                 17% |                17% |
+| `cheat.creature-from-library.enabler`   |           4 to 5 |                 13% |                13% |
+| `cheat.creature-from-graveyard.enabler` |           4 to 6 |                 17% |                17% |
 | `cheat.permanent-from-graveyard.enabler` |          1 to 3 |                  3% |                 7% |
+
+The two `cheat` creature rows are read again under the owner's rulings of the
+same day (a cheat that takes its card away again counts, a tutor bounded by the
+X paid does not): Goryo's Vengeance adds a list to the graveyard row, Green
+Sun's Zenith leaves the library row.
 
 Point 2 no longer holds: a card that takes creature cards back from its
 graveyard pays `in-graveyard.creature`, and eleven lists hold one. No enabler
