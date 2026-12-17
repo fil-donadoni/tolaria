@@ -405,6 +405,22 @@ export type ArrowHighlight = {
     focus: "target" | "combat";
 };
 
+/** Focus of a lit relationship: a node that is a combat-arrow endpoint makes it
+ *  `combat` (plain dimming) even when a target arrow also lights it — the veil's
+ *  padded holes cannot draw a lifted attacker, a round seat or the arrows
+ *  crossing a lit card whole (issue #13156). */
+function focusOf(
+    arrows: readonly TargetArrow[],
+    nodes: ReadonlySet<string>,
+    targetHit: boolean
+): "target" | "combat" {
+    if (!targetHit) return "combat";
+    const inCombat = arrows.some(
+        (a) => isCombatArrow(a) && (nodes.has(a.fromId) || nodes.has(a.toId))
+    );
+    return inCombat ? "combat" : "target";
+}
+
 /** All arrows in the combat cluster `clusterId`, with their endpoint nodes. */
 function combatCluster(
     arrows: TargetArrow[],
@@ -471,7 +487,11 @@ export function resolveArrowHighlight(
         return {
             keys: new Set([a.key]),
             nodes: new Set([...sourceNodesOf(a), a.toId]),
-            focus: "target",
+            focus: focusOf(
+                arrows,
+                new Set([...sourceNodesOf(a), a.toId]),
+                true
+            ),
         };
     }
 
@@ -512,7 +532,7 @@ export function resolveArrowHighlight(
         }
     }
     if (keys.size === 0) return null;
-    return { keys, nodes, focus: targetHit ? "target" : "combat" };
+    return { keys, nodes, focus: focusOf(arrows, nodes, targetHit) };
 }
 
 /** Which hover wins (issue #9500). A hovered arrow beats the card under the

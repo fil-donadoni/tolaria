@@ -732,3 +732,69 @@ describe("pickHoverSeed — a node beats its own arrow (issue #9500)", () => {
         ).toEqual({ key: "attack:a1->pw1" });
     });
 });
+
+// Issue #13156 — a blocked attacker that a stack item also targets is a combat
+// cluster: the target veil's holes cannot draw it whole, so it dims plainly.
+describe("resolveArrowHighlight — a targeted combat cluster (issue #13156)", () => {
+    const c = combat({
+        attackerIds: ["att"],
+        attackTargets: { att: "p2" },
+        blockerAssignments: { blk: ["att"] },
+    });
+    const map = anchors({
+        permanent: {
+            att: { x: 100, y: 300 },
+            blk: { x: 100, y: 400 },
+            lone: { x: 300, y: 300 },
+        },
+        player: { p2: { x: 100, y: 20 } },
+        stack: { s1: { x: 500, y: 100 } },
+    });
+    const stack = [
+        stackItem("s1", [
+            { type: "permanent", id: "att" },
+            { type: "permanent", id: "lone" },
+        ]),
+    ];
+    const arrows = [
+        ...buildCombatArrows(c, map, "p2"),
+        ...buildTargetArrows(stack, map),
+    ];
+
+    it("hovering the targeted attacker uses combat focus, lighting cluster and target arrow", () => {
+        const h = resolveArrowHighlight(arrows, { nodeId: "att" })!;
+        expect(h.focus).toBe("combat");
+        expect(h.nodes.has("blk")).toBe(true);
+        expect(h.nodes.has("s1")).toBe(true);
+        expect([...h.keys].some((k) => k.startsWith("s1->"))).toBe(true);
+        expect(h.keys.size).toBeGreaterThan(1);
+    });
+
+    it("hovering a target that is NOT in combat keeps the veil", () => {
+        const h = resolveArrowHighlight(arrows, { nodeId: "lone" })!;
+        expect(h.focus).toBe("target");
+    });
+});
+
+describe("resolveArrowHighlight — a target landing in combat from the stack side (issue #13156)", () => {
+    const c = combat({ attackerIds: ["att"] });
+    const map = anchors({
+        permanent: { att: { x: 100, y: 300 } },
+        player: { p2: { x: 100, y: 20 } },
+        stack: { s1: { x: 500, y: 100 } },
+    });
+    const arrows = [
+        ...buildCombatArrows(c, map, "p2"),
+        ...buildTargetArrows(
+            [stackItem("s1", [{ type: "permanent", id: "att" }])],
+            map
+        ),
+    ];
+    it("hovering the stack row or the target arrow reads as combat", () => {
+        expect(resolveArrowHighlight(arrows, { nodeId: "s1" })!.focus).toBe(
+            "combat"
+        );
+        const key = arrows.find((a) => a.kind === "target")!.key;
+        expect(resolveArrowHighlight(arrows, { key })!.focus).toBe("combat");
+    });
+});
