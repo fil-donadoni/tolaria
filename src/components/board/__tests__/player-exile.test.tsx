@@ -10,14 +10,23 @@ import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
 import PlayerExile from "../player-exile";
 
 // Mirrors the PlayerGraveyard choice tests: capture the props CardsPile
-// receives so we can assert the exile choice wires forceOpen/grid/eligibleIds
+// receives so we can assert the exile choice wires the choice/grid/eligibleIds
 // (QA: Dauthi Voidwalker's sacrifice pick was unreachable — a soft-lock).
 const cardsPileSpy = vi.fn();
 vi.mock("../cards-pile", () => ({
     default: (props: {
         cards: CardInstance[];
         layout?: "fan" | "grid";
-        forceOpen?: boolean;
+        choice?: {
+            collapsed: boolean;
+            onCollapse: () => void;
+            answer: {
+                mode: string;
+                min?: number;
+                max?: number;
+                required?: number;
+            };
+        };
         selectedIds?: string[];
         eligibleIds?: ReadonlySet<string>;
         onCardClick?: (card: { id: string }) => void;
@@ -136,7 +145,7 @@ describe("PlayerExile — choose-exile-card choice (QA: Dauthi Voidwalker)", () 
             buffer: { ...noopBuffer, toggle },
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.choice?.collapsed).toBe(false);
         expect(pileProps.layout).toBe("grid");
         expect(pileProps.title).toBe(
             "Choose an exiled card your opponent owns with a void counter on it."
@@ -157,7 +166,7 @@ describe("PlayerExile — choose-exile-card choice (QA: Dauthi Voidwalker)", () 
             pendingChoices: [dauthiChoice],
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBeFalsy();
+        expect(pileProps.choice).toBeUndefined();
         expect(pileProps.onCardClick).toBeUndefined();
         expect(pileProps.title).toBe("Exile");
     });
@@ -242,7 +251,7 @@ describe("PlayerExile — a linked exile pick spanning two owners (CR 607.2a, is
             allPlayers: [me, opp],
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.choice?.collapsed).toBe(false);
         expect(pileProps.cards.map((c: CardInstance) => c.id).sort()).toEqual([
             "my-lions",
             "my-other",
@@ -264,7 +273,7 @@ describe("PlayerExile — a linked exile pick spanning two owners (CR 607.2a, is
             allPlayers: [me, opp],
         });
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBeFalsy();
+        expect(pileProps.choice).toBeUndefined();
         expect(pileProps.onCardClick).toBeUndefined();
     });
 });

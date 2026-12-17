@@ -27,10 +27,26 @@ describe("isFocusedChoice", () => {
         [{ kind: "graveyard-order" }, true],
         [{ kind: "look-distribute", destination: "library-bottom" }, true],
         [{ kind: "choose-hand-card", putOnTop: true }, true],
-        // Answered through the buffer, on a grid or on the board itself.
-        [{ kind: "look-distribute", destination: "graveyard" }, false],
-        [{ kind: "look-distribute", randomizeRest: true }, false],
+        // Looked-at or searched cards, answered on a grid inside the container
+        // (issue #11650).
+        [{ kind: "look-distribute", destination: "graveyard" }, true],
+        [{ kind: "look-distribute", randomizeRest: true }, true],
+        [{ kind: "search-library", zone: "library" }, true],
+        [{ kind: "draw-look-keep", zone: "library" }, true],
+        [{ kind: "choose-library-card", zone: "library" }, true],
+        [{ kind: "choose-outside-game-card" }, true],
+        [{ kind: "reveal-hand", zone: "hand", zoneOwnerId: "opp" }, true],
+        [{ kind: "choose-graveyard-card", zone: "graveyard" }, true],
+        [{ kind: "choose-exile-card", zone: "exile" }, true],
+        [{ kind: "may-pay", zone: "graveyard" }, true],
+        // Another player's hand is picked from the container; your own hand
+        // is picked on the board.
+        [{ kind: "choose-hand-card", zone: "hand", zoneOwnerId: "opp" }, true],
+        [{ kind: "discard-hand", zone: "hand", zoneOwnerId: "opp" }, true],
+        [{ kind: "choose-hand-card", zone: "hand", zoneOwnerId: "me" }, false],
+        // Answered on the board itself.
         [{ kind: "choose-hand-card" }, false],
+        [{ kind: "may-pay", zone: "battlefield" }, false],
         [{ kind: "choose-permanents" }, false],
         [{ kind: "may-pay" }, false],
     ])("%o → %s", (over, expected) => {

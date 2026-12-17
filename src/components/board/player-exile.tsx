@@ -15,7 +15,6 @@ import { useZoneTargetCaption } from "~/hooks/useZoneTargetCaption";
 import ExileIcon from "../icons/exile-icon";
 import ExileCastButton from "./exile-cast-button";
 import SuspendedBadge from "./suspended-badge";
-import LibrarySearchConfirm from "./library-search-confirm";
 
 export default function PlayerExile({
     player,
@@ -50,7 +49,7 @@ export default function PlayerExile({
     // CR 608.2 — mid-resolution exile pick (Dauthi Voidwalker's sacrifice:
     // "choose an exiled card an opponent owns with a void counter on it").
     // The pile switches to the buffered-choice path, mirroring the graveyard
-    // picker (forceOpen grid + per-card rings + Done footer). The selectable
+    // picker (a Focused Choice grid + per-card rings + its fixed footer). The selectable
     // pile is the zone OWNER's — usually the chooser's opponent.
     const head = pendingChoices?.[0];
     const isExileChoice = isExileChoiceActive(head, player, playerId);
@@ -134,16 +133,22 @@ export default function PlayerExile({
             }
             zoneIcon={<ExileIcon className="w-8 h-8 opacity-60" />}
             onCardClick={onCardClick}
-            forceOpen={isExileChoice && !isMinimized}
-            onMinimize={isExileChoice ? minimize : undefined}
+            choice={
+                isExileChoice
+                    ? {
+                          collapsed: isMinimized,
+                          onCollapse: minimize,
+                          answer: {
+                              mode: "pick",
+                              min: choiceMin,
+                              max: choiceMax,
+                          },
+                      }
+                    : undefined
+            }
             layout="grid"
             selectedIds={isExileChoice ? bufferCtx.buffer : undefined}
             eligibleIds={isExileChoice ? eligibleIds : undefined}
-            footer={
-                isExileChoice ? (
-                    <LibrarySearchConfirm min={choiceMin} max={choiceMax} />
-                ) : undefined
-            }
             // CR 601.3 — a card a player has exiled with cast-from-exile
             // permission (Ice Cauldron) is castable by that player from
             // the Exile zone. Surface a Cast button on those cards; the

@@ -21,6 +21,8 @@ import {
     CARD_TILE_BUTTON_CLASS,
 } from "~/lib/card-layout";
 import GameDialog from "~/components/ui/game-dialog";
+import PilePickChoice from "~/components/board/pile-pick-choice";
+import type { PilePickAnswer } from "~/lib/pile-pick-footer";
 import SegmentedControl from "~/components/ui/segmented-control";
 import ArrivalGlow from "./arrival-glow";
 import CardTilt3D from "./card-tilt-3d";
@@ -145,7 +147,6 @@ type CardsPileProps = {
         card: CardInstance,
         onClose: () => void
     ) => React.ReactNode;
-    forceOpen?: boolean;
     /** Instance ids currently selected by the chooser. Selected cards get a
      *  distinct ring so multi-pick selections (e.g. a `search-library`
      *  choice) show per-card feedback instead of all-amber. */
@@ -161,22 +162,24 @@ type CardsPileProps = {
      *  rings when any is present and each such tile rings inside the dialog.
      *  Absent ⇒ none. */
     actionableIds?: ReadonlySet<string>;
-    /** Rendered inside the expanded dialog below the cards. Used by the
-     *  `search-library` picker to host its confirm button: the dialog opens
-     *  as a modal (`forceOpen`) and would otherwise cover the board-level
-     *  PendingChoicePrompt, leaving the chooser no reachable way to commit. */
-    footer?: React.ReactNode;
-    /** Minimize affordance forwarded to the dialog (issue #315). When set, the
-     *  expanded pile dialog shows a minimize control; used by the blocking
-     *  library-pick modal so the chooser can collapse it to the board
-     *  indicator without dismissing the Pending Choice. */
-    onMinimize?: () => void;
+    /** This pile is a blocking PICK (a library search, a look, a reveal, a
+     *  hand, graveyard or exile pick): its cards render in the Focused Choice
+     *  container (`PilePickChoice`, issue #11650) instead of the browse
+     *  dialog, with the fixed footer answering through the shared choice
+     *  buffer. While `collapsed` the surface is hidden, not unmounted, and
+     *  the collapsed stack is back on the board; the caller owns the flag
+     *  (`useMinimizedChoice`). */
+    choice?: {
+        collapsed: boolean;
+        onCollapse: () => void;
+        answer: PilePickAnswer;
+    };
     /** Controlled-open mode (#336, portrait chips). When BOTH are provided the
      *  pile renders ONLY its reveal dialog — the collapsed card-stack visual is
      *  suppressed and the OWNER supplies the trigger (a tappable chip). This
      *  reuses the entire reveal surface (fan/grid layout, inertial scroll, card
      *  targeting) unchanged; only the collapsed affordance is swapped. Unlike
-     *  `forceOpen` the dialog stays dismissable. */
+     *  a pick (`choice`) the dialog stays dismissable. */
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     /** Library ordering (ADR 0026): render the TOP of the library on the RIGHT
@@ -866,12 +869,10 @@ export default function CardsPile({
     layout = "fan",
     onCardClick,
     renderCardAction,
-    forceOpen = false,
     selectedIds,
     eligibleIds,
     actionableIds,
-    footer,
-    onMinimize,
+    choice,
     open,
     onOpenChange,
     topOnRight = false,
@@ -884,9 +885,11 @@ export default function CardsPile({
     // trigger, so this component renders only the dialog.
     const controlled = open !== undefined && onOpenChange !== undefined;
     const [internalOpen, setInternalOpen] = useState(false);
-    const isOpen = forceOpen || (controlled ? open : internalOpen);
+    // A pick is blocking: the stack never opens the browse dialog over it.
+    const isPick = choice !== undefined;
+    const isOpen = !isPick && (controlled ? open : internalOpen);
     const setIsOpen = (next: boolean) => {
-        if (forceOpen) return;
+        if (isPick) return;
         if (controlled) {
             onOpenChange(next);
             return;
@@ -922,28 +925,20 @@ export default function CardsPile({
     // otherwise grow — a single real bucket makes every filter button show
     // the identical set of cards.
     //
-    // `!footer` (round-2 review fixup, issue #2729): a caller can supply a
-    // `footer` on a plain grid browse with no `onCardClick` —
-    // `RevealHandView`'s undismissable "Done" acknowledgement of a
-    // `forceOpen` reveal-hand prompt is exactly that shape. Both the filter
-    // row and `footer` below render `sticky bottom-0` as direct siblings of
-    // the same `GameDialog` scroller, so without this gate they stack on the
-    // same edge and the filter (`z-10`) paints over the footer — the ONLY
-    // way to dismiss a prompt the user cannot otherwise escape. The other
-    // callers with a footer (`player-graveyard`/`player-exile`/
-    // `player-library`) escape only incidentally, by always pairing `footer`
-    // with `onCardClick` (already excluded above) for the same `is*Choice`
-    // flag. The correct fix is not z-index or "sticky-er" — a caller with a
-    // footer never gets a filter, full stop.
+    // `!isPick`: a blocking pick answers in the Focused Choice container,
+    // whose fixed footer is not a sibling of the cards. A look with nothing to
+    // pick (`RevealHandView`'s "Done" acknowledgement) has no `onCardClick`,
+    // so without this gate it would still grow a type filter over a prompt
+    // the player cannot otherwise escape; a pick never gets one, full stop.
     const filterOptions = useMemo(
         () =>
             (layout === "grid" || ordered) &&
             !onCardClick &&
             !categories &&
-            !footer
+            !isPick
                 ? pileFilterOptions(cards)
                 : [],
-        [cards, layout, ordered, onCardClick, categories, footer]
+        [cards, layout, ordered, onCardClick, categories, isPick]
     );
     const showFilter = filterOptions.length > 2;
     const [filterType, setFilterType] = useState<string>(PILE_FILTER_ALL);
@@ -1070,14 +1065,46 @@ export default function CardsPile({
 
     const dialogTitle = `${title || "Cards"} (${cards.length})`;
 
+    const layoutBody =
+        layout === "fan" || ordered ? (
+            <FanLayout
+                cards={cards}
+                isFaceDown={isFaceDown}
+                faceUpIds={faceUpIds}
+                onCardClick={onCardClick}
+                renderCardAction={renderCardAction}
+                onClose={() => setIsOpen(false)}
+                selectedIds={selectedIds}
+                eligibleIds={eligibleIds}
+                captionFor={captionFor}
+                topOnRight={topOnRight}
+                ordered={ordered}
+                isShown={(c) => matchesPileFilter(c, activeFilterType)}
+            />
+        ) : (
+            <GridLayout
+                cards={cards}
+                isFaceDown={isFaceDown}
+                faceUpIds={faceUpIds}
+                onCardClick={onCardClick}
+                renderCardAction={renderCardAction}
+                onClose={() => setIsOpen(false)}
+                selectedIds={selectedIds}
+                eligibleIds={eligibleIds}
+                categories={categories}
+                captionFor={captionFor}
+                activeFilterType={activeFilterType}
+            />
+        );
+
     return (
         <PileActionableContext.Provider value={actionableIds ?? NO_ACTIONABLE}>
             {/* Controlled (chip) mode suppresses the collapsed card stack — the
                 owner renders the trigger and only the dialog mounts here.
-                `forceOpen` (a blocking picker modal) likewise hides it: the
-                collapsed trigger sits behind an undismissable dialog and is
-                unreachable, and rendering it would duplicate every card image. */}
-            {!forceOpen && (!controlled || hasCardMenu) && (
+                An open pick (`choice`, a blocking Focused Choice) likewise hides
+                it: the trigger sits behind the choice and is unreachable, and
+                rendering it would duplicate every card image. */}
+            {(!choice || choice.collapsed) && (!controlled || hasCardMenu) && (
                 <div
                     // `relative ${PILE_TILE_BOX}` (round-2 review fixup,
                     // issue #2727): the count badge below is positioned
@@ -1140,68 +1167,42 @@ export default function CardsPile({
                 </div>
             )}
 
-            <GameDialog
-                open={isOpen}
-                onOpenChange={setIsOpen}
-                title={dialogTitle}
-                size="wide"
-                dismissable={!forceOpen}
-                showCloseButton={!forceOpen}
-                onMinimize={forceOpen ? onMinimize : undefined}
-                // Mobile-only Panel padding reduction (issue #1817 round 2) —
-                // gives the grid's 4-per-row math the room it needs on a
-                // phone; unchanged (p-6 at every width) at/above
-                // PILE_GRID_COMPACT_BREAKPOINT_PX, and unchanged for every
-                // OTHER `size="wide"` GameDialog (this prop defaults to
-                // "default" elsewhere).
-                density="comfortable"
-            >
-                {layout === "fan" || ordered ? (
-                    <FanLayout
-                        cards={cards}
-                        isFaceDown={isFaceDown}
-                        faceUpIds={faceUpIds}
-                        onCardClick={onCardClick}
-                        renderCardAction={renderCardAction}
-                        onClose={() => setIsOpen(false)}
-                        selectedIds={selectedIds}
-                        eligibleIds={eligibleIds}
-                        captionFor={captionFor}
-                        topOnRight={topOnRight}
-                        ordered={ordered}
-                        isShown={(c) => matchesPileFilter(c, activeFilterType)}
-                    />
-                ) : (
-                    <GridLayout
-                        cards={cards}
-                        isFaceDown={isFaceDown}
-                        faceUpIds={faceUpIds}
-                        onCardClick={onCardClick}
-                        renderCardAction={renderCardAction}
-                        onClose={() => setIsOpen(false)}
-                        selectedIds={selectedIds}
-                        eligibleIds={eligibleIds}
-                        categories={categories}
-                        captionFor={captionFor}
-                        activeFilterType={activeFilterType}
-                    />
-                )}
-                {showFilter && (
-                    <div className="sticky bottom-0 z-10 flex justify-center border-t border-border-subtle bg-surface pt-2 pb-1">
-                        <SegmentedControl
-                            options={filterOptions}
-                            value={activeFilterType}
-                            onChange={setFilterType}
-                            ariaLabel="Filter pile by card type"
-                        />
-                    </div>
-                )}
-                {footer && (
-                    <div className="sticky bottom-0 mt-2 flex justify-center border-t border-border-subtle bg-surface pt-3 pb-1">
-                        {footer}
-                    </div>
-                )}
-            </GameDialog>
+            {choice ? (
+                <PilePickChoice
+                    collapsed={choice.collapsed}
+                    onCollapse={choice.onCollapse}
+                    title={title || "Cards"}
+                    answer={choice.answer}
+                >
+                    {layoutBody}
+                </PilePickChoice>
+            ) : (
+                <GameDialog
+                    open={isOpen}
+                    onOpenChange={setIsOpen}
+                    title={dialogTitle}
+                    size="wide"
+                    // Mobile-only Panel padding reduction (issue #1817 round 2) —
+                    // gives the grid's 4-per-row math the room it needs on a
+                    // phone; unchanged (p-6 at every width) at/above
+                    // PILE_GRID_COMPACT_BREAKPOINT_PX, and unchanged for every
+                    // OTHER `size="wide"` GameDialog (this prop defaults to
+                    // "default" elsewhere).
+                    density="comfortable"
+                >
+                    {layoutBody}
+                    {showFilter && (
+                        <div className="sticky bottom-0 z-10 flex justify-center border-t border-border-subtle bg-surface pt-2 pb-1">
+                            <SegmentedControl
+                                options={filterOptions}
+                                value={activeFilterType}
+                                onChange={setFilterType}
+                                ariaLabel="Filter pile by card type"
+                            />
+                        </div>
+                    )}
+                </GameDialog>
+            )}
         </PileActionableContext.Provider>
     );
 }

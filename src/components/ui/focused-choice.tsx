@@ -6,18 +6,25 @@ import {
     DialogDescription,
     DialogTitle,
 } from "~/components/ui/dialog";
-import { HOTKEYS } from "~/lib/hotkeys";
+import { HOTKEYS, type Hotkey } from "~/lib/hotkeys";
 import { withSymbols } from "~/lib/oracle-text";
 
 export type FocusedChoiceAction = {
     label: string;
     onClick: () => void;
     disabled?: boolean;
+    /** The hotkey that fires it, drawn on the button. */
+    keycap?: Hotkey;
 };
 
 /** Space and Enter press the focused control here. The board's window hotkeys
  *  cancel both whatever their target, so they must not get that far. */
 function keepPressKeys(e: React.KeyboardEvent) {
+    // Focus rests on the title when the choice opens: there nothing is
+    // pressed, so Space still reaches the board's confirm hotkey (a pile
+    // pick answers from the buffer, issue #11650).
+    if (e.target instanceof HTMLElement && e.target.dataset.focusedChoiceTitle)
+        return;
     if (e.key === " " || e.key === "Enter") e.stopPropagation();
 }
 
@@ -82,6 +89,7 @@ export default function FocusedChoice({
                             <DialogTitle
                                 ref={titleRef}
                                 tabIndex={-1}
+                                data-focused-choice-title
                                 style={{ outline: "none" }}
                                 className="text-xl font-semibold text-parchment sm:text-2xl"
                             >
@@ -100,7 +108,10 @@ export default function FocusedChoice({
                 </div>
 
                 {/* Phone: two equal columns, the answer under the right thumb,
-                    Cancel and the counter in a row of their own above. */}
+                    Cancel and the counter in a row of their own above. A
+                    choice with no Cancel has the counter alone on that row,
+                    across both columns (and no row at all while nothing is
+                    counted). */}
                 <div
                     data-focused-choice-footer
                     onKeyDown={keepPressKeys}
@@ -121,9 +132,12 @@ export default function FocusedChoice({
                             Look at the board
                         </Button>
                     </div>
+                    {/* No Cancel: on a phone its slot is not a 44px gap beside
+                        the counter (issue #11650); the slot stays mounted for
+                        the desktop footer. */}
                     <div
                         data-slot-name="cancel"
-                        className="order-1 flex min-h-11 sm:order-none sm:min-h-0"
+                        className={`order-1 min-h-11 sm:order-none sm:flex sm:min-h-0 ${cancel ? "flex" : "hidden"}`}
                     >
                         {cancel && (
                             <Button
@@ -132,6 +146,7 @@ export default function FocusedChoice({
                                 size="large"
                                 onClick={cancel.onClick}
                                 disabled={cancel.disabled}
+                                keycap={cancel.keycap}
                                 className="w-full"
                             >
                                 {cancel.label}
@@ -141,7 +156,7 @@ export default function FocusedChoice({
                     <div
                         data-slot-name="counter"
                         aria-live="polite"
-                        className="order-2 min-w-16 text-center type-secondary tabular-nums text-text-muted sm:order-none"
+                        className={`order-2 min-w-16 text-center type-secondary tabular-nums text-text-muted sm:order-none ${cancel ? "" : "col-span-2"} ${counter ? "" : "max-sm:hidden"}`}
                     >
                         {counter}
                     </div>
@@ -155,6 +170,7 @@ export default function FocusedChoice({
                             size="large"
                             onClick={confirm.onClick}
                             disabled={confirm.disabled}
+                            keycap={confirm.keycap}
                             className="w-full sm:min-w-32"
                         >
                             {confirm.label}

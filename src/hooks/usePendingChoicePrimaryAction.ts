@@ -15,7 +15,7 @@ import {
 import { mayPayUnitIsEligible } from "@convex/gre/state";
 import { isZonePickConfirmEnabled } from "~/lib/pending-choice-confirm";
 import { pendingChoiceRoutesToBattlefield } from "~/lib/pending-choice-labels";
-import { isFocusedChoice } from "~/lib/focused-choice";
+import { isOrderingChoice } from "~/lib/focused-choice";
 import { optionalPromptStatus } from "~/lib/yields";
 import { useGameContext } from "./useGameContext";
 import { useSeatYields } from "./useYieldPreferences";
@@ -174,10 +174,11 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
 
     if (!choice || !isChooser) return null;
 
-    // A Focused Choice is answered by its own container: the buffer holds none
-    // of it, so Space would submit an EMPTY answer (scry everything away). Not
-    // `null` — that would hand Space back to Pass (issue #11648).
-    if (isFocusedChoice(choice))
+    // An ordering choice is answered by its own container: the buffer holds
+    // none of it, so Space would submit an EMPTY answer (scry everything
+    // away). Not `null` — that would hand Space back to Pass (issue #11648).
+    // A pile pick keeps the buffer, so Space confirms it as before.
+    if (isOrderingChoice(choice))
         return { canConfirm: false, confirm: NO_CONFIRM, isPending: false };
 
     // Issue #9863 — an **Auto-answer** applies (being auto-submitted, or just

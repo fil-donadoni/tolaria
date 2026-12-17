@@ -3,7 +3,6 @@ import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import { orderLibrarySearchCards } from "~/lib/library-search-order";
 import CardsPile from "./cards-pile";
-import LibrarySearchConfirm from "./library-search-confirm";
 
 /** Modal picker for a `choose-outside-game-card` pick (CR 400.11b — the Wish
  *  cycle: "You may reveal a sorcery card you own from outside the game and
@@ -11,7 +10,7 @@ import LibrarySearchConfirm from "./library-search-confirm";
  *  on the board is clickable: `projectPublicState` hands the CHOOSER exactly
  *  the matching cards on `outsideGamePeek` while the pick is head-of-queue,
  *  and this dialog renders them. Reuses the `search-library` picker surface
- *  (a `CardsPile` grid + `LibrarySearchConfirm`, driven by the shared
+ *  (a `CardsPile` grid in the Focused Choice container, driven by the shared
  *  `usePendingChoiceBuffer`); the pick is optional, so the confirm reads
  *  "Skip" until a card is chosen. */
 export default function OutsideGameCardPick() {
@@ -55,11 +54,13 @@ export default function OutsideGameCardPick() {
             isFaceDown={false}
             layout="grid"
             title={head.prompt ?? "Choose a card from outside the game"}
-            forceOpen={!isMinimized}
-            onMinimize={minimize}
+            choice={{
+                collapsed: isMinimized,
+                onCollapse: minimize,
+                answer: { mode: "pick", min, max },
+            }}
             selectedIds={bufferCtx.buffer}
             onCardClick={onCardClick}
-            footer={<LibrarySearchConfirm min={min} max={max} />}
         />
     );
 }

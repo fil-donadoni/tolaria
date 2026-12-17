@@ -42,6 +42,15 @@ no [surface](#g-surface). The declaration is a claim a reviewer checks against
 the table above — it is not a licence: a scry dialog declared `card-menu` is a
 wrong declaration, not a migrated surface.
 
+**A pick of cards from a pile is a Focused Choice** (issue #11650): a library
+search, the cards looked at or revealed, another player's hand, a graveyard or
+exile pick. `CardsPile` takes a `choice` prop for it and renders the cards in
+`PilePickChoice` (`src/components/board/pile-pick-choice.tsx`), which hands the
+fixed footer its Done / Skip / Shuffle (or Return / Decline for a may-pay's
+graveyard leg) and its counter; the picks stay in the shared choice buffer. On
+a phone, a choice with no Cancel gives the counter the whole top row of the
+footer instead of leaving it alone beside an empty cell.
+
 ## The five page models
 
 1. **Page container** — ground, width (`narrow` or `wide`), padding, and one

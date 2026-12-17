@@ -23,7 +23,16 @@ vi.mock("../cards-pile", () => ({
         isFaceDown?: boolean;
         faceUpIds?: ReadonlySet<string>;
         layout?: "fan" | "grid";
-        forceOpen?: boolean;
+        choice?: {
+            collapsed: boolean;
+            onCollapse: () => void;
+            answer: {
+                mode: string;
+                min?: number;
+                max?: number;
+                required?: number;
+            };
+        };
         selectedIds?: string[];
         eligibleIds?: ReadonlySet<string>;
         onCardClick?: (card: { id: string }) => void;
@@ -199,14 +208,18 @@ describe("PlayerLibrary", () => {
         expect(pileProps.cards).toHaveLength(3);
         expect(pileProps.isFaceDown).toBe(false);
         expect(pileProps.layout).toBe("grid");
-        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.choice?.collapsed).toBe(false);
         expect(pileProps.selectedIds).toEqual(["s2"]);
         // Unfiltered search (no candidateIds): every card stays selectable,
         // so no allow-list is forwarded (issue #933).
         expect(pileProps.eligibleIds).toBeUndefined();
-        // Confirm control is hosted inside the (modal) dialog, not the
-        // board-level prompt the dialog would otherwise cover.
-        expect(pileProps.footer).toBeTruthy();
+        // The answer is hosted by the Focused Choice container, not the
+        // board-level prompt the container would otherwise cover.
+        expect(pileProps.choice?.answer).toEqual({
+            mode: "pick",
+            min: 1,
+            max: 1,
+        });
         // count=1 is already at max: picking a different card replaces it.
         pileProps.onCardClick({ id: "s1" });
         expect(toggle).toHaveBeenCalledWith("s1");
@@ -370,7 +383,7 @@ describe("PlayerLibrary", () => {
         ]);
         expect(pileProps.isFaceDown).toBe(false);
         expect(pileProps.layout).toBe("grid");
-        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.choice?.collapsed).toBe(false);
         expect(pileProps.title).toBe("Keep one card to draw");
         // Clicks route to the choice submission buffer.
         pileProps.onCardClick({ id: "t3" });
@@ -413,7 +426,7 @@ describe("PlayerLibrary", () => {
         expect(getByText("Top of library")).toBeTruthy();
         // The library pile is NOT in grid-pick mode for order-top.
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBeFalsy();
+        expect(pileProps.choice).toBeUndefined();
         expect(pileProps.layout).toBe("fan");
     });
 
@@ -450,7 +463,7 @@ describe("PlayerLibrary", () => {
         expect(getByText("Done")).toBeTruthy();
         expect(getByText("Top of library")).toBeTruthy();
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBeFalsy();
+        expect(pileProps.choice).toBeUndefined();
         expect(pileProps.layout).toBe("fan");
     });
 
@@ -565,16 +578,16 @@ describe("PlayerLibrary", () => {
             }
         );
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        // Grid pick: forceOpen grid over the peeked cards, gated to the land,
-        // with the choice's own prompt as the title and a Done footer.
-        expect(pileProps.forceOpen).toBe(true);
+        // Grid pick: a Focused Choice grid over the peeked cards, gated to the land,
+        // with the choice's own prompt as the title and a pick answer.
+        expect(pileProps.choice?.collapsed).toBe(false);
         expect(pileProps.layout).toBe("grid");
         expect(pileProps.cards).toHaveLength(4);
         expect(pileProps.title).toContain("graveyard");
         expect(pileProps.eligibleIds).toBeInstanceOf(Set);
         expect(pileProps.eligibleIds.has("land-1")).toBe(true);
         expect(pileProps.eligibleIds.has("cr-2")).toBe(false);
-        expect(pileProps.footer).toBeTruthy();
+        expect(pileProps.choice?.answer.mode).toBe("pick");
         pileProps.onCardClick({ id: "cr-2" }); // ineligible — no-op
         expect(toggle).not.toHaveBeenCalled();
         pileProps.onCardClick({ id: "land-1" }); // eligible
@@ -613,7 +626,7 @@ describe("PlayerLibrary", () => {
             }
         );
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.choice?.collapsed).toBe(false);
         expect(pileProps.layout).toBe("grid");
         expect(pileProps.title).toContain("Narset");
         // No drag picker (and its confusing fused hand/top geometry).
@@ -651,7 +664,7 @@ describe("PlayerLibrary", () => {
         expect(getByText("Your hand")).toBeTruthy();
         expect(getByText("Bottom of library")).toBeTruthy();
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBeFalsy();
+        expect(pileProps.choice).toBeUndefined();
     });
 
     it('routes an ORDERED look-distribute with keepTo:"library-top" (issue #2070) to the TOP-OF-LIBRARY keep chrome, never hand', () => {
@@ -699,6 +712,6 @@ describe("PlayerLibrary", () => {
         expect(queryByText("Your hand")).toBeNull();
         expect(getByText("Bottom of library")).toBeTruthy();
         const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
-        expect(pileProps.forceOpen).toBeFalsy();
+        expect(pileProps.choice).toBeUndefined();
     });
 });

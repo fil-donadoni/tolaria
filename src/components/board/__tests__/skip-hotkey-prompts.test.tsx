@@ -12,8 +12,8 @@ import {
 } from "~/hooks/usePendingChoiceBuffer";
 import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
 import PendingChoicePrompt from "../pending-choice-prompt";
-import MayPayGraveyardConfirm from "../may-pay-graveyard-confirm";
-import LibrarySearchConfirm from "../library-search-confirm";
+import PilePickChoice from "../pile-pick-choice";
+import type { PilePickAnswer } from "~/lib/pile-pick-footer";
 import NumberAmountInput from "../number-amount-input";
 
 const { mutationSpy } = vi.hoisted(() => ({ mutationSpy: vi.fn() }));
@@ -101,6 +101,18 @@ function choiceOf(over: Record<string, unknown>): PendingChoice {
         ...over,
     } as PendingChoice;
 }
+
+/** The pile pick's Focused Choice container, answering as `answer`. */
+const pileChoice = (answer: PilePickAnswer) => (
+    <PilePickChoice
+        collapsed={false}
+        onCollapse={() => {}}
+        title="Search your library"
+        answer={answer}
+    >
+        <div />
+    </PilePickChoice>
+);
 
 const pressN = () => fireEvent.keyDown(window, { key: "n" });
 
@@ -227,7 +239,7 @@ describe("N skips — modal confirms", () => {
         const submit = vi.fn(async () => {});
         const choice = choiceOf({ kind: "search-library" });
         const { getByText } = render(
-            board(choice, <LibrarySearchConfirm min={0} max={1} />, {
+            board(choice, pileChoice({ mode: "pick", min: 0, max: 1 }), {
                 ...baseBuffer,
                 submit,
             })
@@ -241,7 +253,7 @@ describe("N skips — modal confirms", () => {
         const submit = vi.fn(async () => {});
         const choice = choiceOf({ kind: "search-library" });
         const held = render(
-            board(choice, <LibrarySearchConfirm min={0} max={1} />, {
+            board(choice, pileChoice({ mode: "pick", min: 0, max: 1 }), {
                 ...baseBuffer,
                 buffer: ["c1"],
                 submit,
@@ -250,20 +262,20 @@ describe("N skips — modal confirms", () => {
         pressN();
         held.unmount();
         const none = render(
-            board(choice, <LibrarySearchConfirm min={0} max={0} />, {
+            board(choice, pileChoice({ mode: "pick", min: 0, max: 0 }), {
                 ...baseBuffer,
                 submit,
             })
         );
         pressN();
         expect(submit).not.toHaveBeenCalled();
-        expect(none.container.querySelector('[data-slot="keycap"]')).toBeNull();
+        expect(nCap(none.getByText("Shuffle").closest("button")!)).toBe("");
     });
 
     it("graveyard may-pay: Decline refuses the payment", async () => {
         const choice = choiceOf({ kind: "may-pay", zone: "graveyard" });
         const { getByText } = render(
-            board(choice, <MayPayGraveyardConfirm required={1} />)
+            board(choice, pileChoice({ mode: "may-pay-return", required: 1 }))
         );
         expect(nCap(getByText("Decline").closest("button")!)).toContain("N");
         pressN();
@@ -291,7 +303,7 @@ describe("N skips — modal confirms", () => {
                         playerId="me"
                         gameId={"game-id" as never}
                     />
-                    <MayPayGraveyardConfirm required={1} />
+                    {pileChoice({ mode: "may-pay-return", required: 1 })}
                 </>
             )
         );

@@ -14,7 +14,6 @@ import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import CardsPile from "./cards-pile";
 import PileVerbMenu from "./pile-verb-menu";
-import LibrarySearchConfirm from "./library-search-confirm";
 import LibraryOrderPicker from "./library-order/library-order-picker";
 import LibraryCastButton from "./library-cast-button";
 import LibraryPlayLandButton from "./library-play-land-button";
@@ -31,7 +30,7 @@ export default function PlayerLibrary({
 }: {
     player: Player;
     /** Controlled-open (portrait chip, #336). Drives the normal library browse
-     *  dialog; an active library pick keeps using its own `forceOpen` modal. */
+     *  dialog; an active library pick keeps using its own Focused Choice. */
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
 }) {
@@ -321,13 +320,25 @@ export default function PlayerLibrary({
                         : "Library"
             }
             onCardClick={onCardClick}
-            // Issue #315 — collapse the blocking picker into the controller
-            // while minimized. The Pending Choice stays active and the buffered
-            // selection is untouched; restoring re-opens this same modal.
-            forceOpen={isLibraryPick && !isMinimized}
-            onMinimize={isLibraryPick ? minimize : undefined}
+            // Issue #315 — a blocking pick is a Focused Choice (issue #11650):
+            // collapsing hides it into the controller. The Pending Choice stays
+            // active and the buffered selection is untouched; restoring shows
+            // this same choice again.
+            choice={
+                isLibraryPick
+                    ? {
+                          collapsed: isMinimized,
+                          onCollapse: minimize,
+                          answer: {
+                              mode: "pick",
+                              min: searchMin,
+                              max: searchMax,
+                          },
+                      }
+                    : undefined
+            }
             // Portrait chip control (#336) applies only to the normal browse —
-            // never while a blocking library pick owns the modal via forceOpen.
+            // never while a blocking library pick owns the surface.
             // Issue #2345 — with pile actions present (and outside chip
             // mode), `usePileBrowseMenu` lifts this open state so the menu's
             // "Browse pile…" item can drive it, and `hasCardMenu` tells
@@ -356,11 +367,6 @@ export default function PlayerLibrary({
             // (randomBottom / graveyard) carries it; the drag picker path never
             // sets `categories`.
             categories={isLookDistributeGridPick ? head!.categories : undefined}
-            footer={
-                isLibraryPick ? (
-                    <LibrarySearchConfirm min={searchMin} max={searchMax} />
-                ) : undefined
-            }
             // CR 305.1-analog (Courser of Kruphix) — the viewer's own library
             // TOP card carries `legalActions` from the projection when it is a
             // LAND they may play from the top; surface the Play button on it.
