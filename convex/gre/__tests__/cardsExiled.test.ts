@@ -24,6 +24,8 @@ import { payAlternativeCostHandChoice } from "../activation";
 import { buildDelveExileChoice, collapseForcedDelvePick } from "../payWith";
 import { finalizeTargetSelection, tryAutoCommitPendingCast } from "../../game";
 import { checkStateBasedActions } from "../sba";
+import { applyMayPaySubmit } from "../pendingChoiceSubmit";
+import { resolveTopOfStack } from "../state";
 import { getCardByName, registerTokenDefinition } from "../../cards";
 import { cardsExiledTrigger } from "../../cards/abilities/triggers/cardsExiledTrigger";
 import type {
@@ -797,5 +799,179 @@ describe("CARDS_EXILED from a cost payment (CR 406.2 / 603.2c)", () => {
             ["g0", "g1"]
         );
         expect(onlyExileEvent(state)).toEqual(["graveyard:g0", "graveyard:g1"]);
+    });
+});
+
+// ─── A sweep written as data is ONE exile event (CR 603.2c) ───────────────
+// "Destroy all …" / "Exile all …" is one simultaneous event: a forEach that
+// destroys or exiles each member reports every card it puts into exile —
+// directly or through Rest in Peace — in a single CARDS_EXILED, so
+// Ketramose's "whenever one or more cards are put into exile" triggers once.
+// Ketramose is indestructible: only the exile sweep takes it too.
+describe("a destroy-all or exile-all sweep is one exile event (CR 603.2c)", () => {
+    const sweepBoard = (
+        spellName: string,
+        options: { restInPeace: boolean; victims: "bears" | "lands" }
+    ) => {
+        const victimId = options.victims === "bears" ? BEAR_ID : MOUNTAIN_ID;
+        const state = makeState({
+            activePlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(KETRAMOSE_ID, { id: "ketramose" }),
+                        ...(options.restInPeace
+                            ? [makeInstance(REST_IN_PEACE_ID, { id: "rip" })]
+                            : []),
+                    ],
+                }),
+                makePlayer("p2", {
+                    battlefield: [0, 1, 2].map((i) =>
+                        makeInstance(victimId, {
+                            id: `victim${i}`,
+                            controllerId: "p2",
+                            ownerId: "p2",
+                        })
+                    ),
+                }),
+            ],
+        });
+        pushSpell(state, getCardByName(spellName)!.id, "p1");
+        return state;
+    };
+
+    /** Resolves the sweep; returns the Ketramose triggers it put on the
+     *  stack and the cards each of their events reports. */
+    function resolveSweep(state: GameState) {
+        resolveTopOfStack(state);
+        checkStateBasedActions(state);
+        const triggers = state.stack.filter(
+            (i) => i.triggerSourceId === "ketramose"
+        );
+        const reported = triggers.map((t) =>
+            (
+                t.triggerEvent as Extract<GameEvent, { type: "CARDS_EXILED" }>
+            ).cards
+                .map((c) => c.cardInstanceId)
+                .sort()
+        );
+        return { triggers: triggers.length, reported };
+    }
+
+    it.each([
+        [
+            "Sunfall",
+            false,
+            "bears",
+            ["ketramose", "victim0", "victim1", "victim2"],
+        ],
+        ["Wrath of God", true, "bears", ["victim0", "victim1", "victim2"]],
+        ["Jokulhaups", true, "bears", ["victim0", "victim1", "victim2"]],
+        ["Armageddon", true, "lands", ["victim0", "victim1", "victim2"]],
+        ["Damnation", true, "bears", ["victim0", "victim1", "victim2"]],
+        ["Obliterate", true, "bears", ["victim0", "victim1", "victim2"]],
+    ] as const)(
+        "%s (Rest in Peace: %s) triggers Ketramose once, naming every card",
+        (spellName, restInPeace, victims, exiled) => {
+            const state = sweepBoard(spellName, { restInPeace, victims });
+            const { triggers, reported } = resolveSweep(state);
+            expect(triggers).toBe(1);
+            expect(reported).toEqual([[...exiled]]);
+        }
+    );
+
+    // "For each creature, you may spare it; exile each one you don't" — the
+    // body suspends on every member's choice, so the batch closes at each
+    // suspension: every card is still reported exactly once.
+    const SPARE_SWEEP_ID = "test-cards-exiled-spare-sweep";
+    const spareSweep: CardDefinition = {
+        id: SPARE_SWEEP_ID,
+        name: "Test CARDS_EXILED Spare Sweep",
+        rarity: "common",
+        types: ["Sorcery"],
+        effects: [
+            {
+                op: "forEach",
+                select: {
+                    set: "permanents",
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                },
+                effects: [
+                    {
+                        op: "mayPay",
+                        player: "controller",
+                        prompt: "Spare this creature?",
+                        bind: "$spare",
+                    },
+                    {
+                        op: "if",
+                        predicate: { not: { binding: "$spare" } },
+                        then: [{ op: "exile", target: { ref: "$each" } }],
+                    },
+                ],
+            },
+        ],
+    };
+
+    it("a sweep whose body suspends reports each card exactly once", () => {
+        registerTokenDefinition(spareSweep);
+        const state = sweepBoard("Sunfall", {
+            restInPeace: false,
+            victims: "bears",
+        });
+        state.stack = [];
+        // Ketramose is spared; the three Bears are not.
+        const answers = [true, false, false, false];
+        pushSpell(state, SPARE_SWEEP_ID, "p1");
+        resolveTopOfStack(state);
+        for (const accept of answers) {
+            expect(state.pendingChoices?.[0]?.kind).toBe("may-pay");
+            applyMayPaySubmit(state, { playerId: "p1", accept });
+        }
+        expect(state.pendingChoices ?? []).toEqual([]);
+        checkStateBasedActions(state);
+        const reported = state.stack
+            .filter((i) => i.triggerSourceId === "ketramose")
+            .flatMap((t) =>
+                (
+                    t.triggerEvent as Extract<
+                        GameEvent,
+                        { type: "CARDS_EXILED" }
+                    >
+                ).cards.map((c) => c.cardInstanceId)
+            )
+            .sort();
+        expect(reported).toEqual(["victim0", "victim1", "victim2"]);
+    });
+
+    // CR 603.2c — a destroy-all event holds one occurrence per creature put
+    // into a graveyard: the one exile event leaves a death trigger per creature.
+    it("a destroy sweep still fires a death trigger per creature (CR 603.2c)", () => {
+        const state = sweepBoard("Wrath of God", {
+            restInPeace: false,
+            victims: "bears",
+        });
+        state.players[0].battlefield.push(
+            makeInstance(getCardByName("Blade of the Bloodchief")!.id, {
+                id: "blade",
+            })
+        );
+        resolveTopOfStack(state);
+        checkStateBasedActions(state);
+        expect(
+            state.stack.filter((i) => i.triggerSourceId === "blade")
+        ).toHaveLength(3);
+    });
+
+    it("a token swept beside the cards is not reported (CR 111.6)", () => {
+        const state = sweepBoard("Sunfall", {
+            restInPeace: false,
+            victims: "bears",
+        });
+        state.players[1].battlefield[0].isToken = true;
+        const { triggers, reported } = resolveSweep(state);
+        expect(triggers).toBe(1);
+        expect(reported).toEqual([["ketramose", "victim1", "victim2"]]);
     });
 });

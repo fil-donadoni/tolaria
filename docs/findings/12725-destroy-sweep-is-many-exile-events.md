@@ -1,7 +1,8 @@
 ---
 title: A forEach/destroy sweep makes one exile event per victim, not one
 discoveredBy: 12725
-status: draft
+status: triaged
+issue: 13041
 confidence: high
 ---
 

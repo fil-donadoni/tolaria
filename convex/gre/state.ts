@@ -18114,6 +18114,9 @@ export function buildSpellContext(
                 }
             });
         },
+        asOneExileEvent<T>(run: () => T): T {
+            return withCardsExiledBatch(state, run);
+        },
         // CR 121.1: cards are drawn one at a time. Stops if the library empties
         // (CR 704.5b: hasDrawnFromEmpty flagged by drawCard; SBA ends the game).
         // CR 614 (ADR 0061) — each draw passes through the unified draw seam, so

@@ -10076,6 +10076,22 @@ function destroysEachMember(body: readonly EffectOp[]): boolean {
     });
 }
 
+/** Whether a `forEach` body destroys or exiles the member it iterates on,
+ *  directly or under an `if` — "destroy all …" / "exile all …", one
+ *  simultaneous event whose exiles are one occurrence (CR 603.2c). */
+function sweepsEachMember(body: readonly EffectOp[]): boolean {
+    return body.some((op) => {
+        if (op.op === "if") {
+            return sweepsEachMember(op.then) || sweepsEachMember(op.else ?? []);
+        }
+        return (
+            (op.op === "destroy" || op.op === "exile") &&
+            "ref" in op.target &&
+            op.target.ref === "$each"
+        );
+    });
+}
+
 /** Every iteration's capture of the snapshot binding `name`, declared inside
  *  the body of an EARLIER `forEach` of this script (the `boundCount` reader).
  *  The construct that declared it is found by its frozen member set: every
@@ -10537,6 +10553,29 @@ function execForEach(
         return undefined;
     }
 
+    // CR 603.2c — a sweep that destroys or exiles each member is one event:
+    // every card it puts into exile, directly or through a CR 614 replacement
+    // (Rest in Peace), is one `CARDS_EXILED`. A body that suspends closes the
+    // batch with the cards already exiled; the resume skips their completed
+    // Ops, so no card is reported twice.
+    const frozen = members;
+    return sweepsEachMember(op.effects)
+        ? ctx.asOneExileEvent(() =>
+              runForEachMembers(ctx, op, cursor, pos, frozen)
+          )
+        : runForEachMembers(ctx, op, cursor, pos, frozen);
+}
+
+/** The per-member walk of a `forEach`: binds `$each` per iteration, then runs
+ *  the body through `runOpList`, so a suspension resumes at its exact
+ *  (iteration, Op) position. */
+function runForEachMembers(
+    ctx: SpellContext,
+    op: OpOf<"forEach">,
+    cursor: Cursor,
+    pos: number,
+    members: readonly string[]
+): OpOutcome {
     for (let k = 0; k < members.length; k++) {
         const inner = scopedContext(ctx, pos, k);
         // Bind `$each` once per iteration (a resume mid-iteration keeps the
