@@ -5,7 +5,10 @@ import {
     CAPABILITY_REGISTRY,
 } from "@convex/cards/capabilityRegistry";
 import type { ArchetypeCatalogueRow } from "@convex/limited/archetypeCatalogueCore";
-import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
+import {
+    capabilitySampleId,
+    type CapabilitySampleFile,
+} from "@convex/gre/ai/capabilities/sample";
 import CardImage from "~/components/cards/card-image";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -21,7 +24,8 @@ import {
     layerReviewed,
     profileStatus,
     relatedCards,
-    sampleRegistryRow,
+    sampleAffirmed,
+    sampleQuestion,
     type LayerSave,
     type ProfileTab,
 } from "./card-profiles-model";
@@ -80,6 +84,9 @@ export default function CardProfileFocusEditor({
     );
     const [enabler, setEnabler] = useState<string[]>(effective?.enabler ?? []);
     const [payoff, setPayoff] = useState<string[]>(effective?.payoff ?? []);
+    const [affirmed, setAffirmed] = useState(
+        sample !== null && sampleAffirmed(card, sample)
+    );
     const [reviewed, setReviewed] = useState(layerReviewed(card, tab) ?? false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -99,9 +106,9 @@ export default function CardProfileFocusEditor({
     const rationale = layerRationale(card, tab);
     // While a Capability Sample is judged the dialog asks ONE question: the
     // sample's Capability on its side, not the whole registry.
-    const sampleRow =
+    const question =
         tab === "capabilities" && sample !== null
-            ? sampleRegistryRow(sample)
+            ? sampleQuestion(sample)
             : undefined;
     const catalogueIds = useMemo(
         () => new Set(archetypeCatalogue.map((row) => row.id)),
@@ -122,6 +129,7 @@ export default function CardProfileFocusEditor({
                 enabler,
                 payoff,
                 reviewed: markReviewed,
+                ...(question?.row === null ? { affirmed } : {}),
             });
             setReviewed(markReviewed);
             return true;
@@ -134,9 +142,13 @@ export default function CardProfileFocusEditor({
     }
 
     function toggleSampleSide() {
-        if (sample === null || sampleRow === undefined) return;
+        if (sample === null || question === undefined) return;
+        if (question.row === null) {
+            setAffirmed((prev) => !prev);
+            return;
+        }
         (sample.relation === "enabler" ? setEnabler : setPayoff)((prev) =>
-            toggled(prev, sampleRow.id)
+            toggled(prev, question.id)
         );
     }
 
@@ -157,6 +169,12 @@ export default function CardProfileFocusEditor({
             } else {
                 setEnabler(seed?.enabler ?? []);
                 setPayoff(seed?.payoff ?? []);
+                setAffirmed(
+                    sample !== null &&
+                        (seed?.affirmed ?? []).includes(
+                            capabilitySampleId(sample)
+                        )
+                );
             }
             setReviewed(
                 (tab === "capabilities"
@@ -184,7 +202,7 @@ export default function CardProfileFocusEditor({
                 // card. They act from the card's own focus or the checkbox
                 // (which keeps its native Space); a focused footer button
                 // keeps both keys.
-                if (sampleRow !== undefined && sample !== null) {
+                if (question !== undefined && sample !== null) {
                     // A held key must not judge the cards that follow: every
                     // step mounts a fresh editor that takes focus, so a repeat
                     // would answer the next card unseen.
@@ -290,21 +308,25 @@ export default function CardProfileFocusEditor({
                                 />
                             ))}
                         </section>
-                    ) : sampleRow !== undefined && sample !== null ? (
+                    ) : question !== undefined && sample !== null ? (
                         <CardProfileSampleFocus
-                            row={sampleRow}
+                            question={question}
                             side={sample.relation}
-                            checked={(sample.relation === "enabler"
-                                ? enabler
-                                : payoff
-                            ).includes(sampleRow.id)}
+                            checked={
+                                question.row === null
+                                    ? affirmed
+                                    : (sample.relation === "enabler"
+                                          ? enabler
+                                          : payoff
+                                      ).includes(question.id)
+                            }
                             onToggle={toggleSampleSide}
                             disabled={pending}
                             cardName={card.name}
                             related={relatedCards(
                                 scopeCards,
                                 sample.relation,
-                                sampleRow.id,
+                                question.id,
                                 card.cardId,
                                 CAPABILITY_RELATED
                             )}
@@ -373,7 +395,7 @@ export default function CardProfileFocusEditor({
                             </p>
                         </section>
                     )}
-                    {sampleRow === undefined && (
+                    {question === undefined && (
                         <p className="px-1 text-xs text-text-muted">
                             Related cards: hover to enlarge, right-click for the
                             full preview, click to peek.
@@ -439,7 +461,7 @@ export default function CardProfileFocusEditor({
                     Reviewed (full weight)
                 </label>
                 <span className="ml-auto text-xs text-text-muted">
-                    {sampleRow !== undefined
+                    {question !== undefined
                         ? "Space toggles · Enter marks reviewed and opens the next card"
                         : "⌘/Ctrl+Enter marks reviewed and opens the next card"}
                 </span>

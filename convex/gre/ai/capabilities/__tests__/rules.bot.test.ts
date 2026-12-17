@@ -76,13 +76,41 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Show and Tell", "Sneak Attack"],
     },
     "cheat.creature-from-library.enabler": {
-        tags: ["Natural Order", "Green Sun's Zenith"],
+        tags: [
+            "Natural Order",
+            "Green Sun's Zenith",
+            // Cards revealed or looked at off the top until one is put in.
+            "Oath of Druids",
+            "Thicket Elemental",
+            "Aang, at the Crossroads",
+        ],
         not: ["Tinker", "Elvish Piper"],
     },
     "cheat.creature-from-graveyard.enabler": {
-        tags: ["Reanimate", "Animate Dead", "Exhume"],
-        // From hand; exiled again at the next end step; any permanent card.
-        not: ["Show and Tell", "Goryo's Vengeance", "Sun Titan"],
+        tags: [
+            "Reanimate",
+            "Animate Dead",
+            "Exhume",
+            // Every creature card of the graveyards: at once, or exiled from
+            // there first by the same script.
+            "Twilight's Call",
+            "Living End",
+            "Living Death",
+            // The target of one mode, or of a reflexive trigger.
+            "Live or Die",
+            "Young Necromancer",
+            // The top creature card of the graveyard.
+            "Mistmoon Griffin",
+        ],
+        // From hand; exiled again at the next end step, picked or the top
+        // one; any permanent card; lands only.
+        not: [
+            "Show and Tell",
+            "Goryo's Vengeance",
+            "Shallow Grave",
+            "Sun Titan",
+            "Splendid Reclamation",
+        ],
     },
     "cheat.artifact-from-hand.enabler": {
         tags: ["Copper Gnomes", "Master Transmuter"],
@@ -103,12 +131,35 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "cheat.permanent-from-library.enabler": {
         // Enchantment cards.
-        tags: ["Enduring Ideal", "Academy Rector"],
+        tags: [
+            "Enduring Ideal",
+            "Academy Rector",
+            // Artifact or creature cards revealed and exiled, permanent cards
+            // exiled off the top, then put in.
+            "Indomitable Creativity",
+            "Deep Space 9",
+        ],
         not: ["Natural Order", "Tinker"],
     },
     "cheat.permanent-from-graveyard.enabler": {
-        tags: ["Sun Titan", "Archon of Falling Stars"],
-        not: ["Reanimate", "Goblin Welder"],
+        tags: [
+            "Sun Titan",
+            "Archon of Falling Stars",
+            // Every enchantment card; the target of one mode.
+            "Replenish",
+            "Season of the Burrow",
+        ],
+        // Creature cards; artifact cards; permanents exiled from the
+        // battlefield and returned; creature cards picked at random or split
+        // into piles; a land that comes back itself.
+        not: [
+            "Reanimate",
+            "Goblin Welder",
+            "Parallax Wave",
+            "Moldgraf Monstrosity",
+            "Death or Glory",
+            "Ba Sing Se",
+        ],
     },
     "in-graveyard.any.enabler": {
         tags: [
@@ -124,9 +175,31 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Sakura-Tribe Elder",
             // A discard of creature cards only: a creature card is a card.
             "Survival of the Fittest",
+            // Off the top of the library, some or all: surveil (CR 701.25a),
+            // explore (CR 701.44a), manifest dread (CR 701.62a), the cards a
+            // dig or a reveal does not keep, the pile not taken.
+            "Taigam's Scheming",
+            "Cenote Scout",
+            "Manifest Dread",
+            "Tamiyo, Collector of Tales",
+            "Neurok Familiar",
+            "Fact or Fiction",
+            // A token it makes discards a card as its cost.
+            "Voldaren Epicure",
+            // Its other face does it: a split half, an inset spell, a back
+            // face (CR 709.1, 715.1, 712.1).
+            "Fast // Furious",
+            "Vastlands Scavenger",
+            "Conqueror's Galleon",
         ],
-        // It draws; an Aura sacrificed only when its creature leaves.
-        not: ["Ancestral Recall", "Animate Dead"],
+        // It draws; an Aura sacrificed only when its creature leaves; a scry
+        // goes to the bottom; every card revealed goes to hand.
+        not: [
+            "Ancestral Recall",
+            "Animate Dead",
+            "Preordain",
+            "Dark Confidant",
+        ],
     },
     "in-graveyard.any.payoff": {
         tags: [
@@ -135,9 +208,48 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Abhorrent Oculus",
             // Threshold: a static condition counting every card.
             "Werebear",
+            // A card taken back, put on top, or cast from there; every one
+            // of them given flashback; cards exiled from there as a payment.
+            "Regrowth",
+            "Reclaim",
+            "Snapcaster Mage",
+            "Emry, Lurker of the Loch",
+            "Past in Flames",
+            "Young Necromancer",
+            // Threshold and delirium on an activated ability (CR 602.5),
+            // and as the condition of a trigger (CR 603.4).
+            "Krosan Avenger",
+            "Raving Visionary",
+            "Crypt Feaster",
+            // A spell that costs less for each card there (CR 601.2f).
+            "Tolarian Terror",
+            "Emrakul, the Promised End",
+            // Cards returned at random, one pile of two, or cast from there.
+            "Make a Wish",
+            "Lurrus of the Dream-Den",
+            // Cards there paid for the spell or collected as evidence.
+            "Spinning Darkness",
+            "Crimestopper Sprite",
+            "Flash of Insight",
+            // Cards it returns one by one among its targets.
+            "Reap",
+            // Its own card there exiled for value; a use from there that an
+            // ability it grants makes.
+            "Sin, Spira's Punishment",
+            "Lost in Memories",
         ],
-        // It draws; it counts land cards only.
-        not: ["Ancestral Recall", "Knight of the Reliquary"],
+        // It draws; it counts land cards only; it exiles a card of any
+        // graveyard; it picks among the cards it has just milled; it buries
+        // one in the library.
+        not: [
+            "Epitaph Golem",
+            "Soldevi Digger",
+            "Ancestral Recall",
+            "Knight of the Reliquary",
+            "Scrabbling Claws",
+            "Surgical Extraction",
+            "Something Worth Saving",
+        ],
     },
     "in-graveyard.creature.enabler": {
         tags: [
@@ -148,15 +260,38 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A creature sacrificed as a cost: its own, or another.
             "Sakura-Tribe Elder",
             "Carrion Feeder",
+            // It explores: only a nonland card can go there.
+            "Cenote Scout",
         ],
         // Lands only: one that sacrifices itself, a cost of two Mountains,
         // every land destroyed.
         not: ["Wasteland", "Fireblast", "Armageddon"],
     },
     "in-graveyard.creature.payoff": {
-        // A static amount counting creature cards in graveyards.
-        tags: ["Mortivore"],
-        not: ["Werebear", "Knight of the Reliquary", "Treasure Cruise"],
+        tags: [
+            // A static amount counting creature cards in graveyards.
+            "Mortivore",
+            // A creature card returned from there, one or every one: a
+            // reanimation is paid by it and enables the cheat.
+            "Raise Dead",
+            "Animate Dead",
+            "Living End",
+            "Shallow Grave",
+            "Moldgraf Monstrosity",
+            "Death or Glory",
+            "Sutured Ghoul",
+            "Huskburster Swarm",
+            // A copy of a creature card there; an amount for each one.
+            "Superior Spider-Man",
+            "Songs of the Damned",
+            "Order of Midnight",
+        ],
+        not: [
+            "Werebear",
+            "Knight of the Reliquary",
+            "Treasure Cruise",
+            "Regrowth",
+        ],
     },
     // The goal is the discard itself (CR 701.9a), watched by its payoff.
     "discard.enabler": {
@@ -168,10 +303,26 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Liliana of the Veil",
             // A card that discards itself (cycling, CR 702.29a).
             "Street Wraith",
+            // A kicker (escalate) paid with a card; a target player who
+            // draws, then discards; an ability it grants.
+            "Collective Brutality",
+            "Dack Fayden",
+            "Hard Cover",
+            // A Blood token discards a card as its cost.
+            "Voldaren Epicure",
         ],
         // A search into the graveyard and a mill fill it, never discarding:
         // they enable `in-graveyard`.
-        not: ["Entomb", "Thought Scour", "Ancestral Recall"],
+        // A target player only made to discard is an opponent, also when
+        // another mode lets one draw. A meld face needs its other card.
+        not: [
+            "Entomb",
+            "Thought Scour",
+            "Ancestral Recall",
+            "Mind Rot",
+            "Consult the Necrosages",
+            "Urza, Lord Protector",
+        ],
     },
     "discard.payoff": {
         // Madness (CR 702.35a); a trigger on its controller's discard.
@@ -188,8 +339,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Show and Tell"],
     },
     "trigger.attacks.payoff": {
-        tags: ["Emrakul, the Aeons Torn"],
-        not: ["Griselbrand"],
+        // Annihilator (CR 702.86a), training (CR 702.149a): a keyword that is
+        // an attack trigger.
+        tags: ["Emrakul, the Aeons Torn", "Gryff Rider"],
+        not: ["Griselbrand", "Young Wolf"],
     },
     "trigger.attacks.enabler": {
         // From hand, or from a graveyard: hasted, then gone at end of turn.
@@ -202,7 +355,12 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     "trigger.leaves.payoff": {
         tags: ["Thalakos Seer", "Watcher for Tomorrow", "Sundering Titan"],
         // Its death only; its departure to a graveyard only.
-        not: ["Worldspine Wurm", "Arcbound Ravager", "Griselbrand"],
+        not: [
+            "Worldspine Wurm",
+            "Arcbound Ravager",
+            "Young Wolf",
+            "Griselbrand",
+        ],
     },
     "trigger.leaves.enabler": {
         tags: [
@@ -221,7 +379,15 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Show and Tell", "Raise Dead", "Hallowed Ground", "Unsummon"],
     },
     "trigger.dies.payoff": {
-        tags: ["Worldspine Wurm", "Thalakos Seer", "Arcbound Ravager"],
+        tags: [
+            "Worldspine Wurm",
+            "Thalakos Seer",
+            "Arcbound Ravager",
+            // Undying (CR 702.93a) and persist (CR 702.79a) are death
+            // triggers the keyword alone declares.
+            "Young Wolf",
+            "Kitchen Finks",
+        ],
         not: ["Griselbrand"],
     },
     "trigger.dies.enabler": {
@@ -373,6 +539,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Wasteland",
             "Polluted Delta",
             "Fireblast",
+            // Surveil puts whatever is on top there (CR 701.25a).
+            "Taigam's Scheming",
             // The land discards itself (CR 702.29a cycling, channel).
             "Boseiju, Who Endures",
             "Tolaria West",
@@ -470,6 +638,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Safe Haven",
         ],
         not: [
+            // It explores: a land revealed goes to hand (CR 701.44a).
+            "Cenote Scout",
             "Forest",
             // One land type; one land; an opponent's piles; no land at all.
             "Boil",

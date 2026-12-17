@@ -69,6 +69,7 @@ const capabilitiesRowValidator = v.object({
     comboEdges: comboEdgesValidator,
     reviewed: v.boolean(),
     judged: v.optional(v.array(v.string())),
+    affirmed: v.optional(v.array(v.string())),
     rationale: v.optional(v.string()),
 });
 
@@ -97,6 +98,7 @@ function capabilitiesFromDoc(
         comboEdges?: { cardId: string; weight: number }[];
         reviewed: boolean;
         judged?: string[];
+        affirmed?: string[];
         rationale?: string;
     }
 ): CardCapabilitiesRow {
@@ -108,6 +110,7 @@ function capabilitiesFromDoc(
         ...(row.judged === undefined
             ? {}
             : { judged: row.judged.map(judgedFromLegacy) }),
+        ...(row.affirmed === undefined ? {} : { affirmed: row.affirmed }),
         ...(row.rationale === undefined ? {} : { rationale: row.rationale }),
     };
 }
@@ -215,8 +218,8 @@ async function loadArchetypesDoc(
 /** Upserts one card's Capability row. A save is the WHOLE edge list:
  *  `comboEdges` absent clears the stored ones (an `undefined` patch field
  *  removes it). `rationale` is the census's, which the editor never sends,
- *  so it is left as stored. So is `judged`, the answered sample questions,
- *  when a save made outside a sample sends none. */
+ *  so it is left as stored. So are `judged` and `affirmed`, the answered
+ *  sample questions, when a save made outside a sample sends none. */
 async function upsertCapabilities(
     ctx: MutationCtx,
     row: CardCapabilitiesRow
@@ -262,6 +265,7 @@ export const setCardCapabilities = mutation({
         comboEdges: comboEdgesValidator,
         reviewed: v.boolean(),
         judged: v.optional(v.array(v.string())),
+        affirmed: v.optional(v.array(v.string())),
     },
     returns: v.null(),
     handler: async (ctx, { cardId, ...write }) => {
@@ -377,6 +381,7 @@ const editorCardProfileValidator = v.object({
     capabilitiesReviewed: v.union(v.boolean(), v.null()),
     archetypesReviewed: v.union(v.boolean(), v.null()),
     judged: v.optional(v.array(v.string())),
+    affirmed: v.optional(v.array(v.string())),
     capabilitiesRationale: v.optional(v.string()),
     archetypesRationale: v.optional(v.string()),
 });

@@ -277,12 +277,6 @@
     },
     {
         "class": "card",
-        "cardId": "6920c895-bc98-4871-a53f-219fa27a74e5",
-        "name": "Occult Epiphany",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "29b7a8b1-b98e-483a-87a4-73bd831c03d4",
         "name": "Path to Exile",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -355,12 +349,6 @@
     },
     {
         "class": "card",
-        "cardId": "7e68f4df-88ce-4e09-a03c-7edf40bff167",
-        "name": "Sevinne's Reclamation",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "35c3a78d-cc79-4187-929a-8aa1d1469990",
         "name": "Simulacrum",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -379,20 +367,8 @@
     },
     {
         "class": "card",
-        "cardId": "6cff3547-8c72-439a-91fe-ebe729dab748",
-        "name": "Songs of the Damned",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "eb8e00d2-2381-4d45-bed8-c9bf738a9419",
         "name": "Soul Burn",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
-        "cardId": "9f73597d-f453-4d37-b2ef-c54ef683a884",
-        "name": "Soul Exchange",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
     },
     {
@@ -830,13 +806,6 @@
         "class": "ability",
         "cardId": "e7c53ba4-9956-4cd6-85ca-2d6b61a5127c",
         "name": "Dance of the Dead",
-        "abilityId": "dance-of-the-dead-ltb",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "e7c53ba4-9956-4cd6-85ca-2d6b61a5127c",
-        "name": "Dance of the Dead",
         "abilityId": "dance-of-the-dead-upkeep",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
@@ -894,13 +863,6 @@
         "cardId": "6bbf1eab-bc32-4835-b566-8634b1fe81b0",
         "name": "Dragon Whelp",
         "abilityId": "dragon-whelp-pump",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "93372854-57e7-4db7-a1a6-376c9f49a514",
-        "name": "Dreams of the Dead",
-        "abilityId": "dreams-of-the-dead-reanimate",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

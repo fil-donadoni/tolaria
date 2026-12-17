@@ -341,6 +341,9 @@ export const danceOfTheDead = defineCard(() => ({
         zone: "graveyard",
         controller: "any",
     },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [{ op: "moveZone", target: { target: 0 }, to: "battlefield" }],
     staticEffects: [
         {
             kind: "pt-buff",
@@ -420,6 +423,8 @@ export const danceOfTheDead = defineCard(() => ({
             // `attachedToBeforeLeave`, is a separate `resolve`-only argument.
             // Blocked on: an attached-object-before-leave selector reachable
             // from a `leftTrigger` script.
+            // The sketch the Bot reads, as Animate Dead's.
+            aiEffects: [{ op: "sacrifice", target: { ref: "$source" } }],
             resolve: (ctx, event) => {
                 if (event.type !== "PERMANENT_LEFT") return;
                 const hostId = event.attachedToBeforeLeave;
@@ -2742,6 +2747,19 @@ export const songsOfTheDamned = defineCard(() => ({
     // field is a FIXED per-colour amount map, not an EffectValue — it cannot
     // carry a `count`. Planned-migratable. Blocked on: count-scaled produced
     // mana (an EffectValue-valued addMana amount).
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "graveyard",
+                controller: "controller",
+                filter: { type: "Creature" },
+            },
+            effects: [{ op: "addMana", mana: { B: 1 } }],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const creatures = ctx
             .getGraveyardCards(ctx.controller)

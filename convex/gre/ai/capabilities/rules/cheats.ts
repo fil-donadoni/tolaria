@@ -1,6 +1,7 @@
 // The `cheat` and `trigger` families (ADR 0192 Amendment I, point 4). Both
 // read ONE shape — a script that puts onto the battlefield a card it picked
-// in hand, library or graveyard — split by what the script does with the
+// in hand, library or graveyard, or found there by a walk or a reveal (every
+// creature card of a graveyard, exiled from it first or not: Living End) — split by what the script does with the
 // card afterwards (ADR 0192, Decision 3: each side states what the enabler's
 // own text checks).
 //
@@ -27,8 +28,9 @@
 //
 // `trigger` — one rule, each variant a filter on the EVENT a permanent's own
 // trigger pays on. The payoff is read off the Trigger Head on the card's own
-// event; a trigger on that event with no head keeps its subject in a
-// closure: it is reported unread, never guessed.
+// event, or off a keyword that is one (undying, persist); a written trigger
+// on that event with no head keeps its subject in a closure: it is reported
+// unread, never guessed.
 //
 //   * `enters` — ENABLER: the card is put in and taken away again (Sneak
 //     Attack, Flash), or a permanent is exiled and returned by the same script
@@ -55,6 +57,7 @@ import {
     familyVariantFilters,
     type CapabilityVariantFilter,
 } from "../../../../cards/capabilityRegistry";
+import { liveKeywordTriggerInstances } from "../../../../cards/abilities/liveKeywordTriggers";
 import type {
     ExpandedCardDefinition,
     TriggeredAbility,
@@ -419,21 +422,55 @@ const EVENTS: Record<TriggerEvent, EventReading> = {
 
 /** The family's variants, as the registry declares them, each with the
  *  reading of its event. */
-const TRIGGER_VARIANTS: readonly (readonly [string, EventReading])[] =
-    familyVariantFilters(TRIGGER_FAMILY).map(([variant, filter]) => {
-        if (filter.event === undefined) {
-            throw new Error(
-                `capability rules: trigger variant ${variant} names no event`
-            );
+const TRIGGER_VARIANTS: readonly (readonly [
+    string,
+    EventReading,
+    TriggerEvent,
+])[] = familyVariantFilters(TRIGGER_FAMILY).map(([variant, filter]) => {
+    if (filter.event === undefined) {
+        throw new Error(
+            `capability rules: trigger variant ${variant} names no event`
+        );
+    }
+    return [variant, EVENTS[filter.event], filter.event] as const;
+});
+
+/** Whether a keyword alone declares a trigger on `event` (undying,
+ *  CR 702.93a; persist, CR 702.79a; training, CR 702.149a): the engine derives
+ *  it from the live keyword list, with no Trigger Head. A keyword's trigger is
+ *  always its own permanent's, so the engine event and the zone its factory
+ *  was given say which one it pays on. */
+function keywordTriggersOn(
+    def: ExpandedCardDefinition,
+    event: TriggerEvent
+): boolean {
+    return liveKeywordTriggerInstances(def.staticAbilities).some((ability) => {
+        const toZone = ability.factoryHead?.toZone;
+        switch (event) {
+            case "enters":
+                return triggersOn(ability, "PERMANENT_ENTERED");
+            case "attacks":
+                return triggersOn(ability, "ATTACKERS_DECLARED");
+            case "leaves":
+                return (
+                    triggersOn(ability, "PERMANENT_LEFT") &&
+                    toZone === undefined
+                );
+            case "dies":
+                return (
+                    triggersOn(ability, "CREATURE_DIED") ||
+                    (triggersOn(ability, "PERMANENT_LEFT") &&
+                        (toZone === undefined || toZone === "graveyard"))
+                );
         }
-        return [variant, EVENTS[filter.event]] as const;
     });
+}
 
 function triggerMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const variants: string[] = [];
     const unread: UnreadShape[] = [];
     for (let i = 0; i < TRIGGER_VARIANTS.length; i++) {
-        const [variant, event] = TRIGGER_VARIANTS[i];
+        const [variant, event, name] = TRIGGER_VARIANTS[i];
         if (!event.card(def)) continue;
         unread.push(
             ...headlessOn(
@@ -443,7 +480,10 @@ function triggerMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
                 event.readable
             )
         );
-        if ((def.triggeredAbilities ?? []).some(event.own)) {
+        if (
+            (def.triggeredAbilities ?? []).some(event.own) ||
+            keywordTriggersOn(def, name)
+        ) {
             variants.push(variant);
         }
     }

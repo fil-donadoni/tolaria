@@ -29,6 +29,9 @@ export type RecallNominator = (typeof RECALL_NOMINATORS)[number];
 export interface CapabilitySampleCard {
     readonly cardId: string;
     readonly name: string;
+    /** On a tagged card of a family sampled whole: the goals it was tagged
+     *  with, which the answer covers too. */
+    readonly goals?: readonly string[];
 }
 
 /** One drawn card of the recall half, with who nominated it. */
@@ -36,8 +39,8 @@ export interface CapabilityRecallCard extends CapabilitySampleCard {
     readonly nominatedBy: readonly RecallNominator[];
 }
 
-/** A drawn sample. `capability` is a goal key (a family, or
- *  `<family>.<variant>`, ADR 0192 Amendment I); `precision` holds cards the
+/** A drawn sample. `capability` is a goal key, or the id of a family sampled
+ *  whole (`familyQuestion`, ADR 0192 Amendment I, point 4); `precision` holds cards the
  *  derivator TAGGED with it on `relation`'s side, `recall` cards it did not. */
 export interface CapabilitySampleFile {
     readonly capability: string;

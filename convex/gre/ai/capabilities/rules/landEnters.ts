@@ -53,6 +53,7 @@ import {
 import {
     grantedSitesOf,
     scriptedSitesOf,
+    targetAt,
     triggersOn,
     type ScriptedSite,
 } from "./sites";
@@ -175,7 +176,9 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
         if (f.op === "exile" && typeof f.bind === "string") {
             const index = fields(f.target).target;
             const target =
-                typeof index === "number" ? site.targets[index] : undefined;
+                typeof index === "number"
+                    ? targetAt(site, site.ops[i], index)
+                    : undefined;
             if (
                 target !== undefined &&
                 target.controller !== "opponent" &&
@@ -252,7 +255,7 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
                 if (putsItself && actsOnSource(op)) return true;
                 const index = fields(f.target).target;
                 if (typeof index !== "number") return false;
-                const target = site.targets[index];
+                const target = targetAt(site, op, index);
                 return (
                     target?.zone === "graveyard" &&
                     target.controller !== "opponent" &&

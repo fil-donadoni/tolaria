@@ -11,14 +11,24 @@
 // shuffle of its id-sorted population: the same seed over the same
 // population draws the same cards.
 //
+// A family sampled whole (`familyQuestion`) draws from every variant at once,
+// each tagged card with the goals it carries; the layer nominates by any
+// registry row one of its goals is stored as.
+//
 // READ. A judged card is one whose Card Capabilities row lists the sample's
 // question as `judged`; its answer is whether the row carries the goal's
-// stored registry row on the sample's side. A card judged only on another question is unjudged. Precision counts the tagged cards the owner said NO to,
+// stored registry row on the sample's side, or for a family its own yes
+// (`affirmed`). A card judged only on another question is unjudged. Precision counts the tagged cards the owner said NO to,
 // recall the untagged cards the owner said YES to. A half of fewer than 30
 // cards is held to the same rate, rounded down: 3 wrong in 30, 6 missed in
 // 30.
 import { makeRng } from "../../convex/gre/rng";
 import {
+    familyQuestion,
+    sampleGoalKeys,
+} from "../../convex/cards/capabilityRegistry";
+import {
+    judgedAnswer,
     layerCarries,
     rowAnswers,
     type CapabilityLayerRow,
@@ -85,15 +95,22 @@ export function drawCapabilitySample(
 ): CapabilitySampleFile {
     const { file, capability, relation, seed } = input;
     const rule = `${capability}.${relation}`;
-    const census = file.rules.find((row) => row.rule === rule);
-    if (census === undefined) {
+    const goals = sampleGoalKeys(capability);
+    const ruled = file.rules.some((row) =>
+        goals.some((goal) => row.rule === `${goal}.${relation}`)
+    );
+    if (!ruled) {
         throw new Error(
             `no derivator rule for ${rule} — rules: ${file.rules.map((r) => r.rule).join(", ")}`
         );
     }
-    const tagged: CapabilitySampleCard[] = file.cards
-        .filter((card) => card[relation].includes(capability))
-        .map((card) => ({ cardId: card.id, name: card.name }));
+    const whole = familyQuestion(capability) !== null;
+    const tagged: CapabilitySampleCard[] = file.cards.flatMap((card) => {
+        const carried = card[relation].filter((goal) => goals.includes(goal));
+        if (carried.length === 0) return [];
+        const drawn = { cardId: card.id, name: card.name };
+        return [whole ? { ...drawn, goals: carried } : drawn];
+    });
     const taggedIds = new Set(tagged.map((card) => card.cardId));
 
     const nominees = new Map<
@@ -109,7 +126,7 @@ export function drawCapabilitySample(
         nominees.set(cardId, entry);
     };
     for (const row of input.layer) {
-        if (layerCarries(row, capability, relation) === true) {
+        if (goals.some((goal) => layerCarries(row, goal, relation) === true)) {
             nominate(row.cardId, "layer");
         }
     }
@@ -133,7 +150,7 @@ export function drawCapabilitySample(
         capability,
         relation,
         seed,
-        fires: census.fires,
+        fires: tagged.length,
         precision: seededPick(tagged, CAPABILITY_SAMPLE_SIZE, seed).sort(
             byName
         ),
@@ -222,7 +239,7 @@ function readHalf(
             unjudged.push(card);
             continue;
         }
-        if (isError(layerCarries(row, capability, relation) === true)) {
+        if (isError(judgedAnswer(row, capability, relation))) {
             disagreeing.push(card);
         }
     }
@@ -409,6 +426,7 @@ export function layerRowsOf(file: {
             payoff: string[];
             reviewed: boolean;
             judged?: string[];
+            affirmed?: string[];
         }
     >;
 }): CapabilityLayerRow[] {
@@ -418,5 +436,6 @@ export function layerRowsOf(file: {
         payoff: row.payoff,
         reviewed: row.reviewed,
         ...(row.judged === undefined ? {} : { judged: row.judged }),
+        ...(row.affirmed === undefined ? {} : { affirmed: row.affirmed }),
     }));
 }
