@@ -16,6 +16,12 @@ import {
     landscapeBandVars,
     type LandscapeCardMetrics,
 } from "~/lib/landscape-board-bands";
+import {
+    DESKTOP_OPPONENT_BATTLEFIELD_BAND,
+    DESKTOP_OPPONENT_HAND_BAND,
+    DESKTOP_VIEWER_BATTLEFIELD_BAND,
+    DESKTOP_VIEWER_HAND_BAND,
+} from "~/lib/desktop-board-bands";
 import { rightPilesWidth } from "~/lib/right-piles-width";
 import { isCombatLineHot } from "~/lib/board-chrome-v4";
 import {
@@ -259,7 +265,7 @@ export default function BoardSurface({
                                             ? PORTRAIT_OPPONENT_HAND_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_OPPONENT_HAND_BAND
-                                              : "absolute left-0 right-[var(--right-piles-w)] top-0 h-[18%]"
+                                              : DESKTOP_OPPONENT_HAND_BAND
                                     }
                                 >
                                     {isPortrait ? (
@@ -313,7 +319,7 @@ export default function BoardSurface({
                                             ? PORTRAIT_OPPONENT_BATTLEFIELD_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_OPPONENT_BATTLEFIELD_BAND
-                                              : "absolute left-0 right-0 top-[18%] h-[32%]"
+                                              : DESKTOP_OPPONENT_BATTLEFIELD_BAND
                                     }
                                 >
                                     <BoardBattlefield
@@ -351,7 +357,7 @@ export default function BoardSurface({
                                               PORTRAIT_VIEWER_BATTLEFIELD_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_VIEWER_BATTLEFIELD_BAND
-                                              : "absolute left-0 right-0 top-1/2 h-[32%]"
+                                              : DESKTOP_VIEWER_BATTLEFIELD_BAND
                                     }
                                 >
                                     <BoardBattlefield
@@ -388,7 +394,7 @@ export default function BoardSurface({
                                               PORTRAIT_VIEWER_HAND_BAND
                                             : landscapeCompact
                                               ? LANDSCAPE_VIEWER_HAND_BAND
-                                              : "absolute left-0 right-[var(--right-piles-w)] bottom-0 h-[18%]"
+                                              : DESKTOP_VIEWER_HAND_BAND
                                     }
                                 >
                                     {isPortrait ? (

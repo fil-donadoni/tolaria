@@ -1,9 +1,10 @@
 // Mount point for the Verdict Proposal capture of a vs-Bot or a solo game:
 // records the human seat's decisions during
 // play — both seats in solo — and samples them for the Brain at game end.
-// Renders the play-time notes (Plan, comment, "obvious") for the seat on
-// screen. The judge and the notes run for an account that may give a Verdict
-// only (issue #10229): no one else is offered the review they feed.
+// The judge runs for an account that may give a Verdict only (issue #10229):
+// no one else is offered the review it feeds. The play-time notes (Plan,
+// comment, "obvious") for the seat on screen mount here too, hidden for now
+// ({@link PLAY_TIME_NOTES_SHOWN}).
 //
 // In a vs-Bot game it is also the Playbook's mount (issue #11342): a
 // designated account is shown the notice until it answers, and once it has
@@ -17,6 +18,12 @@ import { canSubmitVerdicts } from "~/lib/adminGating";
 import { usePlaybookCaptureStanding } from "~/hooks/usePlaybookCaptureStanding";
 import DecisionCaptureNotes from "./decision-capture-notes";
 import PlaybookCaptureNotice from "./playbook-capture-notice";
+
+/** The play-time Notes button is hidden on the board (owner ruling
+ *  2026-12-17, issue #13159) until the designed capture surface is decided
+ *  (issue #10089). Decisions are captured either way; `true` brings the button
+ *  back. */
+const PLAY_TIME_NOTES_SHOWN: boolean = false;
 
 export default function VerdictProposalCapture({
     gameId,
@@ -53,7 +60,10 @@ export default function VerdictProposalCapture({
         vsAi && standing === "capturing" && !noticeShownThisGame
     );
     const notes =
-        mayJudge && seq !== undefined && seatIds.includes(viewerId) ? (
+        PLAY_TIME_NOTES_SHOWN &&
+        mayJudge &&
+        seq !== undefined &&
+        seatIds.includes(viewerId) ? (
             // Keyed by seat: a solo seat switch never carries the other
             // seat's draft.
             <DecisionCaptureNotes

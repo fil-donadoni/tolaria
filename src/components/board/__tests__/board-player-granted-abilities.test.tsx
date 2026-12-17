@@ -387,7 +387,7 @@ describe("player-level granted abilities on the board (issue #2691, CR 605.3a)",
         // wrapper's whole in-flow height to itself.
         const wrapper = container.firstElementChild as HTMLElement;
         expect(zeroHeightBox.parentElement).toBe(wrapper);
-        expect(wrapper.className).toContain("play-area-center-x");
+        expect(wrapper.className).toContain("bottom-3");
         const plate = container.querySelector(
             '[data-arrow-anchor-player="p1"]'
         );
