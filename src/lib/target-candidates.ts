@@ -63,14 +63,28 @@ function isViewersSelection(
     return !!pendingTarget && pendingTarget.playerId === env.viewerId;
 }
 
+/** Whether `pendingTarget` is `viewerId`'s own selection AND is answered by
+ *  clicking permanents. A requirement on another zone names CARDS there (CR
+ *  115.2), never the permanents that happen to share their type. */
+export function isPermanentSelection(
+    pendingTarget: PendingTarget | undefined | null,
+    viewerId: string
+): pendingTarget is PendingTarget {
+    return (
+        !!pendingTarget &&
+        pendingTarget.playerId === viewerId &&
+        (pendingTarget.zone ?? "battlefield") === "battlefield" &&
+        wantsPermanentTarget(pendingTarget.targetType)
+    );
+}
+
 /** A battlefield permanent the viewer may pick for `pendingTarget`. */
 export function isLegalPermanentTarget(
     card: CardInstance,
     pendingTarget: PendingTarget | undefined | null,
     env: PermanentCandidateEnv
 ): boolean {
-    if (!isViewersSelection(pendingTarget, env)) return false;
-    if (!wantsPermanentTarget(pendingTarget.targetType)) return false;
+    if (!isPermanentSelection(pendingTarget, env.viewerId)) return false;
     return (
         matchesTargetRequirement(card, pendingTarget.targetType) &&
         matchesPermanentTargetFilters(

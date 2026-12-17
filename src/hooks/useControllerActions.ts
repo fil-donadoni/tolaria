@@ -549,8 +549,8 @@ export function useControllerActions(): ControllerState {
                     // Same window as Space's fall-through below: a P pressed
                     // before the payment banner renders must not end the turn.
                     // Nor while a choice or a graveyard target awaits this
-                    // viewer: the server rejects every pass then (ADR 0047). Over a Pass
-                    // Until Action this switches it to Pass Turn.
+                    // viewer: the server rejects every pass then (ADR 0047).
+                    // Over a Pass Until Action this switches it to Pass Turn.
                     handleEndTurn();
                 }
                 return;

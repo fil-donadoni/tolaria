@@ -4,6 +4,7 @@ import type { AbilityMode, ModeSelection } from "@convex/cards/types";
 import { useGameContext } from "~/hooks/useGameContext";
 import { viewerOwesInput } from "~/lib/expected-input";
 import { isBoardLookOnly } from "~/lib/focused-choice";
+import { isPermanentSelection } from "~/lib/target-candidates";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useAttackSequence } from "~/hooks/useAttackSequence";
 import {
@@ -31,7 +32,6 @@ import {
     getStackAbilities,
     getAnyPlayerStackAbilities,
     buildTriggerStateView,
-    wantsPermanentTarget,
     matchesTargetRequirement,
     matchesPermanentTargetFilters,
     isTapLockedBySummoningSickness,
@@ -534,10 +534,7 @@ export function useBattlefieldInteraction(player: Player) {
     // `getActivatable` decides WHICH abilities are offered.
     const viewerHasPriority = priorityPlayerId === playerId;
 
-    const isSelectingTarget =
-        !!pendingTarget &&
-        pendingTarget.playerId === playerId &&
-        wantsPermanentTarget(pendingTarget.targetType);
+    const isSelectingTarget = isPermanentSelection(pendingTarget, playerId);
 
     // Mid-resolution choice targeting a battlefield zone (CR 608.2). The
     // chooser (viewer == activeChoice.playerId) clicks on the battlefield

@@ -395,6 +395,21 @@ describe("GraveyardTargetDialog is a Focused Choice (issue #12181)", () => {
         expect(button("Choose no target")).toBeTruthy();
     });
 
+    it("a trigger with its minimum met commits with Done, never gives up", () => {
+        renderDialog(
+            pending({
+                ...TRIGGER,
+                count: { min: 1, max: 2 },
+                selected: [{ type: "graveyard-card", id: "m1" } as never],
+            }),
+            [player("me", "Me", [gyCard("m1", "me")])],
+            [triggerItem()]
+        );
+        expect(button("Choose no target")).toBeNull();
+        fireEvent.click(button("Done")!);
+        expect(confirmTargets).toHaveBeenCalledTimes(1);
+    });
+
     it("Cancel aborts a cast; Done commits a ranged one", () => {
         renderDialog(pending({ count: 1 }), [me]);
         expect(button("Done")).toBeNull();

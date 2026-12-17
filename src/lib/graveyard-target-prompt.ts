@@ -44,11 +44,11 @@ export function graveyardTargetPrompt(
         : ask[0].toUpperCase() + ask.slice(1);
 
     // Cancelling a TRIGGER's selection declines its target (CR 603.3d), so it
-    // is offered only as that, and only where the rules allow it. With no card
-    // left to pick it is the one way out, whatever the count.
+    // is offered only as that, and only where the rules allow it. Short of the
+    // minimum with no card left to pick, it is the one way out.
     const cancelLabel = !isTrigger
         ? request.cancelLabel
-        : min === 0 || !canPick
+        : min === 0 || (!canPick && picked < min)
           ? NO_TARGET
           : undefined;
 

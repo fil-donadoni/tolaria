@@ -201,6 +201,23 @@ describe("the board under a Focused Choice", () => {
         expect(calls).toEqual([]);
     });
 
+    it("collapsed graveyard target: no permanent of the wanted type reads as a target", () => {
+        const wanted = { targetType: "Land", controller: "you", count: 1 };
+        renderBoard(undefined, true, {
+            ...GRAVEYARD_TARGET,
+            ...wanted,
+            zone: "battlefield",
+        } as PendingTarget);
+        expect(document.querySelector(".card-ring-candidate")).toBeTruthy();
+        cleanup();
+        renderBoard(undefined, true, {
+            ...GRAVEYARD_TARGET,
+            ...wanted,
+        } as PendingTarget);
+        expect(permanent()).toBeTruthy();
+        expect(document.querySelector(".card-ring-candidate")).toBeNull();
+    });
+
     it("collapsed graveyard target: Escape and right-click never cancel it", () => {
         renderBoard(undefined, true, GRAVEYARD_TARGET);
         fireEvent.keyDown(window, { key: "Escape", code: "Escape" });

@@ -13,7 +13,7 @@ import GraveyardTabs from "./graveyard-tabs";
 import GraveyardCardPicker from "./graveyard-card-picker";
 
 /** The graveyard target picker (issue #314), a Focused Choice. When a pending
- *  target lives in the graveyard zone (CR 109.2 / 400.7) it opens by itself
+ *  target lives in the graveyard zone (CR 115.2) it opens by itself
  *  and the chooser picks a card without hunting through the board piles.
  *
  *   - The eligible graveyards (those holding ≥1 legal card) come from the
@@ -40,7 +40,7 @@ export default function GraveyardTargetDialog({
     stack: StackItem[];
     gameId: Id<"games">;
     playerId: string;
-    /** CR 109.5 — the current active player, for a `controller: "active"`
+    /** CR 102.1 — the current active player, for a `controller: "active"`
      *  filter. */
     activePlayerId: string;
 }) {

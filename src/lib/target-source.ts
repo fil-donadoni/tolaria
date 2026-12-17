@@ -17,7 +17,7 @@ import {
 /** The card `id` names, in whatever zone of whichever player the viewer can
  *  see it: a spell keeps its zone while its targets are chosen (a hand, a
  *  graveyard, an exile, the top of a library), and an activated ability's
- *  source may be a permanent or a card in hand or graveyard (CR 602.1). */
+ *  source may be a permanent or a card in hand or graveyard (CR 113.6). */
 function findVisibleCard(
     players: readonly Player[],
     id: string

@@ -148,10 +148,7 @@ export function pendingTargetingSession(
     // to point at, and no gesture on the board may cancel it.
     if (isGraveyardTargetForViewer(pendingTarget, env.viewerId)) return null;
     const targets: TargetingNode[] = [];
-    // CR 400.1 — a graveyard-zone requirement names cards in graveyards, not
-    // permanents that happen to share the type.
-    const onBoard = !pendingTarget.zone || pendingTarget.zone === "battlefield";
-    for (const p of onBoard ? env.allPlayers : []) {
+    for (const p of env.allPlayers) {
         for (const card of p.battlefield) {
             if (isLegalPermanentTarget(card, pendingTarget, env)) {
                 targets.push({ kind: "permanent", id: card.id });
