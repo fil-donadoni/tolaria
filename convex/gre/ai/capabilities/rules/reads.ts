@@ -1169,9 +1169,13 @@ export interface CardsMoved {
     readonly chosen: boolean;
 }
 
-/** A literal count, or null for one computed in play. */
+/** A literal count, or null for one computed in play. "Any number" is
+ *  written as the largest safe count (Scapeshift's lands): as many as its
+ *  controller picks, so computed in play too. */
 export function literalCount(value: unknown): number | null {
-    return typeof value === "number" ? value : null;
+    return typeof value === "number" && value < Number.MAX_SAFE_INTEGER
+        ? value
+        : null;
 }
 
 /** How many cards a `choice` Op's `count` picks: a literal, the literal

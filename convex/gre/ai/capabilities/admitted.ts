@@ -10,6 +10,12 @@
 //
 // First wave (issue #12725): the Lands cluster, all four sides passed the
 // owner's third reading (`docs/research/capability-samples-lands.md`).
+// Second wave (issue #12726): `discard`, both sides, and the `in-graveyard`
+// payoff for any card and for creature cards passed the owner's readings of
+// 2026-12-17 (`docs/research/capability-samples-graveyard.md`). The
+// `in-graveyard` and `cheat` enablers missed (issues #13235, #13236); the
+// `cheat` payoff, measured and not sampled, waits for its enabler by the
+// owner's ruling.
 
 import type { CapabilityRelation } from "./types";
 
@@ -25,4 +31,8 @@ export const ADMITTED_CAPABILITY_ROWS: readonly AdmittedCapabilityRow[] = [
     { goal: "land-enters", relation: "payoff" },
     { goal: "in-graveyard.land", relation: "enabler" },
     { goal: "in-graveyard.land", relation: "payoff" },
+    { goal: "in-graveyard.any", relation: "payoff" },
+    { goal: "in-graveyard.creature", relation: "payoff" },
+    { goal: "discard", relation: "enabler" },
+    { goal: "discard", relation: "payoff" },
 ];
