@@ -2434,6 +2434,22 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
         },
     },
     {
+        slug: "seat-counters",
+        module: "board/seat-counters-sheet.tsx",
+        label: "Seat counters sheet",
+        layer: "[data-seat-counters-sheet]",
+        layerAssert: {
+            label: "sheet layer",
+            locator: { selector: "[data-seat-counters-sheet]" },
+            check: "visible",
+        },
+        entry: {
+            label: "life step: Lose 1 life",
+            locator: { role: "button", name: "Lose 1 life" },
+            check: "reachable",
+        },
+    },
+    {
         slug: "sideboarding",
         // Printed cards cascade in type columns (issue #9820).
         cards: true,
