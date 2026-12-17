@@ -7,7 +7,10 @@ import { unleashForbidsBlock } from "@convex/cards/abilities/unleash";
 import { combatDeclarationCap } from "@convex/cards/attackRestrictions";
 import { useAttackSequence } from "~/hooks/useAttackSequence";
 import { effectivePower } from "~/lib/effective-stats";
-import { isLegalPermanentTarget } from "~/lib/target-candidates";
+import {
+    isLegalPermanentTarget,
+    isPermanentSelection,
+} from "~/lib/target-candidates";
 import {
     isCreature,
     isPlaneswalker,
@@ -20,7 +23,6 @@ import {
     matchesPermanentFilter,
     matchesTargetRequirement,
     matchesPermanentTargetFilters,
-    wantsPermanentTarget,
     isTapLockedBySummoningSickness,
     manaActivationRequiresTap,
     hasFixedSacrificeManaAbility,
@@ -199,10 +201,7 @@ export function useBattlefieldVisualState(
 
     const hasPriority = isMe && priorityPlayerId === playerId;
 
-    const isSelectingTarget =
-        !!pendingTarget &&
-        pendingTarget.playerId === playerId &&
-        wantsPermanentTarget(pendingTarget.targetType);
+    const isSelectingTarget = isPermanentSelection(pendingTarget, playerId);
 
     // CR 601.2c (issue #1104) — the cross-slot same-controller constraint's
     // sibling controllerId is now resolved INSIDE `matchesPermanentTargetFilters`

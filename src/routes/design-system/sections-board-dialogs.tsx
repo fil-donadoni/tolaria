@@ -405,14 +405,16 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Graveyard target picker",
         file: "board/graveyard-target-dialog.tsx",
         render: () => (
-            <GraveyardTargetDialog
-                pendingTarget={PENDING_TARGET}
-                me={PLAYERS[0]}
-                allPlayers={PLAYERS}
-                gameId={GAME_ID}
-                playerId={ME}
-                activePlayerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <GraveyardTargetDialog
+                    pendingTarget={PENDING_TARGET}
+                    allPlayers={PLAYERS}
+                    stack={[]}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                    activePlayerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {

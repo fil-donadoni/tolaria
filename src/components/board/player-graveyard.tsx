@@ -4,8 +4,6 @@ import {
     cardHasLegalAction,
     graveyardActionSources,
 } from "~/lib/card-actionable";
-import { useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
 import GraveyardIcon from "../icons/graveyard-icon";
 import type { Player } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
@@ -17,7 +15,6 @@ import {
     graveyardChoiceCards,
     isGraveyardChoiceActive,
 } from "~/lib/graveyard-choice";
-import { isEligibleGraveyardPile } from "~/lib/graveyard-targets";
 import {
     buildTriggerStateView,
     getGraveyardStackAbilities,
@@ -44,7 +41,6 @@ export default function PlayerGraveyard({
     onOpenChange?: (open: boolean) => void;
 }) {
     const {
-        gameId,
         playerId,
         pendingTarget,
         pendingChoices,
@@ -57,7 +53,6 @@ export default function PlayerGraveyard({
         stackItems,
         priorityPlayerId,
     } = useGameContext();
-    const selectTarget = useMutation(api.game.selectTarget);
     // Issue #9326 — position numbers (and the targeting sources' thumbnails)
     // while something on the stack targets a card in this graveyard; hovering
     // the pile focuses every relationship pointing into it.
@@ -79,25 +74,17 @@ export default function PlayerGraveyard({
         hasCardMenu,
     } = usePileBrowseMenu(pileActions, open, onOpenChange);
 
-    // CR 400.7 / 109.2: this graveyard accepts target clicks only when (a) a
-    // target selection is in progress, (b) it's targeting the graveyard zone,
-    // (c) the chooser is the local viewer, and (d) this pile's owner matches
-    // the controller-relationship filter, per the shared registry check.
-    const isGraveyardTarget =
-        !!pendingTarget &&
-        pendingTarget.zone === "graveyard" &&
-        pendingTarget.playerId === playerId &&
-        isEligibleGraveyardPile(
-            pendingTarget,
-            player.id,
-            playerId,
-            activePlayerId
-        );
+    // A Focused Choice (a target picked out of a graveyard included) owns the
+    // player's focus: the pile behind it can be read, never acted on.
+    const lookOnly = isBoardLookOnly(
+        { pendingChoices, pendingTarget },
+        playerId
+    );
 
     // CR 608.2 — mid-resolution graveyard pick (Recall): the active choice
     // returns N cards from this (the chooser's own) graveyard to hand. The
-    // pile switches from `selectTarget` routing to the buffered-choice path,
-    // mirroring the library search picker (a Focused Choice with its fixed footer;
+    // pile routes its clicks to the buffered-choice path, mirroring the
+    // library search picker (a Focused Choice with its fixed footer;
     // the ordered fan since issue #9874).
     const head = pendingChoices?.[0];
     const isGraveyardChoice = isGraveyardChoiceActive(head, player, playerId);
@@ -135,21 +122,12 @@ export default function PlayerGraveyard({
               }
               bufferCtx.toggle(card.id);
           }
-        : isGraveyardTarget
-          ? (card: { id: string }) =>
-                void selectTarget({
-                    gameId,
-                    playerId,
-                    targetType: "graveyard-card",
-                    targetId: card.id,
-                    targetPlayerId: player.id,
-                })
-          : undefined;
+        : undefined;
 
     // Issue #6917 — the `actionable` ring: the cards whose Flashback / play /
     // graveyard-ability button below would be enabled, decided by the SAME
     // predicate and source builder those buttons read, in a plain Priority
-    // window and never while a graveyard pick or target owns the pile.
+    // window — which no owed choice or target selection is.
     const priorityWindowOpen = usePlainPriorityWindow();
     const graveyardStateView = buildTriggerStateView(
         allPlayers,
@@ -164,7 +142,7 @@ export default function PlayerGraveyard({
         { stack: stackItems, priorityPlayerId }
     );
     const actionableIds =
-        player.id === playerId && !isGraveyardChoice && !isGraveyardTarget
+        player.id === playerId && !isGraveyardChoice
             ? new Set(
                   player.graveyard
                       .filter((card) =>
@@ -230,15 +208,7 @@ export default function PlayerGraveyard({
             // ordered fan, top on the right, filter keeps hidden slots.
             layout="fan"
             ordered
-            selectedIds={
-                isGraveyardChoice
-                    ? bufferCtx.buffer
-                    : isGraveyardTarget
-                      ? pendingTarget!.selected
-                            .filter((t) => t.type === "graveyard-card")
-                            .map((t) => t.id)
-                      : undefined
-            }
+            selectedIds={isGraveyardChoice ? bufferCtx.buffer : undefined}
             // Filtered graveyard pick (Exhume "only creatures", issue
             // #933 parity): gate the ring/click affordance to the
             // allow-listed cards, dimming the rest. `eligibleIds` is
@@ -265,10 +235,7 @@ export default function PlayerGraveyard({
             // graveyard target/choice owns the pile so the
             // interactions never collide.
             renderCardAction={
-                player.id === playerId &&
-                !isGraveyardChoice &&
-                !isGraveyardTarget &&
-                !isBoardLookOnly(pendingChoices, playerId)
+                player.id === playerId && !isGraveyardChoice && !lookOnly
                     ? (card, onClose) => {
                           const graveyardAbilities = getGraveyardStackAbilities(
                               card,

@@ -5,8 +5,9 @@ import {
     pendingChoiceRoutesToBattlefield,
     pendingChoiceRequiresBoardTap,
     pendingChoiceSpansAllBattlefields,
+    pendingTargetWantsBoard,
 } from "../pending-choice-labels";
-import type { PendingChoice } from "~/types/game";
+import type { PendingChoice, PendingTarget } from "~/types/game";
 
 function choice(over: Partial<PendingChoice>): PendingChoice {
     return {
@@ -281,5 +282,21 @@ describe("the battlefield-or-stack source pool (issue #5601)", () => {
             )
         ).toBe(false);
         expect(pendingChoiceCollapsesStack(undefined, "me", stack)).toBe(false);
+    });
+});
+
+describe("pendingTargetWantsBoard", () => {
+    it("holds for a target tapped on the board, not for one picked out of a graveyard", () => {
+        const target: PendingTarget = {
+            playerId: "me",
+            cardInstanceId: "src",
+            targetType: "Creature",
+            count: 1,
+            selected: [],
+        };
+        expect(pendingTargetWantsBoard(target, "me")).toBe(true);
+        expect(
+            pendingTargetWantsBoard({ ...target, zone: "graveyard" }, "me")
+        ).toBe(false);
     });
 });

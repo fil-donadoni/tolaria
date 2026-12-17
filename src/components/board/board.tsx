@@ -350,13 +350,19 @@ export default function Board({
     // Client-only per-choice minimize toggle for blocking choice dialogs
     // (issue #315). Shared by the banner and the library-pick modal so one
     // minimize collapses whichever surface the active choice uses. Resets when
-    // the choice resolves; never persisted to GameState.
-    const minimizedChoice = useMinimizedChoiceState(state?.pendingChoices?.[0]);
+    // the choice resolves; never persisted to GameState. A target picked out of
+    // a graveyard collapses through the same flag.
+    const minimizedChoice = useMinimizedChoiceState(
+        state?.pendingChoices?.[0],
+        state?.pendingTarget
+    );
     // Issue #7425 — view-only `promptCollapsed` flag for the payment banners
     // and the stack panel; `C` drives it (or the choice minimize above when a
     // choice of the viewer's is open). Resets when the open prompt changes.
     const promptCollapsed = usePromptCollapsedState(promptCollapseKey(state));
-    const viewerHasChoice = state?.pendingChoices?.[0]?.playerId === viewerId;
+    const viewerHasChoice =
+        state?.pendingChoices?.[0]?.playerId === viewerId ||
+        isGraveyardTargetForViewer(state?.pendingTarget, viewerId);
     const { toggle: toggleCollapsed } = promptCollapsed;
     const { isMinimized, minimize, restore } = minimizedChoice;
     usePromptCollapseHotkey(
@@ -726,9 +732,11 @@ export default function Board({
                                                                 pendingTarget={
                                                                     pendingTarget
                                                                 }
-                                                                me={me}
                                                                 allPlayers={
                                                                     allPlayers
+                                                                }
+                                                                stack={
+                                                                    stackItems
                                                                 }
                                                                 gameId={gameId}
                                                                 playerId={

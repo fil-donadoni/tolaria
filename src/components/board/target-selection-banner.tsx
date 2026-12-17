@@ -77,10 +77,11 @@ export default function TargetSelectionBanner({
     const { outerClassName, outerStyle, innerClassName, dragHandlers } =
         usePromptBannerPosition({ pinned: true });
     const divide = useDivideBuffer();
+    const players = allPlayers ?? (me ? [me] : []);
 
     const { cardName, provenance } = describeTargetSource(
         pendingTarget,
-        me,
+        players,
         stack
     );
     const isCopyRetarget = pendingTarget.kind === "copy-retarget";
@@ -225,7 +226,7 @@ export default function TargetSelectionBanner({
                     {divide.active && <DivideTargetList />}
                     <KeepTargetButtons
                         pendingTarget={pendingTarget}
-                        players={allPlayers ?? (me ? [me] : [])}
+                        players={players}
                         stack={stack}
                         gameId={gameId}
                         playerId={playerId}

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useState } from "react";
-import type { PendingChoice } from "~/types/game";
+import { resolvePendingTargetKind } from "@convex/gre/constants";
+import type { PendingChoice, PendingTarget } from "~/types/game";
 import { deriveChoiceKey } from "~/hooks/usePendingChoiceBuffer";
 
 /** Client-only, per-choice minimize toggle for blocking choice dialogs
@@ -27,16 +28,33 @@ export const MinimizedChoiceContext = createContext<MinimizedChoice | null>(
     null
 );
 
-/** Owns the minimize flag for the active pending choice. Mounted by the
- *  board so the banner and the library-pick modal share one toggle. Resets
- *  when the choice identity changes (next choice in a chain, or queue
- *  empties). */
+/** Identity of a target selection: what is being aimed and which of its
+ *  target groups (CR 601.2c) is being answered. `selected` is left out: a pick
+ *  does not make it another question. */
+function deriveTargetKey(target: PendingTarget | undefined): string | null {
+    if (!target) return null;
+    return [
+        "target",
+        target.playerId,
+        resolvePendingTargetKind(target.kind),
+        target.cardInstanceId,
+        target.abilityId ?? "",
+        target.remainingRequirements?.length ?? 0,
+    ].join(":");
+}
+
+/** Owns the minimize flag for the active pending choice or target selection.
+ *  Mounted by the board so every surface that asks shares one toggle. Resets
+ *  when the question's identity changes (next choice in a chain, next target
+ *  group, or nothing left to ask). */
 export function useMinimizedChoiceState(
-    activeChoice: PendingChoice | undefined
+    activeChoice: PendingChoice | undefined,
+    pendingTarget?: PendingTarget
 ): MinimizedChoice {
     const [isMinimized, setIsMinimized] = useState(false);
 
-    const choiceKey = deriveChoiceKey(activeChoice);
+    const choiceKey =
+        deriveChoiceKey(activeChoice) ?? deriveTargetKey(pendingTarget);
 
     // Reset when the choice identity changes — same render-time pattern the
     // buffer uses. A fresh Pending Choice always starts expanded.

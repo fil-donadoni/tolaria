@@ -1,7 +1,7 @@
 // Which choices take the Focused Choice container, and what it is titled
 // (PRD issue #11621 § B, issue #11648).
 import { describe, expect, it } from "vitest";
-import type { PendingChoice } from "~/types/game";
+import type { PendingChoice, PendingTarget } from "~/types/game";
 import {
     focusedChoiceHeading,
     isBoardLookOnly,
@@ -57,12 +57,34 @@ describe("isFocusedChoice", () => {
 describe("isBoardLookOnly", () => {
     it("holds for the chooser of the head choice and nobody else", () => {
         const mine = choice({});
-        expect(isBoardLookOnly([mine], "me")).toBe(true);
-        expect(isBoardLookOnly([mine], "opp")).toBe(false);
-        expect(isBoardLookOnly([choice({ kind: "may-pay" }), mine], "me")).toBe(
-            false
-        );
-        expect(isBoardLookOnly(undefined, "me")).toBe(false);
+        const view = (...pendingChoices: PendingChoice[]) => ({
+            pendingChoices,
+        });
+        expect(isBoardLookOnly(view(mine), "me")).toBe(true);
+        expect(isBoardLookOnly(view(mine), "opp")).toBe(false);
+        expect(
+            isBoardLookOnly(view(choice({ kind: "may-pay" }), mine), "me")
+        ).toBe(false);
+        expect(isBoardLookOnly({}, "me")).toBe(false);
+    });
+
+    it("holds for the chooser of a graveyard target, not of a board one", () => {
+        const pendingTarget: PendingTarget = {
+            playerId: "me",
+            cardInstanceId: "src",
+            targetType: "card",
+            zone: "graveyard",
+            count: 1,
+            selected: [],
+        };
+        expect(isBoardLookOnly({ pendingTarget }, "me")).toBe(true);
+        expect(isBoardLookOnly({ pendingTarget }, "opp")).toBe(false);
+        expect(
+            isBoardLookOnly(
+                { pendingTarget: { ...pendingTarget, zone: "battlefield" } },
+                "me"
+            )
+        ).toBe(false);
     });
 });
 

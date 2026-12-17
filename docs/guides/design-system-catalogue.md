@@ -51,6 +51,11 @@ graveyard leg) and its counter; the picks stay in the shared choice buffer. On
 a phone, a choice with no Cancel gives the counter the whole top row of the
 footer instead of leaving it alone beside an empty cell.
 
+**A target picked out of a graveyard is one too** (issue #12181):
+`GraveyardTargetDialog`, with a tab per eligible graveyard. It has no Confirm
+when the last pick is the answer, and an "up to N" trigger is declined only by
+its "Choose no target" button.
+
 ## The five page models
 
 1. **Page container** — ground, width (`narrow` or `wide`), padding, and one
