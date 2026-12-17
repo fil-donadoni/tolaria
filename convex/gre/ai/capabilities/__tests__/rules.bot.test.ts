@@ -178,9 +178,24 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Abhorrent Oculus",
             // Threshold: a static condition counting every card.
             "Werebear",
+            // A card taken back, put on top, or cast from there; every one
+            // of them given flashback; cards exiled from there as a payment.
+            "Regrowth",
+            "Reclaim",
+            "Snapcaster Mage",
+            "Emry, Lurker of the Loch",
+            "Past in Flames",
+            "Young Necromancer",
         ],
-        // It draws; it counts land cards only.
-        not: ["Ancestral Recall", "Knight of the Reliquary"],
+        // It draws; it counts land cards only; it exiles a card of any
+        // graveyard; it picks among the cards it has just milled.
+        not: [
+            "Ancestral Recall",
+            "Knight of the Reliquary",
+            "Scrabbling Claws",
+            "Surgical Extraction",
+            "Something Worth Saving",
+        ],
     },
     "in-graveyard.creature.enabler": {
         tags: [
@@ -197,9 +212,22 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Wasteland", "Fireblast", "Armageddon"],
     },
     "in-graveyard.creature.payoff": {
-        // A static amount counting creature cards in graveyards.
-        tags: ["Mortivore"],
-        not: ["Werebear", "Knight of the Reliquary", "Treasure Cruise"],
+        tags: [
+            // A static amount counting creature cards in graveyards.
+            "Mortivore",
+            // A creature card returned from there, one or every one: a
+            // reanimation is paid by it and enables the cheat.
+            "Raise Dead",
+            "Animate Dead",
+            "Living End",
+            "Shallow Grave",
+        ],
+        not: [
+            "Werebear",
+            "Knight of the Reliquary",
+            "Treasure Cruise",
+            "Regrowth",
+        ],
     },
     // The goal is the discard itself (CR 701.9a), watched by its payoff.
     "discard.enabler": {
@@ -211,10 +239,16 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Liliana of the Veil",
             // A card that discards itself (cycling, CR 702.29a).
             "Street Wraith",
+            // A kicker (escalate) paid with a card; a target player who
+            // draws, then discards; an ability it grants.
+            "Collective Brutality",
+            "Dack Fayden",
+            "Hard Cover",
         ],
         // A search into the graveyard and a mill fill it, never discarding:
         // they enable `in-graveyard`.
-        not: ["Entomb", "Thought Scour", "Ancestral Recall"],
+        // A target player only made to discard is an opponent.
+        not: ["Entomb", "Thought Scour", "Ancestral Recall", "Mind Rot"],
     },
     "discard.payoff": {
         // Madness (CR 702.35a); a trigger on its controller's discard.

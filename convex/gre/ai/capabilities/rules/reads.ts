@@ -14,7 +14,12 @@ import { CASTABLE_PERMANENT_TYPES } from "../../../../cards/types";
 import { DISCARD_HAND_COUNT, LAND_TYPES, manaValue } from "../../../constants";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { childOpArrays } from "../../effectOpChildren";
-import { flattenOps, targetAt, type ScriptedSite } from "./sites";
+import {
+    flattenOps,
+    grantedAbilitySitesOf,
+    targetAt,
+    type ScriptedSite,
+} from "./sites";
 
 /** A loosely-read object: the readers walk definition data whose exact Op
  *  shape varies by Op. */
@@ -465,6 +470,96 @@ export function graveyardPicks(site: ScriptedSite): unknown[] {
         if (site.targets[i].zone === "graveyard") out.push(site.targets[i]);
     }
     return out;
+}
+
+/** The zones a card taken back from a graveyard goes to. */
+const RETURN_ZONES: ReadonlySet<unknown> = new Set([
+    "hand",
+    "battlefield",
+    "library-top",
+]);
+
+/** The Ops that let a card in a graveyard be used from there. */
+const GRAVEYARD_USE_OPS: ReadonlySet<unknown> = new Set([
+    "grantFlashback",
+    "grantCastFromGraveyard",
+    "castDuringResolution",
+    "becomeCopy",
+]);
+
+/** What each card the site's script takes out of, or uses from, a graveyard
+ *  its controller can own accepts: a return to hand, to the battlefield or on
+ *  top of the library, a cast from there, a payment made of those cards —
+ *  picked, targeted, the top one or every one. A card of any graveyard it
+ *  only exiles or buries in a library is aimed at an opponent, and a pick
+ *  among the cards the same script has just put there reads no graveyard. */
+export function graveyardReturns(site: ScriptedSite): unknown[] {
+    const picks = new Map<string, unknown>();
+    const out: unknown[] = [];
+    for (let i = 0; i < site.ops.length; i++) {
+        const op = site.ops[i];
+        const f = fields(op);
+        const own = f.player === "controller" || refOf(f.player) === EACH;
+        if (f.op === "choice" && f.zone === "graveyard" && own) {
+            const theirs =
+                f.candidates === undefined && f.zoneOwnerId === undefined;
+            if (theirs && typeof f.bind === "string") {
+                picks.set(f.bind, f.filter ?? {});
+            }
+            continue;
+        }
+        if (f.op === "mayPay" && f.player === "controller") {
+            const paid = fields(fields(f.cost).graveyard);
+            if (paid.action !== undefined) out.push(paid.filter ?? {});
+            continue;
+        }
+        if (f.op === "forEach") {
+            const { set: zone, controller, filter } = fields(f.select);
+            const sweeps =
+                zone === "graveyard" &&
+                countsOwn({ zone, controller, filter }) &&
+                childOpArrays(op).some((body) => body.some(takesEach));
+            const back =
+                zone === "exiledWithSource"
+                    ? walkedCards(site, fields(f.select))
+                    : null;
+            if (sweeps) out.push(filter ?? {});
+            else if (back?.from === "graveyard") out.push(back.filter);
+            continue;
+        }
+        const returns =
+            f.op === "moveZone"
+                ? RETURN_ZONES.has(f.to)
+                : GRAVEYARD_USE_OPS.has(f.op);
+        const taken = f.cards ?? f.target ?? f.card;
+        const target = targetAt(site, op, targetIndexOf(taken));
+        if (target?.zone === "graveyard") {
+            const mine = target.controller === "you";
+            if (mine || (returns && target.controller !== "opponent")) {
+                out.push(target);
+            }
+            continue;
+        }
+        if (!returns) continue;
+        const picked = picks.get(refOf(taken) ?? "");
+        if (picked !== undefined) out.push(picked);
+        const top = fields(taken);
+        if (top.zone === "graveyard" && top.player === "controller") {
+            out.push(top.filter ?? {});
+        }
+    }
+    return out;
+}
+
+/** Whether an Op of a walk takes the member it walks out of a graveyard, or
+ *  lets it be used from there. */
+function takesEach(op: EffectOp): boolean {
+    const f = fields(op);
+    const acts =
+        f.op === "moveZone"
+            ? RETURN_ZONES.has(f.to)
+            : GRAVEYARD_USE_OPS.has(f.op);
+    return acts && refOf(f.target ?? f.card) === EACH;
 }
 
 /** How a script takes a permanent off the battlefield again: into a
@@ -1118,6 +1213,9 @@ export function ownDiscardSourcesOf(
     (def.alternativeCosts ?? []).forEach((cost) =>
         push("spell", "hand", discardLeg(cost))
     );
+    (def.kickers ?? []).forEach((cost) =>
+        push("spell", "hand", discardLeg(cost))
+    );
     (def.entersWith?.asEnters ?? []).forEach((entry) => {
         const f = fields(entry);
         if (f.kind === "discard") {
@@ -1126,12 +1224,10 @@ export function ownDiscardSourcesOf(
             ]);
         }
     });
-    for (let s = 0; s < sites.length; s++) {
-        push(
-            sites[s].site,
-            sites[s].suppliesFrom,
-            scriptDiscardsOf(sites[s].ops)
-        );
+    const scripted = [...sites, ...grantedAbilitySitesOf(def)];
+    for (let s = 0; s < scripted.length; s++) {
+        const { site, suppliesFrom } = scripted[s];
+        push(site, suppliesFrom, scriptDiscardsOf(scripted[s]));
     }
     return out;
 }
@@ -1177,11 +1273,24 @@ function costDiscardsOf(cost: unknown): CardsMoved[] {
 }
 
 /** What each discard a script asks of its controller takes: a whole hand
- *  (how many is computed in play) and cards at random are not chosen. */
-function scriptDiscardsOf(ops: readonly EffectOp[]): CardsMoved[] {
+ *  (how many is computed in play) and cards at random are not chosen. A
+ *  target player who also draws by the same script may be its controller
+ *  (Dack Fayden); one only made to discard is an opponent. */
+function scriptDiscardsOf(site: ScriptedSite): CardsMoved[] {
+    const { ops } = site;
     const out: CardsMoved[] = [];
+    const looting = new Set<number>();
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        const index = f.op === "draw" ? targetIndexOf(f.player) : null;
+        if (index !== null && millsOwn(site, ops[i], f.player)) {
+            looting.add(index);
+        }
+    }
     const own = (player: unknown): boolean =>
-        player === "controller" || refOf(player) === "$each";
+        player === "controller" ||
+        refOf(player) === EACH ||
+        looting.has(targetIndexOf(player) ?? -1);
     const discarded = new Set<string>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);

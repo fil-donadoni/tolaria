@@ -5,6 +5,7 @@
 
 import type {
     ActivatedAbility,
+    CardDefinition,
     ExpandedCardDefinition,
     EffectOp,
     TargetRequirement,
@@ -242,6 +243,14 @@ export function grantedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
         ),
         head: ability.head,
     }));
+}
+
+/** The activated abilities `def` grants to permanents ("enchanted creature has
+ *  '{T}: …'", CR 613.1f), read as `grantedSitesOf` reads the triggered ones. */
+export function grantedAbilitySitesOf(def: CardDefinition): ScriptedSite[] {
+    return (def.grantTemplates ?? []).map((ability, i) =>
+        scriptedSite(`grantTemplates[${i}]`, ability, "battlefield")
+    );
 }
 
 /** Whether a site's body is a closure with no script beside it. */

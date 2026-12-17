@@ -64,8 +64,12 @@
 //   * Any card: a cost that exiles cards from its controller's graveyard
 //     (delve, CR 702.66; escape, CR 702.138; an "exile N cards from your
 //     graveyard" cost) or an amount or a condition counting cards there
-//     (threshold's seven).
-//   * Creature cards: the same cost or count, of creature cards only.
+//     (threshold's seven); or a card taken back or used from there — returned
+//     to hand (Regrowth), to the battlefield or on top of the library, cast
+//     or given flashback (Snapcaster Mage). A card of any graveyard it only
+//     exiles is graveyard hate, no payoff.
+//   * Creature cards: the same cost, count or return, of creature cards only
+//     (Raise Dead; Animate Dead, which enables the cheat with it).
 //
 // A count or cost of another kind of card (artifact cards) has no variant of
 // its own: the any-card variant is the one whose filter lets it through. A
@@ -97,6 +101,7 @@ import {
     filtersLands,
     grantedSacrificeCostsOf,
     graveyardPicks,
+    graveyardReturns,
     graveyardSearchesOf,
     hasKeyword,
     hasType,
@@ -113,7 +118,11 @@ import {
     sweepsOwnLands,
     typeCanAnswer,
 } from "./reads";
-import { scriptedSitesOf, type ScriptedSite } from "./sites";
+import {
+    grantedAbilitySitesOf,
+    scriptedSitesOf,
+    type ScriptedSite,
+} from "./sites";
 
 const FAMILY = "in-graveyard";
 
@@ -262,9 +271,12 @@ function graveyardMovesOf(def: ExpandedCardDefinition): GraveyardMove[] {
         if (destroysChosenLands(site.ops)) {
             push(site.site, { filter: LAND_CARD, cards: null, chosen: true });
         }
-        const mills = ownMillsOf(site);
+    }
+    const milling = [...sites, ...grantedAbilitySitesOf(def)];
+    for (let i = 0; i < milling.length; i++) {
+        const mills = ownMillsOf(milling[i]);
         for (let m = 0; m < mills.length; m++) {
-            push(site.site, {
+            push(milling[i].site, {
                 filter: ANY_CARD,
                 cards: mills[m],
                 chosen: false,
@@ -523,6 +535,13 @@ function countAsks(
                     { from: site.home, suppliedIn: "graveyard" },
                 ]);
             }
+        }
+        const returned = graveyardReturns(site);
+        for (let t = 0; t < returned.length; t++) {
+            out.push([
+                variantChecking(returned[t]),
+                { from: site.home, suppliedIn: "graveyard" },
+            ]);
         }
     }
     return out;

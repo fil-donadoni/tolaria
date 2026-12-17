@@ -51,18 +51,6 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             reason: "its body is a closure with no script beside it: no rule can read it",
         },
         {
-            // Dack Fayden
-            cardId: "3fcb7810-1054-4001-855c-6e17939b3d3f",
-            rule: "in-graveyard.land.enabler",
-            reason: "a target player draws and discards: the rule refuses a discard asked of a target player, though its controller may be the target",
-        },
-        {
-            // Evanescent Intellect
-            cardId: "d38cfe97-77b3-4423-95ac-88eb850cf854",
-            rule: "in-graveyard.land.enabler",
-            reason: "the mill is the effect of an ability it grants: the rule reads the costs of a granted ability, not what it does",
-        },
-        {
             // Fast // Furious
             cardId: "5b209759-6215-49e8-a6a0-a6c94040adb2",
             rule: "in-graveyard.land.enabler",
