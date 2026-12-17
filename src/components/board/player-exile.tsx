@@ -15,7 +15,6 @@ import { useZoneTargetCaption } from "~/hooks/useZoneTargetCaption";
 import ExileIcon from "../icons/exile-icon";
 import ExileCastButton from "./exile-cast-button";
 import SuspendedBadge from "./suspended-badge";
-import LibrarySearchConfirm from "./library-search-confirm";
 
 export default function PlayerExile({
     player,
@@ -134,16 +133,22 @@ export default function PlayerExile({
             }
             zoneIcon={<ExileIcon className="w-8 h-8 opacity-60" />}
             onCardClick={onCardClick}
-            forceOpen={isExileChoice && !isMinimized}
-            onMinimize={isExileChoice ? minimize : undefined}
+            choice={
+                isExileChoice
+                    ? {
+                          collapsed: isMinimized,
+                          onCollapse: minimize,
+                          answer: {
+                              mode: "pick",
+                              min: choiceMin,
+                              max: choiceMax,
+                          },
+                      }
+                    : undefined
+            }
             layout="grid"
             selectedIds={isExileChoice ? bufferCtx.buffer : undefined}
             eligibleIds={isExileChoice ? eligibleIds : undefined}
-            footer={
-                isExileChoice ? (
-                    <LibrarySearchConfirm min={choiceMin} max={choiceMax} />
-                ) : undefined
-            }
             // CR 601.3 — a card a player has exiled with cast-from-exile
             // permission (Ice Cauldron) is castable by that player from
             // the Exile zone. Surface a Cast button on those cards; the

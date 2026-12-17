@@ -40,6 +40,31 @@ const slots = () =>
     ].map((el) => el.dataset.slotName);
 
 describe("FocusedChoice — the footer", () => {
+    it("on a phone, a choice with no Cancel gives the counter the whole top row (issue #11650)", () => {
+        const slot = (name: string) =>
+            document.querySelector<HTMLElement>(`[data-slot-name="${name}"]`)!;
+        const { unmount } = render(choice({ counter: "1 of 2" }));
+        // The slot stays mounted (desktop keeps its place) but takes no cell.
+        expect(slot("cancel").classList.contains("hidden")).toBe(true);
+        expect(slot("counter").classList.contains("col-span-2")).toBe(true);
+        expect(slot("counter").classList.contains("max-sm:hidden")).toBe(false);
+        unmount();
+
+        const withCancel = render(
+            choice({
+                counter: "1 of 2",
+                cancel: { label: "Cancel", onClick: () => {} },
+            })
+        );
+        expect(slot("cancel").classList.contains("hidden")).toBe(false);
+        expect(slot("counter").classList.contains("col-span-2")).toBe(false);
+        withCancel.unmount();
+
+        // Nothing counted and nothing to cancel: no top row at all.
+        render(choice());
+        expect(slot("counter").classList.contains("max-sm:hidden")).toBe(true);
+    });
+
     it("keeps the same slots in the same order whatever the choice offers", () => {
         const { unmount } = render(choice());
         const forced = slots();

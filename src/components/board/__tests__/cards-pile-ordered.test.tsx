@@ -52,7 +52,8 @@ function renderOrdered(cards: CardInstance[] = PILE) {
             cards={cards}
             layout="fan"
             ordered
-            forceOpen
+            open
+            onOpenChange={() => {}}
             title="Graveyard"
         />
     );
@@ -163,7 +164,8 @@ describe("CardsPile — ordered pile fan (issue #9874)", () => {
                 layout="fan"
                 ordered
                 topOnRight
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 title="Graveyard"
             />
         );
@@ -180,7 +182,8 @@ describe("CardsPile — ordered pile fan (issue #9874)", () => {
                 cards={PILE}
                 layout="fan"
                 ordered
-                forceOpen
+                open
+                onOpenChange={() => {}}
                 title="Graveyard"
                 onCardClick={() => {}}
                 eligibleIds={new Set(["bolt-a", "bear-a"])}

@@ -4,7 +4,6 @@ import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import { orderLibrarySearchCards } from "~/lib/library-search-order";
 import CardsPile from "./cards-pile";
-import LibrarySearchConfirm from "./library-search-confirm";
 
 /** Modal picker for a mid-resolution hand-zone choice (CR 608.2) whose
  *  picked-from hand belongs to ANOTHER player — Thoughtseize / Duress / Hymn
@@ -28,7 +27,7 @@ import LibrarySearchConfirm from "./library-search-confirm";
  *  their job.
  *
  *  Reuses the SAME picker surface, display and highlight as the `search-library`
- *  fetch (a `CardsPile` grid + `LibrarySearchConfirm` Done, driven by the shared
+ *  fetch (a `CardsPile` grid in the Focused Choice container, driven by the shared
  *  `usePendingChoiceBuffer`): the opponent's tiny top-of-board hand is never made
  *  clickable — the chooser picks from this dialog instead.
  *
@@ -104,12 +103,14 @@ export default function HandCardPick() {
             isFaceDown={false}
             layout="grid"
             title={head.prompt ?? "Choose a card"}
-            forceOpen={!isMinimized}
-            onMinimize={minimize}
+            choice={{
+                collapsed: isMinimized,
+                onCollapse: minimize,
+                answer: { mode: "pick", min, max },
+            }}
             selectedIds={bufferCtx.buffer}
             eligibleIds={eligibleIds}
             onCardClick={onCardClick}
-            footer={<LibrarySearchConfirm min={min} max={max} />}
         />
     );
 }

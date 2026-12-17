@@ -31,8 +31,6 @@ import { zonePileNodeId } from "~/lib/target-arrow-geometry";
 import GraveyardFlashbackButton from "./graveyard-flashback-button";
 import GraveyardPlayLandButton from "./graveyard-play-land-button";
 import GraveyardActivateButton from "./graveyard-activate-button";
-import LibrarySearchConfirm from "./library-search-confirm";
-import MayPayGraveyardConfirm from "./may-pay-graveyard-confirm";
 
 export default function PlayerGraveyard({
     player,
@@ -210,11 +208,24 @@ export default function PlayerGraveyard({
             zoneIcon={<GraveyardIcon className="w-8 h-8 opacity-60" />}
             onCardClick={onCardClick}
             // Issue #315 parity with the library picker: a blocking
-            // graveyard pick owns a forceOpen grid modal (collapsible to
-            // the controller) with per-card selection rings and a
-            // reachable Done button.
-            forceOpen={isGraveyardChoice && !isMinimized}
-            onMinimize={isGraveyardChoice ? minimize : undefined}
+            // graveyard pick is a Focused Choice (issue #11650), collapsible
+            // to the controller, with per-card selection rings and the
+            // container's fixed footer.
+            choice={
+                isGraveyardChoice
+                    ? {
+                          collapsed: isMinimized,
+                          onCollapse: minimize,
+                          answer: isMayPayGraveyardPick
+                              ? { mode: "may-pay-return", required: choiceMax }
+                              : {
+                                    mode: "pick",
+                                    min: choiceMin,
+                                    max: choiceMax,
+                                },
+                      }
+                    : undefined
+            }
             // Graveyard order is rules-relevant (issue #9874): the dialog is the
             // ordered fan, top on the right, filter keeps hidden slots.
             layout="fan"
@@ -234,13 +245,6 @@ export default function PlayerGraveyard({
             // `undefined` for an unfiltered pick, so every card stays
             // selectable. Mirrors the library search + hand-pick paths.
             eligibleIds={isGraveyardChoice ? eligibleIds : undefined}
-            footer={
-                isMayPayGraveyardPick ? (
-                    <MayPayGraveyardConfirm required={choiceMax} />
-                ) : isGraveyardChoice ? (
-                    <LibrarySearchConfirm min={choiceMin} max={choiceMax} />
-                ) : undefined
-            }
             // CR 702.34 — a card in the viewer's own graveyard with a
             // Flashback cost (printed or granted, projected as
             // `legalActions` + `castKind`) surfaces a Flashback/Escape
