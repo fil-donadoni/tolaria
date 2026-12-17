@@ -78,7 +78,7 @@ export default function SeatMedallion({
             </div>
             <div className="flex h-[88px] min-w-0 flex-1 flex-col items-start justify-center gap-1.5">
                 <span
-                    className="max-w-[170px] truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-text [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]"
+                    className="max-w-[170px] truncate type-label font-semibold tracking-[0.14em] text-text [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]"
                     data-plaque-name
                 >
                     {name}
