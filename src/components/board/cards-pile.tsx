@@ -201,11 +201,11 @@ type CardsPileProps = {
      *  which a left click opens; the collapsed stack's own `onClick` would
      *  fire FIRST and open the browse dialog too, two surfaces on one click.
      *  When true, the collapsed stack renders with NO click handler of its
-     *  own — the click bubbles untouched to the ancestor, which owns it. Browsing then requires `open`/`onOpenChange` to be
-     *  supplied (typically from the same "Browse pile…" menu item's
-     *  `onSelect`) — this flag also keeps the collapsed stack visible while
-     *  those are controlled, unlike the #336 chip mode below, whose whole
-     *  point is to suppress it. */
+     *  own — the click bubbles untouched to the ancestor, which owns it.
+     *  Browsing then requires `open`/`onOpenChange` to be supplied (typically
+     *  from the same "Browse pile…" menu item's `onSelect`) — this flag also
+     *  keeps the collapsed stack visible while those are controlled, unlike
+     *  the #336 chip mode below, whose whole point is to suppress it. */
     hasCardMenu?: boolean;
     /** Per-card caption printed UNDER the card in the reveal dialog. Used by the
      *  attachment cluster for the "Attached to: X" line (CR 303.4 / 301.5), where

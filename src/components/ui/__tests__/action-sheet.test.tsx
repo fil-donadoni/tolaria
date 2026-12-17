@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import GameDialog from "../game-dialog";
 import ActionSheet, { type ActionSheetItem } from "../action-sheet";
 
 function makeItems(onSelect = vi.fn()): ActionSheetItem[] {
@@ -60,5 +61,24 @@ describe("ActionSheet", () => {
         expect(
             document.querySelector('[data-slot="sheet-overlay"]')!.className
         ).toContain("modal-scrim");
+    });
+
+    // A cast off a graveyard or exile reveal asks from inside a dialog: with no
+    // scrim of its own the reveal's buttons stayed live behind the sheet.
+    it("keeps its scrim when opened from inside a dialog, and closes alone", () => {
+        const onClose = vi.fn();
+        const onDialogChange = vi.fn();
+        render(
+            <GameDialog open onOpenChange={onDialogChange} title="Graveyard">
+                <ActionSheet open onClose={onClose} items={makeItems()} />
+            </GameDialog>
+        );
+        const scrim = document.querySelector('[data-slot="sheet-overlay"]');
+        expect(scrim).not.toBeNull();
+        fireEvent.pointerDown(scrim!);
+        fireEvent.mouseDown(scrim!);
+        fireEvent.click(scrim!);
+        expect(onClose).toHaveBeenCalledOnce();
+        expect(onDialogChange).not.toHaveBeenCalled();
     });
 });

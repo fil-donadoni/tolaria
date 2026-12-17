@@ -611,11 +611,6 @@ describe("BoardHandCard Cycling affordance (CR 702.29a, #689)", () => {
     });
 });
 
-// CR 113.6m / 605.3a — a MANA ability activated from the hand ("Exile this
-// card from your hand: Add {G}.", Elvish Spirit Guide, issue #5326). It
-// dispatches `activateManaAbility`, never `activateAbility`, and — being a mana
-// ability — stays offered while the viewer pays for ANOTHER spell, but never
-// while its own cast is being paid (CR 601.2a).
 // Issue #11653 — a card with more than one thing to do asks in the Card Menu.
 describe("BoardHandCard with several actions (issue #11653)", () => {
     const cyclingCast = () => {
@@ -680,6 +675,11 @@ describe("BoardHandCard with several actions (issue #11653)", () => {
     });
 });
 
+// CR 113.6m / 605.3a — a MANA ability activated from the hand ("Exile this
+// card from your hand: Add {G}.", Elvish Spirit Guide, issue #5326). It
+// dispatches `activateManaAbility`, never `activateAbility`, and — being a mana
+// ability — stays offered while the viewer pays for ANOTHER spell, but never
+// while its own cast is being paid (CR 601.2a).
 describe("BoardHandCard hand mana ability (CR 113.6m / 605.3a, #5326)", () => {
     const guideMana = {
         id: "elvish-spirit-guide-mana",
