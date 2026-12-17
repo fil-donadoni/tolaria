@@ -11763,6 +11763,11 @@ export interface CountDrivenCostReduction {
  *  player controls — 0–5, CR 305.6 (Draco: "This spell costs {2} less to cast
  *  for each basic land type among lands you control"; Stratadon: {1} less).
  *
+ *  `"differently-named-lands"` counts the distinct NAMES among the lands that
+ *  player controls (CR 201.2a/201.2b — "differently named lands you control",
+ *  Warp Speed: three Forests are one name, a face-down land has no name and
+ *  never counts).
+ *
  *  `"owned-cards"` counts the CARDS that player owns in `zones` carrying any
  *  of `cardTypes` (CR 404.1 — a graveyard holds only its owner's cards):
  *  Tolarian Terror's "for each instant and sorcery card in your graveyard",
@@ -11802,7 +11807,8 @@ export interface CensusDrivenCostReduction {
         | "opponent-lands-could-produce"
         | "graveyard-card-types"
         | "speed"
-        | "owned-cards";
+        | "owned-cards"
+        | "differently-named-lands";
     /** `"opponent-lands-could-produce"` only: the mana type (CR 106.7, {C}
      *  included) a land must be able to produce to count. Defaults to `"C"`. */
     producible?: Color;
