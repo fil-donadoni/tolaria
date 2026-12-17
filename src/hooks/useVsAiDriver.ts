@@ -761,13 +761,14 @@ export function useVsAiDriver(
     // The player LEAVING the board while the Bot is owed — navigation, a game
     // swap, a closed or hidden tab: the server deadline advances that window
     // either way, and files no Bot fault for a version the player left
-    // (`useBotDriverExitReport`). The owed version is the tick's (`null` when
-    // the Bot is not owed, or no tick row yet); "already moved on it" is the
-    // decision path's own dedupe signature for that version.
+    // (`useBotDriverExitReport`) — and the player leaving with their own move
+    // in flight, which saves a version where the Bot is (issue #13191). The
+    // version is the tick's (`null` before a tick row exists); "already moved
+    // on it" is the decision path's own dedupe signature for that version.
     useBotDriverExitReport(
         gameId,
         botId,
-        botOwesInput && tick ? tick.seq : null,
+        tick ? { seq: tick.seq, botOwed: botOwesInput } : null,
         (seq) => lastSignature.current === `${gameId}:${seq}`
     );
     // issue #2284 — the escalation bookkeeping, all keyed to the state version

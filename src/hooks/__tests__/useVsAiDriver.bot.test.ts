@@ -306,8 +306,12 @@ vi.mock("convex/react", async () => {
             answered: false,
             absence: "unconfigured",
         }),
+        // Issue #13191 — the exit report's in-flight read; a client with no
+        // connection state reads as nothing in flight.
+        useConvex: () => convexClient,
     };
 });
+const convexClient = {};
 
 // issue #2470 review, finding 1 — `realiseBotAction` returns null on several
 // branches, and the driver then submits NOTHING. Off by default (every other
