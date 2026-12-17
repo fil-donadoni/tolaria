@@ -10557,7 +10557,7 @@ function execForEach(
     // every card it puts into exile, directly or through a CR 614 replacement
     // (Rest in Peace), is one `CARDS_EXILED`. A body that suspends closes the
     // batch with the cards already exiled; the resume skips their completed
-    // Ops (CR 608.3), so no card is reported twice.
+    // Ops, so no card is reported twice.
     const frozen = members;
     return sweepsEachMember(op.effects)
         ? ctx.asOneExileEvent(() =>
@@ -10567,8 +10567,8 @@ function execForEach(
 }
 
 /** The per-member walk of a `forEach`: binds `$each` per iteration, then runs
- *  the body through `runOpList` (a suspension resumes at its exact
- *  (iteration, Op) position, CR 608.3). */
+ *  the body through `runOpList`, so a suspension resumes at its exact
+ *  (iteration, Op) position. */
 function runForEachMembers(
     ctx: SpellContext,
     op: OpOf<"forEach">,

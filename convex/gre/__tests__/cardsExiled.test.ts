@@ -945,9 +945,9 @@ describe("a destroy-all or exile-all sweep is one exile event (CR 603.2c)", () =
         expect(reported).toEqual(["victim0", "victim1", "victim2"]);
     });
 
-    // CR 700.4 — "dies" is per creature: the one exile event leaves the
-    // death triggers one per creature.
-    it("a destroy sweep still fires a death trigger per creature (CR 700.4)", () => {
+    // CR 603.2c — a destroy-all event holds one occurrence per creature put
+    // into a graveyard: the one exile event leaves a death trigger per creature.
+    it("a destroy sweep still fires a death trigger per creature (CR 603.2c)", () => {
         const state = sweepBoard("Wrath of God", {
             restInPeace: false,
             victims: "bears",
