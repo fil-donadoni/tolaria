@@ -775,3 +775,26 @@ describe("resolveArrowHighlight — a targeted combat cluster (issue #13156)", (
         expect(h.focus).toBe("target");
     });
 });
+
+describe("resolveArrowHighlight — a target landing in combat from the stack side (issue #13156)", () => {
+    const c = combat({ attackerIds: ["att"] });
+    const map = anchors({
+        permanent: { att: { x: 100, y: 300 } },
+        player: { p2: { x: 100, y: 20 } },
+        stack: { s1: { x: 500, y: 100 } },
+    });
+    const arrows = [
+        ...buildCombatArrows(c, map, "p2"),
+        ...buildTargetArrows(
+            [stackItem("s1", [{ type: "permanent", id: "att" }])],
+            map
+        ),
+    ];
+    it("hovering the stack row or the target arrow reads as combat", () => {
+        expect(resolveArrowHighlight(arrows, { nodeId: "s1" })!.focus).toBe(
+            "combat"
+        );
+        const key = arrows.find((a) => a.kind === "target")!.key;
+        expect(resolveArrowHighlight(arrows, { key })!.focus).toBe("combat");
+    });
+});
