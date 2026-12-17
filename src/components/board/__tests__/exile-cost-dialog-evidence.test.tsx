@@ -78,10 +78,14 @@ describe("ExileCostDialog — collect evidence mode (CR 701.59a)", () => {
         );
         expect(screen.getByText("Collect evidence")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: /Grizzly Bears/ }));
-        const short = screen.getByRole("button", { name: /mana value 2\/3/ });
+        const short =
+            (expect(screen.getByText("2 of 3")).toBeTruthy(),
+            screen.getByRole("button", { name: "Exile" }));
         expect((short as HTMLButtonElement).disabled).toBe(true);
         fireEvent.click(screen.getByRole("button", { name: /Lightning Bolt/ }));
-        const ok = screen.getByRole("button", { name: /mana value 3\/3/ });
+        const ok =
+            (expect(screen.getByText("3 of 3")).toBeTruthy(),
+            screen.getByRole("button", { name: "Exile" }));
         expect((ok as HTMLButtonElement).disabled).toBe(false);
         fireEvent.click(ok);
         expect(submitted).toEqual([

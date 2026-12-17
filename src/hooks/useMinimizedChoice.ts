@@ -15,7 +15,15 @@ import { deriveChoiceKey } from "~/hooks/usePendingChoiceBuffer";
  *  choice always starts expanded. The buffered selection
  *  (`usePendingChoiceBuffer`) is a separate piece of state and survives a
  *  minimize/restore cycle unchanged — this hook only flips a boolean. */
+/** The way back from a collapsed Focused Choice that is NOT a Pending Choice
+ *  (a cast-flow picker, a confirm; PRD issue #11621 § B, issue #11651): the
+ *  controller pod shows `label` and calls `restore`. */
+export type LocalCollapse = { label: string; restore: () => void };
+
 export type MinimizedChoice = {
+    /** The collapsed local choice, if any (`useLocalFocusedChoice`). */
+    localCollapse?: LocalCollapse | null;
+    setLocalCollapse?: (entry: LocalCollapse | null) => void;
     /** True when the active choice's dialog is currently collapsed. */
     isMinimized: boolean;
     /** Collapse the active dialog into the controller. */
@@ -52,6 +60,9 @@ export function useMinimizedChoiceState(
     pendingTarget?: PendingTarget
 ): MinimizedChoice {
     const [isMinimized, setIsMinimized] = useState(false);
+    const [localCollapse, setLocalCollapse] = useState<LocalCollapse | null>(
+        null
+    );
 
     const choiceKey =
         deriveChoiceKey(activeChoice) ?? deriveTargetKey(pendingTarget);
@@ -68,7 +79,13 @@ export function useMinimizedChoiceState(
     const minimize = useCallback(() => setIsMinimized(true), []);
     const restore = useCallback(() => setIsMinimized(false), []);
 
-    return { isMinimized, minimize, restore };
+    return {
+        isMinimized,
+        minimize,
+        restore,
+        localCollapse,
+        setLocalCollapse,
+    };
 }
 
 export function useMinimizedChoice(): MinimizedChoice {

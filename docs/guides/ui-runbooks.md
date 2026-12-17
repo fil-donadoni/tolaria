@@ -363,21 +363,22 @@ section mounts exactly the specimen its opener selected and the lane walks one
 row per opener. With a specimen open the census page behind it measures as
 occluded — that is what a modal is, not a defect.
 
-**The confirm plates read `0/N` and are DISABLED.** `Discard 0/1` (twice),
-`Exile 0/1`, `Exile 0/2`: the specimen mounts the picker before anything is
-picked, so those rows promise `visible`, not `reachable`.
+**The confirm plates are DISABLED.** `Discard` (twice), `Exile` (twice): the
+count sits in the footer ("0 of 1"), and the specimen mounts the picker before
+anything is picked, so those rows promise `visible`, not `reachable`.
 
 **Convoke is the exception.** `ConvokeCreatureDialog` auto-seeds the selection
-up to `choice.min` before its first render, so the tapper opens at `Tap 1/2`
-with its plate ENABLED — `dlg-convoke` promises it `reachable`. A walk that
-expects `Tap 0/2` there is reading this page, not the screen.
+up to `choice.min` before its first render, so the tapper opens at "1 of 2"
+with its `Tap creatures` plate ENABLED — `dlg-convoke` promises it
+`reachable`. A walk that expects it disabled there is reading this page, not
+the screen.
 
 ### The pregame gate
 
 `game-pregame` is the one board row that is NOT a specimen: the dialog opens a
 live `getMatch` on a real Match. Reach it by starting a solo game from cold
 (§ Start a solo game from cold) and **stopping before the `Play first` click** —
-the `Who goes first` scene with its Play first / Draw first pair is the screen.
+the `Who goes first` scene and the `Play or draw?` choice over it (Play first / Draw first in its footer) are the screen.
 A game already past its roll cannot be rewound, so the lane reports the surface UNWALKED rather
 than measuring the board behind it; the row's cleanup clicks the gate and the
 two mulligan `Keep`s through, leaving the board rows below it the state they

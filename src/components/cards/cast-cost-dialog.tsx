@@ -1,9 +1,9 @@
 // surface-form: focused-choice
 import { useState } from "react";
-import GameDialog from "~/components/ui/game-dialog";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import NumberStepper from "~/components/ui/number-stepper";
 import CastCostKickerField from "~/components/cards/cast-cost-kicker-field";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { formatOracleText } from "~/lib/oracle-text";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -94,8 +94,8 @@ function parseNonNegInt(raw: string): number | null {
 /** In-game dialog collecting the caster's cost choices before a spell / ability
  *  is announced — the {X} value (CR 601.2b) and/or the optional Kicker cost
  *  (CR 702.33) — replacing the old native `window.prompt` / `window.confirm`.
- *  Built on the shared {@link GameDialog} (Zelda-TotK panel) so it matches every
- *  other modal; ESC / overlay / Cancel dismiss without casting, Enter submits. */
+ *  Rides the Focused Choice container like every other cast picker; Cancel
+ *  dismisses without casting, Enter in a field submits, Escape answers nothing. */
 export default function CastCostDialog({
     open,
     cardName,
@@ -109,6 +109,7 @@ export default function CastCostDialog({
     onCancel,
 }: CastCostDialogProps) {
     const [xRaw, setXRaw] = useState("");
+    const { collapsed, collapse } = useLocalFocusedChoice("Cast", open);
     // Times to pay each Kicker, keyed by `KickerCost.id`, held as RAW stepper text
     // so a half-typed Multikicker value round-trips (CR 702.33e). Absent = "0".
     const [kickerRaw, setKickerRaw] = useState<Record<string, string>>({});
@@ -284,24 +285,34 @@ export default function CastCostDialog({
         </div>
     );
 
+    if (!open) return null;
     return (
-        <GameDialog
-            open={open}
-            onOpenChange={(next) => {
-                if (!next) onCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title={cardName}
             subtitle={subtitle}
+            cancel={{ label: "Cancel", onClick: onCancel }}
+            confirm={{ label: "Cast", disabled: !valid, onClick: submit }}
         >
-            {/* Buttons live INSIDE the form so a submit button drives both a
-                click and Enter-to-submit natively (implicit form submission),
-                and the disabled state blocks both paths. */}
+            {/* Enter in a field casts (the footer is outside the form, so
+                implicit submission has no button to press). */}
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
                     submit();
                 }}
-                className="flex flex-col gap-4"
+                onKeyDown={(e) => {
+                    if (
+                        e.key === "Enter" &&
+                        e.target instanceof HTMLInputElement &&
+                        e.target.type !== "checkbox"
+                    ) {
+                        e.preventDefault();
+                        if (valid) submit();
+                    }
+                }}
+                className="mx-auto flex w-full max-w-md flex-col gap-4"
             >
                 {askX && xField}
                 {askX && distinctColorXNeeded && xColorPicker}
@@ -347,21 +358,7 @@ export default function CastCostDialog({
                         though it had flash only if you pay that much more.
                     </p>
                 )}
-
-                <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
-                    <Button
-                        size="large"
-                        type="button"
-                        variant="ghost"
-                        onClick={onCancel}
-                    >
-                        Cancel
-                    </Button>
-                    <Button size="large" type="submit" disabled={!valid}>
-                        Cast
-                    </Button>
-                </div>
             </form>
-        </GameDialog>
+        </FocusedChoice>
     );
 }

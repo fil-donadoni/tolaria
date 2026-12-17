@@ -1,5 +1,6 @@
 // surface-form: focused-choice
-import { motion, useIsPresent } from "motion/react";
+import { useContext, useEffect, useState } from "react";
+import { usePresence } from "motion/react";
 import type { Id } from "@convex/_generated/dataModel";
 import type {
     CardInstance,
@@ -7,25 +8,31 @@ import type {
     PendingChoice,
     Player,
 } from "~/types/game";
-import { useMotionAllowed } from "~/hooks/useMotionAllowed";
+import { useMutation } from "convex/react";
+import { api } from "@convex/_generated/api";
+import { PendingChoiceBufferContext } from "~/hooks/usePendingChoiceBuffer";
+import { handSizeAfterNextMulligan } from "~/lib/opening-hand";
+import {
+    isZonePickConfirmEnabled,
+    pendingChoiceMax,
+} from "~/lib/pending-choice-confirm";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import { openingHandStatus } from "~/lib/opening-hand";
-import { SCENE_EXIT_S, SCENE_FADE_S } from "~/lib/opening-hand-motion";
+import { SCENE_EXIT_S } from "~/lib/opening-hand-motion";
+import FocusedChoice from "~/components/ui/focused-choice";
 import { Button } from "~/components/ui/button";
-import MulliganDeclaration from "./mulligan-declaration";
-import OpeningHandBottom from "./opening-hand-bottom";
 import OpeningHandCards from "./opening-hand-cards";
 
-/** The keep-or-mulligan decision as its own scene (CR 103.5, London
- *  mulligan; issue #11682): the board dimmed, the hand large, the opponent's
- *  status live, and the bottoming pick made in the same place. Shown from the
- *  first declaration until the last card is bottomed; `OpeningHandScene` owns
- *  when that is.
+const NO_PICKS: string[] = [];
+
+/** The keep-or-mulligan decision as a Focused Choice (CR 103.5, London
+ *  mulligan; issues #11682, #11651): the board blurred, the hand large, the
+ *  opponent's status live, and the bottoming pick made in the same place.
+ *  Shown from the first declaration until the last card is bottomed;
+ *  `OpeningHandScene` owns when that is, and the scene stays up while the kept
+ *  hand is dealt down (`usePresence`).
  *
- *  It sits one rung under `z-modal`, so the Game Menu, the notices, the
- *  offline banner and the card preview all paint over it.
- *
- *  It covers the controller, so `onOpenMenu` keeps the Game Menu (concede,
- *  report a bug) within reach. */
+ *  `onOpenMenu` keeps the Game Menu (concede, report a bug) within reach. */
 export default function MulliganPrompt({
     gameId,
     viewerId,
@@ -41,10 +48,25 @@ export default function MulliganPrompt({
     pendingChoices?: PendingChoice[];
     onOpenMenu?: () => void;
 }) {
-    // False while the deal-down plays: the scene is inert and
-    // takes no input.
-    const isPresent = useIsPresent();
-    const motionAllowed = useMotionAllowed();
+    // False while the deal-down plays: the scene takes no input, and stays
+    // until the last card is down.
+    const [isPresent, safeToRemove] = usePresence();
+    useEffect(() => {
+        if (isPresent || !safeToRemove) return;
+        const timer = setTimeout(safeToRemove, SCENE_EXIT_S * 1000);
+        return () => clearTimeout(timer);
+    }, [isPresent, safeToRemove]);
+    const { collapsed, collapse } = useLocalFocusedChoice("Opening hand");
+    const declareMulligan = useMutation(api.game.declareMulligan);
+    const [isBusy, setIsBusy] = useState(false);
+    // Only a bottoming choice reads the board's buffer (ADR 0007): the same
+    // client buffer and `submitResolutionChoice` path as every other hand pick.
+    const buffer = useContext(PendingChoiceBufferContext);
+    const picked = buffer?.buffer ?? NO_PICKS;
+    // The buffer empties the moment the choice is answered, while the scene
+    // is still leaving: keep the last pick so only the KEPT hand is dealt down.
+    const [lastPick, setLastPick] = useState(picked);
+    if (isPresent && lastPick !== picked) setLastPick(picked);
     const viewerIdx = allPlayers.findIndex((p) => p.id === viewerId);
     const viewerMulls = viewerIdx >= 0 ? mulligan.mulligansTaken[viewerIdx] : 0;
     const opponentIdx = allPlayers.findIndex((p) => p.id !== viewerId);
@@ -65,66 +87,122 @@ export default function MulliganPrompt({
         : mulligan.declaringPlayerId;
     const waitingFor = allPlayers.find((p) => p.id === waitingForId);
 
-    return (
-        <motion.div
-            role="dialog"
-            aria-label="Opening hand"
-            inert={!isPresent}
-            initial={motionAllowed ? { opacity: 0 } : false}
-            animate={{ opacity: 1 }}
-            exit={{
-                opacity: 0,
-                transition: {
-                    delay: SCENE_EXIT_S - SCENE_FADE_S,
-                    duration: SCENE_FADE_S,
-                },
-            }}
-            transition={{ duration: SCENE_FADE_S }}
-            className={`fixed inset-0 z-chip flex flex-col items-center gap-3 bg-background/85 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${
-                isPresent ? "" : "pointer-events-none"
-            }`}
-        >
-            <div className="flex flex-col items-center gap-1">
-                <p className="text-display text-xl text-text">Mulligan</p>
-                <p className="text-xs text-text-muted">
-                    {viewerMulls > 0
-                        ? `you have taken ${viewerMulls} mulligan${viewerMulls === 1 ? "" : "s"}`
-                        : "review your opening hand"}
+    const status = (
+        <div className="flex flex-col items-center gap-2">
+            {opponent && (
+                <p role="status" className="text-sm text-text-muted">
+                    {`Opponent: ${openingHandStatus(mulligan, opponentIdx, opponent.id, pendingChoices)}`}
                 </p>
-                {opponent && (
-                    <p role="status" className="text-sm text-text-muted">
-                        {`Opponent: ${openingHandStatus(mulligan, opponentIdx, opponent.id, pendingChoices)}`}
-                    </p>
-                )}
-            </div>
-
-            {bottomChoice ? (
-                <OpeningHandBottom cards={cards} choice={bottomChoice} />
-            ) : (
-                <>
-                    <OpeningHandCards cards={cards} />
-                    {isDeclarer ? (
-                        <MulliganDeclaration
-                            gameId={gameId}
-                            viewerId={viewerId}
-                            mulligansTaken={viewerMulls}
-                        />
-                    ) : (
-                        <p className="text-sm text-text-muted">
-                            Waiting for{" "}
-                            <span className="text-display text-text">
-                                {waitingFor?.name ?? "opponent"}
-                            </span>
-                        </p>
-                    )}
-                </>
             )}
-
             {onOpenMenu && (
                 <Button type="button" variant="ghost" onClick={onOpenMenu}>
                     Game menu
                 </Button>
             )}
-        </motion.div>
+        </div>
+    );
+    const subtitle =
+        viewerMulls > 0
+            ? `you have taken ${viewerMulls} mulligan${viewerMulls === 1 ? "" : "s"}`
+            : "review your opening hand";
+
+    if (bottomChoice && buffer) {
+        const max = pendingChoiceMax(bottomChoice.count);
+        return (
+            <FocusedChoice
+                collapsed={collapsed}
+                onCollapse={collapse}
+                title="Mulligan"
+                subtitle={bottomChoice.prompt}
+                counter={`${picked.length} of ${max}`}
+                confirm={{
+                    label: "Put on bottom",
+                    disabled:
+                        !isPresent ||
+                        buffer.isPending ||
+                        !isZonePickConfirmEnabled(
+                            bottomChoice.count,
+                            picked.length
+                        ),
+                    onClick: () => void buffer.submit(),
+                }}
+            >
+                {status}
+                <OpeningHandCards
+                    cards={
+                        isPresent
+                            ? cards
+                            : cards.filter((c) => !lastPick.includes(c.id))
+                    }
+                    picked={picked}
+                    onToggle={(id) => {
+                        if (picked.includes(id) || picked.length < max)
+                            buffer.toggle(id);
+                    }}
+                />
+            </FocusedChoice>
+        );
+    }
+    const hand = (
+        <>
+            {status}
+            <OpeningHandCards cards={cards} />
+        </>
+    );
+    if (isDeclarer) {
+        const nextHandSize = handSizeAfterNextMulligan(viewerMulls);
+        const declare = async (decision: "keep" | "mull") => {
+            if (isBusy) return;
+            setIsBusy(true);
+            try {
+                await declareMulligan({
+                    gameId,
+                    playerId: viewerId,
+                    decision,
+                });
+            } finally {
+                setIsBusy(false);
+            }
+        };
+        return (
+            <FocusedChoice
+                collapsed={collapsed}
+                onCollapse={collapse}
+                title="Mulligan"
+                subtitle={subtitle}
+                cancel={{
+                    label:
+                        nextHandSize >= 0
+                            ? `Mulligan to ${nextHandSize}`
+                            : "Cannot mulligan further",
+                    disabled: !isPresent || isBusy || nextHandSize < 0,
+                    onClick: () => void declare("mull"),
+                }}
+                confirm={{
+                    label: "Keep",
+                    disabled: !isPresent || isBusy,
+                    onClick: () => void declare("keep"),
+                }}
+            >
+                {hand}
+            </FocusedChoice>
+        );
+    }
+    return (
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
+            title="Mulligan"
+            subtitle={subtitle}
+            confirm={{ label: "Waiting", disabled: true, onClick: () => {} }}
+        >
+            {hand}
+            <p className="text-center text-sm text-text-muted">
+                Waiting for{" "}
+                <span className="text-display text-text">
+                    {waitingFor?.name ?? "opponent"}
+                </span>
+            </p>
+        </FocusedChoice>
     );
 }

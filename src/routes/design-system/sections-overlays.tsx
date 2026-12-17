@@ -35,6 +35,7 @@ import LimitedStartUnseatedDialog from "~/components/limited/limited-start-unsea
 import MulliganPrompt from "~/components/board/mulligan-prompt";
 import CardSearchOverlay from "~/components/cards/card-search-overlay";
 import { Section } from "./lib";
+import FocusedChoiceSpecimen from "./focused-choice-specimen";
 import { GAME_ID, ME, OPP, PRINT, card } from "./specimen-fixtures";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
 
@@ -172,19 +173,21 @@ const SPECIMENS: readonly OverlaySpecimen[] = [
         label: "Opening hand",
         file: "board/mulligan-prompt.tsx",
         render: (close) => (
-            <MulliganPrompt
-                gameId={GAME_ID}
-                viewerId={ME}
-                mulligan={{
-                    mulligansTaken: [0, 1],
-                    declarations: [null, null],
-                    locked: [false, false],
-                    declaringPlayerId: ME,
-                    bottoming: false,
-                }}
-                allPlayers={OPENING_PLAYERS}
-                onOpenMenu={close}
-            />
+            <FocusedChoiceSpecimen>
+                <MulliganPrompt
+                    gameId={GAME_ID}
+                    viewerId={ME}
+                    mulligan={{
+                        mulligansTaken: [0, 1],
+                        declarations: [null, null],
+                        locked: [false, false],
+                        declaringPlayerId: ME,
+                        bottoming: false,
+                    }}
+                    allPlayers={OPENING_PLAYERS}
+                    onOpenMenu={close}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {

@@ -1,7 +1,7 @@
 // surface-form: focused-choice
 import type { AttackAllConfirm } from "~/hooks/useControllerActions";
-import GameDialog from "~/components/ui/game-dialog";
-import { Button } from "~/components/ui/button";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 
 /** Confirmation for the Space-triggered "Attack with all" (design 2026-07-23).
  *  During DECLARE_ATTACKERS the Space hotkey now offers to send in every
@@ -18,34 +18,23 @@ export default function AttackAllConfirmDialog({
 }: {
     confirm: AttackAllConfirm;
 }) {
+    const { collapsed, collapse } = useLocalFocusedChoice(
+        "Attack with all",
+        state.open
+    );
+    if (!state.open) return null;
     return (
-        <GameDialog
-            open={state.open}
-            onOpenChange={(open) => {
-                if (!open) state.cancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title="Attack with all"
             subtitle={`Declare ${state.eligibleCount} creature${
                 state.eligibleCount === 1 ? "" : "s"
             } as attackers`}
+            cancel={{ label: "Cancel", onClick: () => state.cancel() }}
+            confirm={{ label: "Attack", onClick: () => state.confirm() }}
         >
-            <div className="mt-3 flex justify-end gap-2">
-                <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => state.cancel()}
-                >
-                    Cancel
-                </Button>
-                <Button
-                    type="button"
-                    variant="primary"
-                    autoFocus
-                    onClick={() => state.confirm()}
-                >
-                    Attack
-                </Button>
-            </div>
-        </GameDialog>
+            <div />
+        </FocusedChoice>
     );
 }

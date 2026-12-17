@@ -29,7 +29,12 @@
 // peek needs a live Manual Game (issue #4427).
 import type { Id } from "@convex/_generated/dataModel";
 import type { PublicMatch } from "@convex/matches";
-import type { PendingChoice, PendingTarget, StackItem } from "~/types/game";
+import type {
+    CardInstance,
+    PendingChoice,
+    PendingTarget,
+    StackItem,
+} from "~/types/game";
 import type { PlayerInteraction } from "~/hooks/usePlayerInteraction";
 import { GameContext } from "~/hooks/useGameContext";
 import {
@@ -62,6 +67,7 @@ import RandomRevealOverlay from "~/components/board/random-reveal-overlay";
 import FocusedChoiceSpecimen from "./focused-choice-specimen";
 import { CLASH } from "./random-reveal-rounds-fixture";
 import RandomRevealRoundsSpecimen from "./random-reveal-rounds-specimen";
+import PileDivisionPicker from "~/components/board/pile-division/pile-division-picker";
 import SeatCountersSheet from "~/components/board/seat-counters-sheet";
 import SideboardingDialog from "~/components/board/sideboarding-dialog";
 import { Section } from "./lib";
@@ -145,6 +151,19 @@ const TRIGGER_ORDER_CHOICE = {
     count: 2,
     prompt: "Order your triggers — the rightmost resolves first.",
     candidateIds: ["a", "b"],
+} as unknown as PendingChoice;
+
+/** Fact or Fiction's divide step (ADR 0053): three revealed cards to split. */
+const PILE_DIVIDE_CHOICE = {
+    stackItemId: "pile-division",
+    step: 0,
+    choiceId: ME,
+    playerId: ME,
+    kind: "divide-piles",
+    zone: "library",
+    count: { min: 0, max: 3 },
+    candidateIds: ["pile-a", "pile-b", "pile-c"],
+    prompt: "Separate the revealed cards into two piles.",
 } as unknown as PendingChoice;
 
 const SCRY_CARDS = [PRINT.bolt, PRINT.goblin, PRINT.hillGiant].map((defId) => ({
@@ -241,14 +260,16 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Attack with all",
         file: "board/attack-all-confirm-dialog.tsx",
         render: (close) => (
-            <AttackAllConfirmDialog
-                confirm={{
-                    open: true,
-                    eligibleCount: 5,
-                    confirm: close,
-                    cancel: close,
-                }}
-            />
+            <FocusedChoiceSpecimen>
+                <AttackAllConfirmDialog
+                    confirm={{
+                        open: true,
+                        eligibleCount: 5,
+                        confirm: close,
+                        cancel: close,
+                    }}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -256,16 +277,18 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Alternative cost",
         file: "board/cast-alternative-hand-cost-dialog.tsx",
         render: () => (
-            <CastAlternativeHandCostDialog
-                choice={{
-                    action: "discard",
-                    requirements: [{ filter: {}, count: 1 }],
-                    excludeInstanceId: "h1",
-                }}
-                me={PLAYERS[0]}
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <CastAlternativeHandCostDialog
+                    choice={{
+                        action: "discard",
+                        requirements: [{ filter: {}, count: 1 }],
+                        excludeInstanceId: "h1",
+                    }}
+                    me={PLAYERS[0]}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -273,16 +296,18 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Flashback cost",
         file: "board/cast-exile-cost-dialog.tsx",
         render: () => (
-            <CastExileCostDialog
-                choice={{
-                    count: 2,
-                    excludeInstanceId: "h1",
-                    zone: "graveyard",
-                }}
-                me={PLAYERS[0]}
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <CastExileCostDialog
+                    choice={{
+                        count: 2,
+                        excludeInstanceId: "h1",
+                        zone: "graveyard",
+                    }}
+                    me={PLAYERS[0]}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -302,18 +327,20 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Convoke",
         file: "board/convoke-creature-dialog.tsx",
         render: () => (
-            <ConvokeCreatureDialog
-                choice={{
-                    min: 1,
-                    max: 2,
-                    hybridPips: [],
-                    coloredPips: { R: 1 },
-                    generic: 1,
-                }}
-                me={PLAYERS[0]}
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <ConvokeCreatureDialog
+                    choice={{
+                        min: 1,
+                        max: 2,
+                        hybridPips: [],
+                        coloredPips: { R: 1 },
+                        generic: 1,
+                    }}
+                    me={PLAYERS[0]}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -321,12 +348,14 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Discard a card",
         file: "board/discard-cost-dialog.tsx",
         render: () => (
-            <DiscardCostDialog
-                choice={{ filter: {}, count: 1 }}
-                me={PLAYERS[0]}
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <DiscardCostDialog
+                    choice={{ filter: {}, count: 1 }}
+                    me={PLAYERS[0]}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -334,15 +363,17 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Exile from a graveyard",
         file: "board/exile-cost-dialog.tsx",
         render: () => (
-            <ExileCostDialog
-                // `owner: "you"` skips the graveyard chooser step: with two
-                // eligible graveyards the dialog asks WHICH first, and the
-                // picker this row exists to measure is the step after it.
-                choice={{ count: 1, owner: "you" }}
-                allPlayers={PLAYERS}
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <ExileCostDialog
+                    // `owner: "you"` skips the graveyard chooser step: with two
+                    // eligible graveyards the dialog asks WHICH first, and the
+                    // picker this row exists to measure is the step after it.
+                    choice={{ count: 1, owner: "you" }}
+                    allPlayers={PLAYERS}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -424,14 +455,16 @@ const SPECIMENS: OverlaySpecimen[] = [
         // The caster's untapped creatures with their live power — the
         // fixture battlefield's two creatures, the shape the board hands it.
         render: (close) => (
-            <HarmonizeCreatureDialog
-                creatures={PLAYERS[0].battlefield.map((c) => ({
-                    card: c,
-                    power: c.power ?? 0,
-                }))}
-                onPick={close}
-                onCancel={close}
-            />
+            <FocusedChoiceSpecimen>
+                <HarmonizeCreatureDialog
+                    creatures={PLAYERS[0].battlefield.map((c) => ({
+                        card: c,
+                        power: c.power ?? 0,
+                    }))}
+                    onPick={close}
+                    onCancel={close}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -506,12 +539,14 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Choose mana to spend",
         file: "board/mana-spend-choice-dialog.tsx",
         render: () => (
-            <ManaSpendChoiceDialog
-                choice={{ generic: 1, candidateColors: ["R", "G"] }}
-                container="cast"
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <ManaSpendChoiceDialog
+                    choice={{ generic: 1, candidateColors: ["R", "G"] }}
+                    container="cast"
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -519,11 +554,13 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Restricted X Split",
         file: "board/restricted-x-split-dialog.tsx",
         render: () => (
-            <RestrictedXSplitDialog
-                choice={{ options: [0, 1, 2] }}
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <RestrictedXSplitDialog
+                    choice={{ options: [0, 1, 2] }}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -531,21 +568,23 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Assist Player Chooser",
         file: "board/assist-player-dialog.tsx",
         render: () => (
-            <AssistPlayerDialog
-                choice={{
-                    stage: "choose-player",
-                    candidateIds: [OPP],
-                    spell: {
-                        spellCardId: "assist-spell",
-                        spellName: "Magma Hellion",
-                        spellTypes: ["Creature"],
-                        spellSupertypes: [],
-                    },
-                }}
-                allPlayers={PLAYERS}
-                gameId={GAME_ID}
-                playerId={ME}
-            />
+            <FocusedChoiceSpecimen>
+                <AssistPlayerDialog
+                    choice={{
+                        stage: "choose-player",
+                        candidateIds: [OPP],
+                        spell: {
+                            spellCardId: "assist-spell",
+                            spellName: "Magma Hellion",
+                            spellTypes: ["Creature"],
+                            spellSupertypes: [],
+                        },
+                    }}
+                    allPlayers={PLAYERS}
+                    gameId={GAME_ID}
+                    playerId={ME}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -623,6 +662,31 @@ const SPECIMENS: OverlaySpecimen[] = [
                     gameId={GAME_ID}
                 />
             </RandomRevealRoundsSpecimen>
+        ),
+    },
+    {
+        slug: "pile-division",
+        label: "Focused Choice (pile division)",
+        file: "board/pile-division/pile-division-picker.tsx",
+        render: () => (
+            <FocusedChoiceSpecimen>
+                <PileDivisionPicker
+                    choice={PILE_DIVIDE_CHOICE}
+                    cards={[PRINT.bolt, PRINT.goblin, PRINT.hillGiant].map(
+                        (defId, i) =>
+                            ({
+                                id: PILE_DIVIDE_CHOICE.candidateIds![i],
+                                card: { id: defId },
+                                controllerId: ME,
+                                ownerId: ME,
+                                zone: "library",
+                                isTapped: false,
+                            }) as unknown as CardInstance
+                    )}
+                    playerId={ME}
+                    gameId={GAME_ID}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {

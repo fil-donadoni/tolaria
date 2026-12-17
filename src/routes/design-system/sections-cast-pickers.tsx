@@ -19,6 +19,7 @@ import CardPreviewYieldMenu from "~/components/cards/card-preview-yield-menu";
 import CastCostDialog from "~/components/cards/cast-cost-dialog";
 import MultiModePicker from "~/components/cards/multi-mode-picker";
 import { Section } from "./lib";
+import FocusedChoiceSpecimen from "./focused-choice-specimen";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
 import { GAME_CONTEXT } from "./specimen-fixtures";
 
@@ -106,28 +107,30 @@ const SPECIMENS: OverlaySpecimen[] = [
         // Multikicker, buyback and the flash surcharge notice — so the row
         // measures the tallest body it can open with, not the shortest.
         render: (close) => (
-            <CastCostDialog
-                open
-                cardName="Cast cost specimen"
-                subtitle="Every cast-cost field at once"
-                askX
-                kickers={[
-                    {
-                        id: "kicker",
-                        description: "Kicker {1}{G}",
-                        multi: false,
-                    },
-                    {
-                        id: "multikicker",
-                        description: "Multikicker {1}{G}",
-                        multi: true,
-                    },
-                ]}
-                buyback
-                flashSurcharge="{2}"
-                onConfirm={close}
-                onCancel={close}
-            />
+            <FocusedChoiceSpecimen>
+                <CastCostDialog
+                    open
+                    cardName="Cast cost specimen"
+                    subtitle="Every cast-cost field at once"
+                    askX
+                    kickers={[
+                        {
+                            id: "kicker",
+                            description: "Kicker {1}{G}",
+                            multi: false,
+                        },
+                        {
+                            id: "multikicker",
+                            description: "Multikicker {1}{G}",
+                            multi: true,
+                        },
+                    ]}
+                    buyback
+                    flashSurcharge="{2}"
+                    onConfirm={close}
+                    onCancel={close}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
     {
@@ -135,20 +138,22 @@ const SPECIMENS: OverlaySpecimen[] = [
         label: "Multi-mode picker",
         file: "cards/multi-mode-picker.tsx",
         render: (close) => (
-            <MultiModePicker
-                modes={CRYPTIC_MODES}
-                cardName="Cryptic Command"
-                constraint={{
-                    min: 2,
-                    max: 2,
-                    repeats: false,
-                    legalModeIds: CRYPTIC_MODES.map((m) => m.id),
-                    requiredCount: 2,
-                    shortfall: false,
-                }}
-                onConfirm={close}
-                onCancel={close}
-            />
+            <FocusedChoiceSpecimen>
+                <MultiModePicker
+                    modes={CRYPTIC_MODES}
+                    cardName="Cryptic Command"
+                    constraint={{
+                        min: 2,
+                        max: 2,
+                        repeats: false,
+                        legalModeIds: CRYPTIC_MODES.map((m) => m.id),
+                        requiredCount: 2,
+                        shortfall: false,
+                    }}
+                    onConfirm={close}
+                    onCancel={close}
+                />
+            </FocusedChoiceSpecimen>
         ),
     },
 ];

@@ -21,13 +21,16 @@ export default function FocusedChoiceSpecimen({
     usePromptCollapseHotkey(isMinimized ? restore : minimize);
     return (
         <MinimizedChoiceContext value={minimized}>
-            {isMinimized && (
+            {(isMinimized || minimized.localCollapse) && (
                 <Button
                     type="button"
                     variant="pending"
                     size="large"
                     keycap={HOTKEYS.collapsePrompt}
-                    onClick={restore}
+                    onClick={() => {
+                        restore();
+                        minimized.localCollapse?.restore();
+                    }}
                 >
                     Back to the choice
                 </Button>

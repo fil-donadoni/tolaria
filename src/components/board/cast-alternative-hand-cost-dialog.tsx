@@ -7,8 +7,8 @@ import type { CardInstance, Player } from "~/types/game";
 import type { EffectCardFilter } from "@convex/cards/types";
 import { getDefinition } from "@convex/cards";
 import { matchesHandCardFilter as handCardMatches } from "~/lib/card-utils";
-import GameDialog from "~/components/ui/game-dialog";
-import { Button } from "~/components/ui/button";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
@@ -41,6 +41,7 @@ export default function CastAlternativeHandCostDialog({
     const submit = useMutation(api.game.selectCastAlternativeHandCost);
     const cancelCast = useMutation(api.game.cancelCast);
     const [isPending, setIsPending] = useState(false);
+    const { collapsed, collapse } = useLocalFocusedChoice("Alternative cost");
     const [selected, setSelected] = useState<string[]>([]);
 
     const total = choice.requirements.reduce((a, r) => a + r.count, 0);
@@ -96,17 +97,24 @@ export default function CastAlternativeHandCostDialog({
         .join(" and ");
 
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) void handleCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title="Alternative cost"
             subtitle={`${verb} ${subtitle} from your hand`}
-            size="wide"
-            dismissable={!isPending}
+            counter={`${selected.length} of ${total}`}
+            cancel={{
+                label: "Cancel",
+                disabled: isPending,
+                onClick: () => void handleCancel(),
+            }}
+            confirm={{
+                label: verb,
+                disabled: isPending || selected.length !== total,
+                onClick: () => void handleConfirm(),
+            }}
         >
-            <div className="flex flex-wrap justify-center gap-2 mt-2 p-1">
+            <div className="flex flex-wrap justify-center gap-2 p-1">
                 {eligible.map((card) => {
                     const isSel = selected.includes(card.id);
                     return (
@@ -127,17 +135,7 @@ export default function CastAlternativeHandCostDialog({
                     );
                 })}
             </div>
-            <div className="mt-3 flex justify-end">
-                <Button
-                    type="button"
-                    variant="primary"
-                    disabled={isPending || selected.length !== total}
-                    onClick={() => void handleConfirm()}
-                >
-                    {verb} {selected.length}/{total}
-                </Button>
-            </div>
-        </GameDialog>
+        </FocusedChoice>
     );
 }
 

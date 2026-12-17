@@ -1,3 +1,4 @@
+// surface-form: focused-choice
 // The Fact-or-Fiction pile-division dialog (ADR 0053, `divide-piles` /
 // `pick-pile`). Two modes over ONE 3-zone stage:
 //
@@ -18,13 +19,9 @@ import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { CardInstance, PendingChoice } from "~/types/game";
-import { formatOracleText } from "~/lib/oracle-text";
-import { usePromptBannerPosition } from "~/hooks/usePromptBannerPosition";
-import { Panel } from "~/components/ui/panel";
-import { Button } from "~/components/ui/button";
-import MinimizeChoiceButton, {
-    MINIMIZE_BUTTON_INSET,
-} from "~/components/board/minimize-choice-button";
+import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
+import FocusedChoice from "~/components/ui/focused-choice";
+import SegmentedControl from "~/components/ui/segmented-control";
 import PileZone from "./pile-zone";
 import PileCard from "./pile-card";
 import { CARD_H, STAGE_W, computePileLayout } from "./layout";
@@ -62,13 +59,10 @@ export default function PileDivisionPicker({
 }) {
     const submitChoice = useMutation(api.game.submitResolutionChoice);
     const [busy, setBusy] = useState(false);
-    // Shared positioning (issue #1762 review) — this dialog used to hardcode
-    // its own `absolute top-1/2 left-1/2` + `useDraggable` recipe (the same
-    // dead-board-center bug the small prompt banners had). Desktop stays
-    // centered and draggable via the header handle below; portrait pins it
-    // to the safe-area strip instead, with dragging disabled.
-    const { outerClassName, outerStyle, dragHandlers } =
-        usePromptBannerPosition();
+    // The choice collapses like every Pending Choice: the controller carries
+    // the way back, and the half-made division survives (`keepMounted`).
+    const { isMinimized, minimize } = useMinimizedChoice();
+    const [takenPile, setTakenPile] = useState<string | undefined>();
 
     const isPick = choice.kind === "pick-pile";
 
@@ -221,53 +215,42 @@ export default function PileDivisionPicker({
         [busy, submitChoice, gameId, playerId, choice]
     );
 
+    const heading = isPick ? "Choose a Pile" : "Divide into Two Piles";
     return (
-        <div className={outerClassName} style={outerStyle}>
-            <Panel
-                density="compact"
-                size="wide"
-                className="flex flex-col items-center gap-2 px-5 py-3 pointer-events-auto"
-            >
-                {/* {@link MINIMIZE_BUTTON_INSET} (`top-2.5 right-2.5`, 10px)
-                    — not `top-1.5 right-1.5` (6px, #1770 review): the
-                    button's own `before:-inset-2.5` pseudo-hit overhangs 10px
-                    past the visible glyph — a 6px inset clipped 4px of that
-                    hit box against the panel edge, shrinking the delivered
-                    target to ~40px. Same pairing as the `PendingChoicePrompt`
-                    mount (`pending-choice-prompt.tsx`) — the inset must be
-                    >= the overhang for the full 44px target to survive. */}
-                <MinimizeChoiceButton
-                    className={`absolute ${MINIMIZE_BUTTON_INSET}`}
-                />
-
-                {/* Header — draggable handle for the whole dialog. */}
-                <div
-                    {...dragHandlers}
-                    className="flex flex-col items-center text-center gap-1 cursor-move w-full"
-                >
-                    <p className="text-display text-sm text-text">
-                        {isPick ? "Choose a Pile" : "Divide into Two Piles"}
-                    </p>
-                    <div className="panel-rule h-px w-full" />
-                    <p className="text-text-muted text-xs">
-                        {formatOracleText(choice.prompt)}
-                    </p>
-                </div>
-
+        <FocusedChoice
+            collapsed={isMinimized}
+            onCollapse={minimize}
+            title={heading}
+            subtitle={choice.prompt}
+            counter={
+                isPick
+                    ? undefined
+                    : `${cards.length - remaining} of ${cards.length}`
+            }
+            confirm={
+                isPick
+                    ? {
+                          label: "Take pile",
+                          disabled: busy || !takenPile,
+                          onClick: () => void takePile(takenPile as "A" | "B"),
+                      }
+                    : {
+                          label: "Done",
+                          disabled: !canConfirm,
+                          onClick: () => void submitDivide(),
+                      }
+            }
+        >
+            <div className="flex flex-col items-center gap-3">
                 {/* The 3-zone stage, in its own horizontal-scroll viewport
                     (issue #1762 review) — `STAGE_W` (560px) is a fixed
                     geometry constant the drop-zone hit-testing and card fan
-                    math (`layout.ts`) are built around, and re-deriving it
-                    per breakpoint would ripple through every zone box /
-                    card-position calculation for no real gain. Capping/
-                    scrolling the VIEWPORT around the stage instead is the
-                    smallest correct fix: `getBoundingClientRect()` (used by
-                    both the pointer-drag math and `zoneAtPoint` below)
-                    reports the stage's actual on-screen position regardless
-                    of how far this wrapper has scrolled it, so the drag/drop
-                    math needs no changes — a portrait player just scrolls
-                    sideways to reach a card past the fold instead of the
-                    stage overflowing the panel (or the whole board). */}
+                    math (`layout.ts`) are built around. Capping/scrolling the
+                    VIEWPORT around the stage is the smallest correct fix:
+                    `getBoundingClientRect()` (used by both the pointer-drag
+                    math and `zoneAtPoint`) reports the stage's actual
+                    on-screen position however far this wrapper has scrolled
+                    it, so the drag/drop math needs no changes. */}
                 <div className="max-w-full overflow-x-auto">
                     <div
                         ref={stageRef}
@@ -331,46 +314,26 @@ export default function PileDivisionPicker({
                     </div>
                 </div>
 
-                {/* Footer actions. */}
                 {isPick ? (
-                    <div className="flex gap-2 mt-1">
-                        <Button
-                            type="button"
-                            variant="primary"
-                            disabled={busy}
-                            onClick={() => takePile("A")}
-                        >
-                            Take Pile A
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="primary"
-                            disabled={busy}
-                            onClick={() => takePile("B")}
-                        >
-                            Take Pile B
-                        </Button>
-                    </div>
+                    <SegmentedControl
+                        ariaLabel="Which pile to take"
+                        options={[
+                            { value: "A", label: "Pile A" },
+                            { value: "B", label: "Pile B" },
+                        ]}
+                        value={takenPile}
+                        onChange={setTakenPile}
+                        disabled={busy}
+                    />
                 ) : (
-                    <div className="flex flex-col items-center gap-1 mt-1">
-                        {remaining > 0 && (
-                            <p className="text-text-disabled text-xs">
-                                {remaining} card{remaining === 1 ? "" : "s"}{" "}
-                                left — drag {remaining === 1 ? "it" : "each"}{" "}
-                                into a pile
-                            </p>
-                        )}
-                        <Button
-                            type="button"
-                            variant="primary"
-                            disabled={!canConfirm}
-                            onClick={submitDivide}
-                        >
-                            Done
-                        </Button>
-                    </div>
+                    remaining > 0 && (
+                        <p className="text-text-disabled text-xs">
+                            {remaining} card{remaining === 1 ? "" : "s"} left —
+                            drag {remaining === 1 ? "it" : "each"} into a pile
+                        </p>
+                    )
                 )}
-            </Panel>
-        </div>
+            </div>
+        </FocusedChoice>
     );
 }

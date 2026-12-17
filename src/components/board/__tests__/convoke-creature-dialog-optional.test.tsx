@@ -92,7 +92,7 @@ function renderDialog() {
 }
 
 function confirmButton(): HTMLButtonElement {
-    return screen.getByRole("button", { name: /^Tap \d\/3$/ });
+    return screen.getByRole("button", { name: "Tap creatures" });
 }
 
 describe("ConvokeCreatureDialog — optional convoke on {4}{G}{G}{G} (CR 702.51a)", () => {
@@ -106,7 +106,7 @@ describe("ConvokeCreatureDialog — optional convoke on {4}{G}{G}{G} (CR 702.51a
         for (const name of ["Viscera Seer", "Cauldron Familiar"]) {
             fireEvent.click(getByLabelText(document.body, name));
         }
-        expect(confirmButton().textContent).toBe("Tap 3/3");
+        expect(screen.getByText("3 of 3")).toBeTruthy();
         expect(confirmButton().disabled).toBe(false);
         fireEvent.click(confirmButton());
         expect(submitted).toEqual([
@@ -122,7 +122,7 @@ describe("ConvokeCreatureDialog — optional convoke on {4}{G}{G}{G} (CR 702.51a
         renderDialog();
         // The pre-seed taps the green creature for a {G}; untap it.
         fireEvent.click(getByLabelText(document.body, "Young Wolf"));
-        expect(confirmButton().textContent).toBe("Tap 0/3");
+        expect(screen.getByText("0 of 3")).toBeTruthy();
         expect(confirmButton().disabled).toBe(false);
         fireEvent.click(confirmButton());
         expect(submitted).toEqual([

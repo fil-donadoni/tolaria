@@ -1,8 +1,8 @@
 // surface-form: focused-choice
 import { useState } from "react";
 import type { Color, ModeOption } from "@convex/cards/types";
-import GameDialog from "~/components/ui/game-dialog";
-import { Button } from "~/components/ui/button";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import MultiModeRow from "~/components/cards/multi-mode-row";
 import {
     canAddModePick,
@@ -37,6 +37,7 @@ export default function MultiModePicker({
     onConfirm,
     onCancel,
 }: MultiModePickerProps) {
+    const { collapsed, collapse } = useLocalFocusedChoice("Modes");
     const [counts, setCounts] = useState<Record<string, number>>({});
     const step = (modeId: string, delta: number) =>
         setCounts((prev) => ({
@@ -47,43 +48,24 @@ export default function MultiModePicker({
     const canConfirm = canConfirmModePicks(constraint, counts);
 
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) onCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title={cardName}
             subtitle={
                 constraint.repeats
                     ? `${modePickerHeading(constraint)} — you may choose the same mode more than once`
                     : modePickerHeading(constraint)
             }
-            dismissable
-            footer={
-                <div className="flex justify-end gap-2">
-                    <Button
-                        size="large"
-                        type="button"
-                        variant="ghost"
-                        onClick={onCancel}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        size="large"
-                        type="button"
-                        variant="primary"
-                        disabled={!canConfirm}
-                        onClick={() =>
-                            onConfirm(chosenModeIdsFromCounts(modes, counts))
-                        }
-                    >
-                        Confirm
-                    </Button>
-                </div>
-            }
+            cancel={{ label: "Cancel", onClick: onCancel }}
+            confirm={{
+                label: "Confirm",
+                disabled: !canConfirm,
+                onClick: () =>
+                    onConfirm(chosenModeIdsFromCounts(modes, counts)),
+            }}
         >
-            <div className="mt-2 flex flex-col gap-1.5">
+            <div className="mx-auto flex w-full max-w-xl flex-col gap-1.5">
                 {shortfallNote && (
                     <p data-mode-shortfall className="text-xs text-text-muted">
                         {shortfallNote}
@@ -111,6 +93,6 @@ export default function MultiModePicker({
                     />
                 ))}
             </div>
-        </GameDialog>
+        </FocusedChoice>
     );
 }

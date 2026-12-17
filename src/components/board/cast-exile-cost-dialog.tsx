@@ -11,8 +11,8 @@ import type { CardInstance, Player } from "~/types/game";
 import type { Color } from "@convex/cards/types";
 import { getDefinition } from "@convex/cards";
 import { isExileCostEligible } from "@convex/cards/exileCostEligibility";
-import GameDialog from "~/components/ui/game-dialog";
-import { Button } from "~/components/ui/button";
+import FocusedChoice from "~/components/ui/focused-choice";
+import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
@@ -58,6 +58,7 @@ export default function CastExileCostDialog({
     const selectExileCost = useMutation(api.game.selectCastExileCost);
     const cancelCast = useMutation(api.game.cancelCast);
     const [isPending, setIsPending] = useState(false);
+    const { collapsed, collapse } = useLocalFocusedChoice("Exile cost");
 
     // CR 702.34a / 118.5 — the cost cards come from the caster's own graveyard
     // (default, Flash of Insight) or hand (`zone: "hand"`, the exile-a-card-
@@ -176,11 +177,9 @@ export default function CastExileCostDialog({
     }
 
     return (
-        <GameDialog
-            open
-            onOpenChange={(open) => {
-                if (!open) void handleCancel();
-            }}
+        <FocusedChoice
+            collapsed={collapsed}
+            onCollapse={collapse}
             title={
                 isDelve
                     ? zone === "hand"
@@ -204,10 +203,27 @@ export default function CastExileCostDialog({
                         ? `Exile any number of cards with ${choice.minCardTypes}+ card types among them (${selectedTypeCount} selected)`
                         : `Exile ${choice.count} ${choice.color === "U" ? "blue " : ""}card(s) from your ${zone}`
             }
-            size="wide"
-            dismissable={!isPending}
+            counter={
+                isDelve
+                    ? `${selected.length} of ${offset.max}`
+                    : isEvidence
+                      ? `${selectedManaValue} of ${evidenceThreshold}`
+                      : isVariable
+                        ? `${selectedTypeCount} of ${choice.minCardTypes} types`
+                        : `${selected.length} of ${choice.count}`
+            }
+            cancel={{
+                label: "Cancel",
+                disabled: isPending,
+                onClick: () => void handleCancel(),
+            }}
+            confirm={{
+                label: "Exile",
+                disabled: isPending || !requirementMet,
+                onClick: () => void handleConfirm(),
+            }}
         >
-            <div className="flex flex-wrap justify-center gap-2 mt-2 p-1">
+            <div className="flex flex-wrap justify-center gap-2 p-1">
                 {eligible.map((card) => {
                     const isSel = selected.includes(card.id);
                     return (
@@ -228,22 +244,6 @@ export default function CastExileCostDialog({
                     );
                 })}
             </div>
-            <div className="mt-3 flex justify-end">
-                <Button
-                    type="button"
-                    variant="primary"
-                    disabled={isPending || !requirementMet}
-                    onClick={() => void handleConfirm()}
-                >
-                    {isDelve
-                        ? `Exile ${selected.length}/${offset.max}`
-                        : isEvidence
-                          ? `Exile ${selected.length} (mana value ${selectedManaValue}/${evidenceThreshold})`
-                          : isVariable
-                            ? `Exile ${selected.length} (${selectedTypeCount}/${choice.minCardTypes} types)`
-                            : `Exile ${selected.length}/${choice.count}`}
-                </Button>
-            </div>
-        </GameDialog>
+        </FocusedChoice>
     );
 }
