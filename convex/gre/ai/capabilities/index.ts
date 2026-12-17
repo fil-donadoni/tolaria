@@ -10,6 +10,7 @@ export {
     CAPABILITY_RULES,
     capabilitiesOf,
     capabilityMagnitudeKey,
+    capabilityQuantityKeys,
     capabilityRuleKey,
     capabilityRuleKeys,
     capabilityRules,
@@ -18,6 +19,7 @@ export {
     type CapabilityRelation,
     type CapabilityRule,
     type DerivedCapabilities,
+    type EnablerQuantities,
     type UnreadCapabilityShape,
     type UnreadShape,
 } from "./derive";

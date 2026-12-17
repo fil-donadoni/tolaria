@@ -15,7 +15,7 @@ import type {
     TargetRequirement,
 } from "../../../../cards/types";
 import { CASTABLE_PERMANENT_TYPES } from "../../../../cards/types";
-import { LAND_TYPES, manaValue } from "../../../constants";
+import { DISCARD_HAND_COUNT, LAND_TYPES, manaValue } from "../../../constants";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { childOpArrays } from "../../effectOpChildren";
 import { flattenOps, type ScriptedSite } from "./sites";
@@ -559,6 +559,35 @@ export function tokensMadeIn(ops: readonly EffectOp[]): TokensMade[] {
 }
 
 // ---------------------------------------------------------------------------
+// How many cards a means moves (ADR 0192 Amendment I, point 6)
+// ---------------------------------------------------------------------------
+
+/** Cards moved to a graveyard by one means, read as data: `filter` is what it
+ *  accepts, `cards` how many — a literal, or null when the count is computed
+ *  in play (X, a count of something, a whole hand) — and `chosen` whether its
+ *  controller picks them rather than the top of a library, chance or a sweep
+ *  (CR 701.9a, 701.17a). */
+export interface CardsMoved {
+    readonly filter: unknown;
+    readonly cards: number | null;
+    readonly chosen: boolean;
+}
+
+/** A literal count, or null for one computed in play. */
+export function literalCount(value: unknown): number | null {
+    return typeof value === "number" ? value : null;
+}
+
+/** How many cards a `choice` Op's `count` picks: a literal, the literal
+ *  ceiling of an "up to N" range, or null when computed in play. */
+export function choiceCount(count: unknown): number | null {
+    const range = fields(count);
+    return "min" in range && "max" in range
+        ? literalCount(range.max)
+        : literalCount(count);
+}
+
+// ---------------------------------------------------------------------------
 // Sacrifice costs
 // ---------------------------------------------------------------------------
 
@@ -570,12 +599,19 @@ function sacrificeLeg(cost: unknown): unknown {
     return permanent.action === "sacrifice" ? permanent.filter : undefined;
 }
 
+/** How many permanents a sacrifice leg gives up: its fixed cardinal, or null
+ *  for a summed-power threshold (any number of them). */
+function sacrificeLegCount(cost: unknown): number | null {
+    return literalCount(fields(fields(cost).permanent).count);
+}
+
 /** A permanent its controller sacrifices to a card, other than the card
- *  itself: where, and what the cost accepts. */
+ *  itself: where, what the cost accepts and how many it takes. */
 export interface OwnSacrifice {
     readonly site: string;
     readonly home: NeedHome;
     readonly filter: unknown;
+    readonly cards: number | null;
 }
 
 /** Every sacrifice of the controller's own OTHER permanents a card asks for:
@@ -595,6 +631,7 @@ export function ownSacrificesOf(
                 site: `activatedAbilities[${i}]`,
                 home: "battlefield",
                 filter: ability.cost.sacrificeFilter,
+                cards: ability.cost.sacrificeFilterCount ?? 1,
             });
         }
     });
@@ -604,6 +641,7 @@ export function ownSacrificesOf(
             site: "spell",
             home: "hand",
             filter: additional.sacrificeFilter,
+            cards: literalCount(additional.sacrificeFilterCount ?? 1),
         });
     }
     const alternativeList = def.alternativeCosts ?? [];
@@ -615,42 +653,60 @@ export function ownSacrificesOf(
         const alternative = alternativeList[alternativeAt];
         const filter = sacrificeLeg(alternative);
         if (filter !== undefined) {
-            out.push({ site: "spell", home: "hand", filter });
+            out.push({
+                site: "spell",
+                home: "hand",
+                filter,
+                cards: sacrificeLegCount(alternative),
+            });
         }
     }
     const kickerList = def.kickers ?? [];
     for (let k = 0; k < kickerList.length; k++) {
         const filter = sacrificeLeg(kickerList[k]);
         if (filter !== undefined) {
-            out.push({ site: "spell", home: "hand", filter });
+            out.push({
+                site: "spell",
+                home: "hand",
+                filter,
+                cards: sacrificeLegCount(kickerList[k]),
+            });
         }
     }
     const flashback = fields(def.flashback).sacrifice;
     if (flashback !== undefined) {
-        out.push({ site: "spell", home: "hand", filter: flashback });
+        out.push({ site: "spell", home: "hand", filter: flashback, cards: 1 });
     }
+    // A cumulative upkeep asks more each turn (CR 702.24a): computed in play.
     const upkeep = sacrificeLeg(def.cumulativeUpkeep);
     if (upkeep !== undefined) {
         out.push({
             site: "cumulativeUpkeep",
             home: "battlefield",
             filter: upkeep,
+            cards: null,
         });
     }
     const entering = def.entersWith?.asEnters ?? [];
     for (let e = 0; e < entering.length; e++) {
         const f = fields(entering[e]);
         if (f.kind === "sacrifice") {
-            out.push({ site: "entersWith", home: "hand", filter: f.filter });
+            out.push({
+                site: "entersWith",
+                home: "hand",
+                filter: f.filter,
+                cards: 1,
+            });
         }
     }
     for (let s = 0; s < sites.length; s++) {
-        const filters = scriptSacrifices(sites[s].ops);
-        for (let i = 0; i < filters.length; i++) {
+        const moved = scriptSacrifices(sites[s].ops);
+        for (let i = 0; i < moved.length; i++) {
             out.push({
                 site: sites[s].site,
                 home: sites[s].home,
-                filter: filters[i],
+                filter: moved[i].filter,
+                cards: moved[i].cards,
             });
         }
     }
@@ -659,24 +715,25 @@ export function ownSacrificesOf(
 
 /** What a script's controller chooses and then sacrifices, or pays a "you
  *  may" with. */
-function scriptSacrifices(ops: readonly EffectOp[]): unknown[] {
+function scriptSacrifices(ops: readonly EffectOp[]): CardsMoved[] {
     return sacrificesChosenBy(ops, (player) => player === "controller");
 }
 
-/** The filter of each sacrifice in `ops` whose chooser `isChooser` accepts:
- *  a choice of what to sacrifice, a choice of what to keep when lands can be
- *  among the rest, or a "may" payment of one. */
+/** Each sacrifice in `ops` whose chooser `isChooser` accepts, with what it
+ *  takes: a choice of what to sacrifice, a choice of what to keep when lands
+ *  can be among the rest (how many go is computed in play), or a "may"
+ *  payment of one. */
 function sacrificesChosenBy(
     ops: readonly EffectOp[],
     isChooser: (player: unknown) => boolean
-): unknown[] {
+): CardsMoved[] {
     const given = new Set<string>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
         const ref = f.op === "sacrifice" ? refOf(f.permanents) : null;
         if (ref !== null) given.add(ref);
     }
-    const out: unknown[] = [];
+    const out: CardsMoved[] = [];
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
         if (!isChooser(f.player)) continue;
@@ -686,7 +743,13 @@ function sacrificesChosenBy(
                 (f.zone === "battlefield" &&
                     typeof f.bind === "string" &&
                     given.has(f.bind));
-            if (sacrifices) out.push(f.filter);
+            if (sacrifices) {
+                out.push({
+                    filter: f.filter,
+                    cards: choiceCount(f.count),
+                    chosen: true,
+                });
+            }
         } else if (f.op === "chooseCategorized") {
             const sweep = fields(f.sweep);
             const landsGo =
@@ -695,35 +758,52 @@ function sacrificesChosenBy(
                 passesType(sweep.filter, "Land");
             // The rest may be any permanent ("sacrifices the rest"): when a
             // land is one, the chooser decides which.
-            if (landsGo) out.push({ type: "Land" });
+            if (landsGo) {
+                out.push({
+                    filter: { type: "Land" },
+                    cards: null,
+                    chosen: true,
+                });
+            }
         } else if (f.op === "mayPay") {
             const filter = sacrificeLeg(f.cost);
-            if (filter !== undefined) out.push(filter);
+            if (filter !== undefined) {
+                out.push({
+                    filter,
+                    cards: sacrificeLegCount(f.cost),
+                    chosen: true,
+                });
+            }
         }
     }
     return out;
 }
 
-/** The filter of each sacrifice a card asks of EVERY player, its controller
- *  among them, each choosing their own permanents (CR 701.21a): a sweep of
- *  the players ("each player sacrifices a land"), or a trigger that asks the
- *  player its event names when that can be any of them: the one whose step
- *  begins, or the one who controlled a creature that died. A sacrifice asked
- *  of an opponent is not one. */
-export function sharedSacrificesOf(sites: readonly ScriptedSite[]): unknown[] {
-    const out: unknown[] = [];
-    sites.forEach(({ ops, head: siteHead }) => {
+/** Each sacrifice a card asks of EVERY player, its controller among them,
+ *  each choosing their own permanents (CR 701.21a), with the site asking it:
+ *  a sweep of the players ("each player sacrifices a land"), or a trigger
+ *  that asks the player its event names when that can be any of them: the
+ *  one whose step begins, or the one who controlled a creature that died. A
+ *  sacrifice asked of an opponent is not one. */
+export function sharedSacrificesOf(
+    sites: readonly ScriptedSite[]
+): (CardsMoved & { readonly site: string })[] {
+    const out: (CardsMoved & { readonly site: string })[] = [];
+    sites.forEach(({ site, ops, head: siteHead }) => {
+        const push = (moved: readonly CardsMoved[]): void => {
+            for (let i = 0; i < moved.length; i++) {
+                out.push({ ...moved[i], site });
+            }
+        };
         ops.forEach((op) => {
             if (op.op !== "forEach" || op.select.set !== "players") return;
             const body: EffectOp[] = [];
             childOpArrays(op).forEach((child) => flattenOps(child, body));
-            out.push(...sacrificesChosenBy(body, (p) => refOf(p) === "$each"));
+            push(sacrificesChosenBy(body, (p) => refOf(p) === "$each"));
         });
         const asked = anyPlayerOf(fields(siteHead));
         if (asked !== null) {
-            out.push(
-                ...sacrificesChosenBy(ops, (p) => fields(p).ref === asked)
-            );
+            push(sacrificesChosenBy(ops, (p) => fields(p).ref === asked));
         }
     });
     return out;
@@ -779,18 +859,27 @@ export function sweepsOwnLands(ops: readonly EffectOp[]): boolean {
     });
 }
 
-/** The filter of each sacrifice that is the cost of an activated ability
- *  `def` grants to a permanent (CR 613.1f — Lunarch Mantle). */
-export function grantedSacrificeCostsOf(def: CardDefinition): unknown[] {
-    return (def.grantTemplates ?? [])
-        .map(({ cost }) => cost.sacrificeFilter)
-        .filter((filter) => filter !== undefined);
+/** Each sacrifice that is the cost of an activated ability `def` grants to a
+ *  permanent (CR 613.1f — Lunarch Mantle). */
+export function grantedSacrificeCostsOf(def: CardDefinition): CardsMoved[] {
+    const out: CardsMoved[] = [];
+    const grants = def.grantTemplates ?? [];
+    for (let i = 0; i < grants.length; i++) {
+        const { cost } = grants[i];
+        if (cost.sacrificeFilter === undefined) continue;
+        out.push({
+            filter: cost.sacrificeFilter,
+            cards: cost.sacrificeFilterCount ?? 1,
+            chosen: true,
+        });
+    }
+    return out;
 }
 
-/** The filter of each optional sacrifice a site offers to the controller of a
- *  permanent it targets, when that can be its own controller: they pick a
- *  permanent of theirs and take the offer (Chain of Vapor). */
-export function offeredSacrificesOf(site: ScriptedSite): unknown[] {
+/** Each optional sacrifice a site offers to the controller of a permanent it
+ *  targets, when that can be its own controller: they pick a permanent of
+ *  theirs and take the offer (Chain of Vapor). */
+export function offeredSacrificesOf(site: ScriptedSite): CardsMoved[] {
     const bound = new Set<string>();
     for (let i = 0; i < site.ops.length; i++) {
         const f = fields(site.ops[i]);
@@ -800,7 +889,7 @@ export function offeredSacrificesOf(site: ScriptedSite): unknown[] {
             target !== undefined && target.controller === undefined;
         if (mayBeOwn && typeof f.bind === "string") bound.add(f.bind);
     }
-    const out: unknown[] = [];
+    const out: CardsMoved[] = [];
     for (let i = 0; i < site.ops.length; i++) {
         const f = fields(site.ops[i]);
         if (f.op !== "mayPay") continue;
@@ -810,7 +899,11 @@ export function offeredSacrificesOf(site: ScriptedSite): unknown[] {
         }
         const filter = sacrificeLeg(f.cost);
         if (filter !== undefined && bound.has(refOf(f.player) ?? "")) {
-            out.push(filter);
+            out.push({
+                filter,
+                cards: sacrificeLegCount(f.cost),
+                chosen: true,
+            });
         }
     }
     return out;
@@ -846,21 +939,27 @@ export function destroysChosenLands(ops: readonly EffectOp[]): boolean {
     });
 }
 
-/** The filters of a cost leg that discards cards from hand (`hand: { action:
- *  "discard" }`); `{}` for a requirement of any card. */
-function discardLeg(cost: unknown): unknown[] {
+/** Each requirement of a cost leg that discards cards from hand (`hand: {
+ *  action: "discard" }`), its filter `{}` for any card; its payer chooses
+ *  the cards. */
+function discardLeg(cost: unknown): CardsMoved[] {
     const hand = fields(fields(cost).hand);
     if (hand.action !== "discard") return [];
-    return asList(hand.requirements as unknown).map(
-        (r) => fields(r).filter ?? {}
-    );
+    return asList(hand.requirements as unknown).map((r) => ({
+        filter: fields(r).filter ?? {},
+        cards: literalCount(fields(r).count),
+        chosen: true,
+    }));
 }
 
 /** One discard of the controller's own cards: what it accepts (`{}` for any
- *  card) and where the card has to be to make it. */
-export interface OwnDiscard {
-    readonly filter: unknown;
+ *  card), how many and whether they choose them, and where the card has to
+ *  be to make it. */
+export interface OwnDiscard extends CardsMoved {
     readonly from: SupplyZone;
+    /** The site making it: an ability, `spell`, `entersWith`, or
+     *  `grantTemplates[i]`. */
+    readonly site: string;
 }
 
 /** What each discard of the controller's own OTHER cards accepts, `{}` for
@@ -884,58 +983,96 @@ export function ownDiscardSourcesOf(
     sites: readonly ScriptedSite[]
 ): OwnDiscard[] {
     const out: OwnDiscard[] = [];
-    const push = (from: SupplyZone, filters: readonly unknown[]): void => {
-        for (let i = 0; i < filters.length; i++) {
-            out.push({ filter: filters[i], from });
+    const push = (
+        site: string,
+        from: SupplyZone,
+        moved: readonly CardsMoved[]
+    ): void => {
+        for (let i = 0; i < moved.length; i++) {
+            out.push({ ...moved[i], from, site });
         }
     };
     const siteZone = (site: string): SupplyZone =>
         sites.find((s) => s.site === site)?.suppliesFrom ?? "battlefield";
-    (def.activatedAbilities ?? []).forEach(({ cost }, i) =>
-        push(siteZone(`activatedAbilities[${i}]`), costDiscardsOf(cost))
-    );
-    (def.grantTemplates ?? []).forEach(({ cost }) =>
-        push("battlefield", costDiscardsOf(cost))
+    (def.activatedAbilities ?? []).forEach(({ cost }, i) => {
+        const site = `activatedAbilities[${i}]`;
+        push(site, siteZone(site), costDiscardsOf(cost));
+    });
+    (def.grantTemplates ?? []).forEach(({ cost }, i) =>
+        push(`grantTemplates[${i}]`, "battlefield", costDiscardsOf(cost))
     );
     // An additional cost, alone or one of a choice; a flashback cost.
     const additional = fields(def.additionalCosts);
-    push("hand", costDiscardsOf(additional));
+    push("spell", "hand", costDiscardsOf(additional));
     asList(additional.oneOf as unknown).forEach((cost) =>
-        push("hand", costDiscardsOf(cost))
+        push("spell", "hand", costDiscardsOf(cost))
     );
-    push("graveyard", costDiscardsOf(def.flashback));
+    push("spell", "graveyard", costDiscardsOf(def.flashback));
     (def.alternativeCosts ?? []).forEach((cost) =>
-        push("hand", discardLeg(cost))
+        push("spell", "hand", discardLeg(cost))
     );
     (def.entersWith?.asEnters ?? []).forEach((entry) => {
         const f = fields(entry);
-        if (f.kind === "discard") push("hand", [f.filter ?? {}]);
+        if (f.kind === "discard") {
+            push("entersWith", "hand", [
+                { filter: f.filter ?? {}, cards: 1, chosen: true },
+            ]);
+        }
     });
     for (let s = 0; s < sites.length; s++) {
-        push(sites[s].suppliesFrom, scriptDiscardsOf(sites[s].ops));
+        push(
+            sites[s].site,
+            sites[s].suppliesFrom,
+            scriptDiscardsOf(sites[s].ops)
+        );
     }
     return out;
 }
 
-/** What a cost's discard accepts: a card of its controller's choice, one at
+/** What a cost's discard accepts: cards of its controller's choice, cards at
  *  random, the last drawn. On an ability of its own or one it grants
- *  (CR 613.1f), or a cost to cast the card. */
-function costDiscardsOf(cost: unknown): unknown[] {
+ *  (CR 613.1f), or a cost to cast the card ("discard X cards": computed). */
+function costDiscardsOf(cost: unknown): CardsMoved[] {
     const c = fields(cost);
-    const out: unknown[] = [];
+    const out: CardsMoved[] = [];
     if (c.discardFilter !== undefined) {
-        out.push(fields(c.discardFilter).filter ?? {});
+        const chosen = fields(c.discardFilter);
+        out.push({
+            filter: chosen.filter ?? {},
+            cards: literalCount(chosen.count),
+            chosen: true,
+        });
     }
-    if (c.discardAtRandom !== undefined || c.discardLastDrawn === true) {
-        out.push({});
+    if (c.discardAtRandom !== undefined) {
+        // `DISCARD_HAND_COUNT` is the whole hand: how many is the hand's.
+        const random = c.discardAtRandom;
+        out.push({
+            filter: {},
+            cards:
+                typeof random === "number" && random >= DISCARD_HAND_COUNT
+                    ? null
+                    : literalCount(random),
+            chosen: false,
+        });
     }
-    if (c.discard !== undefined) out.push(fields(c.discard).filter ?? {});
+    if (c.discardLastDrawn === true) {
+        out.push({ filter: {}, cards: 1, chosen: false });
+    }
+    if (c.discard !== undefined) {
+        const chosen = fields(c.discard);
+        out.push({
+            filter: chosen.filter ?? {},
+            cards: literalCount(chosen.count),
+            chosen: true,
+        });
+    }
     return out;
 }
 
-/** What each discard a script asks of its controller accepts. */
-function scriptDiscardsOf(ops: readonly EffectOp[]): unknown[] {
-    const out: unknown[] = [];
+/** What each discard a script asks of its controller takes: a whole hand
+ *  (how many is computed in play) and cards at random are not chosen. */
+function scriptDiscardsOf(ops: readonly EffectOp[]): CardsMoved[] {
+    const out: CardsMoved[] = [];
     const own = (player: unknown): boolean =>
         player === "controller" || refOf(player) === "$each";
     const discarded = new Set<string>();
@@ -951,11 +1088,15 @@ function scriptDiscardsOf(ops: readonly EffectOp[]): unknown[] {
         if (f.op === "mayPay") out.push(...discardLeg(f.cost));
         // A discard that names no cards takes the whole hand; one at
         // random can take any card of it.
-        if (
-            (f.op === "discard" && f.cards === undefined) ||
-            f.op === "discardAtRandom"
-        ) {
-            out.push(f.filter ?? {});
+        if (f.op === "discard" && f.cards === undefined) {
+            out.push({ filter: f.filter ?? {}, cards: null, chosen: false });
+        }
+        if (f.op === "discardAtRandom") {
+            out.push({
+                filter: f.filter ?? {},
+                cards: literalCount(f.count),
+                chosen: false,
+            });
         }
         if (
             f.op === "choice" &&
@@ -963,16 +1104,23 @@ function scriptDiscardsOf(ops: readonly EffectOp[]): unknown[] {
             typeof f.bind === "string" &&
             discarded.has(f.bind)
         ) {
-            out.push(f.filter ?? {});
+            out.push({
+                filter: f.filter ?? {},
+                cards: choiceCount(f.count),
+                chosen: true,
+            });
         }
     }
     return out;
 }
 
-/** What each search of its controller's library accepts when the card found
- *  goes to the graveyard (Entomb); `{}` for any card. */
-export function graveyardSearchesOf(sites: readonly ScriptedSite[]): unknown[] {
-    const out: unknown[] = [];
+/** Each search of its controller's library whose found cards go to the
+ *  graveyard (Entomb), with its site: what it accepts (`{}` for any card) and
+ *  how many it finds, of its controller's choice. */
+export function graveyardSearchesOf(
+    sites: readonly ScriptedSite[]
+): (CardsMoved & { readonly site: string })[] {
+    const out: (CardsMoved & { readonly site: string })[] = [];
     for (let s = 0; s < sites.length; s++) {
         const ops = sites[s].ops;
         for (let i = 0; i < ops.length; i++) {
@@ -993,36 +1141,60 @@ export function graveyardSearchesOf(sites: readonly ScriptedSite[]): unknown[] {
                     refOf(moved.cards) === f.bind
                 );
             });
-            if (buried) out.push(f.filter ?? {});
+            if (buried) {
+                out.push({
+                    filter: f.filter ?? {},
+                    cards: choiceCount(f.count),
+                    chosen: true,
+                    site: sites[s].site,
+                });
+            }
         }
     }
     return out;
 }
 
-/** Whether a site puts unchosen cards from the top of its controller's
- *  library into their graveyard (CR 701.17a): their own library, every
- *  player's, or a target player's when they may be the target. */
-export function millsOwnLibrary(site: ScriptedSite): boolean {
-    return site.ops.some((op) => {
-        const f = fields(op);
-        // A look whose rest goes to the graveyard leaves there what was not
-        // kept (Satyr Wayfinder).
-        const mills =
-            f.op === "mill" ||
-            (f.op === "revealUntilMatch" && f.rest === "graveyard") ||
-            (f.op === "lookDistribute" && f.destination === "graveyard");
-        if (!mills) return false;
-        if (f.player === "controller" || refOf(f.player) === "$each") {
-            return true;
+/** How many unchosen cards each Op of a site puts from the top of its
+ *  controller's library into their graveyard (CR 701.17a) — their own
+ *  library, every player's, or a target player's when they may be the target
+ *  — a literal, or null when computed in play: a mill of X or one repeated
+ *  while a condition holds, a reveal until a card is found. A look whose
+ *  rest goes to the graveyard leaves there what was not kept (Satyr
+ *  Wayfinder): the cards looked at less the cards taken. */
+export function ownMillsOf(site: ScriptedSite): (number | null)[] {
+    const out: (number | null)[] = [];
+    for (let i = 0; i < site.ops.length; i++) {
+        const f = fields(site.ops[i]);
+        let cards: number | null;
+        if (f.op === "mill") {
+            cards = f.repeatWhile === undefined ? literalCount(f.count) : null;
+        } else if (f.op === "revealUntilMatch" && f.rest === "graveyard") {
+            cards = null;
+        } else if (f.op === "lookDistribute" && f.destination === "graveyard") {
+            const look = literalCount(f.look);
+            const take = literalCount(f.take ?? 1);
+            cards =
+                look === null || take === null
+                    ? null
+                    : Math.max(0, look - take);
+        } else {
+            continue;
         }
-        const index = targetIndexOf(f.player);
-        const target = index === null ? undefined : site.targets[index];
-        return (
-            target !== undefined &&
-            asList(target.type as string | string[]).includes("player") &&
-            target.controller === undefined
-        );
-    });
+        if (millsOwn(site, f.player)) out.push(cards);
+    }
+    return out;
+}
+
+/** Whether a mill of `player`'s library can be its controller's own. */
+function millsOwn(site: ScriptedSite, player: unknown): boolean {
+    if (player === "controller" || refOf(player) === "$each") return true;
+    const index = targetIndexOf(player);
+    const target = index === null ? undefined : site.targets[index];
+    return (
+        target !== undefined &&
+        asList(target.type as string | string[]).includes("player") &&
+        target.controller === undefined
+    );
 }
 
 /** Whether a card puts itself into its owner's graveyard as the cost of an

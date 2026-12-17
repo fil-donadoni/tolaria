@@ -176,4 +176,49 @@ describe("generated vector — the cap family (ADR 0192)", () => {
             ).filter((n) => n.split(".").length > 5)
         ).toEqual([]);
     });
+
+    it("an admitted enabler side sums what its cards give in a column per quantity (ADR 0192 Amendment I, point 6)", () => {
+        const spec: ScenarioSpec = {
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 0,
+            cards: [
+                { name: "Thought Scour", owner: "me", zone: "hand" },
+                { name: "Entomb", owner: "me", zone: "hand" },
+                { name: "Bazaar of Baghdad", owner: "me", zone: "battlefield" },
+                { name: "Wheel of Fortune", owner: "me", zone: "graveyard" },
+            ],
+        };
+        const state = buildPositionFromSpec(
+            spec,
+            undefined,
+            "capabilities: enabler quantities"
+        );
+        const me = state.players[0].id;
+        const counted = withAdmittedCapabilities(
+            [{ goal: "in-graveyard.land", relation: "enabler" }],
+            () => Object.fromEntries(capEntries(state, me))
+        );
+        expect(counted).toEqual({
+            "cap.in-graveyard.land.enabler.hand.self": 2,
+            // Thought Scour mills two, Entomb finds one of its choice.
+            "cap.in-graveyard.land.enabler.cards.hand.self": 3,
+            "cap.in-graveyard.land.enabler.chosen.hand.self": 1,
+            // Bazaar of Baghdad discards three of its choice, again each turn.
+            "cap.in-graveyard.land.enabler.battlefield.self": 1,
+            "cap.in-graveyard.land.enabler.cards.battlefield.self": 3,
+            "cap.in-graveyard.land.enabler.chosen.battlefield.self": 1,
+            "cap.in-graveyard.land.enabler.repeatable.battlefield.self": 1,
+            // A whole hand is a count computed in play: it counts no card.
+            "cap.in-graveyard.land.enabler.graveyard.self": 1,
+        });
+        // The payoff side reads no quantities.
+        expect(
+            withAdmittedCapabilities(
+                [{ goal: "in-graveyard.land", relation: "payoff" }],
+                () => generatedColumns().filter((n) => n.startsWith("cap."))
+            ).filter((n) => /\.(cards|chosen|repeatable)\./.test(n))
+        ).toEqual([]);
+    });
 });
