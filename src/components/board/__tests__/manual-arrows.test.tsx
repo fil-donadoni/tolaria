@@ -61,7 +61,7 @@ import {
 vi.mock("@convex/cards", () => ({
     getInstanceManaCost: (c: ManaCostSource) =>
         mockInstanceManaCost(c, (id: string) => ({ name: id })),
-    tryGetDefinition: (id: string) => ({ name: id }),
+    tryGetDefinition: (id: string) => ({ name: id, types: [] }),
     FACE_DOWN_CARD_ID: "__faceDownDef",
     isFaceDownSentinelId: (id: string | undefined) => id === "__faceDownDef",
 }));
