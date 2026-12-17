@@ -62,7 +62,8 @@ export default function FocusedChoice({
     counter?: string;
     /** Omit on a forced choice. */
     cancel?: FocusedChoiceAction;
-    confirm: FocusedChoiceAction;
+    /** Omit when the last pick in the body is itself the answer. */
+    confirm?: FocusedChoiceAction;
     children: React.ReactNode;
 }) {
     const titleRef = React.useRef<HTMLHeadingElement>(null);
@@ -164,17 +165,19 @@ export default function FocusedChoice({
                         data-slot-name="confirm"
                         className="order-4 flex sm:order-none"
                     >
-                        <Button
-                            type="button"
-                            variant="primary"
-                            size="large"
-                            onClick={confirm.onClick}
-                            disabled={confirm.disabled}
-                            keycap={confirm.keycap}
-                            className="w-full sm:min-w-32"
-                        >
-                            {confirm.label}
-                        </Button>
+                        {confirm && (
+                            <Button
+                                type="button"
+                                variant="primary"
+                                size="large"
+                                onClick={confirm.onClick}
+                                disabled={confirm.disabled}
+                                keycap={confirm.keycap}
+                                className="w-full sm:min-w-32"
+                            >
+                                {confirm.label}
+                            </Button>
+                        )}
                     </div>
                 </div>
             </DialogContent>

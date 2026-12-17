@@ -1,4 +1,5 @@
-import type { PendingChoice } from "~/types/game";
+import type { PendingChoice, PendingTarget } from "~/types/game";
+import { isGraveyardTargetForViewer } from "~/lib/graveyard-targets";
 
 type ChoiceShape = Pick<
     PendingChoice,
@@ -88,15 +89,22 @@ export function isFocusedChoice(choice: ChoiceShape): boolean {
     return isOrderingChoice(choice) || isPilePickChoice(choice);
 }
 
-/** Whether `viewerId`'s board is LOOK-ONLY: they owe a Focused Choice, open or
- *  collapsed. Previews work; no click, gesture or hotkey acts on the game
- *  until the choice is answered. */
+/** Whether `viewerId`'s board is LOOK-ONLY: they owe a Focused Choice — a
+ *  pending choice asked in the container, or a target picked out of a
+ *  graveyard — open or collapsed. Previews work; no click, gesture or hotkey
+ *  acts on the game until it is answered. */
 export function isBoardLookOnly(
-    choices: readonly ChoiceShape[] | undefined,
+    view: {
+        pendingChoices?: readonly ChoiceShape[];
+        pendingTarget?: PendingTarget;
+    },
     viewerId: string
 ): boolean {
-    const head = choices?.[0];
-    return !!head && head.playerId === viewerId && isFocusedChoice(head);
+    const head = view.pendingChoices?.[0];
+    return (
+        (!!head && head.playerId === viewerId && isFocusedChoice(head)) ||
+        isGraveyardTargetForViewer(view.pendingTarget, viewerId)
+    );
 }
 
 /** The container's title and subtitle out of an engine prompt. A prompt that

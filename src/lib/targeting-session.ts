@@ -12,10 +12,7 @@ import type { AnchorKind } from "~/hooks/arrowAnchorContext";
 import type { AnchorMap, AnchorPoint } from "~/lib/target-arrow-geometry";
 import type { Combat, PendingTarget, Player, StackItem } from "~/types/game";
 import { isPlaneswalker } from "~/lib/card-utils";
-import {
-    getEligibleGraveyards,
-    isGraveyardTargetForViewer,
-} from "~/lib/graveyard-targets";
+import { isGraveyardTargetForViewer } from "~/lib/graveyard-targets";
 import {
     isLegalPermanentTarget,
     isLegalPlayerTarget,
@@ -140,19 +137,18 @@ function pendingTargetSource(
 /** CR 601.2c — the spell / ability target session, or `null` when the viewer
  *  is not choosing a target. A divide-as-you-choose selection (CR 601.2d) is
  *  not click-to-target — its steppers assign — so it opens none. Targets span
- *  every zone the board can click: permanents, players, stack objects and
- *  the graveyards holding a legal card. */
+ *  everything the board can click: permanents, players, stack objects. */
 export function pendingTargetingSession(
     pendingTarget: PendingTarget | undefined | null,
     env: PermanentCandidateEnv
 ): TargetingSession | null {
     if (!pendingTarget || pendingTarget.playerId !== env.viewerId) return null;
     if (pendingTarget.divideTotal !== undefined) return null;
+    // Picked in its own container, with the board look-only behind it: nothing
+    // to point at, and no gesture on the board may cancel it.
+    if (isGraveyardTargetForViewer(pendingTarget, env.viewerId)) return null;
     const targets: TargetingNode[] = [];
-    // CR 400.1 — a graveyard-zone requirement names cards in graveyards, not
-    // permanents that happen to share the type.
-    const onBoard = !pendingTarget.zone || pendingTarget.zone === "battlefield";
-    for (const p of onBoard ? env.allPlayers : []) {
+    for (const p of env.allPlayers) {
         for (const card of p.battlefield) {
             if (isLegalPermanentTarget(card, pendingTarget, env)) {
                 targets.push({ kind: "permanent", id: card.id });
@@ -167,16 +163,6 @@ export function pendingTargetingSession(
     for (const item of env.stackItems) {
         if (isLegalStackTarget(item, pendingTarget, env)) {
             targets.push({ kind: "stack", id: item.id });
-        }
-    }
-    if (isGraveyardTargetForViewer(pendingTarget, env.viewerId)) {
-        for (const pile of getEligibleGraveyards(
-            pendingTarget,
-            env.allPlayers,
-            env.viewerId,
-            env.activePlayerId
-        )) {
-            targets.push({ kind: "graveyard", id: pile.playerId });
         }
     }
     return {

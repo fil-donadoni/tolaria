@@ -1,9 +1,8 @@
-// Graveyard PILE gate (CR 108.4a — issue #2202). Whether a pile accepts
-// target clicks is decided by the shared `matchesBattlefieldController`, with
-// the pile's OWNER standing in as the controller. The assertion runs through
-// the reducer: a real `GameState` with a parked graveyard `pendingTarget`,
-// pushed through `projectPublicState`, drives the real `PlayerGraveyard` and
-// `CardsPile`, so a dropped `controller` or `activePlayerId` reds here too.
+// Which graveyards a target may be picked from (CR 108.4a — issue #2202): the
+// graveyard's OWNER stands in as the controller. Asserted through the reducer:
+// a real `GameState` with a parked graveyard `pendingTarget`, pushed through
+// `projectPublicState`, drives the real picker, so a dropped `controller` or
+// `activePlayerId` reds here too.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, cleanup, fireEvent } from "@testing-library/react";
 import type { Player } from "~/types/game";
@@ -15,7 +14,7 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import { renderWithBoardContext } from "~/lib/testing/board-context";
-import PlayerGraveyard from "../player-graveyard";
+import GraveyardTargetDialog from "../graveyard-target-dialog";
 
 const selectTarget = vi.fn();
 vi.mock("convex/react", () => ({
@@ -60,9 +59,9 @@ function projectedTarget(
     return projectPublicState(state, 1, chooser);
 }
 
-/** Mounts `owner`'s open pile as the chooser sees it; true when its card is a
- *  target button, which then submits the pile's owner. */
-function pileAcceptsTarget(
+/** Mounts the picker as the chooser sees it; true when `owner`'s graveyard is
+ *  offered and a click on its card submits that graveyard's owner. */
+function offersGraveyard(
     chooser: "p1" | "p2",
     controller: PendingTarget["controller"],
     owner: "p1" | "p2"
@@ -70,37 +69,32 @@ function pileAcceptsTarget(
     cleanup();
     selectTarget.mockClear();
     const wire = projectedTarget(chooser, controller);
-    const players = wire.players as unknown as Player[];
     renderWithBoardContext(
-        <PlayerGraveyard
-            player={players.find((p) => p.id === owner)!}
-            open
-            onOpenChange={() => {}}
-        />,
-        {
-            ctx: {
-                playerId: chooser,
-                activePlayerId: wire.activePlayerId,
-                pendingTarget: wire.pendingTarget,
-                allPlayers: players,
-                onSwitchGame: () => {},
-            },
-        }
+        <GraveyardTargetDialog
+            pendingTarget={wire.pendingTarget!}
+            allPlayers={wire.players as unknown as Player[]}
+            stack={[]}
+            gameId={"g1" as never}
+            playerId={chooser}
+            activePlayerId={wire.activePlayerId}
+        />
     );
-    const button = screen.getByTestId("card-image").closest("button");
-    if (!button) return false;
-    fireEvent.click(button);
+    const tab = screen.queryByText(
+        owner === chooser ? "My graveyard" : "Opponent's graveyard"
+    );
+    if (tab) fireEvent.click(tab);
+    fireEvent.click(screen.getByTestId("card-image").closest("button")!);
     expect(selectTarget).toHaveBeenCalledTimes(1);
-    expect(selectTarget.mock.calls[0][0]).toMatchObject({
+    const picked = selectTarget.mock.calls[0][0];
+    expect(picked).toMatchObject({
         playerId: chooser,
         targetType: "graveyard-card",
-        targetId: `gy-${owner}`,
-        targetPlayerId: owner,
+        targetId: `gy-${picked.targetPlayerId}`,
     });
-    return true;
+    return picked.targetPlayerId === owner;
 }
 
-describe("PlayerGraveyard pile gate (issue #2202, CR 108.4a)", () => {
+describe("graveyard target picker: whose graveyard (issue #2202, CR 108.4a)", () => {
     beforeEach(() => {
         cleanup();
     });
@@ -109,14 +103,10 @@ describe("PlayerGraveyard pile gate (issue #2202, CR 108.4a)", () => {
         ["the active chooser", "p1", { p1: true, p2: false }],
         ["the non-active chooser", "p2", { p1: true, p2: false }],
     ] as const)(
-        'controller "active" opens only the active player\'s pile for %s',
+        'controller "active" offers only the active player\'s graveyard for %s',
         (_label, chooser, expected) => {
-            expect(pileAcceptsTarget(chooser, "active", "p1")).toBe(
-                expected.p1
-            );
-            expect(pileAcceptsTarget(chooser, "active", "p2")).toBe(
-                expected.p2
-            );
+            expect(offersGraveyard(chooser, "active", "p1")).toBe(expected.p1);
+            expect(offersGraveyard(chooser, "active", "p2")).toBe(expected.p2);
         }
     );
 
@@ -126,12 +116,12 @@ describe("PlayerGraveyard pile gate (issue #2202, CR 108.4a)", () => {
         ["any", "p2", { p1: true, p2: true }],
         [undefined, "p2", { p1: true, p2: true }],
     ] as const)(
-        "controller %s keeps its pile relationship for chooser %s",
+        "controller %s keeps its relationship for chooser %s",
         (controller, chooser, expected) => {
-            expect(pileAcceptsTarget(chooser, controller, "p1")).toBe(
+            expect(offersGraveyard(chooser, controller, "p1")).toBe(
                 expected.p1
             );
-            expect(pileAcceptsTarget(chooser, controller, "p2")).toBe(
+            expect(offersGraveyard(chooser, controller, "p2")).toBe(
                 expected.p2
             );
         }

@@ -40,10 +40,6 @@ const ALLOWLIST: Record<string, string> = {
         "exile-cost picker tile title — the picked cards come from the caster's graveyard or hand, never face down",
     "src/components/board/exile-cost-dialog.tsx:191":
         "exile-cost picker tile title — exiled/graveyard cards are never face down",
-    "src/lib/target-source.ts:61":
-        "hand card being cast — hand cards are never face down",
-    "src/components/board/graveyard-target-dialog.tsx:74":
-        "hand card being cast — hand cards are never face down",
     "src/components/board/discard-cost-dialog.tsx:100":
         "hand card picker tile title — hand cards are never face down",
     "src/components/board/cast-alternative-hand-cost-dialog.tsx:115":

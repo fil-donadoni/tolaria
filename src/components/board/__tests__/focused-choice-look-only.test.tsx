@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { getCardByName } from "@convex/cards";
-import type { CardInstance, PendingChoice } from "~/types/game";
+import type { CardInstance, PendingChoice, PendingTarget } from "~/types/game";
 import {
     makeTestPlayer,
     noopPendingChoiceBuffer,
@@ -29,6 +29,7 @@ vi.mock("convex/react", () => ({
 vi.mock("../hotkeys-legend", () => ({ default: () => <div /> }));
 
 import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
+import BoardArrowLayers from "../board-arrow-layers";
 import BoardBattlefield from "../board-battlefield";
 import ControllerPod from "../controller-pod";
 import PlayerGraveyard from "../player-graveyard";
@@ -58,10 +59,26 @@ const SCRY: PendingChoice = {
     prompt: "Scry",
 };
 
+/** CR 603.3d — a trigger's "up to one target card from a graveyard". */
+const GRAVEYARD_TARGET: PendingTarget = {
+    playerId: "me",
+    kind: "trigger",
+    cardInstanceId: "trig1",
+    targetType: "card",
+    zone: "graveyard",
+    controller: "any",
+    count: { min: 0, max: 1 },
+    selected: [],
+};
+
 const submit = vi.fn(() => Promise.resolve());
 const toggle = vi.fn();
 
-function renderBoard(choice: PendingChoice | undefined, collapsed: boolean) {
+function renderBoard(
+    choice: PendingChoice | undefined,
+    collapsed: boolean,
+    pendingTarget?: PendingTarget
+) {
     const me = makeTestPlayer({ battlefield: [forest] });
     return renderWithBoardContext(
         <MinimizedChoiceContext
@@ -73,11 +90,13 @@ function renderBoard(choice: PendingChoice | undefined, collapsed: boolean) {
         >
             <BoardBattlefield player={me} />
             <ControllerPod onOpenMenu={() => {}} />
+            <BoardArrowLayers stack={[]} />
         </MinimizedChoiceContext>,
         {
             ctx: {
                 allPlayers: [me, makeTestPlayer({ id: "opp" })],
                 pendingChoices: choice ? [choice] : undefined,
+                pendingTarget,
             },
             buffer: { ...noopPendingChoiceBuffer, submit, toggle },
             skipPhaseToggle: () => {},
@@ -123,12 +142,14 @@ describe("the board under a Focused Choice", () => {
     });
 
     it.each([
-        ["open", false],
-        ["collapsed", true],
+        ["a choice, open", SCRY, undefined, false],
+        ["a choice, collapsed", SCRY, undefined, true],
+        ["a graveyard target, open", undefined, GRAVEYARD_TARGET, false],
+        ["a graveyard target, collapsed", undefined, GRAVEYARD_TARGET, true],
     ])(
         "%s: no click, pass or key reaches the game, and the preview still opens",
-        (_name, collapsed) => {
-            renderBoard(SCRY, collapsed);
+        (_name, choice, pendingTarget, collapsed) => {
+            renderBoard(choice, collapsed, pendingTarget);
             fireEvent.click(permanent());
             pressEveryPassKey();
             expect(calls).toEqual([]);
@@ -156,16 +177,55 @@ describe("the board under a Focused Choice", () => {
                 },
             ],
         });
-        const open = (pendingChoices?: PendingChoice[]) =>
+        const open = (
+            pendingChoices?: PendingChoice[],
+            pendingTarget?: PendingTarget
+        ) =>
             renderWithBoardContext(
                 <PlayerGraveyard player={me} open onOpenChange={() => {}} />,
-                { ctx: { allPlayers: [me], pendingChoices } }
+                { ctx: { allPlayers: [me], pendingChoices, pendingTarget } }
             );
         open();
         expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
         cleanup();
         open([SCRY]);
         expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+        cleanup();
+        // A graveyard target is picked in its own container: the pile behind
+        // it offers neither its actions nor the pick.
+        open(undefined, GRAVEYARD_TARGET);
+        expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+        calls.length = 0;
+        for (const el of screen.getByRole("dialog").querySelectorAll("button"))
+            if (el.querySelector("img")) fireEvent.click(el);
+        expect(calls).toEqual([]);
+    });
+
+    it("collapsed graveyard target: no permanent of the wanted type reads as a target", () => {
+        const wanted = { targetType: "Land", controller: "you", count: 1 };
+        renderBoard(undefined, true, {
+            ...GRAVEYARD_TARGET,
+            ...wanted,
+            zone: "battlefield",
+        } as PendingTarget);
+        expect(document.querySelector(".card-ring-candidate")).toBeTruthy();
+        cleanup();
+        renderBoard(undefined, true, {
+            ...GRAVEYARD_TARGET,
+            ...wanted,
+        } as PendingTarget);
+        expect(permanent()).toBeTruthy();
+        expect(document.querySelector(".card-ring-candidate")).toBeNull();
+    });
+
+    it("collapsed graveyard target: Escape and right-click never cancel it", () => {
+        renderBoard(undefined, true, GRAVEYARD_TARGET);
+        fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
+        fireEvent.contextMenu(permanent());
+        expect(calls).toEqual([]);
+        expect(document.querySelector("[data-targeting-mode]")).toBeNull();
+        expect(screen.getByText("Back to the choice")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
     });
 
     it("collapsed: the controller offers the way back and no pass", () => {
