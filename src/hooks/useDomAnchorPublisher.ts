@@ -132,11 +132,24 @@ export function useDomAnchorPublisher(
                                   `[data-proto-player-ring="${id}"]`
                               )
                             : null;
+                    // PROTOTYPE (issue #11687, owner verdict): a stack
+                    // object's arrows leave from its card image.
+                    const art =
+                        kind === "stack" || kind === "stackTarget"
+                            ? el
+                                  .closest("[data-arrow-anchor-stack]")
+                                  ?.querySelector<HTMLElement>(
+                                      "[data-proto-stack-art]"
+                                  )
+                            : null;
+                    const artRect = art ? visibleRect(art) : null;
                     const r = ring
                         ? ring.getBoundingClientRect()
-                        : CLIPPED_KINDS.has(kind)
-                          ? visibleRect(el)
-                          : el.getBoundingClientRect();
+                        : artRect
+                          ? artRect
+                          : CLIPPED_KINDS.has(kind)
+                            ? visibleRect(el)
+                            : el.getBoundingClientRect();
                     // Scrolled out of its panel: no anchor (see CLIPPED_KINDS).
                     if (!r) return;
                     // A `display:none` ancestor (BoardPileChips' hidden dialog
@@ -149,7 +162,7 @@ export function useDomAnchorPublisher(
                     // omitting it from `seen` below lets the vanished-anchor
                     // cleanup unpublish the stale point.
                     if (r.width === 0 && r.height === 0) return;
-                    const p = anchorPoint(kind, r);
+                    const p = anchorPoint(artRect ? "stack" : kind, r);
                     publish(kind, id, {
                         x: p.x - rootRect.left,
                         y: p.y - rootRect.top,

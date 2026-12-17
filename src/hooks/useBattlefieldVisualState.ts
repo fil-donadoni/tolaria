@@ -55,6 +55,7 @@ import {
 } from "~/lib/sacrifice-selection";
 import { COMBAT_GROUP_BG } from "~/lib/combat-colors";
 import { cardRingClass, COMBAT_GROUP_ROLE } from "~/lib/card-ring";
+import { useArrowProto } from "~/components/board/fx-prototype/arrow-proto-variant";
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import type { CardVisualState } from "~/types/battlefield";
 
@@ -422,9 +423,12 @@ export function useBattlefieldVisualState(
         return Object.values(attackTargets).includes(card.id);
     }
 
+    // PROTOTYPE (issue #11687, owner verdict): no combat-group rings while
+    // the coloured arrows are on — the arrows carry the pairing.
+    const groupRingsOff = useArrowProto().variant !== "0";
     const combatGroupColors = useMemo(() => {
         const map: Record<string, number> = {};
-        if (!combat) return map;
+        if (!combat || groupRingsOff) return map;
         const attackersWithBlockers = new Set(
             Object.values(combat.blockerAssignments).flat()
         );
@@ -436,7 +440,7 @@ export function useBattlefieldVisualState(
             }
         }
         return map;
-    }, [combat]);
+    }, [combat, groupRingsOff]);
 
     function canBlockAnyAttacker(blocker: CardInstance): boolean {
         if (!combat) return false;
