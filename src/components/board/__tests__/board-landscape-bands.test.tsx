@@ -87,12 +87,14 @@ vi.mock("../board-hand", () => ({
     default: (p: {
         cardWidth?: number;
         cardHeight?: number;
+        layout: (count: number, w: number, h: number) => { x: number }[];
         "data-testid"?: string;
     }) => (
         <div
             data-testid={p["data-testid"]}
             data-card-w={p.cardWidth}
             data-card-h={p.cardHeight}
+            data-full-hand-left={p.layout(10, 950, 160)[0].x}
         />
     ),
 }));
@@ -419,19 +421,16 @@ describe("desktop and portrait are untouched by #1768", () => {
         );
     });
 
-    // Issue #13159 — the seat medallion is a fixed 18rem-wide box 12 px from the
-    // left edge (300 px), and the hand must start right of it.
+    // Issue #13159 — the seat medallion fills the left corner up to 300 px, and
+    // the hand each seat is handed must start right of it.
     it.each(["zone-opponent-hand", "zone-player-hand"])(
-        "desktop starts %s right of the seat medallion's corner",
+        "desktop lays %s out clear of the seat medallion",
         (zone) => {
             ho.mode = "desktop";
             renderBoard(7);
-            const left = slotOf(zone)
-                .className.split(/\s+/)
-                .find((c) => /^left-\d+$/.test(c));
-            expect(Number(left?.slice("left-".length)) * 4).toBeGreaterThan(
-                300
-            );
+            expect(
+                Number(screen.getByTestId(zone).dataset.fullHandLeft)
+            ).toBeGreaterThan(300);
         }
     );
 
