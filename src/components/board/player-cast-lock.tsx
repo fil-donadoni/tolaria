@@ -3,7 +3,9 @@ import {
     playerRestrictionIsGameLong,
 } from "@convex/gre/playerRestrictions";
 import { useGameContext } from "~/hooks/useGameContext";
+import { Badge } from "@/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
 
 /** "Can't cast spells" badge shown beside the life total in
  *  {@link PlayerNameplate} — CR 702.50b: the player resolved an epic spell, a
@@ -43,8 +45,9 @@ export default function PlayerCastLock({
                     : "Can't cast spells this turn"
             }
             trigger={
-                <div
-                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
+                <Badge
+                    variant="count"
+                    className={`${compact ? "" : "mt-0.5"} ${SEAT_COUNTER_CHIP}`}
                     aria-label="Can't cast spells"
                     data-testid={`cast-lock-${playerId}`}
                 >
@@ -76,7 +79,7 @@ export default function PlayerCastLock({
                             strokeLinecap="round"
                         />
                     </svg>
-                </div>
+                </Badge>
             }
         />
     );

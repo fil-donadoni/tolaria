@@ -9,7 +9,7 @@ import {
     ContextMenuItem,
     ContextMenuTrigger,
 } from "~/components/ui/context-menu";
-import { plaqueShadow, plaqueState } from "~/lib/board-chrome-v4";
+import { medallionStateShadow, plaqueState } from "~/lib/board-chrome-v4";
 import AnimatedLifeTotal from "./animated-life-total";
 import SeatMedallion from "./seat-medallion";
 import { useSeatAvatar } from "~/hooks/useSeatAvatar";
@@ -48,9 +48,8 @@ type PlayerNameplateProps = {
 
 /** Presentational life total + nameplate shared by the classic life chrome
  *  (`player-life.tsx`) and the spatial board (`board-player.tsx`), slice
- *  #280. Compact box framed by the shared corner filigree: a large
- *  accent-strong life total over an uppercase, muted name. The seat-coloured
- *  priority ring and the targeting / damage-choice ring are box-shadows from
+ *  #280: the {@link SeatMedallion} plus its wiring. The seat's state (priority,
+ *  attacked, low life, targetable) is a shadow round the medallion's ring, from
  *  the flags computed by {@link usePlayerInteraction}; the click handler is
  *  wired by the caller via `interaction.handleClick`.
  *
@@ -105,7 +104,7 @@ export default function PlayerNameplate({
                     autoFocus
                     aria-label="Life total"
                     data-life-input={player.id}
-                    className="h-auto w-24 px-0 text-center font-bold font-display text-5xl md:text-5xl"
+                    className="h-7 w-14 px-0 text-center text-2xl font-semibold tabular-nums md:text-2xl"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     onClick={(e) => e.stopPropagation()}
@@ -174,7 +173,7 @@ export default function PlayerNameplate({
         underAttack,
         life: player.life,
     });
-    const boxShadow = plaqueShadow(
+    const stateShadow = medallionStateShadow(
         state,
         isTargetable,
         isDamageTargetPickable,
@@ -188,11 +187,10 @@ export default function PlayerNameplate({
             data-plaque-state={state ?? undefined}
             onClick={interaction.handleClick}
             onWheel={onLifeWheel ? (e) => onLifeWheel(e.deltaY) : undefined}
-            style={{ boxShadow }}
-            // Issue #13134: no panel — no frame, fill or blur; the wrapper keeps
-            // the arrow anchor and the state shadows only. No clip: a clip
-            // would cut the medallion ring's lit halo.
-            className={`relative shrink-0 rounded-panel text-center transition-shadow duration-200 ${interactive ? "cursor-pointer" : ""} ${className}`}
+            // No panel and no box around the seat, in any state (issues #13134,
+            // #13159): the state is painted round the ring. No clip: it would
+            // cut the ring's halo.
+            className={`relative shrink-0 text-center ${interactive ? "cursor-pointer" : ""} ${className}`}
         >
             {/* key by player.id so a solo-mode viewer swap (different player
              *  rendered at the same seat position) remounts the animator with a
@@ -200,30 +198,38 @@ export default function PlayerNameplate({
              *  swap is only a change of view, not a real life change. */}
             {/* FULL seat (desktop / classic chrome): the seat medallion
              *  (issues #11676, #13134) — no panel, the ring with the life on
-             *  a pill over its lower edge, the name and the counter pills to
-             *  its right. The wrapper keeps only the state shadows (attacked,
-             *  targetable, priority) and the arrow anchor. */}
+             *  a pill over its lower edge, the name and the counter chips to
+             *  its right. The wrapper keeps only the arrow anchor and the
+             *  clicks. */}
             <SeatMedallion
                 name={player.name}
                 life={lifeRow()}
                 ring={medallionRing}
+                stateShadow={stateShadow}
                 avatar={avatar}
                 counters={
-                    // Issue #11677 — ONE fixed, non-wrapping pill row, so six
-                    // live pills do not move the seat.
+                    // Six live chips wrap onto a second row beside the ring;
+                    // the medallion's fixed height keeps the seat still.
                     <span
                         data-counter-pills
-                        className="flex h-6 w-44 flex-nowrap items-center gap-1 overflow-hidden"
+                        className="flex max-w-full flex-wrap items-center gap-1"
                     >
-                        <PlayerPoisonCounters count={player.poisonCounters} />
-                        <PlayerSpeed speed={player.speed} />
-                        <PlayerEnergyCounters count={player.energyCounters} />
+                        <PlayerPoisonCounters
+                            count={player.poisonCounters}
+                            compact
+                        />
+                        <PlayerSpeed speed={player.speed} compact />
+                        <PlayerEnergyCounters
+                            count={player.energyCounters}
+                            compact
+                        />
                         <PlayerExperienceCounters
                             count={player.experienceCounters}
+                            compact
                         />
-                        <PlayerLifeGainLock playerId={player.id} />
-                        <PlayerCastLock playerId={player.id} />
-                        <PlayerMatchClock playerId={player.id} />
+                        <PlayerLifeGainLock playerId={player.id} compact />
+                        <PlayerCastLock playerId={player.id} compact />
+                        <PlayerMatchClock playerId={player.id} compact />
                         <ViewerRoundDeadline playerId={player.id} />
                     </span>
                 }

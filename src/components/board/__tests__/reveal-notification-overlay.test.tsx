@@ -165,12 +165,12 @@ describe("RevealNotificationOverlay (private look / public reveal popup)", () =>
     });
 
     // Issue #13159 — the opponent's medallion owns the desktop's top-left
-    // corner (12 px + 7rem tall = 124 px), so the box starts below it.
+    // corner (12 px + 6rem tall = 108 px), so the box starts below it.
     it("desktop: sits on the left, below the opponent's medallion", () => {
         const { getByTestId } = renderOverlay([LOOK]);
         const classes = getByTestId("reveal-box").className.split(/\s+/);
         const top = classes.find((c) => /^top-\d+$/.test(c));
-        expect(Number(top?.slice(4)) * 4).toBeGreaterThan(124);
+        expect(Number(top?.slice(4)) * 4).toBeGreaterThan(108);
         expect(classes.some((c) => /^left-\d+$/.test(c))).toBe(true);
     });
 

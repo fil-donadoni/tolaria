@@ -9,7 +9,7 @@
 // a distinguishable ring. Drop the `underAttack` prop from `board-player.tsx`
 // and the attacked case below goes red.
 //
-// It also pins that the 64px seat medallion (issue #11676) belongs to the
+// It also pins that the 88px seat medallion (issue #11676) belongs to the
 // FULL plaque only: a phone draws the seat as a 44px ring instead
 // (`phone-seat-ring.tsx`, issue #13112).
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -110,25 +110,34 @@ beforeEach(() => {
     viewportHolder.mode = "desktop";
 });
 
+/** The ring's own shadow: the seat's state is painted there, never as a box
+ *  around the whole seat (issue #13159, prototype variant A). */
+function ringShadow(plate: HTMLElement): string {
+    expect(plate.style.boxShadow).toBe("");
+    return plate.querySelector<HTMLElement>("[data-seat-medallion-ring]")!.style
+        .boxShadow;
+}
+
 describe("plaque states (ADR 0103, issue #2727)", () => {
     it("rests with no state and no ring", () => {
         const plate = renderPlaque(makePlayer("me"));
         expect(plate.dataset.plaqueState).toBeUndefined();
-        expect(plate.style.boxShadow).toBe("");
+        expect(ringShadow(plate)).not.toContain("--color-");
     });
 
-    it("active — the seat holding priority wears a ring", () => {
+    it("active — the seat holding priority glows, with no second ring line", () => {
         const plate = renderPlaque(makePlayer("me"), {
             priorityPlayerId: "me",
         });
         expect(plate.dataset.plaqueState).toBe("active");
-        expect(plate.style.boxShadow).toContain("--color-secondary-accent");
+        expect(ringShadow(plate)).toContain("--color-secondary-accent");
+        expect(ringShadow(plate)).not.toContain("0 0 0 2px");
     });
 
     it("low life — a seat at or under the threshold wears the danger ring", () => {
         const plate = renderPlaque(makePlayer("me", { life: 3 }));
         expect(plate.dataset.plaqueState).toBe("low");
-        expect(plate.style.boxShadow).toContain("--color-danger");
+        expect(ringShadow(plate)).toContain("--color-danger");
     });
 
     it("attacked — derived from the REAL projected combat, not a prop the caller invents", () => {
@@ -141,7 +150,7 @@ describe("plaque states (ADR 0103, issue #2727)", () => {
             combat: makeCombat({ attackerIds: ["bear"] }),
         });
         expect(plate.dataset.plaqueState).toBe("attacked");
-        expect(plate.style.boxShadow).toContain("--color-signal-opponent");
+        expect(ringShadow(plate)).toContain("--color-signal-opponent");
     });
 
     it("attacked beats low life on the rendered plaque too", () => {
@@ -161,14 +170,14 @@ describe("the seat medallion (issue #11676)", () => {
         return plate.querySelector<HTMLElement>("[data-seat-medallion-ring]")!;
     }
 
-    it("the full plaque carries it: the initial in the ring, the life in the display step", () => {
+    it("the full plaque carries it: the initial in the ring, the life in the pill", () => {
         const plate = renderPlaque(
             makePlayer("me", { name: "jace", life: 17 })
         );
         expect(medallionOf(plate)).toBeTruthy();
         expect(ringOf(plate).textContent).toBe("J");
         const life = plate.querySelector<HTMLElement>(
-            "[data-seat-medallion] .type-display"
+            "[data-seat-medallion-life]"
         );
         expect(life?.textContent).toBe("17");
     });
@@ -176,9 +185,7 @@ describe("the seat medallion (issue #11676)", () => {
     it("lights the viewer's ring in the self hue on the viewer's turn", () => {
         const plate = renderPlaque(makePlayer("me"), { activePlayerId: "me" });
         expect(ringOf(plate).dataset.seatMedallionRing).toBe("self");
-        expect(ringOf(plate).style.borderColor).toContain(
-            "--color-signal-self"
-        );
+        expect(ringOf(plate).style.color).toContain("--color-signal-self");
     });
 
     it("lights the opponent's ring in the opponent hue on the opponent's turn", () => {
@@ -186,9 +193,7 @@ describe("the seat medallion (issue #11676)", () => {
             activePlayerId: "opp",
         });
         expect(ringOf(plate).dataset.seatMedallionRing).toBe("opponent");
-        expect(ringOf(plate).style.borderColor).toContain(
-            "--color-signal-opponent"
-        );
+        expect(ringOf(plate).style.color).toContain("--color-signal-opponent");
     });
 
     it("leaves the ring dark when it is the other seat's turn", () => {
@@ -196,7 +201,7 @@ describe("the seat medallion (issue #11676)", () => {
             activePlayerId: "opp",
         });
         expect(ringOf(plate).dataset.seatMedallionRing).toBe("none");
-        expect(ringOf(plate).style.borderColor).not.toContain("--color-signal");
+        expect(ringOf(plate).style.color).not.toContain("--color-signal");
     });
 
     // Issue #13134 — prototype variant A: no panel around the seat, the life
@@ -211,6 +216,22 @@ describe("the seat medallion (issue #11676)", () => {
             medallion.querySelector("[data-seat-medallion-life]")?.textContent
         ).toBe("17");
         expect(medallion.querySelector("[data-counter-pills]")).toBeTruthy();
+    });
+
+    // Issue #13159 — the owner's prototype, not a bigger cousin of it: a small
+    // pill in the ring's hue that leaves the portrait visible.
+    it("hooks a small life pill to the ring, edged in the ring's hue", () => {
+        const pillOf = (plate: HTMLElement) =>
+            plate.querySelector<HTMLElement>("[data-seat-medallion-life]")!;
+        const lit = pillOf(
+            renderPlaque(makePlayer("me"), { activePlayerId: "me" })
+        );
+        expect(lit.className).toMatch(/(^| )h-9( |$)/);
+        expect(lit.querySelector(".type-display")).toBeNull();
+        expect(lit.style.borderColor).toContain("--color-signal-self");
+        cleanup();
+        const dark = pillOf(renderPlaque(makePlayer("me")));
+        expect(dark.style.borderColor).toContain("--hairline-strong");
     });
 
     it("keeps one footprint whatever the name and the life", () => {
@@ -231,29 +252,35 @@ describe("the seat medallion (issue #11676)", () => {
         expect(short).toMatch(/(^| )w-\d/);
     });
 
-    // Issue #11677 — the counter pills sit in ONE fixed, non-wrapping row, so
-    // six live pills do not move the plaque (the prototype's `mc=1` case).
-    it("keeps one pill-row footprint with one pill or six", () => {
-        const rowOf = (plate: HTMLElement) =>
-            plate.querySelector<HTMLElement>("[data-counter-pills]")!;
-        const one = rowOf(
-            renderPlaque(makePlayer("me", { poisonCounters: 1 }))
-        ).className;
-        cleanup();
-        const six = rowOf(
-            renderPlaque(
-                makePlayer("me", {
-                    poisonCounters: 3,
-                    energyCounters: 4,
-                    experienceCounters: 5,
-                    speed: 2,
-                })
-            )
-        ).className;
-        expect(six).toBe(one);
-        expect(one).toContain("flex-nowrap");
-        expect(one).not.toContain("flex-wrap");
-        expect(one).toMatch(/(^| )h-\d/);
+    // Issue #13159 — the prototype's `mc=1` case: every counter is the same
+    // chip, and six of them wrap onto a second row beside the ring instead of
+    // being cut off. The medallion's fixed height keeps the seat still.
+    it("draws every counter as the same chip, wrapping beside the ring", () => {
+        const plate = renderPlaque(
+            makePlayer("me", {
+                poisonCounters: 3,
+                energyCounters: 4,
+                experienceCounters: 5,
+                speed: 2,
+            }),
+            {
+                playerRestrictions: [
+                    { playerId: "me", kind: "cantGainLife" },
+                    { playerId: "me", kind: "cantCastSpells" },
+                ] as never,
+            }
+        );
+        const row = plate.querySelector<HTMLElement>("[data-counter-pills]")!;
+        expect(row.className).toContain("flex-wrap");
+        expect(row.className).not.toContain("overflow-hidden");
+        const chips = [...row.children] as HTMLElement[];
+        expect(chips).toHaveLength(6);
+        for (const chip of chips) {
+            expect(chip.className).toContain("rounded-round");
+            expect(chip.className).toMatch(/(^| )h-6( |$)/);
+            expect(chip.className).toContain("border");
+        }
+        expect(new Set(chips.map((c) => c.className)).size).toBe(1);
     });
 
     it("a portrait phone draws no plaque for the viewer on the board — their ring is in the bar", () => {

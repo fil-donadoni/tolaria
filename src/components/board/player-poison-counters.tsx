@@ -1,10 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import { poisonCounterSentence } from "~/lib/seat-counter-rows";
-import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Poison counters badge shown under the player name in {@link PlayerNameplate}.
+import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
+
+/** Poison counters badge shown under the player name in {@link PlayerNameplate}.
  *  CR 122 (counters on a player) / CR 704.5c (ten or more loses). Rendered only
  *  when the count is greater than zero. Uses the official poison glyph (the
  *  Phyrexian-style toxic droplet, as on New Phyrexia poison cards) inline as an
- *  SVG, in the semantic `danger` token (ADR 0007 — no chromatic Tailwind). */
+ *  SVG, on the one seat-counter chip (`SEAT_COUNTER_CHIP`). */
 type PlayerPoisonCountersProps = {
     /** Poison counters on the player. Absent / zero hides the badge. */
     count: number | undefined;
@@ -24,7 +27,7 @@ export default function PlayerPoisonCounters({
             trigger={
                 <Badge
                     variant="count"
-                    className={`${compact ? "" : "mt-0.5"} text-danger-strong`}
+                    className={`${compact ? "" : "mt-0.5"} ${SEAT_COUNTER_CHIP}`}
                     aria-label={`${count} poison counters`}
                 >
                     <PoisonGlyph />
@@ -37,7 +40,7 @@ export default function PlayerPoisonCounters({
 
 /** The toxic droplet glyph — a downward droplet enclosing the Phyrexian "Φ"
  *  cross, the symbol MTG prints for poison/toxic. `currentColor` so it inherits
- *  the surrounding `text-danger-strong`. */
+ *  the chip's text colour. */
 function PoisonGlyph() {
     return (
         <svg

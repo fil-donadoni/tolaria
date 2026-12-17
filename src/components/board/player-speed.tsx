@@ -1,5 +1,7 @@
 import { hasMaxSpeed } from "@convex/gre/speed";
+import { Badge } from "@/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
 
 type PlayerSpeedProps = {
     /** The player's speed (CR 702.179b). Absent hides the badge: having no
@@ -23,14 +25,15 @@ export default function PlayerSpeed({
         <ControlTooltip
             label={`${label} (raised once on each of your turns when an opponent loses life)`}
             trigger={
-                <div
-                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-0.5 type-secondary font-semibold leading-none text-accent-strong`}
+                <Badge
+                    variant="count"
+                    className={`${compact ? "" : "mt-0.5"} ${SEAT_COUNTER_CHIP}`}
                     aria-label={label}
                     data-testid="player-speed"
                 >
                     <SpeedGlyph />
                     <span className="tabular-nums">{speed}</span>
-                </div>
+                </Badge>
             }
         />
     );

@@ -218,8 +218,8 @@ export const SEAT_HUE = {
 } as const;
 
 /** The seat medallion ring's border + glow for one lit state
- *  ({@link seatMedallionRing}), shared by the desktop plaque and the phone
- *  ring. Dark: the strong hairline and no glow. Lit: the seat's hue and a soft
+ *  ({@link seatMedallionRing}), for the phone ring and the opening roll; the
+ *  desktop medallion has its own ({@link medallionRingStyle}). Dark: the strong hairline and no glow. Lit: the seat's hue and a soft
  *  halo in it. The one top-lit bevel is spelled inline because an inline
  *  `box-shadow` replaces the `inset-shadow-bevel` class's whole value; an
  *  `outer` shadow (the phone ring's plaque state) is appended after it. Both
@@ -239,4 +239,52 @@ export function seatRingStyle(
         boxShadow: `${base}${glow}${outer ? `, ${outer}` : ""}`,
         transition,
     };
+}
+
+/** The chip every seat counter wears — poison, speed, energy, experience, the
+ *  two locks, the clocks — over `Badge`'s `count` variant, so a row of them
+ *  reads as one set (owner's prototype, issue #13159). */
+export const SEAT_COUNTER_CHIP =
+    "bg-surface px-2 font-semibold text-text shadow-resting [&>svg]:size-3.5!";
+
+/** The DESKTOP medallion's ring (owner's prototype, variant A; issue #13159):
+ *  a band that fades out on one side and, on the seat's turn, a wide soft
+ *  glow. The band is drawn in `currentColor`, because a gradient cannot
+ *  transition and a `color` can: the light still comes up on `--motion-light`.
+ *
+ *  `state` is the seat's state shadow ({@link medallionStateShadow}), painted
+ *  round the ring: never a box around the whole seat. */
+export function medallionRingStyle(
+    ring: "self" | "opponent" | null,
+    state?: string
+): {
+    color: string;
+    backgroundImage: string;
+    boxShadow: string;
+    transition: string;
+} {
+    const glow = ring
+        ? `, 0 0 22px color-mix(in oklab, ${SEAT_HUE[ring]} 47%, transparent)`
+        : "";
+    return {
+        color: ring ? SEAT_HUE[ring] : "var(--hairline-strong)",
+        backgroundImage:
+            "conic-gradient(from 210deg, currentColor, var(--hairline), currentColor)",
+        boxShadow: `var(--shadow-raised)${glow}${state ? `, ${state}` : ""}`,
+        transition:
+            "color var(--motion-light) var(--motion-ease-standard), box-shadow var(--motion-light) var(--motion-ease-standard)",
+    };
+}
+
+/** {@link plaqueShadow} for the desktop medallion. Holding priority is the one
+ *  state that gets no line of its own: it is true for most of a player's own
+ *  turn, so a line would sit round the lit ring nearly always. It is a halo
+ *  only; the controller pod says whose priority it is in words. */
+export function medallionStateShadow(
+    ...args: Parameters<typeof plaqueShadow>
+): string | undefined {
+    const [state, isTargetable, isDamagePickable] = args;
+    if (state === "active" && !isTargetable && !isDamagePickable)
+        return "0 0 18px 1px color-mix(in oklab, var(--color-secondary-accent) 40%, transparent)";
+    return plaqueShadow(...args);
 }
