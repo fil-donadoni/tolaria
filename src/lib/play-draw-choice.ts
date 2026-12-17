@@ -67,10 +67,9 @@ export function viewerSeatOf<P extends SeatName>(
     );
 }
 
-type ChooserMatch<P extends SeatName = SeatName> = Pick<
-    PublicMatch,
-    "playDrawChooserId" | "vsAi" | "solo"
-> & { players: P[] };
+type ChooserMatch = Pick<PublicMatch, "playDrawChooserId" | "vsAi" | "solo"> & {
+    players: SeatName[];
+};
 
 /** Who chooses, as the viewer would say it: `"you"` for their own seat, the
  *  name otherwise — and always the name in Solo, where both seats are theirs. */
@@ -101,26 +100,16 @@ export function openingRollResult(
         : `${name} ${rolled} and chooses`;
 }
 
-/** Who chooses before game two or three, and why (CR 103.1): the previous
- *  game's loser, or after a draw whoever chose last. `null` without a recorded
- *  chooser. When a match of two games holds one win, which of the two was drawn
- *  is not on the wire; the chooser lost the decided one either way. */
+/** Who chooses before game two or three, and why (CR 103.1): the loser of the
+ *  game just played. `null` without a recorded chooser, which is how a match
+ *  stands after a drawn game. */
 export function nextGameChooserLine(
-    match: ChooserMatch<SeatName & { score: number }> & {
-        currentGameNumber: number;
-    },
+    match: ChooserMatch & { currentGameNumber: number },
     viewerId: string
 ): string | null {
     if (match.playDrawChooserId === undefined) return null;
     const { you, name } = chooserAs(match, viewerId);
-    const won = match.players.reduce((sum, p) => sum + p.score, 0);
-    if (won === 0) {
-        return `Game ${match.currentGameNumber} was a draw — ${you ? "you choose" : `${name} chooses`} again`;
-    }
-    const lost =
-        won === match.currentGameNumber
-            ? `lost game ${match.currentGameNumber}`
-            : "lost the last decided game";
+    const lost = `lost game ${match.currentGameNumber}`;
     if (you) return `You ${lost} — you choose`;
     return interstitialChoiceState(match, viewerId).kind === "auto"
         ? `${name} ${lost} and plays first`

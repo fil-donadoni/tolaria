@@ -57,7 +57,7 @@ export default function GlassD20({
     useEffect(() => {
         const show = (pose: D20Pose, glow: number, still: boolean) => {
             if (body.current) {
-                body.current.style.transform = `translateY(${-pose.lift * 85}%) scale(${1 - pose.lift * 0.3})`;
+                body.current.style.transform = `translateY(${-pose.lift * 70}%) scale(${1 - pose.lift * 0.3})`;
                 body.current.style.opacity = String(pose.opacity);
             }
             if (shadow.current) {

@@ -75,16 +75,15 @@ describe("interstitialChoiceState (#394)", () => {
 describe("nextGameChooserLine", () => {
     const line = (
         viewerId: string,
-        overrides: Partial<Parameters<typeof nextGameChooserLine>[0]> = {},
-        scores: [number, number] = [0, 1]
+        overrides: Partial<Parameters<typeof nextGameChooserLine>[0]> = {}
     ) =>
         nextGameChooserLine(
             {
                 ...meta({ playDrawChooserId: "u1" }),
                 currentGameNumber: 1,
                 players: [
-                    { id: "u1", name: "Ann", score: scores[0] },
-                    { id: "u2", name: "Bob", score: scores[1] },
+                    { id: "u1", name: "Ann" },
+                    { id: "u2", name: "Bob" },
                 ],
                 ...overrides,
             },
@@ -98,8 +97,8 @@ describe("nextGameChooserLine", () => {
 
     it("says the Bot plays first when the Bot lost", () => {
         const players = [
-            { id: "u1-p1", name: "Ann", score: 1 },
-            { id: "u1-p2", name: "Chandra", score: 0 },
+            { id: "u1-p1", name: "Ann" },
+            { id: "u1-p2", name: "Chandra" },
         ];
         expect(
             line("u1-p1", {
@@ -113,28 +112,15 @@ describe("nextGameChooserLine", () => {
 
     it("names the seat in Solo, where the user is both", () => {
         const players = [
-            { id: "u1-p1", name: "Ann (P1)", score: 1 },
-            { id: "u1-p2", name: "Ann (P2)", score: 0 },
+            { id: "u1-p1", name: "Ann (P1)" },
+            { id: "u1-p2", name: "Ann (P2)" },
         ];
         expect(
             line("u1-p1", { players, solo: true, playDrawChooserId: "u1-p2" })
         ).toBe("Ann (P2) lost game 1 and chooses who plays first");
     });
 
-    it("never claims a loss for a drawn game", () => {
-        expect(line("u1", {}, [0, 0])).toBe(
-            "Game 1 was a draw — you choose again"
-        );
-        expect(line("u2", {}, [0, 0])).toBe(
-            "Game 1 was a draw — Ann chooses again"
-        );
-        // Two games, one win: which of the two was drawn is not on the wire.
-        expect(line("u1", { currentGameNumber: 2 })).toBe(
-            "You lost the last decided game — you choose"
-        );
-    });
-
-    it("has nothing to say without a recorded chooser", () => {
+    it("has nothing to say without a recorded chooser (after a drawn game)", () => {
         expect(line("u1", { playDrawChooserId: undefined })).toBeNull();
     });
 });

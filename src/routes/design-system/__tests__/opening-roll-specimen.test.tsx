@@ -25,5 +25,8 @@ describe("the /admin/design-system d20 specimen", () => {
             "d20: 9",
             "d20: 17",
         ]);
+        // The flat drawing shows its number itself, not only to a reader.
+        const flat = container.querySelectorAll("[data-d20-flat] text");
+        expect([...flat].map((t) => t.textContent)).toContain("17");
     });
 });

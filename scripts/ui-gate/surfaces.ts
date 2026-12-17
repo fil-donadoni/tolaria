@@ -384,7 +384,7 @@ async function clickIfVisible(
 }
 
 /** The board is on screen with no dialog over it: the state that proves a
- *  conditional prompt (coin toss, mulligan) is not coming. */
+ *  conditional prompt (opening roll, mulligan) is not coming. */
 const BOARD_SETTLED = "text=/Pass|YOUR GO|Untap|Upkeep|Library/i";
 const ANY_DIALOG = "[role=dialog]";
 
@@ -1306,7 +1306,7 @@ async function ensureBoard(page: Page, ctx: WalkContext): Promise<void> {
     });
     await settle(page);
 
-    // Coin toss, then one mulligan prompt per seat. Both are conditional: a
+    // Opening roll, then one mulligan prompt per seat. Both are conditional: a
     // resumed game is usually past them.
     //
     // `:text-is()`, never `:has-text()` (issue #3493): `has-text` matches any
@@ -1364,7 +1364,7 @@ async function ensureScenarioBoard(
 ): Promise<void> {
     if (via === "seam" && ctx.createdGame) {
         // The game exists: the deep link alone reaches the board. A game still
-        // in its pregame (dealt, coin toss unresolved) is refused by name —
+        // in its pregame (dealt, opening roll unresolved) is refused by name —
         // the real path finishes it, then the link loads the position.
         if (await loadScenarioThroughSeam(page, ctx, label)) return;
     }
@@ -1986,7 +1986,7 @@ async function ensurePregameGate(page: Page, ctx: WalkContext): Promise<void> {
     await settle(page);
     if (!(await visible(page, PREGAME_GATE, 10_000))) {
         throw new Unreachable(
-            "reached /game with no pregame gate on screen — the game in progress is already past its coin toss, and rewinding it is not something a walk may do. Finish or concede it, then re-run"
+            "reached /game with no pregame gate on screen — the game in progress is already past its opening roll, and rewinding it is not something a walk may do. Finish or concede it, then re-run"
         );
     }
     await settle(page, [PREGAME_GATE_BOX]);
@@ -5783,7 +5783,7 @@ export const SURFACES: readonly Surface[] = [
         // combat the human seat is attacking in would render the opponent's
         // half and measure controls the viewer cannot act on. `priority` stays
         // on the human seat and `computeSoloViewerId` steers to the defender
-        // through this whole window, so nothing here depends on the coin toss
+        // through this whole window, so nothing here depends on the opening roll
         // — which is the property ADR 0132 §4 is actually about, and what
         // `ui-gate-game-scenarios.test.ts` now checks directly by rebuilding
         // each position and asking the engine WHO it owes its input to.

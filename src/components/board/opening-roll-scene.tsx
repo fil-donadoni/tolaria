@@ -1,5 +1,5 @@
 // surface-form: focused-choice
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { SECOND_DIE_DELAY_MS } from "~/hooks/useOpeningRoll";
 import { useViewportMode } from "~/hooks/useViewportMode";
 import type { OpeningRoll } from "~/lib/opening-roll";
@@ -12,7 +12,8 @@ type Seat = { id: string; name: string };
  *  d20, the higher chooses. It only shows a decision the server has made. A
  *  click anywhere ends the throw; once the dice are down the result and the
  *  caller's `children` (the choice, the wait) appear in a row whose height is
- *  kept from the start, so nothing moves under the pointer. */
+ *  kept from the start, so nothing moves under the pointer. The keyboard focus
+ *  starts on the scene and passes to the first action when it appears. */
 export default function OpeningRollScene({
     me,
     opponent,
@@ -35,17 +36,24 @@ export default function OpeningRollScene({
     children?: ReactNode;
 }) {
     const compact = useViewportMode() === "landscape-compact";
+    const scene = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const action = landed && scene.current?.querySelector("button");
+        (action || scene.current)?.focus();
+    }, [landed]);
     const seats = [
         { ...opponent, seat: "opponent", delayMs: SECOND_DIE_DELAY_MS },
         { ...me, seat: "self", delayMs: 0 },
     ] as const;
     return (
         <div
+            ref={scene}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Who goes first"
             onClick={landed ? undefined : onSkip}
-            className="fixed inset-0 z-chip overflow-y-auto overflow-x-hidden bg-background"
+            className="fixed inset-0 z-chip overflow-y-auto overflow-x-hidden bg-background outline-none!"
         >
             <div
                 className={cn(

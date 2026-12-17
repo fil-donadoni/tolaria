@@ -109,6 +109,26 @@ describe("PregameDialog — the roll", () => {
         );
     });
 
+    it("without WebGL2 both numbers are still drawn once the dice land", async () => {
+        const drawn = () =>
+            [...document.querySelectorAll("[data-d20-flat] text")].map(
+                (t) => t.textContent
+            );
+        const roll = openingRoll("m1", "me");
+        show();
+        expect(document.querySelectorAll("[data-d20-flat]")).toHaveLength(2);
+        expect(drawn()).toEqual([]);
+        await wait(THROWN);
+        expect(drawn()).toEqual([String(roll.loser), String(roll.winner)]);
+    });
+
+    it("holds the keyboard focus, and hands it to the choice", async () => {
+        const r = show();
+        expect(document.activeElement).toBe(r.getByRole("dialog"));
+        await wait(THROWN);
+        expect(document.activeElement).toBe(playButton(r));
+    });
+
     it("a click during the throw ends it", async () => {
         const r = show();
         await wait(100);
