@@ -8,24 +8,21 @@ const OPTIONS: readonly { value: PlayDraw; label: string }[] = [
 ];
 
 /** The chooser's big two-option switch (issue #9820), shown only to the
- *  Player who lost the last game. The
- *  caption hides on a phone. */
+ *  Player who chooses; `caption` says why it is them (issue #11681). */
 export default function SideboardPlayDrawSwitch({
-    lostGame,
+    caption,
     value,
     onChange,
     disabled,
 }: {
-    lostGame: number;
+    caption: string | null;
     value: PlayDraw;
     onChange: (value: PlayDraw) => void;
     disabled: boolean;
 }) {
     return (
         <div className="flex flex-col gap-1 md:ml-auto">
-            <span className="hidden type-label text-text-muted md:inline">
-                You lost game {lostGame} — you choose
-            </span>
+            <span className="type-label text-text-muted">{caption}</span>
             <SegmentedControl
                 options={OPTIONS}
                 value={value}

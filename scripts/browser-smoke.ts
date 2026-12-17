@@ -417,7 +417,7 @@ async function assertSeeded(convexUrl: string): Promise<void> {
 /** The board shown with no pregame prompt for this long is the board. */
 const BOARD_SETTLE_MS = 1_000;
 
-/** The coin toss (asked only of its winner — the Bot answers its own), one
+/** The opening roll (asked only of its winner — the Bot answers its own), one
  *  mulligan per seat the account holds (both, in Solo), then the board: it
  *  renders only once the Manifest's shards are resident
  *  (`DefinitionManifestGate`). Answers each prompt as it shows, rather than

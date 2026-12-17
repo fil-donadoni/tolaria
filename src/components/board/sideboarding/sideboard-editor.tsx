@@ -45,6 +45,7 @@ export default function SideboardEditor({
     lockedSize,
     gameNumber,
     isChooser,
+    chooserLine,
     playDraw,
     onPlayDraw,
     opponent,
@@ -60,6 +61,7 @@ export default function SideboardEditor({
     /** The game about to start. */
     gameNumber: number;
     isChooser: boolean;
+    chooserLine: string | null;
     playDraw: "play" | "draw";
     onPlayDraw: (value: "play" | "draw") => void;
     opponent: PublicMatch["players"][number] | null;
@@ -212,6 +214,7 @@ export default function SideboardEditor({
                 outs={outs}
                 gameNumber={gameNumber}
                 isChooser={isChooser}
+                chooserLine={chooserLine}
                 playDraw={playDraw}
                 onPlayDraw={onPlayDraw}
                 opponent={opponent}

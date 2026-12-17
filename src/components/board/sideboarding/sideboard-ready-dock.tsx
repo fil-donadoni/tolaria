@@ -19,6 +19,7 @@ export default function SideboardReadyDock({
     outs,
     gameNumber,
     isChooser,
+    chooserLine,
     playDraw,
     onPlayDraw,
     opponent,
@@ -34,6 +35,8 @@ export default function SideboardReadyDock({
     /** The game about to start. */
     gameNumber: number;
     isChooser: boolean;
+    /** Who chooses who plays first, and why — shown to both players. */
+    chooserLine: string | null;
     playDraw: "play" | "draw";
     onPlayDraw: (value: "play" | "draw") => void;
     opponent: PublicMatch["players"][number] | null;
@@ -64,9 +67,14 @@ export default function SideboardReadyDock({
                 outs={outs}
                 trailing={countdown || opponent ? others : undefined}
             />
+            {!isChooser && chooserLine && (
+                <p className="type-label text-text-muted md:ml-auto">
+                    {chooserLine}
+                </p>
+            )}
             {isChooser && (
                 <SideboardPlayDrawSwitch
-                    lostGame={gameNumber - 1}
+                    caption={chooserLine}
                     value={playDraw}
                     onChange={onPlayDraw}
                     disabled={waiting}
@@ -75,7 +83,7 @@ export default function SideboardReadyDock({
             <div
                 className={cn(
                     "flex flex-col gap-2 md:items-end",
-                    !isChooser && "md:ml-auto"
+                    !isChooser && !chooserLine && "md:ml-auto"
                 )}
             >
                 {(countdown || opponent) && (
