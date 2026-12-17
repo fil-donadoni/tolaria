@@ -27,7 +27,7 @@ export function pilePickCounter(
 
 /** The label and enabled state of a `pick` answer's confirm button.
  *
- *  `max === 0` is the no-hit library search (CR 401.4 / 701.19a): the filter
+ *  `max === 0` is the no-hit library search (CR 701.23b / 701.24a): the filter
  *  matched nothing, so the chooser gets the look they are entitled to with
  *  every card inert, and the only thing left to do is shuffle. Naming the
  *  button for that beats a bare "Skip", which reads as a pick being declined.

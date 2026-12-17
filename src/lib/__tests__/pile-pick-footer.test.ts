@@ -18,7 +18,7 @@ describe("pilePickConfirm", () => {
         // An optional pick with nothing chosen is a Skip, and Skip is enabled.
         [0, 1, 0, "Skip", false],
         [0, 1, 1, "Done", false],
-        // CR 401.4 / 701.19a: the search found nothing, so the only move left
+        // CR 701.23b / 701.24a: the search found nothing, so the only move left
         // is to shuffle.
         [0, 0, 0, "Shuffle", false],
     ])(
