@@ -157,10 +157,9 @@ import {
 import { mayPayAutoTapInputs } from "./gre/mayPayAutoTap";
 import { evaluateAutoTapPosition } from "./gre/evaluate";
 import {
-    buildBoardAbilityDemands,
+    autoTapDemandTiming,
     buildCastPermanentAbilityDemands,
-    buildHandSpellDemands,
-    type AbilityDemandTiming,
+    standingAutoTapDemands,
 } from "./gre/autoTapDemands";
 import {
     isGuardedAgainst,
@@ -461,7 +460,6 @@ import { assertExpectedInput } from "./gre/expectedInput";
 import {
     drainAutoPasses,
     finalizeDrawReplacementPay,
-    isSorceryTimingFor,
     wasCastOffSorceryTiming,
 } from "./gre/phases";
 import {
@@ -9656,43 +9654,6 @@ export function scoreAutoTapPlanPosition(
         plan
     );
     return evaluateAutoTapPosition(sim, playerId);
-}
-
-/** The timing every Auto-Tap Demand of `playerId` is filtered by (CR 307 /
- *  601.3a): sorcery-speed plays count only at that player's sorcery timing. */
-function autoTapDemandTiming(
-    state: GameState,
-    playerId: string
-): AbilityDemandTiming {
-    return {
-        phase: state.phase,
-        isControllersTurn: state.activePlayerId === playerId,
-        isSorceryTiming: isSorceryTimingFor(state, playerId),
-    };
-}
-
-/**
- * The Demands a smart Auto-Tap (PRD #472, ADR 0034) preserves whatever is being
- * paid for: the paying player's other castable hand spells — their own hand, so
- * no hidden-info leak and the same for every seat — and the mana-costed
- * activated abilities on their battlefield (CR 602.1). Each ability is counted
- * ONCE per (permanent, ability): repeatable activations don't multiply the
- * Demand. `payingForId` is the hand card being paid for, excluded.
- */
-function standingAutoTapDemands(
-    state: GameState,
-    player: PlayerState,
-    timing: AbilityDemandTiming,
-    payingForId?: string
-): Demand[] {
-    return [
-        ...buildHandSpellDemands(
-            player.hand,
-            payingForId,
-            timing.isSorceryTiming
-        ),
-        ...buildBoardAbilityDemands(state, player.battlefield, timing),
-    ];
 }
 
 /** CR 608.2g / 605.3a — the Auto-Tap leg of accepting the head `may-pay`: taps
