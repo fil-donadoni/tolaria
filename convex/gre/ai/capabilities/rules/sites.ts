@@ -300,6 +300,29 @@ export function grantedAbilitySitesOf(def: CardDefinition): ScriptedSite[] {
     );
 }
 
+/** The abilities of each token a site makes for its controller, read as sites
+ *  working while the token is in play: what the token does, the card that
+ *  makes it does (a Moloid that mills, Mole Man). */
+export function tokenSitesOf(site: ScriptedSite): ScriptedSite[] {
+    const out: ScriptedSite[] = [];
+    for (let i = 0; i < site.ops.length; i++) {
+        const op = site.ops[i];
+        if (op.op !== "createToken" || op.controller !== "controller") continue;
+        const { activatedAbilities, triggeredAbilities } = op.token as {
+            readonly activatedAbilities?: readonly ScriptSite[];
+            readonly triggeredAbilities?: readonly ScriptSite[];
+        };
+        const abilities = [
+            ...(activatedAbilities ?? []),
+            ...(triggeredAbilities ?? []),
+        ];
+        for (let a = 0; a < abilities.length; a++) {
+            out.push(scriptedSite(site.site, abilities[a], "battlefield"));
+        }
+    }
+    return out;
+}
+
 /** Whether a site's body is a closure with no script beside it. */
 function imperativeOnly(site: BodySite): boolean {
     const closure =

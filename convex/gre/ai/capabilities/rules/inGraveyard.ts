@@ -98,6 +98,7 @@ import {
     asList,
     cardCanAnswer,
     costSpendsItself,
+    countsCreaturesBuriedThisTurn,
     countsIn,
     countsOwn,
     destroysChosenLands,
@@ -114,6 +115,7 @@ import {
     hasKeyword,
     hasType,
     landCanAnswer,
+    linkedReturnsOf,
     namesLand,
     offeredSacrificesOf,
     onlyType,
@@ -130,6 +132,7 @@ import {
     grantedAbilitySitesOf,
     grantedSitesOf,
     scriptedSitesOf,
+    tokenSitesOf,
     type ScriptedSite,
 } from "./sites";
 
@@ -278,7 +281,11 @@ function graveyardMovesOf(def: ExpandedCardDefinition): GraveyardMove[] {
             push(site.site, { filter: LAND_CARD, cards: null, chosen: true });
         }
     }
-    const milling = [...sites, ...grantedAbilitySitesOf(def)];
+    const milling = [
+        ...sites,
+        ...grantedAbilitySitesOf(def),
+        ...sites.flatMap(tokenSitesOf),
+    ];
     for (let i = 0; i < milling.length; i++) {
         const mills = ownMillsOf(milling[i]);
         for (let m = 0; m < mills.length; m++) {
@@ -396,6 +403,7 @@ const GRAVEYARD_COUNTS: ReadonlySet<unknown> = new Set([
     "graveyard-cards",
     "controller-graveyard-cards",
     "graveyard-count",
+    "graveyard-card-types",
 ]);
 
 /** Whether a static effect's amount, or the condition it exists under, counts
@@ -554,6 +562,14 @@ function countAsks(
             }
         }
     }
+    const linked = linkedReturnsOf(scriptedSitesOf(def));
+    for (let i = 0; i < linked.length; i++) {
+        if (linked[i].from !== "graveyard") continue;
+        out.push([
+            variantChecking(linked[i].filter),
+            { from: linked[i].site.home, suppliedIn: "graveyard" },
+        ]);
+    }
     const siteList = [...scriptedSitesOf(def), ...grantedSitesOf(def)];
     for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
         const site = siteList[siteAt];
@@ -566,6 +582,12 @@ function countAsks(
                     { from: site.home, suppliedIn: "graveyard" },
                 ]);
             }
+        }
+        if (countsCreaturesBuriedThisTurn(site.ops)) {
+            out.push([
+                variantOfType("Creature"),
+                { from: site.home, suppliedIn: "graveyard" },
+            ]);
         }
         const returned = graveyardReturns(site);
         for (let t = 0; t < returned.length; t++) {

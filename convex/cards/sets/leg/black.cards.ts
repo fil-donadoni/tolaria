@@ -899,6 +899,23 @@ export const wallOfTombstones = defineCard(() => ({
                     "indefinite"
                 );
             },
+            // For the readers of scripts, written as a pump by the count
+            // the closure sets the base toughness from.
+            aiEffects: [
+                {
+                    op: "pump",
+                    target: { ref: "$source" },
+                    power: 0,
+                    toughness: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            filter: { type: "Creature" },
+                        },
+                    },
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
         },
     ],
 }));

@@ -535,6 +535,8 @@ export interface CapabilityVariantFilter {
     readonly cardTypes?: readonly string[];
     readonly from?: readonly ("hand" | "library" | "graveyard")[];
     readonly event?: "enters" | "attacks" | "leaves" | "dies";
+    /** The lowest mana value of a card that pays the goal off. */
+    readonly manaValueAtLeast?: number;
 }
 
 /** One variant of a family: its id and its filter. */
@@ -574,6 +576,13 @@ export interface CapabilityFamily {
     > | null;
 }
 
+/** The mana value a card has to have to be worth cheating in: up to 3, it is no
+ *  stronger than what its controller could pay for at that point of the game.
+ *  The owner's ruling of 2026-12-17, the one threshold of the registry set by
+ *  hand (ADR 0192, Amendment II): how far above it a card has to be is the
+ *  deck's and the format's, read off the magnitude. */
+const WORTH_CHEATING_MANA_VALUE = 4;
+
 /** The `cheat` family's variants (ADR 0192 Amendment I, point 4): WHAT is put
  *  onto the battlefield — a creature card, an artifact card, any nonland
  *  permanent card (`CASTABLE_PERMANENT_TYPES`) — by WHERE FROM, one zone
@@ -590,7 +599,11 @@ function cheatVariants(): CapabilityVariant[] {
     return kinds.flatMap(([kind, cardTypes]) =>
         zones.map((zone) => ({
             id: `${kind}-from-${zone}`,
-            filter: { cardTypes, from: [zone] },
+            filter: {
+                cardTypes,
+                from: [zone],
+                manaValueAtLeast: WORTH_CHEATING_MANA_VALUE,
+            },
         }))
     );
 }
@@ -613,7 +626,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
                 example: "Entomb",
             },
             payoff: {
-                text: "Reads its controller's graveyard and is paid by the cards there: it counts them (threshold), spends them (delve, escape, an exile cost), or takes them back, casts them or puts them onto the battlefield. YES only if the goals listed are the right ones: land cards, creature cards, any card. NO: a card that only exiles from graveyards, or only comes back itself (flashback).",
+                text: "Reads its controller's graveyard and is paid by the cards there: it counts them (threshold), spends them (delve, escape, an exile cost), or takes them back, casts them, puts them onto the battlefield or shuffles them away for its controller's sake (Soldevi Digger). YES only if the goals listed are the right ones: land cards, creature cards, any card. NO: a card that only exiles from graveyards, or only comes back itself (flashback).",
                 example: "Treasure Cruise",
             },
         },
@@ -626,11 +639,11 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         variants: cheatVariants(),
         question: {
             enabler: {
-                text: "Puts a nonland card from hand, library or a graveyard onto the battlefield without its mana cost being paid, whatever happens to it after: sacrificed or exiled at end of turn, or at once (Sneak Attack, Goryo's Vengeance, Flash), is still YES. A limit on which card (a colour, a type, a mana value) is still YES. YES only if the goals listed are the right ones: which kind of card, from which zone. NO: one that finds lands only (a basic land or a Planet), one that returns only itself, a tutor whose card's mana value is bounded by the X paid for it (Green Sun's Zenith, Chord of Calling).",
+                text: "Puts a nonland card from hand, library or a graveyard onto the battlefield without its mana cost being paid, whatever happens to it after: sacrificed or exiled at end of turn, or at once (Sneak Attack, Goryo's Vengeance, Flash), is still YES. A limit on which card (a colour, a type) is still YES. A limit on its mana value is YES only above what its controller could pay for by then: a one-mana spell returning a card of mana value 3 (Unearth). YES only if the goals listed are the right ones: which kind of card, from which zone. NO: one that finds lands only (a basic land or a Planet), one that returns only itself, a card found at about its price: its mana value bounded by the X paid (Green Sun's Zenith), or by what three mana on turn three would cast anyway (Goblin Engineer, Rathi Fiend).",
                 example: "Animate Dead",
             },
             payoff: {
-                text: "Is a card a cheat can put onto the battlefield: a creature, an artifact or another nonland permanent card. How good it is does not matter. YES only if the goals listed are the right ones: a card that never stays in a graveyard (Worldspine Wurm) keeps the hand and library goals only. NO: an instant, a sorcery, a land that is nothing else.",
+                text: "Is a card worth putting onto the battlefield with a cheat: a creature, an artifact or another nonland permanent card of mana value 4 or more. YES only if the goals listed are the right ones: a card that never stays in a graveyard (Worldspine Wurm) keeps the hand and library goals only. NO: a permanent of mana value 3 or less, an instant, a sorcery, a land that is nothing else.",
                 example: "Griselbrand",
             },
         },
@@ -661,11 +674,11 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         variants: [],
         question: {
             enabler: {
-                text: "Makes its controller discard a card, by any means: a cost, an effect, a whole hand, at random, every player at once, or the card discarding itself (cycling). NO: a target player or an opponent made to discard, a card put into the graveyard from anywhere but the hand (Entomb, a mill).",
+                text: "Makes its controller discard a card, by any means: a cost, an effect, a whole hand, at random, every player at once, or the card discarding itself (cycling). A target player made to discard is YES only when aiming it at its controller is the point (Dack Fayden, Chain of Smog). NO: an opponent made to discard, a card put into the graveyard from anywhere but the hand (Entomb, a mill).",
                 example: "Faithless Looting",
             },
             payoff: {
-                text: "Is paid when its controller discards: madness, or a trigger on discarding. NO: a card that only uses what the discard left in the graveyard (delve, threshold, reanimation), a trigger on an opponent's discard, or a trigger on cycling this very card.",
+                text: "Is paid when its controller discards: madness, a trigger on discarding, or a trigger on cycling this very card (landcycling and its kin too). NO: a card that only uses what the discard left in the graveyard (delve, threshold, reanimation), a trigger on an opponent's discard, or a card that only cycles.",
                 example: "Basking Rootwalla",
             },
         },

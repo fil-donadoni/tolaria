@@ -368,6 +368,29 @@ The `cheat` payoff is sampled in this wave by the owner's ruling, though it is
 a card type under another name. The samples and what the rules cannot read are
 in `docs/research/capability-samples-graveyard.md`.
 
+## Amendment II (2026-12-17, issue #12726): cheating goes over the top
+
+The owner's rulings after the first reading of the second wave. They amend
+Decision 3 for the `cheat` family alone.
+
+1. **A cheat puts in more than its controller could pay for.** A pick whose
+   mana value is capped enables the goal only when the cap is above the mana
+   its controller has by then, one land a turn: the card's cost or its
+   ability's, and one more when a turn has to pass first. Unearth returns a
+   card of mana value 3 for one mana: yes. Goblin Engineer, on the turn it can
+   act, finds nothing three lands would not cast: it is a tutor. A cap at the
+   X paid (Green Sun's Zenith) is the same case.
+2. **A payoff of `cheat` has mana value 4 or more.** This is the one structural
+   threshold written by hand, and it lives in the registry
+   (`manaValueAtLeast`), not in a rule: up to 3, a permanent is no stronger
+   than what its controller could pay for anyway. How far above the floor a
+   card has to be depends on the deck and the format, and is still read off the
+   magnitude.
+3. **Cycling is a discard.** A trigger on cycling the card itself (landcycling
+   and its kin too) is a payoff of `discard`.
+4. **A card of one's own graveyard put back into the library** (Soldevi Digger)
+   uses the graveyard: a payoff of `in-graveyard`.
+
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
 [adr-0182]: 0182-triggers-are-data-every-card-authors-the-trigger-descriptor.md

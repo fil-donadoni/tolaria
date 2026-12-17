@@ -313,20 +313,16 @@ export const granGran = defineCard(() => ({
             ],
         },
     ],
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "cost-modifier",
-            appliesToSpell: (card, _ctx, effectSource, announcerId) =>
-                !card.types.includes("Creature") &&
-                announcerId !== undefined &&
-                announcerId === effectSource?.controllerId,
-            condition: (source, state) =>
-                (
-                    state.players.find((p) => p.id === source.controllerId)
-                        ?.graveyard ?? []
-                ).filter((c) => c.subtypes?.includes("Lesson") === true)
-                    .length >= 3,
-            costReduction: { X: 1 },
+            spells: { excludeTypes: ["Creature"], controller: "you" },
+            condition: {
+                kind: "graveyard-count",
+                subtypes: ["Lesson"],
+                atLeast: 3,
+            },
+            reduction: 1,
         },
     ],
 }));

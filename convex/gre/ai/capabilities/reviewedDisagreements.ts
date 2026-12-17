@@ -50,4 +50,106 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             rule: "in-graveyard.land.enabler",
             reason: "its body is a closure with no script beside it: no rule can read it",
         },
+        {
+            // Dryad's Revival
+            cardId: "5c0aa3eb-0aa8-42da-b437-a3f336df585d",
+            rule: "in-graveyard.payoff",
+            reason: "it takes a card of its controller's graveyard back to hand, as Regrowth does: the answer reads as a slip, put to the owner",
+        },
+        {
+            // Grist, the Hunger Tide
+            cardId: "69af2825-18c2-4463-b6ba-42eaa070ccc1",
+            rule: "in-graveyard.payoff",
+            reason: "its last ability counts the creature cards in its controller's graveyard, which the rule reads as it reads any count there",
+        },
+        {
+            // Currency Converter
+            cardId: "187b6719-e5ed-4615-a00b-3313ceca055b",
+            rule: "in-graveyard.payoff",
+            reason: "the trigger that exiles the discarded card is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Forgotten Lore
+            cardId: "fb01dd39-a957-4c1a-86cf-f31a699a154a",
+            rule: "in-graveyard.payoff",
+            reason: "its body is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Recall
+            cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
+            rule: "in-graveyard.payoff",
+            reason: "its body is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Recall
+            cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
+            rule: "in-graveyard.enabler",
+            reason: "its body is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Recall
+            cardId: "33296718-0625-4422-a65c-b21cf99c52ec",
+            rule: "discard.enabler",
+            reason: "its body is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Mind Bomb
+            cardId: "0ee810a5-f0f9-4b73-8194-3d1344784050",
+            rule: "in-graveyard.enabler",
+            reason: "its body is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Mind Bomb
+            cardId: "0ee810a5-f0f9-4b73-8194-3d1344784050",
+            rule: "discard.enabler",
+            reason: "its body is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Transmute Artifact
+            cardId: "6eab6765-eba3-4844-81ca-ae37a6e903df",
+            rule: "in-graveyard.enabler",
+            reason: "its body is a closure with no script beside it: no rule can read it",
+        },
+        {
+            // Oath of Lim-Dûl
+            cardId: "f16df768-06de-43a0-b548-44fb0887490b",
+            rule: "in-graveyard.enabler",
+            reason: "the trigger that asks for a discard is a closure, and a sketch of it would price the card below its floor: no rule can read it",
+        },
+        {
+            // Oath of Lim-Dûl
+            cardId: "f16df768-06de-43a0-b548-44fb0887490b",
+            rule: "discard.enabler",
+            reason: "the trigger that asks for a discard is a closure, and a sketch of it would price the card below its floor: no rule can read it",
+        },
+        {
+            // Skeletal Vampire
+            cardId: "69251d44-3038-4b64-ab78-fc87f0406ba2",
+            rule: "in-graveyard.enabler",
+            reason: "its cost sacrifices a Bat, the token type it makes: the rule reads the filter, and a Bat card would pass it",
+        },
+        {
+            // Necropotence
+            cardId: "54d7a0c1-efb4-4a8d-ad92-a96d43835052",
+            rule: "discard.payoff",
+            reason: "its trigger on a discard exiles the card, a drawback: the rule reads the trigger, not what it is worth",
+        },
+        {
+            // Moonshadow
+            cardId: "2573e694-eaa0-42ca-b470-2ab507cbcec1",
+            rule: "discard.payoff",
+            reason: "its trigger watches a card going to the graveyard from anywhere, a discard among the ways: the rule reads triggers on the discard itself",
+        },
+        {
+            // Seasoned Cryomancer
+            cardId: "51d86875-420d-4e82-b69c-4feeb99c9428",
+            rule: "discard.payoff",
+            reason: "it is paid by the discard its own ability makes, never by another card's",
+        },
+        {
+            // Valgavoth, Terror Eater
+            cardId: "7740ff55-67bb-409e-90f7-2c2c8b8c770a",
+            rule: "cheat.enabler",
+            reason: "it lets cards it exiled be played for life, with no Op putting one onto the battlefield",
+        },
     ];

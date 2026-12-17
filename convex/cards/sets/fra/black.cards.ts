@@ -3,7 +3,7 @@
 // Cards are classified by the colour identity of their mana cost:
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
+import { defineCard } from "../../types";
 import type { PermanentView } from "../../types";
 import { empowerJaceOps } from "../../abilities/empowerJace";
 
@@ -85,7 +85,7 @@ export const sanctumLurker = defineCard(() => ({
 //   - the ETB is `enteredTrigger` (CR 603.6a) over the shipped `mill` Op
 //     (CR 701.17a — the top three cards of your library into your graveyard);
 //   - the second line is a layer-7c `pt-buff` on itself (CR 613.4c) whose
-//     `computeFor` re-reads the controller's graveyard at every stat read: one
+//     `count` (one per seven) re-reads the controller's graveyard at every stat read: one
 //     step of +2/+0 per FULL seven cards ("for every seven" counts whole
 //     groups, so the quotient rounds down).
 // hand-tail: This creature gets +2/+0 for every seven cards in your graveyard. (#8613)
@@ -108,20 +108,13 @@ export const darkMatterManipulator = defineCard(() => ({
             effects: [{ op: "mill", player: "controller", count: 3 }],
         },
     ],
-    staticEffects: [
+    compiledStaticEffects: [
         {
             kind: "pt-buff",
-            applies: EFFECT_AFFECTS_SELF,
-            computeFor: (source, state) => {
-                const graveyardSize = (
-                    state.players.find((p) => p.id === source.controllerId)
-                        ?.graveyard ?? []
-                ).length;
-                return {
-                    power: 2 * Math.floor(graveyardSize / 7),
-                    toughness: 0,
-                };
-            },
+            appliesTo: "self",
+            power: 2,
+            toughness: 0,
+            count: { kind: "controller-graveyard-cards", per: 7 },
         },
     ],
 }));

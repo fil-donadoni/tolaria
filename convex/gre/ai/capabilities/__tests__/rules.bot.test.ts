@@ -28,10 +28,18 @@ const card = (name: string): ExpandedCardDefinition =>
  *  tags with it, cards it does not. */
 const CASES: Record<string, { tags: string[]; not: string[] }> = {
     // The cheat family: what (creature, artifact, nonland permanent card) by
-    // where from. The payoff is a card of the kind, that stays in the zone.
+    // where from. The payoff is a card of the kind worth cheating (mana value
+    // 4 or more), that stays in the zone.
     "cheat.creature-from-hand.payoff": {
-        tags: ["Griselbrand", "Emrakul, the Aeons Torn"],
-        not: ["Sol Ring", "Forest", "Lightning Bolt"],
+        tags: ["Griselbrand", "Emrakul, the Aeons Torn", "Elven Riders"],
+        // Too cheap to be worth cheating in.
+        not: [
+            "Civic Gardener",
+            "Leovold, Emissary of Trest",
+            "Sol Ring",
+            "Forest",
+            "Lightning Bolt",
+        ],
     },
     "cheat.creature-from-library.payoff": {
         // It shuffles itself away from a graveyard, never from a library.
@@ -44,8 +52,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Worldspine Wurm", "Emrakul, the Aeons Torn", "Lightning Bolt"],
     },
     "cheat.artifact-from-hand.payoff": {
-        tags: ["Blightsteel Colossus", "Sol Ring"],
-        not: ["Griselbrand"],
+        tags: ["Blightsteel Colossus"],
+        not: ["Griselbrand", "Sol Ring"],
     },
     "cheat.artifact-from-library.payoff": {
         tags: ["Blightsteel Colossus"],
@@ -56,17 +64,17 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Griselbrand", "Forest"],
     },
     "cheat.permanent-from-hand.payoff": {
-        tags: ["Griselbrand", "Emrakul, the Aeons Torn", "Sol Ring"],
+        tags: ["Griselbrand", "Emrakul, the Aeons Torn", "Dwarven Armory"],
         // A land has no mana cost to cheat (CR 202.1b).
-        not: ["Forest", "Lightning Bolt"],
+        not: ["Forest", "Lightning Bolt", "Sol Ring"],
     },
     "cheat.permanent-from-library.payoff": {
-        tags: ["Oath of Druids", "Worldspine Wurm"],
-        not: ["Forest"],
+        tags: ["Dwarven Armory", "Worldspine Wurm"],
+        not: ["Forest", "Oath of Druids"],
     },
     "cheat.permanent-from-graveyard.payoff": {
-        tags: ["Griselbrand", "Oath of Druids"],
-        not: ["Worldspine Wurm", "Forest"],
+        tags: ["Griselbrand", "Dwarven Armory"],
+        not: ["Worldspine Wurm", "Forest", "Oath of Druids"],
     },
     // The enabler is a card put onto the battlefield with its mana cost
     // unpaid, whatever happens to it after, read as the narrowest kind its
@@ -89,11 +97,17 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // Cards revealed or looked at off the top until one is put in.
             "Oath of Druids",
             "Thicket Elemental",
+            // One more than the creature sacrificed for it.
+            "Neoform",
+        ],
+        // A card of mana value up to the X paid for it, or up to what its
+        // controller could pay by then, is tutored, not cheated.
+        not: [
+            "Tinker",
+            "Elvish Piper",
+            "Green Sun's Zenith",
             "Aang, at the Crossroads",
         ],
-        // A card of mana value up to the X paid for it is tutored, not
-        // cheated: the owner's ruling of 2026-12-17.
-        not: ["Tinker", "Elvish Piper", "Green Sun's Zenith"],
     },
     "cheat.creature-from-graveyard.enabler": {
         tags: [
@@ -114,9 +128,24 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Goryo's Vengeance",
             "Shallow Grave",
             "Corpse Dance",
+            // A ceiling above what it costs.
+            "Unearth",
+            "Helping Hand",
+            // The card an ability of its own exiled from a graveyard; a
+            // creature card there it enters as a copy of.
+            "Emperor of Bones",
+            "Superior Spider-Man",
         ],
-        // From hand; any permanent card; lands only.
-        not: ["Show and Tell", "Sun Titan", "Splendid Reclamation"],
+        // From hand; any permanent card; lands only; a ceiling its controller
+        // could pay by then, or the X paid.
+        not: [
+            "Show and Tell",
+            "Sun Titan",
+            "Splendid Reclamation",
+            "Bishop of Rebirth",
+            "Cavalier of Night",
+            "Stir the Grave",
+        ],
     },
     "cheat.artifact-from-hand.enabler": {
         tags: ["Copper Gnomes", "Master Transmuter"],
@@ -124,11 +153,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "cheat.artifact-from-library.enabler": {
         tags: ["Tinker"],
-        not: ["Natural Order", "Goblin Welder"],
+        // It finds what its own mana would cast.
+        not: ["Natural Order", "Goblin Welder", "Soul of Mirrodin"],
     },
     "cheat.artifact-from-graveyard.enabler": {
         tags: ["Goblin Welder"],
-        not: ["Reanimate", "Tinker"],
+        // Up to three mana, on the turn its controller has three.
+        not: ["Reanimate", "Tinker", "Goblin Engineer"],
     },
     "cheat.permanent-from-hand.enabler": {
         // An artifact, creature, enchantment or land card; an Equipment.
@@ -146,15 +177,24 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Deep Space 9",
         ],
         // Lands only, one kind or another (a basic land or a Planet).
-        not: ["Natural Order", "Tinker", "Genesis Device"],
+        // Rebels and Mercenaries cost about what the ability does.
+        not: [
+            "Natural Order",
+            "Tinker",
+            "Genesis Device",
+            // A land card of each basic land type.
+            "Gaea's Balance",
+            "Rathi Fiend",
+            "Lin Sivvi, Defiant Hero",
+        ],
     },
     "cheat.permanent-from-graveyard.enabler": {
         tags: [
-            "Sun Titan",
             "Archon of Falling Stars",
-            // Every enchantment card; the target of one mode.
+            // Every enchantment card.
             "Replenish",
-            "Season of the Burrow",
+            // A ceiling that grows with its power.
+            "Guardian Scalelord",
         ],
         // Creature cards; artifact cards; permanents exiled from the
         // battlefield and returned; creature cards picked at random or split
@@ -166,6 +206,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Moldgraf Monstrosity",
             "Death or Glory",
             "Ba Sing Se",
+            // A ceiling its controller could pay by then.
+            "Sun Titan",
+            "Season of the Burrow",
+            "Sun-Blessed Healer",
         ],
     },
     "in-graveyard.any.enabler": {
@@ -198,6 +242,12 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Fast // Furious",
             "Vastlands Scavenger",
             "Conqueror's Galleon",
+            // The player whose upkeep it is; a token it makes mills; cards
+            // found, some of which an opponent sends there; a hand swept.
+            "Oath of Druids",
+            "Mole Man, Moloid Master",
+            "Gifts Ungiven",
+            "Noxious Vapors",
         ],
         // It draws; an Aura sacrificed only when its creature leaves; a scry
         // goes to the bottom; every card revealed goes to hand.
@@ -244,13 +294,22 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // ability it grants makes.
             "Sin, Spira's Punishment",
             "Lost in Memories",
-        ],
-        // It draws; it counts land cards only; it exiles a card of any
-        // graveyard; it picks among the cards it has just milled; it buries
-        // one in the library.
-        not: [
+            // A card of it buried in the library, for its controller's sake.
             "Epitaph Golem",
             "Soldevi Digger",
+            // Card types among the cards there: a power, a static condition,
+            // the condition of a trigger. Cards there by sevens, by subtype.
+            "Barrowgoyf",
+            "Pyrogoyf",
+            "Nethergoyf",
+            "Dragon's Rage Channeler",
+            "Fear of Missing Out",
+            "Dark Matter Manipulator",
+            "Gran-Gran",
+        ],
+        // It draws; it counts land cards only; it exiles a card of any
+        // graveyard; it picks among the cards it has just milled.
+        not: [
             "Ancestral Recall",
             "Knight of the Reliquary",
             "Scrabbling Claws",
@@ -292,6 +351,12 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Superior Spider-Man",
             "Songs of the Damned",
             "Order of Midnight",
+            // Each one counted, and one more; each one that went there this
+            // turn; one it exiled from there, put onto the battlefield.
+            "Lhurgoyf",
+            "Wall of Tombstones",
+            "Caller of the Claw",
+            "Emperor of Bones",
         ],
         not: [
             "Werebear",
@@ -317,6 +382,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Hard Cover",
             // A Blood token discards a card as its cost.
             "Voldaren Epicure",
+            // Every hand swept but for what is kept; a target player who may
+            // copy the spell, its controller among them.
+            "Noxious Vapors",
+            "Chain of Smog",
         ],
         // A search into the graveyard and a mill fill it, never discarding:
         // they enable `in-graveyard`.
@@ -332,10 +401,19 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
     },
     "discard.payoff": {
-        // Madness (CR 702.35a); a trigger on its controller's discard.
-        tags: ["Basking Rootwalla", "Fiery Temper", "Marauding Mako"],
+        // Madness (CR 702.35a); a trigger on its controller's discard, or on
+        // cycling the card itself (CR 702.29c): it discards itself.
+        tags: [
+            "Basking Rootwalla",
+            "Fiery Temper",
+            "Marauding Mako",
+            "Decree of Justice",
+            "Grixis Sojourners",
+            "Krosan Tusker",
+        ],
         // Delve and threshold count the graveyard: `in-graveyard`'s payoff.
-        not: ["Treasure Cruise", "Werebear", "Lightning Bolt"],
+        // Cycling that only draws is the enabler.
+        not: ["Treasure Cruise", "Werebear", "Lightning Bolt", "Street Wraith"],
     },
     "trigger.enters.payoff": {
         tags: ["Craterhoof Behemoth", "Flickerwisp"],
