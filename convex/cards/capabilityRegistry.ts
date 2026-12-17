@@ -609,7 +609,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         ],
         question: {
             enabler: {
-                text: "Can put a card into its controller's graveyard, by any means: itself as a cost it chooses to pay (a fetch land, cycling), a sacrifice, a discard, cards off the top of the library, a search. YES only if the goals listed are the right ones: a land card, a creature card, any card. NO: a card an opponent picks, a permanent lost only for not paying or when something else happens, a target player made to discard, a spell that goes there because it resolved.",
+                text: "Can put a card into its controller's graveyard, by any means: itself as a cost it chooses to pay (a fetch land, cycling), a sacrifice, a discard, cards off the top of the library (a mill, surveil, explore), a search. YES only if the goals listed are the right ones: a land card, a creature card, any card. NO: a permanent an opponent picks, a permanent lost only for not paying or when something else happens, a target player made to discard, a spell that goes there because it resolved.",
                 example: "Entomb",
             },
             payoff: {
@@ -665,7 +665,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
                 example: "Faithless Looting",
             },
             payoff: {
-                text: "Is paid when its controller discards: madness, or a trigger on discarding. NO: a card that only uses what the discard left in the graveyard (delve, threshold, reanimation), a trigger on an opponent's discard.",
+                text: "Is paid when its controller discards: madness, or a trigger on discarding. NO: a card that only uses what the discard left in the graveyard (delve, threshold, reanimation), a trigger on an opponent's discard, or a trigger on cycling this very card.",
                 example: "Basking Rootwalla",
             },
         },

@@ -167,9 +167,26 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Sakura-Tribe Elder",
             // A discard of creature cards only: a creature card is a card.
             "Survival of the Fittest",
+            // Off the top of the library, some or all: surveil (CR 701.25a),
+            // explore (CR 701.44a), manifest dread (CR 701.62a), the cards a
+            // dig or a reveal does not keep, the pile not taken.
+            "Taigam's Scheming",
+            "Cenote Scout",
+            "Manifest Dread",
+            "Tamiyo, Collector of Tales",
+            "Neurok Familiar",
+            "Fact or Fiction",
+            // A token it makes discards a card as its cost.
+            "Voldaren Epicure",
         ],
-        // It draws; an Aura sacrificed only when its creature leaves.
-        not: ["Ancestral Recall", "Animate Dead"],
+        // It draws; an Aura sacrificed only when its creature leaves; a scry
+        // goes to the bottom; every card revealed goes to hand.
+        not: [
+            "Ancestral Recall",
+            "Animate Dead",
+            "Preordain",
+            "Dark Confidant",
+        ],
     },
     "in-graveyard.any.payoff": {
         tags: [
@@ -186,6 +203,21 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Emry, Lurker of the Loch",
             "Past in Flames",
             "Young Necromancer",
+            // Threshold and delirium on an activated ability (CR 602.5),
+            // and as the condition of a trigger (CR 603.4).
+            "Krosan Avenger",
+            "Raving Visionary",
+            "Crypt Feaster",
+            // A spell that costs less for each card there (CR 601.2f).
+            "Tolarian Terror",
+            "Emrakul, the Promised End",
+            // Cards returned at random, one pile of two, or cast from there.
+            "Make a Wish",
+            "Lurrus of the Dream-Den",
+            // Cards there paid for the spell or collected as evidence.
+            "Spinning Darkness",
+            "Crimestopper Sprite",
+            "Flash of Insight",
         ],
         // It draws; it counts land cards only; it exiles a card of any
         // graveyard; it picks among the cards it has just milled.
@@ -206,6 +238,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A creature sacrificed as a cost: its own, or another.
             "Sakura-Tribe Elder",
             "Carrion Feeder",
+            // It explores: only a nonland card can go there.
+            "Cenote Scout",
         ],
         // Lands only: one that sacrifices itself, a cost of two Mountains,
         // every land destroyed.
@@ -221,6 +255,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Animate Dead",
             "Living End",
             "Shallow Grave",
+            "Moldgraf Monstrosity",
+            "Death or Glory",
+            "Sutured Ghoul",
+            "Huskburster Swarm",
         ],
         not: [
             "Werebear",
@@ -244,6 +282,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Collective Brutality",
             "Dack Fayden",
             "Hard Cover",
+            // A Blood token discards a card as its cost.
+            "Voldaren Epicure",
         ],
         // A search into the graveyard and a mill fill it, never discarding:
         // they enable `in-graveyard`.
@@ -465,6 +505,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Wasteland",
             "Polluted Delta",
             "Fireblast",
+            // Surveil puts whatever is on top there (CR 701.25a).
+            "Taigam's Scheming",
             // The land discards itself (CR 702.29a cycling, channel).
             "Boseiju, Who Endures",
             "Tolaria West",
@@ -562,6 +604,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Safe Haven",
         ],
         not: [
+            // It explores: a land revealed goes to hand (CR 701.44a).
+            "Cenote Scout",
             "Forest",
             // One land type; one land; an opponent's piles; no land at all.
             "Boil",

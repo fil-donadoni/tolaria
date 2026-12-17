@@ -27,8 +27,10 @@
 //     controller chooses, of their whole hand, or asked of every player
 //     (Faithless Looting, Mind Over Matter, Wheel of Fortune).
 //   * From the library: a search into the graveyard (Entomb), or cards off the
-//     top, unchosen (CR 701.17a) — its controller's library, every player's, or
-//     a target player's when they may be the target (Thought Scour).
+//     top (CR 701.17a): a mill, a surveil (CR 701.25a), an explore (CR 701.44a,
+//     a nonland card only), a manifest dread, what a look, a dig or a reveal
+//     does not keep, a pile — its controller's library, every player's, or a
+//     target player's when they may be the target (Thought Scour).
 //
 // HOW MUCH (Amendment I, point 6; `CAPABILITY_QUANTITIES`). Each means
 // carries how many cards it moves, whether its controller chooses them and
@@ -63,9 +65,11 @@
 //     there (a `left-to-graveyard` or `graveyard-entry` head over lands).
 //   * Any card: a cost that exiles cards from its controller's graveyard
 //     (delve, CR 702.66; escape, CR 702.138; an "exile N cards from your
-//     graveyard" cost) or an amount or a condition counting cards there
-//     (threshold's seven); or a card taken back or used from there — returned
-//     to hand (Regrowth), to the battlefield or on top of the library, cast
+//     graveyard" cost, evidence collected, CR 701.59a), a spell that costs
+//     less for each card there (Tolarian Terror), or an amount or a condition
+//     counting cards there (threshold's seven, on a static, an activated
+//     ability or a trigger); or a card taken back or used from there — returned
+//     to hand, chosen or at random (Regrowth), to the battlefield or on top of the library, cast
 //     or given flashback (Snapcaster Mage). A card of any graveyard it only
 //     exiles is graveyard hate, no payoff.
 //   * Creature cards: the same cost, count or return, of creature cards only
@@ -100,6 +104,9 @@ import {
     fields,
     filtersLands,
     grantedSacrificeCostsOf,
+    graveyardCastCosts,
+    graveyardConditions,
+    graveyardCostReduction,
     graveyardPicks,
     graveyardReturns,
     graveyardSearchesOf,
@@ -131,9 +138,6 @@ const VARIANTS = familyVariantFilters(FAMILY);
 
 /** A land card: what a land-only means moves. */
 const LAND_CARD = { type: "Land" };
-
-/** Any card: what a mill moves, unchosen. */
-const ANY_CARD = {};
 
 /** One means of putting cards into the controller's graveyard: what it
  *  moves and how much, where it sits on the card, and whether it does it
@@ -276,11 +280,7 @@ function graveyardMovesOf(def: ExpandedCardDefinition): GraveyardMove[] {
     for (let i = 0; i < milling.length; i++) {
         const mills = ownMillsOf(milling[i]);
         for (let m = 0; m < mills.length; m++) {
-            push(milling[i].site, {
-                filter: ANY_CARD,
-                cards: mills[m],
-                chosen: false,
-            });
+            push(milling[i].site, mills[m]);
         }
     }
     const discards = ownDiscardSourcesOf(def, sites);
@@ -483,7 +483,8 @@ function variantOfType(cardType: string | undefined): string {
     return variantChecking(cardType === undefined ? {} : { type: cardType });
 }
 
-/** Each variant a graveyard-spending cost or a graveyard count checks, with
+/** Each variant a graveyard-spending cost, a graveyard count, a condition or
+ *  a permission to cast from there checks, with
  *  what it asks, in the order the card's fields are read: delve spends any
  *  card (CR 702.66a), and so does escape (CR 702.138a); a cost taking cards
  *  from the graveyard spends those of its type, a count those its filter
@@ -506,6 +507,30 @@ function countAsks(
     }
     if (def.grantsEscapeToOwnGraveyard !== undefined) {
         out.push([any, ON_BATTLEFIELD]);
+    }
+    const castCosts = graveyardCastCosts(def);
+    for (let i = 0; i < castCosts.length; i++) {
+        out.push([variantChecking(castCosts[i]), FROM_HAND]);
+    }
+    const reduction = graveyardCostReduction(def);
+    if (reduction !== undefined) {
+        out.push([variantChecking(reduction), FROM_HAND]);
+    }
+    (def.entersWith?.asEnters ?? []).forEach((entry) => {
+        const f = fields(entry);
+        if (f.kind === "exileFromGraveyard") {
+            out.push([variantChecking(f.filter), FROM_HAND]);
+        }
+    });
+    const permission = def.graveyardPlayPermission;
+    if (permission?.actions.includes("cast")) {
+        const { cardTypes } = permission;
+        const castable = cardTypes === undefined ? {} : { type: cardTypes };
+        out.push([variantChecking(castable), ON_BATTLEFIELD]);
+    }
+    const conditions = graveyardConditions(def);
+    for (let i = 0; i < conditions.length; i++) {
+        out.push([variantChecking(conditions[i]), ON_BATTLEFIELD]);
     }
     const abilityList = def.activatedAbilities ?? [];
     for (let abilityAt = 0; abilityAt < abilityList.length; abilityAt++) {

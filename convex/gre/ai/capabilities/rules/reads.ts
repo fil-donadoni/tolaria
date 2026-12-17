@@ -9,7 +9,11 @@ import {
     compiledStaticOf,
     type CompiledStaticEffect,
 } from "../../../../cards/compiledStatics";
-import type { CardDefinition, EffectOp } from "../../../../cards/types";
+import type {
+    CardDefinition,
+    EffectOp,
+    ExpandedCardDefinition,
+} from "../../../../cards/types";
 import { CASTABLE_PERMANENT_TYPES } from "../../../../cards/types";
 import { DISCARD_HAND_COUNT, LAND_TYPES, manaValue } from "../../../constants";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
@@ -500,6 +504,28 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
         const op = site.ops[i];
         const f = fields(op);
         const own = f.player === "controller" || refOf(f.player) === EACH;
+        // "At random" names no player when the graveyard is the controller's.
+        if (
+            f.op === "selectAtRandom" &&
+            f.zone === "graveyard" &&
+            (own || f.player === undefined) &&
+            typeof f.bind === "string"
+        ) {
+            picks.set(f.bind, f.filter ?? {});
+            continue;
+        }
+        if (f.op === "divideIntoPiles") {
+            const { set: zone, controller, filter } = fields(f.objects);
+            if (
+                zone === "graveyard" &&
+                countsOwn({ zone, controller, filter })
+            ) {
+                [f.chosenBind, f.otherBind].forEach((bind) => {
+                    if (typeof bind === "string") picks.set(bind, filter ?? {});
+                });
+            }
+            continue;
+        }
         if (f.op === "choice" && f.zone === "graveyard" && own) {
             const theirs =
                 f.candidates === undefined && f.zoneOwnerId === undefined;
@@ -549,6 +575,68 @@ export function graveyardReturns(site: ScriptedSite): unknown[] {
         }
     }
     return out;
+}
+
+/** What each cost to cast the card paid with cards of its controller's
+ *  graveyard accepts (`{}` for any card): a leg of an alternative cost or a
+ *  kicker (Spinning Darkness), evidence collected (CR 701.59a), or cards
+ *  exiled to flash it back. */
+export function graveyardCastCosts(def: CardDefinition): unknown[] {
+    const out: unknown[] = [];
+    const legs: unknown[] = [
+        ...(def.alternativeCosts ?? []),
+        ...(def.kickers ?? []),
+        def.bestow,
+        def.additionalCosts,
+    ];
+    for (let i = 0; i < legs.length; i++) {
+        const leg = fields(legs[i]);
+        const spent = fields(leg.graveyard);
+        if (spent.action !== undefined) out.push(spent.filter ?? {});
+        if (leg.collectEvidence !== undefined) out.push({});
+    }
+    const back = fields(def.additionalCosts).flashbackExileFromGraveyard;
+    if (back !== undefined) out.push(back);
+    return out;
+}
+
+/** What each condition an ability checks on its controller's graveyard
+ *  counts (threshold, delirium): an activation condition (CR 602.5) or the
+ *  condition of a trigger (CR 603.4). */
+export function graveyardConditions(def: ExpandedCardDefinition): unknown[] {
+    const out: unknown[] = [];
+    const activated = def.activatedAbilities ?? [];
+    for (let i = 0; i < activated.length; i++) {
+        const { left, right } = fields(activated[i].activationCondition);
+        [left, right].forEach((side) => {
+            const { zone, controller, filter } = fields(fields(side).count);
+            if (
+                zone === "graveyard" &&
+                countsOwn({ zone, controller, filter })
+            ) {
+                out.push(filter ?? {});
+            }
+        });
+    }
+    const triggered = def.triggeredAbilities ?? [];
+    for (let i = 0; i < triggered.length; i++) {
+        const condition = fields(fields(triggered[i]).headCondition);
+        if (condition.kind === "graveyard-count") out.push({});
+    }
+    return out;
+}
+
+/** What the cards of its controller's graveyard that make the card cost less
+ *  are (CR 601.2f), or undefined when none do. */
+export function graveyardCostReduction(def: CardDefinition): unknown {
+    const { countMode, cardTypes, zones } = fields(
+        fields(def.selfCostReduction).costReduction
+    );
+    if (countMode === "graveyard-card-types") return {};
+    const counts =
+        countMode === "owned-cards" && asList(zones).includes("graveyard");
+    if (!counts) return undefined;
+    return cardTypes === undefined ? {} : { type: cardTypes };
 }
 
 /** Whether an Op of a walk takes the member it walks out of a graveyard, or
@@ -1227,7 +1315,10 @@ export function ownDiscardSourcesOf(
     const scripted = [...sites, ...grantedAbilitySitesOf(def)];
     for (let s = 0; s < scripted.length; s++) {
         const { site, suppliesFrom } = scripted[s];
-        push(site, suppliesFrom, scriptDiscardsOf(scripted[s]));
+        push(site, suppliesFrom, [
+            ...scriptDiscardsOf(scripted[s]),
+            ...tokenDiscardsOf(scripted[s].ops),
+        ]);
     }
     return out;
 }
@@ -1268,6 +1359,21 @@ function costDiscardsOf(cost: unknown): CardsMoved[] {
             cards: literalCount(chosen.count),
             chosen: true,
         });
+    }
+    return out;
+}
+
+/** What each ability of a token the script makes for its controller discards as
+ *  its cost (a Blood token). */
+function tokenDiscardsOf(ops: readonly EffectOp[]): CardsMoved[] {
+    const out: CardsMoved[] = [];
+    for (let i = 0; i < ops.length; i++) {
+        const f = fields(ops[i]);
+        if (f.op !== "createToken" || f.controller !== "controller") continue;
+        const abilities = asList(fields(f.token).activatedAbilities as unknown);
+        for (let a = 0; a < abilities.length; a++) {
+            out.push(...costDiscardsOf(fields(abilities[a]).cost));
+        }
     }
     return out;
 }
@@ -1370,35 +1476,97 @@ export function graveyardSearchesOf(
     return out;
 }
 
-/** How many unchosen cards each Op of a site puts from the top of its
- *  controller's library into their graveyard (CR 701.17a) — their own
- *  library, every player's, or a target player's when they may be the target
- *  — a literal, or null when computed in play: a mill of X or one repeated
- *  while a condition holds, a reveal until a card is found. A look whose
- *  rest goes to the graveyard leaves there what was not kept (Satyr
- *  Wayfinder): the cards looked at less the cards taken. */
-export function ownMillsOf(site: ScriptedSite): (number | null)[] {
-    const out: (number | null)[] = [];
+/** The unchosen cards each Op of a site puts from the top of its
+ *  controller's library into their graveyard (CR 701.17a) — their own library,
+ *  every player's, or a target player's when they may be the target: what they
+ *  can be (`{}` for any card) and how many, a literal or null when computed in
+ *  play. A look or a dig whose rest goes to the graveyard leaves there what was
+ *  not kept (Satyr Wayfinder). */
+export function ownMillsOf(site: ScriptedSite): CardsMoved[] {
+    const out: CardsMoved[] = [];
     for (let i = 0; i < site.ops.length; i++) {
-        const f = fields(site.ops[i]);
-        let cards: number | null;
-        if (f.op === "mill") {
-            cards = f.repeatWhile === undefined ? literalCount(f.count) : null;
-        } else if (f.op === "revealUntilMatch" && f.rest === "graveyard") {
-            cards = null;
-        } else if (f.op === "lookDistribute" && f.destination === "graveyard") {
-            const look = literalCount(f.look);
-            const take = literalCount(f.take ?? 1);
-            cards =
-                look === null || take === null
-                    ? null
-                    : Math.max(0, look - take);
-        } else {
-            continue;
-        }
-        if (millsOwn(site, site.ops[i], f.player)) out.push(cards);
+        const mill = millOf(site, site.ops[i]);
+        if (mill === null) continue;
+        if (!millsOwn(site, site.ops[i], mill.player)) continue;
+        out.push({ filter: mill.filter, cards: mill.cards, chosen: false });
     }
     return out;
+}
+
+/** What one Op puts from the top of a library into a graveyard, or null for an
+ *  Op that puts none there: a mill (of X, or repeated while a condition holds:
+ *  computed), a surveil (CR 701.25a, up to so many), an explore (a nonland
+ *  card, CR 701.44a), a manifest dread (the one of two not manifested,
+ *  CR 701.62a), the rest of a look, a dig or a reveal, a pile. */
+function millOf(
+    site: ScriptedSite,
+    op: EffectOp
+): { player: unknown; filter: unknown; cards: number | null } | null {
+    const f = fields(op);
+    const any = (cards: number | null, player: unknown = f.player) => ({
+        player,
+        filter: {},
+        cards,
+    });
+    switch (f.op) {
+        case "mill":
+            return any(
+                f.repeatWhile === undefined ? literalCount(f.count) : null
+            );
+        case "scryReorder":
+            return f.destination === "graveyard"
+                ? any(literalCount(f.count))
+                : null;
+        case "explore":
+            return {
+                player: "controller",
+                filter: { excludeType: "Land" },
+                cards: 1,
+            };
+        case "manifestDread":
+            return any(1, f.player ?? "controller");
+        case "revealUntilMatch":
+            return f.rest === "graveyard" ? any(null) : null;
+        case "revealTopAndRoute": {
+            const buries =
+                f.fallback === "graveyard" ||
+                asList(f.routes as unknown).some(
+                    (route) => fields(route).to === "graveyard"
+                );
+            return buries ? any(literalCount(f.count ?? 1)) : null;
+        }
+        case "digMatchingToHand": {
+            // One that takes every card it reveals (Dark Confidant) leaves
+            // none behind.
+            const keepsAll = Object.keys(fields(f.filter)).length === 0;
+            return f.destination === "graveyard" && !keepsAll
+                ? any(literalCount(f.look))
+                : null;
+        }
+        case "lookDistribute": {
+            if (f.destination !== "graveyard") return null;
+            const look = literalCount(f.look);
+            const take = literalCount(f.take ?? 1);
+            return any(
+                look === null || take === null ? null : Math.max(0, look - take)
+            );
+        }
+        case "divideIntoPiles": {
+            const { set, player } = fields(f.objects);
+            const piles = [f.chosenBind, f.otherBind];
+            const buried = site.ops.some((inner) => {
+                const move = fields(inner);
+                return (
+                    move.op === "moveZone" &&
+                    move.to === "graveyard" &&
+                    piles.includes(refOf(move.cards))
+                );
+            });
+            return set === "library-top" && buried ? any(null, player) : null;
+        }
+        default:
+            return null;
+    }
 }
 
 /** Whether a mill of `player`'s library can be its controller's own. */

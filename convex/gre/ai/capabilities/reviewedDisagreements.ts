@@ -62,10 +62,4 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             rule: "in-graveyard.land.enabler",
             reason: "its body is a closure with no script beside it: no rule can read it",
         },
-        {
-            // Tamiyo, Collector of Tales
-            cardId: "76776b24-a2e1-4590-88e7-8a421baf2fc4",
-            rule: "in-graveyard.land.enabler",
-            reason: "the rest of the cards it reveals goes to the graveyard through `digMatchingToHand`, an Op the mill read does not list",
-        },
     ];
