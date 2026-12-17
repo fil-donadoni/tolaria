@@ -1,5 +1,5 @@
 // What a target selection is called, from the object that asks for it: the spell
-// being cast wherever it still is (CR 601.2c), the permanent or card whose
+// whose targets are announced (CR 601.2c), the permanent or card whose
 // ability is activated (CR 602.2b), the trigger on the stack (CR 603.3d), the
 // spell being retargeted (CR 115.7).
 import { describe, expect, it } from "vitest";
