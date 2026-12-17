@@ -264,8 +264,8 @@ export function PanelsDialogsSections() {
                                 BoardBanner shell (Panel frame + scrim token)
                             </li>
                             <li>
-                                library-order / trigger-order full-screen
-                                pickers → scrim token + Panel frame
+                                library-order / trigger-order pickers → the
+                                Focused Choice container
                             </li>
                             <li>
                                 ActionSheet stays as the mobile touch pattern,

@@ -13,7 +13,11 @@ import { useSeatYields } from "~/hooks/useYieldPreferences";
 import { rememberedTriggerOrderFor, triggerOrderKeys } from "~/lib/yields";
 import { Checkbox } from "~/components/ui/checkbox";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
-import { fitTileWidth, modalChromePaddingX } from "~/lib/reorder-strip-width";
+import {
+    FOCUSED_CHOICE_MAX_W,
+    fitTileWidth,
+    modalChromePaddingX,
+} from "~/lib/reorder-strip-width";
 import { SLOT_SPRING } from "~/lib/board-motion";
 import StackAbilityTile from "./stack-ability-tile";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -210,12 +214,12 @@ export default function TriggerOrderPrompt({
                 stripWidthAt: (w) => order.length * (w + GAP) - GAP,
                 naturalTileW: NATURAL_TILE_W,
                 minTileW: MIN_TILE_W,
-                // `modalChromePaddingX` (review fix, issue #1765): derives the
-                // same padding numbers the `p-2 sm:p-6` / `px-0 sm:px-10`
-                // classes below actually render with, instead of a fixed
-                // desktop-shaped constant that left a 390px phone with no
-                // real room to shrink into.
-                availableWidth: viewportW - modalChromePaddingX(viewportW),
+                // `modalChromePaddingX` (issue #1765, #11649): the Focused
+                // Choice container's own chrome plus the strip wrapper's
+                // padding, against the container's widest extent.
+                availableWidth:
+                    Math.min(viewportW, FOCUSED_CHOICE_MAX_W) -
+                    modalChromePaddingX(viewportW),
             }),
         [order.length, viewportW]
     );

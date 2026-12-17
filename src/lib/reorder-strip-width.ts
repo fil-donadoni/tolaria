@@ -66,33 +66,29 @@ export function fitTileWidth(opts: {
     return minTileW;
 }
 
-/** Tailwind's default `sm` breakpoint (40rem). The full-screen strip
- *  modal's own responsive chrome classes (`p-2 sm:p-6` on the overlay,
- *  `px-0 sm:px-10` on the strip wrapper) and `modalChromePaddingX` below key
+/** Tailwind's default `sm` breakpoint (40rem). The strip wrapper's own
+ *  responsive padding (`px-0 sm:px-10`) and `modalChromePaddingX` below key
  *  off this SAME threshold — so the padding the browser actually renders and
  *  the number fed into `fitTileWidth`'s `availableWidth` can never drift
  *  apart. */
 export const MOBILE_BREAKPOINT_PX = 640;
 
-/** Modal overlay's own padding (`p-*`, one side), by breakpoint. */
-const OVERLAY_PADDING_X = { mobile: 8, desktop: 24 } as const; // p-2 / p-6
+/** The Focused Choice layout box's widest extent (`max-w-6xl`, 72rem): past
+ *  it the box stops growing, so a strip never has more room than this. */
+export const FOCUSED_CHOICE_MAX_W = 1152;
+
 /** Strip wrapper's own horizontal padding (`px-*`, one side), by breakpoint. */
 const STRIP_WRAPPER_PADDING_X = { mobile: 0, desktop: 40 } as const; // px-0 / px-10
 
-/** Total horizontal chrome (both sides combined) surrounding the strip at a
- *  given viewport width — review fix, issue #1765: a FIXED `(24 + 40) * 2`
- *  (desktop-shaped) constant left a 390px phone with only 262px usable,
- *  under what even a 2-card scry needs at the readability floor (`MIN_CARD_W`),
- *  making the responsive fit inert for every real scry. The overlay padding
- *  and the strip wrapper's own horizontal padding both shrink at the mobile
- *  breakpoint (`p-2 sm:p-6`, `px-0 sm:px-10`), and this function returns the
- *  EXACT same numbers those classes render with, so
- *  `TriggerOrderPrompt` can derive `availableWidth`
- *  from the SAME source as the JSX rather than a separately-maintained
- *  constant. */
+/** What surrounds the trigger-order strip inside the Focused Choice container
+ *  (both sides combined): the container's own gap and body inset
+ *  (`FOCUSED_CHOICE_PHONE_CHROME_X`) plus the strip wrapper's padding. Feed
+ *  `min(viewportW, FOCUSED_CHOICE_MAX_W) - modalChromePaddingX(viewportW)` to
+ *  `fitTileWidth` as `availableWidth`, so the fit reads the same numbers the
+ *  JSX renders with (issue #1765, issue #11649). */
 export function modalChromePaddingX(viewportW: number): number {
     const bucket = viewportW < MOBILE_BREAKPOINT_PX ? "mobile" : "desktop";
-    return (OVERLAY_PADDING_X[bucket] + STRIP_WRAPPER_PADDING_X[bucket]) * 2;
+    return FOCUSED_CHOICE_PHONE_CHROME_X + STRIP_WRAPPER_PADDING_X[bucket] * 2;
 }
 
 /** What surrounds a strip inside the Focused Choice container on a PHONE (both

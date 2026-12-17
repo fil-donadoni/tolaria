@@ -29,7 +29,7 @@
 // peek needs a live Manual Game (issue #4427).
 import type { Id } from "@convex/_generated/dataModel";
 import type { PublicMatch } from "@convex/matches";
-import type { PendingTarget } from "~/types/game";
+import type { PendingChoice, PendingTarget, StackItem } from "~/types/game";
 import type { PlayerInteraction } from "~/hooks/usePlayerInteraction";
 import { GameContext } from "~/hooks/useGameContext";
 import {
@@ -49,6 +49,7 @@ import ExileCostDialog from "~/components/board/exile-cost-dialog";
 import GameOverDialog from "~/components/board/game-over-dialog";
 import GraveyardTargetDialog from "~/components/board/graveyard-target-dialog";
 import HarmonizeCreatureDialog from "~/components/board/harmonize-creature-dialog";
+import TriggerOrderPrompt from "~/components/board/trigger-order-prompt";
 import LibraryOrderPicker from "~/components/board/library-order/library-order-picker";
 import ManaSpendChoiceDialog from "~/components/board/mana-spend-choice-dialog";
 import RestrictedXSplitDialog from "~/components/board/restricted-x-split-dialog";
@@ -114,6 +115,37 @@ function match(status: PublicMatch["status"], bestOf: 1 | 3): PublicMatch {
         ],
     };
 }
+
+/** Two simultaneous triggers (CR 603.3b) carrying their text inline, so the
+ *  ability tiles need no card definition. */
+const TRIGGER_BATCH = ["a", "b"].map(
+    (id) =>
+        ({
+            id,
+            card: { id: PRINT.goblin },
+            controllerId: ME,
+            ownerId: ME,
+            zone: "stack",
+            isTapped: false,
+            castById: ME,
+            delayedTriggerId: `delayed-${id}`,
+            delayedOracleText:
+                id === "a"
+                    ? "Draw a card."
+                    : "Create a 1/1 white Soldier creature token.",
+        }) as unknown as StackItem
+);
+
+const TRIGGER_ORDER_CHOICE = {
+    stackItemId: "trigger-batch",
+    step: 0,
+    choiceId: ME,
+    playerId: ME,
+    kind: "trigger-order",
+    count: 2,
+    prompt: "Order your triggers — the rightmost resolves first.",
+    candidateIds: ["a", "b"],
+} as unknown as PendingChoice;
 
 const SCRY_CARDS = [PRINT.bolt, PRINT.goblin, PRINT.hillGiant].map((defId) => ({
     instanceId: `scry-${defId}`,
@@ -345,6 +377,26 @@ const SPECIMENS: OverlaySpecimen[] = [
                     submitting={false}
                     onConfirm={close}
                 />
+            </FocusedChoiceSpecimen>
+        ),
+    },
+    {
+        slug: "trigger-order",
+        label: "Focused Choice (trigger order)",
+        file: "board/trigger-order-prompt.tsx",
+        render: () => (
+            <FocusedChoiceSpecimen>
+                <GameContext.Provider
+                    value={{
+                        ...GAME_CONTEXT,
+                        pendingTriggerBatch: TRIGGER_BATCH,
+                    }}
+                >
+                    <TriggerOrderPrompt
+                        choice={TRIGGER_ORDER_CHOICE}
+                        gameId={GAME_ID}
+                    />
+                </GameContext.Provider>
             </FocusedChoiceSpecimen>
         ),
     },
