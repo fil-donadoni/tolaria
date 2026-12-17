@@ -10,7 +10,7 @@
 //  (b) blocker select (DECLARE_BLOCKERS, defender)           → selectBlocker
 //  (c) blocker-target assign (pending blocker, defender)     → assignBlockerTarget
 //  (d) a multi-color source is DECLARED, not opening its mana picker, during a
-//      combat sub-step (matches the classic `handleClickWithEvent` guard).
+//      combat sub-step (matches the classic `getClickPlan` guard).
 // It also asserts the band-formation and damage-assignment panels mount at the
 // right combat steps on the spatial board (`CombatPanels`, the same panels the
 // classic board mounts).
@@ -351,8 +351,7 @@ describe("board combat declaration parity with the classic board (#281)", () => 
     it("(d) a multi-color source is DECLARED as an attacker, not opening its mana picker, during DECLARE_ATTACKERS", () => {
         // Birds of Paradise (multi-color mana source) is a creature attacking;
         // clicking it during attacker declaration must toggle it as an attacker
-        // — NOT open the mana-choice picker. Matches the classic guard in
-        // `handleClickWithEvent`.
+        // — NOT open its mana symbols (`getClickPlan`'s guard).
         const birds = creature("birds1", "choice-def");
         const me = makePlayer("me", [birds]);
         const ctx: Partial<React.ContextType<typeof GameContext>> = {
@@ -370,10 +369,9 @@ describe("board combat declaration parity with the classic board (#281)", () => 
         expect(toggleAttacker.mock.calls[0][0]).toMatchObject({
             cardInstanceId: "birds1",
         });
-        // No mana picker was opened — `AnchoredPicker` (issue #2920) tags
-        // every popover's DOM with this slot, mana-choice included.
+        // No Card Menu was opened.
         expect(
-            document.querySelector('[data-slot="dialog-content"]')
+            document.querySelector('[data-slot="card-menu-content"]')
         ).toBeNull();
     });
 });

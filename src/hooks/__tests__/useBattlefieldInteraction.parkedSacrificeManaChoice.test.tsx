@@ -1,7 +1,7 @@
 // Payment Park click precedence (CR 605.3a): while a sacrifice pick is
 // parked, a click on a legal candidate that ALSO has a mana ability must submit
 // `selectSacrifice`, never open the mana-choice picker. Drives the REAL
-// `useBattlefieldInteraction` reducer through `handleClickWithEvent`.
+// `useBattlefieldInteraction` reducer through `getClickPlan` + `handleClick`.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, cleanup } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -183,13 +183,14 @@ describe("useBattlefieldInteraction — parked sacrifice vs mana-choice picker (
         const { handle } = renderInteraction(me, {
             pendingActivation: PARKED_SACRIFICE,
         });
+        // The click is the pick: no Card Menu, no mana choice.
+        expect(handle.current!.getClickPlan(vivi("cand"))).toEqual({
+            kind: "today",
+        });
         act(() => {
-            handle.current!.handleClickWithEvent(vivi("cand"), {
-                clientX: 0,
-                clientY: 0,
-            } as never);
+            handle.current!.handleClick(vivi("cand"));
         });
         expect(selectSacrifice).toHaveBeenCalledTimes(1);
-        expect(document.querySelectorAll("button")).toHaveLength(0);
+        expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(0);
     });
 });

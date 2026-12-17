@@ -165,8 +165,8 @@ export default function BoardPortraitChips({
                 lower `z-banner` tier (`usePromptBannerPosition`), and
                 `z-chip` sits above it so this chip stays tappable regardless
                 of what prompt is showing — but strictly BELOW `z-modal`, so
-                a real blocking modal (trigger-order-prompt,
-                mana-choice-picker, the reveal overlays) still wins outright
+                a real blocking modal (trigger-order-prompt, the cast
+                pickers, the reveal overlays) still wins outright
                 rather than the chip painting through its scrim. The CHIP
                 keeps this tier; the open PANEL it toggles dropped to
                 `z-stack`, BELOW the banner (#1885 — a choice surface must

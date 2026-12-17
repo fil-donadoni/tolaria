@@ -728,7 +728,7 @@ describe("BoardPortraitChips (#336)", () => {
         // Round 1 put both at `z-modal-top` so they'd out-rank a centered
         // pending-choice banner (then also `z-modal`) — but `z-modal-top`
         // also out-ranks every BLOCKING modal (trigger-order-prompt,
-        // mana-choice-picker, the reveal overlays), leaving the chip tappable
+        // the cast pickers, the reveal overlays), leaving the chip tappable
         // through their scrim. The fix: the banner moved DOWN to `z-banner`
         // (below `z-chip`), the chip stays at the new `z-chip` tier — NOT
         // `z-modal-top`, NOT the old `z-30`, and NOT `z-modal` itself, so a

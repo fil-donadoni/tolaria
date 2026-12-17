@@ -437,6 +437,7 @@ export const SURFACE_PRIMITIVES = [
     ...OVERLAY_PRIMITIVES,
     "PopoverContent",
     "ContextMenuContent",
+    "CardMenuContent",
 ] as const;
 
 /** The modules defining the surface vocabulary: never surfaces themselves. */
@@ -444,6 +445,7 @@ export const SURFACE_PRIMITIVE_MODULES = new Set([
     ...OVERLAY_PRIMITIVE_MODULES,
     "src/components/ui/popover.tsx",
     "src/components/ui/context-menu.tsx",
+    "src/components/ui/card-menu.tsx",
 ]);
 
 const SURFACE_TAG_RE = new RegExp(`<(${SURFACE_PRIMITIVES.join("|")})[\\s/>]`);

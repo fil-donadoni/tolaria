@@ -1,5 +1,10 @@
 import type { CardInstance } from "~/types/game";
-import type { CardVisualState, ActivatableAbility } from "~/types/battlefield";
+import type {
+    ActivatableAbility,
+    CardVisualState,
+    ClickPlan,
+    MenuManaOption,
+} from "~/types/battlefield";
 import { useGameContext } from "~/hooks/useGameContext";
 import TurnFaceUpButton from "./turn-face-up-button";
 import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
@@ -33,8 +38,8 @@ import ExertBadge from "./exert-badge";
 import TokenBadge from "./token-badge";
 import AttachedCardsCluster from "./attached-cards-cluster";
 import ExileCastButton from "./exile-cast-button";
-import ActivatableAbilityMenu from "./activatable-ability-menu";
-import { useAbilityCardClick } from "~/hooks/useAbilityCardClick";
+import { useCardMenu } from "~/hooks/useCardMenu";
+import { planFromVerbs } from "~/lib/card-click-plan";
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import { holdsExileCastPermission } from "@convex/gre/castCost";
 import { actionableRingClass, cardHasLegalAction } from "~/lib/card-actionable";
@@ -52,39 +57,30 @@ type BoardBattlefieldCardProps = {
      *  (combat rings, tap, legal-target highlight, dim, badge). The SAME
      *  computation the classic board uses — reused as-is (#256). */
     vs: CardVisualState;
-    /** Per-card click handler from the shared `useBattlefieldInteraction` hook
-     *  (#272). The battlefield is click-only on the spatial board (no drag):
-     *  clicking a mana source taps/untaps it (or routes cast/activation
-     *  payment), and the event carries the pointer coords the mana-choice
-     *  picker anchors to. Wired by `BoardBattlefield`; omitted means inert
-     *  (e.g. opponent's permanents the viewer can't act on). The ability menu /
-     *  targeting / combat branches live in the same handler and ship in the
-     *  follow-up slices (#278/#279/#281). */
+    /** The permanent's plain click, from the shared `useBattlefieldInteraction`
+     *  hook (#272): tap / untap a mana source, pay, pick a target, declare an
+     *  attacker or blocker. The battlefield is click-only (no drag). Omitted
+     *  means inert (e.g. while the viewer owes no input). */
     onClick?: (e: React.MouseEvent) => void;
-    /** Activated abilities the viewer may fire on this permanent, from the
-     *  shared `useBattlefieldInteraction` hook's `getActivatable` (#278). When
-     *  non-empty, the card gains the same left-click context menu / touch
-     *  action-sheet affordance as the classic board via the shared
-     *  {@link ActivatableAbilityMenu}.
-     *
-     *  During combat sub-steps (DECLARE_ATTACKERS / DECLARE_BLOCKERS) this same
-     *  click handler dispatches the combat declaration mutations
-     *  (toggleAttacker / selectBlocker / assignBlockerTarget) via the hook's
-     *  `handleClickWithEvent`, which routes combat clicks straight to the
-     *  declaration branch instead of opening a multi-color source's mana picker
-     *  (#281). */
+    /** Activated abilities the viewer may fire on this permanent
+     *  (`getActivatable`, #278): what the `actionable` ring reads, and every
+     *  row of the menu when no `clickPlan` is given. */
     activatableAbilities?: ActivatableAbility[];
+    /** What a left click does now (PRD #11621 §B): the plain click, or the Card
+     *  Menu. Asked lazily, since a render needs none of it. */
+    clickPlan?: () => ClickPlan;
     /** Dispatches the selected ability — wired to the hook's
-     *  `handleActivateAbility` (X prompt, keep-priority, mana entry). */
-    onActivateAbility?: (abilityId: string, keepPriority: boolean) => void;
-    /** Click policy for a permanent that ALSO has activatable abilities (issue
-     *  #2169). Omitted / false ⇒ today's rule: the ability gesture owns the
-     *  click and `onClick` is not bound, so a permanent with both a tap and an
-     *  ability is never tapped by a stray click. `true` (the Manual Board,
-     *  whose every permanent carries the manual verb list and whose primary
-     *  gesture IS the tap) additionally fires `onClick` on a desktop click,
-     *  while still letting the event reach the menu trigger. Touch is
-     *  identical on both branches — the tap opens the action sheet. */
+     *  `handleActivateAbility` (X prompt, keep-priority, mana option). */
+    onActivateAbility?: (
+        abilityId: string,
+        keepPriority: boolean,
+        option?: MenuManaOption
+    ) => void;
+    /** Click policy for a permanent that ALSO opens a menu (issue #2169).
+     *  Omitted / false: the menu owns the click, so a permanent with both a tap
+     *  and an ability is never tapped by a stray click. `true` (the Manual
+     *  Board, whose every permanent carries the manual verb list and whose
+     *  primary gesture IS the tap) also fires `onClick` on a mouse click. */
     clickActsWithAbilities?: boolean;
     /** CR 702.26 — this permanent is phased out (set aside). It stays visible on
      *  its controller's battlefield but rendered dimmed and fully inert: no
@@ -149,6 +145,7 @@ export default function BoardBattlefieldCard({
     vs,
     onClick,
     activatableAbilities,
+    clickPlan,
     onActivateAbility,
     clickActsWithAbilities = false,
     phased = false,
@@ -222,10 +219,16 @@ export default function BoardBattlefieldCard({
 
     // Phased-out permanents are set aside (CR 702.26) — no abilities, no clicks.
     const abilities = phased ? [] : (activatableAbilities ?? []);
-    const hasAbilities = abilities.length > 0;
-    const activate = (abilityId: string, keepPriority: boolean) =>
-        onActivateAbility?.(abilityId, keepPriority);
-    const ability = useAbilityCardClick(abilities, activate);
+    const cardMenu = useCardMenu({
+        plan: () =>
+            phased
+                ? { kind: "today" }
+                : (clickPlan?.() ?? planFromVerbs(abilities)),
+        onActivate: (abilityId, keepPriority, option) =>
+            onActivateAbility?.(abilityId, keepPriority, option),
+        onPlainClick: onClick,
+        alwaysPlainClick: clickActsWithAbilities,
+    });
 
     // Issue #6917 — the `actionable` ring: ONE predicate over the sources the
     // click already uses (the ability menu, the mana tap, the morph button),
@@ -463,32 +466,12 @@ export default function BoardBattlefieldCard({
         </CardTilt3D>
     );
 
-    // The clickable element binds tap/pay `onClick` normally; when the permanent
-    // has activatable abilities it instead binds the ability gesture handlers
-    // (touch → affordance, desktop → left-click menu) and the shared
-    // `ActivatableAbilityMenu` wraps it — identical affordance to the classic
-    // board (#278).
     const clickHandlers = phased
         ? {}
-        : hasAbilities
-          ? {
-                onClick: (e: React.MouseEvent) => {
-                    // Touch first: `ability.onClick` recognises the tap it was
-                    // armed for by `onTouchStart`, opens the action sheet (or
-                    // fires a lone ability) and marks the event handled. That
-                    // branch is IDENTICAL on both policies.
-                    ability.onClick(e);
-                    if (!clickActsWithAbilities || e.defaultPrevented) return;
-                    // Desktop, Manual Board only (#2169): `ability.onClick`
-                    // returned without preventing, so this click still reaches
-                    // `ContextMenuTrigger` and opens the verb menu — and the
-                    // permanent's own primary action (tap / untap) fires too,
-                    // which is exactly what the hand-written manual board did.
-                    onClick?.(e);
-                },
-                onTouchStart: ability.onTouchStart,
-            }
-          : { onClick };
+        : {
+              onClick: cardMenu.onClick,
+              onTouchStart: cardMenu.onTouchStart,
+          };
 
     const cardContent = (
         <div
@@ -533,15 +516,13 @@ export default function BoardBattlefieldCard({
         </div>
     );
 
+    // The menu is the card's sibling, never its child: portalled or not, React
+    // would bubble a pick into the card's own click.
     const host = (
-        <ActivatableAbilityMenu
-            abilities={abilities}
-            onActivate={activate}
-            sheetOpen={ability.sheetOpen}
-            onSheetClose={ability.onSheetClose}
-        >
+        <>
             {cardContent}
-        </ActivatableAbilityMenu>
+            {cardMenu.menu}
+        </>
     );
     if (associatedExiled.length === 0) return host;
 
@@ -550,11 +531,10 @@ export default function BoardBattlefieldCard({
     // peek-stack BEHIND the host, with a pile dialog on click; cast-from-exile
     // (Ice Cauldron / Dauthi) rides on each dialog card. Mounted the way
     // `renderHostWithAuras` mounts the Aura cluster: as a SIBLING of the host's
-    // interactive box, never inside it (issue #5515). Inside `cardContent` —
-    // and so inside `ActivatableAbilityMenu`'s trigger — a sliver click and
-    // every click in the pile dialog (React events bubble through the portal)
-    // also reached the host's tap/payment `onClick` and synthesized the
-    // ability menu's `contextmenu`, which then stole the dialog.
+    // interactive box, never inside it (issue #5515). Inside `cardContent` a
+    // sliver click and every click in the pile dialog (React events bubble
+    // through the portal) would also be the host's own click: a tap, a payment
+    // or the Card Menu.
     //
     // Also OUTSIDE `data-tap-visual`: it stays upright and clickable
     // regardless of the host's tap state, unlike the counter/summoning-

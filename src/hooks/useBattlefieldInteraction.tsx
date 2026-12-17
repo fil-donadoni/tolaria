@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { CardInstance, Player } from "~/types/game";
-import type { ManaCost } from "~/types/cards";
 import type { AbilityMode, ModeSelection } from "@convex/cards/types";
 import { useGameContext } from "~/hooks/useGameContext";
 import { viewerOwesInput } from "~/lib/expected-input";
@@ -21,9 +20,6 @@ import { isManaPaymentChoiceWindow } from "@convex/gre/state";
 import {
     isCreature,
     isPlaneswalker,
-    getManaChoices,
-    getManaChoiceSacrificeFlags,
-    getManaChoiceCostLabels,
     getNonTapManaChoices,
     getClickTapOtherTapManaAbility,
     getActivatedManaMenuEntry,
@@ -71,8 +67,13 @@ import {
     type TapOtherCandidate,
 } from "@convex/gre/tapOtherCost";
 import { isTapOtherTapManaAbilityCost } from "@convex/gre/constants";
-import type { ActivatableAbility } from "~/types/battlefield";
-import ManaChoicePicker from "~/components/board/mana-choice-picker";
+import type {
+    ActivatableAbility,
+    ClickPlan,
+    MenuManaOption,
+} from "~/types/battlefield";
+import { INTRINSIC_LAND_MANA_ID, planCardClick } from "~/lib/card-click-plan";
+import PermanentCardMenu from "~/components/board/permanent-card-menu";
 import ManaTapOtherBanner from "~/components/board/mana-tap-other-banner";
 import {
     manaTapOtherRequestFor,
@@ -94,16 +95,17 @@ import {
  *  slice #272). Mirrors how {@link useBattlefieldVisualState} (#256) was
  *  extracted so the classic board and the spatial board (`?board=next`) share a
  *  single source of truth — here for the *interaction* layer (clicks, mana
- *  payment, the mana-choice picker and the validation toast) rather than the
- *  *visual* layer.
+ *  payment, the Card Menu and the activation dialogs) rather than the *visual*
+ *  layer.
  *
  *  This hook OWNS, for one battlefield:
  *  - the Convex mutations (`tapUntap`, `tapForPayment`/`untapForPayment`,
  *    `tapForActivationPayment`/`untapForActivationPayment`, plus the
  *    target/choice/combat/activation mutations the follow-up slices need),
- *  - the per-card click handlers (`handleClick` / `handleClickWithEvent`),
- *  - the activated-ability menu (`getActivatable` + `handleActivateAbility`),
- *  - the mana-choice-picker state (multi-color sources: Black Lotus, Birds),
+ *  - the per-card click handler (`handleClick`),
+ *  - the Card Menu (`getActivatable`, `getClickPlan`, `handleActivateAbility`),
+ *  - a mana choice no click opened: the colour after a tap-other pick, or a
+ *    source clicked inside a pile dialog,
  *  - the client-side validation-error state.
  *
  *  `BoardBattlefield` (`src/components/board/board-battlefield.tsx`) is the
@@ -117,9 +119,7 @@ import {
  *
  *  The follow-up battlefield slices (#278 ability menu / #279 targeting+choice /
  *  #281 combat) reuse the handlers untouched: their click branches and the
- *  `getActivatable`/`handleActivateAbility` pair are kept here intact. THIS
- *  slice only requires the spatial card to wire tap/pay + the mana picker +
- *  the validation toast.
+ *  `getActivatable`/`handleActivateAbility` pair are kept here intact.
  *
  *  Reads ONLY projected (`PublicGameState` / `FullGameState`) fields exposed by
  *  `useGameContext()` — no GRE engine import, consistent with the wire-format
@@ -127,8 +127,8 @@ import {
  *
  *  Returns the handlers plus `getVisualState`/`canInteract` (re-exposed from the
  *  shared visual-state hook so a consumer needs a single call) and an
- *  `overlays` node bundling the mana-choice picker + validation toast, which the
- *  caller mounts wherever its layout needs them. */
+ *  `overlays` node bundling the activation dialogs, which the caller mounts
+ *  wherever its layout needs them. */
 export function useBattlefieldInteraction(player: Player) {
     const game = useGameContext();
     const {
@@ -268,17 +268,13 @@ export function useBattlefieldInteraction(player: Player) {
         manaTapOtherPick
     );
 
-    // Mana choice picker state. `inPayment` routes the selection to
-    // tapForPayment (committing the cast) vs tapUntap (floating mana).
-    // `nonTapAbilityId` (issue #1179) instead routes a NON-tap choice-based
-    // mana ability's (Vivi Ornitier) pick to `activateManaAbility` with the
-    // chosen `manaChoiceIndex`, bypassing the tap mutations entirely.
+    // A mana choice that no card click opened (those live in the card's own
+    // Card Menu): the colour owed after a tap-other pick, or a source clicked in
+    // a pile dialog. Drawn by the same menu, over the source's card.
     const [manaChoiceState, setManaChoiceState] = useState<{
         cardId: string;
-        choices: ManaCost[];
-        position?: { x: number; y: number };
+        plan: ClickPlan & { kind: "menu" };
         inPayment: boolean;
-        nonTapAbilityId?: string;
         /** CR 605.1a — the finished tap-other picks a choice-output ability
          *  (Springleaf Drum's "one mana of any color") carries to the same
          *  `activateManaAbility` dispatch as its colour. */
@@ -508,8 +504,8 @@ export function useBattlefieldInteraction(player: Player) {
     // `useBattlefieldVisualState`'s matching gate on a source whose current tap
     // option list is empty (an Everflowing Chalice with no charge counters).
 
-    // A mana-choice picker opened to pay a cast/activation cost is anchored to
-    // that payment. If the payment ends by another route — the player presses
+    // A mana choice opened to pay a cast/activation cost belongs to that
+    // payment. If the payment ends by another route — the player presses
     // Auto-tap (PaymentBanner), or the cost is cancelled/completed — the picker
     // is stale and must close. Detect the payment window closing and drop the
     // stale picker during render (the React-blessed "adjust state on prop
@@ -940,14 +936,8 @@ export function useBattlefieldInteraction(player: Player) {
                 );
                 return;
             }
-            const choices = getManaChoices(card, manaPlayers);
-            if (choices) {
-                setManaChoiceState({
-                    cardId: card.id,
-                    choices,
-                    inPayment: true,
-                });
-            } else if (isPayingCast) {
+            if (openManaTapChoice(card)) return;
+            if (isPayingCast) {
                 // issue #1779 / PRD #1776 T4 — tapForPayment now takes a
                 // `payments` batch; a single manual click still submits it as
                 // a one-element array (no UX regression — Convex reactivity
@@ -973,17 +963,7 @@ export function useBattlefieldInteraction(player: Player) {
                 );
             }
         } else {
-            // Check for mana choices (e.g. Black Lotus) — show picker
-            const choices = getManaChoices(card, manaPlayers);
-            if (choices && !card.isTapped) {
-                // No mouse event here — omit `position` so the picker centres
-                // on screen instead of pinning to the top-left corner.
-                setManaChoiceState({
-                    cardId: card.id,
-                    choices,
-                    inPayment: false,
-                });
-            } else {
+            if (card.isTapped || !openManaTapChoice(card)) {
                 // CR 605.3a — a mana ability with no {T} (Wall of Roots'
                 // counter, Farrelite Priest's {1}) is not a tap toggle:
                 // `tapUntap` would tap the source for nothing or refuse. Route
@@ -1014,46 +994,133 @@ export function useBattlefieldInteraction(player: Player) {
         }
     }
 
-    function handleClickWithEvent(card: CardInstance, e: React.MouseEvent) {
-        if (!viewerOwes) return;
-        // During mid-resolution choice or target selection, the click is a
-        // pick — skip mana-ability pickers and route straight to handleClick.
-        // Same for combat sub-states where the click is a declaration
-        // (CR 508.1 / 509.1): otherwise a multi-color mana source like Birds
-        // of Paradise would open its color picker instead of being declared
-        // as a blocker.
-        if (
+    /** Opens the mana choice of a source the click did not go through the Card
+     *  Menu for. False when its tap has nothing to choose. */
+    function openManaTapChoice(card: CardInstance): boolean {
+        const plan = planCardClick({
+            card,
+            activatable: [],
+            canTapForMana: true,
+            players: manaPlayers,
+        });
+        if (plan.kind !== "menu") return false;
+        setManaChoiceState({ cardId: card.id, plan, inPayment: isInPayment });
+        return true;
+    }
+
+    /** What a left click on this permanent does (PRD #11621 §B). While the
+     *  click is a pick or a declaration (CR 508.1 / 509.1 / 601.2c), it is
+     *  nothing else: a multi-colour source like Birds of Paradise is declared
+     *  as a blocker, a Treasure is sacrificed, and no menu opens. */
+    function getClickPlan(card: CardInstance): ClickPlan {
+        if (!viewerOwes) return { kind: "today" };
+        const clickIsPick =
+            !!manaTapOtherPick ||
             isSelectingChoice ||
             isSelectingTarget ||
             isSelectingAttackers ||
+            isAttackTargetBoard ||
             isSelectingBlockers ||
             isBlockerTarget ||
             isAssigningDamage ||
-            // Payment Park pickers: a click on a legal
-            // candidate is the pick, even when the candidate has a mana
-            // ability (Treasure, Lotus Petal). `canInteract` already narrows
-            // these states to the candidates, so a non-candidate mana source
-            // keeps the picker path below.
+            // Payment Park pickers: a legal candidate's click is the pick, even
+            // when it has a mana ability. `canInteract` already narrows these
+            // states to the candidates.
             ((isPickingSacrifice ||
                 isPickingAdditionalCost ||
                 isPickingActivationCost ||
                 clickPaysGenericByTap(card)) &&
-                canInteract(card))
-        ) {
-            handleClick(card);
+                canInteract(card));
+        const plan = planCardClick({
+            card,
+            activatable: getActivatable(card),
+            canTapForMana:
+                !clickIsPick &&
+                isMe &&
+                card.controllerId === playerId &&
+                !card.isTapped &&
+                canInteract(card),
+            players: manaPlayers,
+        });
+        return plan.kind === "menu" && isInPayment
+            ? { ...plan, paying: true }
+            : plan;
+    }
+
+    /** Carries out one mana option: the tap (toward the cost being paid, or
+     *  into the pool) or the tapless activation (CR 605.1a / 605.3c). */
+    function submitManaOption(
+        cardInstanceId: string,
+        abilityId: string,
+        option: MenuManaOption,
+        tapOtherIds?: string[]
+    ) {
+        if (option.route === "activate") {
+            guardMutation(
+                activateManaAbility({
+                    gameId,
+                    playerId,
+                    cardInstanceId,
+                    abilityId,
+                    manaChoiceIndex: option.index,
+                    ...(tapOtherIds ? { tapOtherIds } : {}),
+                })
+            );
             return;
         }
-        const choices = getManaChoices(card, manaPlayers);
-        if (isMe && choices && !card.isTapped && canInteract(card)) {
-            setManaChoiceState({
-                cardId: card.id,
-                choices,
-                position: { x: e.clientX, y: e.clientY - 50 },
-                inPayment: isInPayment,
-            });
-            return;
+        const args = {
+            gameId,
+            playerId,
+            cardInstanceId,
+            manaChoiceIndex: option.index,
+        };
+        if (isPayingCast) {
+            // issue #1779 / PRD #1776 T4 — batched shape.
+            guardMutation(
+                tapForPayment({
+                    gameId,
+                    playerId,
+                    payments: [
+                        { cardInstanceId, manaChoiceIndex: option.index },
+                    ],
+                })
+            );
+        } else if (isPayingActivation) {
+            guardMutation(tapForActivationPayment(args));
+        } else if (isPayingAttackTax) {
+            guardMutation(tapForAttackTax(args));
+        } else {
+            guardMutation(tapUntap(args));
         }
-        handleClick(card);
+    }
+
+    /** Opens the choice of a tapless mana ability (CR 605.1a). */
+    function openActivatedManaChoice(
+        cardInstanceId: string,
+        ability: ActivatableAbility,
+        choices: readonly MenuManaOption["mana"][],
+        tapOtherIds?: string[]
+    ) {
+        setManaChoiceState({
+            cardId: cardInstanceId,
+            plan: {
+                kind: "menu",
+                items: [
+                    {
+                        id: ability.id,
+                        oracleText: ability.oracleText,
+                        mana: choices.map((mana, index) => ({
+                            index,
+                            mana,
+                            route: "activate" as const,
+                            costLabel: null,
+                        })),
+                    },
+                ],
+            },
+            inPayment: false,
+            tapOtherIds,
+        });
     }
 
     // --- Activated abilities ---
@@ -1265,13 +1332,12 @@ export function useBattlefieldInteraction(player: Player) {
             ? getNonTapManaChoices(source, manaPlayers)
             : null;
         if (choices) {
-            setManaChoiceState({
-                cardId: cardInstanceId,
+            openActivatedManaChoice(
+                cardInstanceId,
+                { id: abilityId, oracleText: "" },
                 choices,
-                inPayment: false,
-                nonTapAbilityId: abilityId,
-                tapOtherIds,
-            });
+                tapOtherIds
+            );
             return;
         }
         guardMutation(
@@ -1288,8 +1354,19 @@ export function useBattlefieldInteraction(player: Player) {
     function handleActivateAbility(
         cardInstanceId: string,
         abilityId: string,
-        keepPriority: boolean
+        keepPriority: boolean,
+        /** The mana option picked in the Card Menu's own row. */
+        option?: MenuManaOption
     ) {
+        if (option) {
+            submitManaOption(cardInstanceId, abilityId, option);
+            return;
+        }
+        // CR 305.6 — a land's own basic-type mana, which no ability declares.
+        if (abilityId === INTRINSIC_LAND_MANA_ID) {
+            guardMutation(tapUntap({ gameId, playerId, cardInstanceId }));
+            return;
+        }
         // Scan EVERY battlefield, not just this board's: an attached permanent
         // is rendered on its HOST's board while it lives in its own
         // controller's `battlefield` array, so an Aura across the control
@@ -1381,12 +1458,7 @@ export function useBattlefieldInteraction(player: Player) {
                 }
                 const nonTapChoices = getNonTapManaChoices(card, manaPlayers);
                 if (nonTapChoices) {
-                    setManaChoiceState({
-                        cardId: card.id,
-                        choices: nonTapChoices,
-                        inPayment: false,
-                        nonTapAbilityId: abilityId,
-                    });
+                    openActivatedManaChoice(card.id, ability, nonTapChoices);
                     return;
                 }
                 guardMutation(
@@ -1399,17 +1471,7 @@ export function useBattlefieldInteraction(player: Player) {
                 );
                 return;
             }
-            // Board-conditional choosers (Fellwar Stone) derive their colours
-            // from every player's battlefield, so pass `allPlayers` (CR 106.1).
-            const choices = getManaChoices(card, manaPlayers);
-            if (choices) {
-                setManaChoiceState({
-                    cardId: card.id,
-                    choices,
-                    inPayment: false,
-                });
-                return;
-            }
+            if (openManaTapChoice(card)) return;
             guardMutation(
                 tapUntap({ gameId, playerId, cardInstanceId: card.id })
             );
@@ -1484,24 +1546,7 @@ export function useBattlefieldInteraction(player: Player) {
         );
     }
 
-    // CR 605.3a (issue #3630) — which picker rows sacrifice the source, so a
-    // sacrifice land's {G}{G} row does not read like a free second amount. A
-    // NON-tap chooser's rows come from a different list, so it gets none.
-    const manaChoiceSource =
-        manaChoiceState && !manaChoiceState.nonTapAbilityId
-            ? allPlayers
-                  .flatMap((p) => p.battlefield)
-                  .find((c) => c.id === manaChoiceState.cardId)
-            : undefined;
-    const manaChoiceSacrificeFlags = manaChoiceSource
-        ? getManaChoiceSacrificeFlags(manaChoiceSource, manaPlayers)
-        : undefined;
-    // CR 605.3a (issue #12571) — same list, same order: what each row costs.
-    const manaChoiceCostLabels = manaChoiceSource
-        ? getManaChoiceCostLabels(manaChoiceSource, manaPlayers)
-        : undefined;
-
-    // --- Overlays (mana-choice picker + validation toast) ---
+    // --- Overlays (mana choice + activation dialogs) ---
     // Bundled as one node so each board mounts the interaction surfaces where
     // its layout needs them (classic: battlefield root; spatial: board root).
     const overlays = (
@@ -1516,68 +1561,24 @@ export function useBattlefieldInteraction(player: Player) {
                 />
             )}
             {manaChoiceState && (
-                <ManaChoicePicker
-                    choices={manaChoiceState.choices}
-                    position={manaChoiceState.position}
-                    sacrificeFlags={manaChoiceSacrificeFlags}
-                    costLabels={manaChoiceCostLabels}
-                    onSelect={(index) => {
-                        // CR 605.1a / 605.3c (issue #1179) — a NON-tap choice-
-                        // based mana ability (Vivi Ornitier) submits its pick
-                        // to `activateManaAbility`, not a tap mutation.
-                        if (manaChoiceState.nonTapAbilityId) {
-                            guardMutation(
-                                activateManaAbility({
-                                    gameId,
-                                    playerId,
-                                    cardInstanceId: manaChoiceState.cardId,
-                                    abilityId: manaChoiceState.nonTapAbilityId,
-                                    manaChoiceIndex: index,
-                                    ...(manaChoiceState.tapOtherIds
-                                        ? {
-                                              tapOtherIds:
-                                                  manaChoiceState.tapOtherIds,
-                                          }
-                                        : {}),
-                                })
-                            );
-                            setManaChoiceState(null);
-                            return;
-                        }
-                        const args = {
-                            gameId,
-                            playerId,
-                            cardInstanceId: manaChoiceState.cardId,
-                            manaChoiceIndex: index,
-                        };
-                        if (manaChoiceState.inPayment) {
-                            if (isPayingCast) {
-                                // issue #1779 / PRD #1776 T4 — batched shape.
-                                guardMutation(
-                                    tapForPayment({
-                                        gameId,
-                                        playerId,
-                                        payments: [
-                                            {
-                                                cardInstanceId:
-                                                    manaChoiceState.cardId,
-                                                manaChoiceIndex: index,
-                                            },
-                                        ],
-                                    })
-                                );
-                            } else {
-                                const mutation = isPayingActivation
-                                    ? tapForActivationPayment
-                                    : tapForAttackTax;
-                                guardMutation(mutation(args));
-                            }
-                        } else {
-                            guardMutation(tapUntap(args));
-                        }
+                <PermanentCardMenu
+                    items={manaChoiceState.plan.items}
+                    anchor={document.querySelector(
+                        `[data-arrow-anchor-permanent="${manaChoiceState.cardId}"]`
+                    )}
+                    onSelect={(ability, _keepPriority, option) => {
+                        const { cardId, tapOtherIds } = manaChoiceState;
                         setManaChoiceState(null);
+                        const picked = option ?? ability.fixedMana;
+                        if (picked)
+                            submitManaOption(
+                                cardId,
+                                ability.id,
+                                picked,
+                                tapOtherIds
+                            );
                     }}
-                    onCancel={() => setManaChoiceState(null)}
+                    onClose={() => setManaChoiceState(null)}
                 />
             )}
             {abilityModeChoiceState && (
@@ -1658,8 +1659,8 @@ export function useBattlefieldInteraction(player: Player) {
         getVisualState,
         canInteract,
         handleClick,
-        handleClickWithEvent,
         getActivatable,
+        getClickPlan,
         handleActivateAbility,
         isSelectingOnThisBoard,
         overlays,

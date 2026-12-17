@@ -77,8 +77,7 @@ vi.mock("../spatial-zone", () => ({
 vi.mock("../combat-panels", () => ({ default: () => null }));
 
 const { default: BoardBattlefield } = await import("../board-battlefield");
-const { default: ActivatableAbilityMenu } =
-    await import("../activatable-ability-menu");
+const { default: PermanentCardMenu } = await import("../permanent-card-menu");
 
 function build(cardOverrides = {}) {
     const dispatch = spyDispatch();
@@ -168,11 +167,10 @@ describe("manual battlefield interaction through the shared board (#2169)", () =
         const card = container.querySelector(
             '[data-arrow-anchor-permanent="perm1"]'
         )!;
-        // `ActivatableAbilityMenu` renders its children BARE when the ability
-        // list is empty, so the presence of the trigger is exactly the
-        // assertion "the manual verbs reached the shared menu".
+        // A click opens the Card Menu only when the verbs reached it.
+        fireEvent.click(card);
         expect(
-            card.closest('[data-slot="context-menu-trigger"]')
+            document.querySelector('[data-slot="card-menu-content"]')
         ).not.toBeNull();
     });
 
@@ -187,20 +185,19 @@ describe("manual battlefield interaction through the shared board (#2169)", () =
             // oxlint-disable-next-line typescript/no-explicit-any
         } as any);
         render(
-            <ActivatableAbilityMenu
-                abilities={abilities}
-                onActivate={(abilityId, keepPriority) =>
+            <PermanentCardMenu
+                items={abilities}
+                anchor={null}
+                viaTouch
+                onSelect={(ability, keepPriority) =>
                     interaction.handleActivateAbility(
                         "perm1",
-                        abilityId,
+                        ability.id,
                         keepPriority
                     )
                 }
-                sheetOpen
-                onSheetClose={() => {}}
-            >
-                <div data-testid="card" />
-            </ActivatableAbilityMenu>
+                onClose={() => {}}
+            />
         );
         for (const label of [
             "Tap",

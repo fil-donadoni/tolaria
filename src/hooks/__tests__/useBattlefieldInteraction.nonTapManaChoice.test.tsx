@@ -5,7 +5,7 @@
 // left-click tap. This drives the REAL `useBattlefieldInteraction` reducer
 // end-to-end: `getActivatable` must surface the ability, `handleActivateAbility`
 // must open the mana-choice picker (not fire the mutation directly), and
-// picking an option in the REAL `ManaChoicePicker` must dispatch
+// picking an option in the REAL `PermanentCardMenu` must dispatch
 // `activateManaAbility` with the chosen `manaChoiceIndex` — never `tapUntap`.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, fireEvent, cleanup } from "@testing-library/react";
@@ -148,7 +148,7 @@ function player(id: string, battlefield: CardInstance[]): Player {
 
 type Interaction = ReturnType<typeof useBattlefieldInteraction>;
 
-/** Mounts the REAL hook + its `overlays` (where `ManaChoicePicker` lives) and
+/** Mounts the REAL hook + its `overlays` (where `PermanentCardMenu` lives) and
  *  exposes the latest interaction handle via a ref so a test can call
  *  `handleActivateAbility` and then inspect the picker DOM the resulting
  *  `overlays` re-render produces. */
@@ -221,7 +221,7 @@ describe("useBattlefieldInteraction — non-tap choice-based mana ability (Vivi 
         // The picker's popover portals into `document.body` (`AnchoredPicker`,
         // issue #2920), outside the render's own `container` — query the
         // document instead. 3 options for power 2 (RR, UR, UU).
-        expect(document.querySelectorAll("button")).toHaveLength(3);
+        expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(3);
     });
 
     it("picking an option dispatches activateManaAbility with the chosen manaChoiceIndex — never tapUntap", () => {
@@ -239,7 +239,9 @@ describe("useBattlefieldInteraction — non-tap choice-based mana ability (Vivi 
         // getManaChoices(power=2) → [{R:2}, {U:1,R:1}, {U:2}] (index order).
         // Pick the all-blue option (index 2, accessible name "Blue x2" — the
         // row itself shows only the two {U} symbols).
-        const buttons = Array.from(document.querySelectorAll("button"));
+        const buttons = Array.from(
+            document.querySelectorAll('[role="menuitem"]')
+        );
         const allU = buttons.find(
             (b) => b.getAttribute("aria-label") === "Blue x2"
         )!;
@@ -269,7 +271,9 @@ describe("useBattlefieldInteraction — non-tap choice-based mana ability (Vivi 
             );
         });
 
-        const buttons = Array.from(document.querySelectorAll("button"));
+        const buttons = Array.from(
+            document.querySelectorAll('[role="menuitem"]')
+        );
         expect(buttons).toHaveLength(1);
         expect(buttons[0].getAttribute("aria-label")).toBe("No mana");
 

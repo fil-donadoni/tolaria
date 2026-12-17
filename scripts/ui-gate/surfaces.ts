@@ -2035,18 +2035,18 @@ interface DialogSpecimen {
 const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
     {
         slug: "activatable-ability",
-        module: "board/activatable-ability-menu.tsx",
-        label: "Activatable abilities (ActionSheet)",
-        layer: "[data-action-sheet]",
+        module: "board/permanent-card-menu.tsx",
+        label: "Card Menu: abilities",
+        layer: '[data-slot="card-menu-content"]',
         layerAssert: {
-            label: "sheet layer",
-            locator: { selector: "[data-action-sheet]" },
+            label: "menu layer",
+            locator: { selector: '[data-slot="card-menu-content"]' },
             check: "visible",
         },
         entry: {
-            label: "ability row",
+            label: "ability bar",
             locator: {
-                role: "button",
+                role: "menuitem",
                 name: "Sacrifice this creature: Draw a card.",
             },
             check: "reachable",
@@ -2262,24 +2262,20 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
     },
     {
         slug: "mana-choice",
-        module: "board/mana-choice-picker.tsx",
-        label: "Mana choice picker",
-        layer: '[data-slot="dialog-content"]',
+        module: "board/permanent-card-menu.tsx",
+        label: "Card Menu: mana symbols",
+        layer: '[data-slot="card-menu-content"]',
         layerAssert: {
-            label: "picker layer",
-            locator: { selector: '[data-slot="dialog-content"]' },
+            label: "menu layer",
+            locator: { selector: '[data-slot="card-menu-content"]' },
             check: "visible",
         },
-        // NOT the `Red` row. Its markup is a pip image beside the colour
-        // name, so a browser composes its accessible name as `R Red` — and
-        // `alt="R"` is the only thing keeping it from being `Red` alone.
-        // happy-dom reads the same row as `Red`, which is how this promise
-        // shipped green offline and broke at all five viewports (measured).
-        // The layer's own contrast is the promise that holds.
+        // A symbol's accessible name is its own `aria-label` ("Blue, 1 damage
+        // to you"), never the image alts beside it.
         entry: {
-            label: "picker contrast",
-            locator: { selector: '[data-slot="dialog-content"]' },
-            check: "contrast",
+            label: "mana symbol",
+            locator: { role: "menuitem", name: "Blue, 1 damage to you" },
+            check: "reachable",
         },
     },
     {

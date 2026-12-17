@@ -1,10 +1,10 @@
 import type { CardInstance } from "~/types/game";
-import { useAbilityCardClick } from "~/hooks/useAbilityCardClick";
+import { useCardMenu } from "~/hooks/useCardMenu";
+import { planFromVerbs } from "~/lib/card-click-plan";
 import { isSeenByOpponent } from "~/lib/hand-knowledge";
 import type { ManualCardInteraction } from "~/lib/manual-card-verbs";
 import CardImage from "../cards/card-image";
 import SeenByOpponentBadge from "./seen-by-opponent-badge";
-import ActivatableAbilityMenu from "./activatable-ability-menu";
 import ManualNoteBadge from "./manual-note-badge";
 
 type ManualHandCardProps = {
@@ -49,17 +49,11 @@ export default function ManualHandCard({
     sizes = "120px",
     includeThumb = false,
 }: ManualHandCardProps) {
-    const manualAbilities = manualInteraction.getVerbs(card);
-    const manualActivate = (abilityId: string, keepPriority: boolean) => {
-        // Hand verbs never pay a cost — `keepPriority` only exists to match
-        // `useAbilityCardClick`'s shared contract with the battlefield card.
-        void keepPriority;
-        manualInteraction.activate(card, abilityId);
-    };
-    const manualAbilityClick = useAbilityCardClick(
-        manualAbilities,
-        manualActivate
-    );
+    const verbs = manualInteraction.getVerbs(card);
+    const { menu, ...handlers } = useCardMenu({
+        plan: () => planFromVerbs(verbs),
+        onActivate: (verbId) => manualInteraction.activate(card, verbId),
+    });
 
     // ADR 0026 / PRD #338 (slice 3) — the eye badge shows iff an opponent
     // legitimately knows this specific own-hand card. Derived server-side;
@@ -73,22 +67,15 @@ export default function ManualHandCard({
     // `data-board-hand-card` attribute — this component only has to keep
     // carrying it, never intercept the pointerdown that gesture bubbles up
     // to. Click/touch are the ONE gesture this component owns, via the same
-    // `ActivatableAbilityMenu` + `useAbilityCardClick` pair the battlefield
-    // permanents already ride (`board-battlefield-card.tsx`).
+    // `useCardMenu` the battlefield permanents ride.
     return (
-        <ActivatableAbilityMenu
-            abilities={manualAbilities}
-            onActivate={manualActivate}
-            sheetOpen={manualAbilityClick.sheetOpen}
-            onSheetClose={manualAbilityClick.onSheetClose}
-        >
+        <>
             <div
                 data-board-hand-card={card.id}
                 className={`relative ${
-                    manualAbilities.length > 0 ? "cursor-pointer" : ""
+                    verbs.length > 0 ? "cursor-pointer" : ""
                 }`}
-                onClick={manualAbilityClick.onClick}
-                onTouchStart={manualAbilityClick.onTouchStart}
+                {...handlers}
             >
                 <CardImage
                     card={card}
@@ -102,6 +89,7 @@ export default function ManualHandCard({
                     Manual-mode QA round 3, item 6. */}
                 <ManualNoteBadge card={card} />
             </div>
-        </ActivatableAbilityMenu>
+            {menu}
+        </>
     );
 }

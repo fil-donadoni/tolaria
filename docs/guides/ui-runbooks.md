@@ -331,7 +331,7 @@ for it is `dlg-<slug>`:
 
 | Slug                     | Layer                                  | Module                                  |
 | ------------------------ | -------------------------------------- | --------------------------------------- |
-| `activatable-ability`    | `[data-action-sheet]`                  | `activatable-ability-menu.tsx`          |
+| `activatable-ability`    | `[data-slot="card-menu-content"]`      | `permanent-card-menu.tsx`               |
 | `attack-all`             | `role=dialog` Attack with all          | `attack-all-confirm-dialog.tsx`         |
 | `cast-alt-hand-cost`     | `role=dialog` Alternative cost         | `cast-alternative-hand-cost-dialog.tsx` |
 | `cast-exile-cost`        | `role=dialog` Flashback cost           | `cast-exile-cost-dialog.tsx`            |
@@ -343,7 +343,7 @@ for it is `dlg-<slug>`:
 | `game-over`              | `role=dialog` Game Over                | `game-over-dialog.tsx`                  |
 | `graveyard-target`       | `role=dialog` Lightning Bolt           | `graveyard-target-dialog.tsx`           |
 | `hand-card-actions`      | `[data-action-sheet]`                  | `hand-card-action-menu.tsx`             |
-| `mana-choice`            | `[data-slot="dialog-content"]`         | `mana-choice-picker.tsx`                |
+| `mana-choice`            | `[data-slot="card-menu-content"]`      | `permanent-card-menu.tsx`               |
 | `mana-spend`             | `role=dialog` Choose mana to spend     | `mana-spend-choice-dialog.tsx`          |
 | `restricted-x-split`     | `role=dialog` Apply the cost reduction | `restricted-x-split-dialog.tsx`         |
 | `assist-player`          | `role=dialog` Assist Magma Hellion     | `assist-player-dialog.tsx`              |

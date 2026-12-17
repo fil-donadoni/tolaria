@@ -10,8 +10,7 @@
 //  (b) PROVIDER OVERRIDE — with a provider, the supplied verbs are what each
 //      tile offers, on tiles that never had a menu before.
 //
-// `ActivatableAbilityMenu` and the pile tiles both render their children BARE
-// when there is nothing to offer, so the presence of the shared context-menu
+// The pile tiles render their children BARE when there is nothing to offer, so the presence of the shared context-menu
 // TRIGGER around a tile is precisely the assertion "this tile has a menu".
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";

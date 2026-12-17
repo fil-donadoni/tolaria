@@ -3,7 +3,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import SettingsBoardSection from "../settings-board-section";
-import { loadBattlefieldGrouping } from "~/lib/boardViewPrefs";
+import {
+    loadBattlefieldGrouping,
+    loadOneClickAbility,
+} from "~/lib/boardViewPrefs";
 
 beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
@@ -27,5 +30,17 @@ describe("SettingsBoardSection", () => {
                 "aria-checked"
             )
         ).toBe("true");
+    });
+
+    it("first-click activation is off until switched on, then stored on this device (issue #11652)", () => {
+        const { getByRole } = render(<SettingsBoardSection />);
+        const toggle = getByRole("switch", {
+            name: /activate a single ability on the first click/i,
+        });
+        expect(toggle.getAttribute("aria-checked")).toBe("false");
+        expect(loadOneClickAbility()).toBe(false);
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute("aria-checked")).toBe("true");
+        expect(loadOneClickAbility()).toBe(true);
     });
 });

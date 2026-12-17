@@ -8,10 +8,9 @@
 //  - `getVisualState` — no combat ring, no target glow, no dim. The tap
 //    rotation is rendered by `BoardBattlefieldCard` from `card.isTapped`
 //    itself, not from this state, so a tapped manual permanent still turns 90°.
-//  - `handleClick` / `handleClickWithEvent` — the ONE gesture Manual Mode has:
-//    tap / untap.
-//  - `getActivatable` — the full manual verb list (`manual-card-verbs.ts`), so
-//    the shared ability menu and its touch action sheet carry them.
+//  - `handleClick` — the ONE gesture Manual Mode has: tap / untap.
+//  - `getActivatable` / `getClickPlan` — the full manual verb list
+//    (`manual-card-verbs.ts`), so the Card Menu and its touch sheet carry them.
 //  - `clickActsWithAbilities` — the policy flag that keeps the click firing the
 //    tap even though the card now has abilities (see that field's doc).
 //  - `overlays` — an empty fragment: the mana picker and the validation toast
@@ -22,6 +21,7 @@
 
 import type { BattlefieldInteractionHook } from "~/hooks/useBattlefieldInteractionContext";
 import type { CardVisualState } from "~/types/battlefield";
+import { planFromVerbs } from "./card-click-plan";
 import {
     dispatchManualCardVerb,
     manualBattlefieldVerbs,
@@ -54,17 +54,13 @@ export function makeManualBattlefieldInteraction(
                 tapped: !manual.isTapped,
             });
         },
-        handleClickWithEvent: (card) => {
-            const manual = cardById.get(card.id);
-            if (!manual) return;
-            dispatch.setTapped({
-                instanceId: manual.id,
-                tapped: !manual.isTapped,
-            });
-        },
         getActivatable: (card) => {
             const manual = cardById.get(card.id);
             return manual ? manualBattlefieldVerbs(manual) : [];
+        },
+        getClickPlan: (card) => {
+            const manual = cardById.get(card.id);
+            return planFromVerbs(manual ? manualBattlefieldVerbs(manual) : []);
         },
         handleActivateAbility: (cardInstanceId, abilityId) => {
             const manual = cardById.get(cardInstanceId);

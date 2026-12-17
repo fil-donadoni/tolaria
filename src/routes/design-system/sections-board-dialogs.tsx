@@ -35,7 +35,7 @@ import {
     SkipPhasePrefsContext,
     useSkipPhasePrefsState,
 } from "~/hooks/useSkipPhasePreferences";
-import ActivatableAbilityMenu from "~/components/board/activatable-ability-menu";
+import PermanentCardMenu from "~/components/board/permanent-card-menu";
 import AttackAllConfirmDialog from "~/components/board/attack-all-confirm-dialog";
 import ManaLossConfirmDialog from "~/components/board/mana-loss-confirm-dialog";
 import CastAlternativeHandCostDialog from "~/components/board/cast-alternative-hand-cost-dialog";
@@ -49,7 +49,6 @@ import GameOverDialog from "~/components/board/game-over-dialog";
 import GraveyardTargetDialog from "~/components/board/graveyard-target-dialog";
 import HandCardActionMenu from "~/components/board/hand-card-action-menu";
 import HarmonizeCreatureDialog from "~/components/board/harmonize-creature-dialog";
-import ManaChoicePicker from "~/components/board/mana-choice-picker";
 import ManaSpendChoiceDialog from "~/components/board/mana-spend-choice-dialog";
 import RestrictedXSplitDialog from "~/components/board/restricted-x-split-dialog";
 import AssistPlayerDialog from "~/components/board/assist-player-dialog";
@@ -139,34 +138,39 @@ const GAME_OVER_PLAYERS = PLAYERS.map((p) => ({
 const SPECIMENS: OverlaySpecimen[] = [
     {
         slug: "activatable-ability",
-        label: "Activatable abilities (ActionSheet)",
-        file: "board/activatable-ability-menu.tsx",
+        label: "Card Menu: abilities",
+        file: "board/permanent-card-menu.tsx",
         render: (close) => (
-            <ActivatableAbilityMenu
-                abilities={[
-                    { id: "a1", oracleText: "{T}: Add {R}." },
+            <PermanentCardMenu
+                anchor={null}
+                items={[
+                    {
+                        id: "a1",
+                        oracleText: "{T}: Add one mana of any color.",
+                        mana: (["W", "U", "B", "R", "G"] as const).map(
+                            (c, index) => ({
+                                index,
+                                mana: { [c]: 1 },
+                                route: "tap" as const,
+                                costLabel: null,
+                            })
+                        ),
+                    },
                     {
                         id: "a2",
                         oracleText:
                             "{2}{R}, {T}: This creature deals 1 damage to any target.",
                     },
-                    // A row with NO mana symbols in it, on purpose:
-                    // `formatOracleText` renders `{T}` / `{R}` as images with
-                    // no alt text, so a row that is all symbols has an
-                    // accessible name of `: Add .` — nothing a promise can
-                    // address. This one is what `dlg-activatable-ability`
-                    // names.
+                    // A row with NO mana symbols in it, on purpose: what
+                    // `dlg-activatable-ability` names.
                     {
                         id: "a3",
                         oracleText: "Sacrifice this creature: Draw a card.",
                     },
                 ]}
-                onActivate={close}
-                sheetOpen
-                onSheetClose={close}
-            >
-                <span className="sr-only">specimen permanent</span>
-            </ActivatableAbilityMenu>
+                onSelect={close}
+                onClose={close}
+            />
         ),
     },
     {
@@ -354,14 +358,28 @@ const SPECIMENS: OverlaySpecimen[] = [
     },
     {
         slug: "mana-choice",
-        label: "Mana choice picker",
-        file: "board/mana-choice-picker.tsx",
+        label: "Card Menu: mana symbols",
+        file: "board/permanent-card-menu.tsx",
         render: (close) => (
-            <ManaChoicePicker
-                choices={[{ R: 1 }, { G: 1 }, { W: 1, U: 1 }]}
-                sacrificeFlags={[false, false, true]}
+            <PermanentCardMenu
+                anchor={null}
+                items={[
+                    {
+                        id: "m1",
+                        oracleText: "{T}: Add {C}.\n{T}: Add {W} or {U}.",
+                        mana: [{ C: 1 }, { W: 1 }, { U: 1 }].map(
+                            (mana, index) => ({
+                                index,
+                                mana,
+                                route: "tap" as const,
+                                costLabel:
+                                    index === 0 ? null : "1 damage to you",
+                            })
+                        ),
+                    },
+                ]}
                 onSelect={close}
-                onCancel={close}
+                onClose={close}
             />
         ),
     },
