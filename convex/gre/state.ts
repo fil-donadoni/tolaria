@@ -28458,6 +28458,8 @@ function censusOf(
             return countGraveyardCardTypes(player.graveyard);
         case "owned-cards":
             return countOwnedCards(reduction, player);
+        case "differently-named-lands":
+            return countDifferentlyNamedLands(state, player.id);
         case "opponent-lands-could-produce": {
             // CR 106.7 — the TYPES of mana a land could produce, {C}
             // included, read on the live board. Lands are matched by
@@ -28483,6 +28485,29 @@ function censusOf(
             return n;
         }
     }
+}
+
+/** The `"differently-named-lands"` census: distinct names among the lands
+ *  `playerId` controls, read across every battlefield (CR 110.2 — control, not
+ *  ownership). CR 201.2a — objects with a name in common share a name; CR
+ *  201.2b — an object with no name (a face-down land) is never one of a group
+ *  of differently named objects, so it is skipped. */
+function countDifferentlyNamedLands(
+    state: GameState,
+    playerId: string
+): number {
+    const names = new Set<string>();
+    state.players.forEach((p) =>
+        p.battlefield.forEach((c) => {
+            if (c.controllerId !== playerId || !isLand(c) || c.faceDown) return;
+            const id = (c.card as { id?: string }).id;
+            const name =
+                copyExceptName(c) ??
+                (id ? tryGetDefinition(id)?.name : undefined);
+            if (name !== undefined) names.add(name);
+        })
+    );
+    return names.size;
 }
 
 /** The `"owned-cards"` census: the cards `player` owns in the named zones that

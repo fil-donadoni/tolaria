@@ -160,3 +160,91 @@ export const genesisDevice = defineCard(() => ({
         },
     ],
 }));
+
+// Warp Speed — {2}{G} Enchantment (TRK 223, issue #11579, Pioneer Bant
+// Scapeshift).
+//   - "Lands you control enter untapped." — the compiled replacement static
+//     (CR 614.1d), the descriptor the grammar emits for the sentence.
+//   - ETB "search your library for a basic land card or Planet card, reveal
+//     it, put it into your hand, then shuffle" — Genesis Device's search
+//     (`any` OR-list, `min: 0`, CR 701.23b) followed by `reveal`, a
+//     `moveZone` to hand and the shuffle (CR 701.24a).
+//   - "Strange new worlds — {7}{U}{U}, Sacrifice this enchantment: Draw two
+//     cards. This ability costs {X} less to activate, where X is the number
+//     of differently named lands you control." — `cost.selfReduction` with the
+//     `differently-named-lands` census (CR 601.2f, CR 201.2a); the sacrifice
+//     is a cost (CR 118.1), the draw an Effect Script `draw`.
+// hand-tail: When this enchantment enters, search your library for a basic land card or Planet card, reveal it, put it into your hand, then shuffle. (#11579)
+// hand-tail: Strange new worlds — {7}{U}{U}, Sacrifice this enchantment: Draw two cards. This ability costs {X} less to activate, where X is the number of differently named lands you control. (#11579)
+export const warpSpeed = defineCard(() => ({
+    id: "fdb5b940-9f62-47ad-8e80-5996daad0c9b", // TRK 223
+    name: "Warp Speed",
+    rarity: "uncommon",
+    oracleText:
+        "Lands you control enter untapped.\nWhen this enchantment enters, search your library for a basic land card or Planet card, reveal it, put it into your hand, then shuffle.\nStrange new worlds — {7}{U}{U}, Sacrifice this enchantment: Draw two cards. This ability costs {X} less to activate, where X is the number of differently named lands you control.",
+    manaCost: { X: 2, G: 1 },
+    types: ["Enchantment"],
+    compiledStaticEffects: [
+        {
+            kind: "enters-untapped-replacement",
+            id: "warp-speed-lands-enter-untapped",
+            oracleText: "Lands you control enter untapped.",
+            filter: { types: ["Land"], controllerRelation: "you" },
+        },
+    ],
+    triggerDescriptors: [
+        {
+            id: "warp-speed-etb-search",
+            oracleText:
+                "When this enchantment enters, search your library for a basic land card or Planet card, reveal it, put it into your hand, then shuffle.",
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: {
+                        any: [
+                            { type: "Land", supertype: "Basic" },
+                            { subtype: "Planet" },
+                        ],
+                    },
+                    count: { min: 0, max: 1 },
+                    prompt: "Search your library for a basic land card or Planet card.",
+                    bind: "$found",
+                },
+                {
+                    op: "reveal",
+                    player: "controller",
+                    cards: { ref: "$found" },
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found" },
+                    player: "controller",
+                    from: "library",
+                    to: "hand",
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+            ],
+        },
+    ],
+    activatedAbilities: [
+        {
+            id: "warp-speed-strange-new-worlds",
+            oracleText:
+                "Strange new worlds — {7}{U}{U}, Sacrifice this enchantment: Draw two cards. This ability costs {X} less to activate, where X is the number of differently named lands you control.",
+            cost: {
+                mana: { X: 7, U: 2 },
+                sacrifice: true,
+                selfReduction: {
+                    perCount: { X: 1 },
+                    countMode: "differently-named-lands",
+                },
+            },
+            useStack: true,
+            effects: [{ op: "draw", player: "controller", count: 2 }],
+        },
+    ],
+}));
