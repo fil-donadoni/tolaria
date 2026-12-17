@@ -78,11 +78,9 @@ function pile(
 describe("PilePickChoice", () => {
     it("titles the container from the prompt and keeps the cards in its body", () => {
         render(pile({ mode: "pick", min: 1, max: 1 }));
-        expect(
-            screen.getByRole("heading", { name: "Search" })
-        ).toBeInTheDocument();
-        expect(screen.getByText("Choose a basic land.")).toBeInTheDocument();
-        expect(screen.getByText("the cards")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Search" })).toBeTruthy();
+        expect(screen.getByText("Choose a basic land.")).toBeTruthy();
+        expect(screen.getByText("the cards")).toBeTruthy();
     });
 
     it("confirms only inside the min–max window, and shows how far along it is", () => {
@@ -93,8 +91,11 @@ describe("PilePickChoice", () => {
                 { buffer: { ...baseBuffer, submit } }
             )
         );
-        expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
-        expect(screen.getByText("0 of 2")).toBeInTheDocument();
+        expect(
+            (screen.getByRole("button", { name: "Done" }) as HTMLButtonElement)
+                .disabled
+        ).toBe(true);
+        expect(screen.getByText("0 of 2")).toBeTruthy();
         empty.unmount();
 
         render(
@@ -103,7 +104,7 @@ describe("PilePickChoice", () => {
                 { buffer: { ...baseBuffer, buffer: ["c1"], submit } }
             )
         );
-        expect(screen.getByText("1 of 2")).toBeInTheDocument();
+        expect(screen.getByText("1 of 2")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Done" }));
         expect(submit).toHaveBeenCalledTimes(1);
     });
@@ -115,7 +116,10 @@ describe("PilePickChoice", () => {
                 { buffer: { ...baseBuffer, buffer: ["c1"], isPending: true } }
             )
         );
-        expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+        expect(
+            (screen.getByRole("button", { name: "Done" }) as HTMLButtonElement)
+                .disabled
+        ).toBe(true);
     });
 
     it("acknowledges a look with a Done that is always enabled and counts nothing", () => {
@@ -138,7 +142,7 @@ describe("PilePickChoice", () => {
             playerId: "me",
             accept: false,
         });
-        expect(screen.getByText("0 of 1")).toBeInTheDocument();
+        expect(screen.getByText("0 of 1")).toBeTruthy();
     });
 
     it("looks at the board without answering", () => {
@@ -159,7 +163,7 @@ describe("PilePickChoice", () => {
 
     it("keeps the cards mounted while collapsed", () => {
         render(pile({ mode: "pick", min: 0, max: 1 }, { collapsed: true }));
-        expect(screen.getByText("the cards")).toBeInTheDocument();
+        expect(screen.getByText("the cards")).toBeTruthy();
     });
 
     it("lets Space from the title reach the board's confirm hotkey, but not from a control", () => {
