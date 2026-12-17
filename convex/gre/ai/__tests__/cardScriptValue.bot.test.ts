@@ -21,6 +21,7 @@ import { whiteout } from "../../../cards/sets/ice/index.cards";
 import {
     dslAbilityScriptOpValue,
     dslRealizedAbilityScriptValue,
+    dslSpellScriptValue,
 } from "../cardScriptValue";
 import { getCardByName, getDefinition } from "../../../cards";
 import { creatureValueRaw } from "../../creatureBody";
@@ -166,9 +167,15 @@ describe("in-play worth of a utility creature's abilities", () => {
         });
     }
 
-    // CR 701.21a — a sacrifice and a return chosen together by the activator.
+    // CR 701.21a — the swap sacrifices one artifact for a card put back.
     it("a sacrifice-and-return swap is worth more than nothing", () => {
         expect(abilities("Goblin Welder")).toBeGreaterThan(0);
+    });
+
+    // ADR 0151 — "each player may put …" has no fixed sign: whom it favours
+    // is the board's, so the context-free reading takes neither side.
+    it("a permanent every player may put from hand reads nothing", () => {
+        expect(dslSpellScriptValue(def("Show and Tell"))).toBe(0);
     });
 
     // CR 701.23a — a search picks the card it finds.

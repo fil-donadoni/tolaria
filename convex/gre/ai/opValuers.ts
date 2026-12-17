@@ -2364,14 +2364,25 @@ function moveZonePoints(
  *     is pays only while a land waits in the hand, which no context-free
  *     reading sees (an ETB read in full in hand would outprice the cast that
  *     finds no land to put).
- *  Signed by the player who moves it: a search an opponent makes is theirs.
+ *  Signed by the player who gets the card — the one whose zone it moves
+ *  between, or the battlefield `controller` it enters under: a search an
+ *  opponent makes is theirs.
  *  Any other pair (a self-mill, an exile from a hand) is unread, as before. */
 function pickedCardsMoveValue(
     op: Extract<EffectOp, { op: "moveZone"; cards: unknown }>,
     ctx: GroundingContext,
     scope: ScriptScope
 ): OpValue {
-    const sign = recipientSign(op.player, ctx);
+    // ADR 0151 — a move every player makes (`$each`, Show and Tell) is a
+    // Symmetric Effect: one walk reads `$each` as the caster and cannot know
+    // whom the move favours, so it reads nothing.
+    if (isEachPlayerRef(op.player)) return { points: 0, tags: ["tempo"] };
+    const sign = recipientSign(
+        op.to === "battlefield" && op.controller !== undefined
+            ? op.controller
+            : op.player,
+        ctx
+    );
     if (
         op.from === "library" &&
         (op.to === "hand" || op.to === "battlefield" || op.to === "library-top")
