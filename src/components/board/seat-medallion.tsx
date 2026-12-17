@@ -20,7 +20,7 @@ type SeatMedallionProps = {
     counters?: ReactNode;
 };
 
-/** The seat medallion (PRD #11670, issue #11676; the owner's variant A of the
+/** The seat medallion (PRD #11670; the owner's variant A of the
  *  prototype, issue #13134): an 88 px portrait inside a ring, the life total
  *  in the display step on a pill that overlaps the ring's lower edge, and to
  *  the right the player's name over the counter pills. The ring lights in the

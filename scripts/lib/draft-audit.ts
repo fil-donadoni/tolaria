@@ -278,7 +278,7 @@ export const DRAFT_AUDIT_FLOORS: Readonly<Record<string, DraftAuditFloors>> = {
         // the lowest of eight blocks (0.793 → 0.776; median 0.809).
         p5DeckCastability: 0.77,
         // Plan share counts a spell carrying ANY Archetype the Pool is
-        // committed to (the soft plan weights, issue #9356). Seeds 1..8 are
+        // committed to (the soft plan weights). Seeds 1..8 are
         // often the lowest block of eight, so the Floor is that run rounded
         // down and each move is measured over 64 seeds in
         // docs/research/draft-table-audit-floor-noise.md: 0.69 after the

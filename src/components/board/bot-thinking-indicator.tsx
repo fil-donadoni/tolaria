@@ -1,4 +1,4 @@
-// Visible "thinking" indicator for the vs-AI Bot (ADR 0000, issue #113).
+// Visible "thinking" indicator for the vs-AI Bot (ADR 0000).
 //
 // The bot's search runs off the UI thread under a bounded time budget, so the
 // board never freezes — but the human still needs to know the opponent is
@@ -7,7 +7,7 @@
 // it only appears on windows the bot actually deliberates over.
 //
 // Phone layouts only: on desktop the controller pod's status band says it
-// (issue #11645).
+//.
 //
 // v4 (ADR 0103 §3/§5, issue #2730): a quiet HUD chip — hairline plate, a
 // STATIC muted dot — replacing the bespoke `bg-black/70` pill (a raw colour,

@@ -543,7 +543,7 @@ describe("Card Field Lifecycle — reset scopes (issue #4453)", () => {
     });
 
     // The bare scopes, FROZEN as the key sets the hand-written ladders
-    // deleted before the table existed (origin/staging at issue #4453:
+    // deleted before the table existed (origin/staging:
     // `finalizeCleanup` 18, `resetBattlefieldTransientState` 64,
     // issue #3713 widened both on purpose: +`mustBlockAttackersThisTurn`,
     // `resetStackTransientState` 9; issue #12812 added `linkedTokenId` to
