@@ -1,6 +1,6 @@
 # How many enablers have a count a rule can read (ADR 0192, Amendment I)
 
-> **Measured at `5352c6099` (2026-12-17)**, with the script this note ships.
+> **Measured at `5e4a5848f` (2026-12-17)**, with the script this note ships.
 
 ## The question
 
@@ -63,9 +63,9 @@ Per goal of `in-graveyard`:
 
 | goal | enablers | literal count | chosen | repeatable |
 | --- | ---: | ---: | ---: | ---: |
-| `in-graveyard.any` | 1917 | 1878 | 1739 | 685 |
-| `in-graveyard.land` | 885 | 847 | 694 | 400 |
-| `in-graveyard.creature` | 1185 | 1159 | 1003 | 538 |
+| `in-graveyard.any` | 1917 | 1856 | 1739 | 685 |
+| `in-graveyard.land` | 885 | 844 | 694 | 400 |
+| `in-graveyard.creature` | 1185 | 1147 | 1003 | 538 |
 
 Most enablers choose the cards they put there (78% of the land variant's). The
 unchosen ones are mills, random discards and sweeps. Fewer than half repeat.
