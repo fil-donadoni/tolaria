@@ -667,19 +667,96 @@ export function planMove(
     filing: GapFiling,
     parent: number | null
 ): number | null {
+    return planParentMove(
+        filing.kind,
+        bandUmbrellaOf(filing),
+        filing.fallbackParent,
+        parent
+    );
+}
+
+/** {@link planMove}'s rule over its three inputs: the umbrella the band
+ *  lends (null = residue), the kind's fallback, and the issue's parent. */
+function planParentMove(
+    kind: GapKind,
+    target: number | null,
+    fallbackParent: number,
+    parent: number | null
+): number | null {
     const homeless = parent === null || RETIRED_UMBRELLAS.has(parent);
-    const target = bandUmbrellaOf(filing);
     if (target === null) {
         // No parent at all is a create whose parent write failed — as much a
         // gap with nowhere to live as one under a retired umbrella.
         // A fallback is never retired (`KIND_FALLBACK`'s test), so this can
         // never move an issue onto the parent it already has.
-        return homeless ? filing.fallbackParent : null;
+        return homeless ? fallbackParent : null;
     }
     if (parent === target) return null;
-    if (umbrellaKey(PARTITIONED_KINDS[filing.kind]!, parent) === "P0")
-        return null;
+    if (umbrellaKey(PARTITIONED_KINDS[kind]!, parent) === "P0") return null;
     return target;
+}
+
+/** One claim row whose key is still computed but filed by no filing this
+ *  run (issue #13238): its issue, where it sits, and the Target lending it a
+ *  band (null = residue: no reached ranked card). */
+export interface LiveUnfiledClaim {
+    readonly kind: GapKind;
+    readonly key: string;
+    readonly issue: number;
+    readonly target: string | null;
+    readonly parent: number | null;
+}
+
+/**
+ * The re-parents for claim holders no filing reconciles (issue #13238) —
+ * `planMove`'s rule, applied per ISSUE: a holder carrying several live-unfiled
+ * keys takes the strongest umbrella any of them lends (a Grammar Cluster's
+ * band is its highest, issue #4680), and a holder no key can band is residue:
+ * it keeps its parent, unless it has none or a retired one.
+ */
+export function planLiveUnfiledMoves(
+    claims: readonly LiveUnfiledClaim[]
+): GapMove[] {
+    const byIssue = new Map<number, LiveUnfiledClaim[]>();
+    for (const claim of claims) {
+        if (PARTITIONED_KINDS[claim.kind] === undefined) continue;
+        byIssue.set(claim.issue, [...(byIssue.get(claim.issue) ?? []), claim]);
+    }
+    const moves: GapMove[] = [];
+    for (const [issue, rows] of byIssue) {
+        const family = PARTITIONED_KINDS[rows[0]!.kind]!;
+        let best: {
+            umbrella: number;
+            rank: number;
+            row: LiveUnfiledClaim;
+        } | null = null;
+        for (const row of rows) {
+            const umbrella =
+                row.target === null
+                    ? null
+                    : (BAND_UMBRELLAS[family][row.target] ?? null);
+            if (umbrella === null) continue;
+            const rank = umbrellaBandRank(family, umbrella) ?? Infinity;
+            if (best === null || rank < best.rank)
+                best = { umbrella, rank, row };
+        }
+        const row = best?.row ?? rows[0]!;
+        const to = planParentMove(
+            row.kind,
+            best?.umbrella ?? null,
+            KIND_FALLBACK[row.kind],
+            row.parent
+        );
+        if (to !== null)
+            moves.push({
+                kind: row.kind,
+                key: row.key,
+                issue,
+                from: row.parent,
+                to,
+            });
+    }
+    return moves;
 }
 
 // ── Gap Cluster band raising (issue #4680) ───────────────────────────────

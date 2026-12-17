@@ -27,6 +27,7 @@ import {
     LOWEST_RANKED_TARGET,
     parseUnlocks,
     PARTITIONED_KINDS,
+    planLiveUnfiledMoves,
     planMove,
     planUnlockEdges,
     renderUnlockBlockedBy,
@@ -2494,5 +2495,57 @@ describe("applyUpdatedCuts — the `cuts` write-back (issue #4681)", () => {
             cuts: [{ kind: "bot" as const, issue: 1 }],
         };
         expect(applyUpdatedCuts(allowlist, new Map())).toBe(allowlist);
+    });
+});
+
+describe("planLiveUnfiledMoves — a live claim no filing reconciles still moves (issue #13238)", () => {
+    const G = BAND_UMBRELLAS["grammar-rules"];
+    const claim = (
+        issue: number,
+        target: string | null,
+        parent: number | null,
+        key = `k${issue}`
+    ) => ({ kind: "grammar" as const, key, issue, target, parent });
+
+    it("moves a cluster banded at the lowest-ranked Target off a stronger umbrella", () => {
+        expect(
+            planLiveUnfiledMoves([
+                claim(8493, LOWEST_RANKED_TARGET, G["vintage-cube"]!),
+            ])
+        ).toEqual([
+            {
+                kind: "grammar",
+                key: "k8493",
+                issue: 8493,
+                from: G["vintage-cube"],
+                to: G[LOWEST_RANKED_TARGET],
+            },
+        ]);
+    });
+
+    it("leaves a holder already under its umbrella, or a P0 one, alone", () => {
+        expect(
+            planLiveUnfiledMoves([
+                claim(1, LOWEST_RANKED_TARGET, G[LOWEST_RANKED_TARGET]!),
+                claim(2, LOWEST_RANKED_TARGET, G.P0!),
+            ])
+        ).toEqual([]);
+    });
+
+    it("takes the strongest umbrella among a holder's keys", () => {
+        const moves = planLiveUnfiledMoves([
+            claim(7, LOWEST_RANKED_TARGET, G["modern-metagame"]!, "a"),
+            claim(7, "premodern-metagame", G["modern-metagame"]!, "b"),
+        ]);
+        expect(moves.map((m) => m.to)).toEqual([G["premodern-metagame"]]);
+    });
+
+    it("lists residue as no move, unless the holder has no parent", () => {
+        expect(
+            planLiveUnfiledMoves([claim(3, null, G["vintage-cube"]!)])
+        ).toEqual([]);
+        expect(planLiveUnfiledMoves([claim(4, null, null)])[0]?.to).toBe(
+            G[LOWEST_RANKED_TARGET]
+        );
     });
 });
