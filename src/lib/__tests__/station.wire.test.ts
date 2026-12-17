@@ -76,14 +76,21 @@ describe("Station on the client (CR 702.184 / 721.2)", () => {
         >[0];
         expect(ship.types).toContain("Creature");
         expect(
-            effectivePower(players, ship, wire.emblems, wire.continuousEffects)
+            effectivePower(
+                players,
+                ship,
+                wire.emblems,
+                wire.continuousEffects,
+                undefined
+            )
         ).toBe(6);
         expect(
             effectiveToughness(
                 players,
                 ship,
                 wire.emblems,
-                wire.continuousEffects
+                wire.continuousEffects,
+                undefined
             )
         ).toBe(6);
     });

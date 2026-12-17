@@ -60,7 +60,8 @@ function toughnesses(speed: number): { server: number; client: number } {
                 players,
                 card,
                 wire.emblems,
-                wire.continuousEffects
+                wire.continuousEffects,
+                undefined
             ),
         };
     });

@@ -147,6 +147,7 @@ export default function CombatPanels({ player }: { player: Player }) {
                     }
                     emblems={emblems}
                     continuousEffects={continuousEffects}
+                    activePlayerId={activePlayerId}
                 />
             )}
         </>

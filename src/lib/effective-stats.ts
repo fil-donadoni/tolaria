@@ -52,7 +52,8 @@ export type LayerPlayersInput = ReadonlyArray<{
 export function toLayerState(
     players: LayerPlayersInput,
     emblems: EmblemInstance[] | undefined,
-    continuousEffects: readonly ContinuousEffect[] | undefined
+    continuousEffects: readonly ContinuousEffect[] | undefined,
+    activePlayerId: string | undefined
 ): LayerStateView {
     return {
         players: players.map((p) => ({
@@ -122,6 +123,11 @@ export function toLayerState(
         // comment above is about, and `tsc` is the only thing that can make
         // forgetting it impossible.
         continuousEffects,
+        // CR 611.3a — a "during your turn" condition (Kaito's 3/4 set) reads
+        // `activePlayerId`; dropped here, the gate is false client-side and the
+        // board shows 0/0 while the server counts 3/4 (issue #12194). REQUIRED
+        // at every call site so `tsc` forces the caller to supply it.
+        activePlayerId,
     };
 }
 
@@ -129,10 +135,11 @@ export function effectivePower(
     allPlayers: LayerPlayersInput,
     card: CardInstance,
     emblems: EmblemInstance[] | undefined,
-    continuousEffects: readonly ContinuousEffect[] | undefined
+    continuousEffects: readonly ContinuousEffect[] | undefined,
+    activePlayerId: string | undefined
 ): number {
     return getEffectivePower(
-        toLayerState(allPlayers, emblems, continuousEffects),
+        toLayerState(allPlayers, emblems, continuousEffects, activePlayerId),
         toPermanentView(card)
     );
 }
@@ -141,10 +148,11 @@ export function effectiveToughness(
     allPlayers: LayerPlayersInput,
     card: CardInstance,
     emblems: EmblemInstance[] | undefined,
-    continuousEffects: readonly ContinuousEffect[] | undefined
+    continuousEffects: readonly ContinuousEffect[] | undefined,
+    activePlayerId: string | undefined
 ): number {
     return getEffectiveToughness(
-        toLayerState(allPlayers, emblems, continuousEffects),
+        toLayerState(allPlayers, emblems, continuousEffects, activePlayerId),
         toPermanentView(card)
     );
 }

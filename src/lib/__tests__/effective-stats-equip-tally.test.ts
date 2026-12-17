@@ -21,6 +21,7 @@ describe("toLayerState equip tally (CR 702.6a)", () => {
         const view = toLayerState(
             [player("p1", 1), player("p2")],
             undefined,
+            undefined,
             undefined
         );
         expect(equipActivatedThisTurn(view, "p1")).toBe(true);

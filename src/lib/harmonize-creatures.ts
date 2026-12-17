@@ -14,6 +14,7 @@ export function harmonizeCreatureOptions(game: {
     allPlayers: Player[];
     emblems?: EmblemInstance[];
     continuousEffects?: ContinuousEffect[];
+    activePlayerId?: string;
 }): { card: CardInstance; power: number }[] {
     const me = game.allPlayers.find((p) => p.id === game.playerId);
     return (me?.battlefield ?? [])
@@ -29,7 +30,8 @@ export function harmonizeCreatureOptions(game: {
                 game.allPlayers,
                 card,
                 game.emblems,
-                game.continuousEffects
+                game.continuousEffects,
+                game.activePlayerId
             ),
         }))
         .sort((a, b) => b.power - a.power);

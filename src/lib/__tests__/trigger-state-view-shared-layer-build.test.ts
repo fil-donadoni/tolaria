@@ -170,10 +170,22 @@ describe("buildTriggerStateView — the shared build derives the SAME effective 
         );
         const entry = view.players[0].battlefield.find((c) => c.id === "lion")!;
         expect(entry.power).toBe(
-            effectivePower(players, lion, undefined, continuousEffects)
+            effectivePower(
+                players,
+                lion,
+                undefined,
+                continuousEffects,
+                undefined
+            )
         );
         expect(entry.toughness).toBe(
-            effectiveToughness(players, lion, undefined, continuousEffects)
+            effectiveToughness(
+                players,
+                lion,
+                undefined,
+                continuousEffects,
+                undefined
+            )
         );
     });
 

@@ -121,6 +121,7 @@ export default function DamageAssignmentPanel({
     defenderId,
     emblems,
     continuousEffects,
+    activePlayerId,
 }: {
     combat: Combat;
     allPlayers: Player[];
@@ -138,6 +139,9 @@ export default function DamageAssignmentPanel({
      *  until-boundary pumps are entries since S6, so the damage budget below
      *  is short by every combat trick without it. */
     continuousEffects?: ContinuousEffect[];
+    /** CR 611.3a — turn-gated statics (Kaito's 3/4) read the active player;
+     *  threaded from the parent like `emblems` (issue #12194). */
+    activePlayerId?: string;
 }) {
     const setDamageAssignment = useMutation(api.game.setDamageAssignment);
 
@@ -166,7 +170,8 @@ export default function DamageAssignmentPanel({
                             allPlayers,
                             source,
                             emblems,
-                            continuousEffects
+                            continuousEffects,
+                            activePlayerId
                         )
                     );
                     // CR 510.1c / 702.19b / 702.2c — the assignable targets, the
@@ -181,7 +186,8 @@ export default function DamageAssignmentPanel({
                         sourceId,
                         defenderId,
                         emblems,
-                        continuousEffects
+                        continuousEffects,
+                        activePlayerId
                     );
                     // Only entries naming a currently assignable target count,
                     // and only they are sent back.
