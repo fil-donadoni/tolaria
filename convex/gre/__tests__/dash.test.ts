@@ -24,7 +24,7 @@
 //   - the `dashed` marker riding onto the resulting permanent for free (a
 //     stack item IS its CardInstanceState, the `escaped`/`evoked` precedent)
 //     via `resolveTopOfStack`
-//   - CR 702.109a's own second half — `dashTrigger`'s check-time `condition`
+//   - CR 702.109a's own second half — the haste static and the return
 //     grants haste and schedules a next-end-step return on a DASHED
 //     permanent, and leaves a HARD-CAST permanent alone — through the real
 //     ETB trigger path (`collectTriggers` + `resolveTopOfStack`) and the real
@@ -45,6 +45,7 @@ import {
 import { getLegalActions } from "../rules";
 import { fireDelayedTriggers } from "../phases";
 import { tryAutoCommitPendingCast, finalizeTargetSelection } from "../../game";
+import { isSpellStackItem } from "../constants";
 import { collectTriggers } from "../triggers";
 import { compactState, expandState } from "../serialize";
 import { projectPublicState } from "../../gameProjections";
@@ -289,6 +290,14 @@ describe("Dash — haste + return as static abilities (CR 702.109a, CR 608.3g)",
 
         expect(onBoard(state, id)).toBeUndefined();
         expect(state.players[0].hand.some((c) => c.id === id)).toBe(true);
+    });
+
+    it("the return on the stack is an ability, not a spell: Stifle can target it, Counterspell cannot (CR 113.1)", () => {
+        const { state } = dashedOnBattlefield();
+        fireDelayedTriggers(state, "next-end-step");
+        const item = state.stack[0];
+        expect(isSpellStackItem(item)).toBe(false);
+        expect(item.delayedTriggerId).toBe("dash-return");
     });
 
     it("a creature cast for its mana cost gets neither haste nor the return", () => {

@@ -14,6 +14,7 @@
  * input is never mutated (the function clones internally).
  */
 
+import { DASH_RETURN_TRIGGER_ID, WARP_EXILE_TRIGGER_ID } from "./warp";
 import {
     isFaceDownSentinelId,
     getCardByName as getCatalogueCardByName,
@@ -6311,7 +6312,12 @@ function seedDeclaredStack(
                             state,
                             combatDefId(entry.name),
                             subject.id,
-                            casterId
+                            casterId,
+                            // CR 702.109a — a dashed subject's item is the
+                            // Dash return (same marker, same resolution).
+                            subject.dashed
+                                ? DASH_RETURN_TRIGGER_ID
+                                : WARP_EXILE_TRIGGER_ID
                         )
                     );
                     break;
@@ -9896,7 +9902,10 @@ function lowerStack(
         const carried = (k: string): boolean =>
             keyword
                 ? STACK_KEYS.keywordTrigger.has(k) ||
-                  k === KEYWORD_TRIGGER_MARKER[keyword]
+                  k === KEYWORD_TRIGGER_MARKER[keyword] ||
+                  // The ability stamp the builder rebuilds (Warp / Dash return,
+                  // CR 603.7): derived from the subject, never carried.
+                  k === "delayedTriggerId"
                 : (!isClone && STACK_KEYS.spell.has(k)) ||
                   (isAbility && STACK_KEYS.ability.has(k)) ||
                   (isTrigger && STACK_KEYS.trigger.has(k)) ||

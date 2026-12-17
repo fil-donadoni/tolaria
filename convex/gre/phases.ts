@@ -2355,7 +2355,8 @@ export function fireDelayedTriggers(
                     state,
                     t.sourceCardId,
                     t.warpCardInstanceId,
-                    t.controller
+                    t.controller,
+                    t.triggerId
                 )
             );
             continue;

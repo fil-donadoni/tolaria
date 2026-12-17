@@ -37,8 +37,7 @@
 //      so it and a grant coexist. The one shared authority is
 //      `exileCastPermission` (`gre/castCost.ts`), which every consumer reads.
 //
-// Why engine infra and not a `warpTrigger` DSL template the way Dash is
-// (`convex/cards/abilities/dash.ts`): CR 400.7. The ability exiles "the
+// Why engine infra and not a DSL trigger template: CR 400.7. The ability exiles "the
 // permanent this spell BECOMES", so at fire time it must decide whether the
 // object standing under that id is still the same one — a permanent that left
 // the battlefield and returned is a NEW object and must not be chased — and no
