@@ -166,8 +166,14 @@ export default function BoardBattlefield({
     // N-permanent board paid O(N^2) just to display power/toughness. Sharing one
     // build across the row turns that into O(N).
     const layerState = useMemo(
-        () => toLayerState(allPlayers, ctx.emblems, ctx.continuousEffects),
-        [allPlayers, ctx.emblems, ctx.continuousEffects]
+        () =>
+            toLayerState(
+                allPlayers,
+                ctx.emblems,
+                ctx.continuousEffects,
+                ctx.activePlayerId
+            ),
+        [allPlayers, ctx.emblems, ctx.continuousEffects, ctx.activePlayerId]
     );
     // CR 601.2d — un-stack identical permanents while a divide-as-you-choose
     // selection is in progress, so each instance is individually dialable.

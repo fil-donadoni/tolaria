@@ -95,7 +95,7 @@ type BoardBattlefieldCardProps = {
      *  unchanged. */
     compactCardHeight?: number;
     /** Board-wide layer input (issue #2931), built ONCE per battlefield render
-     *  by the parent via `toLayerState(allPlayers, emblems, continuousEffects)`
+     *  by the parent via `toLayerState(allPlayers, emblems, continuousEffects, activePlayerId)`
      *  and shared across every card. `effectivePower`/`effectiveToughness`
      *  each rebuild that same structure internally from `allPlayers`, so
      *  calling them per card (twice — once per stat) on a battlefield of N
@@ -152,7 +152,7 @@ export default function BoardBattlefieldCard({
     compactCardHeight,
     layerState,
 }: BoardBattlefieldCardProps) {
-    const { allPlayers, emblems, playerId, continuousEffects } =
+    const { allPlayers, emblems, playerId, continuousEffects, activePlayerId } =
         useGameContext();
     const creature = isCreature(card);
 
@@ -257,12 +257,24 @@ export default function BoardBattlefieldCard({
         permanentView &&
         (layerState
             ? getEffectivePower(layerState, permanentView)
-            : effectivePower(allPlayers, card, emblems, continuousEffects));
+            : effectivePower(
+                  allPlayers,
+                  card,
+                  emblems,
+                  continuousEffects,
+                  activePlayerId
+              ));
     const toughness =
         permanentView &&
         (layerState
             ? getEffectiveToughness(layerState, permanentView)
-            : effectiveToughness(allPlayers, card, emblems, continuousEffects));
+            : effectiveToughness(
+                  allPlayers,
+                  card,
+                  emblems,
+                  continuousEffects,
+                  activePlayerId
+              ));
 
     const ptDamageStack = creature ? (
         <div className="absolute bottom-1.5 right-1.5 flex flex-col items-end gap-0.5 pointer-events-none z-20">

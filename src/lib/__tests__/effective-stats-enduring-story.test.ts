@@ -95,7 +95,8 @@ describe("enduring story on the client board (CR 702.195b)", () => {
                     players,
                     slim,
                     projected.emblems,
-                    projected.continuousEffects
+                    projected.continuousEffects,
+                    undefined
                 )
             ).toBe(3);
         });

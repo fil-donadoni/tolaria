@@ -642,6 +642,9 @@ type PreviewGameCtx = {
      *  structurally forwarded from `GameContext.continuousEffects`, so a
      *  preview's effective P/T folds in an until-boundary pump. */
     continuousEffects?: ContinuousEffect[];
+    /** CR 611.3a — structurally forwarded from `GameContext.activePlayerId`,
+     *  so a turn-gated static (Kaito's 3/4) previews as the server counts it. */
+    activePlayerId?: string;
     /** Structurally forwarded from `GameContext.targetPreventionShields` — the
      *  CR 615.1 "prevent the next N damage" shields the preview lists. */
     targetPreventionShields?: TargetPreventionShield[];
@@ -747,7 +750,8 @@ export function buildPreviewBody(
                   gameCtx.allPlayers,
                   cardInstance,
                   gameCtx.emblems,
-                  gameCtx.continuousEffects
+                  gameCtx.continuousEffects,
+                  gameCtx.activePlayerId
               )
             : (cardInstance?.power ?? basePower);
     const effToughness =
@@ -756,7 +760,8 @@ export function buildPreviewBody(
                   gameCtx.allPlayers,
                   cardInstance,
                   gameCtx.emblems,
-                  gameCtx.continuousEffects
+                  gameCtx.continuousEffects,
+                  gameCtx.activePlayerId
               )
             : (cardInstance?.toughness ?? baseToughness);
     const ptModified =
@@ -1243,6 +1248,7 @@ function abilityWordCountersForController(
             onStack: cardInstance.zone === "stack",
             castTime: (cardInstance as { spellsCastBefore?: number })
                 .spellsCastBefore,
-        }
+        },
+        gameCtx.activePlayerId
     );
 }
