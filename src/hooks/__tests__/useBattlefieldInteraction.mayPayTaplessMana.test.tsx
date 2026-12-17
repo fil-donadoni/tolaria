@@ -127,7 +127,7 @@ function player(id: string, battlefield: CardInstance[]): Player {
 
 type Interaction = ReturnType<typeof useBattlefieldInteraction>;
 
-/** Mounts the REAL hook + its `overlays` (where `PermanentCardMenu` lives) and
+/** Mounts the REAL hook + its `overlays` (where `CardChoiceMenu` lives) and
  *  exposes the latest interaction handle via a ref so a test can call
  *  `handleActivateAbility` and then inspect the picker DOM the resulting
  *  `overlays` re-render produces. */

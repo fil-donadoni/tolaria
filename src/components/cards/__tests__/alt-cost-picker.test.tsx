@@ -18,9 +18,9 @@ describe("AltCostPicker (#2919, CR 118.9)", () => {
                 altCosts={altCosts}
                 printedCostAvailable
                 cardName="Test Card"
-                position={{ x: 0, y: 0 }}
+                anchor={null}
                 onSelect={() => {}}
-                onCancel={() => {}}
+                onClose={() => {}}
             />
         );
         const img = document.body.querySelector(
@@ -51,20 +51,20 @@ describe("AltCostPicker (#2919, CR 118.9)", () => {
                 altCosts={altCosts}
                 printedCostAvailable={false}
                 cardName="Test Card"
-                position={{ x: 0, y: 0 }}
+                anchor={null}
                 onSelect={() => {}}
-                onCancel={() => {}}
+                onClose={() => {}}
             />
         );
         expect(
-            screen.queryByRole("button", { name: "Pay mana cost" })
+            screen.queryByRole("menuitem", { name: "Pay mana cost" })
         ).toBeNull();
         // Both legal rows survive — the row count is the real choice.
         expect(
-            screen.getByRole("button", { name: /Cast with Aluren/ })
+            screen.getByRole("menuitem", { name: /Cast with Aluren/ })
         ).toBeTruthy();
         expect(
-            screen.getByRole("button", { name: /Cast with Orrery/ })
+            screen.getByRole("menuitem", { name: /Cast with Orrery/ })
         ).toBeTruthy();
     });
 
@@ -77,13 +77,13 @@ describe("AltCostPicker (#2919, CR 118.9)", () => {
                 altCosts={altCosts}
                 printedCostAvailable
                 cardName="Test Card"
-                position={{ x: 0, y: 0 }}
+                anchor={null}
                 onSelect={() => {}}
-                onCancel={() => {}}
+                onClose={() => {}}
             />
         );
         expect(
-            screen.getByRole("button", { name: "Pay mana cost" })
+            screen.getByRole("menuitem", { name: "Pay mana cost" })
         ).toBeTruthy();
     });
 });

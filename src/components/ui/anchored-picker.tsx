@@ -80,8 +80,7 @@ export type AnchoredPickerRowProps = {
 /** One popover row (ADR 0103 §5 — "Popovers and menus get 44px rows"):
  *  `min-h-[var(--menu-row-h)]` is a FLOOR, not a fixed height, so a
  *  two-line row (label + oracle-text hint) still grows past it instead of
- *  clipping. Shared by every `AnchoredPicker` row across mode / alt-cost /
- *  Phyrexian / additional-cost. */
+ *  clipping. */
 export function AnchoredPickerRow({
     onSelect,
     children,
@@ -124,26 +123,13 @@ export type AnchoredPickerProps = {
     className?: string;
 };
 
-/** Shared chrome for every anchored cast-time picker (mode CR 700.2, alt-cost
- *  CR 118.9, Phyrexian CR 107.4f, additional-cost CR 601.2b): a `modal-scrim`
- *  backdrop + a fixed portal clamped inside the viewport
- *  (`useClampedPortalPosition`), ESC-to-cancel, the hairline `Panel` frame,
- *  and an optional title/subtitle header over a hairline rule.
+/** Chrome of a popover opened at a POINT (the right click of a card with a
+ *  Yield): a `modal-scrim` backdrop, a fixed portal clamped inside the viewport
+ *  (`useClampedPortalPosition`), ESC-to-cancel, the hairline `Panel` frame, and
+ *  an optional title/subtitle header. Rows are `AnchoredPickerRow` children.
  *
- *  Extracted on the FOURTH near-identical copy (issue #2731) —
- *  `mode-picker.tsx`'s `ModePickerPortal`, `alt-cost-picker.tsx`,
- *  `phyrexian-picker.tsx` and `additional-cost-picker.tsx` each carried its
- *  own portal, its own `useLayoutEffect` viewport clamp and its own
- *  hand-rolled row markup — every one of them commented "Modeled on
- *  ModePicker"/"Modeled on AltCostPicker". Rows are `AnchoredPickerRow`
- *  children so each picker still owns its own row CONTENT (a colour pip, the
- *  "Pay mana cost" fallback row, a `data-testid`, …); only the popover shell
- *  is shared.
- *
- *  Every picker now shows the `modal-scrim` backdrop (previously only
- *  Phyrexian's did — mode/alt-cost/additional-cost had a fully transparent
- *  click-catcher, the class of bug `modal-scrim.guard.test.ts` covers: without the
- *  blur the live board bleeds through an open picker). */
+ *  A choice about a card that a left click opens is NOT this: it is the Card
+ *  Menu (`board/card-choice-menu.tsx`). */
 export default function AnchoredPicker({
     position,
     rowCount,

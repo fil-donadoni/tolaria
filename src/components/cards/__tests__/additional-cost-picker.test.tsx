@@ -18,9 +18,9 @@ describe("AdditionalCostPicker (#2919, CR 601.2b)", () => {
             <AdditionalCostPicker
                 legs={legs}
                 cardName="Test Card"
-                position={{ x: 0, y: 0 }}
+                anchor={null}
                 onSelect={() => {}}
-                onCancel={() => {}}
+                onClose={() => {}}
             />
         );
         const img = document.body.querySelector(

@@ -3,31 +3,31 @@ import type { PileAction } from "./usePileActionsContext";
 
 /** Return shape of {@link usePileBrowseMenu} — everything a pile tile
  *  (`PlayerLibrary` / `PlayerGraveyard` / `PlayerExile`) needs to wire its
- *  `CardsPile` and its `ContextMenu` so the two never both open on the same
+ *  `CardsPile` and its Card Menu so the two never both open on the same
  *  click (issue #2345). */
 type PileBrowseMenu = {
     /** `pileActions` with `Browse pile…` prepended as the FIRST item —
-     *  render this in the `ContextMenuContent`, not the raw `pileActions`. */
+     *  render this in the `PileVerbMenu`, not the raw `pileActions`. */
     menuActions: PileAction[];
     /** Pass straight through to `CardsPile`'s `open` prop. */
     open: boolean | undefined;
     /** Pass straight through to `CardsPile`'s `onOpenChange` prop. */
     onOpenChange: ((open: boolean) => void) | undefined;
-    /** Pass straight through to `CardsPile`'s `hasContextMenu` prop. */
-    hasContextMenu: boolean;
+    /** Pass straight through to `CardsPile`'s `hasCardMenu` prop. */
+    hasCardMenu: boolean;
 };
 
-/** Wires a pile tile's context menu to its own browse dialog.
+/** Wires a pile tile's Card Menu to its own browse dialog.
  *
- *  Left click is this app's context-menu gesture. A pile tile with actions
- *  wraps its collapsed stack in a `ContextMenuTrigger` — but the collapsed
+ *  A left click opens the Card Menu. A pile tile with actions wraps its
+ *  collapsed stack in a `PileVerbMenu` — but the collapsed
  *  stack ALSO has its own click-to-browse affordance, and a bare click fires
  *  both: the dialog opens (covering the board) and the menu opens invisibly
  *  underneath it. Fixing this by having `CardsPile` `stopPropagation()` would
  *  make the dialog unreachable on any pile that has both.
  *
  *  Instead: whenever the tile carries actions, the collapsed stack's click no
- *  longer opens the dialog directly (`CardsPile`'s `hasContextMenu` prop) —
+ *  longer opens the dialog directly (`CardsPile`'s `hasCardMenu` prop) —
  *  it defers to the ancestor menu, and browsing becomes that menu's own FIRST
  *  item, `Browse pile…`, expressed in the exact same `PileAction` shape as
  *  every other pile verb.
@@ -64,7 +64,7 @@ export function usePileBrowseMenu(
             onOpenChange: externalOnOpenChange,
             // The chip already suppresses the collapsed stack (CardsPile's
             // own `controlled` branch) — no click-collision to guard against.
-            hasContextMenu: false,
+            hasCardMenu: false,
         };
     }
 
@@ -81,6 +81,6 @@ export function usePileBrowseMenu(
             : pileActions,
         open: hasMenu ? browseOpen : undefined,
         onOpenChange: hasMenu ? setBrowseOpen : undefined,
-        hasContextMenu: hasMenu,
+        hasCardMenu: hasMenu,
     };
 }

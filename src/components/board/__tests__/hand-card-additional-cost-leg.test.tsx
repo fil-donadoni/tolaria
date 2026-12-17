@@ -171,6 +171,9 @@ function renderCard(card: CardInstance, players: Player[]) {
     );
 }
 
+/** One leg's row in the Card Menu, or null when it is not offered. */
+const leg = (name: RegExp) => screen.queryByRole("menuitem", { name });
+
 const el = () =>
     screen.getByTestId("card-image").closest("[data-board-hand-card]")!;
 
@@ -202,12 +205,10 @@ describe("cast-click additional-cost leg picker (CR 601.2b, #2379)", () => {
         // Nothing is dispatched until a leg is named: the server rejects an
         // announcement without one.
         expect(announceCast).not.toHaveBeenCalled();
-        expect(screen.getByTestId("additional-cost-leg-discard")).toBeTruthy();
-        expect(
-            screen.getByTestId("additional-cost-leg-pay-3-life")
-        ).toBeTruthy();
+        expect(leg(/Discard/)).toBeTruthy();
+        expect(leg(/Pay 3 life/)).toBeTruthy();
 
-        fireEvent.click(screen.getByTestId("additional-cost-leg-pay-3-life"));
+        fireEvent.click(leg(/Pay 3 life/)!);
         expect(announceCast).toHaveBeenCalledTimes(1);
         expect(announceCast.mock.calls[0][0]).toMatchObject({
             cardInstanceId: "bt1",
@@ -228,11 +229,11 @@ describe("cast-click additional-cost leg picker (CR 601.2b, #2379)", () => {
         renderCard(card, players);
         fireEvent.click(el());
 
-        expect(screen.queryByTestId("additional-cost-leg-discard")).toBeNull();
+        expect(leg(/Discard/)).toBeNull();
         // The single remaining leg is still SHOWN rather than auto-picked: a
         // forced cost is information the caster must see before paying it
         // (the same rule ADR 0079 applies to a forced permanent-cost pick).
-        fireEvent.click(screen.getByTestId("additional-cost-leg-pay-3-life"));
+        fireEvent.click(leg(/Pay 3 life/)!);
         expect(announceCast.mock.calls[0][0].additionalCostLegId).toBe(
             "pay-3-life"
         );
@@ -253,9 +254,7 @@ describe("cast-click additional-cost leg picker (CR 601.2b, #2379)", () => {
         renderCard(card, players);
         fireEvent.click(el());
 
-        expect(
-            document.querySelector('[data-testid^="additional-cost-leg-"]')
-        ).toBeNull();
+        expect(leg(/./)).toBeNull();
         expect(announceCast).toHaveBeenCalledTimes(1);
         expect(
             announceCast.mock.calls[0][0].additionalCostLegId

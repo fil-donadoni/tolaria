@@ -10,10 +10,10 @@
 //  (b) PROVIDER OVERRIDE — with a provider, the supplied verbs are what each
 //      tile offers, on tiles that never had a menu before.
 //
-// The pile tiles render their children BARE when there is nothing to offer, so the presence of the shared context-menu
-// TRIGGER around a tile is precisely the assertion "this tile has a menu".
+// "This tile has a menu" is asserted by clicking it: the Card Menu opens, or
+// nothing does.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent, screen } from "@testing-library/react";
 import type { Player } from "~/types/game";
 import { GameContext } from "~/hooks/useGameContext";
 import {
@@ -112,10 +112,20 @@ function renderPiles(args: {
     );
 }
 
+/** The verbs a click on the tile offers; the menu is left closed. */
+function menuOf(container: HTMLElement, testId: string): string[] {
+    const tile = container.querySelector(
+        `[data-testid="${testId}"] .aspect-5\\/7`
+    )!.firstElementChild!;
+    fireEvent.click(tile);
+    const rows = screen
+        .queryAllByRole("menuitem")
+        .map((row) => row.textContent ?? "");
+    if (rows.length > 0) fireEvent.click(tile);
+    return rows;
+}
 const hasMenu = (container: HTMLElement, testId: string) =>
-    container
-        .querySelector(`[data-testid="${testId}"]`)!
-        .querySelector('[data-slot="context-menu-trigger"]') !== null;
+    menuOf(container, testId).length > 0;
 
 beforeEach(cleanup);
 
@@ -158,5 +168,21 @@ describe("injected pile verbs (#2169)", () => {
         });
         expect(hasMenu(container, "library")).toBe(false);
         expect(hasMenu(container, "graveyard")).toBe(false);
+    });
+
+    it("a touch offers the same verbs as a bottom sheet, and a pick runs its verb", () => {
+        const onSelect = vi.fn();
+        const { container } = renderPiles({
+            debugAllActions: false,
+            source: () => [{ key: "mill", label: "Mill {X}", onSelect }],
+        });
+        const tile = container.querySelector(
+            '[data-testid="library"] .aspect-5\\/7'
+        )!.firstElementChild!;
+        fireEvent.touchStart(tile);
+        fireEvent.click(tile);
+        expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
+        fireEvent.click(screen.getByRole("button", { name: /Mill/ }));
+        expect(onSelect).toHaveBeenCalledTimes(1);
     });
 });

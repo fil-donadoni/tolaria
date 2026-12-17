@@ -1,4 +1,3 @@
-// surface-form: card-menu
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import {
     cardHasLegalAction,
@@ -7,12 +6,6 @@ import {
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
-import {
-    ContextMenu,
-    ContextMenuContent,
-    ContextMenuItem,
-    ContextMenuTrigger,
-} from "@/components/ui/context-menu";
 import type { Player } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePileActions, type PileAction } from "~/hooks/usePileActionsContext";
@@ -20,6 +13,7 @@ import { usePileBrowseMenu } from "~/hooks/usePileBrowseMenu";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import CardsPile from "./cards-pile";
+import PileVerbMenu from "./pile-verb-menu";
 import LibrarySearchConfirm from "./library-search-confirm";
 import LibraryOrderPicker from "./library-order/library-order-picker";
 import LibraryCastButton from "./library-cast-button";
@@ -205,7 +199,7 @@ export default function PlayerLibrary({
     const handleMill = () => millCard({ gameId, playerId });
     const handleExile = () => exile({ gameId, playerId });
 
-    // The library tile's context menu. The DEFAULT set is exactly what this
+    // The library tile's Card Menu. The DEFAULT set is exactly what this
     // component offered before the pile-action seam existed (issue #2169), on
     // exactly the same gate — the viewer's own non-empty library with
     // `debugAllActions` on. A mounted `PileActionsProvider` (the Manual Game)
@@ -226,7 +220,7 @@ export default function PlayerLibrary({
         menuActions,
         open: pileBrowseOpen,
         onOpenChange: pileBrowseOnOpenChange,
-        hasContextMenu,
+        hasCardMenu,
     } = usePileBrowseMenu(pileActions, open, onOpenChange);
 
     // Selection bounds for the active search (CR 701.23 puts a single card in
@@ -338,11 +332,11 @@ export default function PlayerLibrary({
             // never while a blocking library pick owns the modal via forceOpen.
             // Issue #2345 — with pile actions present (and outside chip
             // mode), `usePileBrowseMenu` lifts this open state so the menu's
-            // "Browse pile…" item can drive it, and `hasContextMenu` tells
+            // "Browse pile…" item can drive it, and `hasCardMenu` tells
             // `CardsPile` to defer its own click to that menu.
             open={isLibraryPick ? undefined : pileBrowseOpen}
             onOpenChange={isLibraryPick ? undefined : pileBrowseOnOpenChange}
-            hasContextMenu={!isLibraryPick && hasContextMenu}
+            hasCardMenu={!isLibraryPick && hasCardMenu}
             // A full library has ~40-50 cards: the fan's 50% overlap merges
             // every amber selection ring into one solid strip and leaves only
             // thin slivers clickable. Lay the exposed cards out in a grid so
@@ -477,42 +471,14 @@ export default function PlayerLibrary({
         />
     ) : null;
 
-    if (pileActions.length === 0) {
-        return (
-            <div
-                className="w-[var(--card-w-sm)] aspect-5/7"
-                data-zone-drop="library"
-                data-zone-owner={player.id}
-            >
-                <div className="relative">{pile}</div>
-                {orderPicker}
-            </div>
-        );
-    }
-
     return (
         <div
             className="w-[var(--card-w-sm)] aspect-5/7"
             data-zone-drop="library"
             data-zone-owner={player.id}
         >
+            <PileVerbMenu actions={menuActions}>{pile}</PileVerbMenu>
             {orderPicker}
-            <ContextMenu>
-                <ContextMenuTrigger>
-                    <div className="relative cursor-pointer">{pile}</div>
-                </ContextMenuTrigger>
-                <ContextMenuContent className="w-48">
-                    {menuActions.map((action) => (
-                        <ContextMenuItem
-                            key={action.key}
-                            inset
-                            onClick={action.onSelect}
-                        >
-                            {action.label}
-                        </ContextMenuItem>
-                    ))}
-                </ContextMenuContent>
-            </ContextMenu>
         </div>
     );
 }

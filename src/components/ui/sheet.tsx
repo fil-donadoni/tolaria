@@ -77,6 +77,9 @@ function SheetOverlay({
     return (
         <SheetPrimitive.Backdrop
             data-slot="sheet-overlay"
+            // base-ui drops the backdrop of a dialog nested in another; the
+            // bottom sheet keeps its own, or what is behind it stays live.
+            forceRender={scrim}
             className={cn(
                 scrim
                     ? "fixed inset-0 z-modal modal-scrim transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0"

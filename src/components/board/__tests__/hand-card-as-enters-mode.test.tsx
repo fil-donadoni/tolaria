@@ -139,11 +139,11 @@ function renderCard(card: CardInstance) {
 const el = () =>
     screen.getByTestId("card-image").closest("[data-board-hand-card]")!;
 
-/** The real `ModePicker` renders in a portal tagged `data-slot="dialog-content"`
+/** The real `ModePicker` renders in a portal tagged `data-slot="card-menu-content"`
  *  (the board's global ESC handler keys off the same tag). Query the document,
  *  not the card subtree — the portal escapes it. */
 const pickerOpen = () =>
-    document.querySelectorAll('[data-slot="dialog-content"]').length > 0;
+    document.querySelectorAll('[data-slot="card-menu-content"]').length > 0;
 
 beforeEach(() => {
     playCard.mockClear();
@@ -173,7 +173,7 @@ describe("cast-click mode gate for an as-enters choice (CR 614.12a, #2019)", () 
         // entry path — never here. A picker opening here would send a
         // `chosenModeId` that `announceCast` hard-rejects.
         expect(pickerOpen()).toBe(false);
-        expect(screen.queryByRole("button", { name: "Red" })).toBeNull();
+        expect(screen.queryByRole("menuitem", { name: /Red/ })).toBeNull();
         expect(announceCast).toHaveBeenCalledTimes(1);
         expect(announceCast.mock.calls[0][0]).toMatchObject({
             cardInstanceId: "voice1",
@@ -196,7 +196,7 @@ describe("cast-click mode gate for an as-enters choice (CR 614.12a, #2019)", () 
         expect(announceCast).not.toHaveBeenCalled();
 
         fireEvent.click(
-            screen.getByRole("button", {
+            screen.getByRole("menuitem", {
                 name: /Target player mills four cards/,
             })
         );

@@ -1,18 +1,10 @@
-// surface-form: card-menu
-import { useRef, useState } from "react";
-import {
-    ContextMenu,
-    ContextMenuContent,
-    ContextMenuItem,
-    ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+import { useRef } from "react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useHandCardCommit } from "~/hooks/useHandCardCommit";
 import { isSelectableHandChoiceCard } from "~/lib/hand-choice";
-import ActionSheet, {
-    type ActionSheetItem,
-} from "~/components/ui/action-sheet";
+import { useCardMenu } from "~/hooks/useCardMenu";
+import { planFromVerbs } from "~/lib/card-click-plan";
 
 import type { CardAction, CardInstance } from "~/types/game";
 
@@ -23,6 +15,15 @@ type SelectableCardProps = {
     cardInstance: CardInstance;
     allowedActions?: CardAction[];
 };
+
+/** Every action this card can offer, in the order its menu lists them. */
+const ACTION_LABELS: readonly { action: CardAction; label: string }[] = [
+    { action: "play", label: "Play" },
+    { action: "cast", label: "Cast" },
+    { action: "putToGraveyard", label: "Put to graveyard" },
+    { action: "discard", label: "Discard" },
+    { action: "putToExile", label: "Exile" },
+];
 
 export default function SelectableCard({
     cardInstance,
@@ -41,7 +42,7 @@ export default function SelectableCard({
     // dispatched mutation are provably identical across both gestures.
     const {
         onPlayClick,
-        onCastClick,
+        startCast,
         modePickerOverlay,
         altCostPickerOverlay,
         phyrexianPickerOverlay,
@@ -72,8 +73,7 @@ export default function SelectableCard({
         console.log(`Exiling card ${cardInstance.id}`);
     };
 
-    const [sheetOpen, setSheetOpen] = useState(false);
-    const isTouchRef = useRef(false);
+    const cardRef = useRef<HTMLDivElement>(null);
 
     const hasActions =
         allowedActions.length > 0 &&
@@ -81,6 +81,50 @@ export default function SelectableCard({
         !pendingActivation &&
         !pendingTarget &&
         !activeChoice;
+
+    const offered = ACTION_LABELS.filter(({ action }) =>
+        allowedActions.includes(action)
+    );
+
+    const runAction = (action: string, keepPriority: boolean) => {
+        switch (action) {
+            case "play":
+                // CR 712.12 — this surface offers the card's FRONT face only.
+                // It is the non-board selectable card (a reveal/choice list),
+                // where no modal double-faced card is ever offered a land play:
+                // the action list here comes from a choice's own allowed
+                // actions, not from a priority window. The board hand card
+                // (`gre-hand-card.tsx`) is the surface that names faces.
+                onPlayClick();
+                return;
+            case "cast":
+                startCast(cardRef.current, keepPriority);
+                return;
+            case "putToGraveyard":
+            case "discard":
+                onDiscardClick();
+                return;
+            case "putToExile":
+                onExileClick();
+        }
+    };
+
+    const { menu, ...handlers } = useCardMenu({
+        plan: () =>
+            hasActions && offered.length > 1
+                ? planFromVerbs(
+                      offered.map(({ action, label }) => ({
+                          id: action,
+                          oracleText: label,
+                      }))
+                  )
+                : { kind: "today" },
+        onActivate: runAction,
+        onPlainClick: (e) => {
+            if (offered.length > 0)
+                runAction(offered[0].action, e.ctrlKey || e.metaKey);
+        },
+    });
 
     if (isHandChoice) {
         const ringClass = isChoiceSelected
@@ -93,119 +137,20 @@ export default function SelectableCard({
         );
     }
 
-    if (!hasActions) {
-        return (
-            <>
-                <CardImage card={cardInstance} />
-                {modePickerOverlay}
-                {altCostPickerOverlay}
-                {phyrexianPickerOverlay}
-                {additionalCostPickerOverlay}
-                {costDialogOverlay}
-            </>
-        );
-    }
-
-    const actionEntries: {
-        action: CardAction;
-        label: string;
-        handler: (e: React.MouseEvent) => void;
-    }[] = [];
-    if (allowedActions.includes("play"))
-        actionEntries.push({
-            action: "play",
-            label: "Play",
-            // CR 712.12 — this surface offers the card's FRONT face only. It
-            // is the non-board selectable card (a reveal/choice list), where
-            // no modal double-faced card is ever offered a land play: the
-            // action list here comes from a choice's own allowed actions, not
-            // from a priority window. The board hand card
-            // (`gre-hand-card.tsx`) is the surface that names faces.
-            handler: () => onPlayClick(),
-        });
-    if (allowedActions.includes("cast"))
-        actionEntries.push({
-            action: "cast",
-            label: "Cast",
-            handler: onCastClick,
-        });
-    if (allowedActions.includes("putToGraveyard"))
-        actionEntries.push({
-            action: "putToGraveyard",
-            label: "Put to graveyard",
-            handler: onDiscardClick,
-        });
-    if (allowedActions.includes("discard"))
-        actionEntries.push({
-            action: "discard",
-            label: "Discard",
-            handler: onDiscardClick,
-        });
-    if (allowedActions.includes("putToExile"))
-        actionEntries.push({
-            action: "putToExile",
-            label: "Exile",
-            handler: onExileClick,
-        });
-
-    if (actionEntries.length === 1) {
-        const { handler } = actionEntries[0];
-        return (
-            <>
-                <div className="cursor-pointer" onClick={handler}>
-                    <CardImage card={cardInstance} />
-                </div>
-                {modePickerOverlay}
-                {altCostPickerOverlay}
-                {phyrexianPickerOverlay}
-                {additionalCostPickerOverlay}
-                {costDialogOverlay}
-            </>
-        );
-    }
-
-    const sheetItems: ActionSheetItem[] = actionEntries.map(
-        ({ action, label, handler }) => ({
-            key: action,
-            label,
-            onSelect: handler as (
-                e: React.MouseEvent | React.TouchEvent
-            ) => void,
-        })
-    );
-
     return (
         <>
-            <ContextMenu>
-                <ContextMenuTrigger
-                    className="flex items-center justify-center card-corner border border-dashed text-sm"
-                    onTouchStart={() => {
-                        isTouchRef.current = true;
-                    }}
-                    onClick={(e) => {
-                        if (isTouchRef.current) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setSheetOpen(true);
-                        }
-                    }}
+            {hasActions ? (
+                <div
+                    ref={cardRef}
+                    className="cursor-pointer select-none"
+                    {...handlers}
                 >
                     <CardImage card={cardInstance} />
-                </ContextMenuTrigger>
-
-                <ContextMenuContent className="w-fit">
-                    {actionEntries.map(({ action, label, handler }) => (
-                        <ContextMenuItem key={action} inset onClick={handler}>
-                            {label}
-                        </ContextMenuItem>
-                    ))}
-                </ContextMenuContent>
-            </ContextMenu>
-            <ActionSheet
-                open={sheetOpen}
-                onClose={() => setSheetOpen(false)}
-                items={sheetItems}
-            />
+                </div>
+            ) : (
+                <CardImage card={cardInstance} />
+            )}
+            {menu}
             {modePickerOverlay}
             {altCostPickerOverlay}
             {phyrexianPickerOverlay}

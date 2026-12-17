@@ -350,3 +350,29 @@ describe("library-top cast with a REPLACED mana cost — illegal announcement ch
         expect(announceCast).not.toHaveBeenCalled();
     });
 });
+
+// CR 601.2b (issue #11653) — an additional cost the caster chooses is asked
+// before the cast is announced. The button dropped that picker, so a click on
+// such a card opened nothing and cast nothing.
+describe("library-top cast with an additional cost the caster chooses", () => {
+    it("asks for the leg, then announces the cast with it", () => {
+        announceCast.mockClear();
+        cleanup();
+        withTemporaryDefinition(PRINTED_COST_PERMISSION, () => {
+            renderButton(
+                topCard(getCardByName("Bitter Triumph").id, false),
+                players(PRINTED_COST_PERMISSION)
+            );
+            fireEvent.click(screen.getByRole("button", { name: "Cast" }));
+            expect(announceCast).not.toHaveBeenCalled();
+            fireEvent.click(
+                screen.getByRole("menuitem", { name: /Pay 3 life/ })
+            );
+            expect(announceCast).toHaveBeenCalledTimes(1);
+            expect(announceCast.mock.calls[0][0]).toMatchObject({
+                cardInstanceId: "top",
+                additionalCostLegId: "pay-3-life",
+            });
+        });
+    });
+});

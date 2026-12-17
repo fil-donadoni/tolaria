@@ -69,7 +69,7 @@ function PileCounterChips({ card }: { card: CardInstance }) {
 /** The ordinary empty-zone placeholder (icon or label, no interaction of its
  *  own) — shared by CardsPile's two empty-pile renders: the fully
  *  uncontrolled early return (no dialog needed, nothing to browse) and the
- *  `hasContextMenu` collapsed-stack slot (issue #2345 follow-up, PR #2356),
+ *  `hasCardMenu` collapsed-stack slot (issue #2345 follow-up, PR #2356),
  *  which keeps the dialog mounted below it so the menu's "Browse pile…" item
  *  has something to open even at zero cards. */
 function EmptyPilePlaceholder({
@@ -196,20 +196,17 @@ type CardsPileProps = {
      *  (grid layout only), the pile is split into one labelled section per
      *  category. Purely visual — legality is still the server-side matching. */
     categories?: PileCategory[];
-    /** An ancestor wraps this tile in its OWN context menu (issue #2345 — a
-     *  library / graveyard / exile tile with pile actions). Left click is
-     *  this app's context-menu gesture (`ContextMenuTrigger` synthesizes a
-     *  `contextmenu` from any un-`preventDefault`ed left click); the
-     *  collapsed stack's own `onClick` would fire FIRST and open the browse
-     *  dialog before that synthesis ever runs, opening both surfaces on one
-     *  click. When true, the collapsed stack renders with NO click handler
-     *  of its own — the click bubbles untouched to the ancestor's trigger,
-     *  which owns it. Browsing then requires `open`/`onOpenChange` to be
-     *  supplied (typically from the same "Browse pile…" menu item's
-     *  `onSelect`) — this flag also keeps the collapsed stack visible while
-     *  those are controlled, unlike the #336 chip mode below, whose whole
-     *  point is to suppress it. */
-    hasContextMenu?: boolean;
+    /** An ancestor wraps this tile in its OWN Card Menu (`pile-verb-menu.tsx`,
+     *  issue #2345 — a library / graveyard / exile tile with pile actions),
+     *  which a left click opens; the collapsed stack's own `onClick` would
+     *  fire FIRST and open the browse dialog too, two surfaces on one click.
+     *  When true, the collapsed stack renders with NO click handler of its
+     *  own — the click bubbles untouched to the ancestor, which owns it.
+     *  Browsing then requires `open`/`onOpenChange` to be supplied (typically
+     *  from the same "Browse pile…" menu item's `onSelect`) — this flag also
+     *  keeps the collapsed stack visible while those are controlled, unlike
+     *  the #336 chip mode below, whose whole point is to suppress it. */
+    hasCardMenu?: boolean;
     /** Per-card caption printed UNDER the card in the reveal dialog. Used by the
      *  attachment cluster for the "Attached to: X" line (CR 303.4 / 301.5), where
      *  the pile TITLE names one host but individual cards may enchant each other
@@ -880,7 +877,7 @@ export default function CardsPile({
     topOnRight = false,
     categories,
     captionFor,
-    hasContextMenu = false,
+    hasCardMenu = false,
     ordered = false,
 }: CardsPileProps) {
     // Controlled-open chip mode (#336): the owner drives `open` and supplies the
@@ -958,9 +955,9 @@ export default function CardsPile({
     // dialog anything could drive open, so an empty pile stops here — the
     // ordinary placeholder, no dialog mounted at all.
     //
-    // `controlled && hasContextMenu` is NOT included here (PR #2356 follow-up
+    // `controlled && hasCardMenu` is NOT included here (PR #2356 follow-up
     // — a review of #2345 found the previous, broader `!controlled ||
-    // hasContextMenu` condition early-returned this case too, skipping the
+    // hasCardMenu` condition early-returned this case too, skipping the
     // `<GameDialog>` at the bottom of this component entirely: the pile
     // menu's "Browse pile…" item lifts `open`/`onOpenChange` state
     // (`usePileBrowseMenu`) that then had nothing to mount against, so
@@ -1080,7 +1077,7 @@ export default function CardsPile({
                 `forceOpen` (a blocking picker modal) likewise hides it: the
                 collapsed trigger sits behind an undismissable dialog and is
                 unreachable, and rendering it would duplicate every card image. */}
-            {!forceOpen && (!controlled || hasContextMenu) && (
+            {!forceOpen && (!controlled || hasCardMenu) && (
                 <div
                     // `relative ${PILE_TILE_BOX}` (round-2 review fixup,
                     // issue #2727): the count badge below is positioned
@@ -1101,12 +1098,12 @@ export default function CardsPile({
                     // resolve against. Guarded by `cards-pile.test.tsx` §
                     // "the count badge's containing block is a full tile box".
                     className={`cursor-pointer relative ${CARD_RING_TILE_CLASS} ${PILE_TILE_BOX}`}
-                    // `hasContextMenu` — no handler at all, so the click
-                    // bubbles untouched to the ancestor's `ContextMenuTrigger`
+                    // `hasCardMenu` — no handler at all, so the click
+                    // bubbles untouched to the ancestor's Card Menu
                     // (see the prop doc). Opening the browse dialog is then
                     // the menu's own "Browse pile…" item, via the caller-
                     // supplied `onOpenChange`.
-                    onClick={hasContextMenu ? undefined : () => setIsOpen(true)}
+                    onClick={hasCardMenu ? undefined : () => setIsOpen(true)}
                 >
                     {isEmpty ? (
                         <EmptyPilePlaceholder

@@ -94,8 +94,8 @@ const SEARCH_ENTRY: CardIndexEntry = {
 };
 
 /** Census row 11 — a hand card offering MORE THAN ONE action, which is the
- *  branch that renders the `ContextMenuTrigger` carrying the `onTouchStart`
- *  under test (`selectable-card.tsx:177`). */
+ *  branch that carries the Card Menu's `onTouchStart`
+ *  under test (`useCardMenu`). */
 function renderSelectable() {
     const cardInstance = {
         id: "ci-1",
@@ -228,13 +228,13 @@ describe("editing-surface hold-preview census (issue #2583)", () => {
     // Census row 11 — THE REUSE TRAP. `selectable-card.tsx`'s `onTouchStart`
     // is the same event shape as an editing surface's tap and means something
     // entirely different: "the next click submits a game CHOICE, route it to
-    // the ActionSheet instead of the desktop context menu". It must never
+    // the ActionSheet instead of the anchored Card Menu". It must never
     // acquire the gesture engine's `tap → select → Peek Panel`. The PR
     // asserted this in prose; this is the assertion.
     it("selectable-card: a touch tap opens the game ActionSheet, never a Peek Panel", () => {
         const { container } = renderSelectable();
         const trigger = container.querySelector(
-            "[class*=border-dashed]"
+            ".cursor-pointer"
         ) as HTMLElement;
 
         fireEvent.touchStart(trigger, {

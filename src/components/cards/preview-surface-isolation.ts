@@ -3,8 +3,8 @@
  *
  *  All three surfaces are rendered with `createPortal` from inside
  *  `CardPreview`, which itself sits INSIDE the card instance's interaction
- *  subtree (the hand card's `ContextMenuTrigger` and cast `onClick`, the
- *  battlefield card's `useCardMenu` click). A React portal moves
+ *  subtree (the hand card's and the battlefield card's `useCardMenu`
+ *  click). A React portal moves
  *  the DOM node but NOT the React event path: a click inside the panel still
  *  bubbles through the React tree to the card's handlers. So clicking the
  *  panel's own controls — the `Live text` / `Printed card` toggle — also opened

@@ -6,9 +6,9 @@
 // as covered while the lane photographed an empty page. This reds when a
 // picker's props drift out from under its fixture.
 //
-// It asserts the LAYER, never the text: the anchored pickers paint a
-// `[data-slot="dialog-content"]`, the two GameDialogs a `role="dialog"`, and
-// the inline card its `[data-selectable-card-specimen]` seam.
+// It asserts the LAYER, never the text: the Card Menu paints its
+// `[data-card-choice]`, the yield preview menu a `[data-slot="dialog-content"]`
+// and the two GameDialogs a `role="dialog"`.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 
@@ -29,7 +29,7 @@ function openers(root: HTMLElement): HTMLElement[] {
 }
 
 const LAYER =
-    '[role="dialog"], [data-slot="dialog-content"], [data-selectable-card-specimen]';
+    '[role="dialog"], [data-card-choice], [data-slot="dialog-content"]';
 
 beforeEach(cleanup);
 afterEach(cleanup);
@@ -37,7 +37,7 @@ afterEach(cleanup);
 describe("the /admin/design-system cast-picker specimens", () => {
     it("renders one opener per specimen and no layer until one is pressed", () => {
         const { container } = render(<CastPickersSection />);
-        expect(openers(container)).toHaveLength(8);
+        expect(openers(container)).toHaveLength(4);
         expect(document.body.querySelector(LAYER)).toBeNull();
     });
 

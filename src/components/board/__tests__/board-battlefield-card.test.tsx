@@ -661,7 +661,7 @@ describe("BoardBattlefieldCard peek-stack placement (#1994 round 4)", () => {
 // Issue #5515 — the "Held in exile" pile (CR 607.2a linked exile) must open
 // with NO side effect on its host, exactly like the Aura cluster. It used to be
 // mounted INSIDE the host's clickable box (and so inside
-// `PermanentCardMenu`'s trigger): a sliver click, the ×N badge's outer
+// `CardChoiceMenu`'s trigger): a sliver click, the ×N badge's outer
 // tile, and every click inside the pile dialog (React events bubble through the
 // portal) reached the host's tap/payment `onClick` and synthesized the ability
 // menu's `contextmenu` — the menu then stole the dialog.

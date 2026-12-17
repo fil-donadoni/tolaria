@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup, fireEvent, within } from "@testing-library/react";
 import type { MenuAbility } from "~/types/battlefield";
-import PermanentCardMenu from "../permanent-card-menu";
+import CardChoiceMenu from "../card-choice-menu";
 
 afterEach(cleanup);
 
@@ -38,7 +38,7 @@ const items = () => within(document.body).getAllByRole("menuitem");
 function renderMenu(list: MenuAbility[], onSelect = vi.fn()) {
     const onClose = vi.fn();
     render(
-        <PermanentCardMenu
+        <CardChoiceMenu
             items={list}
             anchor={null}
             onSelect={onSelect}
@@ -48,7 +48,7 @@ function renderMenu(list: MenuAbility[], onSelect = vi.fn()) {
     return { onSelect, onClose };
 }
 
-describe("PermanentCardMenu — a lone mana choice floats its symbols", () => {
+describe("CardChoiceMenu — a lone mana choice floats its symbols", () => {
     it("draws every pip of each option and names it by colour", () => {
         renderMenu([RELIC]);
         expect(menu().dataset.placement).toBe("over");
@@ -119,7 +119,7 @@ describe("PermanentCardMenu — a lone mana choice floats its symbols", () => {
     });
 });
 
-describe("PermanentCardMenu — abilities are bars", () => {
+describe("CardChoiceMenu — abilities are bars", () => {
     const BARS: MenuAbility[] = [
         { id: "a", oracleText: "{1}: This land becomes a 2/2 creature." },
         {
@@ -202,7 +202,7 @@ describe("PermanentCardMenu — abilities are bars", () => {
 
     it("a touch opens the rows as a bottom sheet", () => {
         render(
-            <PermanentCardMenu
+            <CardChoiceMenu
                 items={[RELIC, BARS[0]]}
                 anchor={null}
                 viaTouch

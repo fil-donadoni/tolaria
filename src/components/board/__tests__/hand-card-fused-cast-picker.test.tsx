@@ -182,14 +182,14 @@ describe("cast-option picker for a split card with fuse (CR 702.102a)", () => {
         fireEvent.click(el());
 
         expect(
-            screen.getAllByRole("button", {
+            screen.getAllByRole("menuitem", {
                 name: (n: string) =>
                     n.startsWith("Cast Probe Spark") ||
                     n.startsWith("Cast Probe Blaze"),
             })
         ).toHaveLength(2);
         expect(
-            screen.getByRole("button", {
+            screen.getByRole("menuitem", {
                 name: (n: string) => n.startsWith("Fuse"),
             })
         ).toBeDefined();
@@ -201,7 +201,7 @@ describe("cast-option picker for a split card with fuse (CR 702.102a)", () => {
         renderCard(p);
         fireEvent.click(el());
         fireEvent.click(
-            screen.getByRole("button", {
+            screen.getByRole("menuitem", {
                 name: (n: string) => n.startsWith("Fuse"),
             })
         );

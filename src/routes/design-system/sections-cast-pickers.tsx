@@ -8,29 +8,19 @@
 // viewport. Each takes plain data props, so this section hands them fixtures,
 // the way § 16 does for the board's own dialogs.
 //
-// THE ANCHORED ONES OPEN WHERE THE OPENER WAS PRESSED. An `AnchoredPicker`
-// sits next to the card that was cast and clamps itself to the viewport; its
-// failure shape is a body that outgrows a phone, which is only measured if
-// the picker opens from a real point on the page rather than a centred one.
-//
-// `SelectableCard` is the one inline specimen: it is a card with its cast
-// affordances, not a layer, so its opener mounts it in the section itself.
+// THE CARD MENU OPENS BESIDE ITS OPENER, as a real one opens beside the card
+// that was cast, and clamps itself to the viewport; its failure shape is a list
+// that outgrows the screen, which is only measured if the menu opens from a
+// real element of the page rather than centred. Under a coarse pointer it is
+// the bottom sheet.
 import { GameContext } from "~/hooks/useGameContext";
-import {
-    PendingChoiceBufferContext,
-    usePendingChoiceBufferState,
-} from "~/hooks/usePendingChoiceBuffer";
-import AdditionalCostPicker from "~/components/cards/additional-cost-picker";
-import AltCostPicker from "~/components/cards/alt-cost-picker";
+import CardChoiceMenu from "~/components/board/card-choice-menu";
 import CardPreviewYieldMenu from "~/components/cards/card-preview-yield-menu";
 import CastCostDialog from "~/components/cards/cast-cost-dialog";
-import ModePicker from "~/components/cards/mode-picker";
 import MultiModePicker from "~/components/cards/multi-mode-picker";
-import PhyrexianPicker from "~/components/cards/phyrexian-picker";
-import SelectableCard from "~/components/cards/selectable-card";
 import { Section } from "./lib";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
-import { GAME_CONTEXT, GAME_ID, ME, PRINT, card } from "./specimen-fixtures";
+import { GAME_CONTEXT } from "./specimen-fixtures";
 
 /* ── Fixtures ─────────────────────────────────────────────────────────── */
 
@@ -57,44 +47,35 @@ const CRYPTIC_MODES = [
 
 const SPECIMENS: OverlaySpecimen[] = [
     {
-        slug: "additional-cost",
-        label: "Additional cost",
-        file: "cards/additional-cost-picker.tsx",
-        render: (close, anchor) => (
-            <AdditionalCostPicker
-                legs={[
+        slug: "card-choice",
+        label: "Card Menu: cast choice",
+        file: "board/card-choice-menu.tsx",
+        // What the mode, alternative-cost, additional-cost and Phyrexian
+        // pickers all are: titled rows with a second line.
+        render: (close, _at, opener) => (
+            <CardChoiceMenu
+                anchor={opener}
+                title="Cast choice specimen"
+                subtitle="Pay each Phyrexian symbol with mana or 2 life"
+                items={[
                     {
-                        id: "discard",
-                        label: "Discard a card",
-                        discard: { count: 1 },
+                        id: "mana",
+                        oracleText: "Pay {1}{B}{B}",
+                        hint: "Its mana cost",
                     },
-                    { id: "life", label: "Pay 3 life", payLife: 3 },
-                ]}
-                cardName="Bitter Triumph"
-                position={anchor}
-                onSelect={close}
-                onCancel={close}
-            />
-        ),
-    },
-    {
-        slug: "alt-cost",
-        label: "Alternative cost",
-        file: "cards/alt-cost-picker.tsx",
-        render: (close, anchor) => (
-            <AltCostPicker
-                altCosts={[
                     {
-                        id: "gush",
-                        description:
-                            "Return two Islands you control to their owner's hand",
+                        id: "life",
+                        oracleText: "Pay {1} + 4 life",
+                        hint: "Alternative cost — a different mana cost",
+                    },
+                    {
+                        id: "pump",
+                        oracleText: "{B} Swampwalk",
+                        hint: "Target creature gains swampwalk until end of turn.",
                     },
                 ]}
-                printedCostAvailable
-                cardName="Gush"
-                position={anchor}
                 onSelect={close}
-                onCancel={close}
+                onClose={close}
             />
         ),
     },
@@ -102,9 +83,9 @@ const SPECIMENS: OverlaySpecimen[] = [
         slug: "card-preview-yield",
         label: "Card preview with a Yield",
         file: "cards/card-preview-yield-menu.tsx",
-        render: (close, anchor) => (
+        render: (close, at) => (
             <CardPreviewYieldMenu
-                position={anchor}
+                position={at}
                 yieldItems={[
                     {
                         key: "yield-off",
@@ -150,39 +131,6 @@ const SPECIMENS: OverlaySpecimen[] = [
         ),
     },
     {
-        slug: "mode",
-        label: "Mode picker",
-        file: "cards/mode-picker.tsx",
-        render: (close, anchor) => (
-            <ModePicker
-                modes={[
-                    {
-                        id: "discard",
-                        label: "Discard",
-                        oracleText: "Target player discards a card.",
-                    },
-                    {
-                        id: "pump",
-                        label: "+2/-1",
-                        oracleText:
-                            "Target creature gets +2/-1 until end of turn.",
-                    },
-                    {
-                        id: "swampwalk",
-                        label: "Swampwalk",
-                        oracleText:
-                            "Target creature gains swampwalk until end of turn.",
-                    },
-                ]}
-                cardName="Funeral Charm"
-                variant="portal"
-                position={anchor}
-                onSelect={close}
-                onCancel={close}
-            />
-        ),
-    },
-    {
         slug: "multi-mode",
         label: "Multi-mode picker",
         file: "cards/multi-mode-picker.tsx",
@@ -203,51 +151,9 @@ const SPECIMENS: OverlaySpecimen[] = [
             />
         ),
     },
-    {
-        slug: "phyrexian",
-        label: "Phyrexian mana",
-        file: "cards/phyrexian-picker.tsx",
-        render: (close, anchor) => (
-            <PhyrexianPicker
-                choices={[
-                    { lifePips: 0, label: "{B}{B}" },
-                    { lifePips: 1, label: "{B} + 2 life" },
-                    { lifePips: 2, label: "4 life" },
-                ]}
-                cardName="Dismember"
-                position={anchor}
-                onSelect={close}
-                onCancel={close}
-            />
-        ),
-    },
-    {
-        slug: "selectable-card",
-        label: "Selectable card",
-        file: "cards/selectable-card.tsx",
-        // Inline, not a portal: the seam wraps the card so the lane can wait
-        // on it and scroll it on screen before the probe measures.
-        render: () => (
-            <div data-selectable-card-specimen className="mt-4 w-40 max-w-full">
-                <SelectableCard
-                    cardInstance={card("s1", PRINT.bolt, "hand")}
-                    allowedActions={["cast", "discard"]}
-                />
-            </div>
-        ),
-    },
 ];
 
 export function CastPickersSection() {
-    // The REAL buffer state, not a stub: `SelectableCard` reads it through
-    // `useHandCardCommit`, and with no active choice it holds nothing and
-    // fires nothing.
-    const buffer = usePendingChoiceBufferState({
-        gameId: GAME_ID,
-        playerId: ME,
-        activeChoice: undefined,
-    });
-
     return (
         <Section
             id="cast-pickers"
@@ -258,10 +164,9 @@ export function CastPickersSection() {
                     The cost, mode and preview pickers a cast walks through (
                     <code>src/components/cards/**</code>), mounted from fixture
                     props so each is measured at all five viewports with no game
-                    running (issue #4420). One at a time, like § 16; the
-                    anchored pickers open where their opener was pressed.{" "}
-                    <code>check:ui</code> walks one <code>pick-*</code> surface
-                    per opener.
+                    running (issue #4420). One at a time, like § 16; the card
+                    menu opens beside its opener. <code>check:ui</code> walks
+                    one <code>pick-*</code> surface per opener.
                 </>
             }
         >
@@ -270,9 +175,7 @@ export function CastPickersSection() {
                 openerAttribute="data-cast-picker-specimen"
                 wrap={(mounted) => (
                     <GameContext.Provider value={GAME_CONTEXT}>
-                        <PendingChoiceBufferContext.Provider value={buffer}>
-                            {mounted}
-                        </PendingChoiceBufferContext.Provider>
+                        {mounted}
                     </GameContext.Provider>
                 )}
             />

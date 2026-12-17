@@ -1,4 +1,3 @@
-// surface-form: card-menu
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import {
     cardHasLegalAction,
@@ -6,12 +5,6 @@ import {
 } from "~/lib/card-actionable";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
-import {
-    ContextMenu,
-    ContextMenuContent,
-    ContextMenuItem,
-    ContextMenuTrigger,
-} from "@/components/ui/context-menu";
 import GraveyardIcon from "../icons/graveyard-icon";
 import type { Player } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
@@ -30,6 +23,7 @@ import {
     mayPayRequiredGraveyardReturns,
 } from "~/lib/card-utils";
 import CardsPile from "./cards-pile";
+import PileVerbMenu from "./pile-verb-menu";
 import { useZoneTargetCaption } from "~/hooks/useZoneTargetCaption";
 import { useArrowNodeHover } from "~/hooks/useArrowNodeHover";
 import { zonePileNodeId } from "~/lib/target-arrow-geometry";
@@ -72,7 +66,7 @@ export default function PlayerGraveyard({
     const pileHover = useArrowNodeHover(zonePileNodeId("graveyard", player.id));
     const bufferCtx = usePendingChoiceBuffer();
     const { isMinimized, minimize } = useMinimizedChoice();
-    // The graveyard tile carries NO built-in context menu on the GRE board —
+    // The graveyard tile carries NO built-in Card Menu on the GRE board —
     // the fallback is the empty set, so absent a `PileActionsProvider` the
     // markup below is byte-for-byte what it was (issue #2169).
     const pileActions = usePileActions(player, "graveyard", NO_PILE_ACTIONS);
@@ -83,7 +77,7 @@ export default function PlayerGraveyard({
         menuActions,
         open: pileBrowseOpen,
         onOpenChange: pileBrowseOnOpenChange,
-        hasContextMenu,
+        hasCardMenu,
     } = usePileBrowseMenu(pileActions, open, onOpenChange);
 
     // CR 400.7 / 109.2: this graveyard accepts target clicks only when (a) a
@@ -308,13 +302,13 @@ export default function PlayerGraveyard({
             // while a blocking graveyard pick owns the modal. Issue #2345 —
             // with pile actions present (and outside chip mode),
             // `usePileBrowseMenu` lifts this open state so the menu's
-            // "Browse pile…" item can drive it, and `hasContextMenu` tells
+            // "Browse pile…" item can drive it, and `hasCardMenu` tells
             // `CardsPile` to defer its own click to that menu.
             open={isGraveyardChoice ? undefined : pileBrowseOpen}
             onOpenChange={
                 isGraveyardChoice ? undefined : pileBrowseOnOpenChange
             }
-            hasContextMenu={!isGraveyardChoice && hasContextMenu}
+            hasCardMenu={!isGraveyardChoice && hasCardMenu}
         />
     );
 
@@ -328,26 +322,7 @@ export default function PlayerGraveyard({
             data-zone-owner={player.id}
             className="w-(--card-w-sm) aspect-5/7"
         >
-            {pileActions.length === 0 ? (
-                <div className="relative">{pile}</div>
-            ) : (
-                <ContextMenu>
-                    <ContextMenuTrigger>
-                        <div className="relative cursor-pointer">{pile}</div>
-                    </ContextMenuTrigger>
-                    <ContextMenuContent className="w-56">
-                        {menuActions.map((action) => (
-                            <ContextMenuItem
-                                key={action.key}
-                                inset
-                                onClick={action.onSelect}
-                            >
-                                {action.label}
-                            </ContextMenuItem>
-                        ))}
-                    </ContextMenuContent>
-                </ContextMenu>
-            )}
+            <PileVerbMenu actions={menuActions}>{pile}</PileVerbMenu>
         </div>
     );
 }
