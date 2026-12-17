@@ -29,7 +29,7 @@ export default function ManageYieldsButton({
                     onClick={() => setOpen(true)}
                     variant="secondary"
                     size={variant === "menu" ? "large" : "small"}
-                    className="w-full"
+                    className={variant === "menu" ? "w-full" : "flex-1"}
                 >
                     Manage yields ({seat.resetCount})
                 </Button>

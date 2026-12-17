@@ -424,7 +424,7 @@ export default function ManualBoardView({
                                                             // release over the board
                                                             // from one over the log.
                                                             data-manual-board
-                                                            className="flex h-full w-full flex-col relative overflow-hidden select-none"
+                                                            className="flex h-full w-full flex-col relative overflow-clip select-none"
                                                             onPointerDown={
                                                                 drag.handlers
                                                                     .onPointerDown
