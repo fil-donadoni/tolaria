@@ -1,29 +1,46 @@
-// Issue #13210: a creature lifted toward the midline by combat must paint over
-// the opposing row, whose later DOM order would otherwise cover the lifted
-// card's power/toughness badge hanging below its edge.
+// Issue #13210: the opponent's creature lifted toward the midline by combat must
+// paint over the viewer's row, whose later DOM order would otherwise cover the
+// lifted card's power/toughness badge.
 import { describe, expect, it } from "vitest";
-import { combatSlotZIndex } from "~/lib/combat-slot-z-index";
+import {
+    ATTACHED_HOST_SLOT_Z,
+    combatSlotZIndex,
+    OPPONENT_COMBAT_SLOT_Z,
+} from "~/lib/combat-slot-z-index";
 
 describe("combatSlotZIndex", () => {
-    it("lifts a declared attacker over the opposing row", () => {
-        expect(combatSlotZIndex({ isAttacking: true }, false)).toBeGreaterThan(
-            0
+    it("lifts an opponent attacker over the viewer's row", () => {
+        expect(combatSlotZIndex({ isAttacking: true }, false, true)).toBe(
+            OPPONENT_COMBAT_SLOT_Z
         );
     });
 
-    it("lifts a declared blocker over the opposing row", () => {
-        expect(combatSlotZIndex({ isBlocking: true }, false)).toBeGreaterThan(
-            0
+    it("lifts an opponent blocker over the viewer's row", () => {
+        expect(combatSlotZIndex({ isBlocking: true }, false, true)).toBe(
+            OPPONENT_COMBAT_SLOT_Z
         );
     });
 
-    it("leaves a creature outside combat at its resting level", () => {
-        expect(combatSlotZIndex({}, false)).toBeUndefined();
+    it("never raises the viewer's own combat creatures (confirmed blockers stay under the attacker's badge)", () => {
+        expect(combatSlotZIndex({ isBlocking: true }, false, false)).toBe(
+            undefined
+        );
+        expect(combatSlotZIndex({ isAttacking: true }, false, false)).toBe(
+            undefined
+        );
     });
 
-    it("keeps a host with attachments above a combat lift", () => {
-        const withAttachments = combatSlotZIndex({ isAttacking: true }, true);
-        const combatOnly = combatSlotZIndex({ isAttacking: true }, false);
-        expect(withAttachments).toBeGreaterThan(combatOnly ?? 0);
+    it("leaves an opponent creature outside combat at its resting level", () => {
+        expect(combatSlotZIndex({}, false, true)).toBeUndefined();
+    });
+
+    it("keeps an attachment host's own lift on the viewer's row", () => {
+        expect(combatSlotZIndex({}, true, false)).toBe(ATTACHED_HOST_SLOT_Z);
+    });
+
+    it("keeps an opponent combat creature above a viewer host with attachments", () => {
+        expect(OPPONENT_COMBAT_SLOT_Z).toBeGreaterThan(
+            combatSlotZIndex({}, true, false) ?? 0
+        );
     });
 });

@@ -445,8 +445,12 @@ export default function BoardBattlefield({
                 node: renderHostWithAuras(host),
                 // Lift a host with attached satellites over its neighbours so its
                 // corner peek-stack / ×N badge is not hidden behind them; lift a
-                // creature in combat over the opposing row (issue #13210).
-                zIndex: combatSlotZIndex(host, hostHasAttachments(host.id)),
+                // opponent creature in combat over the viewer's row (issue #13210).
+                zIndex: combatSlotZIndex(
+                    host,
+                    hostHasAttachments(host.id),
+                    mirror === true
+                ),
                 arrivalGlow: arrivalDeferIds?.has(group.key) === true,
             };
         }

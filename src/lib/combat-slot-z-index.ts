@@ -1,27 +1,29 @@
-/** Stack level of a battlefield slot attached to a host (issue #10466): its
- *  peek-stack / ×N badge must stay above everything on the row. */
+/** Stack level of a slot attached to a host (issue #10466): its peek-stack /
+ *  ×N badge must stay above everything on its own row. */
 export const ATTACHED_HOST_SLOT_Z = 30;
 
-/** Stack level of a slot whose creature is in combat (issue #13210).
+/** Stack level of an OPPONENT creature in combat (issue #13210).
  *
- *  Combat lifts a creature toward the midline, so its power/toughness badge —
- *  which hangs just below the card's edge — lands on the opposing row. Zones
- *  are painted in DOM order, so the later (viewer's) row would cover the
- *  opponent's lifted attackers exactly when blockers are chosen. Raising the
- *  combat slot paints it over the neighbouring row; the overlap is only the
- *  badge's few pixels. */
-export const COMBAT_SLOT_Z = 20;
+ *  Combat lifts a creature toward the midline. The opponent's row is mirrored,
+ *  so its power/toughness badge (bottom-right inside the card) faces the
+ *  viewer's row, which is painted later in DOM order and covers up to 50 px of
+ *  it. Raising the opponent's combat slots paints them over the viewer's row.
+ *  Above {@link ATTACHED_HOST_SLOT_Z} so a viewer creature carrying an Aura or
+ *  Equipment cannot cover the badge either; below the HUD (40) and the
+ *  lifted hand card (50). */
+export const OPPONENT_COMBAT_SLOT_Z = 35;
 
-/** The `zIndex` of a permanent's slot: attachments win over a combat lift,
- *  a creature in combat is lifted over the opposing row, anything else keeps
- *  its resting level (`undefined`). */
+/** The `zIndex` of a permanent's slot. Only the mirrored (opponent) row has
+ *  its badges facing the midline, so only its combat creatures are raised;
+ *  the viewer's combat slots keep their resting level and stay under it.
+ *  Attachments keep their own lift; anything else is `undefined`. */
 export function combatSlotZIndex(
     card: { isAttacking?: boolean; isBlocking?: boolean },
-    hasAttachments: boolean
+    hasAttachments: boolean,
+    mirror: boolean
 ): number | undefined {
-    if (hasAttachments) return ATTACHED_HOST_SLOT_Z;
-    if (card.isAttacking === true || card.isBlocking === true) {
-        return COMBAT_SLOT_Z;
+    if (mirror && (card.isAttacking === true || card.isBlocking === true)) {
+        return OPPONENT_COMBAT_SLOT_Z;
     }
-    return undefined;
+    return hasAttachments ? ATTACHED_HOST_SLOT_Z : undefined;
 }
