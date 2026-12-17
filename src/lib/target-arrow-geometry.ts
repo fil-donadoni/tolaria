@@ -512,7 +512,14 @@ export function resolveArrowHighlight(
         }
     }
     if (keys.size === 0) return null;
-    return { keys, nodes, focus: targetHit ? "target" : "combat" };
+    // A relationship that is ALSO a combat cluster reads with plain dimming:
+    // the veil's padded holes cannot draw an overlapping (lifted) attacker, a
+    // round seat or the arrows crossing a lit card whole (issue #13156).
+    return {
+        keys,
+        nodes,
+        focus: targetHit && clusters.size === 0 ? "target" : "combat",
+    };
 }
 
 /** Which hover wins (issue #9500). A hovered arrow beats the card under the
