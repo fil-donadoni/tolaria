@@ -117429,6 +117429,14 @@
         "source": "compiled"
     },
     {
+        "name": "Warp Speed",
+        "scryfallId": "fdb5b940-9f62-47ad-8e80-5996daad0c9b",
+        "oracleId": "5a824931-2b65-42b1-8653-d4313a6693d2",
+        "firstSet": "trk",
+        "firstPrintId": "fdb5b940-9f62-47ad-8e80-5996daad0c9b",
+        "firstPrintSet": "trk"
+    },
+    {
         "name": "Warpath Ghoul",
         "scryfallId": "2c6cc262-ba0c-4cca-ae9c-24a1824753e4",
         "oracleId": "17ae652c-b1c7-4dde-ae9e-50b9e286776c",
