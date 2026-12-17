@@ -67,3 +67,35 @@ export function saveBattlefieldGrouping(
         // best-effort persistence — quota/serialization errors are ignored
     }
 }
+
+/** Issue #11652 — a permanent whose only choice is one ability with a
+ *  recoverable cost activates it on the first click, instead of showing its bar
+ *  first. Off by default, so a stray click never activates anything. */
+export const DEFAULT_ONE_CLICK_ABILITY = false;
+
+const ONE_CLICK_ABILITY_KEY = "tolaria:boardViewPrefs:oneClickAbility";
+
+export function loadOneClickAbility(
+    storage: Storage = window.localStorage
+): boolean {
+    try {
+        const raw = storage.getItem(ONE_CLICK_ABILITY_KEY);
+        if (raw === null) return DEFAULT_ONE_CLICK_ABILITY;
+        const parsed = JSON.parse(raw) as unknown;
+        return typeof parsed === "boolean" ? parsed : DEFAULT_ONE_CLICK_ABILITY;
+    } catch {
+        return DEFAULT_ONE_CLICK_ABILITY;
+    }
+}
+
+/** Best-effort write, like {@link saveBattlefieldGrouping}. */
+export function saveOneClickAbility(
+    on: boolean,
+    storage: Storage = window.localStorage
+): void {
+    try {
+        storage.setItem(ONE_CLICK_ABILITY_KEY, JSON.stringify(on));
+    } catch {
+        // best-effort persistence — quota/serialization errors are ignored
+    }
+}

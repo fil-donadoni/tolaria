@@ -94,8 +94,7 @@ vi.mock("../spatial-zone", () => ({
 vi.mock("../combat-panels", () => ({ default: () => null }));
 
 const { default: BoardBattlefield } = await import("../board-battlefield");
-const { default: ActivatableAbilityMenu } =
-    await import("../activatable-ability-menu");
+const { default: PermanentCardMenu } = await import("../permanent-card-menu");
 
 function makeContext(
     allPlayers: Player[]
@@ -367,20 +366,19 @@ describe("an arrow can be removed from the acting card's menu (#2171 AC2)", () =
 
         const abilities = interaction.getActivatable(stubCard("bolt"));
         render(
-            <ActivatableAbilityMenu
-                abilities={abilities}
-                onActivate={(abilityId, keepPriority) =>
+            <PermanentCardMenu
+                items={abilities}
+                anchor={null}
+                viaTouch
+                onSelect={(ability, keepPriority) =>
                     interaction.handleActivateAbility(
                         "bolt",
-                        abilityId,
+                        ability.id,
                         keepPriority
                     )
                 }
-                sheetOpen
-                onSheetClose={() => {}}
-            >
-                <div data-testid="card" />
-            </ActivatableAbilityMenu>
+                onClose={() => {}}
+            />
         );
         expect(screen.getAllByText("Remove arrow(s)").length).toBeGreaterThan(
             0

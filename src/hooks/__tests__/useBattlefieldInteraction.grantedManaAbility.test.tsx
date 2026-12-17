@@ -267,13 +267,10 @@ describe("useBattlefieldInteraction — granted mana abilities reach the CLICK h
         expect(entries).toEqual([
             { id: COSTED_ID, oracleText: "{1}, {T}: Add {W}." },
         ]);
-        // ...and THAT is what keeps the plain tap path away from it:
-        // `BoardBattlefieldCard` / `BattlefieldCard` bind their own tap/pay
-        // `onClick` only when the permanent has NO activatable abilities
-        // (`useAbilityCardClick` — "the card's own tap/pay is intentionally
-        // NOT bound here"). With an empty list the click would fall through to
-        // `handleClick` → `tapUntap`, silently charging the {1}.
-        expect(entries.length > 0).toBe(true);
+        // ...and THAT is what keeps the plain tap path away from it: with no
+        // row the click would fall through to `handleClick` → `tapUntap`,
+        // silently charging the {1}.
+        expect(handle.current!.getClickPlan(card).kind).toBe("menu");
     });
 
     it("clicking that granted cost-bearing entry routes to the mana flow, never activateAbility", () => {
@@ -325,7 +322,9 @@ describe("useBattlefieldInteraction — granted mana abilities reach the CLICK h
                         false
                     );
                 });
-                expect(document.querySelectorAll("button")).toHaveLength(2);
+                expect(
+                    document.querySelectorAll('[role="menuitem"]')
+                ).toHaveLength(2);
                 expect(tapUntap).not.toHaveBeenCalled();
                 expect(activateAbility).not.toHaveBeenCalled();
             }

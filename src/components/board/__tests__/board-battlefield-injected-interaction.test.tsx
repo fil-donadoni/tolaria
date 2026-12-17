@@ -79,7 +79,7 @@ function makeStubResult(overlayLabel: string): BattlefieldInteractionResult {
         }),
         canInteract: () => false,
         handleClick: () => {},
-        handleClickWithEvent: () => {},
+        getClickPlan: () => ({ kind: "today" }),
         getActivatable: () => [],
         handleActivateAbility: () => {},
         isSelectingOnThisBoard: false,

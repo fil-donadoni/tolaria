@@ -167,7 +167,7 @@ export function PanelsDialogsSections() {
                             Open live demo
                         </button>
                         <Where>
-                            activatable-ability-menu · hand-card-action-menu ·
+                            permanent-card-menu · hand-card-action-menu ·
                             selectable-card
                         </Where>
                     </Specimen>
@@ -180,8 +180,8 @@ export function PanelsDialogsSections() {
                             </p>
                         </div>
                         <Where>
-                            mana-choice · alt-cost · mode · phyrexian ·
-                            library-order · trigger-order
+                            alt-cost · mode · phyrexian · library-order ·
+                            trigger-order
                         </Where>
                     </Specimen>
                 </div>

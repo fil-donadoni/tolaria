@@ -4,7 +4,7 @@
 // (`PlayerBattlefield` → `BattlefieldCard`, since deleted) already had: a
 // right-click context menu / touch action-sheet listing the permanent's activatable abilities, both
 // driven by the shared `useBattlefieldInteraction` hook (`getActivatable` +
-// `handleActivateAbility`) and the shared `ActivatableAbilityMenu`.
+// `handleActivateAbility`) and the shared `PermanentCardMenu`.
 //
 // These tests render each board's battlefield against identical mocked mutations
 // + game context and compare the dispatched `activateAbility` / `tapUntap` args
@@ -75,6 +75,18 @@ const STACK_DEF = {
             useStack: true,
             oracleText: "{T}: Prodigal Sorcerer deals 1 damage to any target.",
             cost: { tap: true },
+        },
+    ],
+};
+const SAC_DEF = {
+    id: "sac-def",
+    name: "Seal of Fire",
+    activatedAbilities: [
+        {
+            id: "seal-sac",
+            useStack: true,
+            oracleText: "Sacrifice this enchantment: It deals 2 damage.",
+            cost: { sacrifice: true },
         },
     ],
 };
@@ -244,6 +256,7 @@ const DEFS: Record<string, unknown> = {
     "aura-def": AURA_DEF,
     "stack-def": STACK_DEF,
     "x-def": X_DEF,
+    "sac-def": SAC_DEF,
     "dual-def": DUAL_DEF,
     "any-def": ANY_DEF,
     "mana-cost-def": MANA_COST_DEF,
@@ -316,6 +329,7 @@ vi.mock("../../cards/cast-cost-dialog", async () => {
 });
 
 import BoardBattlefield from "../board-battlefield";
+import { saveOneClickAbility } from "~/lib/boardViewPrefs";
 
 function permanent(
     id: string,
@@ -554,30 +568,73 @@ describe("board battlefield activated-ability parity with the classic board (#27
         expect(activateAbility).not.toHaveBeenCalled();
     });
 
-    it("(f) a touch tap on a single-ability permanent fires it immediately on both boards", () => {
+    it("(f) a touch tap on a single-ability permanent shows its row first; the second tap fires it", () => {
         const me = makePlayer("me", [permanent("tim1", "stack-def")]);
-
-        const tapCard = (root: HTMLElement) => {
-            const el = root.querySelector<HTMLElement>(
-                '[data-arrow-anchor-permanent="tim1"]'
-            )!;
-            // touchStart flags the next click as a touch tap; the click then
-            // diverts to the single ability instead of the card's tap/pay.
-            fireEvent.touchStart(el);
-            fireEvent.click(el);
-        };
-
         const { container } = renderSpatial(me, [me]);
-        tapCard(container);
-        const spatialArgs = activateAbility.mock.calls[0][0];
+        const el = container.querySelector<HTMLElement>(
+            '[data-arrow-anchor-permanent="tim1"]'
+        )!;
+        fireEvent.touchStart(el);
+        fireEvent.click(el);
 
-        expect(spatialArgs).toMatchObject({
+        expect(activateAbility).not.toHaveBeenCalled();
+        fireEvent.click(
+            within(
+                document.querySelector<HTMLElement>("[data-action-sheet]")!
+            ).getByRole("button", { name: /deals 1 damage/ })
+        );
+        expect(activateAbility.mock.calls[0][0]).toMatchObject({
             cardInstanceId: "tim1",
             abilityId: "tim-ping",
         });
         // keep-priority is unavailable on a touch tap (no modifier key).
-        expect(spatialArgs!.keepPriority).toBeUndefined();
+        expect(activateAbility.mock.calls[0][0]!.keepPriority).toBeUndefined();
         expect(tapUntap).not.toHaveBeenCalled();
+    });
+
+    describe("a lone ability (PRD #11621 §B)", () => {
+        const clickTim = (root: HTMLElement, id: string) =>
+            fireEvent.click(
+                root.querySelector<HTMLElement>(
+                    `[data-arrow-anchor-permanent="${id}"]`
+                )!
+            );
+
+        afterEach(() => window.localStorage.clear());
+
+        it("shows its bar on the first click by default", () => {
+            const me = makePlayer("me", [permanent("tim1", "stack-def")]);
+            const { container } = renderSpatial(me, [me]);
+            clickTim(container, "tim1");
+            expect(activateAbility).not.toHaveBeenCalled();
+            expect(within(document.body).getAllByRole("menuitem")).toHaveLength(
+                1
+            );
+        });
+
+        it("fires on the first click once the player prefers it", () => {
+            saveOneClickAbility(true);
+            const me = makePlayer("me", [permanent("tim1", "stack-def")]);
+            const { container } = renderSpatial(me, [me]);
+            clickTim(container, "tim1");
+            expect(activateAbility.mock.calls[0]?.[0]).toMatchObject({
+                abilityId: "tim-ping",
+            });
+            expect(
+                within(document.body).queryAllByRole("menuitem")
+            ).toHaveLength(0);
+        });
+
+        it("still asks first for a cost it cannot give back, preference or not", () => {
+            saveOneClickAbility(true);
+            const me = makePlayer("me", [permanent("seal1", "sac-def")]);
+            const { container } = renderSpatial(me, [me]);
+            clickTim(container, "seal1");
+            expect(activateAbility).not.toHaveBeenCalled();
+            expect(within(document.body).getAllByRole("menuitem")).toHaveLength(
+                1
+            );
+        });
     });
 
     it("(g) a genuine right-click does NOT open the ability menu — it belongs to the preview; a left click does", () => {

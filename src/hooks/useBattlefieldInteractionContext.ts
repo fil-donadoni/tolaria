@@ -11,19 +11,15 @@ export type BattlefieldInteractionResult = ReturnType<
 > & {
     /** Click POLICY for a permanent that also carries activatable abilities
      *  (issue #2169). The GRE hook never sets it, so it is `undefined` there
-     *  and `BoardBattlefieldCard` keeps today's rule verbatim: when a
-     *  permanent has abilities, a left click opens the ability menu and the
-     *  card's own tap/pay handler is deliberately NOT bound ("a permanent that
-     *  has both a tap and an ability is never tapped by a stray click" —
-     *  `useAbilityCardClick`).
+     *  and a left click that opens the Card Menu does nothing else: a
+     *  permanent that has both a tap and an ability is never tapped by a stray
+     *  click (`useCardMenu`).
      *
      *  A Manual Game inverts that: EVERY permanent carries the full manual
      *  verb list, and tapping is the primary gesture, so suppressing the click
      *  would leave a manual board with no way to tap at all. Setting this
-     *  makes a desktop left click fire the card's own click handler AND still
-     *  bubble to the menu trigger — exactly what the hand-written manual board
-     *  did before the swap. Touch is unaffected: the tap still opens the
-     *  action sheet. */
+     *  makes a mouse click fire the card's own click handler AND open the menu.
+     *  Touch is unaffected: the tap only opens the sheet. */
     clickActsWithAbilities?: boolean;
 };
 

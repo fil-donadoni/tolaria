@@ -1,5 +1,6 @@
 import { Panel, PanelHeader, PanelBody } from "~/components/ui/panel";
 import BattlefieldGroupingOptions from "~/components/board/battlefield-grouping-options";
+import OneClickAbilityOption from "~/components/board/one-click-ability-option";
 
 /**
  * Board Settings section (issue #7429). Per-device board presentation — not a
@@ -11,10 +12,13 @@ export default function SettingsBoardSection() {
         <Panel>
             <PanelHeader
                 title="Board"
-                subtitle="How identical permanents lay out on the battlefield"
+                subtitle="How permanents lay out and answer a click"
             />
             <PanelBody>
-                <BattlefieldGroupingOptions legendVisible={false} />
+                <div className="flex flex-col gap-4">
+                    <BattlefieldGroupingOptions />
+                    <OneClickAbilityOption />
+                </div>
             </PanelBody>
         </Panel>
     );
