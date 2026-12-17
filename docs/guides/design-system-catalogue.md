@@ -138,6 +138,7 @@ construction: what a predicate does not see is said beside it.
 | `iconSize`           | a lucide icon sized by `h-*`/`w-*`, `size={…}` or any `size-*` off the one scale                                                             |
 | `handRolledFrame`    | a block container whose own class list carries a full border, a radius and a fill — the `Panel`'s three ingredients by hand                  |
 | `surfaceWithoutForm` | a [surface](#g-surface) file with no `surface-form:` declaration                                                                             |
+| `focusedChoiceOffContainer` | a file declaring `surface-form: focused-choice` that does not render `FocusedChoice` |
 | `pageOutsideModel`   | a non-admin route module reaching no page container                                                                                          |
 
 ## When the guard reds
