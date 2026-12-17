@@ -24,6 +24,9 @@ type SeatMedallionProps = {
     /** The seat's counter pills (issue #11677), rendered by the caller;
      *  under the name, right of the ring. */
     counters?: ReactNode;
+    /** The Bo3 Game-score pips (issue #13135), beside the name; same height
+     *  as the name, so the footprint is the same with and without. */
+    pips?: ReactNode;
 };
 
 /** The seat medallion, as the owner approved it on the prototype (variant A,
@@ -49,6 +52,7 @@ export default function SeatMedallion({
     stateShadow,
     avatar = null,
     counters = null,
+    pips = null,
 }: SeatMedallionProps) {
     const initial = (name.trim()[0] ?? "?").toUpperCase();
     return (
@@ -84,11 +88,14 @@ export default function SeatMedallion({
                 </div>
             </div>
             <div className="flex h-[88px] min-w-0 flex-1 flex-col items-start justify-center gap-1.5">
-                <span
-                    className="max-w-[170px] truncate type-label font-semibold tracking-[0.14em] text-text [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]"
-                    data-plaque-name
-                >
-                    {name}
+                <span className="flex max-w-full items-center gap-2">
+                    <span
+                        className="max-w-[170px] truncate type-label font-semibold tracking-[0.14em] text-text [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]"
+                        data-plaque-name
+                    >
+                        {name}
+                    </span>
+                    {pips}
                 </span>
                 {counters}
             </div>

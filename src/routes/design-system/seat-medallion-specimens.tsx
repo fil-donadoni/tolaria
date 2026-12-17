@@ -2,6 +2,8 @@
 // longest name and a three-digit life included, since they are what would move
 // the box: every specimen keeps the same footprint.
 import SeatMedallion from "~/components/board/seat-medallion";
+import SeatMatchPips from "~/components/board/seat-match-pips";
+import { GameContext, type GameContextValue } from "~/hooks/useGameContext";
 import { Specimen, Where } from "./lib";
 
 const STATES: {
@@ -33,7 +35,7 @@ const STATES: {
 export default function SeatMedallionSpecimens() {
     return (
         <Specimen
-            label="seat medallion — ring, initial, life pill, name"
+            label="seat medallion — ring, initial, life pill, name, Bo3 game pips"
             tone="now"
             note="the ring and the pill's edge light in the seat's hue on that seat's turn; with no avatar chosen the initial sits in the ring"
         >
@@ -53,6 +55,28 @@ export default function SeatMedallionSpecimens() {
                                     </span>
                                 }
                                 ring={s.ring}
+                                pips={
+                                    <GameContext
+                                        value={
+                                            {
+                                                matchScore: {
+                                                    gameNumber: 2,
+                                                    scores: {
+                                                        [s.name]:
+                                                            s.life > 100
+                                                                ? 0
+                                                                : 1,
+                                                    },
+                                                },
+                                            } as unknown as GameContextValue
+                                        }
+                                    >
+                                        <SeatMatchPips
+                                            playerId={s.name}
+                                            tooltip
+                                        />
+                                    </GameContext>
+                                }
                             />
                         </div>
                         <span className="type-secondary text-text-muted">
