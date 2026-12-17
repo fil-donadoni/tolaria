@@ -9,18 +9,18 @@ import TargetThumb from "./target-thumb";
 const LINE_THUMB_W = 26;
 
 /**
- * A stack row's Targets block (issue #9326, variant B): every announced target
+ * A stack row's Targets block (issue #9326): every announced target
  * (CR 601.2c), whatever its kind, on its own line — a small card image, a
  * crosshair + the name, and WHERE it is ("#4 in Opponent's graveyard", "#5 on
  * the stack (spell)", "on your battlefield", "player"). It collapses like
  * every other game box (header only).
  *
- * The arrows leave the row's card image, never these lines (issue #11688).
+ * The arrows leave the row's card image, never these lines.
  *
  * The header toggle is a plain clickable span, not a `role="button"`: the
  * whole row is already a button (spell targeting), and a control nested in a
- * control is invalid HTML and an axe `nested-interactive` red (issue #3556's
- * reason for keeping the yield toggle a sibling).
+ * control is invalid HTML and an axe `nested-interactive` red (the yield
+ * toggle is a sibling of the row for the same reason).
  */
 export default function StackRowTargets({
     item,
