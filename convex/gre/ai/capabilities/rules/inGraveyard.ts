@@ -165,8 +165,8 @@ function siteRepeats(
     return false;
 }
 
-/** The heads on the card's own arrival or departure (CR 603.6a, 603.6c,
- *  603.10a): it passes that way once. */
+/** The heads on the card's own arrival or departure (CR 603.6a, 603.6c): it
+ *  passes that way once. */
 const OWN_PASSAGE_KINDS: ReadonlySet<string> = new Set([
     "entered",
     "died",
