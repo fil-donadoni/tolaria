@@ -124,9 +124,19 @@ export function useDomAnchorPublisher(
                 els.forEach((el) => {
                     const id = el.getAttribute(attr);
                     if (!id) return;
-                    const r = CLIPPED_KINDS.has(kind)
-                        ? visibleRect(el)
-                        : el.getBoundingClientRect();
+                    // PROTOTYPE (issue #11687) — the seat medallion hides
+                    // the nameplate: a player arrow lands on its ring.
+                    const ring =
+                        kind === "player"
+                            ? document.querySelector<HTMLElement>(
+                                  `[data-proto-player-ring="${id}"]`
+                              )
+                            : null;
+                    const r = ring
+                        ? ring.getBoundingClientRect()
+                        : CLIPPED_KINDS.has(kind)
+                          ? visibleRect(el)
+                          : el.getBoundingClientRect();
                     // Scrolled out of its panel: no anchor (see CLIPPED_KINDS).
                     if (!r) return;
                     // A `display:none` ancestor (BoardPileChips' hidden dialog

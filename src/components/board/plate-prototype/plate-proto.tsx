@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useViewportMode } from "~/hooks/useViewportMode";
+import { repositionAnchors } from "~/hooks/anchor-reposition";
 import { artSrc } from "../board-ground-prototype/ground-proto-params";
 import PodTip from "../pod-prototype/pod-tip";
 import { counterSpecimens } from "./counter-specimens";
@@ -58,6 +59,13 @@ export default function PlateProto() {
         m();
         return () => window.clearInterval(t);
     }, [variant, allPlayers.length]);
+
+    // Issue #11687: player arrows land on the ring — re-measure once it moved.
+    const spotKey = spots.map((s) => `${s.id}@${s.left},${s.top}`).join("|");
+    useEffect(() => {
+        const t = window.setTimeout(repositionAnchors, 50);
+        return () => window.clearTimeout(t);
+    }, [spotKey, variant]);
 
     if (!import.meta.env.DEV || variant === "0" || !desktop) return null;
     const pills = counterSpecimens(crowded);
@@ -154,6 +162,7 @@ export default function PlateProto() {
                     >
                         <div className="relative shrink-0">
                             <div
+                                data-proto-player-ring={s.id}
                                 className="size-[88px] rounded-full p-[3px]"
                                 style={{
                                     background: `conic-gradient(from 210deg, ${ring}, rgba(239,233,218,0.12), ${ring})`,
