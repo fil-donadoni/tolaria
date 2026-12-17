@@ -1122,7 +1122,7 @@
     {
         "file": "convex/cards/__tests__/capabilityRegistry.bot.test.ts",
         "test": "the two sides are named by meaning (ADR 0192 Amendment I, point 2) > the cheat and trigger rows are stated by their enabler, every other unbounded row by its payoff",
-        "reason": "Census over CAPABILITY_REGISTRY: every unbounded row's statedBy matches its declared side"
+        "reason": "Pin on ADR 0192 Amendment I point 2: the six enabler-stated rows, every other unbounded row defaults to payoff"
     },
     {
         "file": "convex/limited/__tests__/planeswalkerNames.test.ts",
@@ -1132,6 +1132,6 @@
     {
         "file": "src/lib/__tests__/portrait-board-bands.test.ts",
         "test": "the opponent's seat ring by their hand (issue #13112) > the hand strip ends PORTRAIT_OPPONENT_SEAT_W short of the right edge",
-        "reason": "Class drift tie: the hand strip class spelling follows the independent PORTRAIT_OPPONENT_SEAT_W"
+        "reason": "Class drift tie: the hand strip class spelling must follow PORTRAIT_OPPONENT_SEAT_W (same file, Tailwind needs a literal class)"
     }
 ]
