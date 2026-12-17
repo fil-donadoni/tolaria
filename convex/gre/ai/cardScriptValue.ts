@@ -1305,14 +1305,19 @@ export function dslStandingAbilityScriptValue(
     /** Issue #5164 — see `abilityScriptOpValue`. */
     engineLens?: LatentLens
 ): number | undefined {
-    const standing = abilityScriptOpValue(
-        def,
-        ctx,
-        undefined,
-        "standing",
-        engineLens
-    );
-    return standing && standing.points * ABILITY_SCRIPT_DISCOUNT;
+    const points = dslStandingAbilityInPlayValue(def, ctx, engineLens);
+    return points === undefined ? undefined : points * ABILITY_SCRIPT_DISCOUNT;
+}
+
+/** The same standing reading for a permanent IN PLAY, undiscounted: the
+ *  discount stands for a card still to be cast. */
+export function dslStandingAbilityInPlayValue(
+    def: ExpandedCardDefinition,
+    ctx: GroundingContext = contextFreeGrounding(),
+    engineLens?: LatentLens
+): number | undefined {
+    return abilityScriptOpValue(def, ctx, undefined, "standing", engineLens)
+        ?.points;
 }
 
 /** Issue #9973 — the latent worth of a PLANESWALKER's loyalty abilities: the

@@ -23,7 +23,8 @@ export default function CardPreviewCapabilityGoals({
                         <span className="font-mono">{row.goal}</span>
                         {row.magnitude && (
                             <span className="text-text-muted">
-                                {row.magnitude.unit} {row.magnitude.value}
+                                {row.magnitude.unit}{" "}
+                                {Number(row.magnitude.value.toFixed(2))}
                             </span>
                         )}
                         <span

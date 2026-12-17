@@ -380,16 +380,48 @@ Decision 3 for the `cheat` family alone.
    card of mana value 3 for one mana: yes. Goblin Engineer, on the turn it can
    act, finds nothing three lands would not cast: it is a tutor. A cap at the
    X paid (Green Sun's Zenith) is the same case.
-2. **A payoff of `cheat` has mana value 4 or more.** This is the one structural
-   threshold written by hand, and it lives in the registry
-   (`manaValueAtLeast`), not in a rule: up to 3, a permanent is no stronger
-   than what its controller could pay for anyway. How far above the floor a
-   card has to be depends on the deck and the format, and is still read off the
-   magnitude.
+2. **A payoff of `cheat` has mana value 4 or more.** Replaced the same day by
+   Amendment III: it took the cost of a card for its strength.
 3. **Cycling is a discard.** A trigger on cycling the card itself (landcycling
    and its kin too) is a payoff of `discard`.
 4. **A card of one's own graveyard put back into the library** (Soldevi Digger)
    uses the graveyard: a payoff of `in-graveyard`.
+
+## Amendment III (2026-12-17, issue #12726): a cheat pays off with what is strong, not with what is dear
+
+Barrowgoyf costs three and is one of the best creatures to put into play: under
+a floor on mana value, being cheap made it unfit. The owner's rulings:
+
+1. **The bar is strength in play.** A payoff of `cheat` beats a plain 3/3
+   (`WORTH_CHEATING_BODY`, Hill Giant) by its body, its keywords, what it does
+   on entering and what it can do after. The measure is the Bot's own
+   (`rules/strength.ts`), for a card in play and not in hand, on the base
+   weights and not the fitted ones, so that a refit retags nothing. A card that
+   can spend itself is worth the better of staying and being spent.
+2. **Abilities count.** Snapcaster Mage is a 2/1 whose worth is its flashback:
+   the body alone would leave it out. Flash adds nothing here, because it is a
+   way to cast a card and this one is put in.
+3. **What cannot be read is let in.** A size counted in play, a copy, a tax, an
+   ability with no known value: none is evidence of weakness. Better a weak card
+   too many than Necropotence missed. A fixed bonus is read (Kird Ape is a 2/3),
+   and so are a mana rock and an Aura or Equipment that only gives a bonus to a
+   host it enters without.
+4. **A cost is read only as a cost.** A card that costs one mana or less is no
+   payoff, however strong (Ragavan, Mother of Runes): the cheapest cheat costs
+   as much (`CHEAPEST_CHEAT_MANA_VALUE`), so nothing is saved. On the enabler
+   side a ceiling is compared with what its controller could pay for by then
+   (Amendment II, point 1).
+5. **The magnitude of `cheat` is that strength**, in reference bodies, in place
+   of the mana value: what a stronger card is worth more is learned.
+6. **A computed measure is not sampled.** Decision 6 asks the owner to judge
+   what a card's text does. How strong a card is comes out of a calculation, so
+   the `cheat` payoff has no sample: it is checked on pairs the owner states,
+   stronger first (`strength.bot.test.ts`: Ragavan over Hill Giant).
+
+The baseline does not move with the deck or the format yet. An upkeep drawback
+is not counted; a body that sacrifices itself on entering (Uro) is. The measure
+inherits the Bot's own mistakes: Mother of Runes still reads below Hill Giant,
+and Stoneforge Mystic's abilities have no price.
 
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
