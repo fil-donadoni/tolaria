@@ -64,7 +64,7 @@ export function plotPaymentPlan(
 ): AutoTapPlan | null {
     const cost = getPlotCost(card);
     if (!cost) return null;
-    return specialActionPaymentPlan(state, player, cost);
+    return specialActionPaymentPlan(state, player, cost, card.id);
 }
 
 /** CR 702.170a / 116.2k — true iff `player` may plot `card` right now: a card

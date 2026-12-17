@@ -16,8 +16,14 @@ import {
     isTapLockedBySummoningSickness,
 } from "./constants";
 import { totalKickerCount } from "./kicker";
+import { isSorceryTimingFor } from "./phases";
 import type { Phase } from "./types";
-import type { CardInstanceState, GameState, PendingCast } from "./state";
+import type {
+    CardInstanceState,
+    GameState,
+    PendingCast,
+    PlayerState,
+} from "./state";
 import {
     applyCostModifiers,
     applyEntersWithCounters,
@@ -109,6 +115,45 @@ export function buildHandSpellDemands(
         demands.push({ id: card.id, cost });
     }
     return demands;
+}
+
+/** The timing every Auto-Tap Demand of `playerId` is filtered by (CR 307 /
+ *  601.3a): sorcery-speed plays count only at that player's sorcery timing. */
+export function autoTapDemandTiming(
+    state: GameState,
+    playerId: string
+): AbilityDemandTiming {
+    return {
+        phase: state.phase,
+        isControllersTurn: state.activePlayerId === playerId,
+        isSorceryTiming: isSorceryTimingFor(state, playerId),
+    };
+}
+
+/**
+ * The Demands a smart Auto-Tap (PRD #472, ADR 0034) preserves whatever is being
+ * paid for: the paying player's other castable hand spells — their own hand, so
+ * no hidden-info leak and the same for every seat — and the mana-costed
+ * activated abilities on their battlefield (CR 602.1). Each ability is counted
+ * ONCE per (permanent, ability): repeatable activations don't multiply the
+ * Demand. `payingForId` is the hand card being paid for, excluded. Shared by
+ * every Auto-Tap that pays a cast, an activation, a `may-pay` and a special
+ * action (`specialActionPaymentPlan`), so each preserves the same plays.
+ */
+export function standingAutoTapDemands(
+    state: GameState,
+    player: PlayerState,
+    timing: AbilityDemandTiming,
+    payingForId?: string
+): Demand[] {
+    return [
+        ...buildHandSpellDemands(
+            player.hand,
+            payingForId,
+            timing.isSorceryTiming
+        ),
+        ...buildBoardAbilityDemands(state, player.battlefield, timing),
+    ];
 }
 
 /** The timing facts an ability Demand is filtered by (CR 602.5), read once by

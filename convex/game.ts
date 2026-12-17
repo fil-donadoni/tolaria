@@ -79,7 +79,6 @@ import {
     payManaCost,
     manaSpentDelta,
     validateManaSpendOrder,
-    payManaCostForSpell,
     payManaCostWithRiders,
     spendablePoolWithRiders,
     spendablePoolForSpell,
@@ -148,7 +147,6 @@ import {
     solveSmartAutoTap,
     solveAutoTapPartial,
     withoutSacrificeOptions,
-    manaFromPlan,
     floatingAfterPlan,
     type AutoTapPlan,
     type AutoTapSource,
@@ -157,10 +155,9 @@ import {
 import { mayPayAutoTapInputs } from "./gre/mayPayAutoTap";
 import { evaluateAutoTapPosition } from "./gre/evaluate";
 import {
-    buildBoardAbilityDemands,
+    autoTapDemandTiming,
     buildCastPermanentAbilityDemands,
-    buildHandSpellDemands,
-    type AbilityDemandTiming,
+    standingAutoTapDemands,
 } from "./gre/autoTapDemands";
 import {
     isGuardedAgainst,
@@ -461,7 +458,6 @@ import { assertExpectedInput } from "./gre/expectedInput";
 import {
     drainAutoPasses,
     finalizeDrawReplacementPay,
-    isSorceryTimingFor,
     wasCastOffSorceryTiming,
 } from "./gre/phases";
 import {
@@ -620,7 +616,10 @@ import {
 import { applyPlot } from "./gre/plot";
 import { applyForetell } from "./gre/foretell";
 import { applySuspend } from "./gre/suspend";
-import { paySpecialActionManaCost } from "./gre/specialActionPayment";
+import {
+    paySpecialActionManaCost,
+    specialActionPaymentPlan,
+} from "./gre/specialActionPayment";
 import { isOverloadAlternativeCost } from "./gre/overload";
 import { isEmergeAlternativeCost, settleEmergeReduction } from "./gre/emerge";
 import { turnFaceUpOnBattlefield } from "./gre/faceDown";
@@ -4555,56 +4554,28 @@ export const summonCompanion = mutation({
             throw new Error("Can't summon your companion right now");
         }
 
-        const subs = getManaSubstitutions(state, player.id);
-        const sources = buildAutoTapSources(
-            player.battlefield,
-            manaGateBattlefields(state),
-            undefined,
-            state
-        );
-        // CR 106.6 (issue #3354) — the payment below already admits a
-        // bare-rider unit (`payManaCostForSpell` with no spell types), so the
-        // PLAN must count it too or the two disagree and the button refuses a
-        // tax the payer could cover.
-        const plan = solveSmartAutoTap(
-            spendablePoolWithRiders(player),
-            COMPANION_SUMMON_COST,
-            subs,
-            sources
+        // CR 106.6 (issue #3354) — the payment below admits a bare-rider unit
+        // (`paySpecialActionManaCost`, no spell types); the shared plan
+        // counts it too, and preserves the payer's Demands
+        // (ADR 0034), exactly as `canSummonCompanion` read it.
+        const plan = specialActionPaymentPlan(
+            state,
+            player,
+            COMPANION_SUMMON_COST
         );
         if (plan === null) {
             throw new Error("Can't afford the companion's {3} summon cost");
         }
-
         state.pendingCompanionPay = {
             playerId: player.id,
             manaCost: COMPANION_SUMMON_COST,
             tappedLandIds: plan.map((step) => step.cardId),
         };
 
-        // Tap the planned lands and add their mana (CR 605.1a), mirroring
-        // `castChosenSpell`'s auto-tap-and-commit sequence.
-        const tappedIds = new Set(plan.map((step) => step.cardId));
-        for (const src of player.battlefield) {
-            if (tappedIds.has(src.id)) src.isTapped = true;
-        }
-        // CR 614.1a (issue #3811) — the auto-tap deposit is a production site
-        // too: the controller's production-colour replacement applies.
-        const produced = replaceProducedManaColor(
-            state,
-            player.id,
-            manaFromPlan(sources, plan)
-        );
-        for (const color of MANA_COLORS) {
-            const v2 = produced[color];
-            if (v2) player.manaPool[color] = (player.manaPool[color] ?? 0) + v2;
-        }
-        // CR 702.139a — pay the flat {3} with no card types, so a genuinely
-        // RESTRICTED unit is ineligible (a special action is not a spell cast)
-        // while a bare-rider one, which restricts nothing, is admitted and
-        // spent last (CR 106.6, issue #3354).
-        payManaCostForSpell(player, COMPANION_SUMMON_COST, [], subs);
-        commitLandsForCost(player, COMPANION_SUMMON_COST);
+        // CR 605.1a / 702.139a — tap the planned sources, add their mana and
+        // pay the flat {3} with no card types (a special action is not a
+        // spell cast), the leg every special action shares.
+        paySpecialActionManaCost(state, player, COMPANION_SUMMON_COST, plan);
 
         // Move the companion into hand (no stack item, CR 116.2a) and mark it
         // spent. The slot's `instance` is left in place (a historical record —
@@ -9656,43 +9627,6 @@ export function scoreAutoTapPlanPosition(
         plan
     );
     return evaluateAutoTapPosition(sim, playerId);
-}
-
-/** The timing every Auto-Tap Demand of `playerId` is filtered by (CR 307 /
- *  601.3a): sorcery-speed plays count only at that player's sorcery timing. */
-function autoTapDemandTiming(
-    state: GameState,
-    playerId: string
-): AbilityDemandTiming {
-    return {
-        phase: state.phase,
-        isControllersTurn: state.activePlayerId === playerId,
-        isSorceryTiming: isSorceryTimingFor(state, playerId),
-    };
-}
-
-/**
- * The Demands a smart Auto-Tap (PRD #472, ADR 0034) preserves whatever is being
- * paid for: the paying player's other castable hand spells — their own hand, so
- * no hidden-info leak and the same for every seat — and the mana-costed
- * activated abilities on their battlefield (CR 602.1). Each ability is counted
- * ONCE per (permanent, ability): repeatable activations don't multiply the
- * Demand. `payingForId` is the hand card being paid for, excluded.
- */
-function standingAutoTapDemands(
-    state: GameState,
-    player: PlayerState,
-    timing: AbilityDemandTiming,
-    payingForId?: string
-): Demand[] {
-    return [
-        ...buildHandSpellDemands(
-            player.hand,
-            payingForId,
-            timing.isSorceryTiming
-        ),
-        ...buildBoardAbilityDemands(state, player.battlefield, timing),
-    ];
 }
 
 /** CR 608.2g / 605.3a — the Auto-Tap leg of accepting the head `may-pay`: taps

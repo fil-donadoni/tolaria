@@ -84,7 +84,7 @@ export function suspendPaymentPlan(
 ): AutoTapPlan | null {
     const suspend = getSuspend(card);
     if (!suspend) return null;
-    return specialActionPaymentPlan(state, player, suspend.cost);
+    return specialActionPaymentPlan(state, player, suspend.cost, card.id);
 }
 
 /** CR 702.62a / 702.62c / 116.2f — `player` could begin to cast `card` by

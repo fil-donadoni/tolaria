@@ -17,14 +17,10 @@ import type { CardDefinition, CardType } from "../cards/types";
 import { PERMANENT_TYPES } from "../cards/types";
 import { tryGetDefinition } from "../cards";
 import type { GameState, PlayerState } from "./state";
-import {
-    getManaSubstitutions,
-    grantKnowledgeToAll,
-    spendablePoolWithRiders,
-} from "./state";
+import { grantKnowledgeToAll } from "./state";
 import { isSorceryTimingFor } from "./phases";
-import { buildAutoTapSources, solveSmartAutoTap } from "./autoTap";
-import { manaGateBattlefields, manaValue } from "./constants";
+import { manaValue } from "./constants";
+import { specialActionPaymentPlan } from "./specialActionPayment";
 import { LAND_SUBTYPE_MANA } from "./manaColors";
 
 /** CR 702.139a — a companion's deck-construction condition: true when `deck`
@@ -185,15 +181,15 @@ export function selectCompanion(
 
 /** The companion summon's fixed cost: generic {3} (CR 702.139a), normalized
  *  the same way every other mana cost in the engine is (`{ X: N }` for the
- *  generic portion) so it can be handed straight to `solveSmartAutoTap`/
+ *  generic portion) so it can be handed straight to `specialActionPaymentPlan`/
  *  `payManaCost`. */
 export const COMPANION_SUMMON_COST: Record<string, number> = { X: 3 };
 
 /** CR 116.2 / 702.139a — true iff `player` may currently take the
  *  `summon-companion` special action: their own main phase, empty stack,
  *  holding priority, with no other action already in progress, an unused
- *  companion in the slot, and {3} affordable via the shared auto-tap solver
- *  (the same one `pendingCast` payments use, ADR 0064). Special actions
+ *  companion in the slot, and {3} affordable from the shared special-action
+ *  plan `specialActionPaymentPlan` (ADR 0064) the mutation pays from. Special actions
  *  don't use the stack (CR 116.2a) and may be taken only when a player has
  *  priority AND isn't mid-payment on something else — mirrors the "ordinary
  *  priority window" gate `enumerateMoves` (moves.ts) applies before offering
@@ -216,22 +212,11 @@ export function canSummonCompanion(
     ) {
         return false;
     }
-    const subs = getManaSubstitutions(state, player.id);
-    const sources = buildAutoTapSources(
-        player.battlefield,
-        manaGateBattlefields(state),
-        undefined,
-        state
-    );
+    // CR 106.6 (issue #3354) — the shared special-action plan counts a
+    // bare-rider unit and preserves the payer's Demands (ADR 0034), the same
+    // plan the `summonCompanion` mutation pays from.
     return (
-        // CR 106.6 (issue #3354) — counts a bare-rider unit, matching the
-        // `summonCompanion` mutation's own plan and its payment.
-        solveSmartAutoTap(
-            spendablePoolWithRiders(player),
-            COMPANION_SUMMON_COST,
-            subs,
-            sources
-        ) !== null
+        specialActionPaymentPlan(state, player, COMPANION_SUMMON_COST) !== null
     );
 }
 
