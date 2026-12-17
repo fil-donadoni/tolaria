@@ -47900,7 +47900,6 @@
         {"id":"603.2b","line":"* ability (CR 603.2b, CR 118.12a). */","sites":1,"status":"confirmed","ruleHash":"796cd7706c8a3422"},
         {"id":"202.2","line":"* colours of the cards placed in the scenario (CR 202.2) — a mono-red","sites":1,"status":"baseline"},
         {"id":"701.23a","line":"// CR 701.23a / 401.4 — a genuine library search: the whole library","sites":1,"status":"baseline"},
-        {"id":"603.2c","line":"// when a replacement exiles them (CR 603.2c); a `forEach`/`destroy` sweep makes","sites":1,"status":"confirmed","ruleHash":"23ca27c7b69f6d11"},
         {"id":"612.6","line":"* Full-text effects (CR 612.6) — a layer-3 text-changing effect that gives a","sites":1,"status":"confirmed","ruleHash":"4973b4d76c1bb682"},
         {"id":"514.2","line":"* 2. It expires at CLEANUP (CR 514.2), which is what makes it \"this turn\"","sites":1,"status":"confirmed","ruleHash":"4040f2df1c5ddc15"},
         {"id":"119.4","line":"// CR 119.4 — pay the life cost as the targeted ability goes on the","sites":1,"status":"baseline"},
