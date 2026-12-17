@@ -7,9 +7,14 @@ import { describe, expect, it } from "vitest";
 import type { ScenarioSpec } from "../../../../debugScenarioSpec";
 import { buildPositionFromSpec } from "../../blade/build";
 import type { GameState } from "../../../state";
+import { getCardByName, getDefinition } from "../../../../cards";
+import { strengthInPlay } from "../../capabilities/rules/strength";
 import { generatedColumns, withAdmittedCapabilities } from "../columns";
 import { generatedVector } from "../generate";
 import { namedEntries, sortedNamedEntries } from "../vector";
+
+const strengthOf = (name: string) =>
+    strengthInPlay(getDefinition(getCardByName(name).id)).points;
 
 const LAND_ENTERS = [
     { goal: "land-enters", relation: "enabler" },
@@ -150,7 +155,7 @@ describe("generated vector — the cap family (ADR 0192)", () => {
             libraryCount: 0,
             cards: [
                 { name: "Griselbrand", owner: "me", zone: "graveyard" },
-                { name: "Lotus Cobra", owner: "me", zone: "graveyard" },
+                { name: "Serra Angel", owner: "me", zone: "graveyard" },
                 { name: "Reanimate", owner: "me", zone: "hand" },
             ],
         };
@@ -166,8 +171,10 @@ describe("generated vector — the cap family (ADR 0192)", () => {
         );
         expect(counted).toEqual({
             "cap.cheat.creature-from-graveyard.payoff.graveyard.self": 2,
-            // Griselbrand's 8 and Lotus Cobra's 2 (CR 202.3).
-            "cap.cheat.creature-from-graveyard.payoff.mana-value.graveyard.self": 10,
+            // How strong each is in play, in reference bodies (ADR 0192,
+            // Amendment III).
+            "cap.cheat.creature-from-graveyard.payoff.strength.graveyard.self":
+                strengthOf("Griselbrand") + strengthOf("Serra Angel"),
         });
         // A goal whose family declares no magnitude has no such column.
         expect(

@@ -107,10 +107,15 @@ export interface CapabilityExample {
 
 /** What the card meeting a row offers beyond the bare fact of meeting it,
  *  read by the play Bot as a column beside the Capability (ADR 0192 §3): its
- *  mana value (a reanimation target, a cheated artifact) or the number of
- *  tokens it makes (a go-wide or sacrifice-fodder enabler). The row states the fact; what a magnitude is worth is the
- *  reader's to learn, never a threshold written here. */
-export const CAPABILITY_MAGNITUDES = ["mana-value", "tokens-made"] as const;
+ *  mana value (a cheap spell, an artifact to count), its strength once in play
+ *  (a card cheated in, in `WORTH_CHEATING_BODY` units) or the number of tokens
+ *  it makes (a go-wide or sacrifice-fodder enabler). The row states the fact;
+ *  what a magnitude is worth is the reader's to learn. */
+export const CAPABILITY_MAGNITUDES = [
+    "mana-value",
+    "strength",
+    "tokens-made",
+] as const;
 
 export type CapabilityMagnitude = (typeof CAPABILITY_MAGNITUDES)[number];
 
@@ -210,7 +215,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     {
         id: "reanimatable",
         goal: { family: "cheat", variant: "creature-from-graveyard" },
-        magnitude: "mana-value",
+        magnitude: "strength",
         bound: null,
         cheatsManaCost: true,
         statedBy: "enabler",
@@ -291,7 +296,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     {
         id: "cheat-target",
         goal: { family: "cheat", variant: "permanent-from-hand" },
-        magnitude: "mana-value",
+        magnitude: "strength",
         bound: null,
         cheatsManaCost: true,
         statedBy: "enabler",
@@ -408,7 +413,7 @@ export const CAPABILITY_REGISTRY: CapabilityRow[] = [
     {
         id: "big-artifact",
         goal: { family: "cheat", variant: "artifact-from-library" },
-        magnitude: "mana-value",
+        magnitude: "strength",
         bound: null,
         cheatsManaCost: true,
         statedBy: "enabler",
@@ -535,8 +540,6 @@ export interface CapabilityVariantFilter {
     readonly cardTypes?: readonly string[];
     readonly from?: readonly ("hand" | "library" | "graveyard")[];
     readonly event?: "enters" | "attacks" | "leaves" | "dies";
-    /** The lowest mana value of a card that pays the goal off. */
-    readonly manaValueAtLeast?: number;
 }
 
 /** One variant of a family: its id and its filter. */
@@ -576,12 +579,13 @@ export interface CapabilityFamily {
     > | null;
 }
 
-/** The mana value a card has to have to be worth cheating in: up to 3, it is no
- *  stronger than what its controller could pay for at that point of the game.
- *  The owner's ruling of 2026-12-17, the one threshold of the registry set by
- *  hand (ADR 0192, Amendment II): how far above it a card has to be is the
- *  deck's and the format's, read off the magnitude. */
-const WORTH_CHEATING_MANA_VALUE = 4;
+/** The vanilla body a card has to beat, once in play, to be worth cheating in
+ *  (Hill Giant), and the unit of the `strength` magnitude. The owner's ruling
+ *  of 2026-12-17, the one threshold of the registry set by hand (ADR 0192,
+ *  Amendment III): a bar on what a card does, never on what it costs. How far
+ *  above it a card has to be is the deck's and the format's, read off the
+ *  magnitude. */
+export const WORTH_CHEATING_BODY = { power: 3, toughness: 3 } as const;
 
 /** The `cheat` family's variants (ADR 0192 Amendment I, point 4): WHAT is put
  *  onto the battlefield — a creature card, an artifact card, any nonland
@@ -599,11 +603,7 @@ function cheatVariants(): CapabilityVariant[] {
     return kinds.flatMap(([kind, cardTypes]) =>
         zones.map((zone) => ({
             id: `${kind}-from-${zone}`,
-            filter: {
-                cardTypes,
-                from: [zone],
-                manaValueAtLeast: WORTH_CHEATING_MANA_VALUE,
-            },
+            filter: { cardTypes, from: [zone] },
         }))
     );
 }
@@ -634,7 +634,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
     {
         id: "cheat",
         statedBy: "enabler",
-        magnitude: "mana-value",
+        magnitude: "strength",
         quantities: [],
         variants: cheatVariants(),
         question: {
@@ -643,7 +643,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
                 example: "Animate Dead",
             },
             payoff: {
-                text: "Is a card worth putting onto the battlefield with a cheat: a creature, an artifact or another nonland permanent card of mana value 4 or more. YES only if the goals listed are the right ones: a card that never stays in a graveyard (Worldspine Wurm) keeps the hand and library goals only. NO: a permanent of mana value 3 or less, an instant, a sorcery, a land that is nothing else.",
+                text: "Is a card worth putting onto the battlefield with a cheat: a nonland permanent card that is strong once in play, by its body, its keywords or what it does (Snapcaster Mage's flashback), whatever its mana cost: Barrowgoyf costs three and is a YES. YES only if the goals listed are the right ones: a card that never stays in a graveyard (Worldspine Wurm) keeps the hand and library goals only. NO: a weak permanent, no better in play than a plain 3/3, however much it costs; one that sacrifices itself on entering; an instant, a sorcery, a land that is nothing else.",
                 example: "Griselbrand",
             },
         },

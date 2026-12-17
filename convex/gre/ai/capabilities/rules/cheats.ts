@@ -23,8 +23,9 @@
 //     tutored at its price, not cheated over the top (Goblin Engineer, Green
 //     Sun's Zenith against Unearth), by the owner's rulings of 2026-12-17.
 //   * PAYOFF — a card of the variant's kind (CR 110.4; a land has no mana
-//     cost to cheat, CR 202.1b) of at least the mana value its variant
-//     names (worth cheating in), with its mana value as the magnitude, that stays in the zone the cheat reads it in: one with a triggered ability
+//     cost to cheat, CR 202.1b) that is strong once in play, or that cannot
+//     be read whole (`strengthInPlay`), with its strength as the magnitude,
+//     and that stays in the zone the cheat reads it in: one with a trigger
 //     functioning from the graveyard that moves the card itself out again
 //     (Worldspine Wurm, Emrakul, the Aeons Torn) is never there when a
 //     reanimation spell looks, and pays off no graveyard variant.
@@ -94,6 +95,7 @@ import {
     type Removal,
 } from "./reads";
 import { scriptedSitesOf, triggersOn, type ScriptedSite } from "./sites";
+import { strengthInPlay } from "./strength";
 import { isEtbAbility } from "../../triggerHead";
 
 /** One cheat a script performs: where the card comes from and what happens
@@ -289,14 +291,16 @@ function staysIn(def: ExpandedCardDefinition, zone: CheatZone): boolean {
 
 function cheatMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const variants = VARIANTS.filter(
-        ([, { cardTypes, from, manaValueAtLeast }]) =>
+        ([, { cardTypes, from }]) =>
             (cardTypes ?? []).some((type) => hasType(def, type)) &&
-            manaValueOf(def) >= (manaValueAtLeast ?? 0) &&
             (from ?? []).every((zone) => staysIn(def, zone))
     ).map(([variant]) => variant);
-    return variants.length === 0
-        ? { variants, unread: [] }
-        : { variants, magnitude: manaValueOf(def), unread: [] };
+    if (variants.length === 0) return { variants, unread: [] };
+    const { points, whole } = strengthInPlay(def);
+    if (whole && points <= 1) return { variants: [], unread: [] };
+    // A card not read whole is taken for the reference body at least.
+    const magnitude = whole ? points : Math.max(1, points);
+    return { variants, magnitude, unread: [] };
 }
 
 /** The variant a cheat's pick is read as: the first of its zone whose card

@@ -26,7 +26,7 @@
 // cannot be admitted into the Generated Vector (`admitted.ts`).
 //
 // A MAGNITUDE rides beside a met goal whose family declares one
-// (`CapabilityFamily.magnitude`): the meeting card's mana value, the tokens it
+// (`CapabilityFamily.magnitude`): the meeting card's mana value, its strength in play, the tokens it
 // makes. The rule reads it; the goal states the fact and the magnitude how
 // much, and no rule compares either with a number (`__tests__/
 // ruleSource.bot.test.ts`). An enabler's QUANTITIES ride the same way where
@@ -140,7 +140,7 @@ export function capabilityRuleKey(
 }
 
 /** The item a met goal's magnitude is counted under, on the side that meets
- *  it — `cheat.creature-from-graveyard.payoff.mana-value` — or null for a
+ *  it — `cheat.creature-from-graveyard.payoff.strength` — or null for a
  *  goal whose family declares none (`CapabilityFamily.magnitude`). A column
  *  of its own in the `cap` family, beside the goal's unit count. */
 export function capabilityMagnitudeKey(goal: string): string | null {

@@ -122,7 +122,7 @@ graveyard put back into the library uses the graveyard.
   Engineer, the Rebel and Mercenary searchers, Sun Titan), and so does Gaea's
   Balance, which finds lands only. Emperor of Bones and Superior Spider-Man
   enter.
-- `cheat` payoff: 9,295 to 3,639.
+- `cheat` payoff: 9,295 to 3,639, then 5,280 under the strength bar below.
 - `in-graveyard` payoff: 517 to 538. Seven static abilities written as closures are
   now data (Lhurgoyf, Barrowgoyf, Pyrogoyf, Nethergoyf, Dragon's Rage
   Channeler, Gran-Gran, Dark Matter Manipulator); delirium as a trigger's
@@ -139,19 +139,28 @@ Tombstones carry a sketch. Oath of Lim-Dûl cannot: its sketch falls below the
 card's floor, as Recall's, Mind Bomb's, Transmute Artifact's and Forgotten
 Lore's do.
 
-**Answers that turn.** Sixteen cards the owner answered yes for the `cheat`
-payoff are no under the floor: Aether Channeler, Arcbound Prototype, Bloodlust
-Inciter, Civic Gardener, Fire Sages, Foundry Screecher, Galactic Wayfarer,
-Ghostly Wings, Golden-Tail Disciple, Kami of Ancient Law, Leovold, Emissary of
-Trest, Master of Death, Mesmeric Trance, Nethergoyf, Patchwork Gnomes, Turtle
-Power!. The seed carries them as no; the owner re-reads this list.
+**The bar on the `cheat` payoff, redone (2026-12-17).** The floor on mana value
+left out Barrowgoyf, which is cheap and strong. ADR 0192, Amendment III, measures
+what a permanent does in play against a plain 3/3 instead, its abilities
+included (Snapcaster Mage: a 2/1 plus the flashback it gives). In units of that
+3/3, on `993b0b6a5` plus this rule: Griselbrand 3.06, Rotting Regisaur 1.55, Barrowgoyf 1.24 (its
+size is counted in play, so at least a 3/3), Serra Angel 1.41, Snapcaster Mage
+1.01, Grizzly Bears 0.84. 1,463 of the cards tagged are in only because they could
+not be read whole, and that is where the wrong ones will be: noncreature
+permanents above all.
+
+**Answers that turn.** Eleven cards the owner answered yes for the `cheat` payoff
+are no under this bar: Arcbound Prototype, Bloodlust Inciter, Civic Gardener,
+Dwarven Armory, Elven Riders, Fire Sages, Ghostly Wings, Golden-Tail Disciple,
+Hoar Shade, Kami of Ancient Law, Patchwork Gnomes. The seed carries them as no;
+the owner re-reads this list.
 
 **Two answers to confirm.** Dryad's Revival and Grist, the Hunger Tide were
 answered no for the `in-graveyard` payoff, though one returns a card from the
 graveyard, as Regrowth does, and the other counts the creature cards there. They
 stay as answered, each a line of `reviewedDisagreements.ts`.
 
-## The second draw, seed 12
+## The second draw, seeds 12 and 13
 
 Five samples are drawn again, each after its rule changed. The `discard` payoff
 is not: it passed, and the cards that entered since are the ones the owner ruled
@@ -162,13 +171,15 @@ on.
 | `in-graveyard` enabler |                   2,126 |        30 |     21 |
 | `in-graveyard` payoff  |                     538 |        30 |     28 |
 | `cheat` enabler        |                     139 |        30 |     30 |
-| `cheat` payoff         |                   3,639 |        30 |     28 |
+| `cheat` payoff (13)    |                   5,280 |        30 |     28 |
 | `discard` enabler      |                     689 |        30 |     22 |
 
-The nominees of the `cheat` payoff are now a real question: strong permanents of
-mana value 3 or less (Phyrexian Dreadnought, Oko, Umezawa's Jitte). Those of the
-`cheat` enabler hold the capped cheats and the cards that cast a spell for
-free.
+The `cheat` payoff was drawn again with seed 13 after Amendment III. Its nominees
+are strong cards the bar leaves out (Ragavan, Mother of Runes, Uro, which
+sacrifices itself) and engines whose one use is priced low (Mind Over Matter).
+Those
+of the `cheat` enabler hold the capped cheats and the cards that cast a spell
+for free.
 
 ## What is owed after the answers
 
