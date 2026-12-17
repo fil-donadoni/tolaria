@@ -30,6 +30,20 @@
 //     top, unchosen (CR 701.17a) — its controller's library, every player's, or
 //     a target player's when they may be the target (Thought Scour).
 //
+// HOW MUCH (Amendment I, point 6; `CAPABILITY_QUANTITIES`). Each means
+// carries how many cards it moves, whether its controller chooses them and
+// whether it moves them again; an enabler gives a variant the most cards one
+// of its means passing that variant moves, and is chosen (repeatable) when
+// any such means is. A card chosen as a cost — a sacrifice, a discard, a
+// search, the card itself — is chosen; the top of the library, a random
+// discard, a whole hand and a sweep are not. A spell, a cost to cast it, a
+// choice as it enters, an enters trigger and an ability that spends its own
+// card act once; another ability, a trigger that keeps firing, a cumulative
+// upkeep, a granted ability and retrace act again. A count computed in play
+// (X, a whole hand, a mill repeated while a condition holds, a reveal until
+// a card is found, every land) is reported unread and counts nothing, as
+// `go-wide`'s tokens are.
+//
 // Three limits (Amendment I, point 3): the card does it itself, the kind can
 // be the card moved (a discard of creature cards puts no land there), and it
 // happens on its controller's side. So not a land an opponent picks, one lost
@@ -67,6 +81,7 @@ import type { ExpandedCardDefinition } from "../../../../cards/types";
 import type {
     CapabilityAsk,
     CapabilityRule,
+    EnablerQuantities,
     FamilyMeetsReading,
     FamilyNeedsReading,
     UnreadShape,
@@ -85,11 +100,11 @@ import {
     hasKeyword,
     hasType,
     landCanAnswer,
-    millsOwnLibrary,
     namesLand,
     offeredSacrificesOf,
     onlyType,
-    ownDiscardsOf,
+    ownDiscardSourcesOf,
+    ownMillsOf,
     ownSacrificesOf,
     sharedSacrificesOf,
     scriptSpendsItself,
@@ -110,35 +125,125 @@ const LAND_CARD = { type: "Land" };
 /** Any card: what a mill moves, unchosen. */
 const ANY_CARD = {};
 
-/** The filter of every card the card can put into its controller's
- *  graveyard, one per means. */
-function graveyardMovesOf(def: ExpandedCardDefinition): unknown[] {
+/** One means of putting cards into the controller's graveyard: what it
+ *  moves and how much, where it sits on the card, and whether it does it
+ *  again. */
+interface GraveyardMove {
+    readonly filter: unknown;
+    readonly cards: number | null;
+    readonly chosen: boolean;
+    readonly repeatable: boolean;
+    readonly site: string;
+}
+
+/** Whether the means at `site` acts again: an ability whose cost does not
+ *  spend its own card, a trigger that fires while the card stays in play, a
+ *  granted ability, a cumulative upkeep — never the spell, a cost to cast
+ *  it, a choice as it enters or an enters trigger. */
+function siteRepeats(
+    def: ExpandedCardDefinition,
+    sites: readonly ScriptedSite[],
+    site: string
+): boolean {
+    if (site === "cumulativeUpkeep" || site.startsWith("grantTemplates")) {
+        return true;
+    }
+    if (site.startsWith("activatedAbilities")) {
+        const at = Number(site.slice(site.indexOf("[") + 1, -1));
+        const ability = (def.activatedAbilities ?? [])[at];
+        return ability !== undefined && !abilitySpendsItself(ability.cost);
+    }
+    if (site.startsWith("triggeredAbilities")) {
+        return sites.find((s) => s.site === site)?.suppliesFrom !== "hand";
+    }
+    return false;
+}
+
+/** Whether an activation cost spends the card it is on (CR 701.21, 702.29a):
+ *  sacrificed, discarded, exiled or returned to hand. */
+function abilitySpendsItself(cost: {
+    readonly sacrifice?: boolean;
+    readonly discardThis?: boolean;
+    readonly cyclingCost?: boolean;
+    readonly exileThis?: boolean;
+    readonly returnThisToHand?: boolean;
+}): boolean {
+    return (
+        cost.sacrifice === true ||
+        cost.discardThis === true ||
+        cost.cyclingCost === true ||
+        cost.exileThis === true ||
+        cost.returnThisToHand === true
+    );
+}
+
+/** Every means by which the card can put cards into its controller's
+ *  graveyard, with what each moves and how much. */
+function graveyardMovesOf(def: ExpandedCardDefinition): GraveyardMove[] {
     const sites = scriptedSitesOf(def);
-    const out: unknown[] = [];
+    const out: GraveyardMove[] = [];
+    const push = (
+        site: string,
+        moved: { filter: unknown; cards: number | null; chosen: boolean },
+        repeatable = siteRepeats(def, sites, site)
+    ): void => {
+        out.push({ ...moved, site, repeatable });
+    };
     // A land spends itself whenever its own text says so; any other card
     // only as a cost its controller chooses to pay — a trigger sacrificing
     // it (an Aura whose creature left, an end-step sacrifice) is a drawback.
     const spends = hasType(def, "Land")
         ? costSpendsItself(def) || scriptSpendsItself(sites)
         : costSpendsItself(def);
-    if (def.types.length > 0 && spends) out.push({ type: [...def.types] });
-    if (
-        hasKeyword(def, "retrace") ||
-        def.grantsRetraceToOwnGraveyard !== undefined
-    ) {
-        out.push(LAND_CARD);
+    if (def.types.length > 0 && spends) {
+        const itself = { filter: { type: [...def.types] }, cards: 1 };
+        push("self", { ...itself, chosen: true }, false);
     }
-    out.push(...ownSacrificesOf(def, sites).map((s) => s.filter));
-    out.push(...sharedSacrificesOf(sites), ...grantedSacrificeCostsOf(def));
+    // Retrace discards a land card each time the card is cast from the
+    // graveyard (CR 702.81a), so it does it again.
+    const retrace = { filter: LAND_CARD, cards: 1, chosen: true };
+    if (hasKeyword(def, "retrace")) push("spell", retrace, true);
+    if (def.grantsRetraceToOwnGraveyard !== undefined) {
+        push("grantsRetraceToOwnGraveyard", retrace, true);
+    }
+    const own = ownSacrificesOf(def, sites);
+    for (let i = 0; i < own.length; i++) {
+        push(own[i].site, { ...own[i], chosen: true });
+    }
+    const shared = sharedSacrificesOf(sites);
+    for (let i = 0; i < shared.length; i++) push(shared[i].site, shared[i]);
+    const granted = grantedSacrificeCostsOf(def);
+    for (let i = 0; i < granted.length; i++) {
+        push("grantTemplates", granted[i]);
+    }
     for (let i = 0; i < sites.length; i++) {
         const site = sites[i];
-        out.push(...offeredSacrificesOf(site));
-        if (sweepsOwnLands(site.ops) || destroysChosenLands(site.ops)) {
-            out.push(LAND_CARD);
+        const offered = offeredSacrificesOf(site);
+        for (let o = 0; o < offered.length; o++) push(site.site, offered[o]);
+        // Every land it has: how many is the board's.
+        if (sweepsOwnLands(site.ops)) {
+            push(site.site, { filter: LAND_CARD, cards: null, chosen: false });
+        }
+        if (destroysChosenLands(site.ops)) {
+            push(site.site, { filter: LAND_CARD, cards: null, chosen: true });
+        }
+        const mills = ownMillsOf(site);
+        for (let m = 0; m < mills.length; m++) {
+            push(site.site, {
+                filter: ANY_CARD,
+                cards: mills[m],
+                chosen: false,
+            });
         }
     }
-    out.push(...ownDiscardsOf(def, sites), ...graveyardSearchesOf(sites));
-    if (sites.some(millsOwnLibrary)) out.push(ANY_CARD);
+    const discards = ownDiscardSourcesOf(def, sites);
+    for (let i = 0; i < discards.length; i++) {
+        push(discards[i].site, discards[i]);
+    }
+    const searches = graveyardSearchesOf(sites);
+    for (let i = 0; i < searches.length; i++) {
+        push(searches[i].site, searches[i]);
+    }
     return out;
 }
 
@@ -154,12 +259,46 @@ function variantPasses(
     );
 }
 
+const COMPUTED_COUNT =
+    "a count of cards computed in play: the cards quantity does not count it";
+
+/** How much the means `passing` give one variant: the most cards one of them
+ *  moves, and whether any is chosen, any repeatable. */
+function quantitiesOf(passing: readonly GraveyardMove[]): EnablerQuantities {
+    let cards = 0;
+    let chosen = 0;
+    let repeatable = 0;
+    for (let i = 0; i < passing.length; i++) {
+        const move = passing[i];
+        cards = Math.max(cards, move.cards ?? 0);
+        if (move.chosen) chosen = 1;
+        if (move.repeatable) repeatable = 1;
+    }
+    return { cards, chosen, repeatable };
+}
+
 function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const moves = graveyardMovesOf(def);
-    const variants = VARIANTS.filter(([, variant]) =>
-        moves.some((filter) => variantPasses(variant, filter))
-    ).map(([variant]) => variant);
-    return { variants, unread: [] };
+    const variants: string[] = [];
+    const quantities: EnablerQuantities[] = [];
+    const computed = new Set<string>();
+    for (let v = 0; v < VARIANTS.length; v++) {
+        const [variant, filter] = VARIANTS[v];
+        const passing = moves.filter((move) =>
+            variantPasses(filter, move.filter)
+        );
+        if (passing.length === 0) continue;
+        variants.push(variant);
+        quantities.push(quantitiesOf(passing));
+        for (let i = 0; i < passing.length; i++) {
+            if (passing[i].cards === null) computed.add(passing[i].site);
+        }
+    }
+    const unread: UnreadShape[] = [...computed].map((site) => ({
+        site,
+        reason: COMPUTED_COUNT,
+    }));
+    return { variants, quantities, unread };
 }
 
 /** The variant a count or a cost of the cards `filter` passes checks: the

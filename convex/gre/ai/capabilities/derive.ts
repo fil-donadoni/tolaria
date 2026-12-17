@@ -59,6 +59,7 @@ import {
     type CapabilityAsk,
     type CapabilityRelation,
     type CapabilityRule,
+    type EnablerQuantities,
     type SupplyZone,
     type UnreadShape,
 } from "./types";
@@ -71,6 +72,7 @@ export {
     type CapabilityRelation,
     type CapabilityRole,
     type CapabilityRule,
+    type EnablerQuantities,
     type UnreadShape,
 } from "./types";
 
@@ -95,6 +97,10 @@ export interface DerivedCapabilities {
     /** Where the card supplies each Capability in `meets` from, same order;
      *  null for a row read by zone alone (`MeetsReading.worksFrom`). */
     readonly homes: readonly (SupplyZone | null)[];
+    /** How much the card gives each Capability in `meets`, same order; null
+     *  for a goal whose family reads no quantities
+     *  (`CapabilityFamily.quantities`). */
+    readonly quantities: readonly (EnablerQuantities | null)[];
     /** The Capabilities the card NEEDS from its deck-mates — on the side its
      *  row is stated on (`needingSide`). */
     readonly needs: readonly string[];
@@ -141,6 +147,24 @@ export function capabilityMagnitudeKey(goal: string): string | null {
         ? null
         : `${capabilityRuleKey(goal, goalMeetingSide(goal))}.${magnitude}`;
 }
+
+/** The items a met goal's enabler quantities are counted under, on the
+ *  side that meets it — `in-graveyard.land.enabler.cards` — one per quantity
+ *  its family reads (`CapabilityFamily.quantities`), in declaration order;
+ *  empty for a family that reads none. Columns of their own in the `cap`
+ *  family, beside the goal's unit count. */
+export function capabilityQuantityKeys(goal: string): readonly string[] {
+    let keys = QUANTITY_KEYS.get(goal);
+    if (keys === undefined) {
+        const quantities = capabilityGoal(goal)?.family.quantities ?? [];
+        const side = capabilityRuleKey(goal, goalMeetingSide(goal));
+        keys = quantities.map((quantity) => `${side}.${quantity}`);
+        QUANTITY_KEYS.set(goal, keys);
+    }
+    return keys;
+}
+
+const QUANTITY_KEYS = new Map<string, readonly string[]>();
 
 /** Every key a rule of `rules` can tag: each goal of its family, on the side
  *  the rule reads — in rule order. */
@@ -205,6 +229,7 @@ export function capabilitiesOf(
         const meets: string[] = [];
         const magnitudes: (number | null)[] = [];
         const homes: (SupplyZone | null)[] = [];
+        const quantities: (EnablerQuantities | null)[] = [];
         const needs: string[] = [];
         const asks: CapabilityAsk[] = [];
         const rules = capabilityRules();
@@ -224,6 +249,7 @@ export function capabilitiesOf(
                     meets.push(goal);
                     magnitudes.push(reading.magnitude ?? null);
                     homes.push(reading.worksFrom ?? null);
+                    quantities.push(reading.quantities?.[v] ?? null);
                 }
             } else {
                 const reading = rule.read(def);
@@ -249,6 +275,7 @@ export function capabilitiesOf(
             meets,
             magnitudes,
             homes,
+            quantities,
             needs,
             asks,
             unread,

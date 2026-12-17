@@ -114,6 +114,19 @@ export const CAPABILITY_MAGNITUDES = ["mana-value", "tokens-made"] as const;
 
 export type CapabilityMagnitude = (typeof CAPABILITY_MAGNITUDES)[number];
 
+/** How much an ENABLER gives (ADR 0192 Amendment I, point 6), read from its
+ *  structure beside the tag, never written by hand: how many cards it moves
+ *  (a literal count; one computed in play is reported unread and counts
+ *  nothing), whether its controller chooses them (a discard of their choice,
+ *  a search) or not (the top of the library, a random discard, a sweep), and
+ *  whether it does it again (an ability that stays) or once (a spell, a card
+ *  that spends itself). Each is one more item of the goal's enabler side in
+ *  the Generated Vector; what a count is worth in land cards depends on the
+ *  list, and is the Deck Needs' to compute. */
+export const CAPABILITY_QUANTITIES = ["cards", "chosen", "repeatable"] as const;
+
+export type CapabilityQuantity = (typeof CAPABILITY_QUANTITIES)[number];
+
 /** A MANA-VALUE-BOUNDED need (issue #1677): a refinement of the `capability`
  *  row on the side that states it, met by a card that meets `capability` AND
  *  has mana value <= `maxManaValue` (a reanimation spell
@@ -536,6 +549,11 @@ export interface CapabilityFamily {
     readonly id: string;
     readonly statedBy: CapabilitySide;
     readonly magnitude: CapabilityMagnitude | null;
+    /** What the family's enabler reads of how much it gives
+     *  (`CAPABILITY_QUANTITIES`): empty for a family whose enabler rule
+     *  reads none yet, and for one stated by its enabler (the side that
+     *  meets it is the payoff). */
+    readonly quantities: readonly CapabilityQuantity[];
     /** Empty for a family that is one goal. */
     readonly variants: readonly CapabilityVariant[];
 }
@@ -567,6 +585,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         id: "in-graveyard",
         statedBy: "payoff",
         magnitude: null,
+        quantities: CAPABILITY_QUANTITIES,
         variants: [
             { id: "any", filter: {} },
             { id: "land", filter: { cardTypes: ["Land"] } },
@@ -577,6 +596,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         id: "cheat",
         statedBy: "enabler",
         magnitude: "mana-value",
+        quantities: [],
         variants: cheatVariants(),
     },
     // The event a permanent's own trigger pays on. `leaves` holds `dies`
@@ -586,6 +606,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         id: "trigger",
         statedBy: "enabler",
         magnitude: null,
+        quantities: [],
         variants: [
             { id: "enters", filter: { event: "enters" } },
             { id: "attacks", filter: { event: "attacks" } },
@@ -595,35 +616,57 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
     },
     // The discard itself, watched by its payoff (madness, a trigger on
     // discarding); a discard that only fills the graveyard is `in-graveyard`'s.
-    { id: "discard", statedBy: "payoff", magnitude: null, variants: [] },
-    { id: "land-enters", statedBy: "payoff", magnitude: null, variants: [] },
+    {
+        id: "discard",
+        statedBy: "payoff",
+        magnitude: null,
+        quantities: [],
+        variants: [],
+    },
+    {
+        id: "land-enters",
+        statedBy: "payoff",
+        magnitude: null,
+        quantities: [],
+        variants: [],
+    },
     // Enabled by a spell paid the moment it is cast (a trigger on its own
     // casting, cascade, storm), never by a cantrip alone.
-    { id: "spells-cast", statedBy: "payoff", magnitude: null, variants: [] },
+    {
+        id: "spells-cast",
+        statedBy: "payoff",
+        magnitude: null,
+        quantities: [],
+        variants: [],
+    },
     // `cheap-artifact`, renamed; its bounded `cheap-artifact-mv-1` stays the
     // draft Bot's.
     {
         id: "artifact-count",
         statedBy: "payoff",
         magnitude: "mana-value",
+        quantities: [],
         variants: [],
     },
     {
         id: "cheap-spell",
         statedBy: "payoff",
         magnitude: "mana-value",
+        quantities: [],
         variants: [],
     },
     {
         id: "go-wide",
         statedBy: "payoff",
         magnitude: "tokens-made",
+        quantities: [],
         variants: [],
     },
     {
         id: "sacrifice-fodder",
         statedBy: "payoff",
         magnitude: "tokens-made",
+        quantities: [],
         variants: [],
     },
 ];
