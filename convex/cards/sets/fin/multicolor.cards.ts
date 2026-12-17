@@ -240,6 +240,29 @@ export const sinSpirasPunishment = defineCard(() => ({
             // and Urza's Construct uses (`mh1/blue.cards.ts`).
             aiEffects: [
                 {
+                    op: "selectAtRandom",
+                    zone: "graveyard",
+                    filter: {
+                        type: [
+                            "Artifact",
+                            "Battle",
+                            "Creature",
+                            "Enchantment",
+                            "Land",
+                            "Planeswalker",
+                        ],
+                    },
+                    count: 1,
+                    bind: "$exiled",
+                },
+                {
+                    op: "moveZone",
+                    player: "controller",
+                    cards: { ref: "$exiled" },
+                    from: "graveyard",
+                    to: "exile",
+                },
+                {
                     op: "createToken",
                     token: {
                         name: "Copy",

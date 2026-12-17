@@ -5,6 +5,7 @@
 
 import type {
     ActivatedAbility,
+    CardDefinition,
     ExpandedCardDefinition,
     EffectOp,
     TargetRequirement,
@@ -14,12 +15,25 @@ import { childOpArrays } from "../../effectOpChildren";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { isEtbAbility } from "../../triggerHead";
 
+/** What announces targets: a spell, an ability, a mode, a reflexive
+ *  trigger. */
+type TargetHost = {
+    targetRequirement?: TargetRequirement;
+    additionalTargetRequirements?: readonly TargetRequirement[];
+};
+
 /** A script-bearing site, as `generatedVector/profile.ts` reads one. */
-type ScriptSite = {
+type ScriptSite = TargetHost & {
     effects?: readonly EffectOp[];
     aiEffects?: readonly EffectOp[];
     modes?: readonly ScriptSite[];
 };
+
+/** One script and the targets its `{ target: i }` names index into. */
+interface SiteScript {
+    readonly script: readonly EffectOp[];
+    readonly targets: readonly TargetRequirement[];
+}
 
 /** A site that may hold an imperative body instead of a script. */
 type BodySite = ScriptSite & {
@@ -29,18 +43,26 @@ type BodySite = ScriptSite & {
 
 /** The top-level scripts of a site: its real `effects[]`, else the `aiEffects`
  *  shadow a closure card carries for the Bot, else each mode's — the same
- *  choice the per-Op value model and the Op profile make. */
-function siteScripts(site: ScriptSite, out: (readonly EffectOp[])[]): void {
+ *  choice the per-Op value model and the Op profile make. A mode that
+ *  announces targets of its own (CR 700.2c) indexes into those, any other
+ *  script into `inherited`. */
+function siteScripts(
+    site: ScriptSite,
+    inherited: readonly TargetRequirement[],
+    out: SiteScript[]
+): void {
+    const own = targetsOf(site);
+    const targets = own.length > 0 ? own : inherited;
     if (site.effects && site.effects.length > 0) {
-        out.push(site.effects);
+        out.push({ script: site.effects, targets });
         return;
     }
     if (site.aiEffects && site.aiEffects.length > 0) {
-        out.push(site.aiEffects);
+        out.push({ script: site.aiEffects, targets });
         return;
     }
     const modes = site.modes ?? [];
-    for (let i = 0; i < modes.length; i++) siteScripts(modes[i], out);
+    for (let i = 0; i < modes.length; i++) siteScripts(modes[i], targets, out);
 }
 
 /** One script-bearing site of a card and every Op in it, at any nesting
@@ -48,9 +70,12 @@ function siteScripts(site: ScriptSite, out: (readonly EffectOp[])[]): void {
 export interface ScriptedSite {
     readonly site: string;
     readonly ops: readonly EffectOp[];
-    /** The targets the site declares, in index order: `{ target: i }` in its
-     *  script names the i-th. */
+    /** Every target the site can announce: its own, each mode's, each
+     *  reflexive trigger's. Not an index space — what `{ target: i }` names
+     *  depends on the Op that says it (`targetAt`). */
     readonly targets: readonly TargetRequirement[];
+    /** Per Op, the targets its `{ target: i }` indexes into. */
+    readonly targetsByOp: ReadonlyMap<EffectOp, readonly TargetRequirement[]>;
     /** Where the card is while the site does its work: a spell and an
      *  enters trigger are the card arriving from hand; an ability activated
      *  by discarding the card itself works from hand; everything else from
@@ -74,10 +99,35 @@ export function flattenOps(script: readonly EffectOp[], out: EffectOp[]): void {
     }
 }
 
-function targetsOf(host: {
-    targetRequirement?: TargetRequirement;
-    additionalTargetRequirements?: readonly TargetRequirement[];
-}): TargetRequirement[] {
+/** The target the `index`-th name of `op`'s script stands for, as the mode or
+ *  the reflexive trigger it sits in announces it, else as the site does. */
+export function targetAt(
+    site: ScriptedSite,
+    op: EffectOp,
+    index: number | null
+): TargetRequirement | undefined {
+    return index === null ? undefined : site.targetsByOp.get(op)?.[index];
+}
+
+/** Records in `out` the targets every Op of `script` indexes into: `targets`,
+ *  until a reflexive trigger announces its own (CR 603.12). */
+function recordTargets(
+    script: readonly EffectOp[],
+    targets: readonly TargetRequirement[],
+    out: Map<EffectOp, readonly TargetRequirement[]>
+): void {
+    for (let i = 0; i < script.length; i++) {
+        const op = script[i];
+        out.set(op, targets);
+        const own = op.op === "reflexiveTrigger" ? targetsOf(op) : [];
+        const children = childOpArrays(op);
+        for (let c = 0; c < children.length; c++) {
+            recordTargets(children[c], own.length > 0 ? own : targets, out);
+        }
+    }
+}
+
+function targetsOf(host: TargetHost): TargetRequirement[] {
     const out: TargetRequirement[] = [];
     if (host.targetRequirement) out.push(host.targetRequirement);
     const more = host.additionalTargetRequirements ?? [];
@@ -87,20 +137,31 @@ function targetsOf(host: {
 
 function scriptedSite(
     site: string,
-    host: ScriptSite & {
-        targetRequirement?: TargetRequirement;
-        additionalTargetRequirements?: readonly TargetRequirement[];
-    },
+    host: ScriptSite,
     home: NeedHome,
     suppliesFrom: SupplyZone = home,
     extra?: readonly EffectOp[]
 ): ScriptedSite {
-    const scripts: (readonly EffectOp[])[] = [];
-    siteScripts(host, scripts);
-    if (extra) scripts.push(extra);
+    const own = targetsOf(host);
+    const scripts: SiteScript[] = [];
+    siteScripts(host, [], scripts);
+    if (extra) scripts.push({ script: extra, targets: own });
     const ops: EffectOp[] = [];
-    for (let i = 0; i < scripts.length; i++) flattenOps(scripts[i], ops);
-    return { site, ops, targets: targetsOf(host), home, suppliesFrom };
+    const targetsByOp = new Map<EffectOp, readonly TargetRequirement[]>();
+    for (let i = 0; i < scripts.length; i++) {
+        flattenOps(scripts[i].script, ops);
+        recordTargets(scripts[i].script, scripts[i].targets, targetsByOp);
+    }
+    const targets = new Set(own);
+    targetsByOp.forEach((list) => list.forEach((t) => targets.add(t)));
+    return {
+        site,
+        ops,
+        targets: [...targets],
+        targetsByOp,
+        home,
+        suppliesFrom,
+    };
 }
 
 /** An ability activated by discarding the card itself (cycling and its
@@ -136,16 +197,63 @@ function triggeredHome(ability: TriggeredAbility): NeedHome {
 }
 
 /** Every script-bearing site of `def`: the spell itself, each activated
- *  ability (with the script a mana ability runs beside its mana) and each
- *  triggered ability. Not read: a back face, a split half, an Adventure, a
- *  token's own abilities — other objects than the card. */
+ *  ability (with the script a mana ability runs beside its mana), each
+ *  triggered ability, and those of its other faces. Not read: a token's own
+ *  abilities — another object than the card. */
 export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
-    const sites: ScriptedSite[] = [scriptedSite("spell", def, "hand")];
-    const activated: readonly ActivatedAbility[] = def.activatedAbilities ?? [];
+    return [
+        scriptedSite("spell", def, "hand"),
+        ...abilitySitesOf(def, ""),
+        ...faceSitesOf(def),
+    ];
+}
+
+/** The sites of the faces a card has beside its front: a split half (CR 709.1)
+ *  and an Adventure's inset spell (CR 715.1) are cast from hand, a preparation
+ *  card's is cast while its permanent is in play (CR 722.3a), a back face
+ *  (CR 712.1) is the card turned over — its spell, when it can be cast, from
+ *  hand. A meld face needs another card beside it, so it is not this card's
+ *  (CR 712.4a). What a face pays to be cast is not read, and whether an ability of a
+ *  back face acts again is not either. */
+function faceSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
+    const sites: ScriptedSite[] = [];
+    const halves = def.splitHalves ?? [];
+    for (let i = 0; i < halves.length; i++) {
+        sites.push(scriptedSite(`splitHalves[${i}]`, halves[i], "hand"));
+    }
+    if (def.insetSpell) {
+        sites.push(
+            scriptedSite(
+                "insetSpell",
+                def.insetSpell,
+                def.insetSpell.kind === "prepare" ? "battlefield" : "hand"
+            )
+        );
+    }
+    if (def.backFace && def.backFace.kind !== "meld") {
+        sites.push(
+            scriptedSite("backFace.spell", def.backFace, "hand"),
+            ...abilitySitesOf(def.backFace, "backFace.")
+        );
+    }
+    return sites;
+}
+
+/** The abilities of a card or of one of its faces, as sites named with
+ *  `prefix` before their place. */
+function abilitySitesOf(
+    def: {
+        readonly activatedAbilities?: readonly ActivatedAbility[];
+        readonly triggeredAbilities?: readonly TriggeredAbility[];
+    },
+    prefix: string
+): ScriptedSite[] {
+    const sites: ScriptedSite[] = [];
+    const activated = def.activatedAbilities ?? [];
     activated.forEach((ability, i) =>
         sites.push(
             scriptedSite(
-                `activatedAbilities[${i}]`,
+                `${prefix}activatedAbilities[${i}]`,
                 ability,
                 activatedHome(ability),
                 ability.activateFromGraveyard ? "graveyard" : undefined,
@@ -153,11 +261,11 @@ export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
             )
         )
     );
-    const triggered: readonly TriggeredAbility[] = def.triggeredAbilities ?? [];
+    const triggered = def.triggeredAbilities ?? [];
     triggered.forEach((ability, i) =>
         sites.push({
             ...scriptedSite(
-                `triggeredAbilities[${i}]`,
+                `${prefix}triggeredAbilities[${i}]`,
                 ability,
                 triggeredHome(ability),
                 REPEATING_ARRIVAL_HEADS.has(ability.head?.kind ?? "")
@@ -184,13 +292,21 @@ export function grantedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
     }));
 }
 
+/** The activated abilities `def` grants to permanents ("enchanted creature has
+ *  '{T}: …'", CR 613.1f), read as `grantedSitesOf` reads the triggered ones. */
+export function grantedAbilitySitesOf(def: CardDefinition): ScriptedSite[] {
+    return (def.grantTemplates ?? []).map((ability, i) =>
+        scriptedSite(`grantTemplates[${i}]`, ability, "battlefield")
+    );
+}
+
 /** Whether a site's body is a closure with no script beside it. */
 function imperativeOnly(site: BodySite): boolean {
     const closure =
         typeof site.resolve === "function" || Array.isArray(site.resolveSteps);
     if (!closure) return false;
-    const scripts: (readonly EffectOp[])[] = [];
-    siteScripts(site, scripts);
+    const scripts: SiteScript[] = [];
+    siteScripts(site, [], scripts);
     return scripts.length === 0;
 }
 

@@ -185,7 +185,9 @@ The two requires rows are the first reading's, unchanged.
   Evanescent Intellect (a mill an ability it grants does), Fast // Furious (a
   split half), Recall (a closure), Tamiyo, Collector of Tales.
 
-Each is a line of `reviewedDisagreements.ts` with its reason.
+Each was a line of `reviewedDisagreements.ts` with its reason. The second wave
+(2026-12-17, issue #12726) taught the rules all of them but Recall, which keeps
+its line.
 
 **Three answers the owner settled in session.** Magus of the Will and Serra
 Paragon were answered yes for `land-enters`: they let lands be played from the
@@ -266,4 +268,5 @@ Playbook (ADR 0192 Amendment I point 8). Neither is filed.
 
 **What this wave closes.** Every row of the Lands cluster is judged, read and
 admitted, or (the candidates) left to the Playbook with its cause. The second
-wave, the graveyard cluster with Living End, is issue #12726.
+wave, the graveyard cluster with Living End, is issue #12726
+(`capability-samples-graveyard.md`).

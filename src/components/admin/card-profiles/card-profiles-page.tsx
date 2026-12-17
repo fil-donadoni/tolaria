@@ -214,7 +214,12 @@ export default function CardProfilesPage() {
                 comboEdges: effectiveProfile(card)?.comboEdges,
                 ...(answers === null
                     ? { reviewed: save.reviewed }
-                    : sampleSave(stored ?? card, answers, save.reviewed)),
+                    : sampleSave(
+                          stored ?? card,
+                          answers,
+                          save.reviewed,
+                          save.affirmed
+                      )),
             });
         }
         if (activeScope === undefined) {

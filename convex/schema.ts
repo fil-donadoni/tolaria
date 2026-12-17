@@ -1498,6 +1498,9 @@ export default defineSchema({
         // The Capability Sample questions answered on this card, each a
         // `<capability>.<enabler|payoff>` (ADR 0192, Decision 6).
         judged: v.optional(v.array(v.string())),
+        // Of those, the questions on a whole family answered YES (ADR 0192
+        // Amendment I, point 4): `enabler`/`payoff` are the draft Bot's.
+        affirmed: v.optional(v.array(v.string())),
         rationale: v.optional(v.string()),
     })
         // Point lookup / upsert target — `cardId` is the natural key.

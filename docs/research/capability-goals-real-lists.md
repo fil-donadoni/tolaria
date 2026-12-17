@@ -98,6 +98,28 @@ same goal. In the others the goal can never be met and paid in one deck.
       death triggers (CR 702.93a, CR 702.79a), and the rule reads only written
       triggers and, for attacks, annihilator.
 
+## After the second wave's rules (2026-12-17, issue #12726)
+
+Read again with the rules the second wave is sampled on. Both gaps of point 3
+are closed: Living End is a `cheat` enabler, undying and persist are death
+triggers. The rows that moved most:
+
+| goal side                               | lists holding it | widest share before | widest share after |
+| --------------------------------------- | ---------------: | ------------------: | -----------------: |
+| `in-graveyard.any.enabler`              |         56 to 56 |                 60% |                62% |
+| `in-graveyard.any.payoff`               |         17 to 34 |                 17% |                18% |
+| `in-graveyard.land.enabler`             |         54 to 54 |                 45% |                60% |
+| `in-graveyard.creature.enabler`         |         46 to 52 |                 42% |                43% |
+| `in-graveyard.creature.payoff`          |          0 to 11 |                   — |                17% |
+| `cheat.creature-from-library.enabler`   |           4 to 7 |                 13% |                13% |
+| `cheat.creature-from-graveyard.enabler` |           4 to 5 |                 17% |                17% |
+| `cheat.permanent-from-graveyard.enabler` |          1 to 3 |                  3% |                 7% |
+
+Point 2 no longer holds: a card that takes creature cards back from its
+graveyard pays `in-graveyard.creature`, and eleven lists hold one. No enabler
+side is saturated. The sections above and the spread below are the first
+reading, kept as measured.
+
 ## The spread, verbatim
 
 | goal side | lists holding it | lists holding both sides | median share | widest share |

@@ -53,7 +53,7 @@ Catalogue: 10,033 cards. Cards whose body is an imperative `resolve()` /
 | provides | discard-outlet   | 50%       | 61%    | the layer skips cycling                             |
 | provides | go-wide          | 29%       | 92%    | judgement row: rule fires on any repeatable token   |
 | provides | sacrifice-fodder | 14%       | 100%   | judgement row: rule fires on any token maker        |
-| provides | self-mills       | 100%      | 29%    | no rule yet for surveil and fetch-land shuffles     |
+| provides | self-mills       | 100%      | 29%    | no rule then for surveil (read since issue #12726) and fetch-land shuffles |
 | provides | value-on-cast    | 53%       | 21%    | no rule yet for free spells and rituals             |
 | requires | discard-outlet   | 53%       | 27%    | no rule yet for "scales with the graveyard"         |
 | requires | self-mills       | 53%       | 25%    | same                                                |

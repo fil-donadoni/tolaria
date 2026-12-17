@@ -31,6 +31,9 @@ export const sevinnesReclamation = defineCard(() => ({
         controller: "you",
         mvFilter: { max: 3 },
     },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [{ op: "moveZone", target: { target: 0 }, to: "battlefield" }],
     resolveSteps: [
         // Step 0 — reanimate the targeted permanent card (CR 400.7). The card
         // returns to the battlefield under its owner's control (the caster,

@@ -38,7 +38,7 @@
 // `chooseBotPick`, where the Archetype Fit / Capability Fit / Combo Edge
 // terms spend it — an UNREVIEWED layer at half weight (ADR 0072).
 import {
-    capabilityGoal,
+    sampleGoalKeys,
     isRegisteredCapability,
 } from "../cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED_IDS } from "./archetypeCatalogueCore";
@@ -76,6 +76,10 @@ export interface CardCapabilities {
      *  says nothing about WHICH question was asked: a sample shows one side of
      *  one Capability, so the rest of the row is not an answer. Absent = none. */
     judged?: string[];
+    /** The questions on a whole family (`familyQuestion`) answered YES, each
+     *  among `judged`: kept apart from `enabler`/`payoff`, which the draft Bot
+     *  reads. Absent = none. */
+    affirmed?: string[];
     /** The census's one-line reason, when it wrote one. */
     rationale?: string;
 }
@@ -120,6 +124,8 @@ export interface EditorCardProfile {
     archetypesReviewed: boolean | null;
     /** The Capability Sample questions answered (`CardCapabilities.judged`). */
     judged?: string[];
+    /** The family questions answered yes (`CardCapabilities.affirmed`). */
+    affirmed?: string[];
     capabilitiesRationale?: string;
     archetypesRationale?: string;
 }
@@ -133,6 +139,8 @@ export interface CapabilitiesWrite {
     /** The whole list of answered sample questions; absent = leave the stored
      *  one (a save made outside a sample answers no question). */
     judged?: string[];
+    /** The whole list of yes answers, sent with `judged`. */
+    affirmed?: string[];
 }
 
 /** One Admin save of a card's Archetype layer in one scope
@@ -368,15 +376,15 @@ export function validateCardArchetypeFile(
     return { valid: errors.length === 0, errors };
 }
 
-/** Whether `question` names one side of a goal (ADR 0192 Amendment I), the
- *  form a Capability Sample's id has (`capabilitySampleId`). */
+/** Whether `question` names one side of a goal, or of a family sampled whole
+ *  (ADR 0192 Amendment I), the form a Capability Sample's id has (`capabilitySampleId`). */
 function isSampleQuestion(question: string): boolean {
     const dot = question.lastIndexOf(".");
     const side = question.slice(dot + 1);
     return (
         dot > 0 &&
         (side === "enabler" || side === "payoff") &&
-        capabilityGoal(question.slice(0, dot)) !== undefined
+        sampleGoalKeys(question.slice(0, dot)).length > 0
     );
 }
 
@@ -385,7 +393,10 @@ function isSampleQuestion(question: string): boolean {
  *  Capability row is (the `isValidRating` discipline). */
 function capabilityErrors(
     cardId: string,
-    row: Pick<CardCapabilities, "enabler" | "payoff" | "comboEdges" | "judged">
+    row: Pick<
+        CardCapabilities,
+        "enabler" | "payoff" | "comboEdges" | "judged" | "affirmed"
+    >
 ): string[] {
     const errors: string[] = [];
     if (resolveCardName(cardId) === null) {
@@ -409,6 +420,13 @@ function capabilityErrors(
         if (!isSampleQuestion(question)) {
             errors.push(
                 `"${cardId}" is judged on "${question}", not a <goal>.<enabler|payoff>`
+            );
+        }
+    }
+    for (const question of row.affirmed ?? []) {
+        if (!(row.judged ?? []).includes(question)) {
+            errors.push(
+                `"${cardId}" affirms "${question}", a question it was not judged on`
             );
         }
     }
@@ -459,6 +477,7 @@ export function capabilitiesOf(row: CardCapabilitiesRow): CardCapabilities {
         ...(row.comboEdges === undefined ? {} : { comboEdges: row.comboEdges }),
         reviewed: row.reviewed,
         ...(row.judged === undefined ? {} : { judged: row.judged }),
+        ...(row.affirmed === undefined ? {} : { affirmed: row.affirmed }),
         ...(row.rationale === undefined ? {} : { rationale: row.rationale }),
     };
 }
@@ -527,7 +546,7 @@ export function capabilitiesWriteErrors(
     cardId: string,
     write: Pick<
         CapabilitiesWrite,
-        "enabler" | "payoff" | "comboEdges" | "judged"
+        "enabler" | "payoff" | "comboEdges" | "judged" | "affirmed"
     >
 ): string[] {
     return capabilityErrors(cardId, write);
@@ -591,6 +610,9 @@ export function buildCapabilitiesRow(
         ...(write.judged === undefined
             ? {}
             : { judged: [...new Set(write.judged)] }),
+        ...(write.affirmed === undefined
+            ? {}
+            : { affirmed: [...new Set(write.affirmed)] }),
     };
 }
 
@@ -644,6 +666,9 @@ export function toEditorCardProfile(
         ...(capabilities?.judged === undefined
             ? {}
             : { judged: [...capabilities.judged] }),
+        ...(capabilities?.affirmed === undefined
+            ? {}
+            : { affirmed: [...capabilities.affirmed] }),
         ...(capabilities?.rationale === undefined
             ? {}
             : { capabilitiesRationale: capabilities.rationale }),
@@ -666,7 +691,8 @@ function withCensusRationale<T extends { rationale?: string }>(
         : { ...db, rationale: seed.rationale };
 }
 
-/** A DB Capability row with the seed's answered questions carried over when it
+/** A DB Capability row with the seed's answered questions, and which of them
+ *  were a yes, carried over when it
  *  holds none of its own: rows saved before the field existed, and saves made
  *  outside a sample. A row that holds a list, empty or not, keeps it. */
 export function withSeedJudged(
@@ -674,7 +700,11 @@ export function withSeedJudged(
     seed: CardCapabilities | null
 ): CardCapabilities {
     if (db.judged !== undefined || seed?.judged === undefined) return db;
-    return { ...db, judged: seed.judged };
+    return {
+        ...db,
+        judged: seed.judged,
+        ...(seed.affirmed === undefined ? {} : { affirmed: seed.affirmed }),
+    };
 }
 
 /** One card of a scope as the Admin editor lists it: `dbProfile` — the

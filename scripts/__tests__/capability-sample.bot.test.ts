@@ -66,6 +66,9 @@ function draw(
     });
 }
 
+const range = (prefix: string, from: number, to: number) =>
+    Array.from({ length: to - from }, (_, i) => id(prefix, from + i));
+
 const ids = (cards: readonly { cardId: string }[]) =>
     cards.map((card) => card.cardId);
 
@@ -149,6 +152,103 @@ describe("capability:sample — drawing (ADR 0192)", () => {
     });
 });
 
+describe("capability:sample — a family (ADR 0192 Amendment I, point 4)", () => {
+    /** Two cards enable a cheat, one variant each; one is only a payoff. */
+    const file: CapabilitiesFile = {
+        ...generatedFixture(),
+        rules: [
+            { rule: "cheat.creature-from-hand.enabler", fires: 1, unread: 0 },
+            {
+                rule: "cheat.creature-from-library.enabler",
+                fires: 1,
+                unread: 0,
+            },
+        ],
+        cards: [
+            {
+                id: "prov-00",
+                name: "Piper",
+                enabler: ["cheat.creature-from-hand"],
+                payoff: [],
+            },
+            {
+                id: "prov-01",
+                name: "Order",
+                enabler: ["land-enters", "cheat.creature-from-library"],
+                payoff: [],
+            },
+            {
+                id: "req-00",
+                name: "Body",
+                enabler: [],
+                payoff: ["cheat.creature-from-hand"],
+            },
+        ],
+    };
+
+    it("draws from every variant, each card with the goals it was tagged with", () => {
+        const sample = draw({ file, capability: "cheat" });
+        expect(sample.fires).toBe(2);
+        expect(sample.precision).toEqual([
+            {
+                cardId: "prov-01",
+                name: "Order",
+                goals: ["cheat.creature-from-library"],
+            },
+            {
+                cardId: "prov-00",
+                name: "Piper",
+                goals: ["cheat.creature-from-hand"],
+            },
+        ]);
+    });
+
+    it("the layer nominates by any registry row one of its goals is stored as", () => {
+        const layerRow = (cardId: string, enabler: string[]) => ({
+            cardId,
+            enabler,
+            payoff: [],
+            reviewed: false,
+        });
+        const sample = draw({
+            file,
+            capability: "cheat",
+            layer: [
+                layerRow("plain-01", ["reanimatable"]),
+                layerRow("plain-02", ["big-artifact"]),
+                layerRow("plain-03", ["land-enters"]),
+            ],
+        });
+        expect(ids(sample.recall)).toEqual(["plain-01", "plain-02"]);
+    });
+
+    it("is read against the yes answers, not the registry rows", () => {
+        const sample: CapabilitySampleFile = {
+            ...sampleFixture(),
+            capability: "cheat",
+        };
+        const answered = (
+            cardId: string,
+            yes: boolean
+        ): CapabilityLayerRow => ({
+            cardId,
+            enabler: yes ? [] : ["reanimatable"],
+            payoff: [],
+            reviewed: true,
+            judged: ["cheat.enabler"],
+            affirmed: yes ? ["cheat.enabler"] : [],
+        });
+        const outcome = readCapabilitySample(sample, [
+            ...range("p", 0, 28).map((cardId) => answered(cardId, true)),
+            ...range("p", 28, 30).map((cardId) => answered(cardId, false)),
+            ...range("r", 0, 25).map((cardId) => answered(cardId, false)),
+            ...range("r", 25, 30).map((cardId) => answered(cardId, true)),
+        ]);
+        expect(outcome.precision).toMatchObject({ errors: 2, verdict: "pass" });
+        expect(outcome.recall).toMatchObject({ errors: 5, verdict: "pass" });
+    });
+});
+
 /** A hand-worked sample: 30 precision cards p-00..p-29, 30 recall cards
  *  r-00..r-29. */
 function sampleFixture(): CapabilitySampleFile {
@@ -188,9 +288,6 @@ function judged(
         })),
     ];
 }
-
-const range = (prefix: string, from: number, to: number) =>
-    Array.from({ length: to - from }, (_, i) => id(prefix, from + i));
 
 describe("capability:sample — reading a judged sample (ADR 0192)", () => {
     it("27 of 30 right and 6 of 30 missed passes", () => {

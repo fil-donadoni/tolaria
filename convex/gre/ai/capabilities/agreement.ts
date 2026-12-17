@@ -15,10 +15,20 @@
 // owner was never asked. The list outlives the sample that asked, so a sample
 // drawn again keeps the earlier answers as fixtures.
 //
+// A family sampled whole (`familyQuestion`, Amendment I, point 4) is one
+// question per side, `cheat.enabler`: its yes is the question's own, kept in
+// the row's `affirmed`, because the registry rows are the draft Bot's and no
+// row means "enables some cheat". The derivator's answer to it is whether it
+// tags any goal of the family.
+//
 // The row shape is the layer's own fields, typed here so the play Bot never
 // imports from `convex/limited/` (ADR 0192, Consequences).
 
-import { storedRowOfGoal } from "../../../cards/capabilityRegistry";
+import {
+    familyQuestion,
+    sampleGoalKeys,
+    storedRowOfGoal,
+} from "../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
 import { CAPABILITY_RULES, capabilityRuleKey, familyGoalKeys } from "./derive";
 import { ruleGoalsOn, ruleSide, type CapabilityRule } from "./types";
@@ -31,6 +41,8 @@ export interface CapabilityLayerRow {
     readonly reviewed: boolean;
     /** The questions answered, each a rule's key (`capabilityRuleKey`). */
     readonly judged?: readonly string[];
+    /** The questions on a whole family answered YES, each among `judged`. */
+    readonly affirmed?: readonly string[];
 }
 
 /** What a layer row answers on `goal`'s `relation` side: whether it carries
@@ -42,6 +54,21 @@ export function layerCarries(
 ): boolean | null {
     const stored = storedRowOfGoal(goal);
     return stored === null ? null : row[relation].includes(stored);
+}
+
+/** What the owner answered on `capability`'s `relation` side, on a row that
+ *  answers the question (`rowAnswers`): the question's own yes for a family
+ *  sampled whole, else the registry row the goal is stored as. */
+export function judgedAnswer(
+    row: CapabilityLayerRow,
+    capability: string,
+    relation: "enabler" | "payoff"
+): boolean {
+    return familyQuestion(capability) === null
+        ? layerCarries(row, capability, relation) === true
+        : (row.affirmed ?? []).includes(
+              capabilityRuleKey(capability, relation)
+          );
 }
 
 /** Whether the owner answered `rule`'s question on this row's card. */
@@ -108,19 +135,44 @@ export function layerDisagreements(
 }
 
 /** Every disagreement between what the owner answered and what the rules
- *  read, in row order then rule order: a row is compared on the questions it
- *  lists as judged, and on no other. */
+ *  read, in row order then rule order, a family's goals before the family
+ *  itself: a row is compared on the questions it lists as judged, and on no
+ *  other. */
 export function reviewedRowDisagreements(
     rows: readonly CapabilityLayerRow[],
     definitionOf: (cardId: string) => ExpandedCardDefinition | null,
     rules: readonly CapabilityRule[] = CAPABILITY_RULES
 ): ReviewedDisagreement[] {
-    const byCard = new Map(rows.map((row) => [row.cardId, row]));
-    return layerDisagreements(
-        rows.filter((row) => row.reviewed),
-        definitionOf,
-        rules
-    )
-        .filter(({ cardId, rule }) => rowAnswers(byCard.get(cardId)!, rule))
-        .map(({ layer, ...rest }) => ({ ...rest, reviewed: layer }));
+    const out: ReviewedDisagreement[] = [];
+    for (let r = 0; r < rows.length; r++) {
+        const row = rows[r];
+        const def = row.reviewed ? definitionOf(row.cardId) : null;
+        if (def === null) continue;
+        for (let k = 0; k < rules.length; k++) {
+            const rule = rules[k];
+            const relation = ruleSide(rule);
+            const tagged = ruleGoalsOn(rule, def);
+            const asked = new Set([
+                ...familyGoalKeys(rule.family),
+                rule.family,
+            ]);
+            asked.forEach((capability) => {
+                const question = capabilityRuleKey(capability, relation);
+                if (!rowAnswers(row, question)) return;
+                const derived = sampleGoalKeys(capability).some((goal) =>
+                    tagged.includes(goal)
+                );
+                const reviewed = judgedAnswer(row, capability, relation);
+                if (derived !== reviewed) {
+                    out.push({
+                        cardId: row.cardId,
+                        rule: question,
+                        derived,
+                        reviewed,
+                    });
+                }
+            });
+        }
+    }
+    return out;
 }

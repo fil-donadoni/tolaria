@@ -1365,6 +1365,65 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         });
     });
 
+    it("a family's sample is answered on its own question: the draft Bot's tags stay as they were", async () => {
+        const card = (name: string) => ({ cardId: cardId(name), name });
+        page.samples.push({
+            capability: "cheat",
+            relation: "enabler",
+            seed: 1,
+            fires: 1,
+            precision: [
+                {
+                    ...card("Animate Dead"),
+                    goals: ["cheat.creature-from-graveyard"],
+                },
+            ],
+            recall: [],
+        });
+        const before = {
+            archetypes: [],
+            enabler: ["self-mills"],
+            payoff: [],
+            reviewed: true,
+            judged: ["land-enters.enabler"],
+        };
+        page.byIds = byIdsRows(
+            dbAfterSaves(
+                buildCardProfileRows(
+                    CUBE_SOURCE_KEY,
+                    cardId("Animate Dead"),
+                    before
+                )
+            )
+        );
+        const onSave = vi.fn().mockResolvedValue(null);
+        renderPage(cubeRows(), onSave, vi.fn());
+        fireEvent.click(screen.getByRole("radio", { name: "Capabilities" }));
+        await chooseOption(sampleSelect(), "cheat · enabler (1 cards)");
+        openRow();
+        const open = editor("Animate Dead")!;
+        // The goals the derivator read, beside its answer.
+        expect(open.textContent).toContain("creature-from-graveyard");
+        const focus = open.querySelector("[data-sample-focus]")!;
+        expect(focus.getAttribute("data-sample-focus")).toBe("cheat");
+        fireEvent.click(
+            within(focus as HTMLElement).getByLabelText(
+                "Enabler cheat for Animate Dead"
+            )
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Mark reviewed & next" })
+        );
+        await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+        expect(onSave.mock.calls[0][1]).toMatchObject({
+            enabler: ["self-mills"],
+            payoff: [],
+            reviewed: true,
+            judged: ["land-enters.enabler", "cheat.enabler"],
+            affirmed: ["cheat.enabler"],
+        });
+    });
+
     it("judges from the keyboard: Space toggles the one checkbox, a bare Enter marks reviewed and opens the next card", async () => {
         page.samples.push(landEntersSample());
         page.byIds = byIdsRows();
