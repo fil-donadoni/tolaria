@@ -1,8 +1,12 @@
 // Smart Auto-Tap Demands on a special action's mana payment (CR 116.2, PRD #472
-// / ADR 0034, issue #12760). A special action that costs mana — the companion
-// summon (CR 702.139a), foretell (CR 702.143a), suspend (CR 702.62a), plot
-// (CR 702.170a) and turning a morph face up (CR 702.37e) — is paid by the same
-// smart solver a cast is, and must preserve the same Demands a cast does: the
+// / ADR 0034, issue #12760). A special action that costs mana — the
+// companion summon (CR 702.139a),
+// foretell (CR 702.143a),
+// suspend (CR 702.62a),
+// plot (CR 702.170a),
+// and turning a morph face up (CR 702.37e) —
+// is paid by the same smart solver a cast is, and must preserve the same
+// Demands a cast does: the
 // payer's other castable hand spells, filtered by timing (CR 307.1). Driven
 // through each action's real mutation.
 import { describe, expect, it } from "vitest";
