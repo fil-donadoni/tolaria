@@ -524,7 +524,7 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // admitted goal and side, per zone, per seat — `cap.land-enters.
         // payoff.battlefield.self`. Unit counts: one per card tagged; a
         // magnitude item (`cap.cheat.creature-from-graveyard.payoff.
-        // mana-value.graveyard.self`) sums the tagged cards' magnitudes, and
+        // strength.graveyard.self`) sums the tagged cards' magnitudes, and
         // a quantity item (`cap.in-graveyard.land.enabler.cards.hand.self`)
         // their enabler quantities.
         capability: {

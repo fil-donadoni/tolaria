@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
+import { strengthInPlay } from "../rules/strength";
 import { CAPABILITY_FAMILIES } from "../../../../cards/capabilityRegistry";
 import { expandCompiledStatics } from "../../../../cards/compiledStatics";
 import type {
@@ -31,11 +32,18 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     // where from. The payoff is a card of the kind worth cheating (mana value
     // 4 or more), that stays in the zone.
     "cheat.creature-from-hand.payoff": {
-        tags: ["Griselbrand", "Emrakul, the Aeons Torn", "Elven Riders"],
-        // Too cheap to be worth cheating in.
+        // Strong by its body or by what it does, whatever it costs.
+        tags: [
+            "Griselbrand",
+            "Emrakul, the Aeons Torn",
+            "Barrowgoyf",
+            "Snapcaster Mage",
+            "Leovold, Emissary of Trest",
+        ],
+        // No better in play than a plain 3/3.
         not: [
             "Civic Gardener",
-            "Leovold, Emissary of Trest",
+            "Elven Riders",
             "Sol Ring",
             "Forest",
             "Lightning Bolt",
@@ -64,17 +72,17 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Griselbrand", "Forest"],
     },
     "cheat.permanent-from-hand.payoff": {
-        tags: ["Griselbrand", "Emrakul, the Aeons Torn", "Dwarven Armory"],
+        tags: ["Griselbrand", "Emrakul, the Aeons Torn", "Necropotence"],
         // A land has no mana cost to cheat (CR 202.1b).
         not: ["Forest", "Lightning Bolt", "Sol Ring"],
     },
     "cheat.permanent-from-library.payoff": {
-        tags: ["Dwarven Armory", "Worldspine Wurm"],
-        not: ["Forest", "Oath of Druids"],
+        tags: ["Necropotence", "Worldspine Wurm"],
+        not: ["Forest", "Dwarven Armory"],
     },
     "cheat.permanent-from-graveyard.payoff": {
-        tags: ["Griselbrand", "Dwarven Armory"],
-        not: ["Worldspine Wurm", "Forest", "Oath of Druids"],
+        tags: ["Griselbrand", "Necropotence"],
+        not: ["Worldspine Wurm", "Forest", "Dwarven Armory"],
     },
     // The enabler is a card put onto the battlefield with its mana cost
     // unpaid, whatever happens to it after, read as the narrowest kind its
@@ -851,15 +859,18 @@ describe("leaves holds dies (CR 700.4)", () => {
 });
 
 describe("what a tagged card carries", () => {
-    it("a met row with a magnitude carries the card's mana value (CR 202.3), or the tokens it makes", () => {
+    it("a met row with a magnitude carries the card's mana value (CR 202.3), its strength in play, or the tokens it makes", () => {
         const of = (name: string, capability: string): number | null => {
             const derived = capabilitiesOf(card(name));
             return derived.magnitudes[derived.meets.indexOf(capability)];
         };
-        expect(of("Griselbrand", "cheat.creature-from-graveyard")).toBe(8);
-        expect(of("Blightsteel Colossus", "cheat.artifact-from-library")).toBe(
-            12
+        expect(of("Griselbrand", "cheat.creature-from-graveyard")).toBe(
+            strengthInPlay(card("Griselbrand")).points
         );
+        // A size counted in play: the reference body's, at least.
+        expect(
+            of("Lhurgoyf", "cheat.creature-from-graveyard")
+        ).toBeGreaterThanOrEqual(1);
         expect(of("Mox Pearl", "artifact-count")).toBe(0);
         expect(of("Lightning Bolt", "cheap-spell")).toBe(1);
         expect(of("Lingering Souls", "go-wide")).toBe(2);
