@@ -327,6 +327,11 @@ answers stand. Before a family is admitted, a reading on real lists — Amulet
 Titan among them — counts how many cards of each list enable each goal: a goal
 nearly every card enables says nothing.
 
+Built: `bun run capability:goals`; the reading (issue #13073) is
+`docs/research/capability-goals-real-lists.md`. No enabler side is saturated on
+56 lists (63% at most); the payoffs of `cheat` and the enabler of
+`artifact-count` count card types the vector already counts.
+
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
 [adr-0182]: 0182-triggers-are-data-every-card-authors-the-trigger-descriptor.md

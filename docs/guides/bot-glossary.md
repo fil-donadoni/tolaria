@@ -574,7 +574,9 @@ keep agreeing with (`reviewedRows.bot.test.ts`; the disagreements a passing
 sample leaves are listed in `reviewedDisagreements.ts`). `bun run
 capability:coverage` lists, on the ranked Target decks, every need no
 card of the deck meets, each with its cause (a missing row, an unread shape,
-an unmigrated trigger, or genuinely uncovered). Code:
+an unmigrated trigger, or genuinely uncovered). `bun run capability:goals`
+counts, on real lists, the cards on each side of every goal: the reading owed
+before a family is admitted. Code:
 `convex/gre/ai/capabilities/`.
 
 <a id="danger-clock"></a>**Danger clock** — each player's estimated turns to
