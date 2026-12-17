@@ -1231,7 +1231,10 @@ export function ownSacrificesOf(
                 site: `activatedAbilities[${i}]`,
                 home: "battlefield",
                 filter: ability.cost.sacrificeFilter,
-                cards: ability.cost.sacrificeFilterCount ?? 1,
+                cards:
+                    ability.cost.sacrificeFilterCount === undefined
+                        ? 1
+                        : literalCount(ability.cost.sacrificeFilterCount),
             });
         }
     });
