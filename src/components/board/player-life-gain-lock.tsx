@@ -20,8 +20,7 @@ import { lifeGainLockSentence } from "~/lib/seat-counter-rows";
  *  (`SEAT_COUNTER_CHIP`). */
 type PlayerLifeGainLockProps = {
     playerId: string;
-    /** Portrait compact nameplate — mirrors {@link PlayerPoisonCounters}'s
-     *  `compact`: inline in the life row, no own `mt-0.5`. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 

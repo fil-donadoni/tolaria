@@ -7,8 +7,7 @@ type PlayerSpeedProps = {
     /** The player's speed (CR 702.179b). Absent hides the badge: having no
      *  speed is a different state from any number, and shows as nothing. */
     speed: number | undefined;
-    /** Portrait compact nameplate — mirrors `PlayerPoisonCounters`' `compact`:
-     *  inline in the same row, spacing from the parent row's `gap`. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 

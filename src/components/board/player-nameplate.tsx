@@ -104,7 +104,7 @@ export default function PlayerNameplate({
                     autoFocus
                     aria-label="Life total"
                     data-life-input={player.id}
-                    className="h-7 w-14 px-0 text-center text-2xl font-semibold tabular-nums md:text-2xl"
+                    className="h-7 w-11 px-0 text-center text-2xl font-semibold tabular-nums md:text-2xl"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     onClick={(e) => e.stopPropagation()}
@@ -230,7 +230,7 @@ export default function PlayerNameplate({
                         <PlayerLifeGainLock playerId={player.id} compact />
                         <PlayerCastLock playerId={player.id} compact />
                         <PlayerMatchClock playerId={player.id} compact />
-                        <ViewerRoundDeadline playerId={player.id} />
+                        <ViewerRoundDeadline playerId={player.id} chip />
                     </span>
                 }
             />

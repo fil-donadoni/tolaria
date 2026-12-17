@@ -7,7 +7,7 @@ import { computeActingSeat } from "~/lib/priority";
 // waiting on the viewer for `PRIORITY_CUE_DELAY_MS` — the priority holder, or
 // the chooser while a pending choice stands. It is keyed on who acts, never on
 // whose turn it is: a response window on the opponent's turn lights MY half.
-// Waiting on the opponent renders nothing (nameplate ring and Bot indicators
+// Waiting on the opponent renders nothing (the seat's ring and Bot indicators
 // carry that). The turn itself is announced once by `TurnChangeSweep`.
 // "none" (game over, auto-resolving) renders nothing.
 export const PRIORITY_CUE_DELAY_MS = 5000;

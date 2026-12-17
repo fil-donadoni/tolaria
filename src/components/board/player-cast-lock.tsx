@@ -13,7 +13,7 @@ import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
  *  otherwise tell anyone it is there. Renders nothing for an unlocked player. */
 type PlayerCastLockProps = {
     playerId: string;
-    /** Portrait compact nameplate — inline in the life row, no own `mt-0.5`. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 

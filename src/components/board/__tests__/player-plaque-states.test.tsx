@@ -153,6 +153,22 @@ describe("plaque states (ADR 0103, issue #2727)", () => {
         expect(ringShadow(plate)).toContain("--color-signal-opponent");
     });
 
+    // The turn's glow is a slow light; a state the player must act on is not.
+    it("paints the state over the turn glow, and faster than it", () => {
+        const plate = renderPlaque(makePlayer("me", { life: 3 }), {
+            activePlayerId: "me",
+        });
+        const ring = plate.querySelector<HTMLElement>(
+            "[data-seat-medallion-ring]"
+        )!;
+        expect(ring.style.boxShadow).toContain("--color-danger");
+        expect(ring.style.boxShadow).not.toContain("--color-signal-self");
+        expect(ring.style.transition).toContain("box-shadow 200ms");
+        const glow = ring.parentElement!;
+        expect(glow.style.boxShadow).toContain("--color-signal-self");
+        expect(glow.style.transition).toContain("--motion-light");
+    });
+
     it("attacked beats low life on the rendered plaque too", () => {
         const plate = renderPlaque(makePlayer("me", { life: 2 }), {
             activePlayerId: "opp",

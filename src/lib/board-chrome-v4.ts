@@ -21,9 +21,8 @@ import type { Combat } from "~/types/game";
  *  chrome the way `controller-action-tone.ts` is. */
 
 /** The v4 eyebrow: uppercase, 10px, .16em tracking, muted (ADR 0103 §4). The
- *  small label ABOVE a display-face value — a player's name over their life
- *  total, "Turn 6" over the phase name, a zone name over its count. Never
- *  monospace (the mono eyebrow is phase.rs's dev-dashboard signature, §4). */
+ *  small label ABOVE a display-face value — "Turn 6" over the phase name, a zone
+ *  name over its count. Never monospace (the mono eyebrow is phase.rs's dev-dashboard signature, §4). */
 export const V4_EYEBROW =
     "text-[10px] font-semibold uppercase leading-none tracking-[0.16em] text-text-muted";
 
@@ -247,19 +246,37 @@ export function seatRingStyle(
 export const SEAT_COUNTER_CHIP =
     "bg-surface px-2 font-semibold text-text shadow-resting [&>svg]:size-3.5!";
 
-/** The DESKTOP medallion's ring (owner's prototype, variant A; issue #13159):
- *  a band that fades out on one side and, on the seat's turn, a wide soft
- *  glow. The band is drawn in `currentColor`, because a gradient cannot
- *  transition and a `color` can: the light still comes up on `--motion-light`.
+/** The DESKTOP medallion's ring band (owner's prototype, variant A; issue
+ *  #13159), fading out on one side. It is drawn in `currentColor`, because a
+ *  gradient cannot transition and a `color` can: the light still comes up on
+ *  `--motion-light`.
  *
  *  `state` is the seat's state shadow ({@link medallionStateShadow}), painted
- *  round the ring: never a box around the whole seat. */
+ *  round the ring: never a box around the whole seat. It sits on the band, not
+ *  with the turn's glow ({@link medallionGlowStyle}), so it paints over that
+ *  glow and appears at once. */
 export function medallionRingStyle(
     ring: "self" | "opponent" | null,
     state?: string
 ): {
     color: string;
     backgroundImage: string;
+    boxShadow: string | undefined;
+    transition: string;
+} {
+    return {
+        color: ring ? SEAT_HUE[ring] : "var(--hairline-strong)",
+        backgroundImage:
+            "conic-gradient(from 210deg, currentColor, var(--hairline), currentColor)",
+        boxShadow: state,
+        transition:
+            "color var(--motion-light) var(--motion-ease-standard), box-shadow 200ms var(--motion-ease-standard)",
+    };
+}
+
+/** The relief under the desktop medallion's ring and, on the seat's turn, its
+ *  wide soft glow in the seat's hue. */
+export function medallionGlowStyle(ring: "self" | "opponent" | null): {
     boxShadow: string;
     transition: string;
 } {
@@ -267,12 +284,9 @@ export function medallionRingStyle(
         ? `, 0 0 22px color-mix(in oklab, ${SEAT_HUE[ring]} 47%, transparent)`
         : "";
     return {
-        color: ring ? SEAT_HUE[ring] : "var(--hairline-strong)",
-        backgroundImage:
-            "conic-gradient(from 210deg, currentColor, var(--hairline), currentColor)",
-        boxShadow: `var(--shadow-raised)${glow}${state ? `, ${state}` : ""}`,
+        boxShadow: `var(--shadow-raised)${glow}`,
         transition:
-            "color var(--motion-light) var(--motion-ease-standard), box-shadow var(--motion-light) var(--motion-ease-standard)",
+            "box-shadow var(--motion-light) var(--motion-ease-standard)",
     };
 }
 

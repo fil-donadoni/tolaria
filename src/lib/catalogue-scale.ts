@@ -44,7 +44,7 @@ export const TEXT_STEPS: readonly TextStepSpec[] = [
         px: 48,
         register: "display",
         uppercase: false,
-        role: "life total, game result, die roll (today's text-5xl)",
+        role: "game result, die roll (today's text-5xl)",
     },
     {
         step: "page title",

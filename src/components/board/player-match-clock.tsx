@@ -13,7 +13,7 @@ const TICK_MS = 1000;
 
 type PlayerMatchClockProps = {
     playerId: string;
-    /** Portrait compact nameplate — inline in the life row, no own `mt-0.5`. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 

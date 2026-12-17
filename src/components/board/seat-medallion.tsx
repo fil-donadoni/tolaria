@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import type { Avatar } from "@convex/lib/avatar";
 import PlayerAvatar from "~/components/avatar/player-avatar";
-import { medallionRingStyle, SEAT_HUE } from "~/lib/board-chrome-v4";
+import {
+    medallionGlowStyle,
+    medallionRingStyle,
+    SEAT_HUE,
+} from "~/lib/board-chrome-v4";
 
 type SeatMedallionProps = {
     /** The player's name, written to the right of the ring. */
@@ -52,12 +56,15 @@ export default function SeatMedallion({
             data-seat-medallion
             className="flex h-24 w-72 shrink-0 items-start gap-3"
         >
-            <div className="relative shrink-0">
+            <div
+                className="relative size-[88px] shrink-0 rounded-round"
+                style={medallionGlowStyle(ring)}
+            >
                 <div
                     aria-hidden
                     data-seat-medallion-ring={ring ?? "none"}
                     data-arrow-anchor-point
-                    className="size-[88px] rounded-round p-[3px]"
+                    className="size-full rounded-round p-[3px]"
                     style={medallionRingStyle(ring, stateShadow)}
                 >
                     <div className="relative flex size-full items-center justify-center overflow-hidden rounded-round border-2 border-surface-base bg-surface-elevated pb-4 type-page-title text-text-muted">

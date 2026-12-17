@@ -12,10 +12,7 @@ import { SEAT_COUNTER_CHIP } from "~/lib/board-chrome-v4";
 type PlayerEnergyCountersProps = {
     /** Energy counters on the player. Absent / zero hides the badge. */
     count: number | undefined;
-    /** Portrait compact nameplate (#1814 round-2 fixup) — mirrors
-     *  {@link PlayerPoisonCounters}'s `compact`: renders inline in the SAME
-     *  row as life/name/poison, no own `mt-0.5`, spacing from the parent
-     *  row's `gap` instead. */
+    /** Inline in a row whose `gap` supplies the spacing: no own `mt-0.5`. */
     compact?: boolean;
 };
 
