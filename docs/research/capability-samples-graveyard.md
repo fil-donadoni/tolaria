@@ -134,7 +134,7 @@ graveyard put back into the library uses the graveyard.
 - `discard` enabler: 683 to 689.
 - `discard` payoff: 44 to 73, the 29 cards with a cycling trigger.
 
-Mishra's War Machine is now an Effect Script; Memory Jar, Barrowgoyf and Wall of
+Mishra's War Machine, Memory Jar, Barrowgoyf and Wall of
 Tombstones carry a sketch. Oath of Lim-Dûl cannot: its sketch falls below the
 card's floor, as Recall's, Mind Bomb's, Transmute Artifact's and Forgotten
 Lore's do.

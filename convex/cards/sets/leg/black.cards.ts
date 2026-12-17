@@ -899,7 +899,8 @@ export const wallOfTombstones = defineCard(() => ({
                     "indefinite"
                 );
             },
-            // What the closure reads, for the readers of scripts.
+            // For the readers of scripts, written as a pump by the count
+            // the closure sets the base toughness from.
             aiEffects: [
                 {
                     op: "pump",

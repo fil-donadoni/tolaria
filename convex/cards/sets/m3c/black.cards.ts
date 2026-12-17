@@ -104,7 +104,8 @@ export const barrowgoyf = defineCard(() => ({
                     );
                 }
             },
-            // What the closure does, for the readers of scripts.
+            // The closure's mill, without its "may" and the card returned to
+            // hand, for the readers of scripts.
             aiEffects: [
                 {
                     op: "mill",
