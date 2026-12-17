@@ -124,8 +124,8 @@ export default function GameRoute() {
     }
 
     if (game && game.status === "pregame" && game.matchId) {
-        // G1 coin-toss + play/draw gate (CR 103.2-103.4). No gameStates row
-        // exists yet; the board mounts only once the toss resolves and the game
+        // G1 opening roll + play/draw gate (CR 103.1). No gameStates row
+        // exists yet; the board mounts only once the choice is made and the game
         // flips to "playing" (reactive re-query).
         return (
             <div className="flex h-dvh flex-col items-center justify-center text-white">

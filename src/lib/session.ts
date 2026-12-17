@@ -128,3 +128,16 @@ export function getStoredPlayMode(): PlayMode {
 export function storePlayMode(mode: PlayMode) {
     localStorage.setItem(PLAY_MODE_KEY, mode);
 }
+
+const OPENING_ROLL_KEY = "tolaria:openingRollSeen";
+
+/** Whether this browser already threw the opening roll of `matchId` (issue
+ *  #11681): a reload during it lands on the result, never on a second throw.
+ *  One value, the latest match — a browser plays one match at a time. */
+export function openingRollSeen(matchId: string): boolean {
+    return localStorage.getItem(OPENING_ROLL_KEY) === matchId;
+}
+
+export function markOpeningRollSeen(matchId: string) {
+    localStorage.setItem(OPENING_ROLL_KEY, matchId);
+}

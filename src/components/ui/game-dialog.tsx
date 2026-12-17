@@ -24,7 +24,7 @@ type GameDialogSize = "default" | "wide" | "sheet";
 
 /** Header alignment. `start` (the default) is the v3 engraved-header language:
  *  title left, rule beneath, body left. `center` is for the terminal/waiting
- *  dialogs whose BODY is centred — Coin toss, Game Over, Match Result — where
+ *  dialogs whose BODY is centred — Game Over, Match Result — where
  *  a left title over a centred body reads as a layout accident. Alignment is
  *  a per-call-site decision, never inferred: the two families are told apart
  *  by what the body does, which the dialog cannot see. */

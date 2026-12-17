@@ -779,7 +779,7 @@ cross-game: punteggio, la **copia mutabile** dei mazzi (il sideboarding la
 modifica; `userDecks` resta read-only per la durata del Match), i flag di ready,
 e la scelta play/draw per ogni Game dopo il primo.
 
-Ciclo: `waiting` → `pregame` (coin toss + play/draw, CR 103.2-103.4) → `playing`
+Ciclo: `waiting` → `pregame` (tiro iniziale dei d20 + play/draw, CR 103.1) → `playing`
 → `sideboarding` (solo Bo3) → `finished`.
 
 Anche una partita singola è un Match `bestOf: 1`. Non esiste il Game orfano.
