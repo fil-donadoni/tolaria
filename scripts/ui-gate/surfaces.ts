@@ -5479,7 +5479,7 @@ export const SURFACES: readonly Surface[] = [
                 check: "reachable",
             },
         ],
-        mounts: ["src/components/board/pregame-dialog.tsx"],
+        mounts: ["src/components/board/opening-roll-scene.tsx"],
         async walk(page, ctx) {
             await ensurePregameGate(page, ctx);
         },
