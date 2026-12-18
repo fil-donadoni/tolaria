@@ -181,6 +181,8 @@ describe("Arm Census harness — regret against the judge", () => {
 describe("Arm Census harness — one short game end to end", () => {
     it("runs base, null, Placebo, Clairvoyant and a Dose arm; the null run never flips", () => {
         const state = burnMirror(4321);
+        // A short game: a few burn spells end it.
+        for (const p of state.players) p.life = 6;
         const { result, records } = runArmCensusGame(
             state,
             { id: "A", budget: { iterations: 6 } },
