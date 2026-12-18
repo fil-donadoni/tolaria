@@ -87,6 +87,12 @@ type Row = {
  *  activated ability). */
 function orderedAbilityRows(abilities: DisplayAbilities): Row[] {
     const rows: Row[] = [
+        ...abilities.statics.map((a, i) => ({
+            key: `st-${i}`,
+            text: a.oracleText,
+            state: a.state,
+            order: -1,
+        })),
         ...abilities.activated.map((a, i) => ({
             key: `act-${i}-${a.id}`,
             text: a.oracleText,

@@ -166,6 +166,8 @@ import {
 } from "@convex/gre/targetFilters";
 import type { StackItem } from "@convex/gre/state";
 import { getDefinition, tryGetDefinition } from "@convex/cards";
+import { tokenStaticEffectKeysOfId } from "@convex/cards/registry";
+import { tokenRulesTextLines } from "@convex/cards/tokenStaticEffects";
 import { tryGetEmblemDefinition } from "@convex/cards/emblems";
 import { getEffectiveColors } from "@convex/cards/effectiveColors";
 import { liveSupertypesOf } from "@convex/cards/snowReads";
@@ -3913,8 +3915,16 @@ export type DisplayTriggered = {
     order?: number;
 };
 
+/** A rules-text line a token carries outside keywords/activated/triggered —
+ *  its static effects and crew rider (issue #12511). */
+export type DisplayStatic = {
+    oracleText: string;
+    state: AbilityDisplayState;
+};
+
 export type DisplayAbilities = {
     keywords: DisplayKeyword[];
+    statics: DisplayStatic[];
     activated: DisplayActivated[];
     triggered: DisplayTriggered[];
 };
@@ -3996,7 +4006,8 @@ export function getDisplayAbilities(
     instance?: CardInstance
 ): DisplayAbilities {
     const def = tryGetDefinition(cardId);
-    if (!def) return { keywords: [], activated: [], triggered: [] };
+    if (!def)
+        return { keywords: [], statics: [], activated: [], triggered: [] };
     const nativeKw = def.staticAbilities ?? [];
     const effectiveKw = instance?.staticAbilities ?? nativeKw;
     const nativeSet = new Set(nativeKw);
@@ -4031,6 +4042,17 @@ export function getDisplayAbilities(
     // paragraph exactly. `-1` (not found) maps to `undefined` — same
     // "sorts last" bucket a runtime grant's cross-card text already falls
     // into, since neither has a position on THIS card's printed text.
+    // A token has no `oracleText`: its static effects and crew rider print from
+    // the token id's own keys (issue #12511), so a registered and a cold-decoded
+    // definition show the same lines. Struck through like any native ability
+    // under a "loses all abilities" effect (CR 613.1f).
+    const statics: DisplayStatic[] = def.oracleText
+        ? []
+        : tokenRulesTextLines(
+              tokenStaticEffectKeysOfId(cardId),
+              def.crewPowerBonus
+          ).map((oracleText) => ({ oracleText, state: nativeState }));
+
     const paragraphs = (def.oracleText ?? "").split("\n").map((p) => p.trim());
     const paragraphOrder = (text: string): number | undefined => {
         const i = paragraphs.indexOf(text.trim());
@@ -4126,6 +4148,7 @@ export function getDisplayAbilities(
 
     return {
         keywords,
+        statics,
         activated: activated.filter(
             (a) => !restatesGrantedKeyword(a.state, a.oracleText)
         ),
@@ -4152,6 +4175,7 @@ export function resolvePreviewAbilities(
     if (!showOracleText) return abilities;
     return {
         keywords: abilities.keywords.filter((k) => k.state !== "native"),
+        statics: abilities.statics.filter((s) => s.state !== "native"),
         // `!== "native"` on all three, not `=== "granted"`: a LOST row is a
         // runtime delta too (CR 613.1f), and the printed text above it says the
         // opposite of the truth while it applies.

@@ -689,7 +689,7 @@ export function buildPreviewBody(
     const def = tryGetDefinition(defId);
     const abilities = def
         ? getDisplayAbilities(defId, cardInstance)
-        : { keywords: [], activated: [], triggered: [] };
+        : { keywords: [], statics: [], activated: [], triggered: [] };
     const manaCost = manaCostToString(def?.manaCost);
     const typeLine = formatTypeLine(
         cardInstance?.types ?? def?.types,
@@ -774,6 +774,7 @@ export function buildPreviewBody(
     const bodyAbilities = resolvePreviewAbilities(abilities, showOracleText);
     const hasBody =
         bodyAbilities.keywords.length > 0 ||
+        bodyAbilities.statics.length > 0 ||
         bodyAbilities.activated.length > 0 ||
         bodyAbilities.triggered.length > 0;
     // CR 707.9b — a copy's "except its name is X" names the object it shows.
@@ -981,7 +982,12 @@ export function buildFaceDownPreviewBody(
         subtypes: [],
         staticAbilities: [],
         typeLine: "Card",
-        bodyAbilities: { keywords: [], activated: [], triggered: [] },
+        bodyAbilities: {
+            keywords: [],
+            statics: [],
+            activated: [],
+            triggered: [],
+        },
         hasBody: false,
         hasPT: false,
         effPower: undefined,
@@ -1025,7 +1031,12 @@ export function buildEmblemPreviewBody(
         manaCost: null,
         typeLine: "Emblem",
         oracleParagraphs: oracleParagraphs.length > 0 ? oracleParagraphs : null,
-        bodyAbilities: { keywords: [], activated: [], triggered: [] },
+        bodyAbilities: {
+            keywords: [],
+            statics: [],
+            activated: [],
+            triggered: [],
+        },
         hasBody: false,
         hasPT: false,
         ptModified: false,
@@ -1069,7 +1080,12 @@ export function buildDesignationPreviewBody(designation: {
         manaCost: null,
         typeLine: "Designation",
         oracleParagraphs: oracleParagraphs.length > 0 ? oracleParagraphs : null,
-        bodyAbilities: { keywords: [], activated: [], triggered: [] },
+        bodyAbilities: {
+            keywords: [],
+            statics: [],
+            activated: [],
+            triggered: [],
+        },
         hasBody: false,
         hasPT: false,
         ptModified: false,

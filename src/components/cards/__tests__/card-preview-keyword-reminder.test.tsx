@@ -11,6 +11,7 @@ afterEach(cleanup);
 
 function abilitiesOf(...names: string[]): DisplayAbilities {
     return {
+        statics: [],
         keywords: names.map((name) => ({ name, state: "native" as const })),
         activated: [],
         triggered: [],
