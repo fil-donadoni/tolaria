@@ -40,7 +40,11 @@ export const CENSUS_FORMATS = ["premodern", "modern", "vintage-cube"] as const;
 export type CensusFormat = (typeof CENSUS_FORMATS)[number];
 
 /** The Preset Deck Formats the census draws from. */
-const PRESET_FORMATS: readonly CensusFormat[] = ["premodern", "modern"];
+const PRESET_FORMATS = [
+    "premodern",
+    "modern",
+] as const satisfies readonly CensusFormat[];
+type PresetFormat = (typeof PRESET_FORMATS)[number];
 
 export const CUBE_DECKS_PATH = "data/arm-census-cube-decks.json";
 
@@ -140,7 +144,7 @@ function censusDeck(format: CensusFormat, deck: SeatableDeck): CensusDeck {
     };
 }
 
-function isPresetFormat(format: FormatId): format is CensusFormat {
+function isPresetFormat(format: FormatId): format is PresetFormat {
     return (PRESET_FORMATS as readonly string[]).includes(format);
 }
 
