@@ -309,8 +309,8 @@ export const urzaLordHighArtificer = defineCard(() => ({
             // that say it: a shuffle, the top card exiled, and the play from
             // exile without paying its mana cost (CR 118.9), which the
             // Capability rules read as a cheat off the library (ADR 0192,
-            // Amendment V) and the value model prices as one card of card
-            // advantage.
+            // Amendment V) and the value model prices as a card of card
+            // advantage, less the card the exile mills.
             aiEffects: [
                 { op: "libraryLook", action: "shuffle", player: "controller" },
                 {
