@@ -298,9 +298,17 @@ bun run playbook:deck-fingerprint -- --deck <deck id>[,…] --out <rows.jsonl>
 ```
 
 - **The decks** are the population `playbook:synthetic` plays (§ The rules it
-  keeps), so every deck an entry names has a row. `--deck` takes some of
-  them. An id outside the population is refused by name, and so is a deck the
-  population left out, with the reason.
+  keeps) and the retired lists, so every deck an entry names has a row.
+  `--deck` takes some of them. An id that is neither is refused by name, and
+  so is a deck the population left out, with the reason.
+- **The retired lists** (`RETIRED_DECKS` in
+  `scripts/lib/playbook-synthetic-decks.ts`, issue #13360) are decks the store's
+  entries still name after the population dropped them. Each is frozen as
+  names, as it stood when its games were played, and read by the same column
+  code. Today there is one: Eldrazi Ramp, the Modern list as it was before
+  PR #11855 took it out after the 2026-12 bans. A retired list only feeds the
+  fingerprint. `playbook:synthetic` never plays it, so the population does not
+  grow.
 - **A row** is `deckId`, `list` (`[card name, copies]`, sorted by name) and
   `columns`, the non-zero columns sorted by name. The columns are the Generated
   Vector read on one position: the seat holds its whole list in hand, and its
