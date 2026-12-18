@@ -8,7 +8,13 @@
  * file's header for why one walk has to own the target indexes.
  */
 
-import type { ActivatedAbility, EffectOp, ManaCost } from "../cards/types";
+import type {
+    ActivatedAbility,
+    CostReductionAmount,
+    EffectOp,
+    ManaCost,
+} from "../cards/types";
+import { staticFilterFromDescriptor } from "./grammar/shared/targetFilter";
 import { hasFilteredGiveUpCost, MANA_COLORS } from "../gre/constants";
 import { COLORED_MANA_COLORS } from "../gre/manaColors";
 import {
@@ -22,7 +28,7 @@ import type {
     EffectSentenceIR,
     RestrictionIR,
 } from "./grammar/shared/effectClause";
-import type { ManaProductionIR } from "./grammar/ir";
+import type { ManaProductionIR, SelfActivationReductionIR } from "./grammar/ir";
 import { printManaCost } from "./manaCost";
 import {
     countFilterOf,
@@ -226,6 +232,8 @@ export function lowerActivatedAbility(input: {
     readonly maxSpeed?: true;
     /** CR 702.177a — printed behind "Exhaust —". */
     readonly exhaust?: true;
+    /** CR 601.2f — "This ability costs {N} less to activate for each …". */
+    readonly selfReduction?: SelfActivationReductionIR;
     /** CR 113.1a — see `SiteOptions.grantQuotedAbility`. */
     readonly grantQuotedAbility?: SiteOptions["grantQuotedAbility"];
 }): LowerAbilityResult {
@@ -304,10 +312,29 @@ export function lowerActivatedAbility(input: {
         ops.push(...result.value);
     }
 
+    // CR 601.2f — "costs {N} less to activate for each <permanents you
+    // control>": generic-only, counted on the activator's own battlefield, so
+    // the filter carries no controller (the count site is already scoped).
+    let selfReduction: CostReductionAmount | undefined;
+    if (input.selfReduction !== undefined) {
+        const filter = staticFilterFromDescriptor(
+            input.selfReduction.census,
+            "recomputed"
+        );
+        if (!filter.ok) return { ok: false, reason: filter.reason };
+        const { controllerRelation: _scoped, ...countFilter } = filter.value;
+        selfReduction = {
+            perCount: { X: input.selfReduction.generic },
+            countFilter,
+        };
+    }
     const ability: ActivatedAbility = {
         id: input.id,
         oracleText: input.oracleText,
-        cost: cost.value,
+        cost:
+            selfReduction === undefined
+                ? cost.value
+                : { ...cost.value, selfReduction },
         // CR 602.1a / 605.3a — an activated ability that is not a mana ability
         // uses the stack. The mana slot is the only site that emits `false`.
         useStack: true,

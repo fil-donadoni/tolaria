@@ -251,7 +251,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Cursed Rack",
     "Cyclone",
     "Cyclopean Tomb",
-    "D'Avenant Archer",
     "Dance of Many",
     "Dance of the Dead",
     "Dark Sphere",
