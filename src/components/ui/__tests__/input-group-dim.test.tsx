@@ -2,6 +2,9 @@
 // are disabled at rest. The group dims only when the FIELD is disabled — a
 // bare `has-disabled:` matched any disabled descendant and halved the opacity
 // of a live input, failing axe color-contrast on `pick-cast-cost` (issue #13291).
+// The disabled check reads the native property, not jest-dom's `toBeDisabled`:
+// `tsconfig.app.json`'s `types` array does not pick up jest-dom's augmentation,
+// so that matcher fails `tsc -b` (issue #13317).
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import NumberStepper from "../number-stepper";
@@ -24,6 +27,8 @@ describe("InputGroup dimming", () => {
         const { getByLabelText } = render(
             <NumberStepper value="0" onChange={() => {}} min={0} />
         );
-        expect(getByLabelText("Decrease")).toBeDisabled();
+        expect((getByLabelText("Decrease") as HTMLButtonElement).disabled).toBe(
+            true
+        );
     });
 });

@@ -79,7 +79,9 @@ function spellInHand(replacement?: Replacement): number {
     return dslLatentPiecesById(cardId, lens).dslSpellValue ?? 0;
 }
 
-function countersOp(counter: string, count = 1): EffectOp {
+type CountersOp = Extract<EffectOp, { op: "counters" }>;
+
+function countersOp(counter: string, count = 1): CountersOp {
     return {
         op: "counters",
         action: "add",
@@ -135,7 +137,7 @@ describe("counters sees a counter-placement replacement (CR 614.1a, CR 122.1)", 
     });
 
     it("removing counters places none: no replacement applies", () => {
-        const op: EffectOp = { ...countersOp("+1/+1"), action: "remove" };
+        const op: CountersOp = { ...countersOp("+1/+1"), action: "remove" };
         const plain = aware(op);
         expect(aware(op, { name: DOUBLER, side: "me" })).toBeCloseTo(plain, 6);
         expect(aware(op, { name: DOUBLER, side: "opp" })).toBeCloseTo(plain, 6);
