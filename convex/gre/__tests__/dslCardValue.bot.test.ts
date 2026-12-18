@@ -999,8 +999,11 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
             }
         });
 
-        it("a card with no spell and no standing reading keeps the plain floor", () => {
-            expect(latentValue({ ...base, dslScriptComplete: true })).toBe(38);
+        it("a card with no spell and no standing reading keeps the plain floor unless its script is complete", () => {
+            expect(latentValue(base)).toBe(38);
+            // Complete with nothing standing: every clause is read elsewhere
+            // (a self-consuming option, issue #12188) — its own number, 0.
+            expect(latentValue({ ...base, dslScriptComplete: true })).toBe(0);
         });
     });
 
