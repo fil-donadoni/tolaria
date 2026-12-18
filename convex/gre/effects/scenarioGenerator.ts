@@ -665,6 +665,10 @@ const SMOKE_SOURCE_COUNTERS = 6;
  *  `SMOKE_SOURCE_COUNTERS`, so an assertion that read the amount off the wrong
  *  source would mispredict. */
 const SMOKE_CONTROLLER_SPEED = 2;
+/** The life total a branch world gives a seat whose life an `if` compares
+ *  (CR 119.3): above the starting 20 every other seat keeps, so "has more life
+ *  than you" holds in the world that raises one side only. */
+const SMOKE_RAISED_LIFE = 27;
 /** How many filler cards the canned scenario seeds in the hand of a player an
  *  Op discards from at random (CR 701.9b). Above `SMOKE_CHOSEN_X` and the small
  *  literals scripts print, so the discard is never clamped by an emptied hand,
@@ -1158,6 +1162,9 @@ interface Requirements {
     readsChosenX?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
     readsControllerSpeed?: boolean;
+    /** Seats whose life total a branch world raises to `SMOKE_RAISED_LIFE`
+     *  (`seedOperand`). */
+    raisedLife?: Set<string>;
     /** Counter types an amount reads off `$source`: seeded on the source —
      *  or, at a self-departure host, on the firing event. */
     sourceCounterReads: Set<string>;
@@ -1768,6 +1775,18 @@ function analyseValue(
             req,
             "runtime-amount",
             `amount reads the speed of a player other than the controller — the canned generator seeds the caster's only`
+        );
+        return;
+    }
+    // lifeTotal (CR 119.3): as an AMOUNT it is read when its Op runs, after
+    // whatever life an earlier Op of the script gained or lost, which the
+    // predictor does not replay — skip-with-reason. As an `if` operand the
+    // branch planner reads it off the board instead (`branchOperand`).
+    if ("lifeTotal" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads a player's life total — the canned generator does not predict a life total an earlier Op may change`
         );
         return;
     }
@@ -6676,6 +6695,10 @@ function randomPickDecoy(
     });
 }
 
+function raisedLife(req: Requirements, seat: string): { life?: number } {
+    return req.raisedLife?.has(seat) ? { life: SMOKE_RAISED_LIFE } : {};
+}
+
 function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     settleChoiceDiscards(req);
     settleChoicePermanents(req);
@@ -7281,6 +7304,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 ...(req.readsControllerSpeed
                     ? { speed: SMOKE_CONTROLLER_SPEED }
                     : {}),
+                ...raisedLife(req, CASTER_ID),
             }),
             makePlayer(OPPONENT_ID, {
                 hand: p2Hand,
@@ -7288,6 +7312,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 battlefield: p2Bf,
                 graveyard: p2Gy,
                 ...floatingMana(req, OPPONENT_ID),
+                ...raisedLife(req, OPPONENT_ID),
             }),
         ],
     });
@@ -9439,6 +9464,7 @@ function predictAmount(
     if ("opponentsAttackedThisCombat" in value) return null; // skipped earlier
     // Seeded on the caster; any other player skipped earlier.
     if ("speed" in value) return scenario.controllerSpeed ?? null;
+    if ("lifeTotal" in value) return null; // skipped earlier
     if ("playerCounters" in value) return null; // skipped earlier — defensive
     if ("difference" in value) return null; // skipped earlier — defensive
     if ("plus" in value) {
@@ -11697,7 +11723,7 @@ function planWith(
         analyseOpFully(op, req);
     }
     for (let i = 0; i < seededCounts.length; i++)
-        analyseValue(seededCounts[i]!, req);
+        seedOperand(seededCounts[i]!, req);
     analyseSweepCompanions(effects, req);
 
     const built = buildScenario(req);
@@ -11969,7 +11995,10 @@ function nestedOps(effects: readonly EffectOp[], host?: SmokeHost): EffectOp[] {
 // read as the spell resolves) is planned in two worlds: its count set seeded
 // (COUNT_SET_SIZE matching cards) and left empty. Its truth is read by
 // counting the final scenario's own zone, so a branch runs only in a world
-// whose seeded cards really decide it the way the plan asserts.
+// whose seeded cards really decide it the way the plan asserts. A life total
+// operand is seeded the same way, by raising that seat's life. A comparison
+// of two such operands ("if an opponent controls more lands than you",
+// CR 109.5) is planned in two more worlds, each seeding one side only.
 
 type IfOp = Extract<EffectOp, { op: "if" }>;
 
@@ -11992,18 +12021,51 @@ function isBranchOperand(value: EffectValue): boolean {
         "additionalCostPaid" in value ||
         "X" in value ||
         "counters" in value ||
-        ("count" in value && isSizableCount(value.count))
+        isSeedableOperand(value)
     );
 }
 
+/** An operand a branch world seeds or leaves alone: a sizable zone count, or
+ *  one named seat's life total (CR 119.3). */
+function isSeedableOperand(value: EffectValue): boolean {
+    if (typeof value === "number") return false;
+    if ("count" in value) return isSizableCount(value.count);
+    return "lifeTotal" in value && lifeSeat(value.lifeTotal.of) !== undefined;
+}
+
+/** The seat a life total operand names: the caster ("you") or the one
+ *  opponent the canned game seats (CR 109.5); any other selector unread. */
+function lifeSeat(of: EffectPlayerRef): string | undefined {
+    if (of === "controller") return CASTER_ID;
+    if (of === "opponent") return OPPONENT_ID;
+    return undefined;
+}
+
+/** Seeds one operand in a branch world's requirements: a count set banked
+ *  by the count filler, a life total raised on its seat. */
+function seedOperand(value: EffectValue, req: Requirements): void {
+    if (typeof value !== "number" && "lifeTotal" in value) {
+        const seat = lifeSeat(value.lifeTotal.of);
+        if (seat !== undefined) (req.raisedLife ??= new Set()).add(seat);
+        return;
+    }
+    analyseValue(value, req);
+}
+
 /** A count the branch planner can size by counting the scenario's own zone:
- *  one named seat's battlefield or graveyard, filtered by type and subtype
- *  only (CR 109.5 — "you" / an opponent). A cross-player, card-type or
- *  hidden-zone count stays the legacy skip. */
+ *  one named seat's battlefield, graveyard or hand (CR 402.3 — a hand's size
+ *  is public), filtered by type and subtype only (CR 109.5 — "you" / an
+ *  opponent). A cross-player, card-type or library count stays the legacy
+ *  skip. */
 function isSizableCount(spec: EffectCountSpec): boolean {
     if (!holdsOnlyKeys(spec, ["zone", "controller", "filter", "times"]))
         return false;
-    if (spec.zone !== "battlefield" && spec.zone !== "graveyard") return false;
+    if (
+        spec.zone !== "battlefield" &&
+        spec.zone !== "graveyard" &&
+        spec.zone !== "hand"
+    )
+        return false;
     if (spec.controller !== "controller" && spec.controller !== "opponent")
         return false;
     // An empty kind decides every clause the reader models (type, literal
@@ -12026,7 +12088,9 @@ function scenarioCount(
             ? scenario.state.players
                   .flatMap((p) => p.battlefield)
                   .filter((c) => c.controllerId === seat)
-            : findPlayer(scenario.state, seat).graveyard;
+            : spec.zone === "hand"
+              ? findPlayer(scenario.state, seat).hand
+              : findPlayer(scenario.state, seat).graveyard;
     let size = 0;
     for (let i = 0; i < cards.length; i++) {
         const hit = kindMatchesCountFilter(cards[i]!, spec.filter);
@@ -12036,19 +12100,117 @@ function scenarioCount(
     return size * (spec.times ?? 1);
 }
 
-/** The count operands the predicates read — what a seeded world banks. */
-function countOperandsRead(ifs: readonly IfOp[]): EffectValue[] {
+/** The seedable operands the predicates read on `sides` — what a seeded
+ *  world banks. */
+function seedableOperandsRead(
+    ifs: readonly IfOp[],
+    sides: readonly ("left" | "right")[] = ["left", "right"]
+): EffectValue[] {
     const found: EffectValue[] = [];
     for (let i = 0; i < ifs.length; i++) {
         const p = ifs[i]!.predicate;
         if (!("left" in p && "right" in p)) continue;
-        const vList = [p.left, p.right];
-        for (let j = 0; j < vList.length; j++) {
-            const v = vList[j]!;
-            if (typeof v !== "number" && "count" in v) found.push(v);
+        for (let j = 0; j < sides.length; j++) {
+            const v = p[sides[j]!];
+            if (isSeedableOperand(v)) found.push(v);
         }
     }
     return found;
+}
+
+/** The operand seedings a branching script is cast in: every seedable
+ *  operand seeded, none, then the left operands alone and the right operands
+ *  alone — the two worlds that decide a comparison of two seedable operands
+ *  ("an opponent has more … than you") either way — and, per `if`, the left
+ *  operands of every OTHER `if`, so in a chain of such comparisons each one's
+ *  false outcome runs beside the others' Ops. A seeding equal to an earlier
+ *  one is not planned twice. */
+interface OperandSeeding {
+    readonly operands: readonly EffectValue[];
+    /** What the seeding adds to a branch label. */
+    readonly label: string;
+}
+
+function operandSeedings(ifs: readonly IfOp[]): OperandSeeding[] {
+    const all = seedableOperandsRead(ifs);
+    if (all.length === 0) return [{ operands: [], label: "" }];
+    const found: OperandSeeding[] = [
+        { operands: all, label: " count set seeded" },
+        { operands: [], label: " count set empty" },
+    ];
+    const sideList: OperandSeeding[] = [
+        {
+            operands: seedableOperandsRead(ifs, ["left"]),
+            label: " left operands seeded",
+        },
+        {
+            operands: seedableOperandsRead(ifs, ["right"]),
+            label: " right operands seeded",
+        },
+        ...ifs.map((op, i) => ({
+            operands: seedableOperandsRead(
+                ifs.filter((other) => other !== op),
+                ["left"]
+            ),
+            label: ` left operands seeded but if ${i}'s`,
+        })),
+    ];
+    for (let i = 0; i < sideList.length; i++) {
+        const side = sideList[i]!;
+        const same = (seeding: OperandSeeding): boolean =>
+            seeding.operands.length === side.operands.length &&
+            side.operands.every((v) => seeding.operands.includes(v));
+        if (!found.some(same)) found.push(side);
+    }
+    return found;
+}
+
+/** Whether `op`, run before an `if`, can change what `operand` reads there
+ *  (CR 608.2c — each sentence is read when it is performed). An allowlist:
+ *  an Op it does not name may change anything. */
+function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
+    if (op.op === "if")
+        return [...op.then, ...(op.else ?? [])].some((inner) =>
+            opMayChangeOperand(inner, operand)
+        );
+    if (typeof operand === "number") return false;
+    if ("lifeTotal" in operand)
+        return op.op !== "createToken" && op.op !== "draw";
+    if (!("count" in operand)) return true;
+    const { zone, filter } = operand.count;
+    switch (op.op) {
+        case "gainLife":
+        case "loseLife":
+            return false;
+        case "draw":
+            return zone === "hand";
+        case "createToken":
+            // CR 111.1 — a token is created on the battlefield only.
+            return (
+                zone === "battlefield" &&
+                kindMatchesCountFilter(op.token, filter) !== false
+            );
+        default:
+            return true;
+    }
+}
+
+/** Whether every seedable operand `target` reads is still what the scenario
+ *  as built holds when `target` is performed: a top-level `if` no earlier Op
+ *  of the script (either branch of an earlier `if`) can change. A nested
+ *  `if` reading one is never read off the board. */
+function operandsReadAsBuilt(
+    effects: readonly EffectOp[],
+    target: IfOp
+): boolean {
+    const operands = seedableOperandsRead([target]);
+    if (operands.length === 0) return true;
+    const index = effects.indexOf(target);
+    if (index < 0) return false;
+    const before = effects.slice(0, index);
+    return operands.every((operand) =>
+        before.every((op) => !opMayChangeOperand(op, operand))
+    );
 }
 
 /** CR 608.2h — the bindings a top-level `sacrifice` of a `choice`'s picks
@@ -12144,21 +12306,22 @@ function kickerIdsRead(ifs: readonly IfOp[]): string[] {
 }
 
 /** One world a branching script is cast in: the kicker payments it announces,
- *  the count operands whose sets it seeds (none: every set left empty), and
- *  the subtype a permanent pick's candidates carry (none: the filler's). */
+ *  the operand seeding it casts in (`operandSeedings`, by index; the seeded
+ *  operands themselves), and the subtype a permanent pick's candidates carry
+ *  (none: the filler's). */
 interface BranchWorld {
     readonly payments: Record<string, number>;
+    readonly seeding: number;
     readonly seededCounts: readonly EffectValue[];
     readonly pickSubtype?: string;
 }
 
 /** Unkicked, each Kicker alone, then all paid — the worlds a kicker-reading
- *  script can be cast in; each twice when a predicate reads a count, once
- *  with its set seeded and once with it empty; and each once more per subtype
- *  a predicate asks of a sacrificed pick. */
+ *  script can be cast in; each once per operand seeding; and each once more
+ *  per subtype a predicate asks of a sacrificed pick. */
 function branchWorlds(
     ids: readonly string[],
-    counts: readonly EffectValue[],
+    seedings: readonly OperandSeeding[],
     pickSubtypes: readonly string[]
 ): BranchWorld[] {
     const payments: Record<string, number>[] = [{}];
@@ -12168,12 +12331,12 @@ function branchWorlds(
     }
     if (ids.length > 1)
         payments.push(Object.fromEntries(ids.map((id) => [id, 1])));
-    const seedings = counts.length > 0 ? [counts, []] : [[]];
     return payments.flatMap((paid) =>
-        seedings.flatMap((seededCounts) => [
-            { payments: paid, seededCounts },
+        seedings.flatMap(({ operands: seededCounts }, seeding) => [
+            { payments: paid, seeding, seededCounts },
             ...pickSubtypes.map((pickSubtype) => ({
                 payments: paid,
+                seeding,
                 seededCounts,
                 pickSubtype,
             })),
@@ -12192,6 +12355,13 @@ function branchOperand(
         if ("additionalCostPaid" in value)
             return world[value.additionalCostPaid] ?? 0;
         if ("count" in value) return scenarioCount(value.count, scenario);
+        // CR 119.3 — the seat's life total as the scenario was built.
+        if ("lifeTotal" in value) {
+            const seat = lifeSeat(value.lifeTotal.of);
+            return seat === undefined
+                ? null
+                : findPlayer(scenario.state, seat).life;
+        }
     }
     return predictAmount(value, scenario);
 }
@@ -12352,21 +12522,18 @@ export function planSmokeBranches(
         )
     )
         return legacy();
-    // A count is read off the scenario as built, so only an `if` nothing runs
-    // before may read one: an earlier Op could move cards in or out of the
-    // counted zone (CR 608.2c).
-    if (
-        ifs.some(
-            (op) => countOperandsRead([op]).length > 0 && op !== effects[0]
-        )
-    )
-        return legacy();
+    // A count or a life total is read off the scenario as built, so an `if`
+    // may read one only when no earlier Op could change it: move cards in or
+    // out of the counted zone, or gain or lose life (CR 608.2c).
+    if (!ifs.every((op) => operandsReadAsBuilt(effects, op))) return legacy();
 
     // The seeds every predicate operand needs, so a first scenario can read
-    // them: a count set / source counters / announced X exist before any
-    // branch is chosen. A world that leaves its count sets empty guesses off
-    // a scenario that leaves them empty too.
-    const operandScenarioOf = (seedCounts: boolean): Scenario | null => {
+    // them: a count set / a raised life / source counters / announced X exist
+    // before any branch is chosen. A world that leaves a seedable operand
+    // alone guesses off a scenario that leaves it alone too.
+    const operandScenarioOf = (
+        seeded: readonly EffectValue[]
+    ): Scenario | null => {
         const operandReq = emptyRequirements(host);
         for (let j = 0; j < ifs.length; j++) {
             const op = ifs[j];
@@ -12377,37 +12544,43 @@ export function planSmokeBranches(
                 const v = vList[k];
                 if (typeof v === "number") continue;
                 if ("kickerCount" in v || "additionalCostPaid" in v) continue;
-                if ("count" in v && !seedCounts) continue;
+                if (isSeedableOperand(v)) {
+                    if (seeded.includes(v)) seedOperand(v, operandReq);
+                    continue;
+                }
                 analyseValue(v, operandReq);
             }
         }
         const built = buildScenario(operandReq);
         return "skip" in built ? null : built;
     };
-    const seededOperands = operandScenarioOf(true);
-    const emptyOperands = operandScenarioOf(false);
-    if (seededOperands === null || emptyOperands === null) return legacy();
+    const seedings = operandSeedings(ifs);
+    const operandScenarios = seedings.map(({ operands }) =>
+        operandScenarioOf(operands)
+    );
+    if (operandScenarios.some((scenario) => scenario === null)) return legacy();
 
     const run = new Map<string, Plan & { kind: "run" }>();
     const skips = new Map<string, SmokeSkip[]>();
     const realised = new Map<IfOp, Set<boolean>>();
     const seenIfs = new Set<IfOp>();
 
-    const counts = countOperandsRead(ifs);
     const pickSubtypes = new Set<string>();
     for (let i = 0; i < ifs.length; i++) {
         const asked = sacrificedSubtypeRead(ifs[i]!.predicate, sacrificed);
         if (asked !== undefined) pickSubtypes.add(asked.subtype);
     }
-    const worldList = branchWorlds(kickerIdsRead(ifs), counts, [
+    const worldList = branchWorlds(kickerIdsRead(ifs), seedings, [
         ...pickSubtypes,
     ]);
     for (let j = 0; j < worldList.length; j++) {
-        const { payments: world, seededCounts, pickSubtype } = worldList[j]!;
-        const operandScenario =
-            seededCounts.length > 0 || counts.length === 0
-                ? seededOperands
-                : emptyOperands;
+        const {
+            payments: world,
+            seeding,
+            seededCounts,
+            pickSubtype,
+        } = worldList[j]!;
+        const operandScenario = operandScenarios[seeding]!;
         let decisions = new Map<IfOp, boolean>(
             ifs.map((op) => [
                 op,
@@ -12495,13 +12668,7 @@ export function planSmokeBranches(
                     const kickLabel = Object.keys(world).length
                         ? ` kicked ${Object.keys(world).join("+")}`
                         : "";
-                    const countLabel =
-                        counts.length === 0
-                            ? ""
-                            : seededCounts.length > 0
-                              ? " count set seeded"
-                              : " count set empty";
-                    const worldLabel = kickLabel + countLabel;
+                    const worldLabel = kickLabel + seedings[seeding]!.label;
                     run.set(key, {
                         ...plan,
                         branch: `[${key}]${worldLabel}`,

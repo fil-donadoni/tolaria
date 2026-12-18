@@ -2061,6 +2061,21 @@ function isSpeedValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
+/** `{ lifeTotal: { of } }` — SHAPE of a player's life total (CR 119.1). `of` is
+ *  a PLAYER selector, family-checked as a PLAYER position by the ordered ref
+ *  pass (the `keyHint === "lifeTotal"` case in `collectRefUses`, for the
+ *  `of`-key collision reason `domain` documents). No other keys are permitted. */
+function isLifeTotalValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "lifeTotal") return false;
+    const spec = (value as { lifeTotal: unknown }).lifeTotal;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "of")) return false;
+    return isPlayerRef(s.of);
+}
+
 /** `{ playerCounters: { of, type } }` — SHAPE of the player-counter read
  *  (CR 122.1, issue #1969, fourteenth EffectValue member). `of` is a PLAYER
  *  selector (`EffectPlayerRef`) — like `domain`'s / `lifeGainedThisTurn`'s and
@@ -2374,6 +2389,7 @@ function isEffectValue(value: unknown): boolean {
         isNontokenCreaturesToGraveyardThisTurnValue(value) ||
         isOpponentsAttackedThisCombatValue(value) ||
         isSpeedValue(value) ||
+        isLifeTotalValue(value) ||
         isPlayerCountersValue(value) ||
         isDifferenceValue(value) ||
         isPlusValue(value) ||
@@ -8732,6 +8748,12 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
     // speed — { speed: { of } } (CR 702.179f): `of` is a PLAYER position,
     // routed before the generic recursion like `cardsDrawnThisTurn`.
     if (keyHint === "speed" && keys.length === 1 && keys[0] === "of") {
+        collectRefUses(obj.of, "player", out);
+        return;
+    }
+    // lifeTotal — { lifeTotal: { of } } (CR 119.1): `of` is a PLAYER position,
+    // routed before the generic recursion like `speed`.
+    if (keyHint === "lifeTotal" && keys.length === 1 && keys[0] === "of") {
         collectRefUses(obj.of, "player", out);
         return;
     }
