@@ -594,12 +594,13 @@ export interface CapabilityFamily {
     > | null;
 }
 
-/** The mana value from which a card is a payoff of `ramp`: the first a ramp
- *  casts before the land drops would. The cheapest ramp, a one-mana creature
- *  cast on turn one, gives three mana on turn two, when the land drops give
- *  two (ADR 0192 Amendment I, point 4: "costly cards, mana value as the
- *  magnitude"). How far above it a card has to be is the magnitude's. */
-export const RAMP_PAYOFF_MANA_VALUE = 3;
+/** The mana value from which a card is a payoff of `ramp` (ADR 0192
+ *  Amendment I, point 4: "costly cards, mana value as the magnitude"). The
+ *  owner's ruling of 2026-12-18 (issue #13356), over 3, the first mana value a
+ *  ramp casts before the land drops would: at 3 a third of every list is a
+ *  payoff, ramp or not. A spell with a variable {X} is a payoff whatever its
+ *  mana value. How far above the bar a card has to be is the magnitude's. */
+export const RAMP_PAYOFF_MANA_VALUE = 4;
 
 /** The vanilla body a card has to beat, once in play, to be worth cheating in
  *  (Hill Giant), and the unit of the `strength` magnitude. The owner's ruling
@@ -724,7 +725,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
     // cheat does: a mana creature asks for something to cast with the mana.
     // An enabler of `land-enters` enables it only when it nets a land (a
     // fetch land does not); its payoff is a costly card, its mana value the
-    // magnitude (`RAMP_PAYOFF_MANA_VALUE`).
+    // magnitude (`RAMP_PAYOFF_MANA_VALUE`), or a spell with a variable {X}.
     {
         id: "ramp",
         statedBy: "enabler",
@@ -738,7 +739,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
                 example: "Llanowar Elves",
             },
             payoff: {
-                text: "Is a card its controller would cast earlier with more mana: a nonland card of mana value 3 or more, the first a one-mana ramp on turn one casts on turn two. NO: a land, a card of mana value 2 or less.",
+                text: "Is a card its controller would cast earlier with more mana: a nonland card of mana value 4 or more, or a spell with {X} in its mana cost (Fireball, Walking Ballista), whatever its mana value. NO: a land, a card of mana value 3 or less without {X}.",
                 example: "Primeval Titan",
             },
         },
