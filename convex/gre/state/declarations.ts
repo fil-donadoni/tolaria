@@ -70,6 +70,7 @@ import type {
     RandomKind,
     RandomRevealSource,
     RealizedOutcome,
+    ShortcutProposal,
     Zone,
 } from "../types";
 
@@ -4102,6 +4103,10 @@ export type PendingChoice = {
     count: number | { min: number; max: number };
     /** Prompt text shown to the chooser (e.g. "Choose 2 lands to keep"). */
     prompt: string;
+    /** `kind: "shortcut-response"` ONLY (CR 732.2b) — the proposal the
+     *  chooser accepts or shortens. Public by CR 732.2a (the proposal is made
+     *  out loud), so it crosses the wire unredacted. */
+    shortcut?: ShortcutProposal;
     /** For `kind: "may-pay"`, the cost paid on accept (CR 117.3a / 118.4 /
      *  702.24). A bare `ManaCost` (mana-only, historical shape) OR the shared
      *  `CostLegs` shape (cumulative upkeep — ADR 0042 / 0079). Undefined for
