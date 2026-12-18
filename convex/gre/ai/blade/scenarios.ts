@@ -33680,6 +33680,141 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #9964, the positive twin of the entry above: the Bot's own Phelia and Emperor of Bones still in Fatal Push's reach, plus an opposing Hill Giant, mana value 4, in revolt's. The anchor's board put the Bot past `materialFull` behind, so every candidate's reward sat on the clipped 0.25 floor and, on that board, the Giant cast was won by `material-tiebreak` or the variant ranking over rollout noise; a refit flipped it (issue #10986), the robustness audit failed it on a jittered leg, and more iterations did not help (18/20 seeds at 800, 15/20 at 1600). Rewritten for issue #11126 so the answer is decided by mean reward: no Griselbrand (the material margin inside the linear band), the Bot's end step instead of beginning of combat, one Swamp open. `pass` is not a defensible hold: revolt lasts only this turn, and next turn, unless another of the Bot's permanents leaves, no opposing creature is in Fatal Push's reach; the second Fatal Push stays in hand either way. Casting it at the Bot's own creature is the self-harm the entry above forbids.",
     },
+    {
+        label: "self-harm: Force of Vigor never destroys the Bot's own artifact when the opponent has none",
+        classification: { kind: "absolute" },
+        spec: {
+            phase: "DECLARE_ATTACKERS",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            activePlayer: "opp",
+            life: { me: 20, opp: 20 },
+            cards: [
+                { name: "Island", owner: "me", tapped: true },
+                { name: "Mox Jet", owner: "me", tapped: true },
+                { name: "Grim Monolith", owner: "me" },
+                { name: "Force of Vigor", owner: "me", zone: "hand" },
+                { name: "Sylvan Safekeeper", owner: "me", zone: "hand" },
+                { name: "Timetwister", owner: "me", zone: "hand" },
+                {
+                    name: "Titania, Protector of Argoth",
+                    owner: "me",
+                    zone: "hand",
+                },
+                { name: "Forest", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "opp", count: 2 },
+                {
+                    name: "Soul-Scar Mage",
+                    owner: "opp",
+                    summoningSick: false,
+                },
+                { name: "Proft's Eidetic Memory", owner: "opp", zone: "hand" },
+                {
+                    name: "The Mightstone and Weakstone",
+                    owner: "opp",
+                    zone: "hand",
+                },
+                { name: "Phyrexian Metamorph", owner: "opp", zone: "hand" },
+                { name: "Palantír of Orthanc", owner: "opp", zone: "hand" },
+                { name: "Seasoned Cryomancer", owner: "opp", zone: "hand" },
+            ],
+        },
+        setup: [
+            {
+                kind: "declare-attackers",
+                cards: ["Soul-Scar Mage"],
+                haltForDefenderResponse: true,
+            },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [{ kind: "cast-spell", card: "Force of Vigor" }],
+        },
+        note: "Issue #13115, the reported game rewound to the human's attack. The opponent controls no artifact and no enchantment, so every target Force of Vigor can take is the Bot's own (Mox Jet, Grim Monolith); the free cast exiles a green card from hand to destroy the Bot's own mana. The leaf sees the loss one ply out, but the rollout means put the cast a few hundredths above `pass`, outside `outcomeEps`, and the reward band is not blind, so the old `self-harm-removal` hold never admitted `pass`.",
+    },
+    {
+        label: "self-harm: Force of Vigor still destroys the opponent's artifact beside the Bot's own",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "an opposing artifact in Force of Vigor's reach",
+            },
+        },
+        spec: {
+            phase: "DECLARE_ATTACKERS",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            activePlayer: "opp",
+            life: { me: 20, opp: 20 },
+            cards: [
+                { name: "Island", owner: "me", tapped: true },
+                { name: "Mox Jet", owner: "me", tapped: true },
+                { name: "Grim Monolith", owner: "me" },
+                { name: "Force of Vigor", owner: "me", zone: "hand" },
+                { name: "Sylvan Safekeeper", owner: "me", zone: "hand" },
+                { name: "Timetwister", owner: "me", zone: "hand" },
+                {
+                    name: "Titania, Protector of Argoth",
+                    owner: "me",
+                    zone: "hand",
+                },
+                { name: "Forest", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "opp", count: 2 },
+                {
+                    name: "Soul-Scar Mage",
+                    owner: "opp",
+                    summoningSick: false,
+                },
+                { name: "Palantír of Orthanc", owner: "opp" },
+                { name: "Proft's Eidetic Memory", owner: "opp", zone: "hand" },
+                {
+                    name: "The Mightstone and Weakstone",
+                    owner: "opp",
+                    zone: "hand",
+                },
+                { name: "Phyrexian Metamorph", owner: "opp", zone: "hand" },
+                { name: "Seasoned Cryomancer", owner: "opp", zone: "hand" },
+            ],
+        },
+        setup: [
+            {
+                kind: "declare-attackers",
+                cards: ["Soul-Scar Mage"],
+                haltForDefenderResponse: true,
+            },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                matchesMove(state, move, {
+                    kind: "cast-spell",
+                    card: "Force of Vigor",
+                    target: "Palantír of Orthanc",
+                }) &&
+                !matchesMove(state, move, {
+                    kind: "cast-spell",
+                    card: "Force of Vigor",
+                    target: "Mox Jet",
+                }) &&
+                !matchesMove(state, move, {
+                    kind: "cast-spell",
+                    card: "Force of Vigor",
+                    target: "Grim Monolith",
+                }),
+            describe:
+                "casts Force of Vigor at Palantír of Orthanc and at none of the Bot's own artifacts",
+        },
+        note: "Issue #13115, the positive twin of the entry above: the same board plus Palantír of Orthanc on the opponent's battlefield. Force of Vigor still has a real target, and it is cast at it, never at the Bot's own Mox Jet or Grim Monolith.",
+    },
     // Emperor of Bones, the two-step reanimation (issue #9961): exile the best
     // creature card at the beginning of combat, then Adapt to put it onto the
     // battlefield. One board, three windows, and the pair that keeps Adapt
