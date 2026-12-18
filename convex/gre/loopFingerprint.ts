@@ -225,6 +225,9 @@ export const GAME_STATE_SHAPE_RULES: {
     stack: HASH,
     turn: HASH,
     activePlayerId: HASH,
+    // CR 103.1 — fixed for the whole game, so hashing it never tells two
+    // iterations apart.
+    startingPlayerId: HASH,
     priorityPlayerId: HASH,
     passCount: HASH,
     phase: HASH,

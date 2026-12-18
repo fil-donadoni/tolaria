@@ -1718,6 +1718,8 @@ export const PERSISTED_OPTIONAL_KEYS = [
     "nextRevealSeq",
     "mulligan",
     "gameOver",
+    // CR 103.1 — the starting player, a plain player id set once at game start.
+    "startingPlayerId",
     "extraTurns",
     "scheduledExtraTurns",
     "turnControls",

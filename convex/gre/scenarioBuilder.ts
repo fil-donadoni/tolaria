@@ -4466,6 +4466,14 @@ export function buildStateFromScenario(
     if (spec.activePlayer) {
         state.activePlayerId = spec.activePlayer === "me" ? p1.id : p2.id;
     }
+    // CR 103.1 — the starting player, or none: the base state's own belongs
+    // to the game the scenario is loaded over, so an absent field clears it
+    // and a reader infers play/draw from the turn counts instead.
+    if (spec.startingPlayer) {
+        state.startingPlayerId = spec.startingPlayer === "me" ? p1.id : p2.id;
+    } else {
+        delete state.startingPlayerId;
+    }
     // Priority defaults to the active player — the start of a fresh round, the
     // pre-#3454 behaviour. `activePlayer: "opp"` with `priority: "me"` is the
     // shape a combat-trick verdict needs, and the caller states it.
@@ -11597,6 +11605,11 @@ export function specFromState(
         activePlayer: state.activePlayerId === opts.mySeatId ? "me" : "opp",
         priority: state.priorityPlayerId === opts.mySeatId ? "me" : "opp",
         passCount: state.passCount,
+        // CR 103.1 — omitted when the state does not know who started, which
+        // the builder reads back as exactly that.
+        ...(state.startingPlayerId !== undefined
+            ? { startingPlayer: seatName(state.startingPlayerId) }
+            : {}),
         ...(activeControl
             ? {
                   turnControl: {

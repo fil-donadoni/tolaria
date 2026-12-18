@@ -5412,6 +5412,12 @@ export type GameState = {
     stack: StackItem[];
     turn: number;
     activePlayerId: string;
+    /** CR 103.1 — "The player chosen to take the first turn is the starting
+     *  player": turn 1's active player, recorded where it is chosen and never
+     *  changed afterwards — an extra turn or a Turn Control moves the turn
+     *  holder, never who started. Absent on a game saved before it was
+     *  recorded, and on a position rebuilt from a spec that does not say. */
+    startingPlayerId?: string;
     priorityPlayerId: string;
     /** Number of consecutive priority passes (resets on any action). Resolves top of stack at 2. */
     passCount: number;

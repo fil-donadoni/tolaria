@@ -20,6 +20,8 @@ import { readPositionTurn, type PositionTurn } from "~/lib/position-turn";
 export type StaticBoardState = {
     players: Player[];
     activePlayerId: string;
+    /** CR 103.1 — the seat that took the game's first turn, when recorded. */
+    startingPlayerId?: string;
     priorityPlayerId?: string;
     phase?: Phase;
     turn?: number;
@@ -49,6 +51,10 @@ export function staticPositionTurn(state: StaticBoardState): PositionTurn {
         turn: state.turn ?? 1,
         activeTurnsTaken: active?.turnsTaken,
         otherTurnsTaken: other?.turnsTaken,
+        activeIsStartingPlayer:
+            state.startingPlayerId === undefined
+                ? undefined
+                : state.startingPlayerId === state.activePlayerId,
     });
 }
 

@@ -166,6 +166,8 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     activePlayerId: LOWERED,
     priorityPlayerId: LOWERED,
     passCount: LOWERED,
+    // CR 103.1 — lowered into `startingPlayer`.
+    startingPlayerId: LOWERED,
     // CR 723.1 (issue #8446) — the ACTIVE control is lowered into
     // `turnControl`; a pending one is turn-scheduling residue reported in
     // `dropped`.

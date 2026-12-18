@@ -872,6 +872,8 @@ export function buildInitialGameState(
         stack: [],
         turn: 1,
         activePlayerId: activeId,
+        // CR 103.1 — the first turn's active player is the starting player.
+        startingPlayerId: activeId,
         priorityPlayerId: activeId,
         passCount: 0,
         phase: "UNTAP" as Phase,
@@ -15743,6 +15745,9 @@ export const debugResetGame = mutation({
             stack: [],
             turn: 1,
             activePlayerId: playersState[0].id,
+            // CR 103.1 — the first turn's active player is the starting
+            // player.
+            startingPlayerId: playersState[0].id,
             priorityPlayerId: playersState[0].id,
             passCount: 0,
             phase: "UNTAP" as Phase,
@@ -16303,6 +16308,8 @@ export const debugSetupScenario = mutation({
         activePlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
         priority: v.optional(v.union(v.literal("me"), v.literal("opp"))),
         passCount: v.optional(v.number()),
+        /** CR 103.1 — the starting player; see `scenarioSpecValidator`. */
+        startingPlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
         /** CR 723.1 (issue #8446) — an ACTIVE Turn Control: `controller`
          *  decides for `controlled` during the turn in progress. */
         turnControl: v.optional(
