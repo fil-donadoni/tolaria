@@ -422,8 +422,9 @@ a floor on mana value, being cheap made it unfit. The owner's rulings:
 
 The baseline does not move with the deck or the format yet. An upkeep drawback
 is not counted; a body that sacrifices itself on entering (Uro) is. The measure
-inherits the Bot's own mistakes: Mother of Runes still reads below Hill Giant,
-and Stoneforge Mystic's abilities have no price.
+inherits the Bot's own mistakes, and its repairs: Mother of Runes read below Hill
+Giant and Stoneforge Mystic's abilities had no price until issue #13231 priced a
+protective grant, a search and a permanent put from hand.
 
 ## Amendment IV (2026-12-17, issue #13235): a drawback's price is paid into the graveyard
 

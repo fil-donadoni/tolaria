@@ -49,6 +49,9 @@ import type {
 } from "./grounding";
 import { contextFreeGrounding, isEachPlayerRef } from "./grounding";
 import { blinkReturnedBindings } from "./pendingReturn";
+import { isDefensiveKeyword } from "./defensiveKeyword";
+import { isProtectionAbility } from "../protection";
+import { filtersLands } from "./capabilities/rules/reads";
 
 type OpOf<K extends EffectOp["op"]> = Extract<EffectOp, { op: K }>;
 
@@ -289,6 +292,8 @@ type ScriptScope = {
      *  ({@link withTemporaryExiles}) — and, inside that trigger's body, the
      *  `capture` aliases of those names. */
     readonly temporaryExiles: ReadonlySet<string>;
+    /** Names bound by a `choice` only land cards pass ({@link withLandPick}). */
+    readonly landPicks: ReadonlySet<string>;
 };
 
 /** The scope a script walk starts from — nothing bound yet. */
@@ -299,6 +304,7 @@ const EMPTY_SCRIPT_SCOPE: ScriptScope = {
     counteredSourceBindings: new Set<string>(),
     ownPermanents: new Set<string>(),
     temporaryExiles: new Set<string>(),
+    landPicks: new Set<string>(),
 };
 
 /** A valuer: projects one Op onto the feature basis under a grounding mode,
@@ -1571,6 +1577,15 @@ function namesOwnPermanent(
     );
 }
 
+/** Records the name a `choice` binds when only land cards pass its filter
+ *  (`filtersLands`): what a later `moveZone` of the pick puts in is a land. */
+function withLandPick(scope: ScriptScope, op: EffectOp): ScriptScope {
+    if (op.op !== "choice" || !op.bind || !filtersLands(op.filter)) {
+        return scope;
+    }
+    return { ...scope, landPicks: new Set([...scope.landPicks, op.bind]) };
+}
+
 /** Adds one attributed binding name, returning `scope` itself when it is
  *  already there (the set is additive — a script never un-binds a name, and
  *  `validate.ts` rejects re-declaring one within a scope). */
@@ -2337,10 +2352,61 @@ function moveZonePoints(
     }
 }
 
+/** A `moveZone` of a set picked earlier in the script (`cards: { ref }`, the
+ *  binding of a `choice`): the choice carries no value of its own, so what
+ *  the pick is worth is read here, by the zones it moves between.
+ *   - A SEARCH (CR 701.23a) — a library card put into a hand, onto the
+ *     battlefield or on top: the card is chosen, not drawn blind, so it is the
+ *     selected card `lookDistribute` prices, whatever zone it lands in.
+ *   - A permanent card put from a hand onto the battlefield: it is never cast,
+ *     so it is the cast it saves, one `tempo` unit. Not a land: CR 305.1, a
+ *     land is played, never cast, so no cast is saved, and the extra land it
+ *     is pays only while a land waits in the hand, which no context-free
+ *     reading sees (an ETB read in full in hand would outprice the cast that
+ *     finds no land to put).
+ *  Signed by the player who gets the card — the one whose zone it moves
+ *  between, or the battlefield `controller` it enters under: a search an
+ *  opponent makes is theirs.
+ *  Any other pair (a self-mill, an exile from a hand) is unread, as before. */
+function pickedCardsMoveValue(
+    op: Extract<EffectOp, { op: "moveZone"; cards: unknown }>,
+    ctx: GroundingContext,
+    scope: ScriptScope
+): OpValue {
+    // ADR 0151 — a move every player makes (`$each`, Show and Tell) is a
+    // Symmetric Effect: one walk reads `$each` as the caster and cannot know
+    // whom the move favours, so it reads nothing.
+    if (isEachPlayerRef(op.player)) return { points: 0, tags: ["tempo"] };
+    const sign = recipientSign(
+        op.to === "battlefield" && op.controller !== undefined
+            ? op.controller
+            : op.player,
+        ctx
+    );
+    if (
+        op.from === "library" &&
+        (op.to === "hand" || op.to === "battlefield" || op.to === "library-top")
+    ) {
+        return {
+            points: sign * CARD_SELECTION_VALUE,
+            tags: ["cardAdvantage"],
+        };
+    }
+    if (
+        op.from === "hand" &&
+        op.to === "battlefield" &&
+        !scope.landPicks.has(op.cards.ref)
+    ) {
+        return { points: sign * priced(ctx, "tempo"), tags: ["tempo"] };
+    }
+    return { points: 0, tags: ["tempo"] };
+}
+
 const moveZone: Valuer<"moveZone"> = (op, ctx, scope) => {
     // The player/from/to shape (a self-directed library/hand shuffle-in, e.g.
     // "put your hand on the bottom of your library") carries no `to` zone worth
     // scoring as removal/advantage — treat as neutral library manipulation.
+    if ("cards" in op) return pickedCardsMoveValue(op, ctx, scope);
     if (!("to" in op) || !("target" in op)) {
         // Issue #5162 — `$each`'s whole hand shuffled into its library, on
         // one side of a Differential Reading: the hand leaves as a discard's.
@@ -2412,18 +2478,17 @@ const moveZone: Valuer<"moveZone"> = (op, ctx, scope) => {
     return { points, tags };
 };
 
-/** CR 111.2 — "The player who creates a token is its owner. The token enters
- *  the battlefield under that player's control." A token created by a player
- *  other than the caster is THEIR board, so it prices as the caster's loss:
- *  "Its controller creates a 2/2 Bird" on a counterspell, a gift's token. The
- *  `controllerOf` shape names the controller of the object the script acts
- *  on — read, like every removal's victim, as the opponent's when nothing is
- *  chosen yet; an announced player slot keeps the caster's own assumption
+/** Whose gain an Op that hands something to a player is. CR 111.2 — "The
+ *  player who creates a token is its owner. The token enters the battlefield
+ *  under that player's control." A token created by a player other than the
+ *  caster is THEIR board, so it prices as the caster's loss: "Its controller
+ *  creates a 2/2 Bird" on a counterspell, a gift's token; a search its
+ *  controller makes ("its controller may search for a basic land") the same.
+ *  The `controllerOf` shape names the controller of the object the script
+ *  acts on — read, like every removal's victim, as the opponent's when nothing
+ *  is chosen yet; an announced player slot keeps the caster's own assumption
  *  ("target player creates", most often the caster). */
-function tokenRecipientSign(
-    ref: EffectPlayerRef,
-    ctx: GroundingContext
-): 1 | -1 {
+function recipientSign(ref: EffectPlayerRef, ctx: GroundingContext): 1 | -1 {
     const assumption =
         typeof ref === "object" && "controllerOf" in ref ? "opponent" : "self";
     return ctx.isSelf(ref, assumption) ? 1 : -1;
@@ -2456,7 +2521,7 @@ const createToken: Valuer<"createToken"> = (op, ctx) => {
     // CR 614.1a / 111.2 (issue #11273) — the tokens a doubler under their
     // controller adds, asked of the board through the engine's own
     // replacement loop; with no board, the Op's own count.
-    const sign = tokenRecipientSign(op.controller, ctx);
+    const sign = recipientSign(op.controller, ctx);
     const yielded =
         ctx.latent.tokenYield?.(sign === 1, { kind: "spec", spec }, count) ??
         count;
@@ -2487,7 +2552,7 @@ const createTokenCopy: Valuer<"createTokenCopy"> = (op, ctx) => {
     const tags = tagScaling(true, "tokens");
     if (isAnnouncedTarget(op.source)) tags.push("targeted");
     // Issue #11273 — the doubled copies, as `createToken` reads them.
-    const sign = tokenRecipientSign(op.controller, ctx);
+    const sign = recipientSign(op.controller, ctx);
     const yielded =
         ctx.latent.tokenYield?.(sign === 1, { kind: "copy" }, count) ?? count;
     return {
@@ -3125,19 +3190,40 @@ const addPlayerCounter: Valuer<"addPlayerCounter"> = (op, ctx) => {
     };
 };
 
-const grantAbility: Valuer<"grantAbility"> = (op, ctx) =>
+/** The features a granted keyword loads onto. A PROTECTIVE keyword
+ *  (`isDefensiveKeyword`: indestructible, shroud, hexproof, protection) is a
+ *  `protection` unit — it answers the opponent's removal — never the evasion
+ *  a one-turn haste or flying grant is. Protection from a quality is both:
+ *  CR 702.16b/e — no targeting by, no damage from, the quality — and
+ *  CR 702.16f — no blocking by creatures with it. */
+function grantedKeywordFeatures(ability: string | undefined): Feature[] {
+    if (ability === undefined || !isDefensiveKeyword(ability)) {
+        return ["evasion"];
+    }
+    return isProtectionAbility(ability)
+        ? ["protection", "evasion"]
+        : ["protection"];
+}
+
+const grantAbility: Valuer<"grantAbility"> = (op, ctx) => {
     // CR 508.1d (issue #1972) — "attacks each combat if able" is a constraint,
     // not evasion: it adds no feature a creature scores on, and its cost (a
     // forced attack into a bad board) is a combat outcome the search reaches
     // by playing the declaration out. Its sign is `opBeneficence`'s.
-    op.attackRequirement
-        ? { points: 0, tags: isAnnouncedTarget(op.target) ? ["targeted"] : [] }
-        : {
-              points: priced(ctx, "evasion"),
-              tags: isAnnouncedTarget(op.target)
-                  ? ["evasion", "targeted"]
-                  : ["evasion"],
-          };
+    if (op.attackRequirement) {
+        return {
+            points: 0,
+            tags: isAnnouncedTarget(op.target) ? ["targeted"] : [],
+        };
+    }
+    const features = grantedKeywordFeatures(op.ability);
+    const tags: ValueTag[] = [...features];
+    if (isAnnouncedTarget(op.target)) tags.push("targeted");
+    return {
+        points: features.reduce((sum, f) => sum + priced(ctx, f), 0),
+        tags,
+    };
+};
 
 // CR 613.1f (issue #2125) — losing ONE keyword. The usual case is taking an
 // opponent's evasion away (Radjan Spirit's "loses flying until end of turn"),
@@ -3987,12 +4073,20 @@ const exileAndReturnTransformed: Valuer<"exileAndReturnTransformed"> = (
 const unattach: Valuer<"unattach"> = () => ZERO_OP_VALUE;
 
 /** CR 701.21a + CR 400.7 (issue #7206) — one artifact traded for a graveyard
- *  card of the same player. The Op's worth is the DIFFERENCE between the two
- *  cards, which the leaf valuer cannot read off an announced slot, so it prices
- *  as neutral: the bot reaches the swap through the target-tuple enumeration
- *  (which scores each pairing) rather than through a flat bonus that would
- *  favour trading a good permanent for a worse card. */
-const sacrificeAndReturn: Valuer<"sacrificeAndReturn"> = () => ZERO_OP_VALUE;
+ *  card of the same player. Which pairing is worth making is the DIFFERENCE
+ *  between the two cards, read off the board: the bot reaches the swap through
+ *  the target-tuple enumeration, which scores each pairing. What the leaf
+ *  prices is the swap the activator chooses, read as their own: its two halves
+ *  as their own Ops price them — the card returned as a reanimation
+ *  (`moveZonePoints`, one `recursion` unit), the permanent given up as a
+ *  sacrifice of one's own (`SAC_SELF_COST`). Read at zero, a permanent whose
+ *  ability is this swap was worth no more than its body. */
+const sacrificeAndReturn: Valuer<"sacrificeAndReturn"> = (op, ctx) => ({
+    points: ctx.latent.weights.recursion + SAC_SELF_COST,
+    tags: isAnnouncedTarget(op.returned)
+        ? ["recursion", "targeted"]
+        : ["recursion"],
+});
 
 /** CR 701.42a (issue #3341) — two permanents traded for their combined face.
  *  What that is worth is the difference between the boards, which only the
@@ -5066,6 +5160,7 @@ export function valueEffectScript(
         const op = effects[i];
         walkScope = withBindingsOf(walkScope, op, ctx);
         walkScope = withTemporaryExiles(walkScope, op, ctx, blinked);
+        walkScope = withLandPick(walkScope, op);
         const value = valueOp(op, ctx, walkScope);
         const weight = contingentBindingWeight(op, walkScope);
         acc = addValues(

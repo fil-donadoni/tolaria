@@ -55,6 +55,17 @@ describe("strength in play (ADR 0192, Amendment III)", () => {
         });
     }
 
+    // A utility creature's abilities are part of its strength (issue
+    // #13231): a protective grant, an Equipment put from hand.
+    for (const [stronger, weaker] of [
+        ["Mother of Runes", "Hill Giant"],
+        ["Stoneforge Mystic", "Grizzly Bears"],
+    ]) {
+        it(`${stronger} is worth more than ${weaker}`, () => {
+            expect(points(stronger)).toBeGreaterThan(points(weaker));
+        });
+    }
+
     it("a strong card pays off only when cheating it in saves mana (CR 202.3)", () => {
         expect(pays("Barrowgoyf")).toBe(true);
         expect(points("Phyrexian Dreadnought")).toBeGreaterThan(1);
@@ -89,7 +100,7 @@ describe("strength in play (ADR 0192, Amendment III)", () => {
             "Necropotence",
             "Trinisphere",
             "Umezawa's Jitte",
-            "Stoneforge Mystic",
+            "Rag Man",
             "Thalia, Guardian of Thraben",
         ]) {
             expect([name, strengthInPlay(card(name)).whole]).toEqual([
