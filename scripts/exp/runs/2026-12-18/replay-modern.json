@@ -1,0 +1,11 @@
+{
+ "format": "modern",
+ "replayed": 351,
+ "of": 351,
+ "violations": 0,
+ "examples": [
+  "turn 3 seat A: opp hand 7 (hidden on wire 0, knownTo 7), library named 50/50",
+  "turn 3 seat A: opp hand 6 (hidden on wire 0, knownTo 6), library named 50/50",
+  "turn 3 seat A: opp hand 6 (hidden on wire 0, knownTo 6), library named 50/50"
+ ]
+}
