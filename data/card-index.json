@@ -16538,6 +16538,16 @@
         "source": "compiled"
     },
     {
+        "name": "Change the Equation",
+        "scryfallId": "e98db9ed-b43f-4bc1-b7a9-ce03a534d992",
+        "oracleId": "aba7e9e2-8df8-454e-a332-9abae1d95b6f",
+        "firstSet": "mom",
+        "firstPrintId": "e98db9ed-b43f-4bc1-b7a9-ce03a534d992",
+        "firstPrintSet": "mom",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Changeling Sentinel",
         "scryfallId": "fe7e0c9f-000d-494d-86f6-95e8d2b59ac7",
         "oracleId": "2977aae2-225d-4f3f-8bf7-535f542a7391",
@@ -50360,6 +50370,16 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Hypnotic Sprite // Mesmeric Glare",
+        "scryfallId": "7acbd812-b994-4e68-8f95-04222796e994",
+        "oracleId": "1f9efad1-9f51-47aa-a5a7-9c8103435a01",
+        "firstSet": "eld",
+        "firstPrintId": "7acbd812-b994-4e68-8f95-04222796e994",
+        "firstPrintSet": "eld",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hypochondria",
         "scryfallId": "3467c940-dae4-4667-bec8-524dbce13283",
         "oracleId": "74c90ddc-4c6e-479d-ad68-b444d3109258",
@@ -65110,6 +65130,16 @@
         "firstPrintId": "96aada87-a880-4d33-8694-9fbc74211755",
         "firstPrintSet": "dis",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Minor Misstep",
+        "scryfallId": "360ca37b-5bbd-4923-a493-7674786a36af",
+        "oracleId": "d91b3c6f-f8a1-4859-90ca-22cd79517552",
+        "firstSet": "one",
+        "firstPrintId": "360ca37b-5bbd-4923-a493-7674786a36af",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -106780,6 +106810,16 @@
         "firstPrintId": "bffc360e-db41-48f3-9365-680d55046e04",
         "firstPrintSet": "ogw",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Thoughtbind",
+        "scryfallId": "7919cf41-67bb-4dc4-90de-cf3fa2096c2e",
+        "oracleId": "f31bb2b4-061c-4ba6-9f91-374f40fe6b05",
+        "firstSet": "chk",
+        "firstPrintId": "7919cf41-67bb-4dc4-90de-cf3fa2096c2e",
+        "firstPrintSet": "chk",
+        "rarity": "common",
         "source": "compiled"
     },
     {
