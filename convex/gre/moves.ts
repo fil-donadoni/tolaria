@@ -269,7 +269,7 @@ import {
 } from "./combat";
 import { isSorceryTimingFor } from "./phases";
 import { currentLoyalty, loyaltyActivationViolation } from "./loyalty";
-import { fairShareQuotas, splitAttackTargets } from "./attackSplits";
+import { fairShareQuotas, splitAttackTargets } from "./ai/attackSplits";
 import { effectivePermanentView } from "./permanentView";
 import {
     FACE_DOWN_CARD_ID,
