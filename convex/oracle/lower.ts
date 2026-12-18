@@ -560,6 +560,9 @@ function lowerQuotedAbility(
         restrictions: ir.restrictions,
         ...(ir.maxSpeed === true ? { maxSpeed: true as const } : {}),
         ...(ir.exhaust === true ? { exhaust: true as const } : {}),
+        ...(ir.selfReduction !== undefined
+            ? { selfReduction: ir.selfReduction }
+            : {}),
     });
     return lowered.ok
         ? { ok: true, kind: "activated", ability: lowered.ability }
@@ -683,6 +686,9 @@ function lowerLine(
                 restrictions: ir.restrictions,
                 ...(ir.maxSpeed === true ? { maxSpeed: true as const } : {}),
                 ...(ir.exhaust === true ? { exhaust: true as const } : {}),
+                ...(ir.selfReduction !== undefined
+                    ? { selfReduction: ir.selfReduction }
+                    : {}),
                 grantQuotedAbility: (quoted) => {
                     const template = lowerQuotedAbility(
                         {
