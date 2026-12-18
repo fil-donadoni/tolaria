@@ -1,5 +1,7 @@
 # Capabilities: `removal`, `ramp` and the hate role, first reading
 
+> **Measured at `2e2575725` (2026-12-18)**, the first reading of the three families.
+
 Issue #13075, ADR 0192 Amendment I, points 4, 5 and 9. Read on the
 catalogue at `2e2575725` with the rules of this change (12,599 playable
 cards), by `bun run capabilities:derive`. None of these rows is admitted:
