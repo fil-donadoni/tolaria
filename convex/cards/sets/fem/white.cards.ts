@@ -126,6 +126,10 @@ export const farrelsZealot = defineCard(() => ({
             // says plain "target creature" (no "another"), so Farrel's Zealot
             // is itself a legal target.
             targetRequirement: { type: "Creature", count: 1 },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The combat damage it gives up is left out.
+            aiEffects: [{ op: "dealDamage", amount: 3, to: { target: 0 } }],
             resolve: (ctx) => {
                 const self = {
                     type: "permanent" as const,

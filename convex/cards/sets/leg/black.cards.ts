@@ -86,6 +86,54 @@ export const theAbyss = defineCard(() => ({
             oracleText:
                 "At the beginning of each player's upkeep, destroy target nonartifact creature that player controls of their choice. It can't be regenerated.",
             head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Each upkeep, its player picks one of their nonartifact
+            // creatures to lose: the opponent's, then its controller's own.
+            aiEffects: [
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "opponent",
+                    zone: "battlefield",
+                    filter: { type: "Creature", excludeType: "Artifact" },
+                    count: 1,
+                    prompt: "Choose a nonartifact creature you control to destroy.",
+                    bind: "$victim",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$victim" },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$each" },
+                            cantBeRegenerated: true,
+                        },
+                    ],
+                },
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Creature", excludeType: "Artifact" },
+                    count: 1,
+                    prompt: "Choose a nonartifact creature you control to destroy.",
+                    bind: "$own",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$own" },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$each" },
+                            cantBeRegenerated: true,
+                        },
+                    ],
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PHASE_BEGIN") return;
                 // "That player": the player whose upkeep it is.
@@ -222,6 +270,21 @@ export const hellfire = defineCard(() => ({
     // overcount if any is indestructible or holds a regeneration shield).
     // Blocked on: no Op/predicate reads a destroy's success/failure to
     // accumulate a running total. Stays resolve().
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The damage to its caster is the 3 it always deals; the X more per creature is left out.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature", excludeColor: "B" },
+            },
+            effects: [{ op: "destroy", target: { ref: "$each" } }],
+        },
+        { op: "dealDamage", amount: 3, to: { player: "controller" } },
+    ],
     resolve: (ctx: SpellContext) => {
         // Colour-aware sweep: `destroyAll` doesn't populate colours, so drive
         // the destroy off the colour-aware id query (CR 202.2). "Nonblack" is

@@ -592,6 +592,15 @@ export const seasinger = defineCard(() => ({
             // COVERED, but no `if` predicate can express "the target's
             // controller controls an Island". Blocked on: a controller-controls-
             // subtype predicate — stays resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "gainControl",
+                    target: { target: 0 },
+                    controller: "controller",
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 const target = ctx.targets[0];
                 if (target?.type !== "permanent") return;

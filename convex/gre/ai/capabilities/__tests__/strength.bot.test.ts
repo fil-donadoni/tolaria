@@ -100,7 +100,7 @@ describe("strength in play (ADR 0192, Amendment III)", () => {
             "Necropotence",
             "Trinisphere",
             "Umezawa's Jitte",
-            "Rag Man",
+            "Clockwork Beast",
             "Thalia, Guardian of Thraben",
         ]) {
             expect([name, strengthInPlay(card(name)).whole]).toEqual([

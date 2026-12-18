@@ -537,6 +537,23 @@ export const dwarvenCatapult = defineCard(() => ({
     // ARITHMETIC (division by a runtime count) the value grammar has no
     // construct for. `{ X: true }` supplies X but cannot divide it. Classifier
     // over-count (folds dealDamageToEach → dealDamage + getX, blind to the math).
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // X to each of the opponent's creatures: the even split is left out.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                controller: "opponent",
+                filter: { type: "Creature" },
+            },
+            effects: [
+                { op: "dealDamage", amount: { X: true }, to: { ref: "$each" } },
+            ],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "player") return;

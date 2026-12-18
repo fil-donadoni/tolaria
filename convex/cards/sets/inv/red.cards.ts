@@ -905,6 +905,62 @@ export const breathOfDarigaaz = defineCard(() => ({
             mana: { X: 2 },
         },
     ],
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "if",
+            predicate: { left: { kickerCount: true }, op: "ge", right: 1 },
+            then: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature", excludeAbility: "flying" },
+                    },
+                    effects: [
+                        { op: "dealDamage", amount: 4, to: { ref: "$each" } },
+                    ],
+                },
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: 4,
+                            to: { player: { ref: "$each" } },
+                        },
+                    ],
+                },
+            ],
+            else: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature", excludeAbility: "flying" },
+                    },
+                    effects: [
+                        { op: "dealDamage", amount: 1, to: { ref: "$each" } },
+                    ],
+                },
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: 1,
+                            to: { player: { ref: "$each" } },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const amount = ctx.getKickerCount() > 0 ? 4 : 1;
         ctx.dealDamageToEach(amount, {
