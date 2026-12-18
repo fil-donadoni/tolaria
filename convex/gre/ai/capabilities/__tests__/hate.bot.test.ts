@@ -25,7 +25,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Bojuka Bog",
             "Rest in Peace",
         ],
-        not: ["Faithless Looting", "Swords to Plowshares", "Raise Dead"],
+        // Its controller's own graveyard shuffled back: no hate.
+        not: [
+            "Faithless Looting",
+            "Swords to Plowshares",
+            "Raise Dead",
+            "Feldon's Cane",
+        ],
     },
     "in-graveyard.land": {
         tags: ["Tormod's Crypt", "Bojuka Bog"],
