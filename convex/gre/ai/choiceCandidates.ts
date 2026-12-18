@@ -1749,8 +1749,10 @@ function graveyardReturnBestFirst(
  *  tapped, the discard not yet made — a Mind Rot read as its cost alone.
  *  Answered here with the chooser's own best keep: it sheds its `min` least
  *  valuable cards in `forcedDiscardShedOrder`. The probe's settle asks
- *  (`answerOpponent`), and since issue #4917 so do the tree walk and the
- *  rollout (`advanceToDecision`, search.ts): no leaf is scored mid-resolution.
+ *  (`answerOpponent`), since issue #4917 so do the tree walk and the
+ *  rollout (`advanceToDecision`, search.ts), and since issue #13303 every
+ *  settle of the mover's OWN choice (`settleAnswers`): no leaf is scored
+ *  mid-resolution.
  *
  *  It reads the chooser's hand by identity, as `evaluate` already does when
  *  it scores that hand: at the real root this is no new information.
