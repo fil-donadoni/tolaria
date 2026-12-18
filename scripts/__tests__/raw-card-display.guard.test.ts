@@ -36,13 +36,13 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const ALLOWLIST: Record<string, string> = {
     "src/components/board/graveyard-card-picker.tsx:35":
         "graveyard card tile title — graveyard cards are never face down",
-    "src/components/board/cast-exile-cost-dialog.tsx:216":
+    "src/components/board/cast-exile-cost-dialog.tsx:232":
         "exile-cost picker tile title — the picked cards come from the caster's graveyard or hand, never face down",
-    "src/components/board/exile-cost-dialog.tsx:191":
+    "src/components/board/exile-cost-dialog.tsx:206":
         "exile-cost picker tile title — exiled/graveyard cards are never face down",
-    "src/components/board/discard-cost-dialog.tsx:100":
+    "src/components/board/discard-cost-dialog.tsx:108":
         "hand card picker tile title — hand cards are never face down",
-    "src/components/board/cast-alternative-hand-cost-dialog.tsx:115":
+    "src/components/board/cast-alternative-hand-cost-dialog.tsx:123":
         "hand card picker tile title — hand cards are never face down",
 };
 
