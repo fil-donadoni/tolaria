@@ -1737,7 +1737,7 @@ function graveyardReturnBestFirst(
     return ranked.slice(0, getPendingChoiceMax(choice.count)).map((r) => r.id);
 }
 
-/** Issue #4896 — the ONE answer the search gives a choice it does not branch
+/** The ONE answer the search gives a choice it does not branch
  *  on, or `null` when it has none and must stop there as before. An as-enters
  *  `name-card` head is answered by `nameCardAnswer`; the rest of
  *  this note is the mandatory discard.
@@ -1751,10 +1751,9 @@ function graveyardReturnBestFirst(
  *  tapped, the discard not yet made — a Mind Rot read as its cost alone.
  *  Answered here with the chooser's own best keep: it sheds its `min` least
  *  valuable cards in `forcedDiscardShedOrder`. The probe's settle asks
- *  (`answerOpponent`), since issue #4917 so do the tree walk and the
- *  rollout (`advanceToDecision`, search.ts), and since issue #13303 every
- *  settle of the mover's OWN choice (`settleAnswers`): no leaf is scored
- *  mid-resolution.
+ *  (`answerOpponent`), as do the tree walk and the rollout
+ *  (`advanceToDecision`, search.ts) and every settle of the mover's OWN
+ *  choice (`settleAnswers`): no leaf is scored mid-resolution.
  *
  *  It reads the chooser's hand by identity, as `evaluate` already does when
  *  it scores that hand: at the real root this is no new information.

@@ -39,7 +39,7 @@
 //     One meeting card is asked for, so two meet the Need once. Read only
 //     while BOTH sides of the goal are admitted: without the side that meets
 //     it nothing could say how far it is. Admitted today, both sides:
-//     `land-enters` and `in-graveyard.land` (issue #12725), `discard` (issue
+//     `land-enters` and `in-graveyard.land`, `discard` (issue
 //     #12726).
 //
 // Everything else that could hold a requirement is NOT read, and
@@ -47,7 +47,7 @@
 // condition, a count of another zone, and every closure that is a predicate
 // (`canActivate`, a trigger's `interveningIf`, a static effect's `condition`,
 // `entersTappedUnless`) — a requirement behind an opaque predicate yields no
-// column (PRD issue #9771).
+// column (ADR 0186).
 //
 // HOW FAR. A slot is filled by the cheapest copies still available, each copy
 // used once, slots in declaration order. A copy costs the zone moves between
@@ -92,7 +92,7 @@
 //     its hand.
 //
 // A SEAT WITH NO DECK KNOWLEDGE yields no column: zero, never a guess. The
-// recognised deck (issue #12025) stands in for no list.
+// recognised deck stands in for no list.
 
 import { tryGetDefinition } from "../../../cards/registry";
 import {

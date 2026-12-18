@@ -362,6 +362,18 @@ function stateWithBotTriggerOrder(): GameState {
  *  that is the point: the new kind must be proven to reach the search. */
 const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
     "may-pay": () => stateWithBotChoice({ kind: "may-pay", cost: {} }),
+    // CR 732.2b — a proposed shortcut the bot answers: accept it, or name the
+    // repetition where it acts differently. The proposal rides on the choice.
+    "shortcut-response": () =>
+        stateWithBotChoice({
+            kind: "shortcut-response",
+            shortcut: {
+                proposerId: HUMAN,
+                steps: [],
+                repetitions: 2,
+                loopKind: "advantage",
+            },
+        }),
     // CR 701.21a (issue #3377) — a forced sacrifice. Two creatures of clearly
     // different worth on the bot's battlefield, so the choice is a real
     // decision rather than a degenerate single-candidate acknowledge, and the
