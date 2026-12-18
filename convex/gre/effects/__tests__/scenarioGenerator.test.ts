@@ -1775,8 +1775,10 @@ describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
     });
 
     it("keeps a count predicate an earlier Op could move cards under a skip", () => {
+        // A mill puts cards in the counted graveyard before the `if` reads it
+        // (CR 608.2c); a draw would not, and is read as built.
         const { plans } = planSmokeBranches([
-            { op: "draw", player: "controller", count: 1 },
+            { op: "mill", player: "controller", count: 2 },
             {
                 op: "if",
                 predicate: {
