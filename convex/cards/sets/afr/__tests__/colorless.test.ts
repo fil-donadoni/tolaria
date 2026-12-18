@@ -36,7 +36,7 @@ function playHallWithOtherLands(others: number) {
     return applyPlayLand(state, player, inHand.id)!;
 }
 
-describe("Hall of Storm Giants (CR 614.1d enters tapped, CR 611.1 animate)", () => {
+describe("Hall of Storm Giants (CR 614.1d enters tapped, CR 611.2a animate until end of turn)", () => {
     it.each([
         [0, false],
         [1, false],
