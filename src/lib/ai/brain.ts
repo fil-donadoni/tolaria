@@ -1433,6 +1433,8 @@ export function chooseResolution(choice: OwedChoice): string[] {
         // nomination answers with a SCALAR through its own
         // `submitNumberChoice` mutation, never with instance ids, and it too is
         // an in-tree search node with a nominate-nothing fallback.
+        // `shortcut-response` (CR 732.2b) is answered through its own
+        // `respondToShortcut` mutation with accept or a repetition number.
         case "may-pay":
         case "land-entry-tapped":
         case "draw-replacement":
@@ -1444,6 +1446,7 @@ export function chooseResolution(choice: OwedChoice): string[] {
         case "madness-cast":
         case "rebound-cast":
         case "number-pick":
+        case "shortcut-response":
             throw new Error(
                 `chooseResolution: "${kind}" is not resolved here (use the dedicated path)`
             );

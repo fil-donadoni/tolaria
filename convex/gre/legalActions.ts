@@ -157,7 +157,11 @@ export type ChoiceAction =
      *  702.88c) — the card remains exiled (no zone change, unlike Madness's
      *  decline). The ACCEPT ("Cast") is a normal cast action on the exiled
      *  card, not a choice action. */
-    | { kind: "submit-rebound-decline" };
+    | { kind: "submit-rebound-decline" }
+    /** Answer a shortcut proposal (`respondToShortcut`, CR 732.2b): accept
+     *  (`deviateAt` absent) or name the repetition, 1..N, where the
+     *  responder will act differently. */
+    | { kind: "submit-shortcut-response"; deviateAt?: number };
 
 /** Actions legal while the game waits for `target` input — mid-cast /
  *  mid-activation target selection (CR 601.2c / 602.2b). */

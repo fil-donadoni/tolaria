@@ -586,6 +586,53 @@ export type MiracleRevealChoiceKind = "miracle-reveal";
  *  `submitNameCard`: the submission is a scalar, not a list of ids. */
 export type NumberChoiceKind = "number-pick";
 
+/** CR 732.2b — the shortcut response: the one prompt the other player gets
+ *  when the player with priority proposes a loop (CR 732.2a). Not raised by a
+ *  resolving object: the proposal rides on the choice (`PendingChoice.shortcut`)
+ *  and the answer — accept, or the repetition at which they will deviate — is
+ *  submitted through its own `respondToShortcut` mutation. */
+export type ShortcutResponseChoiceKind = "shortcut-response";
+
+/** One of the PROPOSER's game choices in a proposed shortcut (CR 732.2a).
+ *  Passes are not steps: accepting the proposal is agreeing to pass, so the
+ *  engine passes for whichever player holds priority between two steps while
+ *  the stack is non-empty (`gre/shortcut.ts`). Ids name objects that persist
+ *  across repetitions; a choice's own identity (`stackItemId`, `choiceId`)
+ *  is fresh every repetition and is read off the head choice instead. */
+export type ShortcutStep =
+    /** CR 602.2 — activate an ability that needs no further input. */
+    | { kind: "activate-ability"; cardInstanceId: string; abilityId: string }
+    /** CR 608.2d / 603.3c — answer the head pending choice of `choiceKind`
+     *  with these ids (an option id, a mode id, a card id). */
+    | {
+          kind: "resolution-choice";
+          choiceKind: PendingChoiceKind;
+          cardInstanceIds: string[];
+      }
+    /** CR 603.3d — the targets of a target selection the engine raised (a
+     *  triggered ability put on the stack). */
+    | {
+          kind: "submit-target";
+          targets: {
+              type: "permanent" | "player" | "spell" | "graveyard-card";
+              id: string;
+              playerId?: string;
+          }[];
+      };
+
+/** A shortcut proposal (CR 732.2a), carried on the `shortcut-response`
+ *  choice. Public by CR 732.2a — the proposal is made out loud. */
+export type ShortcutProposal = {
+    proposerId: string;
+    /** The proposer's choices for ONE repetition. */
+    steps: ShortcutStep[];
+    /** How many repetitions — derived by the server from the loop certificate
+     *  (`gre/loopCertificate.ts`), never supplied by a client. */
+    repetitions: number;
+    /** The certificate's classification (`lethal` / `advantage`). */
+    loopKind: "lethal" | "advantage";
+};
+
 export type PendingChoiceKind =
     | ZonePickKind
     | YesNoChoiceKind
@@ -600,6 +647,7 @@ export type PendingChoiceKind =
     | MadnessCastChoiceKind
     | ReboundCastChoiceKind
     | NumberChoiceKind
+    | ShortcutResponseChoiceKind
     | DrawReplacementChoiceKind
     | MiracleRevealChoiceKind
     | ReplacementOrderChoiceKind;
