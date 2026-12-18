@@ -142,16 +142,29 @@ function firesOnce(
         return head.heads.every((member) => firesOnce(member, def));
     }
     const scope = fields(head).scope;
-    if (head.kind === "entered" && scope === "self") return true;
+    // A granted trigger (no `def`) fires on each card it is granted to.
+    if (head.kind === "entered" && scope === "self") return def !== undefined;
     if (!ONE_TIME_HEADS.has(head.kind)) return false;
     return (
         scope === undefined ||
         scope === "self" ||
         (scope === "host" &&
+            HOST_LEAVES_HEADS.has(head.kind) &&
             def !== undefined &&
             (def.subtypes ?? []).includes("Aura"))
     );
 }
+
+/** The heads of an Aura's host leaving play, which take the Aura with it. */
+const HOST_LEAVES_HEADS: ReadonlySet<string> = new Set([
+    "died",
+    "dies",
+    "leaves",
+    "left",
+    "left-to-graveyard",
+    "leaves-without-dying",
+    "sacrificed",
+]);
 
 /** Whether a triggered site fires again while the card stays in play: it
  *  works there — or its other half does, past its arrival ("enters or
@@ -329,6 +342,18 @@ function manaOfTokens(site: ScriptedSite): number {
     return most;
 }
 
+/** The mana an activated site costs to activate, or 0 for any other site;
+ *  a variable {X} costs what it makes. */
+function activationManaOf(
+    site: ScriptedSite,
+    def: ExpandedCardDefinition
+): number {
+    const match = /^activatedAbilities\[(\d+)\]$/.exec(site.site);
+    if (match === null) return 0;
+    const mana = (def.activatedAbilities ?? [])[Number(match[1])]?.cost.mana;
+    return mana?.X === "X" ? Infinity : manaValue(mana);
+}
+
 /** Where a card that adds mana once works from when that mana nets more
  *  than it costs — or null. An ability spending the card (a sacrifice, an
  *  exile, CR 602.1a) costs its activation and, unless spent from hand, the
@@ -347,6 +372,8 @@ function netsManaOnceFrom(def: ExpandedCardDefinition): NeedHome | null {
         ) {
             continue;
         }
+        // A variable {X} in the cost is never read as free (CR 107.3a).
+        if (ability.cost.mana?.X === "X") continue;
         const fromHand = ability.activateFromHand === true;
         const cost = manaValue(ability.cost.mana) + (fromHand ? 0 : cardCost);
         if (manaOfAbility(ability) > cost) {
@@ -356,11 +383,19 @@ function netsManaOnceFrom(def: ExpandedCardDefinition): NeedHome | null {
     const sites = scriptedSitesOf(def);
     for (let i = 0; i < sites.length; i++) {
         const site = sites[i];
-        if (site.site.startsWith("activatedAbilities[")) continue;
-        if (manaOfTokens(site) > 0 && worksAgainInPlay(site, def)) {
+        if (
+            manaOfTokens(site) > activationManaOf(site, def) &&
+            worksAgainInPlay(site, def)
+        ) {
             return "battlefield";
         }
+        // The card's own spell or arrival, its cost the front's mana value:
+        // a face or an inset spell is not compared with it.
+        const ownArrival =
+            site.site === "spell" ||
+            site.site.startsWith("triggeredAbilities[");
         if (
+            ownArrival &&
             site.home === "hand" &&
             Math.max(manaOfOps(site.ops), manaOfTokens(site)) > cardCost
         ) {

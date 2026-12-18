@@ -880,8 +880,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Seething Song",
             "Simian Spirit Guide",
             "Elvish Spirit Guide",
-            // A token sacrificed for mana, made again and again in play.
+            // A token sacrificed for mana, made again and again in play, by
+            // a trigger or an ability that costs less mana than it makes.
             "Pitiless Plunderer",
+            "Glittermonger",
         ],
         // A land is a land drop; a fetch land nets none; mana once that nets
         // none: a filter (Manamorphose, Chromatic Sphere), an arrival or a
@@ -894,6 +896,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Chromatic Sphere",
             "Basal Thrull",
             "Strike It Rich",
+            "Collector's Vault",
             // A Treasure made once or twice, not again and again: as it
             // enters or dies, as the creature its Aura enchants dies.
             "Patron of the Arts",

@@ -44800,6 +44800,7 @@
         {"id":"508.1","line":"// CR 508.1 — attackers not yet declared.","sites":1,"status":"confirmed","ruleHash":"de86f1bb0381e780"},
         {"id":"707.9b","line":"// CR 707.9b — a copy effect's \"except its name is X\" comes first.","sites":1,"status":"confirmed","ruleHash":"f5a7bf2943212339"},
         {"id":"118.9","line":"* on {@link CostLegs}: an alternative cost REPLACES a mana cost (CR 118.9)","sites":1,"status":"baseline"},
+        {"id":"107.3a","line":"// A variable {X} in the cost is never read as free (CR 107.3a).","sites":1,"status":"confirmed","ruleHash":"b464699bc7c5003b"},
         {"id":"111.1","line":"describe(\"Myr Battlesphere (CR 111.1 / 508.1m / 118.12 / 506.2)\", () => {","sites":1,"status":"confirmed","ruleHash":"e6535d9013ecffa3"},
         {"id":"202.3","line":"describe(\"EffectCardFilter on a battlefield choice (CR 202.3, CR 105.2)\", () => {","sites":1,"status":"confirmed","ruleHash":"722ec655a5ab8aee"},
         {"id":"702.126","line":"/** CR 702.126 — Improvise: ids of untapped artifacts the caster has tapped","sites":1,"status":"baseline"},
