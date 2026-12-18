@@ -436,7 +436,7 @@ function shortcutResponseChoice(
         playerId: responderId,
         kind: "shortcut-response",
         count: 1,
-        prompt: `Your opponent proposes to repeat a loop ${proposal.repetitions} times. Accept, or name the repetition where you will act differently.`,
+        prompt: `Shortcut proposed: repeat the loop ${proposal.repetitions} times. Accept, or name the repetition where you will act differently.`,
         shortcut: proposal,
     };
 }

@@ -8,6 +8,7 @@ import type { CardDefinition } from "../../cards/types";
 import { DEFAULT_LOOP_REPEAT_CAP } from "../loopCertificate";
 import { projectPublicState } from "../../gameProjections";
 import { proposeShortcutOnState, respondToShortcutOnState } from "../shortcut";
+import { forceAdvanceOwedInput } from "../forceAdvance";
 import { legalActions } from "../legalActions";
 import type { GameState } from "../state";
 import {
@@ -172,6 +173,22 @@ describe("shortcut response (CR 732.2b / 732.2c)", () => {
         expect(tokenCount(state, ME)).toBe(3);
         expect(state.stack).toHaveLength(0);
         expect(state.expectedInput).toEqual({
+            kind: "priority",
+            playerId: ME,
+        });
+    });
+
+    it("the server deadline answers a Bot-owed proposal by accepting it (ADR 0178)", () => {
+        const { state } = proposed();
+        const result = forceAdvanceOwedInput(state, OPP);
+        expect(result.outcome).toBe("advanced");
+        expect(result.steps[0]).toMatchObject({
+            kind: "choice",
+            action: "shortcut:accept",
+            legal: true,
+        });
+        expect(tokenCount(result.state, ME)).toBe(DEFAULT_LOOP_REPEAT_CAP);
+        expect(result.state.expectedInput).toEqual({
             kind: "priority",
             playerId: ME,
         });
