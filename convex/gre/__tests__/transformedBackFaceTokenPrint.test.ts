@@ -160,3 +160,43 @@ describe("a token made by a modal back face records the card's printing (CR 712.
         expect(token.sourcePrintId).toBe(SINK_INTO_STUPOR);
     });
 });
+
+describe("a transformed permanent that became a copy records the copied card (CR 707.2)", () => {
+    it("the presented copy's Card ID wins over the front id kept in `transformedFrom`", () => {
+        const springs = makeInstance(SINK_INTO_STUPOR, {
+            id: "springs",
+            controllerId: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [springs] }),
+                makePlayer("p2"),
+            ],
+        });
+        expect(stampModalBackFace(state, springs)).toBe(true);
+        // What `applyCopy` leaves on a back-face permanent turned into a copy
+        // of Ajani: `card.id` is the copied card, `copiedFrom` the face it
+        // presented before, and `transformedFrom` is left in place.
+        springs.copiedFrom = (springs.card as { id: string }).id;
+        springs.card = { id: AJANI };
+        const item = buildActivatedAbilityStackItem(springs, {
+            castById: "p1",
+            abilityId: "copied-ability",
+        });
+        const [tokenId] = buildSpellContext(state, item).createToken(
+            {
+                name: "Cat Warrior",
+                types: ["Creature"],
+                subtypes: ["Cat", "Warrior"],
+                power: 2,
+                toughness: 1,
+                colors: ["W"],
+            },
+            "p1"
+        );
+        const token = state.players[0].battlefield.find(
+            (c) => c.id === tokenId
+        )!;
+        expect(token.sourcePrintId).toBe(AJANI);
+    });
+});

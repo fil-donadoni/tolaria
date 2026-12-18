@@ -19941,14 +19941,18 @@ export function buildSpellContext(
             // A token's own ability that creates a token inherits the printing
             // ITS creator recorded (`item.sourcePrintId`), never the synthetic
             // `token:` definition id, which no print row names.
-            // CR 712.8e — a double-faced permanent showing its back face
-            // presents a synthetic face id (the codec's `token:` id, or the
-            // modal `${parentId}#back` twin); the physical card's Card ID is
-            // the front id kept in `transformedFrom`.
+            // CR 712.8e / 712.8f — a double-faced permanent showing its back
+            // face presents a synthetic face id (the codec's `token:` id, or
+            // the modal `${parentId}#back` twin); the physical card's Card ID
+            // is the front id kept in `transformedFrom` — unless a copy
+            // effect (CR 707.2) now presents another card, whose id is then
+            // `card.id` itself.
             const sourcePrintId =
                 item.imagePrintId ??
                 item.sourcePrintId ??
-                item.transformedFrom ??
+                (item.copiedFrom === undefined
+                    ? item.transformedFrom
+                    : undefined) ??
                 (item.card as { id?: string }).id;
             return createTokenPermanents(
                 state,
