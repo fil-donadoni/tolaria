@@ -594,8 +594,8 @@ function linkedPick(sites: readonly ScriptedSite[]): FreeCast | null {
     return null;
 }
 
-/** What `pick` lets through once the cast names spell types (CR 709.3a): the
- *  types both allow, or null when they share none. */
+/** What `pick` lets through once the cast names the spell types it allows:
+ *  the types both allow, or null when they share none. */
 function withSpellTypes(pick: FreeCast, spellTypes: unknown): FreeCast | null {
     const named = asList(spellTypes as string | string[]);
     if (named.length === 0) return pick;
