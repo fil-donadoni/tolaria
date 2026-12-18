@@ -891,8 +891,25 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
     },
     "ramp.payoff": {
-        tags: ["Primeval Titan", "Griselbrand", "Wrath of God"],
-        not: ["Llanowar Elves", "Lightning Bolt", "Rampant Growth", "Forest"],
+        tags: [
+            "Primeval Titan",
+            "Griselbrand",
+            "Wrath of God",
+            "Juggernaut",
+            // A variable {X} wants more mana whatever its mana value
+            // (CR 107.3a): the owner's ruling of 2026-12-18.
+            "Fireball",
+            "Walking Ballista",
+            "Braingeyser",
+        ],
+        not: [
+            "Llanowar Elves",
+            "Lightning Bolt",
+            "Rampant Growth",
+            "Forest",
+            // Mana value 3, under the bar of 4.
+            "Hypnotic Specter",
+        ],
     },
     // removal: one role only, on the enabler side; its variant is what it
     // answers and where.

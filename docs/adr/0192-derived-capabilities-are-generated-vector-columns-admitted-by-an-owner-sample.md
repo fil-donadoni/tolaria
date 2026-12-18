@@ -244,8 +244,10 @@ role, read on its enabler side with no card needing it (`oneRole`), a
 counterspell aimed at a target spell and never ward's counter; `ramp`,
 stated by its enabler as `cheat` is — a nonland permanent with a mana ability
 that stays, or a `land-enters` enabler that nets a land — its payoff a
-nonland card of mana value 3 or more (`RAMP_PAYOFF_MANA_VALUE`, the first a
-one-mana ramp on turn one casts on turn two), the mana value its magnitude;
+nonland card of mana value 4 or more (`RAMP_PAYOFF_MANA_VALUE`, the owner's
+ruling of 2026-12-18 over 3, which made a third of every real list a payoff,
+issue #13356), or a spell with a variable {X} whatever its mana value, the
+mana value its magnitude;
 and the hate role, on the families that declare it (`hate`), a reading of
 its own beside the two sides (`HATE_RULES`, `DerivedCapabilities.hates`) that
 no column reads. Both families carry a sample question; the counts and the
@@ -260,7 +262,10 @@ controller's lands, a granted mana ability (not to a land) and a token that
 keeps one (a Powerstone). A ritual, a mana arrival, a death, a Saga chapter
 and a Treasure stay out: mana once, then gone. Three samples are drawn —
 `removal` enabler, `ramp` enabler and payoff — and the closures no rule reads
-(Path to Exile, Fatal Push, Damnation) are among the recall nominees.
+(Path to Exile, Fatal Push, Damnation) are among the recall nominees. The
+`ramp` payoff sample is redrawn at the bar of 4. The few cards that want a
+small X (Chalice of the Void, Engineered Explosives) and Ensnaring Bridge's
+hate of large attackers are left to the Playbook (point 8), not to a rule.
 
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.

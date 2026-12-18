@@ -28,7 +28,10 @@
 // the turn it is cast: no enabler. It asks for a payoff in hand, to cast.
 //
 // PAYOFF — a nonland card of mana value `RAMP_PAYOFF_MANA_VALUE` or more,
-// the mana value its magnitude (CR 202.3).
+// the mana value its magnitude (CR 202.3), or one with a variable {X} in its
+// mana cost, whatever its mana value: X is chosen as it is cast (CR 107.3a),
+// so the more mana, the bigger it is. Its magnitude is never under the bar.
+// The few cards that want a small X (Chalice of the Void) are the Playbook's.
 
 import { RAMP_PAYOFF_MANA_VALUE } from "../../../../cards/capabilityRegistry";
 import type {
@@ -297,10 +300,24 @@ function readNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
 
 function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const manaValue = manaValueOf(def);
-    if (hasType(def, "Land") || manaValue < RAMP_PAYOFF_MANA_VALUE) {
+    if (hasType(def, "Land")) return { variants: [], unread: [] };
+    if (asksForX(def)) {
+        return {
+            variants: [null],
+            magnitude: Math.max(manaValue, RAMP_PAYOFF_MANA_VALUE),
+            unread: [],
+        };
+    }
+    if (manaValue < RAMP_PAYOFF_MANA_VALUE) {
         return { variants: [], unread: [] };
     }
     return { variants: [null], magnitude: manaValue, unread: [] };
+}
+
+/** Whether the card's mana cost holds a variable {X}, its value chosen as it
+ *  is cast (CR 107.3a). */
+function asksForX(def: ExpandedCardDefinition): boolean {
+    return def.manaCost?.X === "X";
 }
 
 export const RAMP_RULES: readonly CapabilityRule[] = [
