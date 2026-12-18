@@ -892,6 +892,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Polluted Delta",
             "Manamorphose",
             "Chromatic Sphere",
+            "Basal Thrull",
             "Strike It Rich",
             // A Treasure made once or twice, not again and again: as it
             // enters or dies, as the creature its Aura enchants dies.
