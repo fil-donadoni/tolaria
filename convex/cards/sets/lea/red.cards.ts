@@ -324,6 +324,10 @@ export const fireball = defineCard(() => ({
     // evenly (rounded down) among an announced variable-count target set —
     // `dealDamage` deals its `amount` to ONE object/selector, not a split
     // across several. Blocked on: a divided-damage Op.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // X damage to one target: the split among more is left out.
+    aiEffects: [{ op: "dealDamage", amount: { X: true }, to: { target: 0 } }],
     resolve: (ctx: SpellContext) => {
         // CR 608.2b (issue #2985) — the split is over the slots that are
         // still legal; a blanked one takes no share. NOTE this is the one
@@ -1162,6 +1166,9 @@ export const disintegrate = defineCard(() => ({
     // (that suppresses regeneration on an IMMEDIATE destroy; this arms a
     // standing exile-instead-of-death replacement for the rest of the
     // turn, CR 614.1a). Blocked on: an exile-on-death Op.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [{ op: "dealDamage", amount: { X: true }, to: { target: 0 } }],
     resolve: (ctx: SpellContext) => {
         const t = ctx.targets[0];
         if (!t) return;

@@ -305,6 +305,52 @@ export const cyclone = defineCard(() => ({
             // counts, no arithmetic) — so the body stays an imperative
             // `resolve` (ADR 0182 §4). "Your" upkeep: the payer is the
             // controller.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // One wind counter's worth: {G}, then 1 damage to each creature and
+            // each player. Declining to pay sacrifices it, its controller's way
+            // out, left out.
+            aiEffects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    cost: { G: 1 },
+                    prompt: "Pay {G} for each wind counter or sacrifice this enchantment?",
+                    bind: "$paid",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$paid" },
+                    then: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                filter: { type: "Creature" },
+                            },
+                            effects: [
+                                {
+                                    op: "dealDamage",
+                                    amount: 1,
+                                    to: { ref: "$each" },
+                                },
+                            ],
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "players" },
+                            effects: [
+                                {
+                                    op: "dealDamage",
+                                    amount: 1,
+                                    to: { player: { ref: "$each" } },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
             resolve: (ctx) => {
                 const self = {
                     type: "permanent" as const,
@@ -513,6 +559,32 @@ export const ifhBiffEfreet = defineCard(() => ({
             // player" is a mixed sweep — a forEach over permanents can't filter
             // by keyword ability (EffectCardFilter is type/subtype only) and
             // can't fold players into the same set. Stays resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature", hasAbility: "flying" },
+                    },
+                    effects: [
+                        { op: "dealDamage", amount: 1, to: { ref: "$each" } },
+                    ],
+                },
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: 1,
+                            to: { player: { ref: "$each" } },
+                        },
+                    ],
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 ctx.dealDamageToEach(1, {
                     creatures: { requireAbility: "flying" },

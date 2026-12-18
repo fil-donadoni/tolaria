@@ -130,6 +130,27 @@ export const abuJafar = defineCard(() => ({
             // an opaque event-snapshot set that no declarative forEach
             // selector (players / permanents-by-type) can express, so the
             // body stays an imperative `resolve` (ADR 0182 §4).
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Its combat partners, as the opponent's attackers it blocked.
+            aiEffects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "opponent",
+                        filter: { type: "Creature", isAttacking: true },
+                    },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$each" },
+                            cantBeRegenerated: true,
+                        },
+                    ],
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "CREATURE_DIED") return;
                 for (const partnerId of event.combatPartnerIds ?? []) {

@@ -26,6 +26,12 @@ export const suplex = defineCard(() => ({
             oracleText:
                 "Suplex deals 3 damage to target creature. If that creature would die this turn, exile it instead.",
             targetRequirement: { type: "Creature", count: 1 },
+            // What the body does, as the sketch the Bot and the Capability
+            // derivator read; never executed.
+            aiEffects: [
+                { op: "exileOnDeath", target: { target: 0 } },
+                { op: "dealDamage", amount: 3, to: { target: 0 } },
+            ],
             resolve: (ctx) => {
                 const target = ctx.targets[0];
                 if (!target) return;
@@ -40,6 +46,8 @@ export const suplex = defineCard(() => ({
             label: "Exile target artifact.",
             oracleText: "Exile target artifact.",
             targetRequirement: { type: "Artifact", count: 1 },
+            // The same sketch, for this mode.
+            aiEffects: [{ op: "exile", target: { target: 0 } }],
             resolve: (ctx) => {
                 const target = ctx.targets[0];
                 if (!target) return;

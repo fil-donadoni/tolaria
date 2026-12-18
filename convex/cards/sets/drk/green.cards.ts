@@ -114,6 +114,15 @@ export const tracker = defineCard(() => ({
             cost: { mana: { G: 2 }, tap: true },
             useStack: true,
             targetRequirement: { type: "Creature", count: 1 },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "fight",
+                    creature: { ref: "$source" },
+                    other: { target: 0 },
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 const [target] = ctx.targets;
                 if (target?.type === "permanent") ctx.fight(target);

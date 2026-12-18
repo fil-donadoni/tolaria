@@ -1900,6 +1900,11 @@ export interface SpellMode extends ModeOption {
      *  `TriggeredAbility.effects` — one execution path for every effect
      *  site. Mutually exclusive with `resolve`. */
     effects?: EffectOp[];
+    /** AI-only shadow Effect Script of a `resolve()` mode — see
+     *  `CardDefinition.aiEffects`. Never executed: the Bot's value model
+     *  (`bestModeCombinationOpValue`) and the Capability rules read it in
+     *  place of the closure they cannot walk. */
+    aiEffects?: EffectOp[];
     /** Static effects that apply when this mode is chosen. For modal auras
      *  (e.g. Phantasmal Terrain — "choose a basic land type"), the engine
      *  reads the chosen mode's static effects instead of the card-level ones.

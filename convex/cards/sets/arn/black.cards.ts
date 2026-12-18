@@ -300,6 +300,13 @@ export const cuombajjWitches = defineCard(() => ({
             // (players + damageable permanents), a Pending Choice kind outside
             // the scriptable EffectChoiceKind subset, plus id-disambiguation of
             // the pick. Protocol-shaped; stays resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The opponent's ping, aimed at its controller.
+            aiEffects: [
+                { op: "dealDamage", amount: 1, to: { target: 0 } },
+                { op: "dealDamage", amount: 1, to: { player: "controller" } },
+            ],
             resolve: (ctx) => {
                 // The opponent's choice (CR 601.2c) suspends and resumes the
                 // resolve step: on suspend `requestChoice` returns undefined,

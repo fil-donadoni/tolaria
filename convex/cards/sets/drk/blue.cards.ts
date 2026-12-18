@@ -30,6 +30,10 @@ export const amnesia = defineCard(() => ({
     manaCost: { X: 3, U: 3 },
     types: ["Sorcery"],
     targetRequirement: { type: "player", count: 1 },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed. The whole hand: the lands it keeps are left out
+    // (a filtered discard reads as two cards, Mind Rot's).
+    aiEffects: [{ op: "discard", player: { target: 0 } }],
     resolve: (ctx: SpellContext) => {
         const [target] = ctx.targets;
         if (target?.type !== "player") return;

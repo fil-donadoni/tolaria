@@ -25,6 +25,10 @@ export const fatalPush = defineCard(() => ({
     manaCost: { B: 1 },
     types: ["Instant"],
     targetRequirement: { type: "Creature", count: 1 },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The mana-value cap is the target's, and stays out of the sketch.
+    aiEffects: [{ op: "destroy", target: { target: 0 } }],
     resolve: (ctx) => {
         const target = ctx.targets[0];
         if (!target) return;

@@ -22,6 +22,25 @@ export const damnation = defineCard(() => ({
     oracleText: "Destroy all creatures. They can't be regenerated.",
     manaCost: { X: 2, B: 2 },
     types: ["Sorcery"],
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+            },
+            effects: [
+                {
+                    op: "destroy",
+                    target: { ref: "$each" },
+                    cantBeRegenerated: true,
+                },
+            ],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         ctx.destroyAll("Creature", { cantBeRegenerated: true });
     },

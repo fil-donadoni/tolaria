@@ -1226,6 +1226,9 @@ export const goblinSnowman = defineCard(() => ({
             // "is blocking target" predicate for the DSL `if`. The classifier
             // over-counts this site (the block-graph read is ignored). Blocked
             // on: a combat-relationship predicate.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [{ op: "dealDamage", amount: 1, to: { target: 0 } }],
             resolve: (ctx: SpellContext) => {
                 const target = ctx.targets[0];
                 if (target?.type !== "permanent") return;
@@ -1427,6 +1430,15 @@ export const karplusanYeti = defineCard(() => ({
             cost: { tap: true },
             useStack: true,
             targetRequirement: { type: "Creature", count: 1 },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "fight",
+                    creature: { ref: "$source" },
+                    other: { target: 0 },
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 const target = ctx.targets[0];
                 if (target?.type === "permanent") ctx.fight(target);
@@ -1977,6 +1989,15 @@ export const orcishSquatters = defineCard(() => ({
             },
             // protocol card: a "you may" control change whose "if you do"
             // marks the source to assign no combat damage, which no Op says.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "gainControl",
+                    target: { target: 0 },
+                    controller: "controller",
+                },
+            ],
             resolve: (ctx) => {
                 // CR 603.3d — the target land was announced when the trigger
                 // went on the stack; read it off `ctx.targets[0]`. Gone / left

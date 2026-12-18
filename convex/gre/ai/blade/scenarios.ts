@@ -21783,6 +21783,86 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #9744, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
+    // -----------------------------------------------------------------------
+    // Issue #13350 — a removal closure is worth removal. Path to Exile's body
+    // is a `resolve()`; until it carried an `aiEffects` sketch no valuer read
+    // it, and in hand it sat at the blind `base + MV` floor (18), under a
+    // vanilla Grizzly Bears (112), so the Bot gave up its only answer to the
+    // opposing Serra Angel first. Same searched discard-as-cost shape as the
+    // Chalice and Parallax Wave pairs above; neither hand card is castable off
+    // one Mountain, so the pick is the latent valuation's. The twin reverses
+    // the hand order.
+    // -----------------------------------------------------------------------
+    {
+        label: "removal closure: keeps Path to Exile over Grizzly Bears to a discard cost (issue #13350)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Path to Exile", owner: "me", zone: "hand" },
+                { name: "Grizzly Bears", owner: "me", zone: "hand" },
+                { name: "Serra Angel", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Grizzly Bears"),
+            describe:
+                "activates Dwarven Armorer naming Grizzly Bears for its discard cost",
+        },
+        note: "Issue #13350. Proof-of-failure: Path to Exile without its `aiEffects` sketch falls back to its 18-point floor, under the Bears' 112, and the entry reds.",
+    },
+    {
+        label: "removal closure: keeps Path to Exile over Grizzly Bears to a discard cost (hand order reversed, issue #13350)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "me", zone: "hand" },
+                { name: "Path to Exile", owner: "me", zone: "hand" },
+                { name: "Serra Angel", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Grizzly Bears"),
+            describe:
+                "activates Dwarven Armorer naming Grizzly Bears for its discard cost",
+        },
+        note: "Issue #13350, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
     {
         // -----------------------------------------------------------------------
         // Issue #11473 — the LONE wait: mana value enters the hand term as a

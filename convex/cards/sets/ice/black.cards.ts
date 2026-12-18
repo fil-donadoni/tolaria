@@ -1168,6 +1168,10 @@ export const icequake = defineCard(() => ({
     // per-instance check.
     // Blocked on: a per-instance supertype/characteristic predicate over an
     // announced target.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The 1 damage for a snow land is left out.
+    aiEffects: [{ op: "destroy", target: { target: 0 } }],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "permanent") return;
@@ -2838,6 +2842,10 @@ export const soulBurn = defineCard(() => ({
     // expresses. `{ X: true }` supplies the X-damage half only. Classifier
     // over-count (folds dealDamage + gainLife + getX, blind to the noted-mana
     // read + clamp). Blocked on a noted-mana-spent value + arithmetic, not on X.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The life it gains is left out.
+    aiEffects: [{ op: "dealDamage", amount: { X: true }, to: { target: 0 } }],
     resolve: (ctx: SpellContext) => {
         const x = ctx.getX();
         const target = ctx.targets[0];
@@ -2959,6 +2967,20 @@ export const stenchOfEvil = defineCard(() => ({
         "Destroy all Plains. For each land destroyed this way, Stench of Evil deals 1 damage to that land's controller unless they pay {2}.",
     manaCost: { X: 2, B: 2 },
     types: ["Sorcery"],
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The damage unless {2} is paid is left out.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Land", subtype: "Plains" },
+            },
+            effects: [{ op: "destroy", target: { ref: "$each" } }],
+        },
+    ],
     resolveSteps: [
         (ctx: SpellContext) => {
             // CR 701.8 — destroy each Plains individually so the controller of

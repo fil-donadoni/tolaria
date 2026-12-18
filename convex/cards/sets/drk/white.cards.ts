@@ -197,6 +197,32 @@ export const preacher = defineCard(() => ({
             // NOT a `choice` picks list, so a choice-picked single-object target
             // cannot feed it. Blocked on: a choice-picked object selector for
             // gainControl — stays resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The target opponent picks the creature.
+            aiEffects: [
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: { target: 0 },
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                    count: 1,
+                    prompt: "Choose a creature your opponent gains control of.",
+                    bind: "$stolen",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$stolen" },
+                    effects: [
+                        {
+                            op: "gainControl",
+                            target: { ref: "$each" },
+                            controller: "controller",
+                        },
+                    ],
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 const [target] = ctx.targets;
                 if (!target || target.type !== "player") return;
@@ -346,6 +372,20 @@ export const martyrsCry = defineCard(() => ({
     // so no issue schedules the `controllerOf` widening: the card behaves
     // correctly today and only its authoring mode stays imperative, which
     // puts migrating this closure out of scope.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The card each controller draws is left out.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature", color: "W" },
+            },
+            effects: [{ op: "exile", target: { ref: "$each" } }],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         // Snapshot per-controller white creatures first (CR 608.2g — the count
         // is fixed by what is exiled, not by post-exile board state).
