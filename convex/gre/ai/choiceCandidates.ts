@@ -2247,8 +2247,6 @@ const nameLockCandidates: ChoiceCandidateGenerator = (state, choice) => {
         : [];
 };
 
-/** The `name-card` generator: one of the two sought-name shapes, the name
- *  lock, else none. */
 /** CR 732.2b — the answer to a shortcut proposal: accept every repetition,
  *  or name the FIRST one as where this seat acts differently. Accept is
  *  always offered. The deviation is offered only when the responder has a
@@ -2274,7 +2272,9 @@ const shortcutResponseCandidates: ChoiceCandidateGenerator = (
     const reached = respondToShortcutOnState(probe, choice.playerId, 1);
     if (
         !reached.deviated ||
-        !enumerateMoves(probe, choice.playerId).some((m) => m.kind !== "pass")
+        !enumerateMoves(probe, choice.playerId, { noRepeatLoop: true }).some(
+            (m) => m.kind !== "pass"
+        )
     ) {
         return [accept];
     }
@@ -2287,6 +2287,8 @@ const shortcutResponseCandidates: ChoiceCandidateGenerator = (
     ];
 };
 
+/** The `name-card` generator: one of the two sought-name shapes, the name
+ *  lock, else none. */
 const nameCardCandidates: ChoiceCandidateGenerator = (state, choice) =>
     librarySoughtNameIsSearchable(choice)
         ? librarySoughtNameCandidates(state, choice)
