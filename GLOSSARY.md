@@ -999,6 +999,16 @@ its stake is the Op that reads the binding) and a `sacrifice` of the ability's
 own source (priced as a cost); a sacrifice over picks is not.
 _Avoid_: Fully valued script, trusted script, complete card
 
+**Floor Blocker**:
+One reason a card is not a **Complete Script**, as a stable key
+(`field:<key>`, `ability:<kind>`, `imperative:<site>`, `delayed:<shape>`,
+`symmetric:<shape>`, `op:<name>`, `no-ops`) from `completeScriptBlockers`, the
+one authority the completeness test reads (complete = no Floor Blocker). The
+Latent Floor census (`bun run census:latent-floor`, issue #12186) attributes
+every card the **Latent Floor** holds up to its Floor Blocker classes; each
+class has a row naming its owning issue in `data/latent-floor-blockers.json`.
+_Avoid_: blocker (alone — a combat term), floor reason, gap
+
 **Danger Clock**:
 The **Brain**'s read of the race: each **Player**'s estimated turns-to-lethal (life ÷ incoming **Combat Damage**, net of available **Blockers**). The **Evaluation** rewards holding the faster clock, so the **Bot** both defends when threatened and pushes damage when ahead instead of stalling. Estimates the threat beyond the search's turn-boundary horizon.
 _Avoid_: Threat level, aggro score, race
