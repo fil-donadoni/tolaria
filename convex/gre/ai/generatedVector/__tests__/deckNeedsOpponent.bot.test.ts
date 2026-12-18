@@ -141,12 +141,20 @@ describe("the other seat's Deck Needs (issue #3610)", () => {
     });
 
     it("only a search on a permanent it controls is counted, never one in its hand", () => {
+        // A land tutor spell in its hand: the Bot's own seat would count it.
         const inHand = needSide(
-            tronFor("p2", { hand: ["Expedition Map"] }),
+            tronFor("p2", { hand: ["Sylvan Scrying", "Expedition Map"] }),
             "opp",
             knows("p2")
         );
         expect(inHand.searches).toBe(0);
+        expect(
+            needSide(
+                tronFor("p1", { hand: ["Sylvan Scrying"] }),
+                "self",
+                knows("p1")
+            ).searches
+        ).toBe(1);
         const inPlay = needSide(
             tronFor("p2", {
                 battlefield: [card("Expedition Map", "battlefield", "p2")],
@@ -168,14 +176,21 @@ describe("the other seat's Deck Needs (issue #3610)", () => {
             needSide(tronFor("p2"), "opp", knows("p2"))
         );
         // An exiled card only its owner may look at: the observer cannot
-        // subtract it either (`unseenRemainder` with the OBSERVER's id).
+        // subtract it either (`unseenRemainder` with the OBSERVER's id). On
+        // a list with ONE Tower, subtracting it would leave none.
+        const tower = id("Urza's Tower");
+        let towers = 0;
+        const oneTower = TRON.filter((c) => c !== tower || towers++ === 0);
+        const oneTowerKnown: DeckKnowledgeBySeat = [
+            { playerId: "p2", cardIds: oneTower },
+        ];
         const hiddenExile = tronFor("p2");
         hiddenExile.players[1].exile = [
             card("Urza's Tower", "exile", "p2", { knownTo: ["p2"] }),
         ];
-        expect(needSide(hiddenExile, "opp", knows("p2"))).toEqual(
-            needSide(tronFor("p2"), "opp", knows("p2"))
-        );
+        const unexiled = needSide(tronFor("p2"), "opp", oneTowerKnown);
+        expect(unexiled.unreachable).toBe(0);
+        expect(needSide(hiddenExile, "opp", oneTowerKnown)).toEqual(unexiled);
     });
 
     it("are the same on a full-information state and on the Brain's projection, whatever its hand holds", () => {
