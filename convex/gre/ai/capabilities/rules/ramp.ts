@@ -2,7 +2,7 @@
 // Its enabler states the goal, as a cheat's does: a mana creature asks for
 // something to cast with the mana it adds.
 //
-// ENABLER — a card that keeps giving more mana than the land drops do:
+// ENABLER — a card that gives more mana than the land drops do:
 //
 // - a permanent that is not a land with a mana ability that works on the
 //   battlefield (CR 605.1a: a creature, an artifact), or a triggered mana
@@ -24,8 +24,13 @@
 //   land card put onto the battlefield. A land that pays for its own entry
 //   by sacrificing itself (a fetch land) nets none.
 //
-// A spell that adds mana once and is gone (a ritual) gives no more mana than
-// the turn it is cast: no enabler. It asks for a payoff in hand, to cast.
+// - mana once, when it nets more than it costs: a spell (Dark Ritual), a
+//   permanent spending itself (Black Lotus, CR 602.1a), a card spent from
+//   hand (Simian Spirit Guide, costing nothing but the card), an arrival
+//   paying more than its mana value, a token sacrificed for mana (a
+//   Treasure) made again and again in play, or made once for more than the
+//   card cost. A filter that nets none (Manamorphose) stays out: the owner's
+//   ruling of 2026-12-18 (issue #13364).
 //
 // PAYOFF — a nonland card of mana value `RAMP_PAYOFF_MANA_VALUE` or more,
 // the mana value its magnitude (CR 202.3), or one with a variable {X} in its
@@ -42,6 +47,7 @@ import type {
 import {
     functionsOnBattlefield,
     isManaAbilityForRules,
+    manaValue,
 } from "../../../constants";
 import type {
     CapabilityRule,
@@ -124,12 +130,51 @@ const ONE_TIME_HEADS: ReadonlySet<string> = new Set([
     "transforms",
 ]);
 
+/** Whether a Trigger Head fires once for the card: its own arrival, an
+ *  event of its own that happens once, the death of the creature an Aura
+ *  enchants (the Aura goes with it, CR 704.5m), or a union of such heads
+ *  ("enters or dies"). */
+function firesOnce(
+    head: NonNullable<ScriptedSite["head"]>,
+    def: ExpandedCardDefinition | undefined
+): boolean {
+    if (head.kind === "union") {
+        return head.heads.every((member) => firesOnce(member, def));
+    }
+    const scope = fields(head).scope;
+    // A granted trigger (no `def`) fires on each card it is granted to.
+    if (head.kind === "entered" && scope === "self") return def !== undefined;
+    if (!ONE_TIME_HEADS.has(head.kind)) return false;
+    return (
+        scope === undefined ||
+        scope === "self" ||
+        (scope === "host" &&
+            HOST_LEAVES_HEADS.has(head.kind) &&
+            def !== undefined &&
+            (def.subtypes ?? []).includes("Aura"))
+    );
+}
+
+/** The heads of an Aura's host leaving play, which take the Aura with it. */
+const HOST_LEAVES_HEADS: ReadonlySet<string> = new Set([
+    "died",
+    "dies",
+    "leaves",
+    "left",
+    "left-to-graveyard",
+    "leaves-without-dying",
+    "sacrificed",
+]);
+
 /** Whether a triggered site fires again while the card stays in play: it
  *  works there — or its other half does, past its arrival ("enters or
  *  attacks") — its head is no one-time event, and it is no Saga chapter,
  *  which fires as its lore counters cross its number (CR 714.2b). A trigger
  *  with no head is not read. */
-function repeatsInPlay(site: ScriptedSite): boolean {
+function repeatsInPlay(
+    site: ScriptedSite,
+    def?: ExpandedCardDefinition
+): boolean {
     const head = site.head;
     if (
         head === undefined ||
@@ -140,11 +185,7 @@ function repeatsInPlay(site: ScriptedSite): boolean {
     if (head.kind === "counter-added" && head.counterType === "lore") {
         return false;
     }
-    const scope = fields(head).scope;
-    return !(
-        (scope === undefined || scope === "self") &&
-        ONE_TIME_HEADS.has(head.kind)
-    );
+    return !firesOnce(head, def);
 }
 
 /** Whether an Op of `site` untaps a land its controller controls: a target
@@ -202,7 +243,9 @@ function worksAgainInPlay(
             ability.cost.exileThis !== true
         );
     }
-    return site.site.startsWith("triggeredAbilities[") && repeatsInPlay(site);
+    return (
+        site.site.startsWith("triggeredAbilities[") && repeatsInPlay(site, def)
+    );
 }
 
 /** Whether an ability `def` grants adds mana where it gives more (CR
@@ -242,6 +285,124 @@ function makesManaToken(site: ScriptedSite): boolean {
                 lastingManaAbility(ability) || lastingManaScript(ability)
         );
     });
+}
+
+/** The mana an amount of a mana pool adds, counted only when constant. */
+function constantMana(pool: unknown): number {
+    const amounts = Object.values(fields(pool));
+    let total = 0;
+    for (let i = 0; i < amounts.length; i++) {
+        const amount = amounts[i];
+        if (typeof amount === "number") total += amount;
+    }
+    return total;
+}
+
+/** The most mana one `addMana` Op of `ops` adds to the pool (CR 106.4).
+ *  An amount read off the game is not read. */
+function manaOfOps(ops: readonly EffectOp[]): number {
+    let most = 0;
+    for (let i = 0; i < ops.length; i++) {
+        const op = ops[i];
+        if (op.op === "addMana") most = Math.max(most, constantMana(op.mana));
+    }
+    return most;
+}
+
+/** The most mana an activated ability adds: a fixed amount, one of its
+ *  choices, or its script. */
+function manaOfAbility(ability: ActivatedAbility): number {
+    const ops: EffectOp[] = [];
+    flattenOps(ability.effects ?? [], ops);
+    return Math.max(
+        constantMana(ability.manaProduced),
+        ...(ability.manaChoices ?? []).map(constantMana),
+        manaOfOps(ops)
+    );
+}
+
+/** The most mana a site gets from the tokens it makes that are sacrificed
+ *  for mana: the count it makes times what one adds. */
+function manaOfTokens(site: ScriptedSite): number {
+    let most = 0;
+    for (let i = 0; i < site.ops.length; i++) {
+        const f = fields(site.ops[i]);
+        if (f.op !== "createToken" || f.controller !== "controller") continue;
+        const abilities = (fields(f.token).activatedAbilities ??
+            []) as readonly ActivatedAbility[];
+        const each = Math.max(
+            0,
+            ...abilities
+                .filter((ability) => ability.cost.sacrifice === true)
+                .map(manaOfAbility)
+        );
+        const count = typeof f.count === "number" ? f.count : 1;
+        most = Math.max(most, each * count);
+    }
+    return most;
+}
+
+/** The mana an activated site costs to activate, or 0 for any other site;
+ *  a variable {X} costs what it makes. */
+function activationManaOf(
+    site: ScriptedSite,
+    def: ExpandedCardDefinition
+): number {
+    const match = /^activatedAbilities\[(\d+)\]$/.exec(site.site);
+    if (match === null) return 0;
+    const mana = (def.activatedAbilities ?? [])[Number(match[1])]?.cost.mana;
+    return mana?.X === "X" ? Infinity : manaValue(mana);
+}
+
+/** Where a card that adds mana once works from when that mana nets more
+ *  than it costs — or null. An ability spending the card (a sacrifice, an
+ *  exile, CR 602.1a) costs its activation and, unless spent from hand, the
+ *  card's mana value; a spell or an arrival costs the card's mana value; a
+ *  token sacrificed for mana nets when the site makes it again and again in
+ *  play, or pays back the card at once. */
+function netsManaOnceFrom(def: ExpandedCardDefinition): NeedHome | null {
+    if (hasType(def, "Land")) return null;
+    const cardCost = manaValueOf(def);
+    const abilities = def.activatedAbilities ?? [];
+    for (let i = 0; i < abilities.length; i++) {
+        const ability = abilities[i];
+        if (
+            ability.cost.sacrifice !== true &&
+            ability.cost.exileThis !== true
+        ) {
+            continue;
+        }
+        // A variable {X} in the cost is never read as free (CR 107.3a).
+        if (ability.cost.mana?.X === "X") continue;
+        const fromHand = ability.activateFromHand === true;
+        const cost = manaValue(ability.cost.mana) + (fromHand ? 0 : cardCost);
+        if (manaOfAbility(ability) > cost) {
+            return fromHand ? "hand" : "battlefield";
+        }
+    }
+    const sites = scriptedSitesOf(def);
+    for (let i = 0; i < sites.length; i++) {
+        const site = sites[i];
+        if (
+            manaOfTokens(site) > activationManaOf(site, def) &&
+            worksAgainInPlay(site, def)
+        ) {
+            return "battlefield";
+        }
+        // The card's own spell or arrival, its cost the front's mana value:
+        // a face or an inset spell is not compared with it.
+        const ownArrival =
+            site.site === "spell" ||
+            site.site.startsWith("triggeredAbilities[");
+        if (
+            ownArrival &&
+            site.home === "hand" &&
+            Math.max(manaOfOps(site.ops), manaOfTokens(site)) > cardCost
+        ) {
+            return "hand";
+        }
+    }
+    return null;
 }
 
 /** Whether a card that is no land adds mana of its own while it stays: a
@@ -289,7 +450,7 @@ function netsLandFrom(def: ExpandedCardDefinition): NeedHome | null {
 function readNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const from: NeedHome | null = addsManaInPlay(def)
         ? "battlefield"
-        : netsLandFrom(def);
+        : (netsLandFrom(def) ?? netsManaOnceFrom(def));
     return from === null
         ? { needs: [], unread: [] }
         : {

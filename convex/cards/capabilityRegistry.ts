@@ -735,7 +735,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         hate: true,
         question: {
             enabler: {
-                text: "Gives its controller more mana than the land drops give, and keeps giving it: a creature, an artifact or another permanent that is not a land with a mana ability (Llanowar Elves, Sol Ring, an Aura that makes a land tap for more), one more land drop (Exploration), or a land card put onto the battlefield (Rampant Growth, Sakura-Tribe Elder). NO: a land, unless it puts another land in without spending itself (a fetch land nets no land); a spell or a card that adds mana once and is gone (Dark Ritual, Lotus Petal, Simian Spirit Guide).",
+                text: "Gives its controller more mana than the land drops give: a creature, an artifact or another permanent that is not a land with a mana ability (Llanowar Elves, Sol Ring, an Aura that makes a land tap for more), one more land drop (Exploration), a land card put onto the battlefield (Rampant Growth, Sakura-Tribe Elder), or mana once that nets more than the card costs (Black Lotus, Dark Ritual, Simian Spirit Guide, a Treasure made again and again). NO: a land, unless it puts another land in without spending itself (a fetch land nets no land); mana once that only pays the card back (Manamorphose, Chromatic Sphere, a creature that makes one Treasure as it enters).",
                 example: "Llanowar Elves",
             },
             payoff: {
