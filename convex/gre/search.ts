@@ -63,6 +63,7 @@ import type {
     CardInstanceState,
     GameState,
     PendingChoice,
+    PlayerState,
     StackItem,
 } from "./state";
 import {
@@ -1162,30 +1163,9 @@ export function applyMoveInSearch(
             return;
         }
 
-        case "play-land": {
-            // CR 305 / 302.6 / 614.1c — the shared play-land chokepoint, the
-            // one the authoritative `playCard` mutation and the 1-ply mover
-            // reach, so a rollout land enters under the real rules (tapped on
-            // entry, CR 400.7 transient reset, entry counters, statics). It
-            // resolves the source zone (hand, graveyard, library top, exile),
-            // stamps the modal face (CR 712.12) and spends a graveyard play
-            // permission itself; a stale move returns null and changes nothing.
-            applyPlayLandFromAnyZone(
-                state,
-                player,
-                move.cardInstanceId,
-                move.face
-            );
-            // CR 614.12 / ADR 0051 — a pay-or-tapped land suspends entry on a
-            // `land-entry-tapped` choice; a rollout cannot answer it.
-            autoFinalizeLandEntryChoices(state);
-            processPendingActionTriggers(state);
-            // A special action resets the pass cycle (CR 117.3c) and keeps
-            // priority with the actor, who may keep acting.
-            state.passCount = 0;
-            checkStateBasedActions(state);
+        case "play-land":
+            playLandInSearch(state, player, move);
             return;
-        }
 
         case "summon-companion":
             // CR 116.2 / 702.139a — no stack item (CR 116.2a), so — like
@@ -6706,6 +6686,32 @@ function resolvedMoveReading(
     };
 }
 
+/** The search's land drop: the `play-land` branch of `applyMoveInSearch`.
+ *  CR 305 / 302.6 / 614.1c — the shared play-land chokepoint, the one the
+ *  authoritative `playCard` mutation and the 1-ply mover reach, so a rollout
+ *  land enters under the real rules (tapped on entry, CR 400.7 transient
+ *  reset, entry counters, statics). It resolves the source zone (hand,
+ *  graveyard, library top, exile), stamps the modal face (CR 712.12) and
+ *  spends a graveyard play permission itself; a stale move returns null and
+ *  changes nothing. A pay-or-tapped land suspends entry on a
+ *  `land-entry-tapped` choice a rollout cannot answer (CR 614.12, ADR 0051):
+ *  `payEntryCosts` picks the automatic answer, paying when affordable unless
+ *  the caller asks for the decline. */
+function playLandInSearch(
+    state: GameState,
+    player: PlayerState,
+    move: Extract<Move, { kind: "play-land" }>,
+    payEntryCosts = true
+): void {
+    applyPlayLandFromAnyZone(state, player, move.cardInstanceId, move.face);
+    autoFinalizeLandEntryChoices(state, payEntryCosts);
+    processPendingActionTriggers(state);
+    // A special action resets the pass cycle (CR 117.3c) and keeps priority
+    // with the actor, who may keep acting.
+    state.passCount = 0;
+    checkStateBasedActions(state);
+}
+
 /** Whether `move`, once applied and settled, costs its own mover on the life
  *  axis: life lost (a payment, or damage — CR 120.3a), poison counters gained
  *  (damage from an infect source, CR 120.3b), or the game itself (CR 704.5a).
@@ -6715,7 +6721,11 @@ function resolvedMoveReading(
  *  settle like any other. The `free-development` tie-break's premise — a
  *  development move has no cost, so deferring it is never right — holds only
  *  when this reads false. A throw reads as no cost: the probe could not
- *  simulate the move, so the rule keeps the reading it had without it. */
+ *  simulate the move, so the rule keeps the reading it had without it.
+ *
+ *  A land drop is probed DECLINING its "pay life or enter tapped" entry cost:
+ *  the payment is the mover's to refuse (CR 614.12a), so it is no cost of the
+ *  drop, though the search's own land drop pays whenever it can. */
 export function developmentCostsMover(
     state: GameState,
     move: Move,
@@ -6727,7 +6737,10 @@ export function developmentCostsMover(
     const probe = cloneGameState(state);
     let settled: GameState;
     try {
-        applyMoveInSearch(probe, moverId, move);
+        const mover = probe.players.find((p) => p.id === moverId)!;
+        if (move.kind === "play-land")
+            playLandInSearch(probe, mover, move, false);
+        else applyMoveInSearch(probe, moverId, move);
         settled = settleStackForBreakdown(probe, moverId, weights);
     } catch {
         return false;
