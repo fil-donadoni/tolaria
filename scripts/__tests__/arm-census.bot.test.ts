@@ -44,6 +44,7 @@ const CONFIG: CensusConfig = {
     populationSeed: POPULATION_SEED,
     seatings: 1,
     iterations: ITERATIONS,
+    only: null,
     games: null,
 };
 
@@ -202,7 +203,7 @@ describe("Arm Census shards — the plan", () => {
         readCubeLists()
     );
 
-    it("names every game once, seats seating N on the population seed + N - 1, and caps a small slice to a prefix", () => {
+    it("names every game once, seats seating N on the population seed + N - 1, and cuts a small slice by id or by prefix", () => {
         const two = censusPlan(population, { ...CONFIG, seatings: 2 });
         const one = censusPlan(population, CONFIG);
         expect(new Set(two.map((g) => g.id)).size).toBe(two.length);
@@ -211,6 +212,14 @@ describe("Arm Census shards — the plan", () => {
         expect(two[one.length].seating).toBe(2);
         const small = censusPlan(population, { ...CONFIG, games: 2 });
         expect(small).toEqual(one.slice(0, 2));
+        // A game cut out by id is the same game, same seed, the plan plays.
+        const pick = [one[one.length - 1].id, two[one.length].id];
+        const only = censusPlan(population, {
+            ...CONFIG,
+            seatings: 2,
+            only: pick,
+        });
+        expect(only).toEqual([one[one.length - 1], two[one.length]]);
     });
 
     it("parses i/n and refuses anything else", () => {

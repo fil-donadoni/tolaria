@@ -13,6 +13,7 @@
         "afk:slots": "bun scripts/afk-slots.ts",
         "agents:build": "bun scripts/build-agents-md.ts",
         "ai:allowlist": "bun scripts/ai-effects-allowlist.ts",
+        "arm-census": "bun scripts/arm-census.ts",
         "arm-census:population": "bun scripts/arm-census-population.ts",
         "build": "bun run catalogue:ensure && bun run tsc -b --builders 5 && vite build",
         "build:deploy": "bun run catalogue:ensure && vite build",

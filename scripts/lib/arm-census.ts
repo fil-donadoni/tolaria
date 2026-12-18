@@ -63,7 +63,9 @@ export type CensusConfig = {
     /** How many times the whole population is seated. */
     seatings: number;
     iterations: number;
-    /** Only the plan's first N games (a small slice); `null` = every game. */
+    /** Only these games, by id (a small slice); `null` = every game. */
+    only: string[] | null;
+    /** Only the first N games left (a small slice); `null` = every game. */
     games: number | null;
 };
 
@@ -135,7 +137,8 @@ export function parseSlice(spec: string): Slice {
 }
 
 /** The census's games, seating by seating, in pairing order. A game's seed
- *  is derived from its seating's seed and its row. */
+ *  is derived from its seating's seed and its row, so a game cut out by
+ *  `only` or `games` is the same game the whole plan plays. */
 export function censusPlan(
     population: readonly CensusDeck[],
     config: CensusConfig
@@ -157,7 +160,9 @@ export function censusPlan(
             });
         });
     }
-    return config.games === null ? out : out.slice(0, config.games);
+    const only = config.only;
+    const kept = only === null ? out : out.filter((g) => only.includes(g.id));
+    return config.games === null ? kept : kept.slice(0, config.games);
 }
 
 /** The plan's slice `i/n`, by game: game `k` when `k % n === i - 1`. */
@@ -169,7 +174,10 @@ export function sliceOf<T>(items: readonly T[], slice: Slice): T[] {
 export function playCensusGame(
     game: PlannedGame,
     config: CensusConfig,
-    searchArm?: ArmSearchFn
+    options: {
+        searchArm?: ArmSearchFn;
+        onPosition?: (saved: number) => void;
+    } = {}
 ): CensusGameFile {
     const state = createInitialGameState(
         [
@@ -184,7 +192,7 @@ export function playCensusGame(
         { id: "A", budget },
         { id: "B", budget },
         game.seed,
-        { searchArm }
+        options
     );
     const counterSeats: string[] = [];
     if (game.a.holdsCounters) counterSeats.push("A");

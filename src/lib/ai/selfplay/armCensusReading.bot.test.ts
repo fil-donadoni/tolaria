@@ -3,6 +3,9 @@
 // search runs here — the reading is a pure function over records.
 
 import { describe, it, expect } from "vitest";
+import { createInitialGameState, type Move } from "@convex/gre";
+import { canonicalMoveKey } from "@convex/gre/canonicalMoveKey";
+import { presetToPlayerInput } from "./decks";
 import type { ArmCensusRecord, ArmReading } from "./armCensus";
 import {
     formatArmCensusReading,
@@ -333,6 +336,30 @@ describe("Arm Census reading", () => {
         expect(r.byClass["unclassified"].decisions).toBe(1);
         sumsBack(Object.values(r.byClass));
         sumsBack(Object.values(r.byFormat));
+    });
+
+    it("classes a record by the canonical key the harness writes, not only a hand-built one", () => {
+        const state = createInitialGameState(
+            [
+                presetToPlayerInput("mono-red-burn", 0, "A"),
+                presetToPlayerInput("mono-red-burn", 1, "B"),
+            ],
+            1
+        );
+        const land = state.players[0].hand[0].id;
+        const moves: Move[] = [
+            { kind: "play-land", cardInstanceId: land },
+            { kind: "pass" },
+        ];
+        const records = moves.map((move) => {
+            const r = rec();
+            r.arms.base.moveKey = canonicalMoveKey(move, state, "A");
+            return r;
+        });
+        const r = readArmCensus([game(records), game(records)]);
+        expect(Object.keys(r.byClass).sort()).toEqual(
+            ["land-drop", "pass"].sort()
+        );
     });
 
     it("an empty or single-game input reports not enough games", () => {
