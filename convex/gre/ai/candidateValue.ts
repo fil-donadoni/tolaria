@@ -109,8 +109,8 @@ const NONCREATURE_FLOOR = 30;
  *  points scales by a weighted mean of those same ratios, never below their
  *  minimum, so any such script that clears the floor at the prior clears it
  *  under every fitted vector. The Weight Fit's trust region
- *  (`FIT_TRUST_REGION`) bounds the ratio, so the floor stays within half and
- *  one and a half times its prior. */
+ *  (`FIT_TRUST_REGION`) bounds every ratio, so the floor never drops below
+ *  half its prior. */
 export function noScriptFloor(
     weights: LatentWeights = DEFAULT_EVAL_WEIGHTS.latent
 ): number {
