@@ -457,6 +457,45 @@ The owner's no stands and the rule keeps the tag: nothing in this ruling sets a
 kicker's sacrifice apart. It is written down as a disagreement once the seed-12
 answers are in the checked-in layer.
 
+## Amendment V (2026-12-18, issue #13236): a free cast is a cheat
+
+The `cheat` enabler sample of seed 12 missed eight cards the owner answered
+yes: each casts or plays a card without paying its mana cost, and the rule read
+only a card put onto the battlefield. A free cast saves the whole cost, as a
+cheat does (CR 118.9: it is an alternative cost); the ruling on Green Sun's
+Zenith still holds, a cost the controller could pay by then is a tutor. It
+amends Decision 3 for the `cheat` family:
+
+1. **A card cast or played without paying its mana cost enables `cheat`**:
+   now, during the resolution (Etali, Primal Conqueror), or later from exile
+   or a graveyard (Dauthi Voidwalker, Ugin, Eye of the Storms), and by a
+   permanent's permission to cast spells for free (Dracogenesis). Its kind is
+   read off its pick, as for a card put in; a ceiling is compared with what
+   its controller could pay by then (Amendment II, point 1), so Aluren's free
+   creatures of mana value 3 or less stay a tutor.
+2. **The variant is where the card was picked**, before the exile it is cast
+   from: off the top of a library, searched out of it (`library`); the card
+   discarded from hand (`hand`); a target in a graveyard (`graveyard`).
+3. **A hidden-away card is one off the library** (Shelldock Isle, CR 702.75a):
+   the card was picked among the top of its controller's library.
+4. **An opponent's card is one off a library** (Dauthi Voidwalker,
+   Crabomination), whatever zone it came from: its deck neither holds nor
+   picks it, like a card off the top. No payoff of its own deck pairs with it
+   any better in another variant.
+5. **Not read**: a card that casts only itself (suspend), a free cast of
+   instants or sorceries only, and cascade, whose card costs less than the
+   spell already paid (CR 702.85a). Valgavoth, Terror Eater's cards played for
+   life stay a written disagreement: no Op says it.
+6. **The `cheat` strength counts in whole reference bodies** (Amendment III,
+   point 5, amended): rounded, and one at least. A stored vector counts in
+   safe integers only, and the Playbook service refuses any other count.
+
+Urza, Lord High Artificer is a closure; its `aiEffects` sketch names what the
+closure does (a shuffle, the top card exiled, the free play) in place of a
+look that keeps a card, and the Bot's worth of the card moves a little (the
+numbers are in `docs/research/capability-samples-graveyard.md`). Malcolm, Alluring Scoundrel (the card it discarded, cast for free)
+and Dracogenesis are tagged too.
+
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
 [adr-0182]: 0182-triggers-are-data-every-card-authors-the-trigger-descriptor.md

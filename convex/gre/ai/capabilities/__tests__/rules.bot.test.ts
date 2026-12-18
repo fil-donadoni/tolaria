@@ -96,8 +96,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Through the Breach",
             "Flash",
         ],
-        // Any permanent; a card of mana value X, the X paid.
-        not: ["Show and Tell", "Metathran Aerostat"],
+        // Any permanent; a card of mana value X, the X paid; a free cast of a
+        // creature card under what its permission cost (Aluren).
+        not: ["Show and Tell", "Metathran Aerostat", "Aluren"],
     },
     "cheat.creature-from-library.enabler": {
         tags: [
@@ -171,7 +172,14 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "cheat.permanent-from-hand.enabler": {
         // An artifact, creature, enchantment or land card; an Equipment.
-        tags: ["Show and Tell", "Stoneforge Mystic"],
+        // A permission to cast spells of a creature type for free
+        // (CR 118.9); the card discarded from hand, cast for free.
+        tags: [
+            "Show and Tell",
+            "Stoneforge Mystic",
+            "Dracogenesis",
+            "Malcolm, Alluring Scoundrel",
+        ],
         not: ["Elvish Piper", "Sneak Attack"],
     },
     "cheat.permanent-from-library.enabler": {
@@ -183,10 +191,27 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // exiled off the top, then put in.
             "Indomitable Creativity",
             "Deep Space 9",
+            // A card cast or played without paying its mana cost (CR 118.9):
+            // off the top of a library, searched out of it, or hidden away
+            // from it (CR 702.75a); an opponent's card, read as one off a
+            // library.
+            "Etali, Primal Conqueror",
+            "Q, Your Illustrious Host",
+            "Wanda's Vision",
+            "Urza, Lord High Artificer",
+            "Ugin, Eye of the Storms",
+            "Shelldock Isle",
+            "Dauthi Voidwalker",
+            "Crabomination",
         ],
         // Lands only, one kind or another (a basic land or a Planet).
         // Rebels and Mercenaries cost about what the ability does.
+        // A free cast of an instant card; a cast paid for; cascade, which
+        // finds a card cheaper than the spell already paid.
         not: [
+            "Torrential Gearhulk",
+            "Ragavan, Nimble Pilferer",
+            "Bloodbraid Elf",
             "Natural Order",
             "Tinker",
             "Genesis Device",
@@ -882,9 +907,13 @@ describe("what a tagged card carries", () => {
             const derived = capabilitiesOf(card(name));
             return derived.magnitudes[derived.meets.indexOf(capability)];
         };
+        // Strength in whole reference bodies: a stored vector counts in safe
+        // integers only (`namedVectorOf`).
         expect(of("Griselbrand", "cheat.creature-from-graveyard")).toBe(
-            strengthInPlay(card("Griselbrand")).points
+            Math.round(strengthInPlay(card("Griselbrand")).points)
         );
+        expect(strengthInPlay(card("Ledger Shredder")).points).not.toBe(1);
+        expect(of("Ledger Shredder", "cheat.creature-from-hand")).toBe(1);
         // A size counted in play: the reference body's, at least.
         expect(
             of("Lhurgoyf", "cheat.creature-from-graveyard")
@@ -908,6 +937,20 @@ describe("what a tagged card carries", () => {
         });
         expect(asks("Natural Order", "cheat.creature-from-library")).toEqual({
             from: "hand",
+            suppliedIn: "library",
+        });
+        // A free cast reads its card where it was before exile: an
+        // opponent's card as one off a library.
+        expect(
+            asks("Etali, Primal Conqueror", "cheat.permanent-from-library")
+        ).toEqual({
+            from: "hand",
+            suppliedIn: "library",
+        });
+        expect(
+            asks("Dauthi Voidwalker", "cheat.permanent-from-library")
+        ).toEqual({
+            from: "battlefield",
             suppliedIn: "library",
         });
         expect(asks("Sneak Attack", "trigger.attacks")).toEqual({
