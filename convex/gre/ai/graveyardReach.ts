@@ -396,13 +396,13 @@ function cascadeCeiling(card: CardInstanceState): number | null {
     if (hit !== undefined) return hit;
     const def = tryGetDefinition(id);
     const cascades =
-        def !== undefined &&
+        def &&
         definitionScripts(def).some(
             ([script]) =>
                 script !== undefined &&
                 someOp(script, (op) => op.op === "cascade")
         );
-    const answer = cascades ? manaValue(def.manaCost) : null;
+    const answer = def && cascades ? manaValue(def.manaCost) : null;
     CASCADE_CEILING_BY_ID.set(id, answer);
     return answer;
 }
