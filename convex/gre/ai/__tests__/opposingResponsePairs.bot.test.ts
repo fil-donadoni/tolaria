@@ -8,8 +8,13 @@ import { describe, expect, it } from "vitest";
 import type { Move } from "../../moves";
 import { buildBladeState, findBladeScenario } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
-import { opposingResponsePairClassifier } from "../verdicts/evalPairs";
-import { candidateMoves } from "../verdicts/position";
+import { moveKey } from "../../search";
+import {
+    evalPairsOf,
+    opposingResponsePairClassifier,
+} from "../verdicts/evalPairs";
+import { buildVerdictState, candidateMoves } from "../verdicts/position";
+import type { Verdict } from "../verdicts/types";
 
 function position(label: string) {
     const entry = findBladeScenario(label);
@@ -88,5 +93,44 @@ describe("opposing-response pairs (CR 117.3c, CR 117.3d)", () => {
         const pass = indexOf(moves, "pass");
         const cast = indexOf(moves, "cast-spell");
         expect(isResponded({ rightIndex: pass, otherIndex: cast })).toBe(false);
+    });
+});
+
+describe("evalPairsOf routes a hold against an opposing response out of the fit", () => {
+    it("files the hold under timing, never pairs", () => {
+        const entry = findBladeScenario(
+            "Graveyard hate: holds the mass reanimation spell under an untapped exile artifact"
+        );
+        expect(entry).toBeDefined();
+        const verdict: Verdict = {
+            id: "opposing-response",
+            spec: entry!.spec,
+            seat: "me",
+            candidates: [],
+            answer: { kind: "right", rightIndexes: [] },
+            author: "test",
+            createdAt: new Date(0).toISOString(),
+            source: "in-play",
+        };
+        const state = buildVerdictState(verdict);
+        const moves = candidateMoves(state, seatPlayerId(state, "me"));
+        expect(moves.map((m) => m.kind).sort()).toEqual(["cast-spell", "pass"]);
+        const judged: Verdict = {
+            ...verdict,
+            candidates: moves.map((m) => ({
+                key: moveKey(m),
+                description: m.kind,
+            })),
+            answer: {
+                kind: "right",
+                rightIndexes: [indexOf(moves, "pass")],
+            },
+        };
+        const out = evalPairsOf(judged);
+        expect(out.error).toBeUndefined();
+        expect(out.pairs).toEqual([]);
+        expect(out.timing.map((p) => p.other.description)).toEqual([
+            "cast-spell",
+        ]);
     });
 });
