@@ -24,13 +24,17 @@ import {
     getEffectivePower,
     getEffectiveToughness,
 } from "../../../../gre/layers";
-import { getDefinition } from "../../../registry";
+import { getDefinition, preloadDefinitions } from "../../../registry";
+import { bezaTheBoundingSpring } from "../white.cards";
 
 // ADR 0046 — the subject is resolved through the REGISTRY seam, never by
 // importing the module's export: a test that reads the definition object
 // directly is blind to every transformation the registry applies on the way
 // out (`scripts/__tests__/card-test-seam-boundary.test.ts`).
 const intrepidRabbit = getDefinition("4d70b99d-c8bf-4a56-8957-cf587fe60b81");
+// A new hand-written card is not in the clean-tree catalogue (ADR 0157).
+preloadDefinitions([bezaTheBoundingSpring()]);
+const beza = getDefinition("fc310a26-b6a0-4e42-98ab-bdfd7b06cb63");
 
 const RABBIT_ID = "rab1";
 
@@ -128,5 +132,175 @@ describe("Intrepid Rabbit (CR 702.175 / 603.2)", () => {
         expect(original.unkickedCostPayments).toBeUndefined();
         // The second line is unconditional — it fires either way.
         expect(getEffectivePower(state, original)).toBe(3 + 1);
+    });
+});
+
+// Beza, the Bounding Spring — four independent comparisons with an opponent,
+// each read when ITS sentence is performed (CR 608.2c). `lifeTotal` is the
+// value member the life sentence needed (CR 119.1).
+interface BezaBoard {
+    readonly oppLands?: number;
+    readonly oppCreatures?: number;
+    readonly oppHand?: number;
+    readonly oppLife?: number;
+    readonly myLands?: number;
+    readonly myCreatures?: number;
+    readonly myHand?: number;
+}
+
+/** A filler permanent/card built off Beza's own definition: only its zone,
+ *  types and owner matter to the comparisons. */
+function filler(
+    id: string,
+    owner: "p1" | "p2",
+    zone: CardInstanceState["zone"],
+    types: CardInstanceState["types"]
+): CardInstanceState {
+    return makeInstance(beza.id, {
+        id,
+        controllerId: owner,
+        ownerId: owner,
+        zone,
+        types,
+        isSummoningSick: false,
+    });
+}
+
+const many = (
+    n: number | undefined,
+    make: (i: number) => CardInstanceState
+): CardInstanceState[] => Array.from({ length: n ?? 0 }, (_, i) => make(i));
+
+/** Casts Beza through the real commit path with `board` around it, resolves
+ *  the spell and drains the ETB trigger. */
+function castBeza(board: BezaBoard): GameState {
+    const card = makeInstance(beza.id, {
+        id: "beza1",
+        controllerId: "p1",
+        ownerId: "p1",
+        zone: "hand",
+    });
+    const state = makeState({
+        players: [
+            makePlayer("p1", {
+                hand: [
+                    card,
+                    ...many(board.myHand, (i) =>
+                        filler(`my-hand-${i}`, "p1", "hand", ["Land"])
+                    ),
+                ],
+                library: [filler("my-top", "p1", "library", ["Land"])],
+                battlefield: [
+                    ...many(board.myLands, (i) =>
+                        filler(`my-land-${i}`, "p1", "battlefield", ["Land"])
+                    ),
+                    ...many(board.myCreatures, (i) =>
+                        filler(`my-cr-${i}`, "p1", "battlefield", ["Creature"])
+                    ),
+                ],
+                manaPool: { W: 2, U: 0, B: 0, R: 0, G: 0, C: 2 },
+            }),
+            makePlayer("p2", {
+                life: board.oppLife ?? 20,
+                hand: many(board.oppHand, (i) =>
+                    filler(`opp-hand-${i}`, "p2", "hand", ["Land"])
+                ),
+                battlefield: [
+                    ...many(board.oppLands, (i) =>
+                        filler(`opp-land-${i}`, "p2", "battlefield", ["Land"])
+                    ),
+                    ...many(board.oppCreatures, (i) =>
+                        filler(`opp-cr-${i}`, "p2", "battlefield", ["Creature"])
+                    ),
+                ],
+            }),
+        ],
+    });
+    finalizeTargetSelection(
+        state,
+        {
+            playerId: "p1",
+            cardInstanceId: "beza1",
+            targetType: "any",
+            count: 0,
+            selected: [],
+        },
+        "p1"
+    );
+    resolveTopOfStack(state);
+    let guard = 0;
+    while (guard++ < 32) {
+        processPendingActionTriggers(state);
+        resolveTriggerOrder(state);
+        if (state.stack.length === 0) break;
+        resolveTopOfStack(state);
+    }
+    expect(guard, "trigger drain did not terminate").toBeLessThan(32);
+    return state;
+}
+
+const tokensNamed = (state: GameState, name: string): CardInstanceState[] =>
+    getPlayer(state, "p1").battlefield.filter(
+        (c) => c.isToken === true && c.subtypes.includes(name)
+    );
+
+// Beza herself is a creature her controller controls when the trigger resolves,
+// so "more creatures" needs the opponent to hold two.
+describe("Beza, the Bounding Spring (CR 608.2c / 109.5 / 119.1)", () => {
+    it("with an opponent ahead on every count, makes a Treasure, gains 4, makes two Fish and draws", () => {
+        const state = castBeza({
+            oppLands: 2,
+            oppCreatures: 2,
+            oppHand: 3,
+            oppLife: 21,
+        });
+        const me = getPlayer(state, "p1");
+        expect(tokensNamed(state, "Treasure")).toHaveLength(1);
+        expect(me.life).toBe(24);
+        expect(tokensNamed(state, "Fish")).toHaveLength(2);
+        // The cast spell left the hand; the one draw is the library's top card.
+        expect(me.hand.map((c) => c.id)).toEqual(["my-top"]);
+    });
+
+    it("with the opponent behind or level on every count, does nothing", () => {
+        const state = castBeza({
+            oppLands: 1,
+            myLands: 1,
+            oppCreatures: 1,
+            myCreatures: 2,
+            oppHand: 1,
+            myHand: 1,
+            oppLife: 20,
+        });
+        const me = getPlayer(state, "p1");
+        expect(tokensNamed(state, "Treasure")).toHaveLength(0);
+        expect(tokensNamed(state, "Fish")).toHaveLength(0);
+        expect(me.life).toBe(20);
+        expect(me.hand).toHaveLength(1);
+    });
+
+    it("each sentence reads only its own comparison: lands alone give only the Treasure", () => {
+        const state = castBeza({ oppLands: 1 });
+        expect(tokensNamed(state, "Treasure")).toHaveLength(1);
+        expect(tokensNamed(state, "Fish")).toHaveLength(0);
+        expect(getPlayer(state, "p1").life).toBe(20);
+        expect(getPlayer(state, "p1").hand).toHaveLength(0);
+    });
+
+    it("life alone gives only the 4 life, and a tie in life gives none", () => {
+        expect(castBeza({ oppLife: 21 }).players[0]!.life).toBe(24);
+        expect(castBeza({ oppLife: 20 }).players[0]!.life).toBe(20);
+        expect(tokensNamed(castBeza({ oppLife: 21 }), "Treasure")).toHaveLength(
+            0
+        );
+    });
+
+    it("creatures alone give only the two Fish; hand alone gives only the card", () => {
+        const fish = castBeza({ oppCreatures: 2 });
+        expect(tokensNamed(fish, "Fish")).toHaveLength(2);
+        expect(getPlayer(fish, "p1").hand).toHaveLength(0);
+        const draw = castBeza({ oppHand: 1 });
+        expect(getPlayer(draw, "p1").hand).toHaveLength(1);
+        expect(tokensNamed(draw, "Fish")).toHaveLength(0);
     });
 });
