@@ -353,6 +353,16 @@ function readAdjective(
 ): "unknown" | string | null {
     const lower = token.toLowerCase();
 
+    // CR 508.1 + CR 509.1 — "attacking or blocking": ONE adjective, joined by
+    // `joinCombatRoleDisjunctions`; `TargetRequirement.combatRoleFilter` reads
+    // a two-role array as OR.
+    if (lower === "attacking or blocking") {
+        if (into.combatRole !== undefined)
+            return `"${token}" joins another combat-role adjective`;
+        into.combatRole = ["attacking", "blocking"];
+        return null;
+    }
+
     // "blue or black" — one adjective token, joined by `joinColourDisjunctions`.
     // "instant or sorcery" — one adjective token before "card", joined by
     // `joinTypeDisjunctions` (CR 205.2a).
@@ -1059,10 +1069,12 @@ export function descriptorRuleWith(
                 '"that player controls" / "that opponent controls" is read only behind a head naming an opponent',
                 span
             );
-        const tokens = joinTypeDisjunctions(
-            joinColourDisjunctions(
-                splitNegationLists(
-                    peeled.head.split(" ").filter((t) => t.length > 0)
+        const tokens = joinCombatRoleDisjunctions(
+            joinTypeDisjunctions(
+                joinColourDisjunctions(
+                    splitNegationLists(
+                        peeled.head.split(" ").filter((t) => t.length > 0)
+                    )
                 )
             )
         );
@@ -1159,6 +1171,28 @@ function joinColourDisjunctions(tokens: readonly string[]): string[] {
             continue;
         }
         out.push(a);
+    }
+    return out;
+}
+
+/**
+ * CR 508.1 + CR 509.1 — "attacking or blocking creature": the creature holds
+ * EITHER combat role, ONE adjective. Joined only for the exact triple, so a
+ * stray "or" elsewhere stays a refusal.
+ */
+function joinCombatRoleDisjunctions(tokens: readonly string[]): string[] {
+    const out: string[] = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+        if (
+            tokens[i]!.toLowerCase() === "attacking" &&
+            tokens[i + 1] === "or" &&
+            tokens[i + 2]?.toLowerCase() === "blocking"
+        ) {
+            out.push("attacking or blocking");
+            i += 2;
+            continue;
+        }
+        out.push(tokens[i]!);
     }
     return out;
 }
@@ -2540,6 +2574,13 @@ export function staticFilterFromDescriptor(
             descriptor.controller === "you" ? "you" : "opponents";
     if (descriptor.tapped !== undefined)
         filter.tapped = descriptor.tapped === "tapped";
+    // `isAttacking` + `isBlocking` on a PermanentFilter is an AND; the
+    // "attacking or blocking" disjunction has no such shape (fail-closed).
+    if ((descriptor.combatRole?.length ?? 0) > 1)
+        return fail(
+            '"attacking or blocking" is not expressible as a continuous static filter',
+            "combatRole"
+        );
     for (const role of descriptor.combatRole ?? []) {
         if (role === "attacking") filter.isAttacking = true;
         else filter.isBlocking = true;
