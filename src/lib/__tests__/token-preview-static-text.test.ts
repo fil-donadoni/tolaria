@@ -11,7 +11,7 @@ import {
 } from "@convex/cards/sharedTokens";
 import { TETRAVITE_TOKEN } from "@convex/cards/sets/atq/colorless.cards";
 import { TOKEN_STATIC_EFFECT_TEXT } from "@convex/cards/tokenStaticEffects";
-import type { TokenSpec } from "@convex/cards/types";
+import type { EffectTokenSpec, TokenSpec } from "@convex/cards/types";
 import type { CardInstance } from "~/types/game";
 
 // Issue #12511 — a token has no `oracleText`, so the preview's structured view
@@ -20,7 +20,8 @@ import type { CardInstance } from "~/types/game";
 function findToken(node: unknown, name: string): TokenSpec | undefined {
     if (!node || typeof node !== "object") return undefined;
     const rec = node as Record<string, unknown>;
-    if (rec.name === name && Array.isArray(rec.types)) return rec as TokenSpec;
+    if (rec.name === name && Array.isArray(rec.types))
+        return rec as unknown as TokenSpec;
     for (const v of Object.values(rec)) {
         const hit = findToken(v, name);
         if (hit) return hit;
@@ -34,7 +35,11 @@ function producerToken(card: string, token: string): TokenSpec {
     return spec;
 }
 
-function lines(spec: TokenSpec, instance?: Partial<CardInstance>): string[] {
+function lines(
+    effectSpec: TokenSpec | EffectTokenSpec,
+    instance?: Partial<CardInstance>
+): string[] {
+    const spec = effectSpec as TokenSpec;
     const id = tokenDefinitionId(spec);
     const body = buildPreviewBody(
         id,
@@ -89,7 +94,7 @@ describe("token preview states every ability (issue #12511)", () => {
         expect(lines(thopter)).toEqual(["flying"]);
     });
     it("a registered definition prints the same lines as the cold decode", () => {
-        const spec = SPIRIT_SPIRITS_ONLY_COMBAT_TOKEN;
+        const spec = SPIRIT_SPIRITS_ONLY_COMBAT_TOKEN as TokenSpec;
         const cold = lines(spec);
         registerTokenDefinition({
             id: tokenDefinitionId(spec),
@@ -102,7 +107,9 @@ describe("token preview states every ability (issue #12511)", () => {
         expect(lines(spec)).toEqual(cold);
     });
     it("lines render as lost under a loses-all-abilities effect", () => {
-        const id = tokenDefinitionId(SPIRIT_SPIRITS_ONLY_COMBAT_TOKEN);
+        const id = tokenDefinitionId(
+            SPIRIT_SPIRITS_ONLY_COMBAT_TOKEN as TokenSpec
+        );
         const body = buildPreviewBody(id, {
             card: { id },
             abilitiesSuppressedBy: [{ sourceId: "moon", seq: 1 }],
