@@ -18,7 +18,15 @@ import type {
 import { masterOfDeath } from "../../../cards/sets/mh2/index.cards";
 import { expandCompiledTriggers } from "../../../cards/compiledTriggers";
 import { whiteout } from "../../../cards/sets/ice/index.cards";
-import { dslAbilityScriptOpValue } from "../cardScriptValue";
+import {
+    dslAbilityScriptOpValue,
+    dslRealizedAbilityScriptValue,
+    dslSpellScriptValue,
+} from "../cardScriptValue";
+import { getCardByName, getDefinition } from "../../../cards";
+import { creatureValueRaw } from "../../creatureBody";
+import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
+import { contextFreeGrounding } from "../grounding";
 
 /** A minimal card carrying exactly ONE triggered ability, so the ability's
  *  own script value is the WHOLE result (no other ability's contribution to
@@ -123,5 +131,55 @@ describe("dslAbilityScriptOpValue — zone-aware self-bounce (issue #1964)", () 
         const v = dslAbilityScriptOpValue(def);
         expect(v?.points).toBeGreaterThan(0);
         expect(v?.tags).not.toContain("self-cost");
+    });
+});
+
+// A utility creature's worth in play is its body plus what its abilities can
+// do (issue #13231): the owner's comparisons, stronger first, on the in-play
+// reading the Evaluation and the `cheat` payoff's strength both take — the
+// body (`creatureValueRaw`) and the realized ability scripts.
+describe("in-play worth of a utility creature's abilities", () => {
+    const ctx = contextFreeGrounding(DEFAULT_EVAL_WEIGHTS.latent);
+    const def = (name: string) => getDefinition(getCardByName(name).id);
+    const abilities = (name: string) =>
+        dslRealizedAbilityScriptValue(def(name), ctx);
+    const inPlay = (name: string) => {
+        const d = def(name);
+        return (
+            creatureValueRaw(
+                d.power ?? 0,
+                d.toughness ?? 0,
+                d.staticAbilities ?? []
+            ) + abilities(name)
+        );
+    };
+
+    // CR 702.16b/e/f — protection stops targeting and damage from the quality
+    // AND blockers of it: a protective grant outweighs a one-turn haste grant.
+    for (const [stronger, weaker] of [
+        ["Mother of Runes", "Hill Giant"],
+        ["Mother of Runes", "Bloodlust Inciter"],
+        // Putting an Equipment from hand onto the battlefield saves its cast.
+        ["Stoneforge Mystic", "Grizzly Bears"],
+    ]) {
+        it(`${stronger} is worth more in play than ${weaker}`, () => {
+            expect(inPlay(stronger)).toBeGreaterThan(inPlay(weaker));
+        });
+    }
+
+    // CR 701.21a — the swap sacrifices one artifact for a card put back.
+    it("a sacrifice-and-return swap is worth more than nothing", () => {
+        expect(abilities("Goblin Welder")).toBeGreaterThan(0);
+    });
+
+    // ADR 0151 — "each player may put …" has no fixed sign: whom it favours
+    // is the board's, so the context-free reading takes neither side.
+    it("a permanent every player may put from hand reads nothing", () => {
+        expect(dslSpellScriptValue(def("Show and Tell"))).toBe(0);
+    });
+
+    // CR 701.23a — a search picks the card it finds.
+    it("a search of the library is worth more than nothing", () => {
+        expect(abilities("Elvish Reclaimer")).toBeGreaterThan(0);
     });
 });
