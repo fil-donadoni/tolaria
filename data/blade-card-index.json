@@ -102,6 +102,13 @@
             "needsSetup": true
         }
     ],
+    "Beast Attack": [
+        {
+            "label": "token doubler: tutors the Beast instant beside its own doubler",
+            "tier": "must",
+            "needsSetup": true
+        }
+    ],
     "Behold the Multiverse": [
         {
             "label": "foretell: banks a foretell card with spare mana and nothing else to do",
@@ -938,6 +945,13 @@
             "label": "Exhaust: Loot, the Pathfinder activates its damage ability for lethal (CR 702.177a)",
             "tier": "must",
             "needsSetup": false
+        }
+    ],
+    "Mahamoti Djinn": [
+        {
+            "label": "token doubler: tutors the flier over a one-Beast instant with no doubler",
+            "tier": "must",
+            "needsSetup": true
         }
     ],
     "Man-o'-War": [
