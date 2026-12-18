@@ -516,7 +516,11 @@ today the Lands goals, `land-enters` and `in-graveyard.land`, both sides,
 `discard`, both sides, and the `in-graveyard` payoff for any card and for
 creature cards. A pointer family reads the thing pointed at as the
 card it is and ends in two sides, whose that thing is and whose the pointer is:
-`aim.type.Creature.opp.self` is a creature of theirs my spell aims at. The columns come from
+`aim.type.Creature.opp.self` is a creature of theirs my spell aims at. The
+`status.*` family reads, the same way, each permanent that is tapped,
+attacking or blocking, by status and by its side (issue #13347):
+`status.kw.flying.attacking.self` is one of my attackers with flying, so
+two declarations of attackers lead to two vectors. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
 them; none names a card. The seat reads only what its own view of the game
 shows: an opponent's hidden hand is a count. One family, `need.*`, is read

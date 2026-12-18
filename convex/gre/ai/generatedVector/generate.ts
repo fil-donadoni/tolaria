@@ -75,6 +75,7 @@ import {
     POINTED_KINDS,
     POINTER_GRIDS,
     READ_ZONES,
+    STATUS_GRID,
     ZONE_GRID,
     columnAt,
     columnLayout,
@@ -419,6 +420,16 @@ const STATUS_READ: readonly ((card: CardInstanceState) => boolean)[] =
         };
         return read[status];
     });
+
+/** A permanent once per status it has (tapped, attacking, blocking), read as
+ *  the card it is into the status grid (issue #13347). A declaration of
+ *  attackers changes nothing else on the board: without this, every
+ *  declaration is one vector. */
+function addStatuses(run: Run, card: CardInstanceState, side: number): void {
+    for (let s = 0; s < STATUS_READ.length; s++) {
+        if (STATUS_READ[s](card)) addCard(run, card, STATUS_GRID, s, side);
+    }
+}
 
 function sideOf(playerId: string, seatId: string): number {
     return playerId === seatId ? SELF : OPP;
@@ -855,6 +866,7 @@ function addPlayer(
         const card = player.battlefield[i];
         addCard(run, card, ZONE_GRID, READ_ZONE_POSITION.battlefield, side);
         addPermanentCounters(run, card, side);
+        addStatuses(run, card, side);
     }
     for (let i = 0; i < player.graveyard.length; i++) {
         addCard(
