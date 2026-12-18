@@ -38584,4 +38584,97 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #11273, half of the token-doubler pair. Anointed Procession under the searcher makes Beast Attack two 4/4 Beasts (CR 614.1a, CR 111.2), eight power for one card against the Djinn's five. The `createToken` valuer priced the Op's own count, so the card in hand read as one Beast with the doubler out; it now asks the engine's token-creation replacements how many the creation yields (`LatentLens.tokenYield`). Measured: Mahamoti Djinn on all five seeds before the fix, Beast Attack on all five after. The lands are tapped on purpose: with mana open, the rollouts cast Beast Attack and the engine doubles it, so the pair passed before the fix too.",
     },
+    {
+        // Self-damaging land drop (CR 305.2, CR 704.5a). The bot's postcombat
+        // main at 1 life, its first land of the turn already played, Fastbond
+        // out and three Mountains in hand with nothing to spend mana on. Every
+        // further land drop fires Fastbond's "deals 1 damage to you" trigger,
+        // and the damage kills the bot (CR 704.5a: a player at 0 or less life
+        // loses the game). Passing is the only line that survives the turn.
+        label: "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "life",
+                detail: "the bot at 1 life against three opposing creatures",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Fastbond", owner: "me", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                {
+                    name: "Seasoned Pyromancer",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Mountain", owner: "me", zone: "hand", count: 3 },
+                {
+                    name: "Figure of Destiny",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+                { name: "Voice of Victory", owner: "opp", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 4 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+            landsPlayed: { me: 1 },
+            life: { me: 1, opp: 12 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "pass" }] },
+        note: "Issue #13171. The `free-development` root tie-break swapped an outcome-equal `pass` for the land drop on the premise that a land has no option cost; under Fastbond the extra drop's own trigger deals the bot 1 damage, and at 1 life that loses the game. Measured before the fix: the land drop on 7 of 10 seeds, all by `free-development`. The rule now reads the drop's settled resolution and leaves one that costs the mover life to the search.",
+    },
+    {
+        label: "Self-damaging land drop: plays the Fastbond land at 12 life with no opposing creatures",
+        pairOf: {
+            anchor: "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life",
+            discriminant: {
+                kind: "life",
+                detail: "the bot at 12 life with no opposing creatures",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Fastbond", owner: "me", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                {
+                    name: "Seasoned Pyromancer",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Mountain", owner: "me", zone: "hand", count: 3 },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 4 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+            landsPlayed: { me: 1 },
+            life: { me: 12, opp: 12 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "play-land", card: "Mountain" }] },
+        note: "Issue #13171, the discriminating half. With no clock against it the bot can afford 1 life for a land on the battlefield, so the drop stays the pick: the fix holds back only a drop whose damage the search reads as a loss, never every drop under Fastbond.",
+    },
 ];
