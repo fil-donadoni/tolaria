@@ -887,7 +887,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A Saga chapter fires once (CR 714.2b); an untap of any
             // permanent is no untapper of lands.
             "Summon: G.F. Ifrit",
-            "Coral Trickster",
+            "Kelpie Guide",
         ],
     },
     "ramp.payoff": {
