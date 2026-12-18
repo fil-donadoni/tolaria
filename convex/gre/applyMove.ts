@@ -234,7 +234,11 @@ import { searchCombatDamageAssignments } from "./ai/damageSplit";
  *  stalled — a rollout can't interactively answer a choice. Uses each choice's
  *  own `playerId` (the entering land's controller), which for a reanimation may
  *  differ from the acting player. */
-export function autoFinalizeLandEntryChoices(state: GameState): void {
+export function autoFinalizeLandEntryChoices(
+    state: GameState,
+    /** Forces every answer; absent, the pay-iff-affordable default. */
+    forcedAccept?: boolean
+): void {
     while (true) {
         const head = state.pendingChoices?.[0];
         if (
@@ -244,7 +248,8 @@ export function autoFinalizeLandEntryChoices(state: GameState): void {
         ) {
             break;
         }
-        const accept = canPayMayPayCost(state, head.playerId, head.cost);
+        const accept =
+            forcedAccept ?? canPayMayPayCost(state, head.playerId, head.cost);
         state.pendingChoices =
             state.pendingChoices!.length > 1
                 ? state.pendingChoices!.slice(1)

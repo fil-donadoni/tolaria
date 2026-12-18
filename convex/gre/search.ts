@@ -964,7 +964,10 @@ export function applyMoveInSearch(
     state: GameState,
     playerId: string,
     move: Move,
-    settledWorld = false
+    settledWorld = false,
+    /** Forces the answer to a played land's may-pay-to-enter-untapped window;
+     *  absent, the pay-iff-affordable default. */
+    landEntryAccept?: boolean
 ): void {
     // Dropped unconditionally, read only on the caller's word: a path below
     // that returns without reaching its SBA check leaves the world unmarked.
@@ -1178,7 +1181,7 @@ export function applyMoveInSearch(
             );
             // CR 614.12 / ADR 0051 — a pay-or-tapped land suspends entry on a
             // `land-entry-tapped` choice; a rollout cannot answer it.
-            autoFinalizeLandEntryChoices(state);
+            autoFinalizeLandEntryChoices(state, landEntryAccept);
             processPendingActionTriggers(state);
             // A special action resets the pass cycle (CR 117.3c) and keeps
             // priority with the actor, who may keep acting.
@@ -6727,7 +6730,11 @@ export function developmentCostsMover(
     const probe = cloneGameState(state);
     let settled: GameState;
     try {
-        applyMoveInSearch(probe, moverId, move);
+        // A may-pay-to-enter-untapped land (CR 614.12, a shock land) is the
+        // mover's own option: declining is always legal and costs nothing, so
+        // the drop is read at that answer, never at the payment the search's
+        // pay-iff-affordable default takes (issue #13300).
+        applyMoveInSearch(probe, moverId, move, false, false);
         settled = settleStackForBreakdown(probe, moverId, weights);
     } catch {
         return false;

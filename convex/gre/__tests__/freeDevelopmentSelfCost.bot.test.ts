@@ -73,3 +73,13 @@ describe("free-development leaves a self-damaging land drop to the search (issue
         expect(result.ok, result.failureMessage).toBe(true);
     });
 });
+
+describe("an optional life payment is no cost of the drop (issue #13300)", () => {
+    it("reads a pay-life-or-enter-tapped land face as free (CR 614.1c: declining is open)", () => {
+        const scenario = findBladeScenario(
+            "mdfc: plays the land face of a card whose front face is an instant"
+        );
+        if (!scenario) throw new Error("blade entry must exist");
+        expect(landDropCosts(scenario)).toBe(false);
+    });
+});
