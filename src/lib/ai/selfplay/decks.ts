@@ -89,13 +89,7 @@ export function presetToPlayerInput(
 
 /** The owner's modern Preset Deck lists, as the repo carries them: by NAME,
  *  one row per distinct card, main and sideboard apart. */
-type ModernPresetFile = {
-    decks: readonly {
-        slug: string;
-        name: string;
-        main: readonly { count: number; name: string }[];
-    }[];
-};
+type ModernPresetFile = { decks: readonly NamedDeckList[] };
 
 const MODERN_PRESETS = (modernPresetFile as ModernPresetFile).decks;
 
@@ -119,20 +113,24 @@ function resolveListName(name: string): { id: string; name: string } | null {
     );
 }
 
-/** A modern preset as a {@link SeatableDeck}: its maindeck resolved through the
- *  card registry, one entry per copy. Throws on an unknown slug, and on a list
- *  naming any card the registry cannot resolve — every such name at once, so a
- *  half-built deck is never seated. */
-export function modernPresetDeck(slug: string): SeatableDeck {
-    const preset = MODERN_PRESETS.find((d) => d.slug === slug);
-    if (!preset) {
-        throw new Error(
-            `Unknown modern preset "${slug}". Available: ${modernPresetIds().join(", ")}`
-        );
-    }
+/** A deck list as the repo carries it: by NAME, one row per distinct card. */
+export interface NamedDeckList {
+    readonly slug: string;
+    readonly name: string;
+    readonly main: readonly { count: number; name: string }[];
+}
+
+/** A named list as a {@link SeatableDeck}: its maindeck resolved through the
+ *  card registry, one entry per copy. Throws on a list naming any card the
+ *  registry cannot resolve — every such name at once, so a half-built deck is
+ *  never seated. */
+export function namedListDeck(
+    list: NamedDeckList,
+    format: FormatId
+): SeatableDeck {
     const cards: { cardId: string; cardName: string }[] = [];
     const unresolved: string[] = [];
-    for (const row of preset.main) {
+    for (const row of list.main) {
         const def = resolveListName(row.name);
         if (!def) {
             unresolved.push(row.name);
@@ -144,10 +142,22 @@ export function modernPresetDeck(slug: string): SeatableDeck {
     }
     if (unresolved.length > 0) {
         throw new Error(
-            `Modern preset "${slug}" names cards the registry cannot resolve: ${unresolved.join(", ")}`
+            `Deck "${list.slug}" names cards the registry cannot resolve: ${unresolved.join(", ")}`
         );
     }
-    return { id: preset.slug, name: preset.name, format: "modern", cards };
+    return { id: list.slug, name: list.name, format, cards };
+}
+
+/** A modern preset as a {@link SeatableDeck} ({@link namedListDeck}). Throws
+ *  on an unknown slug and on an unresolvable name. */
+export function modernPresetDeck(slug: string): SeatableDeck {
+    const preset = MODERN_PRESETS.find((d) => d.slug === slug);
+    if (!preset) {
+        throw new Error(
+            `Unknown modern preset "${slug}". Available: ${modernPresetIds().join(", ")}`
+        );
+    }
+    return namedListDeck(preset, "modern");
 }
 
 /** Seat ANY preset by id: a freeform lobby preset (`PRESET_DECKS`) or a modern
