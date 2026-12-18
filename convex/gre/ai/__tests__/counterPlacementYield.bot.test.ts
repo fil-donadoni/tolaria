@@ -136,10 +136,9 @@ describe("counters sees a counter-placement replacement (CR 614.1a, CR 122.1)", 
 
     it("removing counters places none: no replacement applies", () => {
         const op: EffectOp = { ...countersOp("+1/+1"), action: "remove" };
-        expect(aware(op, { name: DOUBLER, side: "me" })).toBeCloseTo(
-            aware(op),
-            6
-        );
+        const plain = aware(op);
+        expect(aware(op, { name: DOUBLER, side: "me" })).toBeCloseTo(plain, 6);
+        expect(aware(op, { name: DOUBLER, side: "opp" })).toBeCloseTo(plain, 6);
     });
 
     it("distributed counters read the rewritten total beside the caster's doubler", () => {
