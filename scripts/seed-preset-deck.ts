@@ -248,7 +248,7 @@ export function sourcedDecks(
  * hand-written card as unplayable and publish nothing while exiting 0 — the
  * silence issue #3499 ended for the deploy key.
  */
-function readSourcedDecks(): { decks: SourcedDeck[]; unread: string[] } {
+export function readSourcedDecks(): { decks: SourcedDeck[]; unread: string[] } {
     const lock = parseLockfile(
         readFileSync(join(ROOT, "data", "oracle-compiled.json"), "utf8")
     );

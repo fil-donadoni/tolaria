@@ -542,6 +542,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         why: "the owner's further Modern Preset Deck lists (issue #10515)",
     },
     {
+        pattern: "data/arm-census-cube-decks.json",
+        kind: "human-input",
+        why: "the owner's nine Vintage Cube lists, frozen for the Arm Census (issue #11176)",
+    },
+    {
         pattern: "data/pioneer-metagame-decks.json",
         kind: "human-input",
         why: "the owner's Pioneer archetype lists (issue #11545)",
