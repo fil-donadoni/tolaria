@@ -8133,7 +8133,7 @@ export function selectRootMove(
             }
         }
 
-        // Self-harm hold (issue #365, unchanged). No sibling variant improved on
+        // Self-harm hold (issue #365). No sibling variant improved on
         // a cast that only lowers the bot's own material margin: hold the Spell
         // rather than destroy its own board. Deliberately keyed on the MARGIN
         // shape alone — a beneficence misdirection with no better sibling (a
