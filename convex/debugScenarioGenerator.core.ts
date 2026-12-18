@@ -415,6 +415,13 @@ export const SCENARIO_JSON_SCHEMA = {
             description:
                 "Passes already banked in this priority round (default 0).",
         },
+        // CR 103.1 — "you're on the draw" is a fact a description can state.
+        startingPlayer: {
+            type: "string",
+            enum: ["me", "opp"],
+            description:
+                "Who took the game's first turn, the seat on the play. Omit unless the description says who is on the play or on the draw.",
+        },
         // CR 723.1 (issue #8446) — "your opponent controls your turn" is a
         // board a description can ask for, and the only way to get it.
         turnControl: {
