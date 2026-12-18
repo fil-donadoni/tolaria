@@ -9,11 +9,11 @@
 //   controller's own, or the permanent an opponent picks to sacrifice. By
 //   the types it can take: `creature` (damage to any target included: it
 //   answers a creature), `land`, else `permanent`. The same by the other
-//   ways to take or hurt it: toughness lowered (CR 704.5f), a fight
-//   (CR 701.14a), a control change (CR 613.1b), an exile until it leaves;
-//   over the permanents a vote picks, or the targets an overloaded spell
-//   sweeps (CR 702.96a); and by an ability the card grants (CR 613.1f),
-//   which a permanent of its controller's uses;
+//   ways to take or hurt it: toughness lowered (CR 704.5f), a creature made
+//   to fight (CR 701.14a), a control change (CR 613.1b), an exile until it
+//   leaves; over the permanents a vote picks, or the targets an
+//   overloaded spell sweeps (CR 702.96a); and by an ability the card grants
+//   (CR 613.1f), which a permanent of its controller's uses;
 // - an Aura that takes the permanent it enchants (CR 303.4, a control
 //   change) or stops it attacking: by the types it can enchant;
 // - a target spell countered (CR 701.6a): `spell` — never ward's counter of
