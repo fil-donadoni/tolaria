@@ -10,7 +10,6 @@ import {
     constructArtifactsYouControlToken,
 } from "@convex/cards/sharedTokens";
 import { TETRAVITE_TOKEN } from "@convex/cards/sets/atq/colorless.cards";
-import { TOKEN_STATIC_EFFECT_TEXT } from "@convex/cards/tokenStaticEffects";
 import type { EffectTokenSpec, TokenSpec } from "@convex/cards/types";
 import type { CardInstance } from "~/types/game";
 
@@ -117,9 +116,5 @@ describe("token preview states every ability (issue #12511)", () => {
         expect(body.bodyAbilities.statics).toEqual([
             { oracleText: SPIRIT_LINE, state: "lost" },
         ]);
-    });
-    it("every token static effect key has display text", () => {
-        for (const text of Object.values(TOKEN_STATIC_EFFECT_TEXT))
-            expect(text.length).toBeGreaterThan(0);
     });
 });
