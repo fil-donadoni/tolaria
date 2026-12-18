@@ -199,6 +199,21 @@ function takesEach(op: EffectOp): boolean {
     return body.some((inner) => refOf(victimOf(fields(inner))) === "$each");
 }
 
+/** What every target `op` may name answers: an Op that acts on all of
+ *  them, as damage divided among them (CR 601.2d) or an overloaded sweep. */
+function answersOfTargets(
+    site: ScriptedSite,
+    op: EffectOp,
+    out: Set<RemovalAnswer>
+): void {
+    const targets = site.targetsByOp.get(op) ?? [];
+    for (let t = 0; t < targets.length; t++) {
+        if (!aimsAtOpponents(targets[t])) continue;
+        const answer = answerOfTypes(asList(targets[t].type));
+        if (answer !== null) out.add(answer);
+    }
+}
+
 /** What a `forEach` over a site's own targets, or over the permanents a
  *  choice or a vote bound, answers when it takes each: the targets an
  *  overloaded spell sweeps (CR 702.96a), the permanents with the most votes. */
@@ -212,12 +227,7 @@ function answersOfWalk(
     if (f.op !== "forEach" || !takesEach(op)) return;
     const select = fields(f.select);
     if (select.set === "targets") {
-        const targets = site.targetsByOp.get(op) ?? [];
-        for (let t = 0; t < targets.length; t++) {
-            if (!aimsAtOpponents(targets[t])) continue;
-            const answer = answerOfTypes(asList(targets[t].type));
-            if (answer !== null) out.add(answer);
-        }
+        answersOfTargets(site, op, out);
         return;
     }
     const answer = answerOfVictim(site, op, select, choices);
@@ -289,6 +299,10 @@ function siteAnswers(site: ScriptedSite, out: Set<RemovalAnswer>): void {
         }
         if (takesFromHand(site, op, f)) {
             out.add("hand");
+            continue;
+        }
+        if (f.op === "dealDamageDividedAsChosen") {
+            answersOfTargets(site, op, out);
             continue;
         }
         const sweep = answerOfSweep(op);

@@ -916,6 +916,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Damn",
             "Mizzium Mortars",
             "Power of Fire",
+            "Rolling Thunder",
         ],
         // Power alone lowered answers nothing; a blink of its own creature
         // neither.
