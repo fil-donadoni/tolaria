@@ -334,4 +334,5 @@ The `cheat` and `in-graveyard` enablers come back with issues #13235 and
 
 Nothing for this wave: the samples are read, the sides that pass admitted, the
 store rebuilt once and the fingerprints exported. The two enablers that missed
-are issues #13235 and #13236, each drawn again after its rule changes.
+are issues #13235 and #13236, both landed since, each drawn again with seed 13
+after its rule changed.
