@@ -51,6 +51,10 @@ const MANUAL_MUTATION_NAMES = [
 ];
 for (const n of MANUAL_MUTATION_NAMES) MUTATIONS[n] = vi.fn();
 
+// The offer sync talks to the server; a manual board has no shortcut.
+vi.mock("~/components/board/shortcut-offer-sync", () => ({
+    default: () => null,
+}));
 vi.mock("convex/react", () => ({
     useMutation: (ref?: { _name?: string }) =>
         (ref?._name ? MUTATIONS[ref._name] : undefined) ?? vi.fn(),

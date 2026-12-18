@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useShortcutOfferView } from "~/lib/shortcut-offer-store";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useGameContext } from "~/hooks/useGameContext";
@@ -242,6 +243,9 @@ export function useControllerActions(): ControllerState {
     const opponentSelectingAttackers =
         waitingOnOpponent && phase === "DECLARE_ATTACKERS";
     const hasPriority = computeHasPriority(priorityCtx);
+    // CR 732.2a — the loop the server certified from what the viewer just did
+    // by hand; null (no button) whenever it did not.
+    const shortcut = useShortcutOfferView();
     const isAutoPass = autoPassPlayers?.includes(playerId) ?? false;
     // A "Pass Turn" intent registered while this player lacked priority; it
     // fires the moment they next gain priority (issue #157).
@@ -1163,6 +1167,18 @@ export function useControllerActions(): ControllerState {
             onClick: togglePassTurn,
         });
         actions.push(passUntilActionDescriptor);
+        if (shortcut.offer) {
+            // A side pill, never the call to action: Pass stays the primary.
+            actions.push({
+                key: "repeat-shortcut",
+                description: "Propose repeating the loop you just took",
+                label: `Repeat ×${shortcut.offer.repetitions}`,
+                tone: "primary",
+                pill: true,
+                disabled: isBusy || pendingChoiceAction !== null,
+                onClick: runBusy(shortcut.propose),
+            });
+        }
     } else if (waitingOnOpponent) {
         actions.push({
             key: "waiting-opponent",

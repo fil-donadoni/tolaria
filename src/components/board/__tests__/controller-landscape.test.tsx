@@ -66,6 +66,10 @@ vi.mock("@convex/_generated/api", () => ({
     },
 }));
 
+// The offer sync talks to the server; these tests pin the layout seam only.
+vi.mock("~/components/board/shortcut-offer-sync", () => ({
+    default: () => null,
+}));
 vi.mock("convex/react", () => ({
     useMutation: (ref: unknown) => (args: unknown) => {
         calls.push({ ref, args });
