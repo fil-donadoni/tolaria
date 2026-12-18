@@ -36,10 +36,11 @@ interval resamples over games.
 | `--only <id,…>`    | only these games of the plan, by id (`s<seating>-<format>-<nn>`)     | every game             |
 | `--games <n>`      | only the first `n` games left                                        | `local` 1, `play` all  |
 
-The plan's game ids: `bun run arm-census:population --seatings` prints the
-first seating's pairings in plan order (`s1-<format>-01`, `-02`, … per
-format). A game cut out by `--only` or `--games` is the same game, on the same
-seed, the whole plan plays.
+The plan's game ids are `s<seating>-<format>-<nn>`: the `nn`-th pairing of
+that format in plan order. `bun run arm-census:population --seatings` prints
+the first seating's pairings in that order (on the default seed), so the
+third Modern row is `s1-modern-03`. A game cut out by `--only` or `--games`
+is the same game, on the same seed, the whole plan plays.
 
 The steps one by one (what the hosted run does):
 
