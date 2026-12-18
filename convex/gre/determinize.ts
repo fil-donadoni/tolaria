@@ -251,8 +251,9 @@ export function determinize(
  *  true-hand model varies by world: a world holds the true Hand iff
  *  floor((k+1)·share) > floor(k·share), so the first n worlds hold it exactly
  *  floor(n·share) times, spread evenly, and which worlds they are depends on
- *  the index alone — never on the rng stream, so a Dose Arm's share is exact
- *  and the same for every seed. A world that does not hold it runs the
+ *  the index alone — never on the rng stream, so a Dose Arm's share is the
+ *  same for every seed. Exact for a share floating point holds exactly (the
+ *  arms' 1, 0.5, 0.25); another share may land one world off. A world that does not hold it runs the
  *  ordinary Determinization (`null`). */
 export function worldOpponentModel(
     model: OpponentModel | null,
@@ -558,7 +559,9 @@ function trueHandFor(
  *  What is left is the Unseen Remainder when the seat's decklist is known
  *  (the wire viewpoint the production client searches, where the state's own
  *  hidden cards are placeholders), else the seat's own hidden cards (a
- *  full-information state, where they ARE the remainder). Hand cards the
+ *  full-information state, where they ARE the remainder; on a wire state
+ *  with no decklist they are placeholders, and the library stays unknown
+ *  cards, as on the informed path when a list runs out). Hand cards the
  *  observer was shown and pinned library positions keep their real
  *  instances, exactly as on the informed path; the library's unpinned order
  *  is re-sampled. A Hand that cannot be this seat's — the wrong size, or

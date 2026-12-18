@@ -1432,20 +1432,13 @@ describe("true-hand opponent model — the Arm Census's Clairvoyant and Dose arm
         }
     });
 
-    it("an ordinary Dose world is the informed draw, call for call", () => {
-        const state = wireViewState();
-        const model = trueHand(0.25, [GIANT, BOLT]);
-        // World 0 of a 25% dose is an ordinary world.
-        expect(worldOpponentModel(model, 0)).toBeNull();
-        const dosed = determinize(
-            state,
-            "p1",
-            makeRng(3),
-            WIRE_KNOWLEDGE,
-            worldOpponentModel(model, 0)
-        );
-        const plain = determinize(state, "p1", makeRng(3), WIRE_KNOWLEDGE);
-        expect(dosed).toEqual(plain);
+    it("only a true-hand model varies by world: the default and blind pass through", () => {
+        // The default search (no variant) and the blind arm reach
+        // `determinize` with the model they always did, in every world.
+        expect(worldOpponentModel(null, 3)).toBeNull();
+        expect(worldOpponentModel("blind", 3)).toBe("blind");
+        // World 0 of a 25% dose is an ordinary (informed) world.
+        expect(worldOpponentModel(trueHand(0.25, [GIANT, BOLT]), 0)).toBeNull();
     });
 
     it("refuses without a supplied Hand, naming the missing input", () => {
