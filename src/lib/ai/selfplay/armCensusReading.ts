@@ -25,9 +25,12 @@
 import { makeRng } from "@convex/gre/rng";
 import { LADDER_VARIANTS } from "@convex/gre/ai/searchVariant";
 import {
+    CLASS_OF_MOVE_KIND,
     DECISION_CLASSES,
     decisionClassOfKey,
+    type DecisionClass,
 } from "@convex/gre/ai/verdicts/coverage";
+import type { Move } from "@convex/gre";
 import { BASE_ARM, type ArmCensusRecord } from "./armCensus";
 
 /** The arms the reading names. */
@@ -265,9 +268,28 @@ function inStratum(game: CensusGame, record: ArmCensusRecord): boolean {
     return game.counterSeats.some((seat) => seat !== record.seat);
 }
 
+/** The Decision Class of a recorded move key. The harness writes canonical
+ *  keys (`canonicalMoveKey`: a JSON list of `[field, value]` pairs), which
+ *  `decisionClassOfKey` (a `{ kind }` object) does not parse; both are read. */
+function classOfKey(key: string): DecisionClass | null {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(key);
+    } catch {
+        return null;
+    }
+    if (!Array.isArray(parsed)) return decisionClassOfKey(key);
+    const pair = parsed.find(
+        (p): p is [string, unknown] => Array.isArray(p) && p[0] === "kind"
+    );
+    const kind = pair?.[1];
+    if (typeof kind !== "string") return null;
+    return CLASS_OF_MOVE_KIND[kind as Move["kind"]] ?? null;
+}
+
 function classOf(record: ArmCensusRecord): string {
     const key = record.arms[BASE_ARM]?.moveKey ?? null;
-    return (key === null ? null : decisionClassOfKey(key)) ?? "unclassified";
+    return (key === null ? null : classOfKey(key)) ?? "unclassified";
 }
 
 function meanRegret(games: readonly CensusGame[], arm: string): RegretReading {

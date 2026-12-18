@@ -88,6 +88,8 @@ export function playCensusBaseGame(
     options: {
         deckKnowledge?: DeckKnowledgeBySeat;
         searchArm?: ArmSearchFn;
+        /** Called with the count of positions saved so far. */
+        onPosition?: (saved: number) => void;
     } = {}
 ): {
     result: GameResult;
@@ -99,8 +101,10 @@ export function playCensusBaseGame(
     const searchFn = armCensusBaseSearch({
         deckKnowledge,
         searchArm: options.searchArm,
-        onRoot: (root) =>
-            positions.push(saveCensusRoot(root, positions.length)),
+        onRoot: (root) => {
+            positions.push(saveCensusRoot(root, positions.length));
+            options.onPosition?.(positions.length);
+        },
     });
     const result = runHeadlessGame(state, seatA, seatB, seed, searchFn);
     return { result, deckKnowledge, positions };
