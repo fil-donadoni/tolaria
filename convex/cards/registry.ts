@@ -1717,6 +1717,15 @@ export function tokenSpecFromDefinitionId(
     }
 }
 
+/** The static effect keys a token id encodes (its 10th segment), the one
+ *  codec read the decoder, `decodeTokenSpec` and the card preview share. */
+export function tokenStaticEffectKeysOfId(defId: string): string[] {
+    if (!defId.startsWith("token:")) return [];
+    return (defId.slice("token:".length).split("|")[9] ?? "")
+        .split(",")
+        .filter(Boolean);
+}
+
 function decodeTokenSpec(defId: string): TokenSpec | undefined {
     // A token definition is registered with its triggers already rebuilt, so
     // the unexpanded entry is of the expanded type all the same.
@@ -1726,9 +1735,9 @@ function decodeTokenSpec(defId: string): TokenSpec | undefined {
     const decodeJson = <T>(raw: string | undefined): T | undefined =>
         raw ? (JSON.parse(decodeURIComponent(raw)) as T) : undefined;
     const colors = (parts[6] ?? "").split("").filter(Boolean) as Color[];
-    const staticEffectKeys = (parts[9] ?? "")
-        .split(",")
-        .filter(Boolean) as TokenStaticEffectKey[];
+    const staticEffectKeys = tokenStaticEffectKeysOfId(
+        defId
+    ) as TokenStaticEffectKey[];
     const asEnters = decodeJson<AsEntersChoice[]>(parts[15]);
     const manaCost = decodeJson<ManaCost>(parts[17]);
     const copiableEntersWithCounters = decodeJson<

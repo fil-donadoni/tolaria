@@ -36,7 +36,7 @@ const CONTENT: PreviewBodyContent = {
     manaCost: "{R}",
     typeLine: "Instant",
     oracleParagraphs: ["Lightning Bolt deals 3 damage to any target."],
-    bodyAbilities: { keywords: [], activated: [], triggered: [] },
+    bodyAbilities: { keywords: [], statics: [], activated: [], triggered: [] },
     hasBody: false,
     hasPT: false,
     ptModified: false,

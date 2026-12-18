@@ -3861,6 +3861,7 @@ describe("getDisplayAbilities (#156 granted keywords)", () => {
 
 describe("resolvePreviewAbilities (#156)", () => {
     const full: DisplayAbilities = {
+        statics: [],
         keywords: [
             { name: "flying", state: "native" },
             { name: "islandwalk", state: "granted" },

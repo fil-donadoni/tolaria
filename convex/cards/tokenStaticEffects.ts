@@ -176,6 +176,26 @@ export const TOKEN_STATIC_EFFECT_FACTORIES: Record<
         opponentsCantCastDuringYourTurn("opponents-cant-cast-during-your-turn"),
 };
 
+/** The rules text each token static effect displays — the SAME wording as the
+ *  Oracle line it implements. A token has no `oracleText`, so the card preview
+ *  reads these (`tokenRulesTextLines`). Exhaustive by construction like the
+ *  factory table: a key with no text is a compile error (issue #12511). */
+export const TOKEN_STATIC_EFFECT_TEXT: Record<TokenStaticEffectKey, string> = {
+    "cant-be-enchanted-self": "This token can't be enchanted.",
+    "pt-cda-artifacts-you-control":
+        "This token gets +1/+1 for each artifact you control.",
+    "loyalty-activation-twice":
+        "You may activate loyalty abilities of this permanent twice each turn rather than only once.",
+    "vigilance-land-creatures-you-control":
+        "Land creatures you control have vigilance.",
+    "cant-block-non-spirit-self": SPIRIT_ONLY_COMBAT_TEXT,
+    "cant-be-blocked-by-non-spirit-self": SPIRIT_ONLY_COMBAT_TEXT,
+    "can-block-only-flying-self":
+        "This token can block only creatures with flying.",
+    "opponents-cant-cast-during-your-turn":
+        "Your opponents can't cast spells during your turn.",
+};
+
 /** Legacy ids written before the keys existed encoded effect KINDS in the same
  *  segment. Exactly one token shape ever shipped that way (Tetravite's
  *  `permanent-guard`), so a game in flight keeps its guard instead of silently
@@ -207,4 +227,31 @@ export function resolveTokenStaticEffects(
         effects.push(TOKEN_STATIC_EFFECT_FACTORIES[key]());
     }
     return effects;
+}
+
+/** CR 702.122b — the Pilot token's crew rider, as printed. */
+function crewPowerBonusText(bonus: number): string {
+    return `This token crews Vehicles as though its power were ${bonus} greater.`;
+}
+
+/** The rules text of a token's non-keyword abilities, one line per DISTINCT
+ *  sentence in declaration order (the two Spirit keys carry one sentence).
+ *  Keys come from the token id (`tokenStaticEffectKeysOfId`), so a registered
+ *  and a cold-decoded definition print the same lines. */
+export function tokenRulesTextLines(
+    keys: readonly string[],
+    crewPowerBonus?: number
+): string[] {
+    const lines: string[] = [];
+    for (let i = 0; i < keys.length; i++) {
+        const raw = keys[i];
+        const key = isTokenStaticEffectKey(raw)
+            ? raw
+            : LEGACY_KIND_ALIASES[raw];
+        if (!key) continue;
+        const text = TOKEN_STATIC_EFFECT_TEXT[key];
+        if (!lines.includes(text)) lines.push(text);
+    }
+    if (crewPowerBonus) lines.push(crewPowerBonusText(crewPowerBonus));
+    return lines;
 }

@@ -1761,7 +1761,7 @@ export const tawnossWand = defineCard(() => ({
 // Scryfall has no printed Tetravite token for Tetravus (`all_parts` is
 // empty), so this stays a placeholder-rendered token by design (issue #941
 // documented exception).
-const TETRAVITE_TOKEN: TokenSpec = {
+export const TETRAVITE_TOKEN: TokenSpec = {
     name: "Tetravite",
     types: ["Artifact", "Creature"],
     subtypes: ["Tetravite"],
