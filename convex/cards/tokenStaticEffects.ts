@@ -206,7 +206,7 @@ const LEGACY_KIND_ALIASES: Record<string, TokenStaticEffectKey> = {
 };
 
 function isTokenStaticEffectKey(value: string): value is TokenStaticEffectKey {
-    return value in TOKEN_STATIC_EFFECT_FACTORIES;
+    return Object.hasOwn(TOKEN_STATIC_EFFECT_FACTORIES, value);
 }
 
 /** Rebuilds the static effects for a token from its declared keys. Shared by
