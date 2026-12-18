@@ -39092,4 +39092,102 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "pass" }] },
         note: "Issue #12018, the field case: the Bot cast its cascade spell into the artifact. The Cast / Decline window bounds the loss to the cascade spell itself, so the two lines differ by one card and by what the graveyard is worth; that worth read zero, because the graveyard-reach gate saw neither the exile relay of the reanimation spell nor a recovery spell reached through a held cascade spell. Before the change: `pass` on 20 of 20, 12 of them by `material-tiebreak`. After: 20 of 20, 17 by `mean-reward`, ROBUST. On a board at the reward ceiling (an opponent with no permanents) the same pick stays a tie under any Evaluation: cast on 2 of 20 seeds at 400 iterations and 11 of 20 at 200, before and after.",
     },
+    {
+        // DISCRIMINATING PAIR, anchor (issue #13240). The same tutor into the
+        // same two-card library; the half below adds a counter-placement
+        // replacement under the searcher. Neither half proves anything alone:
+        // a Bot blind to the replacement passes this one, and a Bot that
+        // always takes the pump passes the other.
+        label: "counter placement: tutors the burn spell over a one-counter pump with no counter replacement",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a counter-placement replacement under the searcher",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Demonic Tutor", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                    tapped: true,
+                },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Battlegrowth", owner: "me", zone: "library" },
+                { name: "Shock", owner: "me", zone: "library" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 0,
+            life: { me: 20, opp: 20 },
+        },
+        setup: [
+            { kind: "cast", card: "Demonic Tutor", by: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Shock" }],
+        },
+        note: "Issue #13240, anchor of the counter-placement pair. Battlegrowth puts ONE +1/+1 counter on a creature; Shock is the better card to hold. The tutor taps the last two untapped lands, so neither card is cast this turn and the pick is decided by what each is worth in hand.",
+    },
+    {
+        label: "counter placement: tutors the one-counter pump beside its caster's plus-one replacement",
+        pairOf: {
+            anchor: "counter placement: tutors the burn spell over a one-counter pump with no counter replacement",
+            discriminant: {
+                kind: "card",
+                detail: "a counter-placement replacement under the searcher",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Demonic Tutor", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                    tapped: true,
+                },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                {
+                    name: "Michelangelo, Weirdness to 11",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Battlegrowth", owner: "me", zone: "library" },
+                { name: "Shock", owner: "me", zone: "library" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 0,
+            life: { me: 20, opp: 20 },
+        },
+        setup: [
+            { kind: "cast", card: "Demonic Tutor", by: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Battlegrowth" }],
+        },
+        note: "Issue #13240, half of the counter-placement pair. Michelangelo, Weirdness to 11 under the searcher makes Battlegrowth's one +1/+1 counter two (CR 614.1a, CR 122.1). The `counters` valuer priced the Op's own count, so the card in hand read as one counter with the replacement out; it now asks the engine's counter-placement replacements how many the placement puts on (`LatentLens.counterYield`). Measured with `blade:probe`: Shock on every seed of every leg before the fix, Battlegrowth on every seed after (ROBUST); the anchor takes Shock on every seed either way. The lands are tapped on purpose, as in the token-doubler pair: with mana open, the rollouts cast the pump and the engine rewrites the count.",
+    },
 ];

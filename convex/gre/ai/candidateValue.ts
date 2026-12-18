@@ -52,6 +52,7 @@ import {
 import type { SearchFindDestination } from "./searchDestination";
 import type { OpValue, ValueTag } from "./featureBasis";
 import { seatTokenYield } from "./tokenYield";
+import { seatCounterYield } from "./counterYield";
 import type {
     Color,
     EffectCardFilter,
@@ -1256,5 +1257,8 @@ export function contextAwareGroundingForChoice(
         // Issue #11273 — a token Op reads the doubled count a doubler under
         // the tokens' controller makes (CR 614.1a / 111.2).
         resolveTokenYield: seatTokenYield(state, perspectivePlayerId),
+        // Issue #13240 — a counter Op reads the count a counter-placement
+        // replacement under the recipient's controller makes (CR 614.1a).
+        resolveCounterYield: seatCounterYield(state, perspectivePlayerId),
     });
 }
