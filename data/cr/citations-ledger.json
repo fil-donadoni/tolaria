@@ -64840,7 +64840,6 @@
         {"id":"702.87a","line":"it(\"CR 702.87a / 602.5d — the server's own timing gate refuses it outside a main phase\", () => {","sites":1,"status":"baseline"},
         {"id":"508.1c","line":"* \"can't block this turn\" (CR 508.1c / 509.1b / 611.2c), and the two ways an","sites":1,"status":"confirmed","ruleHash":"2a0263833d3afcad"},
         {"id":"712.8e","line":"/** CR 712.8e — the FRONT-face definition id of a non-token permanent that is","sites":1,"status":"confirmed","ruleHash":"d4c22e4118529495"},
-        {"id":"121.1","line":"describe(\"Lórien Revealed (CR 121.1, issue #677)\", () => {","sites":1,"status":"baseline"},
         {"id":"702.31b","line":"describe(\"horsemanship through assignBlockerTarget (CR 702.31b)\", () => {","sites":1,"status":"confirmed","ruleHash":"18d1222a7d7b6408"},
         {"id":"702.74a","line":"// CR 702.74a — `ScenarioCard.evoked`: the evoke sacrifice trigger's","sites":1,"status":"confirmed","ruleHash":"483f39e9dff70437"},
         {"id":"400.7","line":"// what it IS (CR 701.20a reveal + CR 400.7 zone change) ----------------------","sites":1,"status":"baseline"},
