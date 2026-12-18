@@ -277,6 +277,33 @@ describe("CardsPile — filtered search eligibility (issue #933)", () => {
         expect(ineligibleWrapper?.tagName).not.toBe("BUTTON");
         expect(ineligibleWrapper?.className).toContain("opacity-40");
     });
+
+    // The Focused Choice container is transparent over the board (issue
+    // #11648): a faded tile composited straight onto it shows the blurred
+    // board THROUGH the card, which the nightly raster walk read as a soft
+    // face (issue #13290). The fade composites over an opaque backing of its
+    // own, so a dimmed card reads as a darker card, never a see-through one.
+    for (const layout of ["grid", "fan"] as const) {
+        it(`${layout} layout: an ineligible card fades over an opaque backing, not over what lies behind the picker (issue #13290)`, () => {
+            const cards = [makeCard("artifact-1"), makeCard("creature-2")];
+            const { baseElement } = render(
+                <CardsPile
+                    cards={cards}
+                    isFaceDown={false}
+                    layout={layout}
+                    open
+                    onOpenChange={() => {}}
+                    onCardClick={vi.fn()}
+                    eligibleIds={new Set(["artifact-1"])}
+                />
+            );
+            const dimmed = findCardWrapper(baseElement, "creature-2");
+            expect(dimmed?.className).toContain("opacity-40");
+            const backing = dimmed?.parentElement;
+            expect(backing?.className).toContain("bg-surface-base");
+            expect(backing?.className).toContain("card-corner");
+        });
+    }
 });
 
 describe("CardsPile — collapsed stack flights + depth (zone-change animations)", () => {

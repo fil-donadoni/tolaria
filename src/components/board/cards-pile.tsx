@@ -28,6 +28,7 @@ import ArrivalGlow from "./arrival-glow";
 import CardTilt3D from "./card-tilt-3d";
 import CardBack from "../cards/card-back";
 import CardImage from "../cards/card-image";
+import IneligibleCardTile from "./ineligible-card-tile";
 import ManualCardMenu from "./manual-card-menu";
 import { COUNTER_TONE_CLASS, getCounterDisplays } from "~/lib/counters";
 import {
@@ -543,9 +544,9 @@ function FanLayout({
                                         {inner}
                                     </button>
                                 ) : isIneligible ? (
-                                    <div className="w-full h-full card-corner opacity-40">
+                                    <IneligibleCardTile>
                                         {inner}
-                                    </div>
+                                    </IneligibleCardTile>
                                 ) : (
                                     // Manual-mode QA round 3 — a pile card is
                                     // interactive here, carrying its own move
@@ -684,9 +685,7 @@ function GridCard({
                         {inner}
                     </button>
                 ) : isIneligible ? (
-                    <div className="w-full h-full card-corner opacity-40">
-                        {inner}
-                    </div>
+                    <IneligibleCardTile>{inner}</IneligibleCardTile>
                 ) : (
                     // See the fan layout's own note — same seam, grid variant.
                     <ManualCardMenu card={cardInstance}>{inner}</ManualCardMenu>
