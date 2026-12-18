@@ -278,6 +278,20 @@ export function describeMove(
                 ? `mana from ${source} (giving up ${given.join(", ")})`
                 : `mana from ${source}`;
         }
+        case "repeat-loop": {
+            // CR 732.2a — the loop named by its opening activation's source.
+            const opening = move.steps[0];
+            const source =
+                opening?.kind === "activate-ability"
+                    ? ` (${nameOf(state, opening.cardInstanceId)})`
+                    : "";
+            return `repeat loop ×${move.repetitions}${source}`;
+        }
+        case "shortcut-response":
+            // CR 732.2b — accept, or the repetition where this seat acts.
+            return move.deviateAt === undefined
+                ? "accept shortcut"
+                : `shortcut: act at repetition ${move.deviateAt}`;
         case "activate-granted-ability": {
             // CR 113.1b (issue #2903) — a player-level granted ability (Channel).
             const def = tryGetDefinition(move.sourceCardId);

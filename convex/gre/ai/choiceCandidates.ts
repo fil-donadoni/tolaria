@@ -79,10 +79,12 @@ import type { LibraryDestination, PendingChoiceKind } from "../types";
 // zone", and the codebase already carries two (issue #2473).
 import {
     enumerateCastMoves,
+    enumerateMoves,
     planManaPayment,
     type ManaTap,
     type Move,
 } from "../moves";
+import { respondToShortcutOnState } from "../shortcut";
 import { exileCastPermitted } from "../castCost";
 import { getLegalActions } from "../rules";
 import { isCreature, isLand } from "../constants";
@@ -2245,6 +2247,46 @@ const nameLockCandidates: ChoiceCandidateGenerator = (state, choice) => {
         : [];
 };
 
+/** CR 732.2b — the answer to a shortcut proposal: accept every repetition,
+ *  or name the FIRST one as where this seat acts differently. Accept is
+ *  always offered. The deviation is offered only when the responder has a
+ *  play at that point — a non-pass Move at its first priority inside
+ *  repetition 1, reached through the `respondToShortcut` core on a copy:
+ *  "acting differently" with nothing to act with only hands the proposer the
+ *  loop to take by hand. The first repetition is the one deviation point
+ *  offered: a later one meets the same plays with more of the loop's
+ *  resource already on the proposer's side. */
+const shortcutResponseCandidates: ChoiceCandidateGenerator = (
+    state,
+    choice
+) => {
+    const accept = {
+        key: "shortcut:accept",
+        move: { kind: "shortcut-response" } as Move,
+    };
+    const head = state.pendingChoices?.[0];
+    if (head?.choiceId !== choice.choiceId || !choice.shortcut) {
+        return [accept];
+    }
+    const probe = cloneGameState(state);
+    const reached = respondToShortcutOnState(probe, choice.playerId, 1);
+    if (
+        !reached.deviated ||
+        !enumerateMoves(probe, choice.playerId, { noRepeatLoop: true }).some(
+            (m) => m.kind !== "pass"
+        )
+    ) {
+        return [accept];
+    }
+    return [
+        accept,
+        {
+            key: "shortcut:deviate:1",
+            move: { kind: "shortcut-response", deviateAt: 1 },
+        },
+    ];
+};
+
 /** The `name-card` generator: one of the two sought-name shapes, the name
  *  lock, else none. */
 const nameCardCandidates: ChoiceCandidateGenerator = (state, choice) =>
@@ -3926,6 +3968,9 @@ export const CHOICE_CANDIDATE_GENERATORS: Partial<
     // (`handSoughtNameCandidates`, CR 701.9). Every other name window declines
     // (`CHOICE_GENERATOR_APPLIES`) and keeps `forcedChoiceAnswer`.
     "name-card": nameCardCandidates,
+    // CR 732.2b — see `shortcutResponseCandidates`: without a generator the
+    // non-proposing Bot had no answer and the game waited on it.
+    "shortcut-response": shortcutResponseCandidates,
 };
 
 /** Per-kind APPLICABILITY predicate, read from the `PendingChoice` alone.

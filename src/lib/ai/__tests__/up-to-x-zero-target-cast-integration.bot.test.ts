@@ -135,6 +135,8 @@ function realMutations(harness: MutationStub, calls: string[]): MoveMutations {
         "selectTarget",
         "activateManaAbility",
         "activatePlayerAbility",
+        "proposeShortcut",
+        "respondToShortcut",
         "tapForActivationPayment",
         "selectSacrifice",
         "selectActivationCost",

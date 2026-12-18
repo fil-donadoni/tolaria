@@ -142,6 +142,8 @@ function engineMutations(state: GameState): MoveMutations {
         tapUntap: reject,
         activateAbility: reject,
         activatePlayerAbility: reject,
+        proposeShortcut: reject,
+        respondToShortcut: reject,
         activateManaAbility: reject,
         tapForActivationPayment: reject,
         selectSacrifice: reject,

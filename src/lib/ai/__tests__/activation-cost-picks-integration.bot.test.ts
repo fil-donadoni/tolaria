@@ -124,6 +124,8 @@ function engineMutations(state: GameState): MoveMutations {
         activateManaAbility: reject,
         tapForActivationPayment: reject,
         activatePlayerAbility: reject,
+        proposeShortcut: reject,
+        respondToShortcut: reject,
         selectSacrifice: async ({ playerId, cardInstanceId }) => {
             selectSacrificeOnState(state, { playerId, cardInstanceId });
         },

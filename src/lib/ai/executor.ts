@@ -40,6 +40,7 @@
 
 import type { Id } from "@convex/_generated/dataModel";
 import type { Move } from "@convex/gre";
+import type { ShortcutStep } from "@convex/gre/types";
 
 type GP = { gameId: Id<"games">; playerId: string };
 
@@ -160,6 +161,12 @@ export type MoveMutations = {
     activatePlayerAbility: (
         a: GP & { grantedAbilityInstanceId: string }
     ) => Promise<unknown>;
+    /** CR 732.2a — proposes a shortcut: the steps of ONE repetition. The
+     *  server re-certifies them and derives the count itself. */
+    proposeShortcut: (a: GP & { steps: ShortcutStep[] }) => Promise<unknown>;
+    /** CR 732.2b — answers a `shortcut-response` choice: accept
+     *  (`deviateAt` absent) or the repetition where this seat acts. */
+    respondToShortcut: (a: GP & { deviateAt?: number }) => Promise<unknown>;
     tapForActivationPayment: (
         a: GP & { cardInstanceId: string; manaChoiceIndex?: number }
     ) => Promise<unknown>;
@@ -908,6 +915,22 @@ export async function executeMove(
             });
             return;
         }
+
+        case "repeat-loop":
+            // CR 732.2a — ONE proposal, whatever the count: the server
+            // re-certifies the steps and queues the other seat's response.
+            await mutations.proposeShortcut({ ...base, steps: move.steps });
+            return;
+
+        case "shortcut-response":
+            // CR 732.2b — accept, or name the repetition this seat acts at.
+            await mutations.respondToShortcut({
+                ...base,
+                ...(move.deviateAt !== undefined
+                    ? { deviateAt: move.deviateAt }
+                    : {}),
+            });
+            return;
 
         case "declare-attackers": {
             // ONE mutation for the whole declaration (issue #3475): the

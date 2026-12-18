@@ -7505,7 +7505,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "stretch",
+        tier: "must",
         expect: {
             moves: [
                 {
@@ -7515,12 +7515,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        beyondBudget: {
-            cause: "horizon",
-            sweptTo: { iterations: 12000 },
-            note: "The payoff sits behind a LOOP, not behind a mis-valuation (ADR 0102, issue #3138): Splinter Twin grants the host '{T}: create a token that's a copy of this creature, except it has haste', and the copied Deceiver Exarch's own ETB trigger untaps the original, so activate → trigger → resolve → activate repeats for ~40 plies of identical moves before the evaluation sees lethal. A 1-ply-greedy rollout never walks that, and no budget a browser Worker gets buys it. Measured post-removal on these five seeds, this entry is chosen 0/5 at 400, 1200, 4000 AND 12000 iterations — no passing budget, hence `passesAt` omitted and `sweptTo` at the ceiling actually swept. What collapses the loop to ONE Move whose payoff the evaluation sees a single ply later is the CR 732 shortcut primitive (PRD #2687); the per-card boost layer that used to sit here was deleted by issue #3138 because, being a function of the state, it scored identically before and after the activation and saturated the material signal, so more search converged AWAY from the combo. The classification rests on that mechanism argument, not on the sweep: a `valuation` entry also fails at every budget, so flat data alone does not discriminate.",
-        },
-        note: "Twin combo recognition. The bot has Exarch on board and Twin in hand with 2RR available. It should enchant Exarch to start the combo. This is a `cast-spell` move, unrelated to `enumerateAbilityMoves` — it does not discharge #2469's acceptance criterion (a granted-ability activation), so it stays at `stretch` (review finding on #2495, round 2). Its beyond-budget cause is `horizon`, classified by issue #3138.",
+        note: "Twin combo recognition (PRD #2687). The bot has Exarch on board and Twin in hand with 2RR available, and should enchant the Exarch. Once Twin resolves, the CR 732.2a shortcut is ONE `repeat-loop` Move (`repeatLoopMoves.ts`) the enumerator offers only where the loop detector certifies it, so the payoff — twenty hasty copies — is a ply behind the cast instead of ~40 identical activations behind it. Was `stretch` with a `horizon` cause (issue #3138): 0/5 at 400, 1200, 4000 and 12000 iterations without the Move. Promoted by issue #3141.",
     },
     {
         label: "combo: activates Splinter Twin on granted Grizzly Bears (#2469)",
@@ -7592,16 +7587,43 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "stretch",
-        beyondBudget: {
-            cause: "horizon",
-            sweptTo: { iterations: 12000 },
-            note: "The payoff sits behind a LOOP, not behind a mis-valuation (ADR 0102, issue #3138): Splinter Twin grants the host '{T}: create a token that's a copy of this creature, except it has haste', and the copied Deceiver Exarch's own ETB trigger untaps the original, so activate → trigger → resolve → activate repeats for ~40 plies of identical moves before the evaluation sees lethal. A 1-ply-greedy rollout never walks that, and no budget a browser Worker gets buys it. Measured post-removal on these five seeds: 0/5 at 400, 0/5 at 1200, 2/5 at 4000, back to 0/5 at 12000. Non-monotone at K=5 is rollout noise, not a clearing budget — hence `passesAt` omitted and `sweptTo` at the ceiling actually swept. What collapses the loop to ONE Move whose payoff the evaluation sees a single ply later is the CR 732 shortcut primitive (PRD #2687); the per-card boost layer that used to sit here was deleted by issue #3138 because, being a function of the state, it scored identically before and after the activation and saturated the material signal, so more search converged AWAY from the combo. The classification rests on that mechanism argument, not on the sweep: a `valuation` entry also fails at every budget, so flat data alone does not discriminate.",
-        },
+        tier: "must",
         expect: {
-            moves: [{ kind: "activate-ability", card: "Deceiver Exarch" }],
+            moves: [{ kind: "repeat-loop", card: "Deceiver Exarch" }],
         },
-        note: "Twin combo execution. Twin attached to Exarch via attachedTo. Bot should activate '{T}:'. Issue #2469 fixed `enumerateAbilityMoves` to read the granted ability off `getEffectiveActivatedAbilities` — the move IS now enumerated (confirmed: `grantedAbilityEnumeration.bot.test.ts`), but this entry is NOT promoted to `must`: at `iterations: 400`, 3 of 5 seeds (727774 aka 0xb1ade, 2, 3) still choose `pass` over the activation. The gap is the search HORIZON, not enumeration and not valuation: the payoff is an infinite hasty-copy loop whose lethal end is ~40 identical plies away, and issue #3138 reclassified this entry `valuation` → `horizon` when it deleted the per-card boost layer ADR 0102 measured converging away. See finding docs/findings/2469-twin-blade-still-stretch.md (declined).",
+        note: "Twin combo execution (PRD #2687). Twin attached to Exarch: the granted '{T}: create a hasty copy' plus the copy's ETB untap is a loop, and the bot should PROPOSE it (CR 732.2a) as one `repeat-loop` Move rather than activate once by hand. The enumerator offers the Move only where the loop detector certifies the repetition (`repeatLoopMoves.ts`), and its one-ply reading is the board twenty repetitions leave. Was `stretch` with a `horizon` cause (issue #3138): the hand activation chose `pass` on 3 of 5 seeds at 400 iterations, because ~40 identical plies separated it from lethal. Promoted by issue #3141, its expectation moved from the hand activation to the proposal.",
+    },
+    {
+        label: "loop: a free repeatable activation that gains nothing is never proposed as a repeat (CR 732.2a)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Urza's Avenger",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 4,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [{ kind: "repeat-loop" }],
+        },
+        note: "Negative control for the CR 732 shortcut Move (issue #3141). Urza's Avenger's '{0}: -1/-1 and a keyword of your choice' is free, untargeted and legal again after it resolves — the activation a shortcut step can carry — but each repetition shrinks the creature and gains no monotone resource, so the loop detector refuses it (CR 732.1b) and `enumerateRepeatLoopMoves` offers nothing. Whatever else the bot does here, it never proposes a repeat.",
     },
     {
         label: "channel: activates a player-level grant to fund a lethal Fireball (#2903)",

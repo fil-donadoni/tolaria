@@ -143,6 +143,8 @@ function serverMutations(ctx: Parameters<typeof runMutation>[1]): {
         },
         activateAbility: reject,
         activatePlayerAbility: reject,
+        proposeShortcut: reject,
+        respondToShortcut: reject,
         activateManaAbility: reject,
         tapForActivationPayment: reject,
         selectSacrifice: reject,

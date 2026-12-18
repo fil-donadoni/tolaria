@@ -28,6 +28,8 @@ function fakeMutations() {
         activateManaAbility: vi.fn().mockResolvedValue(null),
         activateAbility: vi.fn().mockResolvedValue(null),
         activatePlayerAbility: vi.fn().mockResolvedValue(null),
+        proposeShortcut: vi.fn().mockResolvedValue(null),
+        respondToShortcut: vi.fn().mockResolvedValue(null),
         tapForActivationPayment: vi.fn().mockResolvedValue(null),
         selectSacrifice: vi.fn().mockResolvedValue(null),
         selectAdditionalCost: vi.fn().mockResolvedValue(null),
