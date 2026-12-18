@@ -94,7 +94,11 @@ import {
     unseenRemainder,
     type DeckKnowledgeBySeat,
 } from "./deckKnowledge";
-import type { OpponentModel } from "./ai/searchVariant";
+import {
+    assertTrueHandModel,
+    type OpponentModel,
+    type TrueHandModel,
+} from "./ai/searchVariant";
 import {
     computeLibraryTopLookedAtPlayers,
     computeLibraryTopRevealedPlayers,
@@ -126,7 +130,10 @@ function inZone(
  *  every non-observer seat opaque placeholders in the slots the observer has
  *  not been shown, whatever the state holds and whatever `deckKnowledge` says.
  *  `undefined`/`null` — live play and every test that installs no variant —
- *  leaves the branch below exactly as it was. */
+ *  leaves the branch below exactly as it was. A `TrueHandModel` makes THIS
+ *  world a true-hand world: the caller picks which worlds those are
+ *  (`worldOpponentModel`), and every non-observer seat must have its Hand
+ *  supplied, or the call throws. */
 export function determinize(
     state: GameState,
     observerId: string,
@@ -166,6 +173,10 @@ export function determinize(
     // held from the second end rather than a live path: a world this function
     // returns is blind or it is not, whatever reached it.
     if (opponentModel === "blind") next.deckColorKnowledge = undefined;
+    const trueHands =
+        opponentModel && opponentModel !== "blind"
+            ? suppliedTrueHands(opponentModel)
+            : null;
 
     const playerList = next.players;
     for (let i = 0; i < playerList.length; i++) {
@@ -208,7 +219,17 @@ export function determinize(
         // A decklist for this seat turns the re-deal into a SAMPLE from what
         // that decklist still admits (issue #2789).
         const deckCardIds = knowledgeFor(deckKnowledge, player.id);
-        if (deckCardIds) {
+        if (trueHands) {
+            determinizeTrueHandOpponent(
+                next,
+                player,
+                trueHandFor(trueHands, player.id),
+                deckCardIds,
+                observerId,
+                rng,
+                pinned
+            );
+        } else if (deckCardIds) {
             determinizeInformedOpponent(
                 next,
                 player,
@@ -224,6 +245,24 @@ export function determinize(
     }
 
     return next;
+}
+
+/** The opponent model world `worldIndex` of a search runs under. Only a
+ *  true-hand model varies by world: a world holds the true Hand iff
+ *  floor((k+1)·share) > floor(k·share), so the first n worlds hold it exactly
+ *  floor(n·share) times, spread evenly, and which worlds they are depends on
+ *  the index alone — never on the rng stream, so a Dose Arm's share is exact
+ *  and the same for every seed. A world that does not hold it runs the
+ *  ordinary Determinization (`null`). */
+export function worldOpponentModel(
+    model: OpponentModel | null,
+    worldIndex: number
+): OpponentModel | null {
+    if (model === null || model === "blind") return model;
+    const { share } = model;
+    return Math.floor((worldIndex + 1) * share) > Math.floor(worldIndex * share)
+        ? model
+        : null;
 }
 
 /** Give `world` a future of its own: a PRNG seed derived from the state's
@@ -485,6 +524,116 @@ function determinizeInformedOpponent(
         rng,
         pinned
     );
+}
+
+/** The validated Hands of a true-hand model. */
+function suppliedTrueHands(
+    model: TrueHandModel
+): NonNullable<TrueHandModel["hands"]> {
+    assertTrueHandModel(model);
+    return model.hands!;
+}
+
+/** The supplied true Hand of seat `playerId`; a seat the harness supplied
+ *  none for refuses, never falls back to the ordinary draw. */
+function trueHandFor(
+    hands: NonNullable<TrueHandModel["hands"]>,
+    playerId: string
+): readonly string[] {
+    const hand = hands.find((h) => h.playerId === playerId);
+    if (!hand) {
+        throw new Error(
+            `determinize: the true-hand opponent model holds no true Hand ` +
+                `for seat ${playerId} (supplied: ` +
+                `${hands.map((h) => h.playerId).join(", ")}).`
+        );
+    }
+    return hand.cardIds;
+}
+
+/** A true-hand world for an opponent seat (the Arm Census's Clairvoyant and
+ *  Dose arms): the hand holds exactly the supplied true Hand, and the library
+ *  is sampled from what is left once that Hand is struck.
+ *
+ *  What is left is the Unseen Remainder when the seat's decklist is known
+ *  (the wire viewpoint the production client searches, where the state's own
+ *  hidden cards are placeholders), else the seat's own hidden cards (a
+ *  full-information state, where they ARE the remainder). Hand cards the
+ *  observer was shown and pinned library positions keep their real
+ *  instances, exactly as on the informed path; the library's unpinned order
+ *  is re-sampled. A Hand that cannot be this seat's — the wrong size, or
+ *  missing a card the observer was shown — throws: the harness supplied the
+ *  wrong one, and searching on would measure a different position. */
+function determinizeTrueHandOpponent(
+    state: GameState,
+    player: PlayerState,
+    trueHand: readonly string[],
+    deckCardIds: readonly string[] | undefined,
+    observerId: string,
+    rng: () => number,
+    pinned: ReadonlySet<number>
+): void {
+    if (trueHand.length !== player.hand.length) {
+        throw new Error(
+            `determinize: the supplied true Hand for ${player.id} holds ` +
+                `${trueHand.length} card(s); the hand holds ${player.hand.length}.`
+        );
+    }
+    const keptHand: CardInstanceState[] = [];
+    const unknownHand: CardInstanceState[] = [];
+    for (let i = 0; i < player.hand.length; i++) {
+        const card = player.hand[i];
+        if (card.knownTo?.includes(observerId) === true) keptHand.push(card);
+        else unknownHand.push(card);
+    }
+    const toPlace = [...trueHand];
+    for (let i = 0; i < keptHand.length; i++) {
+        const id = String(keptHand[i].card.id ?? "");
+        const at = toPlace.indexOf(id);
+        if (at < 0) {
+            throw new Error(
+                `determinize: the observer was shown ${id} in ${player.id}'s ` +
+                    `hand, and the supplied true Hand lacks it.`
+            );
+        }
+        toPlace.splice(at, 1);
+    }
+
+    const { held, unpinned } = splitPinned(player.library, pinned);
+    let remainder: string[];
+    if (deckCardIds) {
+        remainder = unseenRemainder(state, player, deckCardIds, observerId);
+        strikeCardIds(
+            remainder,
+            [...held.values(), ...keptHand].map((c) => String(c.card.id ?? ""))
+        );
+    } else {
+        remainder = unknownHand
+            .concat(unpinned)
+            .map((c) => String(c.card.id ?? ""))
+            .filter((id) => id !== PLACEHOLDER_CARD_ID);
+    }
+    strikeCardIds(remainder, toPlace);
+
+    const pool = sampleWithRng(remainder, unpinned.length, rng);
+    player.hand = keptHand
+        .map((c) => inZone(c, "hand"))
+        .concat(toPlace.map((id, i) => imagineCard(player.id, "hand", i, id)));
+    const fill = Array.from({ length: unpinned.length }, (_, i) =>
+        i < pool.length
+            ? imagineCard(player.id, "library", i, pool[i])
+            : unknownCard(player.id, "library", i)
+    );
+    player.library = placeAtPinned(player.library.length, held, fill);
+}
+
+/** Remove one copy of each of `ids` from the multiset `remainder` (a copy it
+ *  does not hold is skipped: deck accounting drifts). Mutates `remainder`. */
+function strikeCardIds(remainder: string[], ids: readonly string[]): void {
+    for (let i = 0; i < ids.length; i++) {
+        const at = remainder.indexOf(ids[i]);
+        if (at >= 0) remainder.splice(at, 1);
+    }
 }
 
 /** Blind an opponent seat outright (issue #2791) — the LADDER's
