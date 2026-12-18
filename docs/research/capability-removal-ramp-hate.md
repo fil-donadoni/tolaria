@@ -92,6 +92,8 @@ No admitted row moved; the hate rows grew with the sweeps `removal` now reads.
 | `ramp` enabler    |                     575 |        30 |     30 |       46 |
 | `ramp` payoff     |                   7,330 |        30 |     30 |       35 |
 
+The `ramp` payoff sample was redrawn at the bar of 4 (§ The `ramp` payoff bar).
+
 **How the nominees were chosen.** From the Oracle text of the untagged cards,
 read by hand; the layer carries no `removal` or `ramp` row to nominate. They
 mix real misses known before the draw with close calls:
@@ -150,3 +152,43 @@ Three allowlist rows stay, because no sketch can clear them: Siren's Call's
 delayed trigger (a `delayedTriggers[]` body has no `aiEffects` field, so the
 card-level sketch stands in for it), and Merieke Ri Berit's two triggers that
 destroy the creature it stole (no selector names that creature).
+
+## The `ramp` payoff bar (issue #13356)
+
+> **Measured at `66e2c7a58` (2026-12-18)** on the 56 real lists of
+> `data/targets.json` (31 Premodern, 20 Modern, 5 Pioneer), main decks,
+> nonland copies.
+
+At mana value 3 a third of every list is a payoff, ramp or not. Some lists:
+
+| list                       | `ramp` enablers | mana value ≥ 3 | ≥ 4 | ≥ 5 | variable {X} |
+| -------------------------- | --------------: | -------------: | --: | --: | -----------: |
+| Tron                       |              19 |             26 |  26 |  19 |            4 |
+| Amulet Titan               |              22 |             13 |   7 |   4 |            2 |
+| Titan-shift                |              17 |             14 |  12 |   1 |            4 |
+| Bant Scapeshift (Pioneer)  |              20 |             18 |   8 |   4 |            0 |
+| Elves (Premodern)          |              12 |             16 |   7 |   3 |            0 |
+| Living End                 |               0 |             43 |  24 |  20 |            0 |
+| Neobrand                   |               4 |             23 |  16 |  16 |            0 |
+| Goryo's                    |               0 |             18 |  14 |  13 |            2 |
+| Esper Blink                |               3 |             22 |  16 |  12 |            0 |
+| Reanimator (Premodern)     |               2 |             20 |  14 |  10 |            0 |
+
+No bar parts the ramp lists from the rest on the payoff side alone: the
+enabler side does (17 to 22 copies in a ramp list, 0 to 8 elsewhere). At 5
+the lists that never pay the cost lead (Living End's cascade targets,
+Neobrand, Goryo's) and Titan-shift keeps one payoff; at 4 the ramp lists keep
+theirs. The printed mana value overstates the cards cast for less (delve,
+affinity, a free alternative cost: Gush, Treasure Cruise, Thoughtcast); that
+reading is proposed, not ruled.
+
+The owner's ruling: **the bar is 4**, and **a spell with a variable {X} in its
+mana cost is a payoff whatever its mana value** (CR 107.3a), its magnitude
+never under the bar. The cards that want a small X (Chalice of the Void,
+Engineered Explosives) are left to the Playbook, as is Ensnaring Bridge's
+hate (ADR 0192 point 8).
+
+`ramp.payoff` goes from 7,330 cards to 4,508. Its sample is redrawn at seed 14
+(the bar-3 one was never judged); the recall nominees are the 35 of the first
+draw still untagged and 468 cards under the bar, without {X}, that want more
+mana: a kicker, or an activated ability costing 4 or more, or {X}.

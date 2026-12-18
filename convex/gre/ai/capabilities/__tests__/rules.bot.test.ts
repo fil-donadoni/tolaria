@@ -891,8 +891,25 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
     },
     "ramp.payoff": {
-        tags: ["Primeval Titan", "Griselbrand", "Wrath of God"],
-        not: ["Llanowar Elves", "Lightning Bolt", "Rampant Growth", "Forest"],
+        tags: [
+            "Primeval Titan",
+            "Griselbrand",
+            "Wrath of God",
+            "Juggernaut",
+            // A variable {X} wants more mana whatever its mana value
+            // (CR 107.3a): the owner's ruling of 2026-12-18.
+            "Fireball",
+            "Walking Ballista",
+            "Braingeyser",
+        ],
+        not: [
+            "Llanowar Elves",
+            "Lightning Bolt",
+            "Rampant Growth",
+            "Forest",
+            // Mana value 3, under the bar of 4.
+            "Hypnotic Specter",
+        ],
     },
     // removal: one role only, on the enabler side; its variant is what it
     // answers and where.
@@ -1073,6 +1090,10 @@ describe("what a tagged card carries", () => {
         expect(of("Lightning Bolt", "cheap-spell")).toBe(1);
         expect(of("Lingering Souls", "go-wide")).toBe(2);
         expect(of("Tireless Tracker", "sacrifice-fodder")).toBe(1);
+        // A variable {X} (CR 107.3a): the bar of `ramp` at least, its mana
+        // value above it.
+        expect(of("Fireball", "ramp")).toBe(4);
+        expect(of("Dregs of Sorrow", "ramp")).toBe(5);
         // A row that declares no magnitude carries none.
         expect(of("Exploration", "land-enters")).toBeNull();
     });
