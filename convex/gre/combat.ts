@@ -1660,7 +1660,8 @@ function hasAttackRequirement(
  * True if `card` is subject to an "attacks each combat if able" requirement
  * (CR 508.1d) and is currently eligible to attack. Creatures with the
  * requirement but no legal attack (tapped, sick, defender, etc.) are not
- * required — CR 508.1d only forces requirements that can be obeyed.
+ * required — CR 508.1d only forces requirements that can be obeyed. Nor is
+ * one whose attack would be taxed (`attackIsTaxed`).
  *
  * `state` is REQUIRED (issue #1948 review, BLOCKER 1) — this function used to
  * take it optionally and every real call site simply never supplied it, so
@@ -1678,8 +1679,57 @@ export function mustAttack(
     massAttackPlayerId?: string
 ): boolean {
     if (!hasAttackRequirement(card, state, massAttackPlayerId)) return false;
+    if (attackIsTaxed(card, state)) return false;
     return validateAttackerEligibility(card, defenderBattlefield, state)
         .eligible;
+}
+
+/** CR 508.1d — "If a creature can't attack unless a player pays a cost, that
+ *  player is not required to pay that cost": a creature whose attack would be
+ *  charged a cost to attack (CR 508.1h) is not a required attacker. Reads the
+ *  same two battlefield-scanned taxes the declaration charges — a land
+ *  sacrifice (`attack-sacrifice-tax`, any source) and a mana payment
+ *  (`attack-mana-tax`, a source an opponent of the creature's controller
+ *  controls). The player may still declare it and pay.
+ *
+ *  Deviation: the mana tax binds only an attack on its controller (CR 506.2),
+ *  so with a planeswalker or battle to attack untaxed the CR still demands
+ *  that attack; the fold picks no attack target, so the creature is simply
+ *  not required (`docs/findings/10746-taxed-attacker-untaxed-walker.md`). */
+function attackIsTaxed(card: CardInstanceState, state: GameState): boolean {
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const sourceList = playerList[i].battlefield;
+        for (let j = 0; j < sourceList.length; j++) {
+            const source = sourceList[j];
+            const def = liveStaticDefinition(source);
+            if (!def?.staticEffects) continue;
+            const effectList = def.staticEffects;
+            for (let k = 0; k < effectList.length; k++) {
+                const effect = effectList[k];
+                if (
+                    effect.kind !== "attack-sacrifice-tax" &&
+                    !(
+                        effect.kind === "attack-mana-tax" &&
+                        source.controllerId !== card.controllerId
+                    )
+                ) {
+                    continue;
+                }
+                if (
+                    effect.taxes(
+                        card as unknown as PermanentView,
+                        source as unknown as PermanentView,
+                        state as never,
+                        ATTACK_RESTRICTION_CTX
+                    )
+                ) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
 }
 
 /** CR 508.1d — `mustAttack` for a permanent on the board, with the defending
