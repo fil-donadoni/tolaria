@@ -210,7 +210,9 @@ describe("Latent Floor class guard (data/latent-floor-blockers.json)", () => {
         const held = floorHeld(
             incompleteCards(catalogueDefinitions(), isHandWritten)
         );
-        expect(held.length).toBeGreaterThan(0);
+        // Hand-written and compiled alike: the guard reads the whole catalogue.
+        expect(held.some((c) => c.handWritten)).toBe(true);
+        expect(held.some((c) => !c.handWritten)).toBe(true);
         expect(
             formatBlockerGuard(
                 checkBlockerTracking(blockerClassCounts(held), readTable())
