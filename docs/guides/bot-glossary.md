@@ -519,15 +519,19 @@ card it is and ends in two sides, whose that thing is and whose the pointer is:
 `aim.type.Creature.opp.self` is a creature of theirs my spell aims at. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
 them; none names a card. The seat reads only what its own view of the game
-shows: an opponent's hidden hand is a count. One family, `need.*.self`, is read
-against the seat's own decklist (its Deck Knowledge): how many steps the
+shows: an opponent's hidden hand is a count. One family, `need.*`, is read
+against a decklist (its Deck Knowledge): `need.*.self` against the seat's own,
+`need.*.opp` against the other seat's where the level grants it (ADR 0192,
+Amendment VI). On the `opp` side the hand is never read: hand and library are
+one unseen set, every unseen copy costs what a library copy costs, and only a
+search on a permanent that seat controls counts. Either side measures how many steps the
 position is from what the deck's cards require of each other (the Urza lands
 waiting for the other two; once its row is admitted, a card waiting for a
 [Capability](#capability-derived) another one meets, met when that card is
 in the zone the waiting card reads — or, for land cards in the graveyard, when
 a land card lies there, the cards that put it there only setting how far it
 is), and whether a search in hand or in play can fetch
-a missing piece and be paid for now. With no Deck Knowledge it is zero. One
+a missing piece and be paid for now. A side with no Deck Knowledge reads zero. One
 column, `mulligans.self`, counts the mulligans the seat has taken while its
 opening hand is still being decided, so a first seven and the same seven after
 two mulligans are two positions to the Playbook (ADR 0187). The
