@@ -190,10 +190,12 @@ describe("Arm Census shards — slices and merge", () => {
                 )
             )
         );
-        expect(() => mergeCensusShards([shards[0]])).toThrow(/missing/);
+        expect(() => mergeCensusShards([shards[0]])).toThrow(
+            /shard\(s\) 2\/2 missing/
+        );
         expect(() =>
             mergeCensusShards([shards[0], shards[1], shards[1]])
-        ).toThrow(/twice/);
+        ).toThrow(/held twice/);
     }, 300_000);
 });
 
