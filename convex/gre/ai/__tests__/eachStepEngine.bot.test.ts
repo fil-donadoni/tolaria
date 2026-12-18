@@ -368,3 +368,37 @@ describe("an animated each-step engine keeps its Differential Reading (issue #55
         expect(Number.isFinite(evaluate(state, "p1"))).toBe(true);
     });
 });
+
+describe("a library changed in place is read again, never from the last reading", () => {
+    it("the same board object, its libraries swapped between two readings, reads what a fresh copy of it reads", () => {
+        // A search mutates one board object in place between evaluations.
+        // The library means are memoised for the leaf that asks; a memo that
+        // outlived the leaf handed the next evaluation the previous one's
+        // means.
+        const state = board(
+            { hand: 2, library: DRAGON, mine: "board" },
+            { hand: 2, library: FOREST }
+        );
+        const before = mineWorth(state);
+        const [own, opp] = state.players.map((p) => p.library);
+        const ownCards = [...own];
+        own.splice(
+            0,
+            own.length,
+            ...opp.map((c) => ({ ...c, ownerId: "p1", controllerId: "p1" }))
+        );
+        opp.splice(
+            0,
+            opp.length,
+            ...ownCards.map((c) => ({
+                ...c,
+                ownerId: "p2",
+                controllerId: "p2",
+            }))
+        );
+        const fresh = mineWorth(structuredClone(state));
+        expect(before).toBeGreaterThan(0);
+        expect(fresh).toBeLessThan(0);
+        expect(mineWorth(state)).toBeCloseTo(fresh, 9);
+    });
+});

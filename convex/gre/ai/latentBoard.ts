@@ -53,7 +53,11 @@ import {
 import { representativeVictimLoss } from "./representativeVictim";
 import { currentLoyalty } from "../loyalty";
 import { effectivePermanentView } from "../permanentView";
-import { getEffectivePower, getEffectiveToughness } from "../layers";
+import {
+    getEffectivePower,
+    getEffectiveToughness,
+    type Layer7Pass,
+} from "../layers";
 import { isCreature } from "../constants";
 import { describeDamageSource } from "../replacements";
 import { lethalDamageThreshold } from "../lethalDamage";
@@ -224,6 +228,11 @@ export interface LatentBoardInputs {
     /** Its registry definition — where the target requirements live. */
     def: CardDefinition;
     weights: EvalWeights;
+    /** The evaluation's layer-7 pass over `state`. It lives for one
+     *  read-only stretch of one board, so it is also the lifetime of the
+     *  lens's library memos: a search mutates a board in place between two
+     *  evaluations, and a memo keyed on the board object outlives that. */
+    pass: Layer7Pass;
     realisedLoss: RealisedLoss;
     /** Issue #4781 — the worth `evaluate`'s hand term gives the permanent's
      *  card back in its owner's hand: what a bounce hands back. */
@@ -369,6 +378,7 @@ export function makeLatentBoardLens(
         returnedWorth,
         aggregateLoss,
         standingWorth,
+        pass,
     } = inputs;
     // A cast-time modal card declares its targets PER MODE (CR 700.2d), and
     // which mode will be chosen is not a fact this valuation has. Fall back
@@ -617,7 +627,7 @@ export function makeLatentBoardLens(
                 return stepMemo;
             };
             const boardDraw = () =>
-                boardLibraryMean(state, weights, returnedWorth);
+                boardLibraryMean(state, pass, weights, returnedWorth);
             const playerList = state.players;
             for (let i = 0; i < playerList.length; i++) {
                 const player = playerList[i];
@@ -631,6 +641,7 @@ export function makeLatentBoardLens(
                     returnedWorth,
                     denominator,
                     weights,
+                    pass,
                     boardDraw
                 );
                 total += valueSide(side);
@@ -831,6 +842,7 @@ function boardSide(
     returnedWorth: RealisedLoss,
     denominator: number,
     weights: EvalWeights,
+    pass: Layer7Pass,
     boardDraw: () => number | undefined
 ): EachPlayerSide & { answered(): boolean } {
     let answered = false;
@@ -929,7 +941,9 @@ function boardSide(
             }
             const library = {
                 size: player.library.length,
-                mean: libraryMean(player.library, weights, returnedWorth) ?? 0,
+                mean:
+                    libraryMean(player.library, pass, weights, returnedWorth) ??
+                    0,
             };
             const landing = handAfter(
                 hand,
@@ -1061,6 +1075,7 @@ function boardSide(
                 player,
                 filter,
                 weights,
+                pass,
                 realisedLoss
             );
             const m = worths.length;
@@ -1078,21 +1093,25 @@ function boardSide(
  *  over the library: the copy is valued beside the board, not on it — its
  *  own statics are no part of the layer pass (a characteristic-defining P/T
  *  reads its printed one) and it is not marked as entering this turn.
- *  Memoised per library array, board, weight vector and filter: the hand face and the
- *  board face of one leaf, and every removal spell asking the engine's
- *  realised loss, read the same library. */
+ *  Memoised per library array, layer-7 pass, weight vector and filter: the
+ *  hand face and the board face of one leaf, and every removal spell asking
+ *  the engine's realised loss, read the same library. The pass, never the
+ *  board object: a search mutates a board in place between two evaluations
+ *  (a library revealed into, a permanent entering), and a memo keyed on the
+ *  object handed the next evaluation the last one's worths. */
 function libraryMatchWorths(
     state: GameState,
     player: PlayerState,
     filter: PermanentFilter | undefined,
     weights: EvalWeights,
+    pass: Layer7Pass,
     realisedLoss: RealisedLoss
 ): number[] {
     const key = JSON.stringify(filter ?? null);
     const hit = LIBRARY_MATCH_MEMO.get(player.library);
     if (
         hit &&
-        hit.state === state &&
+        hit.pass === pass &&
         hit.weights === weights &&
         hit.key === key
     ) {
@@ -1121,13 +1140,23 @@ function libraryMatchWorths(
         }
         worths.push(realisedLoss(landed));
     }
-    LIBRARY_MATCH_MEMO.set(player.library, { state, weights, key, worths });
+    LIBRARY_MATCH_MEMO.set(player.library, {
+        pass,
+        weights,
+        key,
+        worths,
+    });
     return worths;
 }
 
 const LIBRARY_MATCH_MEMO = new WeakMap<
     readonly CardInstanceState[],
-    { state: GameState; weights: EvalWeights; key: string; worths: number[] }
+    {
+        pass: Layer7Pass;
+        weights: EvalWeights;
+        key: string;
+        worths: number[];
+    }
 >();
 
 /** Issue #5626 — the units of `mana` (`EachPlayerSide.manaUnits`) one card
@@ -1302,15 +1331,17 @@ function groundZoneCount(
 /** Issue #5164 — the mean context-free worth of `library`'s cards (its
  *  order is hidden, its contents are not), `undefined` for an empty library
  *  or one holding a placeholder (a hidden zone the seat cannot read).
- *  Memoised per library array and weight vector: a search leaf reads the
- *  same libraries for every board face and hand card that asks. */
+ *  Memoised per library array, layer-7 pass and weight vector: a search leaf
+ *  reads the same libraries for every board face and hand card that asks.
+ *  The pass bounds it to one evaluation (`libraryMatchWorths`). */
 function libraryMean(
     library: readonly CardInstanceState[],
+    pass: Layer7Pass,
     weights: EvalWeights,
     worth: RealisedLoss
 ): number | undefined {
     const hit = LIBRARY_MEAN_MEMO.get(library);
-    if (hit && hit.weights === weights) return hit.mean;
+    if (hit && hit.pass === pass && hit.weights === weights) return hit.mean;
     let mean: number | undefined;
     if (library.length > 0 && !library.some(isPlaceholder)) {
         let total = 0;
@@ -1320,13 +1351,13 @@ function libraryMean(
         }
         mean = total / library.length;
     }
-    LIBRARY_MEAN_MEMO.set(library, { weights, mean });
+    LIBRARY_MEAN_MEMO.set(library, { pass, weights, mean });
     return mean;
 }
 
 const LIBRARY_MEAN_MEMO = new WeakMap<
     readonly CardInstanceState[],
-    { weights: EvalWeights; mean: number | undefined }
+    { pass: Layer7Pass; weights: EvalWeights; mean: number | undefined }
 >();
 
 /** Issue #5164 — the board's mean library card: the unit a Differential
@@ -1335,6 +1366,7 @@ const LIBRARY_MEAN_MEMO = new WeakMap<
  *  `undefined` when any library is unreadable; 0 when every one is empty. */
 function boardLibraryMean(
     state: GameState,
+    pass: Layer7Pass,
     weights: EvalWeights,
     worth: RealisedLoss
 ): number | undefined {
@@ -1344,7 +1376,7 @@ function boardLibraryMean(
     for (let i = 0; i < playerList.length; i++) {
         const player = playerList[i];
         if (player.library.length === 0) continue;
-        const mean = libraryMean(player.library, weights, worth);
+        const mean = libraryMean(player.library, pass, weights, worth);
         if (mean === undefined) return undefined;
         total += mean;
         readable += 1;
