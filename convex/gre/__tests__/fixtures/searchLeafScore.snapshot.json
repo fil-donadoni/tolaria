@@ -107,77 +107,77 @@
     },
     "depletion land: spends the last charge because it": {
         "root": {
-            "evaluate": 221.839068,
-            "materialMargin": 221.839068,
-            "reward": 0.610919534
+            "evaluate": 249.24216,
+            "materialMargin": 249.24216,
+            "reward": 0.62462108
         },
         "terminals": {
             "bot wins": {
-                "evaluate": 1000221.839068,
-                "materialMargin": 221.839068,
-                "reward": 0.930459766999993,
+                "evaluate": 1000249.24216,
+                "materialMargin": 249.24216,
+                "reward": 0.9373105400000059,
                 "leaf": {
-                    "reward": 0.930459766999993,
-                    "margin": 221.839068
+                    "reward": 0.9373105400000059,
+                    "margin": 249.24216
                 }
             },
             "bot loses": {
-                "evaluate": -999778.160932,
-                "materialMargin": 221.839068,
-                "reward": 0.180459766999993,
+                "evaluate": -999750.75784,
+                "materialMargin": 249.24216,
+                "reward": 0.18731054000000585,
                 "leaf": {
-                    "reward": 0.180459766999993,
-                    "margin": 221.839068
+                    "reward": 0.18731054000000585,
+                    "margin": 249.24216
                 }
             },
             "draw": {
                 "evaluate": 0,
-                "materialMargin": 221.839068,
+                "materialMargin": 249.24216,
                 "reward": 0.5,
                 "leaf": {
                     "reward": 0.5,
-                    "margin": 221.839068
+                    "margin": 249.24216
                 }
             },
             "opponent at 0 life": {
-                "evaluate": 1000245.839068,
-                "materialMargin": 245.839068,
-                "reward": 0.936459766999993,
+                "evaluate": 1000273.24216,
+                "materialMargin": 273.24216,
+                "reward": 0.9433105400000059,
                 "leaf": {
-                    "reward": 0.936459766999993,
-                    "margin": 245.839068
+                    "reward": 0.9433105400000059,
+                    "margin": 273.24216
                 }
             },
             "bot at 0 life": {
-                "evaluate": -999938.160932,
-                "materialMargin": 61.839068,
-                "reward": 0.14045976699999302,
+                "evaluate": -999910.75784,
+                "materialMargin": 89.24216,
+                "reward": 0.14731054000000585,
                 "leaf": {
-                    "reward": 0.14045976699999302,
-                    "margin": 61.839068
+                    "reward": 0.14731054000000585,
+                    "margin": 89.24216
                 }
             }
         },
         "rollouts": [
             {
-                "reward": 0.6003314465,
-                "margin": 200.662893
+                "reward": 0.6140329925,
+                "margin": 228.065985
             },
             {
-                "reward": 0.6003314465,
-                "margin": 200.662893
+                "reward": 0.6140329925,
+                "margin": 228.065985
             },
             {
-                "reward": 0.6003314465,
-                "margin": 200.662893
+                "reward": 0.6140329925,
+                "margin": 228.065985
             },
             {
-                "reward": 0.6003314465,
-                "margin": 200.662893
+                "reward": 0.6140329925,
+                "margin": 228.065985
             },
             {
-                "reward": 0.6003314465,
-                "margin": 200.662893
+                "reward": 0.6140329925,
+                "margin": 228.065985
             }
         ],
         "search": {
@@ -193,8 +193,8 @@
                 {
                     "label": "pass",
                     "visits": 8,
-                    "meanReward": 0.6290365545624995,
-                    "meanMargin": 200.256885875
+                    "meanReward": 0.6378127140624994,
+                    "meanMargin": 217.809204875
                 },
                 {
                     "label": "cast Fireball (X=1) → Blade P2",
@@ -247,8 +247,8 @@
                 {
                     "label": "cast Fireball (X=3) → Blade P1",
                     "visits": 7,
-                    "meanReward": 0.5762379724285714,
-                    "meanMargin": 152.47594485714288
+                    "meanReward": 0.5747253885,
+                    "meanMargin": 149.45077700000002
                 }
             ]
         }

@@ -13,11 +13,11 @@
     "medium (13 moves)": {
         "iterationsCompleted": 92,
         "clones": 416,
-        "enumerations": 579,
-        "evaluations": 392,
-        "sbaSweeps": 2194,
+        "enumerations": 578,
+        "evaluations": 393,
+        "sbaSweeps": 2196,
         "ptWalkVisits": 0,
-        "censuses": 948,
+        "censuses": 950,
         "rngDraws": 0,
         "searchDraws": 5707
     },

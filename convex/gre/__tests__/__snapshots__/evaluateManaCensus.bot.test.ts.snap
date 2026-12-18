@@ -437,11 +437,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         0,
       ],
       "leaf": {
-        "margin": 221.839068,
-        "value": 221.839068,
+        "margin": 249.24216,
+        "value": 249.24216,
       },
       "move": "pass",
-      "policy": 221.839068,
+      "policy": 249.24216,
       "prior0": 0,
     },
     {
@@ -591,12 +591,12 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
   ],
   "root": {
     "bot": {
-      "margin": 221.839068,
-      "value": 221.839068,
+      "margin": 249.24216,
+      "value": 249.24216,
     },
     "breakdownBot": {
       "danger": 0,
-      "margin": 221.839068,
+      "margin": 249.24216,
       "opp": {
         "colorCoverage": 11.887748,
         "combatReserve": -0,
@@ -626,7 +626,7 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         "generated": 0,
         "graveyard": 0,
         "graveyardReach": 0,
-        "hand": 18,
+        "hand": 45.403092,
         "landTempo": 0,
         "library": 0,
         "life": 160,
@@ -635,11 +635,11 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         "permanents": 15.636348,
         "poison": 0,
       },
-      "total": 221.839068,
+      "total": 249.24216,
     },
     "breakdownOpp": {
       "danger": 0,
-      "margin": -209.95131999999998,
+      "margin": -237.354412,
       "opp": {
         "colorCoverage": 23.775496,
         "combatReserve": -0,
@@ -650,7 +650,7 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         "generated": 0,
         "graveyard": 0,
         "graveyardReach": 0,
-        "hand": 18,
+        "hand": 45.403092,
         "landTempo": 0,
         "library": 0,
         "life": 160,
@@ -678,12 +678,12 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         "permanents": 0,
         "poison": 0,
       },
-      "total": -209.95131999999998,
+      "total": -237.354412,
     },
-    "margin": 221.839068,
+    "margin": 249.24216,
     "opp": {
-      "margin": -209.95131999999998,
-      "value": -209.95131999999998,
+      "margin": -237.354412,
+      "value": -237.354412,
     },
   },
   "search": {
@@ -767,7 +767,7 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         "avail": 89,
         "eval": {
           "danger": 0,
-          "margin": 221.839068,
+          "margin": 249.24216,
           "opp": {
             "colorCoverage": 11.887748,
             "combatReserve": -0,
@@ -797,7 +797,7 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
             "generated": 0,
             "graveyard": 0,
             "graveyardReach": 0,
-            "hand": 18,
+            "hand": 45.403092,
             "landTempo": 0,
             "library": 0,
             "life": 160,
@@ -806,16 +806,16 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
             "permanents": 15.636348,
             "poison": 0,
           },
-          "total": 221.839068,
+          "total": 249.24216,
         },
         "label": "pass",
-        "meanMargin": 200.256885875,
-        "meanReward": 0.6290365545624995,
+        "meanMargin": 217.809204875,
+        "meanReward": 0.6378127140624994,
         "move": {
           "kind": "pass",
         },
-        "oneplyReward": 0.610919534,
-        "score": 0.6272248525062495,
+        "oneplyReward": 0.62462108,
+        "score": 0.6364935506562495,
         "visits": 8,
       },
       {
@@ -1389,7 +1389,7 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
         "visits": 7,
       },
       {
-        "avail": 80,
+        "avail": 79,
         "eval": {
           "danger": 0,
           "margin": 168.62695200000002,
@@ -1434,8 +1434,8 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
           "total": 168.62695200000002,
         },
         "label": "cast Fireball (X=3) → Blade P1",
-        "meanMargin": 152.47594485714288,
-        "meanReward": 0.5762379724285714,
+        "meanMargin": 149.45077700000002,
+        "meanReward": 0.5747253885,
         "move": {
           "cardInstanceId": "164",
           "chosenX": 3,
@@ -1460,7 +1460,7 @@ exports[`evaluation values and reactive priors are census-cache invariant (issue
           ],
         },
         "oneplyReward": 0.5843134759999999,
-        "score": 0.5770455227857143,
+        "score": 0.57568419725,
         "visits": 7,
       },
     ],
