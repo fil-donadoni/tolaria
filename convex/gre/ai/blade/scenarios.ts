@@ -38784,7 +38784,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "play-land", card: "Mountain" }] },
-        note: "Issue #13171, the discriminating half: the same board at 12 life, where 1 life buys the Mountain that casts the Hill Giant. The rule leaves the self-damaging drop to the search rather than forbidding it, and the search still plays it (measured: the land drop on 10 of 10 seeds by `mean-reward`, with the rule on and off). A fix that refused every drop under Fastbond reds this half. The Giant is the holding cost: without it the drop and `pass` sit on one rollout tie and the half failed 1 seed in 20; with it the half holds on 20 of 20 (issue #13306).",
+        note: "Issue #13171, the discriminating half: the same board at 12 life, where 1 life buys the Mountain that casts the Hill Giant. The rule leaves the self-damaging drop to the search rather than forbidding it, and the search still plays it (measured: the land drop on 10 of 10 seeds by `mean-reward`, with the rule on and off). A fix that refused every drop under Fastbond reds this half. The Giant is the holding cost: without it the drop and `pass` sit on one rollout tie and the half failed 1 seed in 20; with it the half holds on 20 of 20 seeds under the default weights (issue #13306).",
     },
     {
         label: "Graveyard hate: casts the mass reanimation spell with no exile artifact across the table",
