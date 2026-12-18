@@ -12,7 +12,8 @@ import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { buildSpellContext, resolveTopOfStack, type GameState } from "../state";
 import { projectPublicState } from "../../gameProjections";
 import { makeRng } from "../rng";
-import { searchWithTrace } from "../search";
+import { makeBlockDeltaLens, searchWithTrace } from "../search";
+import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import {
     LADDER_VARIANTS,
     resolveOpponentModel,
@@ -1534,6 +1535,19 @@ describe("true-hand opponent model — the Arm Census's Clairvoyant and Dose arm
         // A 50% dose: world 0 is ordinary, world 1 holds the Hand.
         expect(attempt(0.5, 1)).toBe("ran");
         expect(attempt(0.5, 2)).toMatch(/1 card\(s\).*3/);
+        // The block tie-break's lens samples its worlds under the same rule:
+        // of two lens worlds under a 50% dose, the second holds the Hand.
+        const lens = (samples: number) => () =>
+            makeBlockDeltaLens(
+                state,
+                "p1",
+                7,
+                { ...DEFAULT_EVAL_WEIGHTS, blockWorldSamples: samples },
+                undefined,
+                trueHand(0.5, [GIANT])
+            )({ kind: "pass" });
+        expect(lens(1)).not.toThrow();
+        expect(lens(2)).toThrow(/1 card\(s\).*3/);
         // An arm selected without a Hand refuses before searching anything.
         setSearchVariant(LADDER_VARIANTS.clairvoyant);
         try {
