@@ -12017,15 +12017,28 @@ function manaAbilityEffectsErrors(
  *  the card has no `aiEffects`. */
 export function validateAiEffectsScript(def: EffectScriptHost): string[] {
     const errors: string[] = [];
-    if (def.aiEffects === undefined) return errors;
-    const label = `${def.name} (${def.id}) aiEffects`;
-    validateEffectOpList(
-        def.aiEffects,
-        label,
-        EMPTY_BINDINGS,
-        errors,
-        undefined
-    );
+    if (def.aiEffects !== undefined) {
+        validateEffectOpList(
+            def.aiEffects,
+            `${def.name} (${def.id}) aiEffects`,
+            EMPTY_BINDINGS,
+            errors,
+            undefined
+        );
+    }
+    // A cast-time mode's sketch is a spell site of its own (CR 700.2).
+    const modes = def.modes ?? [];
+    for (let i = 0; i < modes.length; i++) {
+        const mode = modes[i];
+        if (mode.aiEffects === undefined) continue;
+        validateEffectOpList(
+            mode.aiEffects,
+            `${def.name} (${def.id}) mode "${mode.id}" aiEffects`,
+            EMPTY_BINDINGS,
+            errors,
+            undefined
+        );
+    }
     return errors;
 }
 

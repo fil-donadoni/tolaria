@@ -37,6 +37,11 @@ export const snuffOut = defineCard(() => ({
             condition: { kind: "control", filter: { subtypes: "Swamp" } },
         },
     ],
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        { op: "destroy", target: { target: 0 }, cantBeRegenerated: true },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target) ctx.destroy(target, { cantBeRegenerated: true });

@@ -2191,6 +2191,9 @@ export const wordOfUndoing = defineCard(() => ({
     manaCost: { U: 1 },
     types: ["Instant"],
     targetRequirement: { type: "Creature", count: 1 },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [{ op: "moveZone", target: { target: 0 }, to: "hand" }],
     resolve: (ctx: SpellContext) => {
         const t = ctx.targets[0];
         if (t?.type !== "permanent") return;

@@ -805,6 +805,23 @@ export const powerSink = defineCard(() => ({
     manaCost: { X: "X", U: 1 },
     types: ["Instant"],
     targetRequirement: { type: "spell", count: 1 },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The tapped lands of a player who does not pay are left out.
+    aiEffects: [
+        {
+            op: "mayPay",
+            player: { controllerOf: { target: 0 } },
+            cost: { genericEqualTo: { X: true } },
+            prompt: "Pay {X} to prevent your spell from being countered?",
+            bind: "$paid",
+        },
+        {
+            op: "if",
+            predicate: { not: { binding: "$paid" } },
+            then: [{ op: "counter", target: { target: 0 } }],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (!target || target.type !== "spell") return;
@@ -954,6 +971,25 @@ export const sirensCall = defineCard(() => ({
     // card is blocked on the missing forced-attack verb.
     // Blocked on: a new Op wrapping `setAllCreaturesMustAttack` (planned-
     // migratable — worth an issue if more forced-attack cards surface).
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The non-Wall creatures that could not attack: those that entered this turn.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                controller: "opponent",
+                filter: {
+                    type: "Creature",
+                    excludeSubtype: "Wall",
+                    enteredThisTurn: true,
+                },
+            },
+            effects: [{ op: "destroy", target: { ref: "$each" } }],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const activePlayerId = ctx.allPlayerIds.find(
             (id) => id !== ctx.controller

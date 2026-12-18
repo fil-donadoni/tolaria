@@ -35,6 +35,16 @@ export const detonate = defineCard(() => ({
     // half is not expressible even though the X-damage half is. Classifier
     // over-count (folds destroy + getX, blind to the destroy rider). Blocked
     // on a `cantBeRegenerated` field for the destroy Op, not on X.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "dealDamage",
+            amount: { X: true },
+            to: { player: { controllerOf: { target: 0 } } },
+        },
+        { op: "destroy", target: { target: 0 }, cantBeRegenerated: true },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "permanent") return;

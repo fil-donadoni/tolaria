@@ -820,6 +820,26 @@ export const spreadingPlague = defineCard(() => ({
             // protocol card: "share a color with it" needs the entering
             // creature's live colours against every other creature's, which no
             // Effect Script filter can say (see the paragraph above).
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Every other creature that shares a colour with the one that entered, as a sweep of creatures.
+            aiEffects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$each" },
+                            cantBeRegenerated: true,
+                        },
+                    ],
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PERMANENT_ENTERED") return;
                 const entered = { id: event.instanceId };
@@ -915,6 +935,16 @@ export const tsabosAssassin = defineCard(() => ({
             cost: { tap: true },
             useStack: true,
             targetRequirement: { type: "Creature", count: 1 },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The colour condition is left out.
+            aiEffects: [
+                {
+                    op: "destroy",
+                    target: { target: 0 },
+                    cantBeRegenerated: true,
+                },
+            ],
             resolve: (ctx) => {
                 const target = ctx.targets[0];
                 if (target?.type !== "permanent") return;

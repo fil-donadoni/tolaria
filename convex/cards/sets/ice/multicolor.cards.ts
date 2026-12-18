@@ -432,6 +432,12 @@ export const essenceVortex = defineCard(() => ({
     // even offering the choice, skipping straight to `destroy` when unaffordable
     // — the `mayPay` Op has no such pre-check gate. Blocked on: a dynamic
     // (ref-derived) life leg for `mayPay` — stays resolve().
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The life its controller may pay instead is left out.
+    aiEffects: [
+        { op: "destroy", target: { target: 0 }, cantBeRegenerated: true },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "permanent") return;
@@ -744,6 +750,21 @@ export const kjeldoranFrostbeast = defineCard(() => ({
             // combat role relative to a specific object (only zone/controller/
             // type). Blocked on: a combat-partner-of-source forEach selector
             // — stays resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Its combat partners, as the opponent's attackers it blocked.
+            aiEffects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "opponent",
+                        filter: { type: "Creature", isAttacking: true },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+            ],
             resolve: (ctx) => {
                 const selfId = ctx.sourceInstanceId;
                 const blockersByAttacker = ctx.getBlockersByAttacker();
@@ -842,6 +863,15 @@ export const meriekeRiBerit = defineCard(() => ({
             // plus the linked-destroy rider is not JSON-expressible. Blocked on:
             // a runtime-named marker counter + a linked leaves/untap destroy
             // rider — stays resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "gainControl",
+                    target: { target: 0 },
+                    controller: "controller",
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 const target = ctx.targets[0];
                 if (target?.type !== "permanent") return;

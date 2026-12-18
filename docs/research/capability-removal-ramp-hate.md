@@ -114,3 +114,39 @@ carry no `aiEffects` sketch, so no rule reads them: a miss for the derivator
 as for the Bot. The draw holds fourteen of them among its 30 nominees, more than
 the 6 the bar allows, so the half is expected to miss on them alone; the
 sketches are the repair, a Bot change of their own.
+
+## The removal closures sketched (issue #13350)
+
+> **Measured at `78e2803b4` (2026-12-18)**, with the sketches of issue #13350,
+> by `bun run capabilities:derive`.
+
+Forty-one removal closures now carry an `aiEffects` sketch: the script the
+Bot and the derivator read, never executed. Every one is tagged, and no other
+card in the catalogue moved.
+
+| Rule                        | Cards before | Cards now |
+| --------------------------- | -----------: | --------: |
+| `removal.creature.enabler`  |        1,446 |     1,480 |
+| `removal.land.enabler`      |           86 |        89 |
+| `removal.permanent.enabler` |          651 |       653 |
+| `removal.spell.enabler`     |          177 |       178 |
+| `removal.hand.enabler`      |          152 |       154 |
+
+Suplex counts in two rows, one per mode. No admitted row reads `removal`, so
+no stored vector moves. Two cards, Cuombajj Witches and Rag Man, leave the
+`cheat` payoff, which is not admitted either: that rule takes a card it cannot
+read whole, and their abilities can now be read.
+
+Five of the issue's cards are not removal, and carry no sketch:
+
+- Inquisition: its damage goes to a player.
+- Season of the Witch and Total War: both destroy the creatures that did not
+  attack, on both sides. The caster aims at nothing.
+- Remove Enchantments: it takes back its controller's own enchantments. The
+  only objects of the other deck it touches are Auras on attackers.
+- Vodalian War Machine: the closure only lets it attack despite defender.
+
+Three allowlist rows stay, because no sketch can clear them: Siren's Call's
+delayed trigger (a `delayedTriggers[]` body has no `aiEffects` field, so the
+card-level sketch stands in for it), and Merieke Ri Berit's two triggers that
+destroy the creature it stole (no selector names that creature).

@@ -93,6 +93,16 @@ export const solitude = defineCard(() => ({
                 count: { min: 0, max: 1 },
                 excludeSource: true,
             },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                { op: "exile", target: { target: 0 }, bind: "$creature" },
+                {
+                    op: "gainLife",
+                    player: { ref: "$creature.controller" },
+                    amount: { ref: "$creature.power" },
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 const target = ctx.targets[0];
                 if (!target) return; // "up to one": none chosen / CR 608.2b none legal

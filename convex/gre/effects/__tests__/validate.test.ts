@@ -745,6 +745,32 @@ describe("validateAiEffectsScript / validateAbilityAiEffectsScript — AI-only s
         expect(errors[0]).toContain("aiEffects");
     });
 
+    it("rejects an unknown Op in a cast-time mode's aiEffects (CR 700.2)", () => {
+        const errors = validateAiEffectsScript(
+            host({
+                modes: [
+                    {
+                        id: "burn",
+                        label: "Burn",
+                        oracleText: "Deal 3 damage to target creature.",
+                        resolve: () => {},
+                        aiEffects: [{ op: "vaproize", amount: 1 } as never],
+                    },
+                    {
+                        id: "exile",
+                        label: "Exile",
+                        oracleText: "Exile target artifact.",
+                        resolve: () => {},
+                        aiEffects: [{ op: "exile", target: { target: 0 } }],
+                    },
+                ],
+            })
+        );
+        expect(errors).toHaveLength(1);
+        expect(errors[0]).toMatch(/mode "burn" aiEffects/);
+        expect(errors[0]).toMatch(/unknown Op "vaproize"/);
+    });
+
     it("rejects a dangling ref in aiEffects (same ref/binding integrity check as effects[])", () => {
         const errors = validateAiEffectsScript(
             host({

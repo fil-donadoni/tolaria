@@ -376,6 +376,12 @@ export const ragMan = defineCard(() => ({
                 controller: "opponent",
                 count: 1,
             },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // A card at random: the creature-card filter is left out.
+            aiEffects: [
+                { op: "discardAtRandom", player: { target: 0 }, count: 1 },
+            ],
             resolve: (ctx: SpellContext) => {
                 const [target] = ctx.targets;
                 if (target?.type !== "player") return;

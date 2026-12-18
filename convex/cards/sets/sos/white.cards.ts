@@ -26,6 +26,28 @@ export const erode = defineCard(() => ({
     manaCost: { W: 1 },
     types: ["Instant"],
     targetRequirement: { type: ["Creature", "Planeswalker"], count: 1 },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        { op: "destroy", target: { target: 0 }, bind: "$victim" },
+        {
+            op: "choice",
+            kind: "search-library",
+            player: { ref: "$victim.controller" },
+            zone: "library",
+            filter: { type: "Land", supertype: "Basic" },
+            count: { min: 0, max: 1 },
+            prompt: "Search your library for a basic land card.",
+            bind: "$land",
+        },
+        {
+            op: "moveZone",
+            cards: { ref: "$land" },
+            player: { ref: "$victim.controller" },
+            from: "library",
+            to: "battlefield",
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (!target || target.type !== "permanent") return;

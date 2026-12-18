@@ -59,6 +59,10 @@ export const palaceJailer = defineCard(() => ({
                 count: 1,
                 controller: "opponent",
             },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The exile lasts until an opponent becomes the monarch.
+            aiEffects: [{ op: "exile", target: { target: 0 } }],
             resolve: (ctx: SpellContext) => {
                 const targetId = ctx.targets?.[0]?.id;
                 if (!targetId) return;

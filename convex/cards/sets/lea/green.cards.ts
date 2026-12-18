@@ -499,6 +499,32 @@ export const hurricane = defineCard(() => ({
     // Classifier over-count (folds dealDamageToEach → dealDamage + forEach +
     // getX, blind to the ability filter). Blocked on a forEach ability filter,
     // not on X (same class as Earthquake).
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature", hasAbility: "flying" },
+            },
+            effects: [
+                { op: "dealDamage", amount: { X: true }, to: { ref: "$each" } },
+            ],
+        },
+        {
+            op: "forEach",
+            select: { set: "players" },
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: { X: true },
+                    to: { player: { ref: "$each" } },
+                },
+            ],
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         ctx.dealDamageToEach(ctx.getX(), {
             creatures: { requireAbility: "flying" },
