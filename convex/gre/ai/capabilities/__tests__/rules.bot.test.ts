@@ -857,8 +857,21 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Exploration",
             "Rampant Growth",
             "Sakura-Tribe Elder",
+            // Mana again and again from play, by any ability: a loyalty
+            // ability, one that targets, a trigger, an untapped land, a
+            // granted ability, a token that stays.
+            "Chandra, Torch of Defiance",
+            "Deathrite Shaman",
+            "Lotus Cobra",
+            "Voyaging Satyr",
+            "Wilderness Reclamation",
+            "Multani's Harmony",
+            "Enduring Vitality",
+            "Argothian Opportunist",
         ],
-        // A land is a land drop; a fetch land nets none; mana once, then gone.
+        // A land is a land drop; a fetch land nets none; mana once, then gone:
+        // a ritual, an arrival, a death, a token sacrificed for it; a land
+        // tapping for another color taps once all the same.
         not: [
             "Forest",
             "Polluted Delta",
@@ -866,6 +879,15 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Dark Ritual",
             "Simian Spirit Guide",
             "Lightning Bolt",
+            "Reset",
+            "Priest of Gix",
+            "Su-Chi",
+            "Gild",
+            "Abundant Growth",
+            // A Saga chapter fires once (CR 714.2b); an untap of any
+            // permanent is no untapper of lands.
+            "Summon: G.F. Ifrit",
+            "Coral Trickster",
         ],
     },
     "ramp.payoff": {
@@ -884,15 +906,41 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Diabolic Edict",
             "Control Magic",
             "Pacifism",
+            // Toughness lowered (CR 704.5f), a fight, a control change, an
+            // exile until it leaves, an overloaded spell, a granted ability.
+            "Dismember",
+            "Toxic Deluge",
+            "Pounce",
+            "Dominate",
+            "Banisher Priest",
+            "Damn",
+            "Mizzium Mortars",
+            "Power of Fire",
         ],
-        not: ["Counterspell", "Lava Spike", "Giant Growth", "Stone Rain"],
+        // Power alone lowered answers nothing; a blink of its own creature
+        // neither.
+        not: [
+            "Counterspell",
+            "Lava Spike",
+            "Giant Growth",
+            "Stone Rain",
+            "Disorient",
+            "Ephemerate",
+        ],
     },
     "removal.land.enabler": {
         tags: ["Stone Rain", "Sinkhole", "Armageddon", "Wasteland"],
         not: ["Swords to Plowshares", "Naturalize", "Forest"],
     },
     "removal.permanent.enabler": {
-        tags: ["Vindicate", "Naturalize", "Disenchant", "Boomerang"],
+        tags: [
+            "Vindicate",
+            "Naturalize",
+            "Disenchant",
+            "Boomerang",
+            "Council's Judgment",
+            "Vandalblast",
+        ],
         not: ["Swords to Plowshares", "Stone Rain", "Counterspell"],
     },
     "removal.spell.enabler": {
@@ -901,7 +949,14 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Duress", "Swords to Plowshares", "Punk Frogs"],
     },
     "removal.hand.enabler": {
-        tags: ["Duress", "Thoughtseize", "Hymn to Tourach", "Mind Twist"],
+        tags: [
+            "Duress",
+            "Thoughtseize",
+            "Hymn to Tourach",
+            "Mind Twist",
+            "Thought-Knot Seer",
+            "Castigate",
+        ],
         // A discard of its controller's own cards is `discard`'s.
         not: ["Faithless Looting", "Counterspell", "Brainstorm"],
     },
