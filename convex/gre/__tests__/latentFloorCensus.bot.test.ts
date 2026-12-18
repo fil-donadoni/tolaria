@@ -162,7 +162,7 @@ describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 01
         ).toEqual(["delayed:no-effects"]);
     });
 
-    it("an each-player reference names its shape (CR 101.4)", () => {
+    it("an each-player reference names its shape", () => {
         const forEach = (select: unknown) =>
             probe(
                 upkeep([
