@@ -634,7 +634,8 @@ describe("gates: a chapter's script is judged like any ability's", () => {
 describe("gates: a Saga back face's fixture (CR 712.8e)", () => {
     it("clears the card-dependent forms its back-face chapters exhibit (CR 714.2b)", () => {
         const fixture = GOLDEN_FIXTURES.find(
-            (f) => f.card.name === "The Birth of Meletis"
+            (f) =>
+                f.card.name === "Era of Enlightenment // Hand of Enlightenment"
         )!;
         const { chapterAbilities, ...front } = fixture.expected;
         const { reasons } = runGates({
