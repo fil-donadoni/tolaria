@@ -1377,6 +1377,66 @@
         "landCount": 0,
         "libraryCount": 20
     },
+    "count replacement pricing: Disenchant takes the 5-MV floor enchantment over a blank 4-MV one": {
+        "cards": [
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 2,
+                "tapped": false
+            },
+            {
+                "name": "Disenchant",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Pulse of Llanowar",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Future Sight",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 8,
+        "landCount": 0,
+        "libraryCount": 20
+    },
+    "count replacement pricing: Disenchant takes the opposing token doubler over a 5-MV floor enchantment": {
+        "cards": [
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 2,
+                "tapped": false
+            },
+            {
+                "name": "Disenchant",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Anointed Procession",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Future Sight",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 8,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "counter count: draws with an Etched Oracle that keeps a counter after paying": {
         "cards": [
             {

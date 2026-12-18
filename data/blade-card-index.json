@@ -311,6 +311,16 @@
             "needsSetup": false
         },
         {
+            "label": "count replacement pricing: Disenchant takes the 5-MV floor enchantment over a blank 4-MV one",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
+            "label": "count replacement pricing: Disenchant takes the opposing token doubler over a 5-MV floor enchantment",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
             "label": "each-step dig: Disenchant takes the Oath of Druids that digs only the opponent's Craw Wurms, not the 2-MV artifact (issue #5627)",
             "tier": "must",
             "needsSetup": false
