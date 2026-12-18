@@ -416,7 +416,7 @@ function cascadeCeiling(card: CardInstanceState): number | null {
  *  also holds an ordinary cheap spell fails closed — which card the walk
  *  finds there is the order, and crediting a dead graveyard is the failure
  *  this gate exists to prevent. A card with no definition (a hidden
- *  placeholder) is no known stop and never opens the gate by itself. */
+ *  placeholder) may be such a spell, so it closes the gate too. */
 function cascadeFindsOnlyRecovery(
     library: readonly CardInstanceState[],
     ceiling: number
@@ -426,7 +426,8 @@ function cascadeFindsOnlyRecovery(
         const card = library[i];
         const id = (card.card as { id?: string }).id;
         const def = id ? tryGetDefinition(id) : undefined;
-        if (!id || !def || isLand(card)) continue;
+        if (!id || !def) return false;
+        if (isLand(card)) continue;
         if (manaValue(def.manaCost) >= ceiling) continue;
         if (!idRecoversFromGraveyard(id)) return false;
         found = true;
