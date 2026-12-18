@@ -31,8 +31,9 @@
                 "value-on-attack",
                 "cheat-target"
             ],
-            "reviewed": false,
-            "rationale": "oracle: an eight-drop flier whose enters and attack trigger edicts, discards, drains 3 and draws; reanimatable on its size, so also a cheat-target"
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler", "discard.enabler"],
+            "affirmed": []
         },
         "16c8d2fa-54a7-46e8-980c-905258497c90": {
             "enabler": ["self-mills", "lands-in-graveyard"],
@@ -291,8 +292,9 @@
         "179e954f-1d90-4ef4-b800-25845cc338e2": {
             "enabler": ["value-on-death"],
             "payoff": ["sacrifice-fodder"],
-            "reviewed": false,
-            "rationale": "oracle: free repeatable outlet — sacrifice a creature, deal 1 damage to any target"
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "e6befbc4-1320-4f26-bd9f-b1814fedda10": {
             "enabler": [],
@@ -351,8 +353,9 @@
         "d9482aab-6ddf-48e1-84fa-b13d5ff81e69": {
             "enabler": ["self-mills", "land-enters"],
             "payoff": ["land-enters", "lands-in-graveyard"],
-            "reviewed": false,
-            "rationale": "oracle: an extra land play and lands from the graveyard, plus a landfall mill trigger; the lands it plays from the graveyard must get there first (lands-in-graveyard)"
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "fa7a55aa-ae61-4933-b7a4-dcc55dac6fcd": {
             "enabler": ["discard-outlet"],
@@ -556,8 +559,8 @@
                 "value-on-attack"
             ],
             "reviewed": true,
-            "judged": ["discard.payoff"],
-            "affirmed": []
+            "judged": ["discard.payoff", "in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
         },
         "0f7585c8-9e21-4eef-afc1-2852de23db2f": {
             "enabler": ["self-mills", "land-enters", "lands-in-graveyard"],
@@ -1057,7 +1060,9 @@
         "9e7fb3c0-5159-4d1f-8490-ce4c9a60f567": {
             "enabler": [],
             "payoff": ["cheap-artifact", "value-on-etb"],
-            "reviewed": false
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
         },
         "75961d36-acf6-425f-9698-0bf52af74f31": {
             "enabler": [],
@@ -1121,8 +1126,8 @@
             "enabler": ["reanimatable"],
             "payoff": ["self-mills", "discard-outlet"],
             "reviewed": true,
-            "judged": ["cheat.enabler", "in-graveyard.payoff"],
-            "affirmed": ["cheat.enabler", "in-graveyard.payoff"]
+            "judged": ["in-graveyard.payoff", "cheat.enabler"],
+            "affirmed": ["in-graveyard.payoff", "cheat.enabler"]
         },
         "7c024bae-5631-4e20-ac69-df392ac9e109": {
             "enabler": [],
@@ -1150,8 +1155,9 @@
         "f328d6e0-d808-4abe-b6a2-cc557b27c329": {
             "enabler": [],
             "payoff": ["value-on-etb", "reanimatable", "cheat-target"],
-            "reviewed": false,
-            "rationale": "oracle: a six-drop whose enters trigger exiles three of the opponent's cards and casts one free; reanimatable on its size, so also a cheat-target"
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
         },
         "16448d95-ee21-4def-b880-26f6f159c213": {
             "enabler": ["reanimatable"],
@@ -1169,14 +1175,16 @@
         "a6539e26-b63b-4725-9407-caaf451de084": {
             "enabler": [],
             "payoff": ["reanimatable", "cheat-target"],
-            "reviewed": false,
-            "rationale": "oracle: a six-drop 6/5 nearly unblockable body; reanimatable on its size, so also a cheat-target"
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
         },
         "05bdd22c-3e11-4c29-bdfa-d3dfc0e90a9f": {
             "enabler": ["discard-outlet", "cheap-spell", "lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "discard.enabler"],
+            "affirmed": ["discard.enabler"]
         },
         "d5c782cc-c951-4c6f-a93f-774ae6c1c214": {
             "enabler": ["reanimatable", "value-on-attack", "cheap-spell"],
@@ -1190,9 +1198,9 @@
             "payoff": ["self-mills", "discard-outlet"],
             "reviewed": true,
             "judged": [
-                "cheat.enabler",
                 "discard.payoff",
-                "in-graveyard.enabler"
+                "in-graveyard.enabler",
+                "cheat.enabler"
             ],
             "affirmed": ["cheat.enabler"]
         },
@@ -1219,8 +1227,8 @@
             "enabler": ["reanimatable"],
             "payoff": ["self-mills", "discard-outlet"],
             "reviewed": true,
-            "judged": ["discard.payoff"],
-            "affirmed": []
+            "judged": ["discard.payoff", "cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
         },
         "311a6257-dd77-4bb6-81cb-c8e7862350f3": {
             "enabler": ["reanimatable"],
@@ -1298,8 +1306,12 @@
             "enabler": ["big-artifact", "discard-outlet"],
             "payoff": ["cheap-artifact", "value-on-etb"],
             "reviewed": true,
-            "judged": ["cheat.enabler", "discard.enabler"],
-            "affirmed": []
+            "judged": [
+                "discard.enabler",
+                "cheat.enabler",
+                "in-graveyard.payoff"
+            ],
+            "affirmed": ["in-graveyard.payoff"]
         },
         "2ba70366-b6ae-423a-a8d8-29d2b8afd939": {
             "enabler": ["discard-outlet"],
@@ -1364,8 +1376,9 @@
         "95c14c4d-6c16-4826-8d93-d89ad04aee09": {
             "enabler": [],
             "payoff": ["value-on-etb", "reanimatable", "cheat-target"],
-            "reviewed": false,
-            "rationale": "oracle: a seven-drop whose enters trigger casts a free spell from each library; reanimatable on its size, so also a cheat-target"
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
         },
         "1b832fda-d7c4-4566-884c-2a8b6da15488": {
             "enabler": ["cheap-spell"],
@@ -1394,7 +1407,9 @@
         "24c0d87b-0049-4beb-b9cb-6f813b7aa7dc": {
             "enabler": ["discard-outlet"],
             "payoff": ["value-on-etb"],
-            "reviewed": false
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
         },
         "1b406cc5-75c9-430a-83a2-de0f2a8aeae6": {
             "enabler": ["self-mills"],
@@ -1517,7 +1532,9 @@
         "64a5d494-efa1-446b-bebe-2ad36e154376": {
             "enabler": ["value-on-cast"],
             "payoff": [],
-            "reviewed": false
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
         },
         "af2d23da-70a1-49ba-91bf-c110cc4bbedc": {
             "enabler": ["value-on-cast", "cheap-spell"],
@@ -1636,7 +1653,9 @@
         "f6fb576e-a4a4-496b-b553-3f81cc651210": {
             "enabler": ["discard-outlet"],
             "payoff": ["value-on-etb"],
-            "reviewed": false
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
         },
         "50283122-b8c4-4fb3-8eba-6252b72222f4": {
             "enabler": ["value-on-cast", "cheap-spell"],
@@ -1998,8 +2017,9 @@
         "c1e0f201-42cb-46a1-901a-65bb4fc18f6c": {
             "enabler": ["go-wide"],
             "payoff": ["cheap-artifact-mv-1"],
-            "reviewed": false,
-            "rationale": "oracle: chapter II grants a repeatable ability creating a Construct token each activation; finds an artifact with mana cost {0} or {1}, so it is a payoff of cheap-artifact-mv-1, not plain cheap-artifact"
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
         },
         "e2b826be-4256-4fd6-ad4d-6c80933ee940": {
             "enabler": [],
@@ -2124,8 +2144,9 @@
         "4b4956a2-9a39-4152-9c98-70e4b2acfa26": {
             "enabler": ["cheap-spell"],
             "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: instant at mana value 2, the cheap-spell ENABLER clause"
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "581f3780-c480-48c6-b15c-1618f2feccb9": {
             "enabler": ["cheap-spell"],
@@ -2209,8 +2230,9 @@
         "eee9e106-a248-49d2-b8c8-6bbcd56ce739": {
             "enabler": ["cheap-spell"],
             "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: sorcery at mana value 1, the cheap-spell ENABLER clause"
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
         },
         "3df8c148-e87d-4043-9d8b-ec72bf8b6d5d": {
             "enabler": ["cheap-spell"],
@@ -2227,8 +2249,9 @@
         "eb9273ea-9a41-42e3-8c9c-0d50b127a818": {
             "enabler": ["cheap-spell"],
             "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: sorcery at mana value 2, the cheap-spell ENABLER clause"
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler", "discard.enabler"],
+            "affirmed": []
         },
         "61f0c6f6-b90d-4eb1-a5db-86e0a3997501": {
             "enabler": ["cheap-spell"],
@@ -2426,8 +2449,9 @@
         "ee8e9928-d9b2-4570-adb8-44b34115decd": {
             "enabler": [],
             "payoff": ["land-enters"],
-            "reviewed": false,
-            "rationale": "oracle: landfall — a Clue per land entering"
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
         },
         "b3dd3c7d-4685-4579-b483-14ddaaaddf5b": {
             "enabler": [],
@@ -2792,7 +2816,8 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "7508d531-da52-41fb-a729-3f5704c9a194": {
             "enabler": ["land-enters"],
@@ -2888,7 +2913,8 @@
             "enabler": ["land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler"]
+            "judged": ["land-enters.enabler", "in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "9c110fa1-2320-4652-b282-ed064a9ec9a9": {
             "enabler": ["lands-in-graveyard"],
@@ -3211,7 +3237,8 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "1d7c6801-2c75-435c-a16b-a30b8c3a6be2": {
             "enabler": ["land-enters"],
@@ -3284,8 +3311,12 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler", "in-graveyard.enabler"],
-            "affirmed": []
+            "judged": [
+                "in-graveyard.land.enabler",
+                "in-graveyard.enabler",
+                "in-graveyard.payoff"
+            ],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "44bdbed8-5d21-4bf5-8a32-9623b1139c85": {
             "enabler": ["land-enters"],
@@ -3419,13 +3450,15 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "7e68f4df-88ce-4e09-a03c-7edf40bff167": {
             "enabler": ["land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler"]
+            "judged": ["land-enters.enabler", "cheat.enabler"],
+            "affirmed": []
         },
         "7fe593eb-df3c-43e5-97a6-418f91e87cb3": {
             "enabler": [],
@@ -3559,13 +3592,18 @@
             "enabler": ["land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler"]
+            "judged": ["land-enters.enabler", "cheat.enabler"],
+            "affirmed": []
         },
         "ce33c84e-008c-48d8-a8e8-77cd19cc4f1f": {
             "enabler": ["land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "in-graveyard.payoff"],
+            "judged": [
+                "land-enters.enabler",
+                "in-graveyard.payoff",
+                "cheat.enabler"
+            ],
             "affirmed": ["in-graveyard.payoff"]
         },
         "d2000219-0a57-48e6-ab0f-d5ad0fb7bcf6": {
@@ -3590,7 +3628,8 @@
             "enabler": ["land-enters"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler"]
+            "judged": ["land-enters.enabler", "cheat.enabler"],
+            "affirmed": []
         },
         "d8f81e8a-e309-4bac-81de-326756cd8901": {
             "enabler": ["land-enters"],
@@ -3655,7 +3694,8 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler"]
+            "judged": ["land-enters.enabler", "cheat.enabler"],
+            "affirmed": []
         },
         "233f4a05-057b-48f4-8f56-8d4a060a40e4": {
             "enabler": ["land-enters"],
@@ -3673,7 +3713,8 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "in-graveyard.payoff"],
+            "affirmed": []
         },
         "04135bf7-2bcf-4a92-80f0-6d5eefca551b": {
             "enabler": [],
@@ -3709,7 +3750,8 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "discard.enabler"],
+            "affirmed": ["discard.enabler"]
         },
         "14ac6bde-1fef-45f4-b505-80a66b03140a": {
             "enabler": [],
@@ -3739,7 +3781,8 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "discard.enabler"],
+            "affirmed": ["discard.enabler"]
         },
         "31aa943f-c9db-43dc-8a72-7ef56f9f5c8b": {
             "enabler": ["lands-in-graveyard"],
@@ -3762,13 +3805,13 @@
                 "in-graveyard.land.enabler",
                 "discard.enabler",
                 "discard.payoff",
-                "in-graveyard.enabler",
-                "in-graveyard.payoff"
+                "in-graveyard.payoff",
+                "in-graveyard.enabler"
             ],
             "affirmed": [
                 "discard.enabler",
-                "in-graveyard.enabler",
-                "in-graveyard.payoff"
+                "in-graveyard.payoff",
+                "in-graveyard.enabler"
             ]
         },
         "347cee3a-6e0e-43c2-85e5-531b19297c3d": {
@@ -3851,7 +3894,9 @@
             "judged": [
                 "in-graveyard.land.enabler",
                 "discard.payoff",
-                "in-graveyard.payoff"
+                "in-graveyard.payoff",
+                "in-graveyard.enabler",
+                "discard.enabler"
             ],
             "affirmed": []
         },
@@ -4053,7 +4098,8 @@
             "enabler": ["lands-in-graveyard"],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.land.enabler"]
+            "judged": ["in-graveyard.land.enabler", "in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         },
         "c3ba1e0d-5e3d-4fa7-9b58-5b90944b43c5": {
             "enabler": [],
@@ -4101,7 +4147,12 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler", "cheat.enabler"],
+            "judged": [
+                "land-enters.enabler",
+                "cheat.enabler",
+                "in-graveyard.enabler",
+                "discard.enabler"
+            ],
             "affirmed": []
         },
         "e21f21d0-d2a4-4617-bda1-72b683fe3011": {
@@ -4133,7 +4184,8 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["land-enters.enabler"]
+            "judged": ["land-enters.enabler", "cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
         },
         "f4becdbb-9089-4c54-a681-6510d90cc99e": {
             "enabler": [],
@@ -4440,7 +4492,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.enabler"],
+            "judged": ["in-graveyard.enabler", "in-graveyard.payoff"],
             "affirmed": ["in-graveyard.enabler"]
         },
         "33b94db1-ac8c-4667-81d5-408df0f30879": {
@@ -4720,7 +4772,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["in-graveyard.payoff"],
+            "judged": ["in-graveyard.payoff", "cheat.enabler"],
             "affirmed": []
         },
         "658cfcb7-81b7-48c6-9dd2-1663d06108cf": {
@@ -4755,7 +4807,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["discard.enabler"],
+            "judged": ["discard.enabler", "in-graveyard.payoff"],
             "affirmed": ["discard.enabler"]
         },
         "69ed2b52-2862-423c-8ce3-6c8232d9d92c": {
@@ -5196,7 +5248,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["cheat.payoff"],
+            "judged": ["cheat.payoff", "in-graveyard.payoff"],
             "affirmed": ["cheat.payoff"]
         },
         "ba752243-2727-4b8a-8e21-e70becfd4ff3": {
@@ -5329,8 +5381,8 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["cheat.enabler", "in-graveyard.payoff"],
-            "affirmed": ["cheat.enabler", "in-graveyard.payoff"]
+            "judged": ["in-graveyard.payoff", "cheat.enabler"],
+            "affirmed": ["in-graveyard.payoff", "cheat.enabler"]
         },
         "d631e7da-bd71-424a-a349-9bce0fd16b1f": {
             "enabler": [],
@@ -5525,7 +5577,7 @@
             "enabler": [],
             "payoff": [],
             "reviewed": true,
-            "judged": ["discard.payoff"],
+            "judged": ["discard.payoff", "in-graveyard.payoff"],
             "affirmed": []
         },
         "fa3ed9d2-9053-4583-a226-0ab49bbdab6e": {
@@ -5590,6 +5642,1088 @@
             "reviewed": true,
             "judged": ["in-graveyard.payoff"],
             "affirmed": ["in-graveyard.payoff"]
+        },
+        "0232f188-44f2-4aee-963c-6f6edc4a21ac": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "0279fd3c-9252-4958-9d7a-5f33aa25907e": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "03250752-bd85-485a-b19a-fa344c4ffd50": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "04462629-fb03-40e8-84e6-4a66e4d5392b": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "04bbd231-0d5f-4cbf-92a7-10d2c5c4b82c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "06452630-621b-498e-8f25-ecfe544d4213": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "086fc7fb-efcf-4676-8455-39b63edaec6a": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "0950bfe7-2600-4e01-8f54-f03a5c023520": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "0a5df970-c6ba-4824-b8ba-67244aec2b82": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "0a96a608-9237-41c1-824c-89d5fad939ad": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "0c1a0ebd-1add-49e6-b5e6-5b26abb1de88": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "0e62aa7e-d9f9-42d4-9eed-5f51f88047c6": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "0e9d2e2a-c608-4787-bbd9-e1871f681b58": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "105176cc-26b0-42a8-8913-5540f54656f7": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "11ee2c64-68f1-434b-8092-ae80d6575666": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "12c25a4c-d93a-402b-999f-0b9919123cc5": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "156d7c70-6c6d-4052-9d44-029ba1bb66e4": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "162dd988-0beb-48e4-9eaa-a08ddb835648": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "16b93c93-5944-4289-bc5a-30b6e73b0dfd": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "177ece7c-b979-4a31-ba5f-6a8a382f2862": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "18787a2d-6688-47e9-94bc-ccf229df823f": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "1b2f83d5-9269-4297-b507-558c2bdec32b": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "1b9296ca-39a8-4aad-be92-0a56c704e950": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "1d5569e3-278c-4cf3-860e-712010333fe6": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "205eb029-68a0-4895-b142-2eb09987b5cb": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "27bb371f-d49f-41bd-bbe0-d5e1e2067e36": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": [
+                "cheat.enabler",
+                "in-graveyard.enabler",
+                "in-graveyard.payoff"
+            ],
+            "affirmed": ["cheat.enabler"]
+        },
+        "2926777a-4f6e-4965-ba83-22cf7df02602": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "29c65978-e5b0-428e-aace-f99768ca6106": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "2a6240e7-d3aa-40e9-a627-58e7bf62525c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "2d1576d4-15a3-4e91-84ef-e71e258185e7": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler", "discard.enabler"],
+            "affirmed": ["in-graveyard.enabler", "discard.enabler"]
+        },
+        "336b3b8f-d104-4f06-ad4f-c92b8a9038ca": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "3475fcc6-ee53-48da-89d2-80685a584e6a": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "37de06dc-c0c1-4edb-9732-2d16dbabfb31": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "399c06d5-af2a-47a1-9239-ff14224a026b": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "3a2aeaeb-7853-4588-8a5e-cfd997ba8515": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "3a55f484-5734-469c-8d41-95ce44473ec1": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "3ba16fbf-2d44-4337-87cb-6ff6b84a258a": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "3be0ff69-d9f3-4b81-b02f-1360e4064aff": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "3c97c8a5-33b3-4f7f-a224-bb4df7b4bcc0": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "3d654bec-4eb2-4df6-b71e-ce59a718f903": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "3f69050b-c54d-43f2-8348-2801c365dc4c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "4216656e-90e8-45fc-a0f6-0d0d79d0a021": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "4275a8dd-f777-4160-b773-9a868e743218": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "4389fbcd-182a-4cac-b14f-aa971948cf8e": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "43cf33cc-c1ac-4196-aa82-b27083694f64": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "44670666-9028-4b4a-a5af-a3bf35fc6a21": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "4742800a-4872-4c2d-b884-01e0ba16950c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "48ab243e-d08d-4ece-9725-4bb5f67b1c92": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "4b335496-05d2-40f5-a52c-10029f7fa008": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "4c879981-f3a9-4da4-bf49-fb6ccea739b8": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "53ec4ad3-9cf0-4f1b-a9db-d63feee594ab": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "56113cde-4210-46be-bd53-8966c36ef2a3": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "5776e576-5562-45ea-a29b-185410317e17": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "58095f6b-d937-4871-b3af-5c6a1d9c04b3": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "586a1d9f-59ae-41a7-8de7-d6c4553ea79e": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "594cb7dc-ea88-4909-ab40-1d40fecc9817": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "597bc4ae-335d-4d1d-8a57-530291abc540": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "5b742d75-860d-4b90-89cb-4292f18aed39": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "5e2c5f0a-755f-4d4f-b5f8-a938562797f9": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "5fe70295-e550-4577-a341-dab6c25aabfd": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "5ffd1a43-5613-4058-9e51-fd3cc1585651": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "61278908-a1b4-4b4c-84f5-498ca41fc6b6": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "61d0f2f2-f6e2-4b8a-8418-10b17c5e0ea9": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "62ef2f37-b8ad-47ad-89ca-d6abcb7ff21b": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "636c4042-703f-4548-9a0f-cb550c468bf9": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "644319c2-f122-4369-b1f8-56ad7d8ce861": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "6633cab9-23f9-474e-96f1-ca7c0c67691c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "69c3b2a3-0daa-4d42-832d-fcdfda6555ea": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.payoff"],
+            "affirmed": ["cheat.payoff"]
+        },
+        "69c9e4a5-735f-471c-ab1a-6e6d50ba5724": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "6b36712c-1ccb-4efe-8db8-823b9b80a99f": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "6c030108-2995-4fb0-9b80-efdfdd0f11e0": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "6e091dd6-149f-46ea-bae0-224e79e3aacb": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "7287f68f-f2e2-4e6f-a772-29a629bb9ccd": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "72ae22c3-2dea-463e-894a-188657849909": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "72c1a731-7854-42b1-8719-ac3c2a269c1f": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.payoff"],
+            "affirmed": []
+        },
+        "72e805e9-69be-45c1-aa04-f460641a0c1e": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "74b1ba9c-ee62-461f-8422-f791274e2f1c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "7a414f0e-b157-4570-8213-1c58a96bf7a5": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "7c884e1e-fecb-4330-b3de-5fc2a60f7173": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff", "discard.enabler"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "7ced5797-5de0-43ca-9dc9-e48912333a70": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "84b5f6da-5e0f-4cce-92fe-7aa69124e265": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "890ac54c-6fd7-4e46-8ce4-8926c6975f60": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "8d5f3008-2af8-4e81-8847-1c91f524e747": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "93e3c013-319f-4a77-a55e-11323468b8ea": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "94db1674-d72b-4c1f-b436-490e5363bee7": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "983f7521-16e3-4057-a482-7d86392daa57": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "98a6fba0-e5fc-4fa8-9895-8e4b8272bebe": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "9940d992-1ba1-40ec-9b93-17d773452c4b": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "9b809f89-13c7-4236-86a5-60745defb271": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "9b848caa-aad8-4060-8f86-304a8556de2d": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "9ba582d7-1dce-4664-8bd9-6b419596788c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "9c5fc053-7b0b-4e76-bf87-ccdb1e8752ed": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "9c6e19a1-b9ea-4724-96d6-63c4b4967257": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "9c776984-99ea-4181-ac95-78c41ba9d54f": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "9ea5e61c-d903-410b-9acf-96a917ce05cc": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "a1b6f13e-63d0-46bf-aa57-23c2dbdf62dd": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "a3d70a07-8d91-462c-aa96-901cc9a81531": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "a6522f01-ae7a-467e-9a05-530a5ccd304d": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "a80582b1-09db-45f8-b362-0e5207a5a8e6": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler", "in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "a9197a67-6609-496c-9aae-825ede4f755b": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "a95b6baf-01e6-49c3-9a26-394b127d53c3": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "ab707e7f-8ab5-43f1-9428-6a17c1b672fa": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.payoff"],
+            "affirmed": ["cheat.payoff"]
+        },
+        "ad542aa9-5c0e-4962-b167-9071e66f9c03": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "aec6b2b7-625a-451d-bc0b-4456f5bf2719": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": []
+        },
+        "af822507-fd4c-454b-ab07-106c81c535bf": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "b4859462-1a80-40a7-ab42-38ccb6443ea4": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "b5243fc3-176b-44a3-9f1a-ab069a08757a": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "b89deafd-cb7c-4da7-ab9b-8f795554a705": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "b8dd933a-19ed-4d30-a94a-bfb2f66f8f13": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "bb6af436-bcfd-4d47-a1aa-e84b587a725a": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "bf9991fd-ea6a-4ed7-b5f1-46a95f8d0634": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "c0530e09-5206-460e-abd2-e928eca294a5": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "c222577d-a3c7-41d9-b11b-62065bdb98ef": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "c6ab42e4-4c87-4fc1-b7a9-1c0ff7d791fb": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "c70ceae6-8b25-4ce2-b89b-45300401fec5": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "c752a0b9-cc87-4c3e-a1e8-0162715e011a": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "c9f1dc85-3cda-45d6-8d65-3cb93854bb16": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "ca30ea9e-9302-4dd0-a572-b5c6e6894851": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "ca3614c2-39b4-4f67-adab-373dcb9e4553": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "ca571ee8-07a2-43b8-9acf-89cbfd3cf7c9": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "ce3756f7-0d99-4562-b32d-66de18a58fdf": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "ce4ff0f5-abee-4f3e-89ae-1b7ee771ec68": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "cffae8d0-7b4e-42ed-8124-24a86b38f490": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "d3ca6dd9-040a-4122-9308-8dcd0d506ada": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "d52868cb-087e-4f91-91bc-455f2e2e7cd7": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "d6695fa8-881c-407c-91d9-3ac770372d35": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "dbd8115e-4cb3-49b6-b74f-8fcfa28c6404": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "dc5c6675-6e0f-427d-9399-a6e7fc6215f1": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "dce5db87-4a78-4b8d-b5c2-918ccd1ba4e3": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "de92facf-762b-4a23-8d5e-bb673b0500c0": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "e064174b-8f07-4fea-9eef-c3b5d0220b1a": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "e07df65c-ebcc-4873-b928-d99040d1f2f6": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": []
+        },
+        "e3d3df64-1e90-4aef-86ae-0062aa23ff30": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "e574e522-2632-4cd4-8545-c582ac3b641f": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "e674aa8a-668a-4345-95ee-73a0b87bbcb1": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "e7c53ba4-9956-4cd6-85ca-2d6b61a5127c": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "e8a1ffcb-40a7-423f-b28a-b5b4c1c9ffd0": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "e9d1f317-efd1-4595-92e2-44815a2b8147": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "e9f4b7fc-8793-43af-ade3-b23846a80457": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "ec733373-3f68-47ad-ac35-6f39092f1e26": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": []
+        },
+        "ec89ee13-34ef-41c8-8fe4-0a6b21df2032": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "f03109b9-54a8-4d68-97c2-e42c7d5c2d41": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "f0336e07-8eaf-4b90-af54-4764e5ba50f2": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "f1e5cafb-b0e6-4ee5-8c58-6f8e5ef2b9da": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "f2fc46e2-5e19-4999-a4cd-1e84697066c1": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
+        },
+        "f3012e10-566b-447c-bb0a-dfc38c8e0fdf": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.payoff"],
+            "affirmed": ["in-graveyard.payoff"]
+        },
+        "f387c86a-702f-4f86-bcb9-d2bfa46fd211": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "f40bd797-4d12-4098-a1a8-d7e5b7b82ac9": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "f6fdb814-45c6-4d14-afff-7f5bd1bd10a1": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": []
+        },
+        "f72ced22-1f2c-4fa6-a938-8ebe2c15cc8d": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.payoff"],
+            "affirmed": ["cheat.payoff"]
+        },
+        "f8900f91-cb17-4f99-a5ce-15819369beb8": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "fb086307-b089-45ba-81d3-789ed35dc5b8": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["cheat.enabler"],
+            "affirmed": ["cheat.enabler"]
+        },
+        "fb989895-a5c7-4151-8620-ab277d826303": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["discard.enabler"],
+            "affirmed": ["discard.enabler"]
+        },
+        "ff77e1ee-7fa3-4370-a0c9-ec008b63302f": {
+            "enabler": [],
+            "payoff": [],
+            "reviewed": true,
+            "judged": ["in-graveyard.enabler"],
+            "affirmed": ["in-graveyard.enabler"]
         }
     }
 }

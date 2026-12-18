@@ -72,6 +72,20 @@ describe("in-graveyard enabler quantities (ADR 0192 Amendment I, point 6)", () =
         expect(repeatable("Stitcher's Supplier")).toBe(0);
     });
 
+    it("any number, as many as its controller picks, counts no card", () => {
+        // "Sacrifice any number of lands" is written as the largest safe
+        // count: read literally it would add past the safe integers in a
+        // vector and the Playbook service refuses the entry.
+        expect(quantitiesOf("Scapeshift", "in-graveyard.land")?.cards).toBe(0);
+        for (const name of ["Genesis Device", "Iname, Death Aspect"]) {
+            for (const quantity of capabilitiesOf(card(name)).quantities) {
+                expect(quantity?.cards ?? 0).toBeLessThan(1000);
+            }
+        }
+        expect(quantitiesOf("Scapeshift", "in-graveyard.land")?.chosen).toBe(1);
+        expect(unreadSites("Scapeshift")).toEqual(["spell"]);
+    });
+
     it("a count computed in play tags the card, counts no card and is named unread", () => {
         // A whole hand (CR 701.9a), every land, a reveal until a card is found.
         expect(quantitiesOf("Wheel of Fortune", "in-graveyard.land")).toEqual({

@@ -512,7 +512,9 @@ in each pool (`mana.pool.*`) and the counters on permanents
 seat's own hand, library, battlefield, graveyard and exile, the other side's
 battlefield, graveyard and exile only. It has a column only for a row the
 owner has admitted (`convex/gre/ai/capabilities/admitted.ts`, ADR 0192):
-today the Lands goals, `land-enters` and `in-graveyard.land`, both sides. A pointer family reads the thing pointed at as the
+today the Lands goals, `land-enters` and `in-graveyard.land`, both sides,
+`discard`, both sides, and the `in-graveyard` payoff for any card and for
+creature cards. A pointer family reads the thing pointed at as the
 card it is and ends in two sides, whose that thing is and whose the pointer is:
 `aim.type.Creature.opp.self` is a creature of theirs my spell aims at. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
