@@ -1082,6 +1082,11 @@
             "label": "expiring exile land: play the exiled land before the hand land (CR 305.2)",
             "tier": "must",
             "needsSetup": false
+        },
+        {
+            "label": "Self-damaging land drop: plays the Fastbond land at 12 life with no opposing creatures",
+            "tier": "must",
+            "needsSetup": false
         }
     ],
     "Mox Diamond": [
