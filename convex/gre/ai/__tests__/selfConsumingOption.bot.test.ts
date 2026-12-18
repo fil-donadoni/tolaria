@@ -25,7 +25,13 @@ import {
 import { cardValueById, withSelfConsumingOption } from "../../cardValue";
 import { dslSelfConsumingOption } from "../cardScriptValue";
 import { contextFreeGrounding } from "../grounding";
-import { tokenDefinitionId, tryGetDefinition } from "../../../cards/registry";
+import {
+    tokenDefinitionId,
+    tryGetDefinition,
+    withTemporaryDefinition,
+} from "../../../cards/registry";
+import { nonCreatureBodyRaw } from "../../creatureBody";
+import type { CardDefinition } from "../../../cards/types";
 import { findTokenSpec } from "../../../cards/tokenCatalogue";
 import { getCardByName } from "../../../cards";
 import type { BladeScenario } from "../blade/types";
@@ -178,6 +184,54 @@ describe("a self-consuming ability is option worth on its permanent (issue #9592
             40
         );
         expect(withSelfConsumingOption(8, undefined)).toBe(8);
+    });
+});
+
+// A non-creature whose only clause is a self-consuming ability the option
+// reader prices is a Complete Script (ADR 0151): it reads its own number —
+// nothing from other scripts, lifted by the option — never the Latent Floor.
+describe("a priced self-consuming ability completes its card's script", () => {
+    const VAULT = {
+        id: "self-consuming-vault-probe",
+        name: "Self-Consuming Vault Probe",
+        rarity: "common",
+        types: ["Artifact"],
+        manaCost: { generic: 4 },
+        activatedAbilities: [
+            {
+                id: "self-consuming-vault-probe-draw",
+                cost: { mana: { generic: 2 }, sacrifice: true },
+                effects: [{ op: "draw", player: "controller", count: 2 }],
+            },
+        ],
+    } as unknown as CardDefinition;
+
+    it("reads the option's lift over nothing, not over the `base + MV` floor", () => {
+        const option = dslSelfConsumingOption(VAULT);
+        expect(option).toBeDefined();
+        const worth = withTemporaryDefinition(VAULT, () =>
+            cardValueById(VAULT.id)
+        );
+        expect(worth).toBe(withSelfConsumingOption(0, option));
+        expect(worth).toBeLessThan(nonCreatureBodyRaw(4));
+    });
+
+    it("a cost the reader cannot price keeps the floor", () => {
+        const unpriced = {
+            ...VAULT,
+            activatedAbilities: [
+                {
+                    ...VAULT.activatedAbilities![0],
+                    cost: {
+                        sacrifice: true,
+                        addCounter: { type: "charge", count: 1 },
+                    },
+                },
+            ],
+        } as unknown as CardDefinition;
+        expect(
+            withTemporaryDefinition(unpriced, () => cardValueById(unpriced.id))
+        ).toBe(nonCreatureBodyRaw(4));
     });
 });
 

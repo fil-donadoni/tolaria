@@ -118,8 +118,16 @@ describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 01
                     },
                 ],
             });
+        // A cost the option reader cannot price (`activationCostPrice`).
         expect(
-            completeScriptBlockers(ability({ cost: { sacrifice: true } }))
+            completeScriptBlockers(
+                ability({
+                    cost: {
+                        sacrifice: true,
+                        addCounter: { type: "charge", count: 1 },
+                    },
+                })
+            )
         ).toEqual(["ability:self-consuming-cost"]);
         expect(
             completeScriptBlockers(ability({ activateFromHand: true }))
@@ -130,6 +138,51 @@ describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 01
         expect(completeScriptBlockers(byName("Mana Crypt"))).toContain(
             "ability:mana"
         );
+    });
+
+    it("a self-consuming ability the option reader prices is read: its Ops face the beneficence check (CR 602.1a)", () => {
+        const consuming = (extra: Record<string, unknown>) =>
+            probe({
+                activatedAbilities: [
+                    {
+                        id: "probe-consuming",
+                        cost: { mana: { generic: 2 }, sacrifice: true },
+                        effects: [
+                            { op: "draw", player: "controller", count: 2 },
+                        ],
+                        ...extra,
+                    },
+                ],
+            });
+        expect(completeScriptBlockers(consuming({}))).toEqual([]);
+        // Exiling it is the same option (`cost.exileThis`).
+        expect(
+            completeScriptBlockers(
+                consuming({ cost: { mana: { generic: 2 }, exileThis: true } })
+            )
+        ).toEqual([]);
+        // A `neutral` Op in its script still blocks, as in any other script.
+        expect(
+            completeScriptBlockers(
+                consuming({
+                    effects: [
+                        { op: "draw", player: "controller", count: 2 },
+                        { op: "sacrifice", permanents: { ref: "$picked" } },
+                    ],
+                })
+            )
+        ).toEqual(["op:sacrifice"]);
+        // A target that can be a foreign permanent: no context-free price, so
+        // the clause stays unread (Seal of Cleansing, CR 115.1c).
+        expect(completeScriptBlockers(byName("Seal of Cleansing"))).toContain(
+            "ability:self-consuming-cost"
+        );
+        // Discarding it from hand is no permanent's option.
+        expect(
+            completeScriptBlockers(
+                consuming({ cost: { mana: { generic: 2 }, discardThis: true } })
+            )
+        ).toContain("ability:self-consuming-cost");
     });
 
     it("an imperative body with no shadow is an imperative Blocker, per site", () => {
