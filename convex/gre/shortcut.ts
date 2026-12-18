@@ -13,8 +13,17 @@
  * last proposed ending point, with all game choices contained in the shortcut
  * proposal having been taken."
  *
- * Three pieces, all pure and auth-free (the `game.ts` mutations are I/O only):
+ * Four pieces, all pure and auth-free (the `game.ts` functions are I/O only):
  *
+ *   - `shortcutOfferOnState` — the OFFER the proposer's board renders as
+ *     "repeat ×N" before anything is proposed: the iteration the proposer
+ *     just took by hand, as their client recorded it (`ShortcutStep[]`),
+ *     certified from the current position by the same `certifyShortcut`.
+ *     The client records only what it sent; whether the steps are a loop,
+ *     and how many repetitions, is the server's answer (the
+ *     `getShortcutOffer` query, keyed to the `seq` it read). No state field:
+ *     an offer is a read, stale once the game moves on, and
+ *     `proposeShortcutOnState` re-certifies whatever it is sent.
  *   - `proposeShortcutOnState` — replays ONE repetition of the proposer's
  *     steps on a clone, hands the observed sequence to the loop detector
  *     (`detectLoop`, CR 732.1b) and derives the repetition count from its
@@ -441,6 +450,48 @@ function shortcutResponseChoice(
     };
 }
 
+/** The proposal `steps` make from `state` — certified, or a throw. */
+function certifiedProposal(
+    state: GameState,
+    proposerId: string,
+    steps: readonly ShortcutStep[]
+): ShortcutProposal {
+    const cert = certifyShortcut(state, proposerId, steps);
+    return {
+        proposerId,
+        steps: steps.map((s) => structuredClone(s)),
+        repetitions: cert.total,
+        loopKind: cert.kind,
+    };
+}
+
+/** CR 732.2a — the shortcut on offer to `proposerId`: the proposal `steps`
+ *  (an iteration the proposer took by hand, as their client recorded it)
+ *  would make from `state`, certified exactly as `proposeShortcutOnState`
+ *  certifies it, or `undefined` when there is none — the proposer does not
+ *  hold priority over an empty stack, the steps cannot be taken from here,
+ *  or they are not a loop. A read: `state` is not touched, and nothing is
+ *  queued. The engine's own faults still throw. */
+export function shortcutOfferOnState(
+    state: GameState,
+    proposerId: string,
+    steps: readonly ShortcutStep[]
+): ShortcutProposal | undefined {
+    if (state.gameOver) return undefined;
+    const expected = computeExpectedInput(state);
+    if (expected?.kind !== "priority" || expected.playerId !== proposerId) {
+        return undefined;
+    }
+    try {
+        return certifiedProposal(state, proposerId, steps);
+    } catch (err) {
+        // `certifyShortcut`'s refusals are `ConvexError`s; anything else is
+        // a fault, never "no offer".
+        if (err instanceof ConvexError) return undefined;
+        throw err;
+    }
+}
+
 /** CR 732.2a — the player with priority proposes `steps`; the server derives
  *  the repetition count and queues ONE response choice for the other player.
  *  Returns the proposal. */
@@ -449,13 +500,7 @@ export function proposeShortcutOnState(
     proposerId: string,
     steps: readonly ShortcutStep[]
 ): ShortcutProposal {
-    const cert = certifyShortcut(state, proposerId, steps);
-    const proposal: ShortcutProposal = {
-        proposerId,
-        steps: steps.map((s) => structuredClone(s)),
-        repetitions: cert.total,
-        loopKind: cert.kind,
-    };
+    const proposal = certifiedProposal(state, proposerId, steps);
     const responderId = getOpponentId(state, proposerId);
     state.pendingChoices = [
         ...(state.pendingChoices ?? []),
