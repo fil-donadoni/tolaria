@@ -111,9 +111,10 @@ export type SearchVariant = {
      *  #2787). Absent = whatever the state it is handed already supports,
      *  which is the ONLY production path. `"blind"` forces every non-observer
      *  seat's unknown hidden slots to opaque placeholders — the live client's
-     *  epistemic state — regardless of what the state actually holds.
-     *  Consulted once, in `runSearchWithTrace`, and threaded into
-     *  `determinize`. */
+     *  epistemic state — regardless of what the state actually holds. A
+     *  `TrueHandModel` holds the opponent's supplied true Hand in a share of
+     *  the worlds (the Arm Census). Consulted once, in `runSearchWithTrace`,
+     *  and threaded into `determinize`. */
     opponentModel?: OpponentModel;
     /** Root rules turned OFF for this search (issue #3399, PRD #3397, ADR
      *  0124 §5). Each named `RootDecisionMechanism` becomes a no-op in
@@ -226,11 +227,51 @@ export const DEFAULT_ACTION_PRIORS: ActionPriorConfig = {
     fpu: 0.15,
 };
 
-/** The imagined-opponent modes a variant may force (issue #2791). One member
- *  today: the experiment removes information, it never adds any (a seat's
- *  decklist is data the engine cannot invent, so `deckKnowledge` stays an
- *  argument, not a knob). */
-export type OpponentModel = "blind";
+/** The imagined-opponent modes a variant may force (issue #2791). `"blind"`
+ *  removes information; `TrueHandModel` adds the one fact the engine cannot
+ *  invent, so it is never a knob alone: the Hand is an input bound by the
+ *  caller that holds it. A seat's decklist stays an argument
+ *  (`deckKnowledge`), not a knob. */
+export type OpponentModel = "blind" | TrueHandModel;
+
+/** One seat's real hand, as Card Definition ids. */
+export type SeatHand = {
+    readonly playerId: string;
+    readonly cardIds: readonly string[];
+};
+
+/** The Arm Census's measuring arms (PRD issue #11172): the opponent's TRUE
+ *  Hand held in a fixed `share` of the determinized worlds — 1 is the
+ *  Clairvoyant Arm, less is a Dose Arm — and the ordinary Determinization in
+ *  the rest (`worldOpponentModel` picks the worlds). `hands` is supplied by
+ *  the census harness for each position, out of band; no production path
+ *  holds one (the client never receives an opponent's hand), and a model
+ *  without it refuses rather than search an ordinary world under the arm's
+ *  name (`resolveOpponentModel`, `determinize`). */
+export type TrueHandModel = {
+    readonly kind: "true-hand";
+    readonly share: number;
+    readonly hands?: readonly SeatHand[];
+};
+
+/** Throw unless `model` is a usable true-hand model: a share in (0, 1] and
+ *  a supplied Hand. Shared by `resolveOpponentModel` and `determinize`. */
+export function assertTrueHandModel(model: TrueHandModel): void {
+    const { share, hands } = model;
+    if (!(share > 0 && share <= 1)) {
+        throw new Error(
+            `true-hand opponent model: share ${share} is outside (0, 1] ` +
+                `(1 = Clairvoyant Arm, less = a Dose Arm).`
+        );
+    }
+    if (!hands || hands.length === 0) {
+        throw new Error(
+            `true-hand opponent model (share ${share}) selected without a ` +
+                `supplied true Hand: bind \`hands\` (the census harness's ` +
+                `input) before searching.`
+        );
+    }
+}
 
 let activeVariant: SearchVariant | null = null;
 
@@ -290,7 +331,9 @@ export function resolveActionPriors(
 export function resolveOpponentModel(
     variant: SearchVariant | null
 ): OpponentModel | null {
-    return variant?.opponentModel ?? null;
+    const model = variant?.opponentModel ?? null;
+    if (model !== null && model !== "blind") assertTrueHandModel(model);
+    return model;
 }
 
 /** Resolve the root rules disabled for one search (issue #3399). Same
@@ -631,6 +674,26 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
     "opponent-blind": {
         name: "opponent-blind",
         opponentModel: "blind",
+    },
+    /** The Arm Census's CLAIRVOYANT ARM (PRD issue #11172): every world holds
+     *  the opponent's true Hand. The ceiling of what any reading of the Hand
+     *  could be worth. Carries no Hand: the census harness binds `hands` per
+     *  position, and selected as it stands it refuses. A measuring device,
+     *  never a strength claim and never blade-green material. */
+    clairvoyant: {
+        name: "clairvoyant",
+        opponentModel: { kind: "true-hand", share: 1 },
+    },
+    /** The Arm Census's DOSE ARMS: the true Hand in 25% / 50% of the worlds,
+     *  the ordinary Determinization in the rest. Same binding as
+     *  `clairvoyant`. */
+    "dose-25": {
+        name: "dose-25",
+        opponentModel: { kind: "true-hand", share: 0.25 },
+    },
+    "dose-50": {
+        name: "dose-50",
+        opponentModel: { kind: "true-hand", share: 0.5 },
     },
     /** The rollout probe cut's TARGET-SIGN tie-break (issue #11503): between
      *  candidates of one move kind on a ply wider than `ROLLOUT_PROBE_CAP`,
