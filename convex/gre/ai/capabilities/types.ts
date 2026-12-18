@@ -181,3 +181,27 @@ export function rowRuleSide(rule: {
         ? needingSide(rule.capability)
         : meetingSide(rule.capability);
 }
+
+/** The third role of a goal (ADR 0192 Amendment I, point 5): the card that
+ *  DENIES it to the other deck — graveyard hate on `in-graveyard`, an attack
+ *  tax on `go-wide`, a land destruction on `ramp`. Not a side of the goal: no
+ *  card of the hate's own deck needs it or meets it. */
+export const HATE_ROLE = "hate";
+
+/** What a rule reads a card as: one side of a goal, or its hate. */
+export type CapabilityReadingRole = CapabilityRelation | typeof HATE_ROLE;
+
+/** What a family's HATE rule reads off one definition: the variants it
+ *  denies (null for a family that is one goal; empty when it denies none),
+ *  and the shapes that may deny one that it could not read. */
+export interface FamilyHateReading {
+    readonly variants: readonly (string | null)[];
+    readonly unread: readonly UnreadShape[];
+}
+
+/** The hate role of one family that declares it (`CapabilityFamily.hate`),
+ *  as a program: ONE rule per such family. */
+export interface HateRule {
+    readonly family: string;
+    readonly read: (def: ExpandedCardDefinition) => FamilyHateReading;
+}

@@ -23,7 +23,9 @@ import {
     type CapabilityLayerRow,
 } from "../../convex/gre/ai/capabilities/agreement";
 import {
+    HATE_ROLE,
     capabilitiesOf,
+    capabilityHateKeys,
     capabilityRuleKey,
     capabilityRuleKeys,
     capabilityRules,
@@ -31,7 +33,7 @@ import {
 } from "../../convex/gre/ai/capabilities/derive";
 import { capabilityGoal } from "../../convex/cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../convex/cards/types";
-import type { CapabilityRelation } from "../../convex/gre/ai/capabilities/types";
+import type { CapabilityReadingRole } from "../../convex/gre/ai/capabilities/types";
 import capabilityLayer from "../../data/card-profiles/capabilities.json";
 
 /** One card that carries a tag or an unread shape. */
@@ -40,6 +42,9 @@ export type CapabilityCardRow = {
     name: string;
     enabler: string[];
     payoff: string[];
+    /** The goals it denies to the other deck (the hate role); absent when
+     *  none. */
+    hate?: string[];
 };
 
 /** One shape a rule could not read, on one card. */
@@ -51,9 +56,10 @@ export type CapabilityUnreadRow = {
     reason: string;
 };
 
-/** One goal's census on one side: the cards its family's rule tags with it,
- *  and the cards that rule could not read — counted for the family and side,
- *  so every variant of a family carries the same `unread`. */
+/** One goal's census on one side, or on its hate role: the cards its
+ *  family's rule tags with it, and the cards that rule could not read —
+ *  counted for the family and side, so every variant of a family carries the
+ *  same `unread`. */
 export type CapabilityRuleRow = {
     rule: string;
     fires: number;
@@ -147,11 +153,22 @@ export function deriveCapabilitiesFile(
             const rule = capabilityRuleKey(id, "payoff");
             fires.set(rule, (fires.get(rule) ?? 0) + 1);
         }
-        if (sides.enabler.length > 0 || sides.payoff.length > 0) {
+        for (const id of derived.hates) {
+            const rule = `${id}.${HATE_ROLE}`;
+            fires.set(rule, (fires.get(rule) ?? 0) + 1);
+        }
+        if (derived.hates.length > 0) {
+            cards.push({
+                id: def.id,
+                name: def.name,
+                ...sides,
+                hate: [...derived.hates],
+            });
+        } else if (sides.enabler.length > 0 || sides.payoff.length > 0) {
             cards.push({ id: def.id, name: def.name, ...sides });
         }
         for (const shape of derived.unread) {
-            const rule = capabilityRuleKey(shape.family, shape.relation);
+            const rule = `${shape.family}.${shape.relation}`;
             unreadCount.set(rule, (unreadCount.get(rule) ?? 0) + 1);
             unread.push({
                 rule,
@@ -181,22 +198,21 @@ export function deriveCapabilitiesFile(
         derived: d.derived,
         layer: d.layer,
     }));
-    const rules = capabilityRuleKeys().map((rule) => {
-        const dot = rule.lastIndexOf(".");
-        const goal = rule.slice(0, dot);
-        const family = capabilityGoal(goal)?.family.id ?? goal;
-        return {
-            rule,
-            fires: fires.get(rule) ?? 0,
-            unread:
-                unreadCount.get(
-                    capabilityRuleKey(
-                        family,
-                        rule.slice(dot + 1) as CapabilityRelation
-                    )
-                ) ?? 0,
-        };
-    });
+    const rules = [...capabilityRuleKeys(), ...capabilityHateKeys()].map(
+        (rule) => {
+            const dot = rule.lastIndexOf(".");
+            const goal = rule.slice(0, dot);
+            const family = capabilityGoal(goal)?.family.id ?? goal;
+            return {
+                rule,
+                fires: fires.get(rule) ?? 0,
+                unread:
+                    unreadCount.get(
+                        `${family}.${rule.slice(dot + 1) as CapabilityReadingRole}`
+                    ) ?? 0,
+            };
+        }
+    );
     cards.sort(byCard);
     unread.sort(
         (a, b) =>

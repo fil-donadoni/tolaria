@@ -27,7 +27,7 @@ import {
 
 /** A loosely-read object: the readers walk definition data whose exact Op
  *  shape varies by Op. */
-type Fields = Readonly<Record<string, unknown>>;
+export type Fields = Readonly<Record<string, unknown>>;
 
 export function fields(value: unknown): Fields {
     return value !== null && typeof value === "object" ? (value as Fields) : {};

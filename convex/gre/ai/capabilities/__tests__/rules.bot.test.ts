@@ -844,6 +844,66 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Kroxa and Kunoros",
         ],
     },
+    // ramp (ADR 0192 Amendment I, point 4): more mana than the land drops
+    // give, stated by its enabler. A mana ability that stays (CR 605.1), one
+    // more land drop, a land card put in that nets a land.
+    "ramp.enabler": {
+        tags: [
+            "Llanowar Elves",
+            "Birds of Paradise",
+            "Sol Ring",
+            "Mox Pearl",
+            "Wild Growth",
+            "Exploration",
+            "Rampant Growth",
+            "Sakura-Tribe Elder",
+        ],
+        // A land is a land drop; a fetch land nets none; mana once, then gone.
+        not: [
+            "Forest",
+            "Polluted Delta",
+            "Lotus Petal",
+            "Dark Ritual",
+            "Simian Spirit Guide",
+            "Lightning Bolt",
+        ],
+    },
+    "ramp.payoff": {
+        tags: ["Primeval Titan", "Griselbrand", "Wrath of God"],
+        not: ["Llanowar Elves", "Lightning Bolt", "Rampant Growth", "Forest"],
+    },
+    // removal: one role only, on the enabler side; its variant is what it
+    // answers and where.
+    "removal.creature.enabler": {
+        tags: [
+            "Swords to Plowshares",
+            "Lightning Bolt",
+            "Hero's Downfall",
+            "Wrath of God",
+            "Pyroclasm",
+            "Diabolic Edict",
+            "Control Magic",
+            "Pacifism",
+        ],
+        not: ["Counterspell", "Lava Spike", "Giant Growth", "Stone Rain"],
+    },
+    "removal.land.enabler": {
+        tags: ["Stone Rain", "Sinkhole", "Armageddon", "Wasteland"],
+        not: ["Swords to Plowshares", "Naturalize", "Forest"],
+    },
+    "removal.permanent.enabler": {
+        tags: ["Vindicate", "Naturalize", "Disenchant", "Boomerang"],
+        not: ["Swords to Plowshares", "Stone Rain", "Counterspell"],
+    },
+    "removal.spell.enabler": {
+        tags: ["Counterspell", "Mana Leak", "Force of Will", "Mana Drain"],
+        not: ["Duress", "Swords to Plowshares"],
+    },
+    "removal.hand.enabler": {
+        tags: ["Duress", "Thoughtseize", "Hymn to Tourach", "Mind Twist"],
+        // A discard of its controller's own cards is `discard`'s.
+        not: ["Faithless Looting", "Counterspell", "Brainstorm"],
+    },
 };
 
 const fired = (key: string, name: string): boolean => {
