@@ -2799,6 +2799,9 @@ export const scenarioSpecValidator = v.object({
     // whoever ends up active.
     activePlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
     priority: v.optional(v.union(v.literal("me"), v.literal("opp"))),
+    // CR 103.1 — the starting player (the seat on the play); see the type's
+    // own note.
+    startingPlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
     // CR 723.1 (issue #8446) — an ACTIVE Turn Control: `controller` makes
     // every decision of `controlled` for the turn in progress.
     turnControl: v.optional(
@@ -4622,6 +4625,11 @@ export type ScenarioSpec = {
      *  base state's turn holder untouched, which is what every spec written
      *  before this field meant. */
     activePlayer?: "me" | "opp";
+    /** CR 103.1 — the starting player, the seat that took the game's first
+     *  turn (`GameState.startingPlayerId`): who is on the play. Omitted means
+     *  unknown — the builder CLEARS the base game's own, and a reader falls
+     *  back to inferring it from the turn counts. */
+    startingPlayer?: "me" | "opp";
     /** CR 723.1 (issue #8446, ADR 0181) — an ACTIVE Turn Control: for the turn
      *  in progress, `controller` makes every choice and decision of
      *  `controlled` (CR 723.5). Coherence is the author's, as for `phase`:
@@ -8310,6 +8318,10 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     const activePlayer = pickString(raw.activePlayer);
     if (activePlayer === "me" || activePlayer === "opp") {
         spec.activePlayer = activePlayer;
+    }
+    const startingPlayer = pickString(raw.startingPlayer);
+    if (startingPlayer === "me" || startingPlayer === "opp") {
+        spec.startingPlayer = startingPlayer;
     }
     const priority = pickString(raw.priority);
     if (priority === "me" || priority === "opp") spec.priority = priority;

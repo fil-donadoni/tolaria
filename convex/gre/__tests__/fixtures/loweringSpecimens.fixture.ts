@@ -44,6 +44,7 @@ const TURN_LEDGERS: ScenarioSpec = {
     turn: 7,
     phase: "POSTCOMBAT_MAIN",
     activePlayer: "opp",
+    startingPlayer: "opp",
     priority: "me",
     passCount: 1,
     rngSeed: 4242,

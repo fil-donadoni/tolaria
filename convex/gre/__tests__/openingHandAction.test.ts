@@ -462,6 +462,18 @@ describe("opening-hand actions (CR 103.6)", () => {
             });
         });
 
+        it("gates on the recorded starting player, not the turn holder (CR 103.1)", () => {
+            withTemporaryDefinition(caverns, () => {
+                const state = makeGame({ p1: [caverns.id], p2: [caverns.id] });
+                // p2 started the game; the turn holder reads p1.
+                state.startingPlayerId = "p2";
+                keepBoth(state);
+                const head = state.pendingChoices![0];
+                expect(head.playerId).toBe("p1");
+                expect(head.candidateIds).toEqual(["p1-hand-0"]);
+            });
+        });
+
         it("begins on the battlefield with a luck counter, then exiles a chosen hand card", () => {
             withTemporaryDefinition(caverns, () => {
                 const state = makeGame({ p1: [], p2: [caverns.id] });
