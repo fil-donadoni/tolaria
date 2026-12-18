@@ -4238,7 +4238,6 @@
         {"key":"ec9d38f6810f","text":"Choose one —\n• Counter target noncreature spell.\n• Conjure a duplicate of target creature card in an opponent's graveyard into your hand. It perpetually gains prismatic.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Conjure a duplicate of target creature card in an opponent's graveyard into your hand"}},
         {"key":"892ad8d28363","text":"Choose one —\n• Counter target sorcery spell.\n• Destroy target creature with power 2 or less.\n• Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"sorcery spell"}},
         {"key":"7fa0cd2e784f","text":"Choose one —\n• Counter target spell unless its controller pays {2}.\n• Destroy target enchantment.\n• Target creature has base power and toughness 5/5 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Target creature has base power and toughness 5/5 until end of turn"}},
-        {"key":"bf08f7130d2d","text":"Choose one —\n• Counter target spell with mana value 2 or less.\n• Counter target red or green spell with mana value 6 or less.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 2 or less"}},
         {"key":"6bf74b3d7b56","text":"Choose one —\n• Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard.\n• Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value less than or equal to the number of cards in its controller's graveyard"}},
         {"key":"efbd33bd4747","text":"Choose one —\n• Counter target spell.\n• Tap up to two target creatures.","reason":"this verb acts on one object, and the sentence announced more (CR 601.2c)","cards":1},
         {"key":"5cfec047ada9","text":"Choose one —\n• Counter target spell.\n• You may choose new targets for target spell.\n• Copy target instant or sorcery spell. You may choose new targets for the copy.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"You may choose new targets for target spell"}},
@@ -4931,15 +4930,11 @@
         {"key":"6a7ce7f55f13","text":"Counter target spell unless its controller pays {X}. If that player doesn't, they tap all lands with mana abilities they control and lose all unspent mana.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"If that player doesn't, they tap all lands with mana abilities they control and lose all unspent mana"}},
         {"key":"9da033f2cbd1","text":"Counter target spell unless its controller pays {X}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"If that spell is countered this way, exile it instead of putting it into its owner's graveyard"}},
         {"key":"9c090626e694","text":"Counter target spell unless its controller pays {X}. {self} deals X damage to that spell's controller.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"that spell's controller"}},
-        {"key":"e66d89f74ff4","text":"Counter target spell with mana value 1 or less.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 1 or less"}},
         {"key":"2c00891ba192","text":"Counter target spell with mana value 1.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 1"}},
-        {"key":"dcdb4b0c763b","text":"Counter target spell with mana value 2 or less.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 2 or less"}},
-        {"key":"09b7ac4f6b28","text":"Counter target spell with mana value 2 or less. If this spell was kicked, instead counter target spell.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 2 or less"}},
+        {"key":"e3a373b79af4","text":"Counter target spell with mana value 2 or less. If this spell was kicked, instead counter target spell.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Instead counter target spell"}},
         {"key":"32f169473d7f","text":"Counter target spell with mana value 2.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 2"}},
-        {"key":"bdf8c0ac0cbb","text":"Counter target spell with mana value 3 or less.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 3 or less"}},
-        {"key":"5868d32990a0","text":"Counter target spell with mana value 3 or less. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 3 or less"}},
+        {"key":"432106d43989","text":"Counter target spell with mana value 3 or less. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"If that spell is countered this way, exile it instead of putting it into its owner's graveyard"}},
         {"key":"5dfd531e26cf","text":"Counter target spell with mana value 4 or greater.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 4 or greater"}},
-        {"key":"8c2c9dc35daf","text":"Counter target spell with mana value 4 or less.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value 4 or less"}},
         {"key":"f71f74a82088","text":"Counter target spell with mana value X.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell with mana value X"}},
         {"key":"b280e0baf79b","text":"Counter target spell you don't control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell you don't control"}},
         {"key":"33603c694723","text":"Counter target spell, activated ability, or triggered ability.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"spell","path":["effect clause","target filter","object descriptor"],"span":"spell, activated ability, or triggered ability"}},
@@ -26906,8 +26901,8 @@
     ],
     "botGaps": [
         {"key":"never-chosen › Instant target:Creature › grantAbility","outcome":"ignored","cards":9},
+        {"key":"position-unmodelled › Instant target:spell","outcome":"ignored","cards":6},
         {"key":"never-chosen › Sorcery › choice+libraryLook+moveZone","outcome":"ignored","cards":5},
-        {"key":"position-unmodelled › Instant target:spell","outcome":"ignored","cards":5},
         {"key":"never-chosen › Creature › choice+forEach+sacrifice","outcome":"ignored","cards":3},
         {"key":"never-chosen › Instant › addMana","outcome":"ignored","cards":3},
         {"key":"never-chosen › Sorcery target:player › mill","outcome":"ignored","cards":3},
@@ -35763,7 +35758,7 @@
 
         {"oracleId":"1f9797e2-7ebb-41f9-9199-e9ee575eefd3","name":"Inspiring Unicorn","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["forEach","pump"],"definition":{"name":"Inspiring Unicorn","types":["Creature"],"subtypes":["Unicorn"],"manaCost":{"X":2,"W":2},"power":2,"toughness":2,"oracleText":"Whenever this creature attacks, creatures you control get +1/+1 until end of turn.","triggerDescriptors":[{"id":"inspiring-unicorn-trigger","oracleText":"Whenever this creature attacks, creatures you control get +1/+1 until end of turn.","head":{"kind":"attacks"},"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":1,"duration":{"phase":"end-of-turn"}}]}]}]},"botReach":"played"},
 
-        {"oracleId":"1f9efad1-9f51-47aa-a5a7-9c8103435a01","name":"Hypnotic Sprite // Mesmeric Glare","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["bdf8c0ac0cbb"]},
+        {"oracleId":"1f9efad1-9f51-47aa-a5a7-9c8103435a01","name":"Hypnotic Sprite // Mesmeric Glare","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["counter"],"definition":{"name":"Hypnotic Sprite","types":["Creature"],"subtypes":["Faerie"],"manaCost":{"U":2},"power":2,"toughness":1,"oracleText":"Flying","staticAbilities":["flying"],"insetSpell":{"kind":"adventure","name":"Mesmeric Glare","manaCost":{"X":2,"U":1},"types":["Instant"],"subtypes":["Adventure"],"oracleText":"Counter target spell with mana value 3 or less. (Then exile this card. You may cast the creature later from exile.)","effects":[{"op":"counter","target":{"target":0}}],"targetRequirement":{"type":"spell","count":1,"mvFilter":{"max":3}}}},"botReach":"played"},
 
         {"oracleId":"1fa0f877-e26c-4a26-8c69-4bf8fcdd30b5","name":"Keeper of Keys","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["c977e89ecf3b"]},
 
@@ -42507,7 +42502,7 @@
 
         {"oracleId":"38c17cd6-27b1-4e7f-9f38-7e73f815d807","name":"Eye to Eye","state":"unparsed","gaps":["ec88b0bdc773"]},
 
-        {"oracleId":"38c43f30-0e01-4dcd-88fc-f1de318a5e29","name":"Highly Illogical","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["09b7ac4f6b28"]},
+        {"oracleId":"38c43f30-0e01-4dcd-88fc-f1de318a5e29","name":"Highly Illogical","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["e3a373b79af4"]},
 
         {"oracleId":"38c588ae-7254-4fae-aa9a-03e2a5524492","name":"Seraph of Dawn","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Seraph of Dawn","types":["Creature"],"subtypes":["Angel"],"manaCost":{"X":2,"W":2},"power":2,"toughness":4,"oracleText":"Flying, lifelink","staticAbilities":["flying","lifelink"]},"botReach":"played"},
 
@@ -74239,7 +74234,7 @@
 
         {"oracleId":"aba60536-ffbd-480c-8e8f-9639bdc53d4b","name":"Spectral Arcanist","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["403d05cd4699"]},
 
-        {"oracleId":"aba7e9e2-8df8-454e-a332-9abae1d95b6f","name":"Change the Equation","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["bf08f7130d2d"]},
+        {"oracleId":"aba7e9e2-8df8-454e-a332-9abae1d95b6f","name":"Change the Equation","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["counter"],"definition":{"name":"Change the Equation","types":["Instant"],"manaCost":{"X":1,"U":1},"oracleText":"Choose one —\n• Counter target spell with mana value 2 or less.\n• Counter target red or green spell with mana value 6 or less.","modes":[{"id":"change-the-equation-mode-1","label":"Counter target spell with mana value 2 or less","oracleText":"Counter target spell with mana value 2 or less.","effects":[{"op":"counter","target":{"target":0}}],"targetRequirement":{"type":"spell","count":1,"mvFilter":{"max":2}}},{"id":"change-the-equation-mode-2","label":"Counter target red or green spell with mana value 6 or less","oracleText":"Counter target red or green spell with mana value 6 or less.","effects":[{"op":"counter","target":{"target":0}}],"targetRequirement":{"type":"spell","count":1,"colorFilterAny":["R","G"],"mvFilter":{"max":6}}}]},"botReach":"played"},
 
         {"oracleId":"abad447a-6827-4f81-8114-686ac4b0d375","name":"Caretakers","state":"unparsed","gaps":["c674ab8328b9"]},
 
@@ -75345,7 +75340,7 @@
 
         {"oracleId":"af7d7da5-aff5-48e1-901a-f81257a85f71","name":"The Walls of Ba Sing Se","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"The Walls of Ba Sing Se","types":["Artifact","Creature"],"supertypes":["Legendary"],"subtypes":["Wall"],"manaCost":{"X":8},"power":0,"toughness":30,"oracleText":"Defender\nOther permanents you control have indestructible.","staticAbilities":["defender"],"compiledStaticEffects":[{"kind":"keyword-grant","filter":{"types":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"controllerRelation":"you","excludeSource":true},"keyword":"indestructible"}]},"botReach":"played"},
 
-        {"oracleId":"af7db15c-93af-4c7e-a028-42181d91a923","name":"Runescale Stormbrood // Chilling Screech","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["75a1299362f8","dcdb4b0c763b"]},
+        {"oracleId":"af7db15c-93af-4c7e-a028-42181d91a923","name":"Runescale Stormbrood // Chilling Screech","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["75a1299362f8"]},
 
         {"oracleId":"af7fabf4-8d55-4b06-9c21-472f4a5775b4","name":"Glasses of Urza","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["lookHand"],"definition":{"name":"Glasses of Urza","types":["Artifact"],"manaCost":{"X":1},"oracleText":"{T}: Look at target player's hand.","activatedAbilities":[{"id":"glasses-of-urza-ability","oracleText":"{T}: Look at target player's hand.","cost":{"tap":true},"useStack":true,"effects":[{"op":"lookHand","player":{"target":0}}],"targetRequirement":{"type":"player","count":1}}]},"botReach":"played"},
 
@@ -86931,7 +86926,7 @@
 
         {"oracleId":"d919d8e9-d1ba-42de-9884-12e38dca78ac","name":"Hellish Sideswipe","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4c1918f80eb1"]},
 
-        {"oracleId":"d91b3c6f-f8a1-4859-90ca-22cd79517552","name":"Minor Misstep","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["e66d89f74ff4"]},
+        {"oracleId":"d91b3c6f-f8a1-4859-90ca-22cd79517552","name":"Minor Misstep","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["counter"],"definition":{"name":"Minor Misstep","types":["Instant"],"manaCost":{"U":1},"oracleText":"Counter target spell with mana value 1 or less.","effects":[{"op":"counter","target":{"target":0}}],"targetRequirement":{"type":"spell","count":1,"mvFilter":{"max":1}}},"botReach":"ignored","botGap":"position-unmodelled › Instant target:spell"},
 
         {"oracleId":"d91c7e21-43af-40f9-b544-f39d1e77dee9","name":"Foothill Guide","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Foothill Guide","types":["Creature"],"subtypes":["Human","Cleric"],"manaCost":{"W":1},"power":1,"toughness":1,"oracleText":"Protection from Goblins\nMorph {W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)","staticAbilities":["protection from goblins"],"morph":{"W":1}},"botReach":"played"},
 
@@ -87895,7 +87890,7 @@
 
         {"oracleId":"dc974eb4-72b9-4213-887b-8ee684b93420","name":"Flooded Grove","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["mana-ability"],"opsUsed":[],"definition":{"name":"Flooded Grove","types":["Land"],"oracleText":"{T}: Add {C}.\n{G/U}, {T}: Add {G}{G}, {G}{U}, or {U}{U}.","activatedAbilities":[{"id":"flooded-grove-mana","oracleText":"{T}: Add {C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":1}},{"id":"flooded-grove-mana-2","oracleText":"{G/U}, {T}: Add {G}{G}, {G}{U}, or {U}{U}.","cost":{"mana":{"hybrid":[["G","U"]]},"tap":true},"useStack":false,"manaChoices":[{"G":2},{"U":1,"G":1},{"U":2}]}]},"botReach":"played"},
 
-        {"oracleId":"dc9ae094-139f-4f28-9d4e-4d6def765744","name":"Liquify","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["5868d32990a0"]},
+        {"oracleId":"dc9ae094-139f-4f28-9d4e-4d6def765744","name":"Liquify","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["432106d43989"]},
 
         {"oracleId":"dc9b963e-eae7-4919-a5a9-16aad04e4b22","name":"Innocence Kami","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["42f2f1e0713f"]},
 
@@ -94221,7 +94216,7 @@
 
         {"oracleId":"f319b671-0388-48e8-ba98-04161a3e7f1a","name":"Feywild Caretaker","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["27087593b7ff","a2a1c5f5dd9d"]},
 
-        {"oracleId":"f31bb2b4-061c-4ba6-9f91-374f40fe6b05","name":"Thoughtbind","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["8c2c9dc35daf"]},
+        {"oracleId":"f31bb2b4-061c-4ba6-9f91-374f40fe6b05","name":"Thoughtbind","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["counter"],"definition":{"name":"Thoughtbind","types":["Instant"],"manaCost":{"X":2,"U":1},"oracleText":"Counter target spell with mana value 4 or less.","effects":[{"op":"counter","target":{"target":0}}],"targetRequirement":{"type":"spell","count":1,"mvFilter":{"max":4}}},"botReach":"played"},
 
         {"oracleId":"f3229980-994e-4492-be98-267b781614c1","name":"Kei Takahashi","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["preventDamage"],"definition":{"name":"Kei Takahashi","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Cleric"],"manaCost":{"X":2,"W":1,"G":1},"power":2,"toughness":2,"oracleText":"{T}: Prevent the next 2 damage that would be dealt to target creature this turn.","activatedAbilities":[{"id":"kei-takahashi-ability","oracleText":"{T}: Prevent the next 2 damage that would be dealt to target creature this turn.","cost":{"tap":true},"useStack":true,"effects":[{"op":"preventDamage","mode":"next-n","to":{"target":0},"amount":2,"duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1}}]},"botReach":"played"},
 

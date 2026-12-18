@@ -236,17 +236,17 @@ describe("the neighbours this rule refuses (fail-closed, ADR 0105 § 2)", () => 
 
     // A NARROWED spell target announces a smaller set than
     // `{ type: "spell" }` describes.
-    it("refuses a narrowed spell target — Thoughtbind", () => {
+    it("refuses a narrowed spell target the phrases do not name", () => {
         expect(
             refusedAt(
                 instant(
-                    "Thoughtbind",
+                    "Narrowed Counter",
                     "{2}{U}",
-                    "Counter target spell with mana value 4 or less."
+                    "Counter target spell with mana value 4 or greater."
                 )
             )
         ).toBe(
-            "effect clause > target filter > object descriptor: spell with mana value 4 or less"
+            "effect clause > target filter > object descriptor: spell with mana value 4 or greater"
         );
     });
 });
