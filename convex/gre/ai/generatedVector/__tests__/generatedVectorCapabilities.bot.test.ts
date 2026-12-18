@@ -13,8 +13,13 @@ import { generatedColumns, withAdmittedCapabilities } from "../columns";
 import { generatedVector } from "../generate";
 import { namedEntries, sortedNamedEntries } from "../vector";
 
+/** A card's strength in play in whole reference bodies, the reference body at
+ *  least: a stored vector counts in safe integers (ADR 0192, Amendment V). */
 const strengthOf = (name: string) =>
-    strengthInPlay(getDefinition(getCardByName(name).id)).points;
+    Math.max(
+        1,
+        Math.round(strengthInPlay(getDefinition(getCardByName(name).id)).points)
+    );
 
 const LAND_ENTERS = [
     { goal: "land-enters", relation: "enabler" },
