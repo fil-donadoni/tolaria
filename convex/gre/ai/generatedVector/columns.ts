@@ -99,9 +99,9 @@ export const MANA_SYMBOLS = [...colors, "generic", "X"] as const;
 export const MANA_UNIT_KINDS = ["total", ...colors] as const;
 
 /** The deck-relative distance measures (`deckNeeds.ts`): how many of the
- *  requirements the seat's own cards state are met, how far the rest are, and
- *  what the seat's searches can fetch. Read for the seat only — its own list
- *  and its own hand. */
+ *  requirements a seat's cards state are met, how far the rest are, and what
+ *  the seat's searches can fetch. Read for both sides, each from its own list
+ *  (`NEED_SIDES`). */
 export const NEED_MEASURES = [
     "requirements",
     "met",
@@ -121,8 +121,14 @@ export const NEED_MEASURES = [
 ] as const;
 export type NeedMeasure = (typeof NEED_MEASURES)[number];
 
-/** The one side the `need` family is read for. */
-export const NEED_SIDES = ["self"] as const;
+/** The sides the `need` family is read for (ADR 0192, Amendment VI):
+ *  - `self` — the seat's own list, its hand, its library as the list minus
+ *    what is public and in hand, its searches in hand and in play;
+ *  - `opp` — the other seat's list where the level grants it (zero without
+ *    one), its hand never read: hand and library are one unseen set, the list
+ *    minus what the observer sees in public zones, each unseen copy costing
+ *    what a library copy costs; only a search on a permanent it controls. */
+export const NEED_SIDES = ["self", "opp"] as const;
 
 /** The one side the `mulligans` family is read for: what a hand is worth to
  *  the seat deciding on it depends on the mulligans IT has taken. */
@@ -483,9 +489,9 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         hidden: { tag: "hidden", axes: [READ_ZONES, SIDES] },
         // The current step, and whose turn it is: exactly one of these is 1.
         step: { tag: "step", axes: [Object.keys(PHASE_PRESENCE), SIDES] },
-        // How far the seat's list is from what its cards require, and what
-        // its searches can fetch (`deckNeeds.ts`). Zero without Deck
-        // Knowledge.
+        // How far each side's list is from what its cards require, and what
+        // its searches can fetch (`deckNeeds.ts`). Zero on a side without
+        // Deck Knowledge.
         need: { tag: "need", axes: [NEED_MEASURES, NEED_SIDES] },
         // What floats in each pool, by type of mana (CR 106.4). `mana.now`
         // already adds the pool to what the lands can still make; this is
