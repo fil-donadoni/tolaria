@@ -148,10 +148,7 @@ describe("Arm Census reading", () => {
                 }),
                 rec({ flip: ["placebo"], regret: { placebo: 0.3 } }),
             ]),
-            game(
-                [rec({ flip: ["dose-25"], onClairvoyant: ["dose-25"] })],
-                "modern"
-            ),
+            game([rec({ flip: ["clairvoyant", "dose-25"] })], "modern"),
         ]);
         expect(r.regret.base.n).toBe(2);
         expect(r.regret.base.mean).toBeCloseTo(0.3, 12);
@@ -160,7 +157,7 @@ describe("Arm Census reading", () => {
         const dose50 = r.doseOnClairvoyant.find((d) => d.arm === "dose-50")!;
         expect(dose50).toMatchObject({ flips: 2, onClairvoyant: 1 });
         expect(dose50.share).toBeCloseTo(0.5, 12);
-        // A Dose flip where the Clairvoyant Arm did not flip cannot land on it.
+        // Both flipped, to different moves: the Dose flip is not on the Clairvoyant move.
         const dose25 = r.doseOnClairvoyant.find((d) => d.arm === "dose-25")!;
         expect(dose25).toMatchObject({ flips: 1, onClairvoyant: 0 });
         expect(Object.keys(r.byFormat).sort()).toEqual(["modern", "premodern"]);

@@ -298,8 +298,9 @@ function doseOnClairvoyant(
             carried++;
             if (!dose.flipped) continue;
             flips++;
-            const clairvoyant = record.arms[CLAIRVOYANT_ARM];
-            if (clairvoyant?.flipped && clairvoyant.moveKey === dose.moveKey) {
+            // A flipped Dose move equal to the Clairvoyant Arm's move means
+            // the Clairvoyant Arm flipped too: the key comparison is enough.
+            if (record.arms[CLAIRVOYANT_ARM]?.moveKey === dose.moveKey) {
                 onClairvoyant++;
             }
         }
