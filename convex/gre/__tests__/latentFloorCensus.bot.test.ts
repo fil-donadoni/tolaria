@@ -1,0 +1,250 @@
+// The Latent Floor census (issue #12186, PRD issue #11483, ADR 0151): the
+// Complete Script test's Blockers, and the class guard over the committed
+// tracking table `data/latent-floor-blockers.json`.
+//
+// `completeScriptBlockers` is the ONE authority: `isCompleteScript` is its
+// empty-list reading, so the census and the valuation cannot disagree. The
+// guard is on Blocker CLASSES, never cards — a new card joining a tracked
+// class is fine; a class no row names reds, and so does a row whose class no
+// floor-held card carries anymore (prune it).
+
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import {
+    completeScriptBlockers,
+    isCompleteScript,
+} from "../ai/cardScriptValue";
+import { catalogueDefinitions, handWrittenSetCodeOf } from "../../cards";
+import type { EffectOp, ExpandedCardDefinition } from "../../cards/types";
+import {
+    type BlockerTrackingRow,
+    blockerClassCounts,
+    checkBlockerTracking,
+    floorHeld,
+    formatBlockerGuard,
+    incompleteCards,
+} from "../../../scripts/lib/latent-floor-census";
+
+const TABLE_PATH = fileURLToPath(
+    new URL("../../../data/latent-floor-blockers.json", import.meta.url)
+);
+const readTable = (): BlockerTrackingRow[] =>
+    JSON.parse(readFileSync(TABLE_PATH, "utf8")) as BlockerTrackingRow[];
+
+/** A non-creature probe: an enchantment carrying `extra` keys. */
+const probe = (extra: Record<string, unknown>): ExpandedCardDefinition =>
+    ({
+        id: "latent-floor-probe",
+        name: "Latent Floor Probe",
+        rarity: "common",
+        types: ["Enchantment"],
+        manaCost: { G: 1 },
+        ...extra,
+    }) as unknown as ExpandedCardDefinition;
+
+/** An upkeep trigger running `effects`. */
+const upkeep = (effects: EffectOp[]) => ({
+    triggeredAbilities: [
+        {
+            id: "probe-upkeep",
+            event: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            scope: "your",
+            oracleText: "At the beginning of your upkeep, …",
+            effects,
+        },
+    ],
+});
+
+const gainOne: EffectOp[] = [
+    { op: "gainLife", player: "controller", amount: 1 } as EffectOp,
+];
+
+const byName = (name: string): ExpandedCardDefinition => {
+    const def = [...catalogueDefinitions()].find((d) => d.name === name);
+    expect(def, name).toBeDefined();
+    return def!;
+};
+
+const isHandWritten = (id: string) => handWrittenSetCodeOf(id) !== undefined;
+
+describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 0151)", () => {
+    it("a complete script has no Blocker", () => {
+        const def = probe(upkeep(gainOne));
+        expect(completeScriptBlockers(def)).toEqual([]);
+        expect(isCompleteScript(def)).toBe(true);
+    });
+
+    it("an unread definition key is a field Blocker", () => {
+        expect(
+            completeScriptBlockers(
+                probe({ ...upkeep(gainOne), probeMechanic: { on: true } })
+            )
+        ).toEqual(["field:probeMechanic"]);
+    });
+
+    it("collects EVERY Blocker, not the first one the boolean stops at", () => {
+        expect(
+            completeScriptBlockers(
+                probe({
+                    probeMechanic: true,
+                    ...upkeep([
+                        { op: "sacrifice", permanents: { ref: "$picked" } },
+                        {
+                            op: "draw",
+                            player: { ref: "$event.activePlayerId" },
+                            count: 1,
+                        },
+                    ] as EffectOp[]),
+                })
+            )
+        ).toEqual([
+            "field:probeMechanic",
+            "symmetric:event-player",
+            "op:sacrifice",
+        ]);
+    });
+
+    it("an ability the non-creature reading skips is an ability Blocker (CR 605.1a mana ability, ETB, self-consuming cost, from hand)", () => {
+        const ability = (extra: Record<string, unknown>) =>
+            probe({
+                activatedAbilities: [
+                    {
+                        id: "probe-ability",
+                        cost: { mana: { generic: 1 } },
+                        effects: gainOne,
+                        ...extra,
+                    },
+                ],
+            });
+        expect(
+            completeScriptBlockers(ability({ cost: { sacrifice: true } }))
+        ).toEqual(["ability:self-consuming-cost"]);
+        expect(
+            completeScriptBlockers(ability({ activateFromHand: true }))
+        ).toEqual(["ability:from-hand"]);
+        expect(completeScriptBlockers(byName("Oubliette"))).toContain(
+            "ability:etb"
+        );
+        expect(completeScriptBlockers(byName("Mana Crypt"))).toContain(
+            "ability:mana"
+        );
+    });
+
+    it("an imperative body with no shadow is an imperative Blocker, per site", () => {
+        expect(
+            completeScriptBlockers(probe({ resolve: () => undefined }))
+        ).toEqual(["imperative:spell"]);
+        expect(
+            completeScriptBlockers(
+                probe({
+                    activatedAbilities: [
+                        {
+                            id: "probe-ability",
+                            cost: { mana: { generic: 1 } },
+                            effect: () => undefined,
+                        },
+                    ],
+                })
+            )
+        ).toEqual(["imperative:activated"]);
+    });
+
+    it("a delayed template the reader skips is a delayed Blocker (CR 603.7a)", () => {
+        expect(
+            completeScriptBlockers(
+                probe({
+                    ...upkeep(gainOne),
+                    delayedTriggers: [{ id: "probe-delayed" }],
+                })
+            )
+        ).toEqual(["delayed:no-effects"]);
+    });
+
+    it("an each-player reference names its shape (CR 101.4)", () => {
+        const forEach = (select: unknown) =>
+            probe(
+                upkeep([
+                    {
+                        op: "forEach",
+                        select,
+                        effects: [
+                            {
+                                op: "loseLife",
+                                player: { ref: "$each" },
+                                amount: 1,
+                            },
+                        ],
+                    },
+                ] as EffectOp[])
+            );
+        expect(completeScriptBlockers(forEach({ set: "players" }))).toEqual([
+            "symmetric:each-player",
+        ]);
+        expect(
+            completeScriptBlockers(forEach({ set: "permanents" }))
+        ).toContain("symmetric:each-permanent");
+    });
+
+    it("a card with nothing else blocking and no leaf Op is blank", () => {
+        expect(completeScriptBlockers(probe({}))).toEqual(["no-ops"]);
+    });
+
+    it("isCompleteScript is the empty-Blocker reading on every catalogue card", () => {
+        const disagree: string[] = [];
+        for (const def of catalogueDefinitions()) {
+            if (
+                isCompleteScript(def) !==
+                (completeScriptBlockers(def).length === 0)
+            ) {
+                disagree.push(def.name);
+            }
+        }
+        expect(disagree).toEqual([]);
+    });
+});
+
+describe("Latent Floor class guard (data/latent-floor-blockers.json)", () => {
+    it("every Blocker class a floor-held catalogue card carries has a tracking row, and no row is stale", () => {
+        const held = floorHeld(
+            incompleteCards(catalogueDefinitions(), isHandWritten)
+        );
+        expect(held.length).toBeGreaterThan(0);
+        expect(
+            formatBlockerGuard(
+                checkBlockerTracking(blockerClassCounts(held), readTable())
+            )
+        ).toEqual([]);
+    });
+
+    it("an unknown field on a floor-held card reds the guard naming its class; a row for it greens it", () => {
+        const held = floorHeld(
+            incompleteCards([probe({ probeMechanic: true })], () => false)
+        );
+        expect(held.map((c) => [c.blockers, c.role])).toEqual([
+            [["field:probeMechanic"], "floor-alone"],
+        ]);
+        const counts = blockerClassCounts(held);
+        const red = formatBlockerGuard(checkBlockerTracking(counts, []));
+        expect(red).toHaveLength(1);
+        expect(red[0]).toContain("field:probeMechanic");
+        expect(red[0]).toContain("Latent Floor Probe");
+        expect(
+            formatBlockerGuard(
+                checkBlockerTracking(counts, [
+                    { class: "field:probeMechanic", issue: 11483 },
+                ])
+            )
+        ).toEqual([]);
+    });
+
+    it("a row whose class no floor-held card carries is reported stale", () => {
+        const verdict = checkBlockerTracking(
+            [],
+            [{ class: "field:retired", issue: 11483 }]
+        );
+        expect(verdict.stale.map((r) => r.class)).toEqual(["field:retired"]);
+        expect(formatBlockerGuard(verdict)[0]).toContain("prune");
+    });
+});
