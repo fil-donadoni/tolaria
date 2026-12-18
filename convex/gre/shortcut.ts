@@ -82,6 +82,10 @@ import type { ShortcutProposal, ShortcutStep } from "./types";
 /** One action of a replayed repetition: a proposer step, or an implied pass. */
 export type ShortcutMove = ShortcutStep | { kind: "pass" };
 
+/** Most proposer choices one repetition may carry: a bound on the work a
+ *  client-supplied proposal can ask the server to replay. */
+export const MAX_SHORTCUT_STEPS = 16;
+
 /** The `choiceId` of the shortcut response — stackless, one per proposer. */
 const SHORTCUT_CHOICE_PREFIX = "shortcut-";
 
@@ -370,6 +374,11 @@ export function certifyShortcut(
     ) {
         throw new ConvexError(
             "A shortcut is proposed with an empty stack and nothing being cast or activated"
+        );
+    }
+    if (steps.length > MAX_SHORTCUT_STEPS) {
+        throw new ConvexError(
+            `A repetition carries at most ${MAX_SHORTCUT_STEPS} choices`
         );
     }
     if (steps.length === 0 || steps[0].kind !== "activate-ability") {

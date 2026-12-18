@@ -2,6 +2,9 @@
 // N from the loop certificate, the other player gets ONE response choice, and
 // every repetition runs through the real stack.
 import { describe, expect, it } from "vitest";
+import { getCardByName, getDefinition } from "../../cards";
+import { withTemporaryDefinition } from "../../cards/registry";
+import type { CardDefinition } from "../../cards/types";
 import { DEFAULT_LOOP_REPEAT_CAP } from "../loopCertificate";
 import { projectPublicState } from "../../gameProjections";
 import { proposeShortcutOnState, respondToShortcutOnState } from "../shortcut";
@@ -11,6 +14,7 @@ import {
     onBattlefield,
     tokenCount,
     twinBoard,
+    TWIN_ABILITY,
     twinSteps,
 } from "./shortcutBoard.fixture";
 
@@ -140,6 +144,33 @@ describe("shortcut response (CR 732.2b / 732.2c)", () => {
         expect(state.stack).toHaveLength(0);
         expect(onBattlefield(state, "Deceiver Exarch").id).toBe(hostId);
         expect(onBattlefield(state, "Deceiver Exarch").isTapped).toBe(false);
+        expect(state.expectedInput).toEqual({
+            kind: "priority",
+            playerId: ME,
+        });
+    });
+
+    it("a repetition that turns illegal after some were taken stops the shortcut there (CR 602.5)", () => {
+        const { state } = proposed();
+        // Accepted, then the copy ability is capped at three a turn: the
+        // fourth activation is prohibited, so three repetitions are taken.
+        const twin = getDefinition(getCardByName("Splinter Twin").id);
+        const capped: CardDefinition = {
+            ...twin,
+            grantTemplates: (twin.grantTemplates ?? []).map((t) =>
+                t.id === TWIN_ABILITY ? { ...t, maxActivationsPerTurn: 3 } : t
+            ),
+        };
+        const result = withTemporaryDefinition(capped, () =>
+            respondToShortcutOnState(state, OPP)
+        );
+        expect(result).toEqual({
+            repetitions: 3,
+            deviated: false,
+            stoppedEarly: "illegal",
+        });
+        expect(tokenCount(state, ME)).toBe(3);
+        expect(state.stack).toHaveLength(0);
         expect(state.expectedInput).toEqual({
             kind: "priority",
             playerId: ME,

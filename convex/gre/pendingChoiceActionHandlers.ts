@@ -222,6 +222,21 @@ export function graveyardOrderActions(
 }
 
 /** A kind whose answer no `ChoiceAction` variant carries: nothing to offer. */
+// CR 732.2b — a shortcut response: accept the proposal, or shorten it by
+// naming the repetition where the responder will act differently.
+export function shortcutResponseActions(
+    _state: GameState,
+    head: PendingChoice,
+    { wrap }: ChoiceActionContext
+): LegalAction[] {
+    const actions = [wrap({ kind: "submit-shortcut-response" })];
+    const n = head.shortcut?.repetitions ?? 0;
+    for (let k = 1; k <= n; k++) {
+        actions.push(wrap({ kind: "submit-shortcut-response", deviateAt: k }));
+    }
+    return actions;
+}
+
 export function noChoiceActions(): LegalAction[] {
     return [];
 }
