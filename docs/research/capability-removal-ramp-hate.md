@@ -49,3 +49,68 @@ are not hate (Gaddock Teeg, Darksteel Colossus): the closure does not say
 which zone or whose cards. Ensnaring Bridge lands in the `go-wide` attack
 restriction row, which is where the owner's open question sits: what denies
 large attackers has no goal of its own.
+
+## The samples (seed 14), and what the rules learned before the draw
+
+> **Measured at `cc87cd9e7` (2026-12-18)**, the rules of PR #13328 widened.
+
+A scan of every untagged card's Oracle text found real misses in both
+families, so the rules were widened before the draw, as the graveyard wave's
+were (`docs/research/capability-samples-graveyard.md`):
+
+- `removal`: toughness lowered (Dismember, Toxic Deluge), a fight (Pounce), a
+  control change (Dominate), an exile until it leaves (Banisher Priest,
+  Silkwrap), damage divided among targets (Rolling Thunder), a vote
+  (Council's Judgment), an overloaded sweep (Damn, Vandalblast), a card taken
+  from an opponent's hand (Thought-Knot Seer), an ability the card grants
+  (Power of Fire).
+- `ramp` enabler: an ability that stays and adds mana without being a mana
+  ability (Chandra, Torch of Defiance; Deathrite Shaman), a trigger that
+  repeats in play (Lotus Cobra, Hulking Raptor), an untapper of its
+  controller's lands (Voyaging Satyr, Wilderness Reclamation), a granted mana
+  ability, not to a land (Multani's Harmony, Enduring Vitality), a token that
+  keeps a mana ability (a Powerstone). Out, as mana once: a ritual, a mana
+  arrival or death, a Saga chapter, a Treasure, an untapper of any permanent.
+
+| Rule                        | Cards before | Cards now |
+| --------------------------- | -----------: | --------: |
+| `ramp.enabler`              |          522 |       575 |
+| `ramp.payoff`               |        7,330 |     7,330 |
+| `removal.creature.enabler`  |        1,162 |     1,446 |
+| `removal.land.enabler`      |           83 |        86 |
+| `removal.permanent.enabler` |          604 |       651 |
+| `removal.spell.enabler`     |          175 |       177 |
+| `removal.hand.enabler`      |          139 |       152 |
+| `ramp.hate`                 |           86 |        89 |
+| `go-wide.hate`              |          181 |       209 |
+
+No admitted row moved; the hate rows grew with the sweeps `removal` now reads.
+
+| sample            | tagged in the catalogue | precision | recall | nominees |
+| ----------------- | ----------------------: | --------: | -----: | -------: |
+| `removal` enabler |                   2,414 |        30 |     30 |       56 |
+| `ramp` enabler    |                     575 |        30 |     30 |       46 |
+| `ramp` payoff     |                   7,330 |        30 |     30 |       35 |
+
+**How the nominees were chosen.** From the Oracle text of the untagged cards,
+read by hand; the layer carries no `removal` or `ramp` row to nominate. They
+mix real misses known before the draw with close calls:
+
+- `removal`: closures no rule reads, the cards of `data/ai-effects-allowlist.json`
+  (Path to Exile, Fatal Push, Damnation, Fireball, Power Sink); scripts whose
+  target the trigger does not declare (Icy Prison, Goblin Medics); piles and
+  delayed sweeps (Do or Die, Venomous Breath); and, as close calls, power
+  alone lowered, a blink of one's own creature, graveyard hate, a stolen
+  spell.
+- `ramp` enabler: rituals, mana arrivals and deaths, sacrificed mana
+  artifacts, Saga chapters, lands that tap for more (Ancient Tomb, Gaea's
+  Cradle), untappers of any permanent, and the closures.
+- `ramp` payoff: the bar's own question, cards under mana value 3 that want
+  more mana — X spells, kickers, costly abilities — beside cheap cards that
+  do not.
+
+**What the `removal` recall half will likely show.** Most removal closures
+carry no `aiEffects` sketch, so no rule reads them: a miss for the derivator
+as for the Bot. The draw holds fourteen of them among its 30 nominees, more than
+the 6 the bar allows, so the half is expected to miss on them alone; the
+sketches are the repair, a Bot change of their own.

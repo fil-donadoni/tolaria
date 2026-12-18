@@ -20,7 +20,8 @@ base-owned derived state (ADR 0157, issue #12851): committed at
 firing count and unread shapes, the bodies no rule can read, and where the
 unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Capability as one
 more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
-`ramp` and the hate role have rules (issue #13075), not yet sampled.
+`ramp` and the hate role have rules (issue #13075); `removal` and `ramp`
+have samples drawn (seed 14), not yet judged.
 
 **Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
 enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
@@ -249,6 +250,17 @@ and the hate role, on the families that declare it (`hate`), a reading of
 its own beside the two sides (`HATE_RULES`, `DerivedCapabilities.hates`) that
 no column reads. Both families carry a sample question; the counts and the
 unread hate shapes are `docs/research/capability-removal-ramp-hate.md`.
+Before the draw, a scan of the untagged cards' Oracle text widened both rules,
+as the graveyard wave's did: `removal` reads toughness lowered, a fight, a
+control change, an exile until it leaves, damage divided among targets, a
+vote, an overloaded sweep, a card taken from an opponent's hand and the
+abilities a card grants; `ramp` reads any ability that stays and adds mana
+(a loyalty ability, a landfall, a phase trigger), an untapper of its
+controller's lands, a granted mana ability (not to a land) and a token that
+keeps one (a Powerstone). A ritual, a mana arrival, a death, a Saga chapter
+and a Treasure stay out: mana once, then gone. Three samples are drawn —
+`removal` enabler, `ramp` enabler and payoff — and the closures no rule reads
+(Path to Exile, Fatal Push, Damnation) are among the recall nominees.
 
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.
