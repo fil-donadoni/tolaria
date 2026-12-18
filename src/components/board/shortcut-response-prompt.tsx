@@ -66,7 +66,7 @@ export default function ShortcutResponsePrompt({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="icon-regular"
                             aria-label="Earlier repetition"
                             disabled={isBusy || chosen <= 1}
                             onClick={() => setAt(chosen - 1)}
@@ -82,7 +82,7 @@ export default function ShortcutResponsePrompt({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="icon-regular"
                             aria-label="Later repetition"
                             disabled={isBusy || chosen >= n}
                             onClick={() => setAt(chosen + 1)}
