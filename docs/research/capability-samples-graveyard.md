@@ -4,9 +4,9 @@
 > this note.
 
 Six samples drawn with seed 11 and read once; four drawn again with seed 12 and
-waiting for the owner, who answers them in
-the Card Profile editor under the **Capability Sample** filter. Nothing is
-admitted yet.
+read on 2026-12-17. `discard`, both sides, and the `in-graveyard` payoff are
+admitted; the `in-graveyard` and `cheat` enablers missed (issues #13235,
+#13236); the `cheat` payoff, measured, waits for its enabler.
 
 ## The question
 
@@ -192,6 +192,57 @@ on. Nor is the `cheat` payoff, which is measured.
 The nominees of the `cheat` enabler hold the capped cheats and the cards that
 cast a spell for free.
 
+## The seed-12 reading, the admission and the rebuild (2026-12-17)
+
+Read against the owner's fifth export, at `50da0d139` with the admission of this
+PR. The `discard` payoff is the seed-11 sample, read again with the same answers.
+
+| sample                 | precision wrong | recall missed | outcome |
+| ---------------------- | --------------: | ------------: | ------- |
+| `in-graveyard` enabler |          1 / 30 |    **7 / 21** | miss    |
+| `in-graveyard` payoff  |          0 / 30 |        1 / 28 | pass    |
+| `cheat` enabler        |          0 / 30 |    **8 / 30** | miss    |
+| `discard` enabler      |          0 / 30 |        0 / 22 | pass    |
+| `discard` payoff       |          1 / 30 |        5 / 30 | pass    |
+
+**What the misses ask.** The `in-graveyard` enabler loses a permanent of its
+controller's to an upkeep drawback or a trigger (Lord of the Pit, Minion of
+Leshrac, Yawgmoth Demon, Deep Spawn, Demonic Hordes), which Amendment I point 3
+leaves out on purpose, and two closures no rule reads (Lich, Recall): issue
+#13235. The `cheat` enabler does not read a card cast or played without paying
+its mana cost (Etali, Urza, Shelldock Isle, Q, Wanda's Vision, Dauthi
+Voidwalker, Crabomination, Ugin, Eye of the Storms): issue #13236. Every
+disagreement is a line of `reviewedDisagreements.ts` naming its issue. The
+`cheat` payoff, measured and not sampled, enters with its enabler, by the
+owner's ruling.
+
+**Admitted**: `discard` enabler and payoff, `in-graveyard.any` and
+`in-graveyard.creature` payoff (`admitted.ts`).
+
+**A count the service refused.** "Any number" (Scapeshift's lands, Genesis
+Device, Iname) is written as `Number.MAX_SAFE_INTEGER`; the enabler rule read
+it as a literal count, two such cards in one zone summed past the safe
+integers, and `playbook-service load` refused the rebuilt store. It now counts
+no card and is named unread, as X is.
+
+**The stored vectors, rebuilt once** (`playbook:rebuild` over the store loaded
+on 2026-12-11, 3,380 entries): 3,375 rebuilt, the same five refused as on
+2026-12-16 (moves the engine no longer offers). 1,748 entries hold a new
+column: `discard` 1,288, `in-graveyard.any` payoff 882,
+`in-graveyard.creature` payoff 332. 1,923 also differ in the Lands columns,
+the enabler rules changed since (surveil and its kin).
+
+`playbook:export --store` over the rebuilt file, `--variants none`: 3,538
+offered, 3,392 kept at ε = 14, 146 refused. The curve, on 1,972 game questions:
+p = σ(1.668 + 0.166·ln(confidence) − 0.946·ln(candidates)), 936 right (920 on
+2026-12-16). The local service loaded it: 3,392 entries, 1,657 columns (1,601
+before), curve held.
+
+**Deck fingerprints, exported again**: 71 decks, 295 columns, eleven of them
+`deck.cap.*`. Living End: 20 `discard` enablers (its cyclers), 3 creature
+payoffs. The Exhume / Reanimate list: 15 and 10. A Survival of the Fittest
+list: 14 enablers, 6 `discard` payoffs.
+
 ## The second reading of the `in-graveyard` enabler, and seed 13 (issue #13235)
 
 Read on the owner's export of 2026-12-17: precision 1 wrong of 30 (Dwarven
@@ -239,10 +290,49 @@ nominees still untagged. The seed-12 answers are not in the checked-in layer
 yet: once they are (PR #13243), the eight cards' `cheat.enabler` lines are no
 disagreement.
 
+## The remaining rows, by the store entries they light
+
+An entry lights a row when a card of its position, in any zone and on either
+side, is tagged with it (3,392 entries). Rows not admitted, the families in
+order of their widest row:
+
+| row                                     | entries | cards |
+| --------------------------------------- | ------: | ----: |
+| `cheat.permanent-*` payoff              |   2,866 |   347 |
+| `cheap-spell` enabler                   |   2,485 |   246 |
+| `cheat.creature-*` payoff               |   2,460 |   247 |
+| `in-graveyard.any` enabler              |   2,218 |   224 |
+| `trigger.enters` payoff                 |   1,777 |   143 |
+| `artifact-count` enabler                |   1,673 |   125 |
+| `in-graveyard.creature` enabler         |   1,663 |   136 |
+| `sacrifice-fodder` enabler              |   1,017 |    71 |
+| `go-wide` enabler                       |     726 |    49 |
+| `trigger.leaves` enabler                |     696 |    51 |
+| `cheat.artifact-*` payoff               |     671 |    52 |
+| `trigger.attacks` payoff                |     667 |    28 |
+| `trigger.dies` enabler                  |     608 |    46 |
+| `sacrifice-fodder` payoff               |     532 |    42 |
+| `trigger.dies` payoff                   |     400 |    27 |
+| `go-wide` payoff                        |     330 |    19 |
+| `cheat.creature-from-graveyard` enabler |     286 |    15 |
+| `trigger.leaves` payoff                 |     232 |     9 |
+| `cheap-spell` payoff                    |     219 |    12 |
+| `spells-cast` enabler                   |     201 |    11 |
+| `trigger.enters` enabler                |     190 |     9 |
+| `spells-cast` payoff                    |     182 |     8 |
+| `cheat.creature-from-library` enabler   |     130 |     6 |
+| `trigger.attacks` enabler               |     105 |     5 |
+| `cheat.creature-from-hand` enabler      |     100 |     5 |
+| `artifact-count` payoff                 |      82 |     4 |
+| `cheat.permanent-*` enablers            |   79–4  |   5–1 |
+
+The `cheat` and `in-graveyard` enablers come back with issues #13235 and
+#13236. The next wave by this count: `cheap-spell` and `trigger.enters`, then
+`artifact-count`.
+
 ## What is owed after the answers
 
-The reading of the six samples, the admission of the sides that pass, one rebuild
-of the stored vectors and one export of the deck fingerprints, and the list of
-the remaining rows by the store entries each one lights. The rebuild is owed
-even if nothing passes: surveil and its kin now enable the admitted
-`in-graveyard.land` column.
+Nothing for this wave: the samples are read, the sides that pass admitted, the
+store rebuilt once and the fingerprints exported. The two enablers that missed
+are issues #13235 and #13236, both landed since, each drawn again with seed 13
+after its rule changed.

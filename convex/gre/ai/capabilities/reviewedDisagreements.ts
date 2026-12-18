@@ -129,9 +129,15 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             reason: "answered no under the limit that left out a land an opponent picks; the owner overruled that limit on 2026-12-17 (ADR 0192 Amendment IV) and answered the family's question yes",
         },
         {
-            // Lich
-            cardId: "4250caec-0e37-41be-9ec4-8938deb5f0d0",
+            // Dwarven Landslide
+            cardId: "48ab243e-d08d-4ece-9725-4bb5f67b1c92",
             rule: "in-graveyard.enabler",
-            reason: "answered no in the seed-11 sample and yes in the seed-12 one (2026-12-17, ADR 0192 Amendment IV); the checked-in layer holds the earlier answer",
+            reason: "the owner answered no for a land sacrificed as a kicker cost, which the rule counts as every other cost its controller pays: kept unless issue #13235 finds a reason to drop kicker sacrifices",
+        },
+        {
+            // Volrath's Shapeshifter
+            cardId: "ec89ee13-34ef-41c8-8fe4-0a6b21df2032",
+            rule: "in-graveyard.payoff",
+            reason: "it takes the text of the creature card on top of its controller's graveyard through `fullText`, a field the payoff rule does not read; one card in a passing sample",
         },
     ];
