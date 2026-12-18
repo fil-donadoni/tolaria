@@ -11,7 +11,7 @@ import {
     EFFECT_OP_REGISTRY,
     MECHANICS_REGISTRY,
 } from "../../../../cards/mechanicsRegistry";
-import { CARD_TYPES } from "../../../../cards/types";
+import { CARD_TYPES, colors } from "../../../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -29,6 +29,8 @@ import {
 import { candidateGeneratedVector } from "../candidate";
 
 const STATUSES = ["tapped", "attacking", "blocking"];
+const MANA_SYMBOLS = [...colors, "generic", "X"];
+const COST_LEGS = ["tap", "mana", "sacrifice", "life"];
 const SIDES = ["self", "opp"];
 
 function permanent(
@@ -95,6 +97,12 @@ describe("generated vector — the status of the permanents on each battlefield 
                 for (const type of CARD_TYPES) {
                     names.push(`status.type.${type}.${at}`);
                 }
+                for (const symbol of MANA_SYMBOLS) {
+                    names.push(`status.cost.mana.${symbol}.${at}`);
+                }
+                for (const leg of COST_LEGS) {
+                    names.push(`status.cost.activation.${leg}.${at}`);
+                }
                 names.push(`status.cost.manaValue.${at}`);
                 names.push(`status.hidden.${at}`);
             }
@@ -128,6 +136,17 @@ describe("generated vector — the status of the permanents on each battlefield 
         const theirs = generatedVector(state, "p2");
         expect(countOf(theirs, "status.type.Creature.attacking.opp")).toBe(2);
         expect(countOf(theirs, "status.kw.defender.blocking.self")).toBe(1);
+    });
+
+    it("a face-down permanent with a status is counted as a card the seat cannot read", () => {
+        const morph = permanent("Grizzly Bears", "morph", "p2", {
+            faceDown: true,
+            isBlocking: true,
+        });
+        const state = declareAttackersStep([], [morph]);
+        const vector = generatedVector(state, "p1");
+        expect(countOf(vector, "status.hidden.blocking.opp")).toBe(1);
+        expect(countOf(vector, "status.type.Creature.blocking.opp")).toBe(0);
     });
 
     it("an untapped permanent doing nothing counts in no status column", () => {
