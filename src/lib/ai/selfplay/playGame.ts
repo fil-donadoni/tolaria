@@ -119,7 +119,8 @@ export type SeatConfig = {
 
 /** The per-decision search entry point. Defaults to the production `search`;
  *  injectable so a test can drive the `search-error` guard without a crashing
- *  card (mirrors how `resolvePending` failures are exercised). */
+ *  card (mirrors how `resolvePending` failures are exercised), and so the Arm
+ *  Census (`armCensus.ts`) can re-search each root under every arm. */
 export type SearchFn = typeof search;
 
 /** Hard ply ceiling — a game past it is a non-terminating loop, not a long

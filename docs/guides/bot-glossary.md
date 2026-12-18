@@ -187,7 +187,9 @@ owner, order hidden). For the OPPONENT there are two worlds:
   holds the opponent's real hand, supplied by the census harness, in a fixed
   `share` of the worlds (`clairvoyant` = every world, `dose-25` / `dose-50`),
   and samples the library from what is left once that hand is struck. Selected
-  without `hands` it throws.
+  without `hands` it throws. The harness (`src/lib/ai/selfplay/armCensus.ts`)
+  searches every arm, and an independently seeded Clairvoyant judge, on the
+  deciding seat's wire viewpoint; the game continues on the base arm's move.
 
 PRD issue #2787 (opponent model) is CLOSED: it delivered the informed seat
 above (issues #2789, #2791). Nothing replaces the placeholders; the owner's
