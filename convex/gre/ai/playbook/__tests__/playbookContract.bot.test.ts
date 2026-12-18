@@ -184,7 +184,7 @@ describe("playbook contract fixture (ADR 0187)", () => {
         // nearby game on distance itself, not on the id tie-break: a card
         // change that shrinks the far entry's vector (issue #13258: Dash
         // turned static, Ragavan lost three op columns) must red here, by
-        // name, before the byte-for-byte fixture does.
+        // name, beside the byte-for-byte fixture.
         const entries = fixtureEntries();
         const asked = entries[0].vectors.position;
         const nearby = namedL1(asked, entries[2].vectors.position);
