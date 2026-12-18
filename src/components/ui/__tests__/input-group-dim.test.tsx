@@ -15,6 +15,9 @@ describe("InputGroup dimming", () => {
         expect(group).not.toBeNull();
         expect(group!.className).not.toMatch(/(^|\s)has-disabled:/);
         expect(group!.className).not.toMatch(/(^|\s)dark:has-disabled:/);
+        expect(group!.className).toContain(
+            "has-[:is(input,textarea):disabled]:opacity-50"
+        );
     });
 
     it("keeps the stepper's decrease button disabled at the minimum", () => {
