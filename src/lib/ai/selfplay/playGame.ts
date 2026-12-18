@@ -120,7 +120,7 @@ export type SeatConfig = {
 /** The per-decision search entry point. Defaults to the production `search`;
  *  injectable so a test can drive the `search-error` guard without a crashing
  *  card (mirrors how `resolvePending` failures are exercised). */
-type SearchFn = typeof search;
+export type SearchFn = typeof search;
 
 /** Hard ply ceiling — a game past it is a non-terminating loop, not a long
  *  game, and ends as the `max-plies` guard stop (excluded from win rates).
