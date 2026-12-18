@@ -208,6 +208,37 @@ Drawn again with seed 13: 30 precision, 14 recall, the recall half the seed-12
 nominees the owner answered no. The seed-12 answers are not in the checked-in
 layer yet.
 
+## The reading of the `cheat` enabler, and seed 13 (issue #13236)
+
+Read on the owner's export of 2026-12-17: precision 0 wrong of 30, recall 8
+missed of 30: a miss. All eight cast or play a card without paying its mana
+cost: Etali, Primal Conqueror; Q, Your Illustrious Host; Wanda's Vision; Urza,
+Lord High Artificer; Shelldock Isle; Dauthi Voidwalker; Crabomination; Ugin,
+Eye of the Storms. ADR 0192, Amendment V, reads a free cast as a cheat, its
+variant from where the card was picked, an opponent's card and a hidden-away
+card as one off a library. All eight are `cheat.permanent-from-library`.
+
+Urza's `aiEffects` sketch now names the closure's Ops (the shuffle, the top
+card exiled, the free play) in place of a look that keeps a card: the Bot's
+worth of the card in hand moves from 276.5 to 280.7, its standing ability from
+30 to 38.4.
+
+Measured at `2d2f45f08` (2026-12-18): 149 cards tagged, 139 before. Beside the
+eight, Malcolm, Alluring Scoundrel (the card it discarded from hand, cast for
+free: `permanent-from-hand`) and Dracogenesis (a permission to cast Dragon
+spells for free, read as any permanent from hand, as a pick by creature type
+is). Aluren's free creatures of mana value 3 or less stay a tutor. Untagged and
+left so: 38 cards, 31 that cast only themselves (suspend) and 7 that cast
+instant and sorcery cards only, from a graveyard or exile.
+
+The `cheat` strength is now rounded to whole reference bodies, one at least:
+Ledger Shredder's 1.016 is 1, Griselbrand's 3.8 is 4.
+
+Drawn again with seed 13: 30 precision, 22 recall, the recall half the seed-12
+nominees still untagged. The seed-12 answers are not in the checked-in layer
+yet: once they are (PR #13243), the eight cards' `cheat.enabler` lines are no
+disagreement.
+
 ## What is owed after the answers
 
 The reading of the six samples, the admission of the sides that pass, one rebuild

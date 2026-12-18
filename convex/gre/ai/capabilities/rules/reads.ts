@@ -498,6 +498,166 @@ export function placementsOf(site: ScriptedSite): Placement[] {
     return out;
 }
 
+// ---------------------------------------------------------------------------
+// What a script lets its controller cast for free
+// ---------------------------------------------------------------------------
+
+/** One card a script lets its controller cast or play without paying its
+ *  mana cost (CR 118.9: an alternative cost): the zone it was picked in, before
+ *  any exile the cast is made from, and what its pick accepted. An opponent's
+ *  card is `"opponent"`, whatever zone it came from. */
+export interface FreeCast {
+    readonly from: string | undefined;
+    readonly filter: unknown;
+}
+
+/** `FreeCast.from` for a card an opponent owns. */
+export const OPPONENTS_CARD = "opponent";
+
+/** Whether a zone named by `owner` (a choice's `zoneOwnerId`) can be its
+ *  controller's own: unnamed, the controller, each player, or a target player
+ *  who may be them. */
+function ownZone(site: ScriptedSite, op: EffectOp, owner: unknown): boolean {
+    return owner === undefined || millsOwn(site, op, owner);
+}
+
+/** Where the card `ref` names was picked, and what the pick accepted: a
+ *  reveal or an exile off the top of a library, a choice or a random pick in
+ *  a zone. A choice among exiled cards it names itself is read through the
+ *  first of them. */
+function boundPick(
+    site: ScriptedSite,
+    ref: string,
+    seen: ReadonlySet<string> = new Set()
+): FreeCast | null {
+    if (seen.has(ref)) return null;
+    for (let i = 0; i < site.ops.length; i++) {
+        const op = site.ops[i];
+        const f = fields(op);
+        if (
+            (f.op === "revealUntilMatch" && f.bind === ref) ||
+            (f.op === "exileTopOfLibrary" && f.bindAll === ref)
+        ) {
+            return {
+                from: readsOwnLibrary(site, op) ? "library" : OPPONENTS_CARD,
+                filter: f.filter ?? {},
+            };
+        }
+        if (
+            (f.op !== "choice" && f.op !== "selectAtRandom") ||
+            f.bind !== ref
+        ) {
+            continue;
+        }
+        const filter = pickFilterOf(f) ?? {};
+        if (!ownZone(site, op, f.zoneOwnerId)) {
+            return { from: OPPONENTS_CARD, filter };
+        }
+        const first = refOf(asList(f.candidates as unknown)[0]);
+        if (f.zone === "exile" && first !== null) {
+            const found = boundPick(site, first, new Set([...seen, ref]));
+            return found && { from: found.from, filter };
+        }
+        return { from: f.zone as string | undefined, filter };
+    }
+    return null;
+}
+
+/** The card another ability of the card exiled and linked to it (CR 607.2a):
+ *  hidden away off the top of its controller's library (CR 702.75a), or moved
+ *  to exile from where its pick found it. */
+function linkedPick(sites: readonly ScriptedSite[]): FreeCast | null {
+    for (let s = 0; s < sites.length; s++) {
+        const site = sites[s];
+        for (let i = 0; i < site.ops.length; i++) {
+            const op = site.ops[i];
+            const f = fields(op);
+            if (f.op === "hideaway") return { from: "library", filter: {} };
+            if (f.op !== "moveZone" || f.to !== "exile") continue;
+            if (f.linkToSource !== true) continue;
+            const named = refOf(f.cards ?? f.target);
+            const pick = named === null ? null : boundPick(site, named);
+            const target = targetAt(site, op, targetIndexOf(f.target));
+            if (pick?.from === OPPONENTS_CARD) return pick;
+            if (target?.controller === "opponent") {
+                return { from: OPPONENTS_CARD, filter: target };
+            }
+            return {
+                from:
+                    (f.from as string | undefined) ??
+                    pick?.from ??
+                    target?.zone,
+                filter: pick?.filter ?? target ?? {},
+            };
+        }
+    }
+    return null;
+}
+
+/** What `pick` lets through once the cast names the spell types it allows:
+ *  the types both allow, or null when they share none. */
+function withSpellTypes(pick: FreeCast, spellTypes: unknown): FreeCast | null {
+    const named = asList(spellTypes as string | string[]);
+    if (named.length === 0) return pick;
+    const types = named.filter((t) => passesType(pick.filter, t));
+    if (types.length === 0) return null;
+    return { from: pick.from, filter: { ...fields(pick.filter), type: types } };
+}
+
+/** The card one Op casts, or lets its controller cast or play, without paying
+ *  its mana cost — now, during the resolution (CR 608.2g), or later from
+ *  exile or a graveyard. */
+function freeCastOf(
+    site: ScriptedSite,
+    sites: readonly ScriptedSite[],
+    op: EffectOp
+): FreeCast | null {
+    const f = fields(op);
+    const free =
+        (f.op === "castDuringResolution" && f.free === true) ||
+        ((f.op === "grantCastFromExile" || f.op === "grantCastFromGraveyard") &&
+            f.withoutPayingManaCost === true);
+    if (!free) return null;
+    if (f.fromTopOfLibrary === true) return { from: "library", filter: {} };
+    const card = fields(f.card);
+    const index = targetIndexOf(f.card);
+    const named = refOf(f.card);
+    let pick: FreeCast | null = null;
+    if (card.exiledWithSource === true) {
+        pick = linkedPick(sites);
+    } else if (index !== null) {
+        const target = targetAt(site, op, index);
+        pick = {
+            from:
+                target?.controller === "opponent"
+                    ? OPPONENTS_CARD
+                    : (target?.zone ??
+                      (f.op === "grantCastFromGraveyard"
+                          ? "graveyard"
+                          : (f.source as string | undefined))),
+            filter: target,
+        };
+    } else if (named !== null && named !== SOURCE) {
+        pick = boundPick(site, named);
+    }
+    return pick && withSpellTypes(pick, f.spellTypes);
+}
+
+/** Every card the site's script casts, or lets its controller cast or play,
+ *  without paying its mana cost; `sites` are the card's own, where an ability
+ *  linked to this one exiled the card first. */
+export function freeCastsOf(
+    site: ScriptedSite,
+    sites: readonly ScriptedSite[]
+): FreeCast[] {
+    const out: FreeCast[] = [];
+    for (let i = 0; i < site.ops.length; i++) {
+        const cast = freeCastOf(site, sites, site.ops[i]);
+        if (cast !== null) out.push(cast);
+    }
+    return out;
+}
+
 /** Whether an Op acts on the card itself (`$source`): a graveyard trigger
  *  that shuffles or exiles the card it sits on. */
 export function actsOnSource(op: EffectOp): boolean {
