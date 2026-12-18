@@ -1962,6 +1962,121 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #2798 — discriminating pair with the entry above (only the opponent's life differs): it pins that the walker preference comes from the walker's worth, not from a bias toward walker targets. Before the fix every seed attacked Garruk with lethal on the table.",
     },
     {
+        // MUST. The split attack (CR 508.1b): each attacker is announced at
+        // the player or at a planeswalker. A 3/3 and a 6/4 face an opposing
+        // Saheeli on 3 loyalty, no blocker, the opponent at 12. The Hill
+        // Giant alone removes Saheeli (CR 306.8, 704.5i); the Craw Wurm at
+        // the player deals 6 more for nothing. Sending both at Saheeli
+        // wastes the Wurm, the Wurm at Saheeli wastes 3 damage.
+        label: "split attack: the smallest force kills the planeswalker, the rest hits the player",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Hill Giant",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Craw Wurm",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Saheeli, Sublime Artificer",
+                    owner: "opp",
+                    zone: "battlefield",
+                    counters: { loyalty: 3 },
+                },
+            ],
+            phase: "DECLARE_ATTACKERS",
+            turn: 5,
+            landCount: 3,
+            libraryCount: 20,
+            life: { opp: 12 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) => {
+                if (move?.kind !== "declare-attackers") return false;
+                const giant = [...instanceIdsForName(state, "Hill Giant")];
+                const wurm = [...instanceIdsForName(state, "Craw Wurm")];
+                const saheeli = instanceIdsForName(
+                    state,
+                    "Saheeli, Sublime Artificer"
+                );
+                const targets = move.attackTargets ?? {};
+                return (
+                    giant.some(
+                        (id) =>
+                            move.attackerIds.includes(id) &&
+                            saheeli.has(targets[id] ?? "")
+                    ) &&
+                    wurm.some(
+                        (id) =>
+                            move.attackerIds.includes(id) &&
+                            targets[id] === undefined
+                    )
+                );
+            },
+            describe:
+                "declare-attackers with Hill Giant at Saheeli and Craw Wurm at the player",
+        },
+        note: "Issue #13056 — the split declaration seam: `enumerateAttackerMoves` offers, per defending planeswalker, the smallest force covering its loyalty at it and the rest at the player (`attackSplits.ts`). Before it, the enumeration held only the whole attack at one target, and the Bot sent both creatures at Saheeli. Discriminating pair with the next entry: the same board with the opponent at 9.",
+    },
+    {
+        // MUST. The other half of the split pair: the SAME board, the
+        // opponent at 9. Both creatures at the player deal 9, lethal
+        // (CR 704.5a); Saheeli is irrelevant.
+        label: "split attack: takes the lethal swing at the player over the split",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Hill Giant",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Craw Wurm",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Saheeli, Sublime Artificer",
+                    owner: "opp",
+                    zone: "battlefield",
+                    counters: { loyalty: 3 },
+                },
+            ],
+            phase: "DECLARE_ATTACKERS",
+            turn: 5,
+            landCount: 3,
+            libraryCount: 20,
+            life: { opp: 9 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move) =>
+                move?.kind === "declare-attackers" &&
+                move.attackerIds.length === 2 &&
+                Object.keys(move.attackTargets ?? {}).length === 0,
+            describe:
+                "declare-attackers with Hill Giant and Craw Wurm both at the player",
+        },
+        note: "Issue #13056 — discriminating pair with the entry above (only the opponent's life differs): the split comes from Saheeli's worth beside the spare damage, not from a bias toward splitting.",
+    },
+    {
         // MUST. The defender-pinned attack requirement (CR 508.1d, issue
         // #3247). The walker-kill board above, with the attacker swapped for
         // Ursine Monstrosity: its beginning-of-combat trigger has resolved,
