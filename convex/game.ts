@@ -495,8 +495,9 @@ import {
 import {
     proposeShortcutOnState,
     respondToShortcutOnState,
+    shortcutOfferOnState,
 } from "./gre/shortcut";
-import type { ShortcutStep } from "./gre/types";
+import type { ShortcutOffer, ShortcutStep } from "./gre/types";
 import {
     abandonPendingPayment,
     refundChosenManaOutput,
@@ -13627,6 +13628,40 @@ const shortcutStepValidator = v.union(
         ),
     })
 );
+
+/** CR 732.2a — the shortcut on offer to `playerId`: the iteration they took
+ *  by hand (the steps their client recorded) certified from the saved
+ *  position, or `null` when it is not a certified loop from here. The board
+ *  renders "repeat ×N" from it and drops it once the game's `seq` passes the
+ *  one it carries; `proposeShortcut` re-certifies regardless. Seat-checked:
+ *  only the proposer reads their offer. The whole rules path is
+ *  `shortcutOfferOnState` (`gre/shortcut.ts`).
+ *
+ *  Convex I/O: one call reads the whole position (`getLatestGameState`, as
+ *  `proposeShortcut` does — the replay may touch any zone) plus the
+ *  `gameTicks` row the seat check reads, and writes nothing. The client
+ *  asks once per iteration it took by hand, as a one-shot read, never a
+ *  subscription: a subscription would re-read the position on every save. */
+export const getShortcutOffer = query({
+    args: {
+        gameId: v.id("games"),
+        playerId: v.string(),
+        steps: v.array(shortcutStepValidator),
+    },
+    handler: async (ctx, args): Promise<ShortcutOffer | null> => {
+        await assertCallerActsForSeat(ctx, args.gameId, args.playerId);
+        const gameState = await getLatestGameState(ctx, args.gameId);
+        if (!gameState) return null;
+        // No copy: the certification replays on its own clones and leaves
+        // the position it is handed untouched.
+        const offer = shortcutOfferOnState(
+            gameState.state as GameState,
+            args.playerId,
+            args.steps as ShortcutStep[]
+        );
+        return offer ? { ...offer, seq: gameState.seq } : null;
+    },
+});
 
 /** CR 732.2a — the player with priority proposes a loop: the steps of ONE
  *  repetition. The server replays it on a clone, certifies the loop and

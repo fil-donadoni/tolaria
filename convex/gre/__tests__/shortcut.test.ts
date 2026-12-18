@@ -7,7 +7,13 @@ import { withTemporaryDefinition } from "../../cards/registry";
 import type { CardDefinition } from "../../cards/types";
 import { DEFAULT_LOOP_REPEAT_CAP } from "../loopCertificate";
 import { projectPublicState } from "../../gameProjections";
-import { proposeShortcutOnState, respondToShortcutOnState } from "../shortcut";
+import {
+    proposeShortcutOnState,
+    replayRepetition,
+    respondToShortcutOnState,
+    shortcutOfferOnState,
+} from "../shortcut";
+import { refreshExpectedInput } from "../expectedInput";
 import { forceAdvanceOwedInput } from "../forceAdvance";
 import { legalActions } from "../legalActions";
 import type { GameState } from "../state";
@@ -202,5 +208,95 @@ describe("shortcut response (CR 732.2b / 732.2c)", () => {
         ).toThrow();
         expect(() => respondToShortcutOnState(state, ME)).toThrow();
         expect(state.pendingChoices).toHaveLength(1);
+    });
+});
+
+/** The Twin board after the proposer took ONE repetition by hand, through
+ *  the auth-free cores the board's mutations run (`replayRepetition`). */
+function afterOneByHand(
+    host = "Deceiver Exarch",
+    stepCount = 3
+): {
+    state: GameState;
+    hostId: string;
+} {
+    const state = twinBoard(host);
+    const hostId = onBattlefield(state, host).id;
+    const done = replayRepetition(
+        state,
+        ME,
+        twinSteps(hostId).slice(0, stepCount)
+    );
+    expect(done.status).toBe("complete");
+    refreshExpectedInput(state);
+    return { state, hostId };
+}
+
+describe("shortcut offer to the proposer (CR 732.2a)", () => {
+    it("a certified by-hand iteration is on offer: its steps, N and loop kind, the board untouched", () => {
+        const { state, hostId } = afterOneByHand();
+        expect(tokenCount(state, ME)).toBe(1);
+        const before = structuredClone(state);
+
+        const offer = shortcutOfferOnState(state, ME, twinSteps(hostId));
+
+        expect(offer).toEqual({
+            proposerId: ME,
+            steps: twinSteps(hostId),
+            repetitions: DEFAULT_LOOP_REPEAT_CAP,
+            loopKind: "advantage",
+        });
+        // An offer is not a proposal: nothing is queued, nothing moves.
+        expect(state).toEqual(before);
+    });
+
+    it("the offer is the proposal proposeShortcut queues from the same position", () => {
+        const { state, hostId } = afterOneByHand();
+        const offer = shortcutOfferOnState(state, ME, twinSteps(hostId));
+        const proposal = proposeShortcutOnState(state, ME, twinSteps(hostId));
+        expect(offer).toEqual(proposal);
+    });
+
+    it("an uncertified iteration yields no offer: a repeatable activation that gains nothing", () => {
+        const { state, hostId } = afterOneByHand("Grizzly Bears", 1);
+        expect(tokenCount(state, ME)).toBe(1);
+        expect(
+            shortcutOfferOnState(state, ME, [twinSteps(hostId)[0]])
+        ).toBeUndefined();
+        expect(shortcutOfferOnState(state, ME, twinSteps(hostId))).toBe(
+            undefined
+        );
+    });
+
+    it("steps the game cannot take from here yield no offer", () => {
+        const { state, hostId } = afterOneByHand();
+        expect(shortcutOfferOnState(state, ME, [])).toBeUndefined();
+        expect(
+            shortcutOfferOnState(state, ME, twinSteps(hostId).slice(1))
+        ).toBeUndefined();
+    });
+
+    it("only the player holding priority over an empty stack has an offer: the other seat, or a game moved on, has none", () => {
+        const { state, hostId } = afterOneByHand();
+        expect(shortcutOfferOnState(state, OPP, twinSteps(hostId))).toBe(
+            undefined
+        );
+
+        // The proposer starts the next repetition by hand: the stack is no
+        // longer empty, so the offer is gone.
+        const moved = structuredClone(state);
+        const started = replayRepetition(moved, ME, twinSteps(hostId), true);
+        expect(started.status).toBe("deviation-point");
+        refreshExpectedInput(moved);
+        expect(moved.stack.length).toBeGreaterThan(0);
+        expect(shortcutOfferOnState(moved, ME, twinSteps(hostId))).toBe(
+            undefined
+        );
+
+        const over = structuredClone(state);
+        over.gameOver = { winnerId: ME, loserId: OPP, reason: "concede" };
+        expect(shortcutOfferOnState(over, ME, twinSteps(hostId))).toBe(
+            undefined
+        );
     });
 });
