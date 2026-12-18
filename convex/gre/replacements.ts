@@ -1243,7 +1243,10 @@ export function getFirstApplicableDrawReplacement(
     return getApplicableDrawReplacements(state, event)[0];
 }
 
-function buildApplyCtx(
+/** The context the dispatch loop hands a replacement's `replace`. Exported
+ *  for the Bot's replacement pricing (`ai/replacementPricing.ts`), which asks
+ *  a count rewrite about a hypothetical event the way the loop would. */
+export function buildApplyCtx(
     state: GameState,
     source: CardInstanceState
 ): ReplacementApplyContext {

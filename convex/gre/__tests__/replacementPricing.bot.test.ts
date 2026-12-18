@@ -20,6 +20,7 @@ import {
     evaluateBreakdown,
     permanentRealisedValue,
 } from "../evaluate";
+import { creatureValueRaw } from "../creatureBody";
 import { beginLayer7Pass } from "../layers";
 import type { CardInstanceState, GameState } from "../state";
 
@@ -230,5 +231,115 @@ describe("replacement pricing — damage prevention (issue #5362)", () => {
             evaluateBreakdown(withCard, "p1").self.hand -
                 evaluateBreakdown(without, "p1").self.hand
         ).toBeGreaterThan(0);
+    });
+});
+
+// Count-modifying replacements (issue #13239): a doubler's standing worth is
+// the count its own `replace` adds to one representative creation, signed by
+// whose creation its `appliesTo` matches. CR 614.1a, CR 111.2, CR 122.6.
+describe("replacement pricing — token and counter counts (issue #13239)", () => {
+    const PROCESSION = getCardByName("Anointed Procession").id; // token doubler
+    const ADRIX = getCardByName("Adrix and Nev, Twincasters").id; // creature doubler
+    const LOADING_ZONE = getCardByName("Loading Zone").id; // counter doubler
+    const MICHELANGELO = getCardByName("Michelangelo, Weirdness to 11").id; // +1 counter
+    // One more 1/1 creature token, priced as `createToken` prices it.
+    const ONE_TOKEN = W.latent.tokens * creatureValueRaw(1, 1, []);
+    // One more +1/+1 counter, priced as the `counters` Op prices it.
+    const ONE_COUNTER = W.latent.pump * 2;
+
+    it("CR 614.1a / 111.2: a token doubler under its controller reads one more token on a board with no token makers", () => {
+        const doubler = inst(PROCESSION, "p1", "ap");
+        const state = board([doubler], []);
+        expect(worthOf(state, doubler)).toBeCloseTo(ONE_TOKEN, 6);
+    });
+
+    it("a creature doubler is priced too: the gate is past damage shields and non-creatures", () => {
+        const adrix = inst(ADRIX, "p1", "an");
+        const state = board([adrix], []);
+        expect(worthOf(state, adrix)).toBeCloseTo(ONE_TOKEN, 6);
+    });
+
+    it("CR 122.6: a counter doubler and a plus-one counter replacement each read one more +1/+1 counter", () => {
+        const zone = inst(LOADING_ZONE, "p1", "lz");
+        const mikey = inst(MICHELANGELO, "p1", "mk");
+        expect(worthOf(board([zone], []), zone)).toBeCloseTo(ONE_COUNTER, 6);
+        expect(worthOf(board([mikey], []), mikey)).toBeCloseTo(ONE_COUNTER, 6);
+    });
+
+    it("under the opponent's control a doubler reads against the evaluating side", () => {
+        const base = getDefinition(PROCESSION);
+        const blind = {
+            ...base,
+            replacementEffects: [
+                { ...base.replacementEffects![0], appliesTo: () => false },
+            ],
+        };
+        const doubler = inst(PROCESSION, "p2", "ap");
+        const state = board([], [doubler]);
+        const read = evaluate(state, "p1");
+        const unread = withTemporaryDefinition(blind as never, () =>
+            evaluate(state, "p1")
+        );
+        expect(read - unread).toBeCloseTo(-ONE_TOKEN, 6);
+    });
+
+    it("a doubler scoped to the OTHER side's creations reads negative to its controller", () => {
+        const base = getDefinition(PROCESSION);
+        const original = base.replacementEffects![0];
+        const foreign = {
+            ...base,
+            replacementEffects: [
+                {
+                    ...original,
+                    appliesTo: (
+                        event: { kind: string; controllerId: string },
+                        self: { controllerId: string }
+                    ) =>
+                        event.kind === "token-created" &&
+                        event.controllerId !== self.controllerId,
+                },
+            ],
+        };
+        const doubler = inst(PROCESSION, "p1", "ap");
+        const state = board([doubler], []);
+        withTemporaryDefinition(foreign as never, () => {
+            expect(worthOf(state, doubler)).toBeCloseTo(-ONE_TOKEN, 6);
+        });
+    });
+
+    it("a symmetric doubler (every player's tokens) nets zero", () => {
+        const base = getDefinition(PROCESSION);
+        const symmetric = {
+            ...base,
+            replacementEffects: [
+                {
+                    ...base.replacementEffects![0],
+                    appliesTo: (event: { kind: string }) =>
+                        event.kind === "token-created",
+                },
+            ],
+        };
+        const doubler = inst(PROCESSION, "p1", "ap");
+        const state = board([doubler], []);
+        withTemporaryDefinition(symmetric as never, () => {
+            expect(worthOf(state, doubler)).toBe(0);
+        });
+    });
+
+    it("the removal lens carries the worth once: removing an opposing doubler costs its controller what the reading adds", () => {
+        const base = getDefinition(PROCESSION);
+        const blind = {
+            ...base,
+            replacementEffects: [
+                { ...base.replacementEffects![0], appliesTo: () => false },
+            ],
+        };
+        const doubler = inst(PROCESSION, "p2", "ap");
+        const state = board([], [doubler]);
+        const read = permanentRealisedValue(state, doubler, W);
+        const unread = withTemporaryDefinition(blind as never, () =>
+            permanentRealisedValue(state, doubler, W)
+        );
+        expect(read - unread).toBeCloseTo(ONE_TOKEN, 6);
     });
 });

@@ -23,6 +23,9 @@ import {
 } from "../ai/loyaltyValue";
 import { cardValue, evaluateBreakdown } from "../evaluate";
 import { dslLoyaltyAbilityValue } from "../ai/cardScriptValue";
+import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
+import { replacementStandingWorth } from "../ai/replacementPricing";
+import { beginLayer7Pass } from "../layers";
 import { nonCreatureBodyRaw } from "../creatureBody";
 import { buildStateFromScenario } from "../scenarioBuilder";
 import { createInitialGameState, type PlayerInput } from "../setup";
@@ -254,8 +257,18 @@ describe("no baseline shift at starting loyalty (issue #2491)", () => {
             // the two sides accumulate the same fitted weights in a different
             // order, which was exact while they were integers and is one ulp
             // apart now (issue #3401).
+            // A walker carrying a standing replacement (Elspeth, Storm
+            // Slayer's token doubler) has it read beside the body, by the
+            // same function the board term calls.
             expect(permanentsTerm(state) - empty, def.name).toBeCloseTo(
-                boardPresenceBonus + cardValue(state, walker),
+                boardPresenceBonus +
+                    cardValue(state, walker) +
+                    replacementStandingWorth(
+                        state,
+                        walker,
+                        DEFAULT_EVAL_WEIGHTS,
+                        beginLayer7Pass(state)
+                    ),
                 6
             );
         }
