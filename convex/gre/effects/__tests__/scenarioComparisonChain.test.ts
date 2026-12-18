@@ -163,6 +163,37 @@ describe("smoke branch planner — per-player comparisons (CR 608.2c, CR 109.5)"
         );
     });
 
+    it("reads a creature count as built after a draw and a life loss before it", () => {
+        const branches = runEveryBranch(
+            [
+                { op: "draw", player: "controller", count: 1 },
+                { op: "loseLife", player: "opponent", amount: 1 },
+                opponentHasMore(
+                    permanentsOf("Creature"),
+                    [{ op: "gainLife", player: "controller", amount: 3 }],
+                    [{ op: "gainLife", player: "controller", amount: 1 }]
+                ),
+            ],
+            "cmp-after-draw"
+        );
+        expect(realised(branches)).toEqual(new Set(["0:true", "0:false"]));
+    });
+
+    it("reads a life total as built after a draw before it", () => {
+        const branches = runEveryBranch(
+            [
+                { op: "draw", player: "controller", count: 1 },
+                opponentHasMore(
+                    lifeOf,
+                    [{ op: "gainLife", player: "controller", amount: 4 }],
+                    loseOne
+                ),
+            ],
+            "cmp-life-after-draw"
+        );
+        expect(realised(branches)).toEqual(new Set(["0:true", "0:false"]));
+    });
+
     it("keeps the legacy skip when an earlier Op adds to the counted set", () => {
         const { plans } = planSmokeBranches([
             {
