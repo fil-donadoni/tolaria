@@ -32,7 +32,11 @@ try {
     );
     const held = floorHeld(incomplete);
     const guard = formatBlockerGuard(
-        checkBlockerTracking(blockerClassCounts(held), rows)
+        checkBlockerTracking(
+            blockerClassCounts(held),
+            rows,
+            blockerClassCounts(incomplete)
+        )
     );
     if (!process.argv.includes("--check")) {
         process.stdout.write(formatCensus(incomplete, rows));

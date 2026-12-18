@@ -1992,7 +1992,7 @@ const completeScriptBlockerCache = new WeakMap<
  *  Complete Script: the ONE authority {@link isCompleteScript} reads (an
  *  empty list is a Complete Script) and the Latent Floor census attributes
  *  cards by, so the two can never disagree. Stable keys, deduplicated, in the
- *  test's fail-closed order:
+ *  order the test meets them (each ability's own Blockers in turn):
  *
  *  - `field:<key>` — a definition key outside {@link LATENT_READ_KEYS};
  *  - `imperative:<spell|activated|triggered>` — an imperative body (or mode

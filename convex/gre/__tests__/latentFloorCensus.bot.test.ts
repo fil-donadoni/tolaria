@@ -207,15 +207,21 @@ describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 01
 
 describe("Latent Floor class guard (data/latent-floor-blockers.json)", () => {
     it("every Blocker class a floor-held catalogue card carries has a tracking row, and no row is stale", () => {
-        const held = floorHeld(
-            incompleteCards(catalogueDefinitions(), isHandWritten)
+        const incomplete = incompleteCards(
+            catalogueDefinitions(),
+            isHandWritten
         );
+        const held = floorHeld(incomplete);
         // Hand-written and compiled alike: the guard reads the whole catalogue.
         expect(held.some((c) => c.handWritten)).toBe(true);
         expect(held.some((c) => !c.handWritten)).toBe(true);
         expect(
             formatBlockerGuard(
-                checkBlockerTracking(blockerClassCounts(held), readTable())
+                checkBlockerTracking(
+                    blockerClassCounts(held),
+                    readTable(),
+                    blockerClassCounts(incomplete)
+                )
             )
         ).toEqual([]);
     });
@@ -248,5 +254,24 @@ describe("Latent Floor class guard (data/latent-floor-blockers.json)", () => {
         );
         expect(verdict.stale.map((r) => r.class)).toEqual(["field:retired"]);
         expect(formatBlockerGuard(verdict)[0]).toContain("prune");
+    });
+
+    it("a row is not stale while an incomplete card the floor does not bind still carries its class", () => {
+        const notBinding = [
+            {
+                id: "x",
+                name: "Above The Floor",
+                handWritten: false,
+                blockers: ["field:stillThere"],
+                role: "not-binding" as const,
+            },
+        ];
+        expect(
+            checkBlockerTracking(
+                [],
+                [{ class: "field:stillThere", issue: 11483 }],
+                blockerClassCounts(notBinding)
+            ).stale
+        ).toEqual([]);
     });
 });

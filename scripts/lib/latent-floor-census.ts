@@ -145,22 +145,26 @@ export function blockerClassCounts(
 }
 
 export interface BlockerGuardVerdict {
-    /** Classes a held card carries that no row names. */
+    /** Classes a floor-held card carries that no row names. */
     untracked: BlockerClassCount[];
-    /** Rows whose class no held card carries anymore. */
+    /** Rows whose class no incomplete card carries anymore. */
     stale: BlockerTrackingRow[];
 }
 
-/** The class guard: every class a held card carries has a row, and every
- *  row names a class some held card still carries. */
+/** The class guard: every class a floor-held card carries (`held`) has a
+ *  row, and every row names a class some incomplete card (`incomplete`, the
+ *  held ones and those whose partial reading clears the floor) still
+ *  carries — so a reading that lifts a class's one card above its floor does
+ *  not stale a class that still blocks it. */
 export function checkBlockerTracking(
-    counts: readonly BlockerClassCount[],
-    rows: readonly BlockerTrackingRow[]
+    held: readonly BlockerClassCount[],
+    rows: readonly BlockerTrackingRow[],
+    incomplete: readonly BlockerClassCount[] = held
 ): BlockerGuardVerdict {
     const tracked = new Set(rows.map((r) => r.class));
-    const carried = new Set(counts.map((c) => c.class));
+    const carried = new Set(incomplete.map((c) => c.class));
     return {
-        untracked: counts.filter((c) => !tracked.has(c.class)),
+        untracked: held.filter((c) => !tracked.has(c.class)),
         stale: rows.filter((r) => !carried.has(r.class)),
     };
 }
@@ -179,7 +183,7 @@ export function formatBlockerGuard(verdict: BlockerGuardVerdict): string[] {
     for (let i = 0; i < verdict.stale.length; i++) {
         const r = verdict.stale[i];
         lines.push(
-            `stale row ${r.class} (issue #${r.issue}): no floor-held card carries it — prune it from data/latent-floor-blockers.json`
+            `stale row ${r.class} (issue #${r.issue}): no incomplete card carries it — prune it from data/latent-floor-blockers.json`
         );
     }
     return lines;

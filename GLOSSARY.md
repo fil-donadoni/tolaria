@@ -1007,7 +1007,8 @@ one authority the completeness test reads (complete = no Floor Blocker). The
 Latent Floor census (`bun run census:latent-floor`, issue #12186) attributes
 every card the **Latent Floor** holds up to its Floor Blocker classes; each
 class has a row naming its owning issue in `data/latent-floor-blockers.json`.
-_Avoid_: blocker (alone — a combat term), floor reason, gap
+_Avoid_: blocker (alone, outside the census and its code — a combat term), floor
+reason, gap
 
 **Danger Clock**:
 The **Brain**'s read of the race: each **Player**'s estimated turns-to-lethal (life ÷ incoming **Combat Damage**, net of available **Blockers**). The **Evaluation** rewards holding the faster clock, so the **Bot** both defends when threatened and pushes damage when ahead instead of stalling. Estimates the threat beyond the search's turn-boundary horizon.
