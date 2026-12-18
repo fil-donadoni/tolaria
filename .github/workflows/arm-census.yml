@@ -24,8 +24,6 @@
 name: arm-census
 
 on:
-    push:
-        branches: [feat/issue-11178]
     workflow_dispatch:
         inputs:
             ref:
@@ -64,7 +62,6 @@ env:
 jobs:
     play:
         name: play ${{ matrix.job }}/8
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         runs-on: ubuntu-24.04
         timeout-minutes: 350
         strategy:
