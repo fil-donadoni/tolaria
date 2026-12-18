@@ -35798,6 +35798,14 @@
         "source": "compiled"
     },
     {
+        "name": "Field of Ruin",
+        "scryfallId": "d72afb21-7bb0-4fd8-a529-ada92a654f61",
+        "oracleId": "f825c98f-a327-440b-8c0d-ebe02e23bfb7",
+        "firstSet": "xln",
+        "firstPrintId": "d72afb21-7bb0-4fd8-a529-ada92a654f61",
+        "firstPrintSet": "xln"
+    },
+    {
         "name": "Fields of Strife",
         "scryfallId": "3dc7a4c3-c356-4fba-bea0-e8788da3eb57",
         "oracleId": "a32e08fa-bea4-4ba9-a126-9bf0a91f67e2",
