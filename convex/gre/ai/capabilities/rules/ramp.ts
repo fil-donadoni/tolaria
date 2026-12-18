@@ -101,9 +101,12 @@ function lastingManaScript(ability: ActivatedAbility): boolean {
     );
 }
 
-/** The heads of a trigger that fires once, as the card leaves play or
- *  turns: no mana again. */
+/** The heads of a trigger on its own card that fires once — as it is cast,
+ *  leaves play, turns or grows — no mana again. */
 const ONE_TIME_HEADS: ReadonlySet<string> = new Set([
+    "spell-cast",
+    "became-monstrous",
+    "class-level-gained",
     "died",
     "dies",
     "leaves",
@@ -119,12 +122,18 @@ const ONE_TIME_HEADS: ReadonlySet<string> = new Set([
 ]);
 
 /** Whether a triggered site fires again while the card stays in play: it
- *  works there, its head is no leaving, and it is no Saga chapter, which
- *  fires as its lore counters cross its number (CR 714.2b). A trigger with
- *  no head is not read. */
+ *  works there — or its other half does, past its arrival ("enters or
+ *  attacks") — its head is no one-time event, and it is no Saga chapter,
+ *  which fires as its lore counters cross its number (CR 714.2b). A trigger
+ *  with no head is not read. */
 function repeatsInPlay(site: ScriptedSite): boolean {
     const head = site.head;
-    if (head === undefined || site.home !== "battlefield") return false;
+    if (
+        head === undefined ||
+        (site.home !== "battlefield" && site.suppliesFrom !== "battlefield")
+    ) {
+        return false;
+    }
     if (head.kind === "counter-added" && head.counterType === "lore") {
         return false;
     }
@@ -232,9 +241,10 @@ function makesManaToken(site: ScriptedSite): boolean {
     });
 }
 
-/** Whether a nonland permanent adds mana of its own while it stays: a mana
- *  ability, activated or triggered (CR 605.1), or any other ability that
- *  stays and adds or frees mana, or a token it makes that does. */
+/** Whether a card that is no land adds mana of its own while it stays: a
+ *  mana ability, activated or triggered (CR 605.1), or any other ability
+ *  that stays and adds or frees mana; or a token it makes, even as a spell,
+ *  that does. */
 function addsManaInPlay(def: ExpandedCardDefinition): boolean {
     if (hasType(def, "Land")) return false;
     if (

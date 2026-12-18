@@ -958,8 +958,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Thought-Knot Seer",
             "Castigate",
         ],
-        // A discard of its controller's own cards is `discard`'s.
-        not: ["Faithless Looting", "Counterspell", "Brainstorm"],
+        // A discard of its controller's own cards is `discard`'s; an exile of
+        // its own hand takes nothing from an opponent.
+        not: ["Faithless Looting", "Counterspell", "Brainstorm", "Hex Magic"],
     },
 };
 
@@ -1007,6 +1008,39 @@ describe("Capability rules on real catalogue cards (ADR 0192)", () => {
             expect(not.filter((name) => fired(key, name))).toEqual([]);
         });
     }
+});
+
+describe("ramp: mana from a trigger that repeats in play", () => {
+    // Hulking Raptor's phase trigger adds {G}{G}, read under other heads.
+    const raptor = card("Hulking Raptor");
+    const reheaded = (head: object): ExpandedCardDefinition => ({
+        ...raptor,
+        triggeredAbilities: (raptor.triggeredAbilities ?? []).map(
+            (ability, i) =>
+                (i === 0
+                    ? { ...ability, head }
+                    : ability) as (typeof raptor.triggeredAbilities &
+                    object)[number]
+        ),
+    });
+    const ramps = (def: ExpandedCardDefinition) =>
+        capabilitiesOf(def).needs.includes("ramp");
+
+    it("a trigger that fires again in play enables ramp, its arrival half aside", () => {
+        expect(ramps(raptor)).toBe(true);
+        expect(ramps(reheaded({ kind: "enters-or-attacks" }))).toBe(true);
+        expect(ramps(reheaded({ kind: "enters-or-upkeep" }))).toBe(true);
+    });
+
+    it("a trigger that fires once on its own card enables none", () => {
+        expect(ramps(reheaded({ kind: "spell-cast", scope: "self" }))).toBe(
+            false
+        );
+        expect(
+            ramps(reheaded({ kind: "became-monstrous", scope: "self" }))
+        ).toBe(false);
+        expect(ramps(reheaded({ kind: "dies", scope: "self" }))).toBe(false);
+    });
 });
 
 describe("leaves holds dies (CR 700.4)", () => {
