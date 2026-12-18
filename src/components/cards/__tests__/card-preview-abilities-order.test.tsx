@@ -14,6 +14,7 @@ describe("CardPreviewAbilities — printed-line order", () => {
     it("renders the triggered row before the activated row when its order is lower", () => {
         const abilities: DisplayAbilities = {
             keywords: [],
+            statics: [],
             activated: [
                 {
                     id: "act",
@@ -43,6 +44,7 @@ describe("CardPreviewAbilities — printed-line order", () => {
     it("falls back to activated-then-triggered when no order is present (legacy/grant rows)", () => {
         const abilities: DisplayAbilities = {
             keywords: [],
+            statics: [],
             activated: [
                 {
                     id: "act",

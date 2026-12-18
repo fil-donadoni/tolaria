@@ -36,7 +36,7 @@ const CONTENT: PreviewBodyContent = {
     manaCost: null,
     typeLine: "Enchantment Land — Urza's Saga",
     oracleParagraphs: null,
-    bodyAbilities: { keywords: [], activated: [], triggered: [] },
+    bodyAbilities: { keywords: [], statics: [], activated: [], triggered: [] },
     hasBody: false,
     hasPT: false,
     ptModified: false,
