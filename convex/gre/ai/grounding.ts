@@ -195,6 +195,19 @@ export interface LatentLens {
         probe: TokenYieldProbe,
         count: number
     ) => number;
+    /** Issue #13240 — how many `counterType` counters `count` requested ones
+     *  would actually be, put on a creature the caster (`toCaster`) or the
+     *  opponent controls on this board: the engine's own CR 614
+     *  counter-placement replacements asked of a hypothetical event
+     *  (`counterPlacementYield`). Michelangelo, Weirdness to 11 under that
+     *  controller adds one, a Loading Zone doubles. Present only on a lens
+     *  attached to a real board; absent, a counter Op prices its own
+     *  `count`. */
+    readonly counterYield?: (
+        toCaster: boolean,
+        counterType: string,
+        count: number
+    ) => number;
     /** True once `victimUnits` or `sweepUnits` has ANSWERED at least one slot off a REAL
      *  board — i.e. this script's board-affecting worth is MEASURED, not
      *  assumed from a representative victim.
@@ -630,6 +643,9 @@ export interface ContextAwareResolvers {
      *  (`LatentLens.tokenYield`). Optional — absent, a token Op prices its
      *  own `count`. */
     resolveTokenYield?: LatentLens["tokenYield"];
+    /** The board's counter-placement yield (`LatentLens.counterYield`).
+     *  Optional — absent, a counter Op prices its own `count`. */
+    resolveCounterYield?: LatentLens["counterYield"];
 }
 
 /** Context-aware grounding: real magnitudes and perspective at a decision
@@ -687,11 +703,16 @@ export function contextAwareGrounding(
 }
 
 /** The context-aware lens: the production prices, plus the board's
- *  token-creation yield when the caller wires one (issue #11273). */
+ *  token-creation and counter-placement yields when the caller wires them. */
 function contextAwareLatentLens(resolvers: ContextAwareResolvers): LatentLens {
     const lens = contextFreeLatentLens(resolvers.latentWeights);
     const tokenYield = resolvers.resolveTokenYield;
-    return tokenYield ? { ...lens, tokenYield } : lens;
+    const counterYield = resolvers.resolveCounterYield;
+    return {
+        ...lens,
+        ...(tokenYield ? { tokenYield } : {}),
+        ...(counterYield ? { counterYield } : {}),
+    };
 }
 
 /** Derives a ctx whose `isSourceBattlefieldRef` always answers `false` — for

@@ -1916,8 +1916,12 @@ const distributeCountersAsChosen: Valuer<"distributeCountersAsChosen"> = (
     if (pt) {
         const net = pt.power + pt.toughness;
         const feature: Feature = net >= 0 ? "pump" : "boardRemoval";
+        // Each target's share is its own placement event; the split is not
+        // announced yet, so the whole budget is asked as one. Exact for a
+        // multiplier, the one-target reading of an additive "plus one".
+        const placed = placedPtCounters(ctx, op.counter, net >= 0, total);
         return {
-            points: priced(ctx, "pump", Math.abs(net) * total),
+            points: priced(ctx, "pump", Math.abs(net) * placed),
             tags: tagScaling(scaling, feature).concat(["targeted"]),
         };
     }
@@ -2609,6 +2613,22 @@ export function parsePtCounter(
     return { power: Number(m[1]), toughness: Number(m[2]) };
 }
 
+/** CR 614.1a / 122.1 — how many P/T counters an add of `count` actually puts
+ *  on, asked of the board's counter-placement replacements (Michelangelo,
+ *  Weirdness to 11's "plus one", Loading Zone's "twice"): the engine's own
+ *  rewritten count, never a factor worked out here. The recipient is read
+ *  the way the price reads it — a gain on the caster's own creature, a loss
+ *  on the opponent's — since the target is not chosen yet. With no board,
+ *  the Op's own count. */
+function placedPtCounters(
+    ctx: GroundingContext,
+    counter: string,
+    gain: boolean,
+    count: number
+): number {
+    return ctx.latent.counterYield?.(gain, counter, count) ?? count;
+}
+
 const counters: Valuer<"counters"> = (op, ctx) => {
     const { amount: count, scaling } = ctx.value(op.count);
     const pt = parsePtCounter(op.counter);
@@ -2616,12 +2636,19 @@ const counters: Valuer<"counters"> = (op, ctx) => {
     if (pt) {
         const net = (pt.power + pt.toughness) * sign;
         const feature: Feature = net >= 0 ? "pump" : "boardRemoval";
+        // Removing counters puts none on: no placement replacement applies.
+        const placed =
+            op.action === "add"
+                ? placedPtCounters(ctx, op.counter, net >= 0, count)
+                : count;
         return {
-            points: priced(ctx, "pump", Math.abs(net) * count),
+            points: priced(ctx, "pump", Math.abs(net) * placed),
             tags: tagScaling(scaling, feature),
         };
     }
-    // A non-P/T counter (charge, fade, …) — a small, resource-ish contribution.
+    // A non-P/T counter (charge, fade, …) — a small, resource-ish contribution,
+    // at the Op's own count: its recipient may be any permanent, and the
+    // placement probe stands in a creature.
     return {
         points: priced(ctx, "pump", count * sign),
         tags: tagScaling(scaling, "pump"),

@@ -89,6 +89,7 @@ import type {
 import { isEachPlayerRef } from "./grounding";
 import { phaseHeadOf } from "./triggerHead";
 import { seatTokenYield } from "./tokenYield";
+import { seatCounterYield } from "./counterYield";
 
 // The Representative Victim lives in its own leaf module (issue #4903), so
 // the context-free ETB valuation can price a TYPED one without importing the
@@ -643,6 +644,8 @@ export function makeLatentBoardLens(
         heldDifferentialFraction: weights.heldDifferentialFraction,
         // Issue #11273 — the board's CR 614 token-creation replacements.
         tokenYield: seatTokenYield(state, casterId),
+        // Issue #13240 — its CR 614 counter-placement replacements.
+        counterYield: seatCounterYield(state, casterId),
         measured: () => measured,
     };
     if (card.zone !== "battlefield") {
