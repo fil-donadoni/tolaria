@@ -291,7 +291,9 @@ describe("choice-node candidate contract (CR 608.2 / ADR 0016, issue #1425)", ()
         // effect applies first. Unregistered, the Bot could never answer the
         // choice and the game would wait on it.
         expect(hasChoiceCandidateGenerator("replacement-order")).toBe(true);
-        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(26);
+        // CR 732.2b — the non-proposing seat's answer to a shortcut.
+        expect(hasChoiceCandidateGenerator("shortcut-response")).toBe(true);
+        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(27);
     });
 
     it("searchable is per-CHOICE, not per-kind: a mandatory hand pick is not a node (PR #1914 review finding 2)", () => {
