@@ -167,6 +167,14 @@ export function determinize(
     // returns is blind or it is not, whatever reached it.
     if (opponentModel === "blind") next.deckColorKnowledge = undefined;
 
+    // Issue #11173 (exp) — does this world hold the true hand?
+    let trueHandWorld = false;
+    if (opponentModel && typeof opponentModel === "object") {
+        const k = opponentModel.opened++;
+        const s = opponentModel.share;
+        trueHandWorld = Math.floor((k + 1) * s) > Math.floor(k * s);
+    }
+
     const playerList = next.players;
     for (let i = 0; i < playerList.length; i++) {
         const player = playerList[i];
@@ -208,6 +216,30 @@ export function determinize(
         // A decklist for this seat turns the re-deal into a SAMPLE from what
         // that decklist still admits (issue #2789).
         const deckCardIds = knowledgeFor(deckKnowledge, player.id);
+        if (
+            trueHandWorld &&
+            typeof opponentModel === "object" &&
+            opponentModel
+        ) {
+            const hand = opponentModel.hands.find(
+                (h) => h.playerId === player.id
+            );
+            if (!hand || !deckCardIds) {
+                throw new Error(
+                    `determinize: true-hand model without a supplied hand or decklist for ${player.id}`
+                );
+            }
+            determinizeTrueHandOpponent(
+                next,
+                player,
+                deckCardIds,
+                hand.cardIds,
+                observerId,
+                rng,
+                pinned
+            );
+            continue;
+        }
         if (deckCardIds) {
             determinizeInformedOpponent(
                 next,
@@ -485,6 +517,58 @@ function determinizeInformedOpponent(
         rng,
         pinned
     );
+}
+
+/** EXPERIMENT ONLY (issue #11173): the opponent's TRUE hand in this world.
+ *  Kept (`knownTo`) hand cards stay; the remaining hand slots take the true
+ *  hand's other cards; the library is sampled from the unseen remainder with
+ *  the whole true hand struck from it. */
+function determinizeTrueHandOpponent(
+    state: GameState,
+    player: PlayerState,
+    deckCardIds: readonly string[],
+    trueHand: readonly string[],
+    observerId: string,
+    rng: () => number,
+    pinned: ReadonlySet<number>
+): void {
+    const remainder = unseenRemainder(state, player, deckCardIds, observerId);
+    const { held, unpinned } = splitPinned(player.library, pinned);
+    const keptHand = player.hand.filter(
+        (c) => c.knownTo?.includes(observerId) === true
+    );
+    const handSlots = player.hand.length - keptHand.length;
+    const toPlace = [...trueHand];
+    for (let i = 0; i < keptHand.length; i++) {
+        const at = toPlace.indexOf(String(keptHand[i].card.id ?? ""));
+        if (at >= 0) toPlace.splice(at, 1);
+    }
+    const struck = [...held.values(), ...keptHand];
+    for (let i = 0; i < struck.length; i++) {
+        const at = remainder.indexOf(String(struck[i].card.id ?? ""));
+        if (at >= 0) remainder.splice(at, 1);
+    }
+    for (let i = 0; i < toPlace.length; i++) {
+        const at = remainder.indexOf(toPlace[i]);
+        if (at >= 0) remainder.splice(at, 1);
+    }
+    const handIds = toPlace.slice(0, handSlots);
+    const pool = sampleWithRng(remainder, unpinned.length, rng);
+    player.hand = keptHand
+        .map((c) => inZone(c, "hand"))
+        .concat(
+            Array.from({ length: handSlots }, (_, i) =>
+                i < handIds.length
+                    ? imagineCard(player.id, "hand", i, handIds[i])
+                    : unknownCard(player.id, "hand", i)
+            )
+        );
+    const fill = Array.from({ length: unpinned.length }, (_, i) =>
+        i < pool.length
+            ? imagineCard(player.id, "library", i, pool[i])
+            : unknownCard(player.id, "library", i)
+    );
+    player.library = placeAtPinned(player.library.length, held, fill);
 }
 
 /** Blind an opponent seat outright (issue #2791) — the LADDER's

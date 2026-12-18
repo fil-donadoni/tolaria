@@ -230,7 +230,22 @@ export const DEFAULT_ACTION_PRIORS: ActionPriorConfig = {
  *  today: the experiment removes information, it never adds any (a seat's
  *  decklist is data the engine cannot invent, so `deckKnowledge` stays an
  *  argument, not a knob). */
-export type OpponentModel = "blind";
+export type OpponentModel = "blind" | TrueHandModel;
+
+/** EXPERIMENT ONLY (issue #11173, Arm Census trial, branch `exp/`): the
+ *  Clairvoyant Arm (`share` 1) and the Dose Arm (`share` < 1). The opponent's
+ *  TRUE hand, supplied out-of-band by the census harness, is held in a fixed
+ *  share of the determinized worlds; the rest are the ordinary informed
+ *  Determinization. `opened` counts the worlds this search has drawn, so the
+ *  share is exact rather than a coin per world: world k holds the true hand
+ *  iff floor((k+1)·share) > floor(k·share). One fresh object per search. */
+export type TrueHandModel = {
+    kind: "true-hand";
+    /** Card Definition ids of each non-observer seat's real hand. */
+    hands: { playerId: string; cardIds: string[] }[];
+    share: number;
+    opened: number;
+};
 
 let activeVariant: SearchVariant | null = null;
 
