@@ -6,10 +6,11 @@
  * the game (CR 704.5a). `developmentCostsMover` reads the settled position, so
  * the rule leaves such a drop to the search.
  *
- * Two layers: the probe on the blade boards (the extra land drop under the
- * "extra land deals damage to you" enchantment costs life; the turn's first
- * land, and any land without the enchantment, do not), and the blade pair
- * itself through the real search at its own budget and seeds.
+ * Two layers: the probe on the blade pair's boards (the extra land drop
+ * under the "extra land deals damage to you" enchantment costs life; the
+ * turn's first land, and any land without the enchantment, do not), and the
+ * pair's anchor through the real search at its own budget and seeds. The
+ * 12-life half runs in the blade suite.
  */
 
 import { describe, expect, it } from "vitest";
@@ -22,8 +23,7 @@ import { developmentCostsMover } from "../search";
 
 const ANCHOR =
     "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life";
-const PAIR =
-    "Self-damaging land drop: plays the Fastbond land at 12 life with no opposing creatures";
+const PAIR = "Self-damaging land drop: plays the Fastbond land at 12 life";
 
 function entry(label: string): BladeScenario {
     const found = findBladeScenario(label);
@@ -70,11 +70,6 @@ describe("developmentCostsMover (CR 120.3a, CR 704.5a)", () => {
 describe("free-development leaves a self-damaging land drop to the search (issue #13171)", () => {
     it("passes at 1 life instead of the land drop that kills the bot", () => {
         const result = runBladeScenario(entry(ANCHOR));
-        expect(result.ok, result.failureMessage).toBe(true);
-    });
-
-    it("still plays the land when 1 life is affordable", () => {
-        const result = runBladeScenario(entry(PAIR));
         expect(result.ok, result.failureMessage).toBe(true);
     });
 });

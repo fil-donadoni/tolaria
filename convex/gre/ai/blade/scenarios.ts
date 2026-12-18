@@ -38587,16 +38587,17 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     {
         // Self-damaging land drop (CR 305.2, CR 704.5a). The bot's postcombat
         // main at 1 life, its first land of the turn already played, Fastbond
-        // out and three Mountains in hand with nothing to spend mana on. Every
-        // further land drop fires Fastbond's "deals 1 damage to you" trigger,
-        // and the damage kills the bot (CR 704.5a: a player at 0 or less life
-        // loses the game). Passing is the only line that survives the turn.
+        // out, three Mountains and a Hill Giant in hand, three untapped
+        // Forests. Every further land drop fires Fastbond's "deals 1 damage to
+        // you" trigger, and the damage kills the bot (CR 704.5a: a player at
+        // 0 or less life loses the game) before the Mountain can pay for the
+        // Giant. Passing is the only line that survives the turn.
         label: "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life",
         classification: {
             kind: "conditional",
             discriminant: {
                 kind: "life",
-                detail: "the bot at 1 life against three opposing creatures",
+                detail: "the bot at 12 life",
             },
         },
         spec: {
@@ -38614,6 +38615,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                 },
                 { name: "Mountain", owner: "me", zone: "hand", count: 3 },
+                { name: "Hill Giant", owner: "me", zone: "hand" },
                 {
                     name: "Figure of Destiny",
                     owner: "opp",
@@ -38635,15 +38637,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "pass" }] },
-        note: "Issue #13171. The `free-development` root tie-break swapped an outcome-equal `pass` for the land drop on the premise that a land has no option cost; under Fastbond the extra drop's own trigger deals the bot 1 damage, and at 1 life that loses the game. Measured before the fix: the land drop on 7 of 10 seeds, all by `free-development`. The rule now reads the drop's settled resolution and leaves one that costs the mover life to the search.",
+        note: "Issue #13171. The `free-development` root tie-break swapped an outcome-equal `pass` for the land drop on the premise that a land has no option cost; under Fastbond the extra drop's own trigger deals the bot 1 damage, and at 1 life that loses the game. Measured before the fix: the land drop on 7 of 10 seeds, all by `free-development`; after it, `pass` on 10 of 10 by `mean-reward`. The rule now reads the drop's settled resolution and leaves one that costs the mover life to the search.",
     },
     {
-        label: "Self-damaging land drop: plays the Fastbond land at 12 life with no opposing creatures",
+        label: "Self-damaging land drop: plays the Fastbond land at 12 life",
         pairOf: {
             anchor: "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life",
             discriminant: {
                 kind: "life",
-                detail: "the bot at 12 life with no opposing creatures",
+                detail: "the bot at 12 life",
             },
         },
         spec: {
@@ -38661,6 +38663,14 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                 },
                 { name: "Mountain", owner: "me", zone: "hand", count: 3 },
+                { name: "Hill Giant", owner: "me", zone: "hand" },
+                {
+                    name: "Figure of Destiny",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+                { name: "Voice of Victory", owner: "opp", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
                 { name: "Plains", owner: "opp", zone: "battlefield", count: 4 },
             ],
             phase: "POSTCOMBAT_MAIN",
@@ -38675,6 +38685,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "play-land", card: "Mountain" }] },
-        note: "Issue #13171, the discriminating half. With no clock against it the bot can afford 1 life for a land on the battlefield, so the drop stays the pick: the fix holds back only a drop whose damage the search reads as a loss, never every drop under Fastbond.",
+        note: "Issue #13171, the discriminating half: the same board at 12 life, where 1 life buys the Mountain that casts the Hill Giant. The rule leaves the self-damaging drop to the search rather than forbidding it, and the search still plays it (measured: the land drop on 10 of 10 seeds by `mean-reward`, with the rule on and off). A fix that refused every drop under Fastbond reds this half. The Giant is the holding cost: without it the drop and `pass` sit on one rollout tie and the half was NOISE-PINNED at 19 of 20.",
     },
 ];
