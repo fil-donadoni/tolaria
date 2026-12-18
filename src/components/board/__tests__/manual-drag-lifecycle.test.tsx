@@ -54,6 +54,10 @@ const MANUAL_MUTATION_NAMES = [
 for (const n of MANUAL_MUTATION_NAMES) MUTATIONS[n] = vi.fn();
 
 const NOOP_MUTATION = vi.fn();
+// The offer sync talks to the server; a manual board has no shortcut.
+vi.mock("~/components/board/shortcut-offer-sync", () => ({
+    default: () => null,
+}));
 vi.mock("convex/react", async () => {
     // `useResilientQuery` (issue #3266) subscribes through `useQueries`, so the
     // mock answers both entry points from the one resolver.
