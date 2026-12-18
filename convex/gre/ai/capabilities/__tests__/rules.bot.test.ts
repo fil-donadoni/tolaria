@@ -868,18 +868,37 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Multani's Harmony",
             "Enduring Vitality",
             "Argothian Opportunist",
+            // Mana once that nets more than the card and its activation
+            // cost: the owner's ruling of 2026-12-18, rituals included. A
+            // card spent from hand costs nothing but itself.
+            "Black Lotus",
+            "Lotus Petal",
+            "Lion's Eye Diamond",
+            "Lotus Bloom",
+            "Dark Ritual",
+            "Cabal Ritual",
+            "Seething Song",
+            "Simian Spirit Guide",
+            "Elvish Spirit Guide",
+            // A token sacrificed for mana, made again and again in play.
+            "Pitiless Plunderer",
         ],
-        // A land is a land drop; a fetch land nets none; mana once, then gone:
-        // a ritual, an arrival, a death, a token sacrificed for it; a land
-        // tapping for another color taps once all the same.
+        // A land is a land drop; a fetch land nets none; mana once that nets
+        // none: a filter (Manamorphose, Chromatic Sphere), an arrival or a
+        // death paying back the card, a token that pays back its spell; a
+        // land tapping for another color taps once all the same.
         not: [
             "Forest",
             "Polluted Delta",
-            "Lotus Petal",
-            "Dark Ritual",
-            "Simian Spirit Guide",
+            "Manamorphose",
+            "Chromatic Sphere",
+            "Strike It Rich",
+            // A Treasure made once or twice, not again and again: as it
+            // enters or dies, as the creature its Aura enchants dies.
+            "Patron of the Arts",
+            "Prized Statue",
+            "Most Wanted",
             "Lightning Bolt",
-            "Reset",
             "Priest of Gix",
             "Su-Chi",
             "Gild",

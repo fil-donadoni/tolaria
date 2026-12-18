@@ -70,7 +70,8 @@ were (`docs/research/capability-samples-graveyard.md`):
   controller's lands (Voyaging Satyr, Wilderness Reclamation), a granted mana
   ability, not to a land (Multani's Harmony, Enduring Vitality), a token that
   keeps a mana ability (a Powerstone). Out, as mana once: a ritual, a mana
-  arrival or death, a Saga chapter, a Treasure, an untapper of any permanent.
+  arrival or death, a Saga chapter, a Treasure, an untapper of any permanent
+  (until issue #13364: § Mana once).
 
 | Rule                        | Cards before | Cards now |
 | --------------------------- | -----------: | --------: |
@@ -192,3 +193,32 @@ hate (ADR 0192 point 8).
 (the bar-3 one was never judged); the recall nominees are the 35 of the first
 draw still untagged and 468 cards under the bar, without {X}, that want more
 mana: a kicker, or an activated ability costing 4 or more, or {X}.
+
+## Mana once (issue #13364)
+
+> **Measured at `2d9061c06` (2026-12-18)**, by the `ramp` rules before and
+> after this change over the whole catalogue.
+
+The first rule left out every card that adds its mana once: Black Lotus,
+Lotus Petal, Dark Ritual and the Spirit Guides were untagged. The owner's
+ruling: **a card is a `ramp` enabler when its mana nets more than it costs,
+once or for good**, rituals included. The cost is the card's mana value and
+its activation's, but a card spent from hand (Simian Spirit Guide) costs only
+itself. A token sacrificed for mana (a Treasure) counts when the card makes it
+again and again in play, or makes enough at once to pay itself back.
+
+`ramp.enabler` tags 33 more cards (608 in the generated file); none leaves.
+They are: Black
+Lotus, Lotus Petal, Lion's Eye Diamond, Lotus Bloom, Diamond Lion, Tinder
+Wall; Dark Ritual, Cabal Ritual, Desperate Ritual, Pyretic Ritual, Seething
+Song, Culling the Weak, Infernal Plunge, Channel the Suns, Konstrari Charm's
+third mode; Simian and Elvish Spirit Guide; and the repeated token makers
+(Pitiless Plunderer, Magda, Brazen Outlaw, Luke Cage, Goldvein Pick, Prying
+Blade, Hoard Robber, Revel in Riches, Basking Broodscale's Spawn and their
+kin). Out stay a filter (Manamorphose, Chromatic Sphere), a Treasure made as
+the card enters or dies (Patron of the Arts, Prized Statue), as the creature
+an Aura enchants dies (Most Wanted), or by a spell that costs as much (Strike
+It Rich).
+
+The `ramp` enabler sample is redrawn at seed 14 with the nominees of the first
+draw still untagged; the one of PR #13346 is never judged.

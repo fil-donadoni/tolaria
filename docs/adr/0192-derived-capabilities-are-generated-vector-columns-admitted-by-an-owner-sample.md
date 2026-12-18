@@ -259,11 +259,16 @@ vote, an overloaded sweep, a card taken from an opponent's hand and the
 abilities a card grants; `ramp` reads any ability that stays and adds mana
 (a loyalty ability, a landfall, a phase trigger), an untapper of its
 controller's lands, a granted mana ability (not to a land) and a token that
-keeps one (a Powerstone). A ritual, a mana arrival, a death, a Saga chapter
-and a Treasure stay out: mana once, then gone. Three samples are drawn —
+keeps one (a Powerstone). Mana once counts when it nets more than the card
+costs (Black Lotus, Dark Ritual, Simian Spirit Guide, a Treasure made again
+and again): the owner's ruling of 2026-12-18 (issue #13364), over the first
+rule, which left out every card spent for its mana, an exclusion never
+ruled. A filter that nets none (Manamorphose), a mana arrival or death
+paying the card back and a Saga chapter stay out. Three samples are drawn —
 `removal` enabler, `ramp` enabler and payoff — and the closures no rule reads
 (Path to Exile, Fatal Push, Damnation) are among the recall nominees. The
-`ramp` payoff sample is redrawn at the bar of 4. The few cards that want a
+`ramp` payoff sample is redrawn at the bar of 4, the `ramp` enabler sample
+with the mana once. The few cards that want a
 small X (Chalice of the Void, Engineered Explosives) and Ensnaring Bridge's
 hate of large attackers are left to the Playbook (point 8), not to a rule.
 
