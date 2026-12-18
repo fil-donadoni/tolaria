@@ -24,6 +24,9 @@ import {
 import { noncreatureCardWorth } from "../candidateValue";
 import { cardValueById } from "../../cardValue";
 import { contextFreeGrounding } from "../grounding";
+import { FEATURE_BASIS } from "../featureBasis";
+import { FIT_BASE_EVAL_WEIGHTS } from "../evalWeights";
+import { FIT_TRUST_REGION } from "../verdicts/fit";
 import { valueEffectScript } from "../opValuers";
 
 const CARDS = getAllCards();
@@ -277,6 +280,37 @@ describe("where the template's value LANDS (issue #3383)", () => {
             noncreatureCardWorth(handInstance(bauble))
         );
     });
+
+    // The floor is a price in the same fitted currency the fully-read script
+    // is priced in, so the ranking above is a property of the code, never of
+    // one vector: at every trust-region edge the Weight Fit can reach, one
+    // dimension at a time, the order must hold. A fixed floor failed this at
+    // `disruption`'s lower edge, where Counterspell priced at 21.67 against 30.
+    it.each(FEATURE_BASIS)(
+        "the floor keeps its rank against a fully-read card with %s at the fit's lower edge",
+        (feature) => {
+            const prior = FIT_BASE_EVAL_WEIGHTS.latent;
+            const ctx = contextFreeGrounding({
+                ...prior,
+                [feature]: prior[feature] * (1 - FIT_TRUST_REGION),
+            });
+            const blankWorth = noncreatureCardWorth(
+                handInstance(cardNamed("Dark Sphere")),
+                ctx
+            );
+            const baubleWorth = noncreatureCardWorth(
+                handInstance(cardNamed("Mishra's Bauble")),
+                ctx
+            );
+            expect(baubleWorth).toBe(blankWorth);
+            expect(
+                noncreatureCardWorth(
+                    handInstance(cardNamed("Counterspell")),
+                    ctx
+                )
+            ).toBeGreaterThan(baubleWorth);
+        }
+    );
 
     it("the leaf evaluator's latent worth rises for a template-only noncreature, by the discounted template value", () => {
         const bauble = cardNamed("Mishra's Bauble");

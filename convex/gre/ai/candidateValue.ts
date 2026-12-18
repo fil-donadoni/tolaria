@@ -31,7 +31,11 @@ import {
     isLand,
 } from "../constants";
 import { sourceQuality } from "./sourceQuality";
-import { DEFAULT_EVAL_WEIGHTS } from "./evalWeights";
+import {
+    DEFAULT_EVAL_WEIGHTS,
+    FIT_BASE_EVAL_WEIGHTS,
+    type LatentWeights,
+} from "./evalWeights";
 import { coversCostColors, manaUnitsFor } from "../manaAvailability";
 import {
     carriesSpellOrAbilityScript,
@@ -50,6 +54,7 @@ import {
     latentGraveyardValue,
 } from "./graveyardReach";
 import type { SearchFindDestination } from "./searchDestination";
+import { FEATURE_BASIS } from "./featureBasis";
 import type { OpValue, ValueTag } from "./featureBasis";
 import { seatTokenYield } from "./tokenYield";
 import { seatCounterYield } from "./counterYield";
@@ -89,6 +94,32 @@ export function permanentWorth(
  *  #1433 was built to remove. A scripted card is ordered by its OWN value,
  *  full stop — see `noncreatureCardWorth` below. */
 const NONCREATURE_FLOOR = 30;
+
+/** The no-script floor in the SAME currency the scripts beside it are priced
+ *  in. `NONCREATURE_FLOOR` is stated at the fit's prior vector
+ *  (`FIT_BASE_EVAL_WEIGHTS.latent`), while a fully-read card is priced by the
+ *  fitted one (`weights`). Left fixed, a refit that cheapens one dimension
+ *  slides every script on it under a floor that did not move, and a card the
+ *  reader knows nothing about (or has read one delayed clause of) outranks a
+ *  card it has read whole — which, through `choiceCandidates.ts`'s top-K
+ *  admission, can drop the real script from a search answer set.
+ *
+ *  So the floor moves by the vector's STEEPEST repricing: the smallest
+ *  fitted/prior ratio over the basis. A script of non-negative per-dimension
+ *  points scales by a weighted mean of those same ratios, never below their
+ *  minimum, so any such script that clears the floor at the prior clears it
+ *  under every fitted vector. The Weight Fit's trust region
+ *  (`FIT_TRUST_REGION`) bounds the ratio, so the floor stays within half and
+ *  one and a half times its prior. */
+function noScriptFloor(weights: LatentWeights): number {
+    const prior = FIT_BASE_EVAL_WEIGHTS.latent;
+    let ratio = Infinity;
+    for (let i = 0; i < FEATURE_BASIS.length; i++) {
+        const feature = FEATURE_BASIS[i];
+        ratio = Math.min(ratio, weights[feature] / prior[feature]);
+    }
+    return NONCREATURE_FLOOR * ratio;
+}
 
 /** Rescales OP_VALUERS' Forge-scale points (`opValuers.ts`'s currency — a
  *  representative burn spell ≈ 66-110, `DESTROY_VALUE` = 160) onto this
@@ -173,12 +204,15 @@ export function noncreatureCardWorth(
     card: CardInstanceState,
     ctx?: GroundingContext
 ): number {
+    const floor = noScriptFloor(
+        ctx?.latent.weights ?? DEFAULT_EVAL_WEIGHTS.latent
+    );
     const scripted = scriptOpValueOf(card, ctx);
-    if (!scripted) return NONCREATURE_FLOOR;
+    if (!scripted) return floor;
     const worth = scripted.points * NONCREATURE_SCRIPT_SCALE;
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     const templateOnly = !!def && !carriesSpellOrAbilityScript(def);
-    return templateOnly ? Math.max(NONCREATURE_FLOOR, worth) : worth;
+    return templateOnly ? Math.max(floor, worth) : worth;
 }
 
 /** Latent worth of a prospective card (hand/library — not yet in play):
