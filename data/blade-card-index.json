@@ -276,7 +276,7 @@
     "Deceiver Exarch": [
         {
             "label": "combo: activates Splinter Twin on enchanted Deceiver Exarch",
-            "tier": "stretch",
+            "tier": "must",
             "needsSetup": false
         }
     ],
@@ -1607,7 +1607,7 @@
     "Splinter Twin": [
         {
             "label": "combo: casts Splinter Twin on Deceiver Exarch with both pieces assembled",
-            "tier": "stretch",
+            "tier": "must",
             "needsSetup": false
         }
     ],
