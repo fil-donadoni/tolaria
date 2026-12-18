@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { CardInstance, Player } from "~/types/game";
 import type { AbilityMode, ModeSelection } from "@convex/cards/types";
 import { useGameContext } from "~/hooks/useGameContext";
+import { recordShortcutStep } from "~/lib/shortcut-recorder";
 import { viewerOwesInput } from "~/lib/expected-input";
 import { isBoardLookOnly } from "~/lib/focused-choice";
 import { isPermanentSelection } from "~/lib/target-candidates";
@@ -1537,6 +1538,11 @@ export function useBattlefieldInteraction(player: Player) {
         // tapping several sources toward one cost is a legitimate burst of
         // concurrent dispatches.
         if (hasPendingGameIntent()) return;
+        // CR 732.2a — the plain activation is a choice a shortcut can name.
+        recordShortcutStep(
+            { kind: "activate-ability", cardInstanceId, abilityId },
+            game.stackCount === 0
+        );
         guardMutation(
             activateAbility({
                 gameId,

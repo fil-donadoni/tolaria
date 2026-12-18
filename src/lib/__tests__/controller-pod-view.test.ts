@@ -235,3 +235,25 @@ describe("request detail and answers (issue #11647)", () => {
         expect(v.primary.label).toBe("Waiting for you");
     });
 });
+
+describe("go — a certified shortcut (CR 732.2a)", () => {
+    it("Repeat ×N is a side button; Pass stays the call to action", () => {
+        const v = view({
+            actions: [
+                PASS,
+                TURN,
+                UNTIL,
+                {
+                    key: "repeat-shortcut",
+                    label: "Repeat ×20",
+                    tone: "primary",
+                    pill: true,
+                    disabled: false,
+                    onClick: () => {},
+                },
+            ],
+        });
+        expect(v.primary.action?.key).toBe("pass");
+        expect(v.secondary.map((s) => s.label)).toEqual(["Repeat ×20"]);
+    });
+});
