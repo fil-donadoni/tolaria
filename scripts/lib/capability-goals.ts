@@ -20,6 +20,7 @@
 import {
     CAPABILITY_GOALS,
     CAPABILITY_SIDES,
+    goalMeetingSide,
     type CapabilitySide,
 } from "../../convex/cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../convex/cards/types";
@@ -64,10 +65,15 @@ export interface DeckGoalReading {
     readonly outside: readonly string[];
 }
 
-/** Every side of every goal, in registry order. */
+/** Every side of every goal, in registry order — the one side a family of
+ *  one role has (`oneRole`: the side that meets it). */
 export function goalSideKeys(): string[] {
     return CAPABILITY_GOALS.flatMap((goal) =>
-        CAPABILITY_SIDES.map((side) => capabilityRuleKey(goal.key, side))
+        CAPABILITY_SIDES.filter(
+            (side) =>
+                goal.family.oneRole !== true ||
+                side === goalMeetingSide(goal.key)
+        ).map((side) => capabilityRuleKey(goal.key, side))
     );
 }
 
