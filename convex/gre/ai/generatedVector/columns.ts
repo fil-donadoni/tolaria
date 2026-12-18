@@ -317,6 +317,14 @@ const FAMILY_ORDER = [
     "shieldHidden",
     // Mulligans taken before the game (CR 103.5).
     "mulligans",
+    // Issue #13347 — the status of the permanents on each battlefield.
+    "statusOp",
+    "statusKw",
+    "statusType",
+    "statusCostMana",
+    "statusCostManaValue",
+    "statusCostActivation",
+    "statusHidden",
     // ADR 0192 — derived Capabilities. Last, so admitting a row moves no
     // column above it: every other column keeps its index.
     "capability",
@@ -382,6 +390,46 @@ export const POINTER_GRIDS: Record<PointerKind, PointerGrid> = {
     },
 };
 
+/** The grid of the permanents on each battlefield that are doing something
+ *  (issue #13347): the last two axes are the status (`OBJECT_STATUSES`) and
+ *  the side of the permanent. A permanent is read here once per status it
+ *  has, beside its reading in the zone grid — so which creatures attack,
+ *  block or are tapped is part of the board, not only of what points at it. */
+export const STATUS_GRID: CardGrid = {
+    op: "statusOp",
+    kw: "statusKw",
+    type: "statusType",
+    costMana: "statusCostMana",
+    costManaValue: "statusCostManaValue",
+    costActivation: "statusCostActivation",
+    hidden: "statusHidden",
+};
+
+/** The seven families that read one card — its Ops, keywords, types, costs,
+ *  and the count of cards that cannot be read — over the grid's own last two
+ *  axes (`CardGrid`). One builder, so every grid reads a card alike. */
+function cardGridFamilies(
+    prefix: string,
+    last: readonly [readonly string[], readonly string[]],
+    ops: readonly string[],
+    keywords: readonly string[],
+    costLegs: readonly string[]
+): Record<keyof CardGrid, ColumnFamily> {
+    return {
+        op: { tag: `${prefix}.op`, axes: [ops, CARRIERS, ...last] },
+        kw: { tag: `${prefix}.kw`, axes: [keywords, ...last] },
+        type: { tag: `${prefix}.type`, axes: [CARD_TYPES, ...last] },
+        costMana: { tag: `${prefix}.cost.mana`, axes: [MANA_SYMBOLS, ...last] },
+        costManaValue: { tag: `${prefix}.cost.manaValue`, axes: [...last] },
+        costActivation: {
+            tag: `${prefix}.cost.activation`,
+            axes: [costLegs, ...last],
+        },
+        // A card the seat cannot read (a face-down one, a hidden slot).
+        hidden: { tag: `${prefix}.hidden`, axes: [...last] },
+    };
+}
+
 /** One pointer's nine families. `whose` × `by`: the side of the thing
  *  pointed at, then the side the pointer belongs to — so "my spell aims at
  *  their creature" and "their spell aims at my creature" are two columns. */
@@ -395,25 +443,12 @@ function pointerFamilies(
         // How many pointers point at a player, or at an object in each zone.
         at: { tag: `${kind}.at`, axes: [POINTED_KINDS, SIDES, SIDES] },
         // The pointed-at card's own counts, as the zone grid reads a card.
-        op: { tag: `${kind}.op`, axes: [ops, CARRIERS, SIDES, SIDES] },
-        kw: { tag: `${kind}.kw`, axes: [keywords, SIDES, SIDES] },
-        type: { tag: `${kind}.type`, axes: [CARD_TYPES, SIDES, SIDES] },
-        costMana: {
-            tag: `${kind}.cost.mana`,
-            axes: [MANA_SYMBOLS, SIDES, SIDES],
-        },
-        costManaValue: { tag: `${kind}.cost.manaValue`, axes: [SIDES, SIDES] },
-        costActivation: {
-            tag: `${kind}.cost.activation`,
-            axes: [costLegs, SIDES, SIDES],
-        },
+        ...cardGridFamilies(kind, [SIDES, SIDES], ops, keywords, costLegs),
         // A pointed-at permanent that is tapped, attacking or blocking.
         status: {
             tag: `${kind}.status`,
             axes: [OBJECT_STATUSES, SIDES, SIDES],
         },
-        // A pointed-at card the seat cannot read.
-        hidden: { tag: `${kind}.hidden`, axes: [SIDES, SIDES] },
     };
 }
 
@@ -455,6 +490,13 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
     const costLegs = sorted(Object.keys(ACTIVATION_COST_LEG_PRESENCE));
     const aim = pointerFamilies("aim", ops, keywords, costLegs);
     const shield = pointerFamilies("shield", ops, keywords, costLegs);
+    const status = cardGridFamilies(
+        "status",
+        [OBJECT_STATUSES, SIDES],
+        ops,
+        keywords,
+        costLegs
+    );
     return {
         // An Op a card's script declares: by Op, by where on the card the
         // script sits, by the zone the card is in, by side.
@@ -540,6 +582,16 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // How many mulligans the seat has taken (CR 103.5), while its opening
         // hand is still being decided; zero once the game has begun.
         mulligans: { tag: "mulligans", axes: [MULLIGAN_SIDES] },
+        // A permanent that is tapped, attacking or blocking, read as the
+        // card it is, by status and by its side — `status.kw.flying.
+        // attacking.self`: one of my attackers has flying.
+        statusOp: status.op,
+        statusKw: status.kw,
+        statusType: status.type,
+        statusCostMana: status.costMana,
+        statusCostManaValue: status.costManaValue,
+        statusCostActivation: status.costActivation,
+        statusHidden: status.hidden,
     };
 }
 
