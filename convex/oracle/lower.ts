@@ -550,6 +550,13 @@ function lowerQuotedAbility(
             ? { ok: true, kind: "triggered", ability: lowered.ability }
             : lowered;
     }
+    // A granted ability has no battlefield source to count from, so a
+    // self cost reduction is refused here rather than lowered inert.
+    if (ir.selfReduction !== undefined)
+        return {
+            ok: false,
+            reason: "a granted ability carrying a self cost reduction is not read",
+        };
     censusGrantedKeywords(ir.effects, acc);
     const lowered = lowerActivatedAbility({
         id: quoted.id,
@@ -683,6 +690,9 @@ function lowerLine(
                 restrictions: ir.restrictions,
                 ...(ir.maxSpeed === true ? { maxSpeed: true as const } : {}),
                 ...(ir.exhaust === true ? { exhaust: true as const } : {}),
+                ...(ir.selfReduction !== undefined
+                    ? { selfReduction: ir.selfReduction }
+                    : {}),
                 grantQuotedAbility: (quoted) => {
                     const template = lowerQuotedAbility(
                         {

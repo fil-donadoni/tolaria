@@ -22,6 +22,7 @@ import type {
 import type { GiftKind } from "../../cards/abilities/gift";
 import type { Phase } from "../../gre/types";
 import type { ActivationCostIR } from "./shared/cost";
+import type { DescriptorIR } from "./shared/targetFilter";
 import type { TriggerConditionIR } from "./shared/condition";
 import type { EffectSentenceIR, RestrictionIR } from "./shared/effectClause";
 import type { StaticClauseIR } from "./shared/staticClause";
@@ -272,6 +273,9 @@ export type SlotIR =
           readonly maxSpeed?: true;
           /** CR 702.177a — printed behind "Exhaust —": activate only once. */
           readonly exhaust?: true;
+          /** CR 601.2f — "This ability costs {N} less to activate for each
+           *  <permanents you control>". */
+          readonly selfReduction?: SelfActivationReductionIR;
       }
     /**
      * CR 113.3c — a triggered ability: a trigger EVENT, an optional CR 603.4
@@ -562,3 +566,9 @@ export interface LineParse {
 
 export type { Color };
 export type { StaticClauseIR } from "./shared/staticClause";
+
+/** CR 601.2f — the activated ability's own per-permanent cost reduction. */
+export interface SelfActivationReductionIR {
+    readonly generic: number;
+    readonly census: DescriptorIR;
+}

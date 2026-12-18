@@ -42,6 +42,7 @@ import {
     rule,
     terminated,
     type Rule,
+    type RuleResult,
 } from "../../rule";
 import type { ParseContext } from "../../types";
 import {
@@ -58,7 +59,8 @@ import {
     withoutAbilityWord,
     type SentenceIR,
 } from "../shared/effectClause";
-import type { SlotIR } from "../ir";
+import type { SelfActivationReductionIR, SlotIR } from "../ir";
+import { descriptorRule } from "../shared/targetFilter";
 
 export const ACTIVATED_SLOT = "activated";
 
@@ -88,7 +90,44 @@ const activatedSentence: Rule<SentenceIR> = optionalHandDropSentenceRule(
     plainActivatedSentence
 );
 
+/**
+ * CR 602.2b + CR 601.2f — "This ability costs {1} less to activate for each
+ * legendary creature you control." (the Channel lands): a sentence of the
+ * ability that lowers ITS OWN cost by a count of permanents the activator
+ * controls. Peeled off the tail before the effect sentences are read, so the
+ * effect grammar never sees a cost sentence. Only the "for each <permanent
+ * class you control>" census is read; any other tail stays refused.
+ */
+const SELF_ACTIVATION_REDUCTION =
+    /^(.+)\. This ability costs \{(\d+)\} less to activate for each (.+)$/;
+
+type PeeledReduction = {
+    readonly head: string;
+    readonly reduction?: SelfActivationReductionIR;
+};
+
+function peelSelfReduction(
+    span: string,
+    ctx: unknown
+): RuleResult<PeeledReduction> {
+    const match = span.match(SELF_ACTIVATION_REDUCTION);
+    if (match === null) return ok({ head: span });
+    const census = descriptorRule.run(match[3]!, ctx);
+    if (!census.ok) return census;
+    if (census.value.controller !== "you")
+        return fail(
+            'the census of "costs {N} less to activate for each" must be permanents "you control"',
+            match[3]!
+        );
+    return ok({
+        head: match[1]!,
+        reduction: { generic: Number(match[2]), census: census.value },
+    });
+}
+
 const activatedBody: Rule<SlotIR> = rule("activated body", (span, ctx) => {
+    const peeled = peelSelfReduction(span, ctx);
+    if (!peeled.ok) return peeled;
     const parsed = pair(
         ACTIVATED_SLOT,
         ": ",
@@ -108,7 +147,7 @@ const activatedBody: Rule<SlotIR> = rule("activated body", (span, ctx) => {
             sentences: body.value,
             boundPronoun: body.boundPronoun,
         })
-    ).run(span, ctx);
+    ).run(peeled.value.head, ctx);
     if (!parsed.ok) return parsed;
     // CR 608.2h — "Sacrifice this creature: It deals 1 damage …". The pronoun
     // opening the effect names the object the COST named; a cost that names
@@ -134,6 +173,9 @@ const activatedBody: Rule<SlotIR> = rule("activated body", (span, ctx) => {
         cost: parsed.value.cost,
         effects: assembled.effects,
         restrictions: assembled.restrictions,
+        ...(peeled.value.reduction !== undefined
+            ? { selfReduction: peeled.value.reduction }
+            : {}),
     });
 });
 
