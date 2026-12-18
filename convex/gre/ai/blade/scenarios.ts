@@ -38585,6 +38585,105 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #11273, half of the token-doubler pair. Anointed Procession under the searcher makes Beast Attack two 4/4 Beasts (CR 614.1a, CR 111.2), eight power for one card against the Djinn's five. The `createToken` valuer priced the Op's own count, so the card in hand read as one Beast with the doubler out; it now asks the engine's token-creation replacements how many the creation yields (`LatentLens.tokenYield`). Measured: Mahamoti Djinn on all five seeds before the fix, Beast Attack on all five after. The lands are tapped on purpose: with mana open, the rollouts cast Beast Attack and the engine doubles it, so the pair passed before the fix too.",
     },
     {
+        // DISCRIMINATING PAIR, anchor (issue #13239). The bot holds
+        // Disenchant on two untapped Plains; the opponent has a 5-MV
+        // enchantment the evaluator reads at its floor (Future Sight) and a
+        // 4-MV one. In this half the 4-MV one is a token doubler. The twin
+        // below swaps it for a 4-MV enchantment read at its floor: a Bot blind
+        // to the doubler takes the higher-MV card in both halves, a Bot that
+        // always takes the 4-MV card fails the twin.
+        label: "count replacement pricing: Disenchant takes the opposing token doubler over a 5-MV floor enchantment",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "the opponent's 4-MV enchantment is a token doubler",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Plains",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                    tapped: false,
+                },
+                { name: "Disenchant", owner: "me", zone: "hand" },
+                {
+                    name: "Anointed Procession",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+                { name: "Future Sight", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "cast-spell",
+                    card: "Disenchant",
+                    target: "Anointed Procession",
+                },
+            ],
+        },
+        note: "Issue #13239, anchor of the count-replacement pair. Guards `replacementStandingWorth` (`ai/replacementPricing.ts`): a token doubler's standing worth is the token its own `replace` adds to one representative creation under its controller (CR 614.1a, CR 111.2), at the `createToken` price. Before the fix the doubler read as a blank 4-MV enchantment and Disenchant took the 5-MV Future Sight.",
+    },
+    {
+        label: "count replacement pricing: Disenchant takes the 5-MV floor enchantment over a blank 4-MV one",
+        pairOf: {
+            anchor: "count replacement pricing: Disenchant takes the opposing token doubler over a 5-MV floor enchantment",
+            discriminant: {
+                kind: "card",
+                detail: "the opponent's 4-MV enchantment is a token doubler",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Plains",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                    tapped: false,
+                },
+                { name: "Disenchant", owner: "me", zone: "hand" },
+                {
+                    name: "Pulse of Llanowar",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+                { name: "Future Sight", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "cast-spell",
+                    card: "Disenchant",
+                    target: "Future Sight",
+                },
+            ],
+        },
+        note: "Issue #13239, half of the count-replacement pair. The same board with the doubler swapped for Pulse of Llanowar, a 4-MV enchantment read at its floor: Disenchant takes the higher-MV Future Sight, so the anchor's pick is the doubler's worth and not a preference for the 4-MV card.",
+    },
+    {
         // Self-damaging land drop (CR 305.2, CR 704.5a). The bot's postcombat
         // main at 1 life, its first land of the turn already played, Fastbond
         // out, three Mountains and a Hill Giant in hand, three untapped
