@@ -13491,6 +13491,7 @@
         {"id":"302.6","line":"* where it is: no CR 302.6 continuity break is invented.","sites":1,"status":"confirmed","ruleHash":"c432b8106e4836fc"},
         {"id":"508.1c","line":"// Arboria (CR 508.1c) — per-turn qualifying-action history.","sites":1,"status":"baseline"},
         {"id":"702.88c","line":"* decline leaves the card exiled (CR 702.88c) — no zone change. */","sites":1,"status":"baseline"},
+        {"id":"103.1","line":"// Needs are read from); play or draw as `activePlayer` (CR 103.1); the","sites":1,"status":"confirmed","ruleHash":"8dbfb301992ef5a3"},
         {"id":"605.1a","line":"describe(\"canAffordManaAbilityCost — per option (CR 605.1a, issue #3384)\", () => {","sites":1,"status":"baseline"},
         {"id":"701.8","line":"// Cluster O — random-discard as an activation cost (CR 118.3 / 701.8, Coral","sites":1,"status":"baseline"},
         {"id":"514.2","line":"// \"end-of-turn\" }` so the change reverts at CLEANUP (CR 514.2) instead of","sites":1,"status":"baseline"},
