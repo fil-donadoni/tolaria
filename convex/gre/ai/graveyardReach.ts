@@ -50,7 +50,7 @@ import type { CardInstanceState, GameState, PlayerState } from "../state";
 import { graveyardCastMechanismForMember } from "../castCost";
 import { getPrintedEscape } from "../escape";
 import { canPlayLandsFromGraveyard } from "../rules";
-import { isLand } from "../constants";
+import { isLand, manaValue } from "../constants";
 
 /** The committed vector's discounts — what a caller with no vector of its own
  *  (the choice-candidate pricing, which carries no `EvalWeights`) reads. */
@@ -238,18 +238,87 @@ function scriptSelfRecoversFromGraveyard(
     return false;
 }
 
+/** Does any Op of `effects`, at any nesting depth, satisfy `test`? */
+function someOp(
+    effects: readonly EffectOp[],
+    test: (op: EffectOp) => boolean
+): boolean {
+    for (let i = 0; i < effects.length; i++) {
+        const op = effects[i];
+        if (test(op)) return true;
+        const childList = childOpArrays(op);
+        for (let j = 0; j < childList.length; j++) {
+            if (someOp(childList[j], test)) return true;
+        }
+    }
+    return false;
+}
+
+/** A `moveZone` that exiles cards OUT of a graveyard and links them to the
+ *  resolving source — the first leg of a relay. */
+function opExilesGraveyardLinked(op: EffectOp): boolean {
+    if (op.op !== "moveZone") return false;
+    const shape = op as {
+        to?: string;
+        from?: string;
+        fromZones?: readonly string[];
+        linkToSource?: boolean;
+    };
+    if (shape.to !== "exile" || shape.linkToSource !== true) return false;
+    return (
+        shape.from === "graveyard" ||
+        (shape.fromZones?.includes("graveyard") ?? false)
+    );
+}
+
+/** A `forEach` over the cards the resolving source exiled that moves each one
+ *  to a usable zone — the second leg of a relay. */
+function opReturnsExiledWithSource(op: EffectOp): boolean {
+    if (op.op !== "forEach") return false;
+    const shape = op as {
+        select?: { set?: string };
+        effects?: readonly EffectOp[];
+    };
+    if (shape.select?.set !== "exiledWithSource" || !shape.effects) {
+        return false;
+    }
+    return someOp(shape.effects, (inner) => {
+        if (inner.op !== "moveZone") return false;
+        const to = (inner as { to?: string }).to;
+        return typeof to === "string" && isUsableDestination(to);
+    });
+}
+
+/** Issue #12018 — the RELAY: "exile all creature cards from your graveyard,
+ *  … then put all cards exiled this way onto the battlefield". The return's
+ *  source is exile, so `opIsGraveyardRecovery` reads no recovery in it, and
+ *  the inline exile is exactly what its blink discriminator refuses. But the
+ *  cards exiled are the graveyard's and the cards returned are the cards
+ *  exiled: both legs are read here, each off the script's own link
+ *  (`linkToSource` / `exiledWithSource`), so a blink — which exiles from the
+ *  battlefield — and a graveyard exile that returns nothing both stay out. */
+function scriptRelaysGraveyardThroughExile(
+    effects: readonly EffectOp[]
+): boolean {
+    return (
+        someOp(effects, opExilesGraveyardLinked) &&
+        someOp(effects, opReturnsExiledWithSource)
+    );
+}
+
 /** Every script a definition can bring to bear: its spell script, its cast-time
  *  modes, and each activated / triggered ability's script — real `effects[]`
  *  first, else the `aiEffects` shadow script a `resolve()` card carries for
- *  exactly this kind of reader (issue #1431). */
-function definitionRecoversFromGraveyard(def: ExpandedCardDefinition): boolean {
-    // Each script is paired with the `targetRequirement` that governs ITS
-    // announcement — the spell's own for the card script and its modes, the
-    // ability's own for an ability script. Reading the card-level requirement
-    // for an ability (or vice versa) is how a bounce ability on a reanimation
-    // spell would read as recovery.
+ *  exactly this kind of reader (issue #1431). Each script is paired with the
+ *  `targetRequirement` that governs ITS announcement — the spell's own for
+ *  the card script and its modes, the ability's own for an ability script.
+ *  Reading the card-level requirement for an ability (or vice versa) is how a
+ *  bounce ability on a reanimation spell would read as recovery. */
+function definitionScripts(
+    def: ExpandedCardDefinition
+): [readonly EffectOp[] | undefined, string | undefined][] {
     const spellZone = def.targetRequirement?.zone;
-    const pairs: [readonly EffectOp[] | undefined, string | undefined][] = [
+    return [
         [def.effects, spellZone],
         [def.aiEffects, spellZone],
         // A cast-time `SpellMode` carries no `aiEffects` shadow of its own.
@@ -275,9 +344,17 @@ function definitionRecoversFromGraveyard(def: ExpandedCardDefinition): boolean {
                 ] as [readonly EffectOp[] | undefined, string | undefined][]
         ),
     ];
+}
+
+function definitionRecoversFromGraveyard(def: ExpandedCardDefinition): boolean {
+    const pairs = definitionScripts(def);
     for (let i = 0; i < pairs.length; i++) {
         const [script, targetZone] = pairs[i];
-        if (script && scriptRecoversFromGraveyard(script, targetZone)) {
+        if (!script) continue;
+        if (
+            scriptRecoversFromGraveyard(script, targetZone) ||
+            scriptRelaysGraveyardThroughExile(script)
+        ) {
             return true;
         }
     }
@@ -303,6 +380,58 @@ function idRecoversFromGraveyard(cardId: string): boolean {
 function instanceRecoversFromGraveyard(card: CardInstanceState): boolean {
     const id = (card.card as { id?: string }).id;
     return id ? idRecoversFromGraveyard(id) : false;
+}
+
+/** CR 702.85a — the mana value a cascade walk compares against, for a card
+ *  whose scripts hold the `cascade` Op: "a nonland card whose mana value is
+ *  less than this spell's mana value". `null` for a card with no cascade.
+ *  A property of the frozen definition, memoized by registry id like the
+ *  recovery answer above. */
+const CASCADE_CEILING_BY_ID = new Map<string, number | null>();
+
+function cascadeCeiling(card: CardInstanceState): number | null {
+    const id = (card.card as { id?: string }).id;
+    if (!id) return null;
+    const hit = CASCADE_CEILING_BY_ID.get(id);
+    if (hit !== undefined) return hit;
+    const def = tryGetDefinition(id);
+    const cascades =
+        def !== undefined &&
+        definitionScripts(def).some(
+            ([script]) =>
+                script !== undefined &&
+                someOp(script, (op) => op.op === "cascade")
+        );
+    const answer = cascades ? manaValue(def.manaCost) : null;
+    CASCADE_CEILING_BY_ID.set(id, answer);
+    return answer;
+}
+
+/** Issue #12018 — does a cascade walk under `ceiling` through `library`
+ *  always end on a card that recovers from a graveyard?
+ *
+ *  Read off the library's COMPOSITION, never its order: every nonland card
+ *  below the ceiling is a card the walk can stop at, and the answer is yes
+ *  only when all of them recover (and there is at least one). A library that
+ *  also holds an ordinary cheap spell fails closed — which card the walk
+ *  finds there is the order, and crediting a dead graveyard is the failure
+ *  this gate exists to prevent. A card with no definition (a hidden
+ *  placeholder) is no known stop and never opens the gate by itself. */
+function cascadeFindsOnlyRecovery(
+    library: readonly CardInstanceState[],
+    ceiling: number
+): boolean {
+    let found = false;
+    for (let i = 0; i < library.length; i++) {
+        const card = library[i];
+        const id = (card.card as { id?: string }).id;
+        const def = id ? tryGetDefinition(id) : undefined;
+        if (!id || !def || isLand(card)) continue;
+        if (manaValue(def.manaCost) >= ceiling) continue;
+        if (!idRecoversFromGraveyard(id)) return false;
+        found = true;
+    }
+    return found;
 }
 
 /** Latent worth of a graveyard card, memoized by LATENT VECTOR first and
@@ -365,9 +494,15 @@ export function latentGraveyardValue(
  *
  *  Read over the zones the Bot may LEGITIMATELY see: its own hand and the
  *  battlefield, both public to the evaluating seat under the determinization
- *  the search already performed. The library is deliberately excluded — a
- *  recursion spell the player has not drawn is not access, and reading it
- *  would price a graveyard off information no seat holds.
+ *  the search already performed. A recursion spell the player has not drawn
+ *  is not access, and the library's ORDER is information no seat holds.
+ *
+ *  ONE READING OF THE LIBRARY (issue #12018): a held spell that casts a card
+ *  out of it. A cascade spell in hand reaches the recursion its walk must
+ *  end on (`cascadeFindsOnlyRecovery`) — one cast removed, and read off the
+ *  library's composition alone, which is the decklist the search already
+ *  plays with. Hand only: the trigger is the cast's (CR 702.85a), so a
+ *  cascade permanent already on the battlefield finds nothing.
  *
  *  SYMMETRY. Called for BOTH seats by the evaluator, exactly like every other
  *  term: an opponent's filled graveyard credits the OPPONENT, and is gated on
@@ -378,6 +513,13 @@ export function hasGraveyardRecursionAccess(player: PlayerState): boolean {
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
         if (instanceRecoversFromGraveyard(card)) return true;
+        const ceiling = cascadeCeiling(card);
+        if (
+            ceiling !== null &&
+            cascadeFindsOnlyRecovery(player.library, ceiling)
+        ) {
+            return true;
+        }
     }
     const permList = player.battlefield;
     for (let i = 0; i < permList.length; i++) {

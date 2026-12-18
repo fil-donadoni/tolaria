@@ -39,6 +39,11 @@ const DEATH_OR_GLORY = getCardByName("Death or Glory").id; // nested construct
 const SQUEE = getCardByName("Squee, Goblin Nabob").id; // graveyard-zone trigger
 const DARIGAAZ = getCardByName("Darigaaz's Charm").id; // per-MODE target zone
 const CORPSE_DANCE = getCardByName("Corpse Dance").id; // reanimate, exile LATER
+const LIVING_DEATH = getCardByName("Living Death").id; // graveyard -> exile -> battlefield
+const LIVING_END = getCardByName("Living End").id; // the same relay, no mana cost
+const OUTBURST = getCardByName("Violent Outburst").id; // CR 702.85 cascade, MV 3
+const AGENT = getCardByName("Shardless Agent").id; // cascade creature, MV 3
+const CRYPT = getCardByName("Tormod's Crypt").id; // exiles a graveyard, returns nothing
 
 function seat(
     id: string,
@@ -127,6 +132,21 @@ describe("graveyard reach — recursion access (issue #3042)", () => {
             hand: [makeInstance(DEATH_OR_GLORY, { zone: "hand" })],
         });
         expect(hasGraveyardRecursionAccess(player)).toBe(true);
+    });
+
+    it("sees a spell that RELAYS the graveyard through exile (issue #12018)", () => {
+        // "Each player exiles all creature cards from their graveyard, …
+        // then puts all cards they exiled this way onto the battlefield":
+        // the return's source is exile, but what it returns is the graveyard.
+        const player = seat("p1", {
+            hand: [makeInstance(LIVING_DEATH, { zone: "hand" })],
+        });
+        expect(hasGraveyardRecursionAccess(player)).toBe(true);
+    });
+
+    it("an exile OUT of a graveyard with no return is not a relay", () => {
+        const player = seat("p1", { battlefield: [makeInstance(CRYPT)] });
+        expect(hasGraveyardRecursionAccess(player)).toBe(false);
     });
 
     it("is false for a plain BOUNCE — it reaches no graveyard", () => {
@@ -353,5 +373,64 @@ describe("graveyardReach term (issue #3042)", () => {
         const credited = evaluateBreakdown(dead, "p1").self.graveyardReach;
         expect(credited).toBeGreaterThan(0);
         expect(credited).toBeLessThan(lost / 3);
+    });
+});
+
+// CR 702.85a — a held cascade spell casts a card out of its controller's
+// library. When every card the walk can stop at recovers from a graveyard,
+// the cascade spell IS the recursion, one cast removed (issue #12018).
+describe("graveyard reach — recursion a held cascade spell finds (issue #12018)", () => {
+    const hand = () => [makeInstance(OUTBURST, { zone: "hand" })];
+    const lib = (...ids: string[]) =>
+        ids.map((id) => makeInstance(id, { zone: "library" }));
+
+    it("sees the recovery spell a held cascade spell can only hit", () => {
+        // Lands never stop the walk, and a card at or above the cascade
+        // spell's mana value never does either (Hill Giant, 4 against 3).
+        const player = seat("p1", {
+            hand: hand(),
+            library: lib(FOREST, GIANT, LIVING_END, FOREST),
+        });
+        expect(hasGraveyardRecursionAccess(player)).toBe(true);
+    });
+
+    it("is false when the walk can stop at a card that recovers nothing", () => {
+        // Grizzly Bears (mana value 2) is a legal hit: which one the cascade
+        // finds is the library's order, and the gate fails closed.
+        const player = seat("p1", {
+            hand: hand(),
+            library: lib(FOREST, BEARS, LIVING_END),
+        });
+        expect(hasGraveyardRecursionAccess(player)).toBe(false);
+    });
+
+    it("is false when the library holds no card the walk can stop at", () => {
+        const player = seat("p1", {
+            hand: hand(),
+            library: lib(FOREST, GIANT),
+        });
+        expect(hasGraveyardRecursionAccess(player)).toBe(false);
+    });
+
+    it("is false for a cascade permanent: the trigger is the CAST's", () => {
+        const player = seat("p1", {
+            battlefield: [makeInstance(AGENT)],
+            library: lib(LIVING_END),
+        });
+        expect(hasGraveyardRecursionAccess(player)).toBe(false);
+    });
+
+    it("credits the graveyard of the seat holding the cascade spell", () => {
+        const graveyard = [makeInstance(GIANT, { zone: "graveyard" })];
+        const dead = stateWith(
+            seat("p1", { hand: hand(), graveyard, library: lib(FOREST) })
+        );
+        const live = stateWith(
+            seat("p1", { hand: hand(), graveyard, library: lib(LIVING_END) })
+        );
+        expect(evaluateBreakdown(dead, "p1").self.graveyardReach).toBe(0);
+        expect(
+            evaluateBreakdown(live, "p1").self.graveyardReach
+        ).toBeGreaterThan(0);
     });
 });
