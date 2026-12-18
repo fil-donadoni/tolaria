@@ -31,7 +31,7 @@ const PROBE_RECIPIENT_ID = "counter-yield-probe";
 /** How many `counterType` counters `count` requested ones would be, put on a
  *  creature `controllerId` controls on `state`, after its CR 614
  *  counter-placement replacements. A count of zero or less places nothing
- *  ("one or more counters", CR 614.1a): returned as is. */
+ *  (the family reads "one or more counters would be put"): returned as is. */
 export function counterPlacementYield(
     state: GameState,
     controllerId: string,
