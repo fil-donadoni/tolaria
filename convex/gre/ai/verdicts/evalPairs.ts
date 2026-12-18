@@ -47,7 +47,7 @@ import { currentAbilityId } from "../../../cards/retiredAbilityIds";
 import { cloneGameState } from "../../clone";
 import { canonicalTargetOrderer } from "../../canonicalMoveKey";
 import type { EvalTerms } from "../../evaluate";
-import type { Move } from "../../moves";
+import { enumerateMoves, type Move } from "../../moves";
 import type { GameState } from "../../state";
 import {
     actionCommutesWithStack,
@@ -358,8 +358,9 @@ function builtEvalPairs(
         moves,
         weights
     );
+    const isResponded = opposingResponsePairClassifier(state, botId, moves);
     const isWhen = (p: EvalPair) =>
-        isTiming(p) || isSequencing(p) || isUnresolvedPass(p);
+        isTiming(p) || isSequencing(p) || isUnresolvedPass(p) || isResponded(p);
     const pairs = built.filter((p) => !isWhen(p));
     const timing = built.filter(isWhen);
     return { verdict, pairs, timing, features };
@@ -671,6 +672,54 @@ export function unresolvedPassPairClassifier(
         const action = isPassRight ? otherIndex : rightIndex;
         return passUnread(pass) && !commutes(action);
     };
+}
+
+/** Is a pair a `pass` held because the OPPONENT can answer the action?
+ *
+ *  CR 117.3c leaves the caster priority after a spell or an ability goes on
+ *  the stack and CR 117.3d hands it on at their pass, so the opponent gets a
+ *  window before the action resolves. The 1-ply probe skips that window: it
+ *  resolves the action as if nobody answered it. When the opponent holds an
+ *  answer there (an untapped graveyard-exile artifact under a mass
+ *  reanimation spell), "pass over the action" is right for a reason the probe
+ *  never reads, and the fit could only satisfy the pair by bending a material
+ *  weight: two such holds pinned `latent.disruption` and `latent.tempo` to
+ *  their trust-region floor. What the opponent does with its window is the
+ *  search's to read, so the pair rides the timing bucket.
+ *
+ *  One direction only. The probe's skipped window can only flatter the
+ *  action, so a pair that wants the action over `pass` still states a
+ *  constraint the fit can read. An "answer" is any opposing move but `pass`:
+ *  the enumerator offers a standalone mana ability only where it reacts to
+ *  the stack too (a doomed source floating its mana). */
+export function opposingResponsePairClassifier(
+    state: GameState,
+    botId: string,
+    moves: readonly Move[]
+): (pair: Pick<EvalPair, "rightIndex" | "otherIndex">) => boolean {
+    const answerableByIndex = new Map<number, boolean>();
+    const answerable = (index: number): boolean => {
+        const cached = answerableByIndex.get(index);
+        if (cached !== undefined) return cached;
+        const move = moves[index];
+        let answer = false;
+        if (move.kind === "cast-spell" || move.kind === "activate-ability") {
+            const probe = cloneGameState(state);
+            applyMoveInSearch(probe, botId, move);
+            const responder = decidingPlayer(probe);
+            answer =
+                probe.stack.length > state.stack.length &&
+                responder !== null &&
+                responder !== botId &&
+                enumerateMoves(probe, responder).some((m) => m.kind !== "pass");
+        }
+        answerableByIndex.set(index, answer);
+        return answer;
+    };
+    return ({ rightIndex, otherIndex }) =>
+        moves[rightIndex].kind === "pass" &&
+        moves[otherIndex].kind !== "pass" &&
+        answerable(otherIndex);
 }
 
 /** A move read without its payment plan: `tapPlan` is HOW a cast or an
