@@ -15948,6 +15948,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cave of the Frost Dragon",
+        "scryfallId": "bdb41396-5008-4a5f-92ca-54ecac42e926",
+        "oracleId": "1e4146d2-cfa0-4f5e-9761-3c83519b90c3",
+        "firstSet": "afr",
+        "firstPrintId": "bdb41396-5008-4a5f-92ca-54ecac42e926",
+        "firstPrintSet": "afr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cave People",
         "scryfallId": "72746a5d-faa1-44b7-97b5-0ef9302a3c13",
         "oracleId": "6a4e8d44-e6ee-40f7-8df4-52fa4cb346aa",
@@ -46700,6 +46710,14 @@
         "firstPrintSet": "mh1",
         "rarity": "rare",
         "source": "compiled"
+    },
+    {
+        "name": "Hall of Storm Giants",
+        "scryfallId": "bf8f052d-8840-4905-a807-9a305f4fd8f7",
+        "oracleId": "087c8c0e-a91c-4e3c-8387-9312db01f343",
+        "firstSet": "afr",
+        "firstPrintId": "bf8f052d-8840-4905-a807-9a305f4fd8f7",
+        "firstPrintSet": "afr"
     },
     {
         "name": "Hall of Tagsin",

@@ -2146,6 +2146,45 @@ const entersTappedUnlessControls: Rule<StaticClauseIR> = rule(
     }
 );
 
+const ENTERS_TAPPED_IF_CONTROLS_MORE =
+    /^If you control (\S+ or more other lands), (.+) enters tapped$/;
+
+/**
+ * CR 614.1d — "If you control two or more other lands, this land enters
+ * tapped" (the Adventures in the Forgotten Realms creature lands): the
+ * contrapositive of the fast land's "… unless you control two or fewer other
+ * lands". Entering tapped when the count reaches N is entering tapped unless
+ * it stays at N-1 or fewer, so the clause lowers to the same upper-bound
+ * controls condition (`atMost`, the source excluded) the fast lands carry — no
+ * second engine field. The count is read through the shared "N or more other"
+ * reader, so its refusals (a numeral, a bare count, another object) hold here.
+ */
+const entersTappedIfControlsMore: Rule<StaticClauseIR> = rule(
+    "enters tapped if controls N or more",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = ENTERS_TAPPED_IF_CONTROLS_MORE.exec(span);
+        if (match === null)
+            return fail("not an enters-tapped-if-controls clause", span);
+        if (!isSelfPhrase(uncapitalise(match[2]!)))
+            return fail(
+                `"${match[2]}" is not this permanent (CR 109.2)`,
+                match[2]!
+            );
+        const counted = atLeastOtherControlledFilter(match[1]!, span, ctx);
+        if (!counted.ok) return counted;
+        if (counted.value.kind !== "controls" || !("atLeast" in counted.value))
+            return fail("not a controls count", span);
+        return ok({
+            kind: "enters-tapped-unless-controls" as const,
+            condition: {
+                kind: "controls" as const,
+                filter: counted.value.filter,
+                atMost: counted.value.atLeast - 1,
+            },
+        });
+    }
+);
+
 /**
  * CR 722.3a — "<self> enters prepared": "some spells and abilities … state
  * that a permanent enters prepared". Self only — a subject naming other
@@ -4404,6 +4443,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         entersTappedUnlessPayLife,
         entersTappedUnlessBehold,
         entersTappedUnlessControls,
+        entersTappedIfControlsMore,
         entersPrepared,
         cantBeCounteredRule,
         beginOnBattlefieldRule,
