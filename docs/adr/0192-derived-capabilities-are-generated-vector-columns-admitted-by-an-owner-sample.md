@@ -98,7 +98,7 @@ cards require, derived from card structure, and priced inside the
 5. **The opponent's side is counted on public zones only.** Battlefield,
    graveyard and exile of the other seat feed the raw columns; its hand and
    library read zero. The opponent's Needs — what its deck requires and whether
-   it is met — are a later slice and need its decklist.
+   it is met — are read from its decklist (Amendment VI).
 
 6. **A row enters the vector only after the owner has judged a sample of it.**
    Per Capability and per side, two samples are drawn from the generated file:
@@ -497,6 +497,40 @@ closure does (a shuffle, the top card exiled, the free play) in place of a
 look that keeps a card, and the Bot's worth of the card moves a little (the
 numbers are in `docs/research/capability-samples-graveyard.md`). Malcolm, Alluring Scoundrel (the card it discarded, cast for free)
 and Dracogenesis are tagged too.
+
+## Amendment VI (2026-12-18, issue #3610): the opponent's Deck Needs
+
+Decided in the owner's grill after the second wave. Every difficulty level
+grants the opponent's list today (`DIFFICULTY_KNOWS_OPPONENT`); a seat without
+one exists only under the ladder's `opponent-blind` variant. It completes
+Decision 5 and narrows [ADR 0130][adr-0130] §10:
+
+1. **The other seat's Needs are read from its decklist, where the level grants
+   it, and are zero otherwise.** The rule of the Bot's own seat: no Deck
+   Knowledge, no column, never a guess. Shown cards alone are no source: a
+   piece never shown would read as unreachable, in the very position where the
+   deck is one step from it.
+2. **The other seat's hand is unseen**, a card of it the observer was shown
+   included. Its hand and library are one set, the list minus what is public;
+   only a search on a permanent it controls is counted, never one in its hand.
+   The search fills that hand with sampled cards, so a column reading it would
+   change with the sample.
+3. **An unseen copy costs what a copy in the library costs.** Never the hand's
+   cost, which would say the seat holds every card it has not shown, and never
+   a fraction, which is no unit count. The `opp` columns are priced apart from
+   the `self` ones, so the distance being longer than the same position read
+   from the other chair is no error.
+4. **The recognised deck stands in for no list** (issue #12025). No seat in
+   production lacks one, and a stand-in would change what `opponent-blind`
+   measures. Reopened the day a row of `DIFFICULTY_KNOWS_OPPONENT` reads
+   `false`.
+5. **All the Need measures get an `opp` column**: one family, one function,
+   two sides. Which measure matters is the Weight Fit's to say, on the store.
+6. **A Verdict records both seats' lists from now on.** An entry stored
+   without the other seat's list reads zero on the `opp` columns: no backfill,
+   and no column saying whether the list was known. The number of store
+   entries that carry it is measured first, and the Fit prices the `opp`
+   columns when the store lights them (Decision 8).
 
 [adr-0130]: 0130-deck-plan-is-derived-unmet-capabilities.md
 [adr-0157]: 0157-derived-whole-file-state-leaves-the-pr.md
