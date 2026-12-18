@@ -22,32 +22,60 @@
 //     here — the Differential Reading of PRD #5160 owns those, and this
 //     reader must not become a second authority for them.
 //
+// The COUNT family, CR 614.1a ("twice that many … instead", "that many plus
+// one"): a `token-created` or `counter-placed` replacement is asked, through
+// its own `appliesTo` and `replace`, about one representative creation per
+// player — a 1/1 creature token (CR 111.2: under that player's control), a
+// +1/+1 counter on a creature that player controls (CR 122.6). What its
+// rewrite adds is priced at the latent unit the Op valuers already put on it
+// (`createToken`: `tokens` times the token's body; `counters`: `pump` per
+// stat), so no new fitted unit. The controller's side reads positive, the
+// opponent's negative; one that rewrites both sides nets zero. A doubler
+// whose scope misses the probe (Treasure tokens only, a modular trigger's
+// counters only) reads zero.
+//
 // Every other `eventKind` reads zero (fail neutral) until its own slice;
 // `readEventKind` enumerates them exhaustively, so a new kind is a compile
 // error here rather than a silent zero.
 //
-// Non-creature permanents only: a creature's hand face does not read a
-// standing worth (`declaresStandingLock`'s same limit), so reading the
-// board face alone would open a hand/board gap.
+// Damage shields are non-creature permanents only: a creature's hand face
+// does not read a standing worth (`declaresStandingLock`'s same limit), so
+// reading the board face alone would open a hand/board gap. Count modifiers
+// read on the board face of ANY permanent, a creature doubler included, and
+// their hand face keeps its Latent Floor: the rewrite exists only while the
+// permanent stands, so the board face exceeding the hand face is the worth
+// of having it out, not a gap the cast would hide.
 
 import type {
     CardDefinition,
+    CounterPlacedReplacementEvent,
     DamageReplacementEvent,
     ReplacementEffect,
     ReplacementEventKind,
+    TokenCreatedReplacementEvent,
 } from "../../cards/types";
 import { isCreature, liveStaticDefinition } from "../constants";
+import { creatureValueRaw } from "../creatureBody";
 import { getEffectivePT, type Layer7Pass } from "../layers";
 import {
+    buildApplyCtx,
     buildPermanentView,
     buildStateView,
     describeDamageSource,
 } from "../replacements";
 import type { CardInstanceState, GameState } from "../state";
+import type { LatentWeights } from "./evalWeights";
 
 /** What the reading needs of the weight vector. */
 export interface ReplacementShareWeights {
     lifeWeight: number;
+    latent: Pick<LatentWeights, "tokens" | "pump">;
+}
+
+/** The pricers `readEventKind` dispatches to, one per priced family. */
+interface EventKindPricers {
+    damage: (effect: ReplacementEffect) => number;
+    count: (effect: ReplacementEffect) => number;
 }
 
 /** The signed worth of one replacement of kind `kind`, to its controller.
@@ -55,13 +83,16 @@ export interface ReplacementShareWeights {
 function readEventKind(
     kind: ReplacementEventKind,
     effect: ReplacementEffect,
-    priceDamage: (effect: ReplacementEffect) => number
+    price: EventKindPricers
 ): number {
     switch (kind) {
         case "damage":
             return effect.damageEffectKind === "prevention"
-                ? priceDamage(effect)
+                ? price.damage(effect)
                 : 0;
+        case "token-created":
+        case "counter-placed":
+            return price.count(effect);
         case "lifegain":
         case "lifeloss":
         case "damage-lifeloss":
@@ -72,8 +103,6 @@ function readEventKind(
         case "graveyard-bound":
         case "enters-battlefield":
         case "draw":
-        case "token-created":
-        case "counter-placed":
             return 0;
         default: {
             const unhandled: never = kind;
@@ -108,6 +137,17 @@ export function declaresDamageShield(def: CardDefinition): boolean {
     );
 }
 
+/** True when `def` carries a replacement that rewrites a token count or a
+ *  counter count (CR 614.1a) — priced on any permanent's board face. */
+export function declaresCountModifier(def: CardDefinition): boolean {
+    const effects = def.replacementEffects;
+    if (!effects || effects.length === 0) return false;
+    return effects.some(
+        (r) =>
+            r.eventKind === "token-created" || r.eventKind === "counter-placed"
+    );
+}
+
 /** The standing worth of `source`'s replacement effects on this board, to its
  *  controller: signed, zero for a permanent that carries none the reading
  *  prices. Read by the board term (once), `permanentRealisedValue` (once —
@@ -121,14 +161,91 @@ export function replacementStandingWorth(
 ): number {
     // CR 613.1f — a source that lost its abilities shields nothing.
     const def = liveStaticDefinition(source);
-    if (!def || !declaresDamageShield(def)) return 0;
+    if (!def) return 0;
+    const shield = declaresDamageShield(def);
+    const count = declaresCountModifier(def);
+    if (!shield && !count) return 0;
+    const price: EventKindPricers = {
+        damage: (e) =>
+            shield ? damageShieldWorth(state, source, e, weights, pass) : 0,
+        count: (e) => countModifierWorth(state, source, e, weights),
+    };
     let worth = 0;
     const effectList = def.replacementEffects ?? [];
     for (let i = 0; i < effectList.length; i++) {
         const effect = effectList[i];
-        worth += readEventKind(effect.eventKind, effect, (e) =>
-            damageShieldWorth(state, source, e, weights, pass)
-        );
+        worth += readEventKind(effect.eventKind, effect, price);
+    }
+    return worth;
+}
+
+/** The representative creation a count replacement is asked about, for
+ *  `playerId`'s side: one 1/1 creature token created under that player's
+ *  control (CR 111.2), or one +1/+1 counter put on a creature that player
+ *  controls (CR 122.6). `undefined` for any other kind. */
+function countProbe(
+    kind: ReplacementEventKind,
+    playerId: string
+): TokenCreatedReplacementEvent | CounterPlacedReplacementEvent | undefined {
+    if (kind === "token-created") {
+        return {
+            kind: "token-created",
+            controllerId: playerId,
+            tokenName: "Soldier",
+            types: ["Creature"],
+            subtypes: ["Soldier"],
+            isCopy: false,
+            count: 1,
+        };
+    }
+    if (kind === "counter-placed") {
+        return {
+            kind: "counter-placed",
+            cardInstanceId: "counter-probe",
+            controllerId: playerId,
+            types: ["Creature"],
+            subtypes: [],
+            counterType: "+1/+1",
+            count: 1,
+        };
+    }
+    return undefined;
+}
+
+/** One count replacement's worth: what its rewrite adds to the controller's
+ *  representative creation minus what it adds to the opponent's, each unit
+ *  at the latent price the Op valuers put on it. */
+function countModifierWorth(
+    state: GameState,
+    source: CardInstanceState,
+    effect: ReplacementEffect,
+    weights: ReplacementShareWeights
+): number {
+    const unit =
+        effect.eventKind === "token-created"
+            ? weights.latent.tokens * creatureValueRaw(1, 1, [])
+            : weights.latent.pump * 2;
+    const view = buildPermanentView(source);
+    const stateView = buildStateView(state);
+    const ctx = buildApplyCtx(state, source);
+    let worth = 0;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const playerId = playerList[i].id;
+        const probe = countProbe(effect.eventKind, playerId);
+        if (!probe || !effect.appliesTo(probe, view, stateView)) continue;
+        // Never cancels (the count events have no consumed shape); a
+        // rewrite into another kind is read as adding nothing.
+        const result = effect.replace(probe, ctx);
+        if (result.kind !== "modified") continue;
+        const rewritten = result.event;
+        if (
+            rewritten.kind !== "token-created" &&
+            rewritten.kind !== "counter-placed"
+        )
+            continue;
+        const added = rewritten.count - probe.count;
+        worth += (playerId === source.controllerId ? 1 : -1) * added * unit;
     }
     return worth;
 }
