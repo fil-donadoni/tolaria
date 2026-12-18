@@ -175,7 +175,11 @@ import {
     type PositionBreakdown,
 } from "./evaluate";
 import { describeMove } from "./describeMove";
-import { determinize, resampleWorldFuture } from "./determinize";
+import {
+    determinize,
+    resampleWorldFuture,
+    worldOpponentModel,
+} from "./determinize";
 import { deckColorsForSearch, type DeckKnowledgeBySeat } from "./deckKnowledge";
 import { makeRng } from "./rng";
 import { actingPlayerFor } from "./turnControl";
@@ -5069,18 +5073,21 @@ export function iterate(
     forcedGuide: ResolvedForcedGuide | null = null,
     playbookPreference: PlaybookRootPreference | null = null
 ): void {
+    // The root's world count indexes this world: its future draws and, under
+    // a Dose Arm, whether it holds the opponent's true Hand. Never drawn from
+    // `rng`, so a line that reaches no random draw plays exactly as it did
+    // before.
+    const worldIndex = root.worldsOpened ?? 0;
+    root.worldsOpened = worldIndex + 1;
     const world = determinize(
         rootState,
         botId,
         rng,
         deckKnowledge,
-        opponentModel
+        worldOpponentModel(opponentModel, worldIndex)
     );
     // The game's future random draws are hidden too: each world flips its own
-    // coins. Indexed by the root's world count, never drawn from `rng`, so a
-    // line that reaches no random draw plays exactly as it did before.
-    const worldIndex = root.worldsOpened ?? 0;
-    root.worldsOpened = worldIndex + 1;
+    // coins.
     resampleWorldFuture(world, worldIndex);
     const since = gameClockOf(rootState);
     const path: Edge[] = [];
@@ -6349,8 +6356,14 @@ export function makeBlockDeltaLens(
         if (hit !== undefined) return hit;
         if (!worlds) {
             const rng = makeRng(seed ^ BLOCK_LENS_SEED_SALT);
-            worlds = Array.from({ length: weights.blockWorldSamples }, () =>
-                determinize(rootState, botId, rng, deckKnowledge, opponentModel)
+            worlds = Array.from({ length: weights.blockWorldSamples }, (_, k) =>
+                determinize(
+                    rootState,
+                    botId,
+                    rng,
+                    deckKnowledge,
+                    worldOpponentModel(opponentModel, k)
+                )
             );
         }
         const mean =

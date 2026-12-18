@@ -7,12 +7,19 @@ import { getCardByName, getDefinition } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { PLACEHOLDER_CARD_ID } from "../constants";
 import { unseenRemainder } from "../deckKnowledge";
-import { determinize } from "../determinize";
+import { determinize, worldOpponentModel } from "../determinize";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { buildSpellContext, resolveTopOfStack, type GameState } from "../state";
 import { projectPublicState } from "../../gameProjections";
 import { makeRng } from "../rng";
-import { LADDER_VARIANTS, resolveOpponentModel } from "../ai/searchVariant";
+import { makeBlockDeltaLens, searchWithTrace } from "../search";
+import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
+import {
+    LADDER_VARIANTS,
+    resolveOpponentModel,
+    setSearchVariant,
+    type TrueHandModel,
+} from "../ai/searchVariant";
 import { runBladeScenario } from "../ai/blade/runner";
 import type { BladeScenario } from "../ai/blade/types";
 import {
@@ -1285,5 +1292,263 @@ describe("opponent-blind variant — end to end through search (issue #2791)", (
         // kind `declare-attackers`, the zero-attacker "don't attack" the
         // control arm returns included.
         expect(blinded.seeds.every((s) => !s.ok)).toBe(true);
+    });
+});
+
+/** A WIRE-viewpoint position (what the production client searches): the
+ *  opponent's hand and library are opaque placeholders, and the seat's
+ *  decklist arrives as Deck Knowledge. p2 holds two hidden cards and a
+ *  five-card library out of a seven-card list. */
+function wireViewState(): GameState {
+    const opaque = (owner: string, zone: "hand" | "library", n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+            id: `placeholder:${zone}:${owner}:${i}`,
+            card: { id: PLACEHOLDER_CARD_ID },
+            controllerId: owner,
+            ownerId: owner,
+            zone,
+            types: [],
+            subtypes: [],
+            staticAbilities: [],
+            isTapped: false,
+        }));
+    return makeState({
+        players: [
+            makePlayer("p1", {
+                hand: [makeInstance(BOLT, { id: "p1-h0", zone: "hand" })],
+                library: [MOUNTAIN, GIANT, BEARS].map((cardId, i) =>
+                    makeInstance(cardId, { id: `p1-lib-${i}`, zone: "library" })
+                ),
+            }),
+            makePlayer("p2", {
+                hand: opaque("p2", "hand", 2),
+                library: opaque("p2", "library", 5),
+            }),
+        ],
+    });
+}
+const WIRE_OPP_DECK = [BEARS, BEARS, BEARS, BEARS, GIANT, BOLT, MOUNTAIN];
+const WIRE_KNOWLEDGE = [{ playerId: "p2", cardIds: WIRE_OPP_DECK }];
+const cardIdsOf = (cards: { card: { id?: unknown } }[]) =>
+    cards.map((c) => String(c.card.id)).sort();
+const trueHand = (
+    share: number,
+    cardIds: string[],
+    playerId = "p2"
+): TrueHandModel => ({
+    kind: "true-hand",
+    share,
+    hands: [{ playerId, cardIds }],
+});
+
+describe("true-hand opponent model — the Arm Census's Clairvoyant and Dose arms", () => {
+    it("Clairvoyant on a wire viewpoint: the true Hand, the Library from the rest", () => {
+        const state = wireViewState();
+        const model = trueHand(1, [GIANT, BOLT]);
+        const orders = new Set<string>();
+        for (let seed = 1; seed <= 20; seed++) {
+            const world = determinize(
+                state,
+                "p1",
+                makeRng(seed),
+                WIRE_KNOWLEDGE,
+                worldOpponentModel(model, seed)
+            );
+            const opp = world.players[1];
+            expect(cardIdsOf(opp.hand)).toEqual([GIANT, BOLT].sort());
+            // The Unseen Remainder with the Hand struck: four Bears, a Mountain.
+            expect(cardIdsOf(opp.library)).toEqual(
+                [BEARS, BEARS, BEARS, BEARS, MOUNTAIN].sort()
+            );
+            expect(opp.hand).toHaveLength(2);
+            expect(opp.library).toHaveLength(5);
+            orders.add(opp.library.map((c) => String(c.card.id)).join(","));
+            // The observer's own seat: same hand, same library contents.
+            expect(world.players[0].hand.map((c) => c.id)).toEqual(["p1-h0"]);
+            expect(sortedIds(world.players[0].library)).toEqual([
+                "p1-lib-0",
+                "p1-lib-1",
+                "p1-lib-2",
+            ]);
+        }
+        // The Library ORDER is still re-sampled world by world.
+        expect(orders.size).toBeGreaterThan(1);
+    });
+
+    it("Clairvoyant on a full-information state: the true Hand, the seat's own rest", () => {
+        // p2's real hand is Giant, Bolt, Mountain; the census supplies it.
+        const state = fullInfoState();
+        const model = trueHand(1, [GIANT, BOLT, MOUNTAIN]);
+        const orders = new Set<string>();
+        for (let seed = 1; seed <= 20; seed++) {
+            const world = determinize(
+                state,
+                "p1",
+                makeRng(seed),
+                undefined,
+                model
+            );
+            const opp = world.players[1];
+            expect(cardIdsOf(opp.hand)).toEqual([GIANT, BOLT, MOUNTAIN].sort());
+            expect(cardIdsOf(opp.library)).toEqual(
+                [BEARS, BEARS, GIANT, MOUNTAIN].sort()
+            );
+            orders.add(opp.library.map((c) => String(c.card.id)).join(","));
+            expect(sortedIds(world.players[0].hand)).toEqual([
+                "p1-hand-0",
+                "p1-hand-1",
+            ]);
+            expect(world.players[0].library).toHaveLength(5);
+        }
+        expect(orders.size).toBeGreaterThan(1);
+    });
+
+    it("Dose: the true Hand in exactly the stated share of worlds, and in no other", () => {
+        // A Hand the ordinary draw can never deal (the list holds ONE Giant),
+        // so a world showing two Giants can only be a true-hand world.
+        const state = wireViewState();
+        for (const share of [0.25, 0.5]) {
+            const model = trueHand(share, [GIANT, GIANT]);
+            const held = (seed: number) => {
+                const rng = makeRng(seed);
+                const at: number[] = [];
+                for (let k = 0; k < 400; k++) {
+                    const world = determinize(
+                        state,
+                        "p1",
+                        rng,
+                        WIRE_KNOWLEDGE,
+                        worldOpponentModel(model, k)
+                    );
+                    const ids = cardIdsOf(world.players[1].hand).join(",");
+                    if (ids === `${GIANT},${GIANT}`) at.push(k);
+                }
+                return at;
+            };
+            const first = held(5);
+            expect(first).toHaveLength(400 * share);
+            // Deterministic: the same worlds, whatever the seed.
+            expect(held(99)).toEqual(first);
+        }
+    });
+
+    it("only a true-hand model varies by world: the default and blind pass through", () => {
+        // The default search (no variant) and the blind arm reach
+        // `determinize` with the model they always did, in every world.
+        expect(worldOpponentModel(null, 3)).toBeNull();
+        expect(worldOpponentModel("blind", 3)).toBe("blind");
+        // World 0 of a 25% dose is an ordinary (informed) world.
+        expect(worldOpponentModel(trueHand(0.25, [GIANT, BOLT]), 0)).toBeNull();
+    });
+
+    it("refuses without a supplied Hand, naming the missing input", () => {
+        const state = wireViewState();
+        const noHands: TrueHandModel = { kind: "true-hand", share: 1 };
+        expect(() =>
+            determinize(state, "p1", makeRng(1), WIRE_KNOWLEDGE, noHands)
+        ).toThrow(/true Hand.*hands/);
+        expect(() =>
+            resolveOpponentModel({ name: "x", opponentModel: noHands })
+        ).toThrow(/true Hand.*hands/);
+        // A Hand for another seat is no Hand for this one.
+        expect(() =>
+            determinize(
+                state,
+                "p1",
+                makeRng(1),
+                WIRE_KNOWLEDGE,
+                trueHand(1, [GIANT, BOLT], "p3")
+            )
+        ).toThrow(/p2/);
+        // The named arms carry no Hand: selected as they are, they refuse.
+        for (const name of ["clairvoyant", "dose-25", "dose-50"]) {
+            expect(() => resolveOpponentModel(LADDER_VARIANTS[name])).toThrow(
+                /true Hand/
+            );
+        }
+    });
+
+    it("refuses a Hand that is not the seat's hand", () => {
+        const state = wireViewState();
+        // Three cards for a two-card hand.
+        expect(() =>
+            determinize(
+                state,
+                "p1",
+                makeRng(1),
+                WIRE_KNOWLEDGE,
+                trueHand(1, [GIANT, BOLT, BEARS])
+            )
+        ).toThrow(/3 card\(s\).*2/);
+        // A hand card the observer was SHOWN must be in the supplied Hand.
+        const shown = fullInfoState();
+        shown.players[1].hand[0].knownTo = ["p1"]; // a Hill Giant
+        expect(() =>
+            determinize(
+                shown,
+                "p1",
+                makeRng(1),
+                undefined,
+                trueHand(1, [BOLT, MOUNTAIN, BEARS])
+            )
+        ).toThrow(/shown/);
+    });
+
+    it("rejects a share outside (0, 1]", () => {
+        for (const share of [0, -0.5, 1.5, Number.NaN]) {
+            expect(() =>
+                resolveOpponentModel({
+                    name: "x",
+                    opponentModel: trueHand(share, [GIANT, BOLT]),
+                })
+            ).toThrow(/share/);
+        }
+    });
+
+    it("reaches determinize through the search, world by world", () => {
+        // A Hand of the wrong size makes every true-hand world throw, so the
+        // iteration that first throws names the world the search dosed.
+        const state = fullInfoState();
+        const attempt = (share: number, iterations: number) => {
+            setSearchVariant({
+                name: "dose-probe",
+                opponentModel: trueHand(share, [GIANT]),
+            });
+            try {
+                searchWithTrace(state, "p1", { iterations }, 7);
+                return "ran";
+            } catch (e) {
+                return String((e as Error).message);
+            } finally {
+                setSearchVariant(null);
+            }
+        };
+        // Clairvoyant: the very first world holds the Hand.
+        expect(attempt(1, 1)).toMatch(/1 card\(s\).*3/);
+        // A 50% dose: world 0 is ordinary, world 1 holds the Hand.
+        expect(attempt(0.5, 1)).toBe("ran");
+        expect(attempt(0.5, 2)).toMatch(/1 card\(s\).*3/);
+        // The block tie-break's lens samples its worlds under the same rule:
+        // of two lens worlds under a 50% dose, the second holds the Hand.
+        const lens = (samples: number) => () =>
+            makeBlockDeltaLens(
+                state,
+                "p1",
+                7,
+                { ...DEFAULT_EVAL_WEIGHTS, blockWorldSamples: samples },
+                undefined,
+                trueHand(0.5, [GIANT])
+            )({ kind: "pass" });
+        expect(lens(1)).not.toThrow();
+        expect(lens(2)).toThrow(/1 card\(s\).*3/);
+        // An arm selected without a Hand refuses before searching anything.
+        setSearchVariant(LADDER_VARIANTS.clairvoyant);
+        try {
+            expect(() =>
+                searchWithTrace(state, "p1", { iterations: 1 }, 7)
+            ).toThrow(/true Hand/);
+        } finally {
+            setSearchVariant(null);
+        }
     });
 });
