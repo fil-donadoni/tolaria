@@ -4,3 +4,5 @@
 // issue #2761), reprinted in M11 (`convex/cards/sets/m11/white.cards.ts`).
 
 export * from "./white.cards";
+
+export * from "./colorless.cards";
