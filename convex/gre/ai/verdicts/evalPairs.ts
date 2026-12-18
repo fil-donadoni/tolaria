@@ -689,9 +689,11 @@ export function unresolvedPassPairClassifier(
  *
  *  One direction only. The probe's skipped window can only flatter the
  *  action, so a pair that wants the action over `pass` still states a
- *  constraint the fit can read. An "answer" is any opposing move but `pass`:
- *  the enumerator offers a standalone mana ability only where it reacts to
- *  the stack too (a doomed source floating its mana). */
+ *  constraint the fit can read, and so does a pair of two actions (a
+ *  question of WHAT, as in `timingPairClassifier`). An "answer" is any
+ *  opposing move but `pass`: the enumerator offers a standalone mana ability
+ *  only where it reacts to the stack too (a doomed source floating its
+ *  mana). */
 export function opposingResponsePairClassifier(
     state: GameState,
     botId: string,
@@ -717,9 +719,7 @@ export function opposingResponsePairClassifier(
         return answer;
     };
     return ({ rightIndex, otherIndex }) =>
-        moves[rightIndex].kind === "pass" &&
-        moves[otherIndex].kind !== "pass" &&
-        answerable(otherIndex);
+        moves[rightIndex].kind === "pass" && answerable(otherIndex);
 }
 
 /** A move read without its payment plan: `tapPlan` is HOW a cast or an

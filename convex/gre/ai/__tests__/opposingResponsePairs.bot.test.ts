@@ -47,6 +47,39 @@ describe("opposing-response pairs (CR 117.3c, CR 117.3d)", () => {
         expect(isResponded({ rightIndex: cast, otherIndex: pass })).toBe(false);
     });
 
+    it("two actions under the same answer stay in the fit: which to cast is a question of WHAT", () => {
+        const entry = findBladeScenario(
+            "Graveyard hate: holds the mass reanimation spell under an untapped exile artifact"
+        );
+        expect(entry).toBeDefined();
+        const state = buildBladeState({
+            ...entry!,
+            spec: {
+                ...entry!.spec,
+                cards: [
+                    ...entry!.spec.cards!,
+                    { name: "Grizzly Bears", owner: "me", zone: "hand" },
+                ],
+            },
+        });
+        const bot = seatPlayerId(state, "me");
+        const moves = candidateMoves(state, bot);
+        const hand = state.players.find((p) => p.id === bot)!.hand;
+        expect(hand).toHaveLength(2);
+        const castOf = (id: string) =>
+            moves.findIndex(
+                (m) => m.kind === "cast-spell" && m.cardInstanceId === id
+            );
+        const reanimation = castOf(hand[0].id);
+        const bears = castOf(hand[1].id);
+        expect(reanimation).toBeGreaterThanOrEqual(0);
+        expect(bears).toBeGreaterThanOrEqual(0);
+        const isResponded = opposingResponsePairClassifier(state, bot, moves);
+        expect(
+            isResponded({ rightIndex: bears, otherIndex: reanimation })
+        ).toBe(false);
+    });
+
     it("with no answer across the table the hold stays in the fit", () => {
         const { state, bot, moves } = position(
             "Graveyard hate: casts the mass reanimation spell with no exile artifact across the table"
