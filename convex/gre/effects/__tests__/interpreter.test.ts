@@ -3083,6 +3083,55 @@ describe("EffectValue member: playerCounters (CR 122.1)", () => {
     });
 });
 
+describe("EffectValue member: lifeTotal (CR 119.3)", () => {
+    it("reads each player's current life total, as an earlier Op left it", () => {
+        const id = registerScript("test-value-life-total", [
+            { op: "gainLife", player: "controller", amount: 2 },
+            {
+                op: "loseLife",
+                player: "opponent",
+                amount: { lifeTotal: { of: "controller" } },
+            },
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: { lifeTotal: { of: "opponent" } },
+            },
+        ]);
+        const state = makeState();
+        state.players[0].life = 7;
+        state.players[1].life = 30;
+        pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        // 7 + 2 = 9, read AFTER the gain; the opponent 30 - 9 = 21; then 9 + 21.
+        expect(state.players[1].life).toBe(21);
+        expect(state.players[0].life).toBe(30);
+    });
+
+    it("gates an if on a comparison of two players' totals", () => {
+        const id = registerScript("test-value-life-total-compare", [
+            {
+                op: "if",
+                predicate: {
+                    left: { lifeTotal: { of: "opponent" } },
+                    op: "gt",
+                    right: { lifeTotal: { of: "controller" } },
+                },
+                then: [{ op: "gainLife", player: "controller", amount: 4 }],
+            },
+        ]);
+        const ahead = makeState();
+        ahead.players[1].life = 21;
+        pushSpell(ahead, id, "p1");
+        resolveTopOfStack(ahead);
+        expect(ahead.players[0].life).toBe(24);
+        const level = makeState();
+        pushSpell(level, id, "p1");
+        resolveTopOfStack(level);
+        expect(level.players[0].life).toBe(20);
+    });
+});
+
 describe("Effect Script Op: loseLife (CR 119.3)", () => {
     it("the selected player loses life (announced player target)", () => {
         const id = registerScript(

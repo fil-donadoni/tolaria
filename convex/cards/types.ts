@@ -18003,6 +18003,7 @@ export type EffectValue =
     | EffectNontokenCreaturesToGraveyardThisTurnValue
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
+    | EffectLifeTotalValue
     | EffectPlayerCountersValue
     | EffectDifferenceValue
     | EffectPlusValue
@@ -18194,6 +18195,21 @@ export type EffectOpponentsAttackedThisCombatValue = {
  *  Read as the effect resolves, so a speed raised in response counts. */
 export type EffectSpeedValue = {
     speed: { of: EffectPlayerRef };
+};
+
+/** lifeTotal — a PLAYER's current life total (CR 119.1), a thin JSON-pure skin
+ *  over `SpellContext.getLife`; like `speed` and the tallies beside it NOT an
+ *  Op and NOT a structural construct (ADR 0045 stays closed). `of` is a PLAYER
+ *  selector resolved through the same `resolvePlayerRef` path; an unresolvable
+ *  player yields undefined (CR 608.2b). Read when the script runs, so it sees
+ *  the totals as an earlier Op of the same script left them.
+ *
+ *  Its reason to exist is the comparison no `count` can express: "You gain 4
+ *  life if an opponent has more life than you" (Beza, the Bounding Spring),
+ *  written as an `if` predicate
+ *  `{ left: { lifeTotal: { of: "opponent" } }, op: "gt", right: { lifeTotal: { of: "controller" } } }`. */
+export type EffectLifeTotalValue = {
+    lifeTotal: { of: EffectPlayerRef };
 };
 
 /** playerCounters — how many counters of one {@link PlayerCounterKind} a
