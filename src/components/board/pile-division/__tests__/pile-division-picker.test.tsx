@@ -224,4 +224,23 @@ describe("PileDivisionPicker — the Focused Choice container", () => {
             "560px"
         );
     });
+
+    it("makes the scroll viewport keyboard-reachable and named (axe scrollable-region-focusable, WCAG 2.1.1)", () => {
+        const { container } = render(
+            <Host isMinimized={false}>
+                <PileDivisionPicker
+                    choice={choice}
+                    cards={[card("l1"), card("l2")]}
+                    playerId="p2"
+                    gameId={"g1" as never}
+                />
+            </Host>
+        );
+        const viewport = container.ownerDocument.querySelector(
+            ".overflow-x-auto"
+        ) as HTMLElement;
+        expect(viewport.getAttribute("tabindex")).toBe("0");
+        expect(viewport.getAttribute("role")).toBe("region");
+        expect(viewport.getAttribute("aria-label")).toBeTruthy();
+    });
 });
