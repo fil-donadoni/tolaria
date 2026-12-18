@@ -1116,6 +1116,11 @@
     },
     {
         "file": "convex/gre/ai/capabilities/__tests__/ruleCoverage.bot.test.ts",
+        "test": "Capability rule coverage (ADR 0192 Amendment I) > every family that declares the hate role has exactly one hate rule, and no other family has one (Amendment I, point 5)",
+        "reason": "Census: relates the registry's hate-declaring families to the derivator's HATE_RULES, two independently written lists."
+    },
+    {
+        "file": "convex/gre/ai/capabilities/__tests__/ruleCoverage.bot.test.ts",
         "test": "Capability rule coverage (ADR 0192 Amendment I) > a row agrees with its family on who states the goal and on its magnitude",
         "reason": "Census: relates each registry row to the family its goal names, across two independently written tables."
     },
