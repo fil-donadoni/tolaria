@@ -93,9 +93,9 @@ export const soulGuideLantern = defineCard(() => ({
 // Target (CR 601.2c): "nonbasic land an opponent controls" is
 // `type: ["Land"]` + `excludeSupertypes: "Basic"` + `controller: "opponent"`.
 // Sacrificing the land is a cost (CR 118.12 / 602.2), so the ability is on the
-// stack independent of its source. Each player's search is a `forEach` over
-// `players` (CR 101.4 APNAP is moot: no choice depends on another's) with the
-// search choice naming `$each`; "a basic land card" is the Basic SUPERTYPE
+// stack independent of its source. Each player's search is written once per
+// seat (controller, then opponent: a two-player game has no third seat, and
+// no choice depends on another's, so CR 101.4 order is not observable); "a basic land card" is the Basic SUPERTYPE
 // (CR 205.4a), searched optionally (CR 701.23b) and followed by that player's
 // shuffle (CR 701.24).
 // hand-tail: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles. (#11583)
@@ -131,33 +131,41 @@ export const fieldOfRuin = defineCard(() => ({
             effects: [
                 { op: "destroy", target: { target: 0 } },
                 {
-                    op: "forEach",
-                    select: { set: "players" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "search-library",
-                            player: { ref: "$each" },
-                            zone: "library",
-                            filter: { type: "Land", supertype: "Basic" },
-                            count: { min: 0, max: 1 },
-                            prompt: "Search your library for a basic land card.",
-                            bind: "$found",
-                        },
-                        {
-                            op: "moveZone",
-                            cards: { ref: "$found" },
-                            player: { ref: "$each" },
-                            from: "library",
-                            to: "battlefield",
-                        },
-                        {
-                            op: "libraryLook",
-                            action: "shuffle",
-                            player: { ref: "$each" },
-                        },
-                    ],
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: { type: "Land", supertype: "Basic" },
+                    count: { min: 0, max: 1 },
+                    prompt: "Search your library for a basic land card.",
+                    bind: "$foundOwn",
                 },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$foundOwn" },
+                    player: "controller",
+                    from: "library",
+                    to: "battlefield",
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "opponent",
+                    zone: "library",
+                    filter: { type: "Land", supertype: "Basic" },
+                    count: { min: 0, max: 1 },
+                    prompt: "Search your library for a basic land card.",
+                    bind: "$foundOpp",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$foundOpp" },
+                    player: "opponent",
+                    from: "library",
+                    to: "battlefield",
+                },
+                { op: "libraryLook", action: "shuffle", player: "opponent" },
             ],
         },
     ],
