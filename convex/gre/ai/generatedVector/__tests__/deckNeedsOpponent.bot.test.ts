@@ -167,6 +167,15 @@ describe("the other seat's Deck Needs (issue #3610)", () => {
         expect(needSide(faceDown, "opp", knows("p2"))).toEqual(
             needSide(tronFor("p2"), "opp", knows("p2"))
         );
+        // An exiled card only its owner may look at: the observer cannot
+        // subtract it either (`unseenRemainder` with the OBSERVER's id).
+        const hiddenExile = tronFor("p2");
+        hiddenExile.players[1].exile = [
+            card("Urza's Tower", "exile", "p2", { knownTo: ["p2"] }),
+        ];
+        expect(needSide(hiddenExile, "opp", knows("p2"))).toEqual(
+            needSide(tronFor("p2"), "opp", knows("p2"))
+        );
     });
 
     it("are the same on a full-information state and on the Brain's projection, whatever its hand holds", () => {
