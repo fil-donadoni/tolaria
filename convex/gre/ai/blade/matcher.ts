@@ -125,6 +125,14 @@ export function movingCardIds(move: Move): string[] {
         case "mulligan-bottom":
         case "resolution-choice":
             return move.cardInstanceIds;
+        // CR 732.2a — a loop acts with the source of the activation it opens
+        // on, so `card:` names the piece that repeats.
+        case "repeat-loop": {
+            const opening = move.steps[0];
+            return opening?.kind === "activate-ability"
+                ? [opening.cardInstanceId]
+                : [];
+        }
         default:
             return [];
     }

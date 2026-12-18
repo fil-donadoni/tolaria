@@ -24,6 +24,7 @@ import { activationEvidenceUnpayable } from "./collectEvidence";
 import { findPermanent } from "./lookup";
 import { playerNamedByPriorTarget } from "./targetGroupWalk";
 import { canonicalMoveKeyer, canonicalTargetOrderer } from "./canonicalMoveKey";
+import { enumerateRepeatLoopMoves } from "./repeatLoopMoves";
 import { targetConditionalCostPricings } from "./targetConditionalCostPricing";
 import type {
     CardDefinition,
@@ -39,6 +40,7 @@ import type {
 } from "../cards/types";
 import type { CardInstanceState, GameState, PlayerState } from "./state";
 import type { PoolDrawUnit } from "./searchTapPlan";
+import type { ShortcutStep } from "./types";
 import {
     normalizeManaCost,
     canPayDiscardLastDrawn,
@@ -868,6 +870,31 @@ export type Move =
           kind: "declare-blockers";
           /** blocker → the single attacker it blocks (single-block this slice). */
           assignments: { blockerId: string; attackerId: string }[];
+      }
+    | {
+          /** CR 732.2a — propose a shortcut: ONE repetition of a loop the
+           *  detector certified from this position (`repeatLoopMoves.ts`).
+           *  Realised through the `proposeShortcut` mutation, which
+           *  re-certifies `steps` and derives the count itself; the other
+           *  player then answers one `shortcut-response` choice (CR 732.2b).
+           *  The whole loop is ONE Move, so the evaluation reads the board the
+           *  repetitions leave a ply later instead of ~40 identical plies
+           *  away (ADR 0102). */
+          kind: "repeat-loop";
+          /** The proposer's choices for one repetition — the
+           *  `proposeShortcut` argument, verbatim. */
+          steps: ShortcutStep[];
+          /** The certified repetition count (the certificate's `total`).
+           *  Informational: the server derives its own. */
+          repetitions: number;
+      }
+    | {
+          /** CR 732.2b — answer a `shortcut-response` choice: accept every
+           *  proposed repetition (`deviateAt` absent), or name repetition
+           *  `deviateAt` as the place this player acts differently. Realised
+           *  through the `respondToShortcut` mutation. */
+          kind: "shortcut-response";
+          deviateAt?: number;
       };
 
 /** CR 116.2 — the SPECIAL ACTIONS this engine models as `Move` kinds.
@@ -6520,6 +6547,38 @@ function otherPlayer(
     return state.players.find((p) => p.id !== playerId);
 }
 
+/** CR 508.1a — the active player may declare ANY set of eligible creatures,
+ *  but `powerSet` stops at MAX_COMBINATIONS, keeping only the subsets of the
+ *  first optional attackers. On a board wider than that cap the all-out
+ *  declaration (every optional attacker beside each required base) is
+ *  appended, so a wide board can still swing with everything. Nothing is
+ *  added when the power set was complete. */
+function allOutBeyondCap(
+    requiredBases: string[][],
+    optional: CardInstanceState[],
+    slack: number,
+    subsets: string[][],
+    byId: Map<string, CardInstanceState>,
+    state: GameState
+): Extract<Move, { kind: "declare-attackers" }>[] {
+    if (optional.length === 0 || optional.length > slack) return [];
+    const out: Extract<Move, { kind: "declare-attackers" }>[] = [];
+    for (let i = 0; i < requiredBases.length; i++) {
+        const attackerIds = requiredBases[i].concat(optional.map((c) => c.id));
+        const listed = subsets.some(
+            (s) =>
+                s.length === attackerIds.length &&
+                attackerIds.every((id, k) => s[k] === id)
+        );
+        if (listed) continue;
+        const declared = attackerIds.flatMap((id) => byId.get(id) ?? []);
+        if (declaredAttackRestrictionViolation(declared, state) !== undefined)
+            continue;
+        out.push({ kind: "declare-attackers", attackerIds });
+    }
+    return out;
+}
+
 /** Every legal attacker declaration for the active player (CR 508.1),
  *  respecting must-attack requirements (CR 508.1d), eligibility, and the
  *  Caverns of Despair cap. Exported for the Expected-Input-driven enumeration
@@ -6628,7 +6687,17 @@ export function enumerateAttackerMoves(
     // ability to decline or the plain declaration.
     const baseMoves: Move[] = subsets
         .flatMap(withExertVariants)
-        .slice(0, MAX_COMBINATIONS);
+        .slice(0, MAX_COMBINATIONS)
+        .concat(
+            allOutBeyondCap(
+                requiredBases,
+                optional,
+                slack,
+                subsets,
+                byId,
+                state
+            )
+        );
 
     // CR 508.1a (issue #1220) — the bot must also be able to attack a
     // planeswalker the defender controls, not only the defending player. For
@@ -6962,6 +7031,11 @@ export type EnumerateMovesOptions = {
      *  `searchWithTrace`, which prunes at the root and reuses the verdict for
      *  the root layer of every iteration (issue #1905 review finding 3). */
     pruneDominatedNoOps?: boolean;
+    /** Skip the `repeat-loop` probe (CR 732.2a, `repeatLoopMoves.ts`): one
+     *  replayed repetition per free activation. Set by `legalActions`, which
+     *  keeps no `repeat-loop` (a proposal is its own mutation, gated by
+     *  `proposeShortcut`), so the server never pays for it. */
+    noRepeatLoop?: boolean;
     /** Skip the doomed-source float window (issue #8355). Set only by that
      *  window's own spender probe, so probing a position never re-opens the
      *  window on it. */
@@ -7666,6 +7740,14 @@ function enumerateMovesInScope(
                 moves,
                 enumerateMoves
             )
+        );
+    }
+    // CR 732.2a — a loop the detector certifies from here, offered as ONE
+    // Move (`repeatLoopMoves.ts`), so its payoff is a ply away instead of
+    // every repetition's plies away.
+    if (!options?.noRepeatLoop) {
+        moves.push(
+            ...enumerateRepeatLoopMoves(state, playerId, moves, enumerateMoves)
         );
     }
     // Interchangeable-candidate collapse (issue #3593), BEFORE dominance: the

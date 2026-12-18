@@ -471,6 +471,9 @@ export type BotAction =
     | { kind: "random-reveal-ack" }
     | { kind: "madness-decline" }
     | { kind: "rebound-decline" }
+    /** CR 732.2b — accept a shortcut proposal: the fallback when the search
+     *  surfaces no answer for the `shortcut-response` node. */
+    | { kind: "shortcut-accept" }
     | { kind: "declare-attackers" }
     | { kind: "declare-blockers" }
     | { kind: "confirm-combat-damage" }
@@ -705,6 +708,7 @@ export function botActionRealisation(
         case "random-reveal-ack":
         case "madness-decline":
         case "rebound-decline":
+        case "shortcut-accept":
         case "submit-target":
             // CR 603.3d / 115.7 / 707.10c (issue #2283) — `submit-target` is
             // the minimal-legal answer to an ENGINE-RAISED target selection,
@@ -1727,6 +1731,12 @@ export function chooseOwedChoiceAction(choice: OwedChoice): BotAction {
         const first = choice.candidates[0];
         if (first !== undefined)
             return { kind: "replacement-order", optionId: first.id };
+    }
+    if (choice.kind === "shortcut-response") {
+        // CR 732.2b — the FALLBACK, reached only when the search produced
+        // nothing: accept. Always legal (the proposal was certified), and it
+        // never stalls — the server takes every repetition through the stack.
+        return { kind: "shortcut-accept" };
     }
     if (choice.kind === "miracle-reveal") {
         // CR 702.94a — the Miracle reveal fallback, reached only when no

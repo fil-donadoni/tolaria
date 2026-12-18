@@ -562,6 +562,9 @@ export function useVsAiDriver(
         activateAbility: useMutation(api.game.activateAbility),
         // CR 113.1b (issue #2903) — a player-level granted ability (Channel).
         activatePlayerAbility: useMutation(api.game.activatePlayerAbility),
+        // CR 732.2a / 732.2b — the shortcut proposal and its response.
+        proposeShortcut: useMutation(api.game.proposeShortcut),
+        respondToShortcut: useMutation(api.game.respondToShortcut),
         tapForActivationPayment: useMutation(api.game.tapForActivationPayment),
         selectSacrifice: useMutation(api.game.selectSacrifice),
         // CR 701.13 / 118.8 (issue #2135) — the cast-side exile additional cost

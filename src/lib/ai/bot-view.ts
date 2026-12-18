@@ -1579,6 +1579,19 @@ export function botActionToMove(
             }
             return { kind: "rebound-decline" };
         }
+        case "shortcut-accept": {
+            // CR 732.2b — routes through `respondToShortcut` with no deviation
+            // point. The server reads the proposal off the head choice.
+            const head = state.pendingChoices?.[0];
+            if (
+                !head ||
+                head.kind !== "shortcut-response" ||
+                head.playerId !== botId
+            ) {
+                return null;
+            }
+            return { kind: "shortcut-response" };
+        }
         case "submit-target": {
             // CR 603.3d / 115.7 / 707.10c (issue #2283) — the minimal-legal
             // answer to an engine-raised target selection. Guarded against a
