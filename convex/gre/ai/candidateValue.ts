@@ -1131,6 +1131,14 @@ function resolveValueAgainstBoard(
                   ?.drawnThisTurn?.length ?? 0)
             : CF_ASSUMED_REF_FALLBACK;
     }
+    // lifeTotal (CR 119.1) — the controller's life is a live board fact; any
+    // other selector needs an announcement that doesn't exist yet.
+    if ("lifeTotal" in v) {
+        return v.lifeTotal.of === "controller"
+            ? (state.players.find((p) => p.id === perspectivePlayerId)?.life ??
+                  CF_ASSUMED_REF_FALLBACK)
+            : CF_ASSUMED_REF_FALLBACK;
+    }
     // nontokenCreaturesToGraveyardThisTurn (CR 700.4) — the controller's per-turn tally is a live board fact;
     // any other selector needs an announcement that doesn't exist yet.
     if ("nontokenCreaturesToGraveyardThisTurn" in v) {
