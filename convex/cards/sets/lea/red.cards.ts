@@ -1168,7 +1168,10 @@ export const disintegrate = defineCard(() => ({
     // turn, CR 614.1a). Blocked on: an exile-on-death Op.
     // What the body does, as the sketch the Bot and the Capability derivator
     // read; never executed.
-    aiEffects: [{ op: "dealDamage", amount: { X: true }, to: { target: 0 } }],
+    aiEffects: [
+        { op: "exileOnDeath", target: { target: 0 } },
+        { op: "dealDamage", amount: { X: true }, to: { target: 0 } },
+    ],
     resolve: (ctx: SpellContext) => {
         const t = ctx.targets[0];
         if (!t) return;

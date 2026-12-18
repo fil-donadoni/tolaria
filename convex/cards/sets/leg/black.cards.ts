@@ -88,7 +88,8 @@ export const theAbyss = defineCard(() => ({
             head: { kind: "phase", phase: "UPKEEP", scope: "each" },
             // What the body does, as the sketch the Bot and the Capability derivator
             // read; never executed.
-            // The opponent's upkeep: they pick one of their nonartifact creatures to lose.
+            // Each upkeep, its player picks one of their nonartifact
+            // creatures to lose: the opponent's, then its controller's own.
             aiEffects: [
                 {
                     op: "choice",
@@ -103,6 +104,27 @@ export const theAbyss = defineCard(() => ({
                 {
                     op: "forEach",
                     select: { set: "bound", ref: "$victim" },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: { ref: "$each" },
+                            cantBeRegenerated: true,
+                        },
+                    ],
+                },
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Creature", excludeType: "Artifact" },
+                    count: 1,
+                    prompt: "Choose a nonartifact creature you control to destroy.",
+                    bind: "$own",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$own" },
                     effects: [
                         {
                             op: "destroy",

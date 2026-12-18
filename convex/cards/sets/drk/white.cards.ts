@@ -206,6 +206,7 @@ export const preacher = defineCard(() => ({
                     kind: "choose-permanents",
                     player: { target: 0 },
                     zone: "battlefield",
+                    zoneOwnerId: { target: 0 },
                     filter: { type: "Creature" },
                     count: 1,
                     prompt: "Choose a creature your opponent gains control of.",
