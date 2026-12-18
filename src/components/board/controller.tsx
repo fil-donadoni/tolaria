@@ -1,4 +1,5 @@
 import { useViewportMode } from "~/hooks/useViewportMode";
+import ShortcutOfferSync from "./shortcut-offer-sync";
 import ControllerPod from "./controller-pod";
 import ControllerBottomBar from "./controller-bottom-bar";
 import ControllerLandscapeStrip from "./controller-landscape-strip";
@@ -26,9 +27,16 @@ import ControllerLandscapeStrip from "./controller-landscape-strip";
  *  regardless. */
 export default function Controller({ onOpenMenu }: { onOpenMenu: () => void }) {
     const mode = useViewportMode();
-    if (mode === "portrait")
-        return <ControllerBottomBar onOpenMenu={onOpenMenu} />;
-    if (mode === "landscape-compact")
-        return <ControllerLandscapeStrip onOpenMenu={onOpenMenu} />;
-    return <ControllerPod onOpenMenu={onOpenMenu} />;
+    return (
+        <>
+            <ShortcutOfferSync />
+            {mode === "portrait" ? (
+                <ControllerBottomBar onOpenMenu={onOpenMenu} />
+            ) : mode === "landscape-compact" ? (
+                <ControllerLandscapeStrip onOpenMenu={onOpenMenu} />
+            ) : (
+                <ControllerPod onOpenMenu={onOpenMenu} />
+            )}
+        </>
+    );
 }

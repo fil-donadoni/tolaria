@@ -44,6 +44,7 @@ import RandomRevealOverlay from "~/components/board/random-reveal-overlay";
 import MinimizeChoiceButton, {
     MINIMIZE_BUTTON_INSET,
 } from "~/components/board/minimize-choice-button";
+import ShortcutResponsePrompt from "~/components/board/shortcut-response-prompt";
 import TriggerOrderPrompt from "~/components/board/trigger-order-prompt";
 import OptionalAnswerToggles from "~/components/board/optional-answer-toggles";
 import { useOptionalAnswer } from "~/hooks/useOptionalAnswer";
@@ -352,6 +353,19 @@ export default function PendingChoicePrompt({
     // (`GraveyardOrderPicker`, mounted by the board) with its own Done and
     // "Order randomly". The opponent falls through to "Waiting for X".
     if (choice.kind === "graveyard-order" && isChooser) return null;
+
+    // CR 732.2b — the shortcut response owns its own accept-or-deviate panel;
+    // the proposer falls through to the generic "Waiting for X" banner.
+    if (choice.kind === "shortcut-response" && isChooser) {
+        return (
+            <ShortcutResponsePrompt
+                key={choice.choiceId}
+                choice={choice}
+                playerId={playerId}
+                gameId={gameId}
+            />
+        );
+    }
 
     // trigger-order (CR 603.3b, ADR 0058) — the chooser owns the same full-screen
     // drag strip (order-only mode) to order their simultaneous triggers on the
