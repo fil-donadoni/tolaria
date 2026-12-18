@@ -67,6 +67,7 @@ import {
     type CapabilityRelation,
     type CapabilityRule,
     type EnablerQuantities,
+    type HateRule,
     type SupplyZone,
     type UnreadShape,
 } from "./types";
