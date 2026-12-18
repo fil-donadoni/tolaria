@@ -2,7 +2,8 @@
 // row — the Generated Vector's card columns summed over the list and the
 // Deck Needs columns read on it, every column one the vector already has;
 // the same list writes the same bytes; a deck id the population does not
-// hold is refused by name. Then the script half's flags.
+// hold is refused by name; a retired list the store still names has its row
+// and is never played (issue #13360). Then the script half's flags.
 
 import { describe, expect, it } from "vitest";
 import { tryGetCardByName } from "../../convex/cards/catalogue";
@@ -16,6 +17,11 @@ import {
     parsePlaybookDeckFingerprintArgs,
     type FingerprintDeck,
 } from "../lib/playbook-deck-fingerprint";
+import { RETIRED_DECKS } from "../lib/playbook-synthetic-decks";
+import {
+    retiredDecks,
+    syntheticPopulation,
+} from "../lib/playbook-synthetic-population";
 
 /** One entry per copy, as the population seats a deck. */
 function seated(id: string, entries: [string, number][]): FingerprintDeck {
@@ -122,7 +128,7 @@ describe("a deck's fingerprint (PRD issue #12502)", () => {
             { id: "elves" },
         ]);
         expect(() => fingerprintDecks(decks, left, ["nope"])).toThrow(
-            /deck nope is not a deck of the population \(one of burn, elves\)/
+            /deck nope is neither a deck of the population \(one of burn, elves\) nor a retired list \(none\)/
         );
         expect(() => fingerprintDecks(decks, left, ["stasis"])).toThrow(
             /deck stasis is left out of the population: stasis \(not fully playable\)/
@@ -130,6 +136,52 @@ describe("a deck's fingerprint (PRD issue #12502)", () => {
         expect(() => fingerprintDecks(decks, left, ["vc-x"])).toThrow(
             /vc-x: Some Card/
         );
+    });
+});
+
+describe("a retired list the store still names (issue #13360)", () => {
+    it("fingerprints Eldrazi Ramp from its list before PR #11855, on the code path of every deck", () => {
+        const { decks, left } = retiredDecks();
+        expect(left).toEqual([]);
+        const eldrazi = decks.find((d) => d.id === "eldrazi-ramp");
+        expect(eldrazi).toBeDefined();
+        const row = deckFingerprintOf(eldrazi!);
+        expect(row.deckId).toBe("eldrazi-ramp");
+        expect(row.columns["deck.cards"]).toBe(60);
+        // The two cards the 2026-12 bans took are in it: the list as played.
+        expect(row.list).toContainEqual(["Basking Broodscale", 4]);
+        expect(row.list).toContainEqual(["Malevolent Rumble", 4]);
+        expect(row.list).toContainEqual(["Emrakul, the Promised End", 4]);
+    });
+
+    it("is fingerprinted, never played: the population does not hold a retired id", () => {
+        const { decks } = syntheticPopulation(process.cwd());
+        const played = new Set(decks.map((d) => d.id));
+        for (const retired of RETIRED_DECKS) {
+            expect(played.has(retired.id), retired.id).toBe(false);
+        }
+    });
+
+    it("writes the population's rows then the retired ones, takes a retired id by name and still refuses an id that is neither", () => {
+        const decks = [{ id: "burn" }, { id: "elves" }];
+        const retired = [{ id: "eldrazi-ramp" }];
+        expect(fingerprintDecks(decks, [], undefined, retired)).toEqual([
+            { id: "burn" },
+            { id: "elves" },
+            { id: "eldrazi-ramp" },
+        ]);
+        expect(
+            fingerprintDecks(decks, [], ["eldrazi-ramp", "burn"], retired)
+        ).toEqual([{ id: "eldrazi-ramp" }, { id: "burn" }]);
+        expect(() => fingerprintDecks(decks, [], ["nope"], retired)).toThrow(
+            /deck nope is neither a deck of the population \(one of burn, elves\) nor a retired list \(one of eldrazi-ramp\)/
+        );
+    });
+
+    it("refuses a retired id the population holds again: one id, one list", () => {
+        expect(() =>
+            fingerprintDecks([{ id: "burn" }], [], undefined, [{ id: "burn" }])
+        ).toThrow(/deck burn is both a deck of the population and retired/);
     });
 });
 

@@ -155,17 +155,34 @@ export function deckFingerprintOf(
     return { deckId: deck.id, list, columns: Object.fromEntries(pairs) };
 }
 
-/** The decks of `ids` (every deck when absent), in population order. An id
- *  the population left out is refused with the reason it was left out; an id
- *  it never held, by name with the ids it does hold. */
+/** The decks of `ids` (every deck when absent: the population's, then the
+ *  retired lists', issue #13360), in that order. An id the population left
+ *  out is refused with the reason it was left out; an id neither held nor
+ *  retired, by name with the ids each holds. A retired id the population
+ *  holds again is refused: one id names one list. */
 export function fingerprintDecks<D extends { id: string }>(
     decks: readonly D[],
     left: readonly string[],
-    ids: readonly string[] | undefined
+    ids: readonly string[] | undefined,
+    retired: readonly D[] = []
 ): D[] {
-    if (ids === undefined) return [...decks];
+    const both = retired.find((r) => decks.some((d) => d.id === r.id));
+    if (both) {
+        throw new Error(
+            `deck ${both.id} is both a deck of the population and retired: drop its retired list`
+        );
+    }
+    if (ids === undefined) return [...decks, ...retired];
+    const named = (ds: readonly D[]) =>
+        ds.length === 0
+            ? "none"
+            : `one of ${ds
+                  .map((d) => d.id)
+                  .sort(byName)
+                  .join(", ")}`;
     return ids.map((id) => {
-        const deck = decks.find((d) => d.id === id);
+        const deck =
+            decks.find((d) => d.id === id) ?? retired.find((d) => d.id === id);
         if (deck) return deck;
         // `left` rows read "<id> (not fully playable)" or "<id>: <names>".
         const out = left.find(
@@ -174,10 +191,7 @@ export function fingerprintDecks<D extends { id: string }>(
         throw new Error(
             out
                 ? `deck ${id} is left out of the population: ${out}`
-                : `deck ${id} is not a deck of the population (one of ${decks
-                      .map((d) => d.id)
-                      .sort(byName)
-                      .join(", ")})`
+                : `deck ${id} is neither a deck of the population (${named(decks)}) nor a retired list (${named(retired)})`
         );
     });
 }

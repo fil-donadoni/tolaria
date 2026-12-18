@@ -2,7 +2,9 @@
 // the in-code presets, every fully playable list of the Preset Deck sweep and
 // the `[VC]` lists (`playbook-synthetic-decks.ts` says why these). Shared by
 // `playbook:synthetic` (the games) and `playbook:deck-fingerprint` (one row
-// per deck), so the two read one population.
+// per deck), so the two read one population. `retiredDecks` seats the lists
+// the store still names that the population no longer plays (issue #13360):
+// the fingerprint reads them, `playbook:synthetic` never does.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PRESET_DECKS } from "../../convex/deckPresets";
@@ -14,12 +16,19 @@ import {
 } from "../seed-preset-deck";
 import { parseLockfile } from "./oracle-lockfile";
 import {
+    RETIRED_DECKS,
     VINTAGE_CUBE_DECKS,
     planOfDeck,
     seatNamedDeck,
     type SeatedDeck,
 } from "./playbook-synthetic-decks";
 import { isFullyPlayable } from "./tier1-decks";
+
+/** A list name as the Preset Deck sweep resolves it. */
+function resolveName(name: string): { id: string; name: string } | null {
+    const def = resolveListName(name);
+    return def ? { id: def.id, name: def.name } : null;
+}
 
 /** The population: every in-code preset, every fully playable list of the
  *  Preset Deck sweep, and the `[VC]` lists. `left` names each deck left out,
@@ -28,10 +37,6 @@ export function syntheticPopulation(root: string): {
     decks: SeatedDeck[];
     left: string[];
 } {
-    const resolveName = (name: string) => {
-        const def = resolveListName(name);
-        return def ? { id: def.id, name: def.name } : null;
-    };
     const decks: SeatedDeck[] = PRESET_DECKS.map((p) => ({
         id: p.presetId,
         name: p.name,
@@ -70,6 +75,20 @@ export function syntheticPopulation(root: string): {
         const seated = seatNamedDeck(vc, "freeform", resolveName);
         if ("deck" in seated) decks.push(seated.deck);
         else left.push(`${vc.id}: ${seated.unresolved.join(", ")}`);
+    }
+    return { decks, left };
+}
+
+/** The retired lists (`RETIRED_DECKS`), seated by the population's own name
+ *  resolution: fingerprinted, never played. `left` names a list a card of
+ *  which no longer resolves, as `"<id>: <unresolved names>"`. */
+export function retiredDecks(): { decks: SeatedDeck[]; left: string[] } {
+    const decks: SeatedDeck[] = [];
+    const left: string[] = [];
+    for (const retired of RETIRED_DECKS) {
+        const seated = seatNamedDeck(retired, retired.format, resolveName);
+        if ("deck" in seated) decks.push(seated.deck);
+        else left.push(`${retired.id}: ${seated.unresolved.join(", ")}`);
     }
     return { decks, left };
 }

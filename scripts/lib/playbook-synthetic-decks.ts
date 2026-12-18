@@ -182,6 +182,28 @@ export const VINTAGE_CUBE_DECKS: readonly NamedDeck[] = [
     ),
 ];
 
+/** The lists the Playbook store's entries name that the population no longer
+ *  plays (issue #13360): each frozen as names, as it stood when its games
+ *  were played, so `playbook:deck-fingerprint` writes its row on the column
+ *  code of every other deck. Never played again, never in the population
+ *  (`playbook-synthetic-population.ts`'s `retiredDecks`).
+ *
+ *  - `eldrazi-ramp`: the Modern metagame list (`PRESET_SOURCES`,
+ *    `data/modern-metagame-decks.json`) from 2026-11-06 until PR #11855
+ *    (2026-12-05, issue #11853) took it out after the Malevolent Rumble and
+ *    Basking Broodscale bans; 60 cards, maindeck only. */
+export const RETIRED_DECKS: readonly (NamedDeck & { format: FormatId })[] = [
+    {
+        id: "eldrazi-ramp",
+        name: "Eldrazi Ramp",
+        pool: "modern",
+        format: "modern",
+        entries: namesToEntries(
+            "Forest; Forest; Forest; Forest; Forest; Gemstone Caverns; Springleaf Drum; Pithing Needle; Blade of the Bloodchief; Blade of the Bloodchief; Ancient Stirrings; Ancient Stirrings; Ancient Stirrings; Ancient Stirrings; Dismember; Dismember; Eldrazi Temple; Eldrazi Temple; Eldrazi Temple; Eldrazi Temple; Emrakul, the Promised End; Emrakul, the Promised End; Emrakul, the Promised End; Emrakul, the Promised End; Urza's Saga; Urza's Saga; Urza's Saga; Urza's Saga; Yavimaya, Cradle of Growth; Boseiju, Who Endures; Boseiju, Who Endures; Haywire Mite; Soul-Guide Lantern; Cavern of Souls; Basking Broodscale; Basking Broodscale; Basking Broodscale; Basking Broodscale; Malevolent Rumble; Malevolent Rumble; Malevolent Rumble; Malevolent Rumble; Sowing Mycospawn; Sowing Mycospawn; Sowing Mycospawn; Sowing Mycospawn; Vexing Bauble; Shifting Woodland; Ugin's Labyrinth; Ugin's Labyrinth; Ugin's Labyrinth; Ugin's Labyrinth; Kozilek's Command; Kozilek's Command; Kozilek's Command; Kozilek's Command; Devourer of Destiny; Devourer of Destiny; Devourer of Destiny; Sire of Seven Deaths"
+        ),
+    },
+];
+
 /** A deck ready to seat: one entry per copy, every name resolved. */
 export type SeatedDeck = {
     id: string;
