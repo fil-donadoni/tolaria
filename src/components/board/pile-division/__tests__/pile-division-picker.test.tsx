@@ -224,4 +224,19 @@ describe("PileDivisionPicker — the Focused Choice container", () => {
             "560px"
         );
     });
+
+    it("makes the scroll viewport keyboard-reachable and named (axe scrollable-region-focusable, WCAG 2.1.1)", () => {
+        render(
+            <Host isMinimized={false}>
+                <PileDivisionPicker
+                    choice={choice}
+                    cards={[card("l1"), card("l2")]}
+                    playerId="p2"
+                    gameId={"g1" as never}
+                />
+            </Host>
+        );
+        const viewport = screen.getByRole("region", { name: /pile stage/i });
+        expect(viewport.getAttribute("tabindex")).toBe("0");
+    });
 });

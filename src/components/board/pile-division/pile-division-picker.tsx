@@ -251,7 +251,16 @@ export default function PileDivisionPicker({
                     math and `zoneAtPoint`) reports the stage's actual
                     on-screen position however far this wrapper has scrolled
                     it, so the drag/drop math needs no changes. */}
-                <div className="max-w-full overflow-x-auto">
+                {/* Focusable + named: a scroll container with no focusable
+                    child is unreachable by keyboard (axe
+                    `scrollable-region-focusable`, WCAG 2.1.1) — the cards
+                    are pointer-drag targets, not tab stops. */}
+                <div
+                    role="region"
+                    aria-label="Pile stage (scrollable)"
+                    tabIndex={0}
+                    className="max-w-full overflow-x-auto"
+                >
                     <div
                         ref={stageRef}
                         className="relative"
