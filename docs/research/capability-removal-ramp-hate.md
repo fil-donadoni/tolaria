@@ -207,7 +207,7 @@ its activation's, but a card spent from hand (Simian Spirit Guide) costs only
 itself. A token sacrificed for mana (a Treasure) counts when the card makes it
 again and again in play, or makes enough at once to pay itself back.
 
-`ramp.enabler` tags 33 more cards (608 in the generated file); none leaves.
+`ramp.enabler` tags 36 more cards (611 in the generated file); none leaves.
 They are: Black
 Lotus, Lotus Petal, Lion's Eye Diamond, Lotus Bloom, Diamond Lion, Tinder
 Wall; Dark Ritual, Cabal Ritual, Desperate Ritual, Pyretic Ritual, Seething
@@ -215,10 +215,11 @@ Song, Culling the Weak, Infernal Plunge, Channel the Suns, Konstrari Charm's
 third mode; Simian and Elvish Spirit Guide; and the repeated token makers
 (Pitiless Plunderer, Magda, Brazen Outlaw, Luke Cage, Goldvein Pick, Prying
 Blade, Hoard Robber, Revel in Riches, Basking Broodscale's Spawn and their
-kin). Out stay a filter (Manamorphose, Chromatic Sphere), a Treasure made as
+kin), by an ability too when it costs less mana than it makes
+(Glittermonger, Warren Soultrader). Out stay a filter (Manamorphose, Chromatic Sphere), a Treasure made as
 the card enters or dies (Patron of the Arts, Prized Statue), as the creature
 an Aura enchants dies (Most Wanted), or by a spell that costs as much (Strike
-It Rich).
+It Rich), or by an ability that costs as much (Collector's Vault).
 
 The `ramp` enabler sample is redrawn at seed 14 with the nominees of the first
 draw still untagged; the one of PR #13346 is never judged.
