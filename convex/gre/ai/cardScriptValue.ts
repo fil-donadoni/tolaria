@@ -1427,44 +1427,73 @@ export function dslSelfConsumingOption(
     let best = 0;
     const abilityList = selfConsumingAbilities(def);
     for (let i = 0; i < abilityList.length; i++) {
-        const ability = abilityList[i];
-        const foreign = foreignTargetReach(ability);
-        if (foreign === "unanswerable") continue;
-        const grounded =
-            foreign === "first-slot"
-                ? board && boardGrounding(ctx, ability, board)
-                : { ctx, consulted: () => true };
-        if (!grounded) continue;
-        const abilityCtx = grounded.ctx;
-        const price = activationCostPrice(ability.cost, ctx.latent.weights);
-        if (price === undefined) continue;
-        const script = effectiveScript(ability);
-        const raw = script
-            ? valueEffectScript(script, abilityCtx)
-            : bestModeCombinationOpValue(
-                  ability.modes,
-                  ability.modeSelection,
-                  abilityCtx
-              );
-        // An untargeted reading that board-scales (a `forEach` over the
-        // battlefield — Pernicious Deed, Powder Keg) is the same board
-        // question as a foreign target: context-free it reads the
-        // representative victim, not this board's.
-        if (!raw || raw.tags.includes("board-scaling")) continue;
-        // A valuer that never read the board's answer (`dealDamage` to a
-        // creature prices its damage flat) priced the representative victim
-        // after all.
-        if (!grounded.consulted()) continue;
-        // Read on the board, the trade is measured against what that board
-        // loses: the source's presence goes with it, so the permanent can
-        // never read above the victim it is traded for.
-        const presence =
-            foreign === "first-slot" ? (board?.presenceWeight ?? 0) : 0;
-        best = Math.max(best, raw.points - price - presence);
+        const net = selfConsumingNet(abilityList[i], ctx, board);
+        if (net !== undefined) best = Math.max(best, net);
     }
     return best > 0
         ? { uplift: best * ABILITY_SCRIPT_DISCOUNT, ceiling: best }
         : undefined;
+}
+
+/** The NET one self-consuming `ability` yields as its permanent's option
+ *  (its script's value minus `activationCostPrice` of the rest of its cost,
+ *  less the presence a board-read trade gives up), or `undefined` when
+ *  {@link dslSelfConsumingOption} skips it — the one per-ability reading both
+ *  that option and the Complete Script test ({@link pricesSelfConsumingOption})
+ *  take. */
+function selfConsumingNet(
+    ability: ActivatedAbility,
+    ctx: GroundingContext,
+    board: LatentLens | undefined
+): number | undefined {
+    const foreign = foreignTargetReach(ability);
+    if (foreign === "unanswerable") return undefined;
+    const grounded =
+        foreign === "first-slot"
+            ? board && boardGrounding(ctx, ability, board)
+            : { ctx, consulted: () => true };
+    if (!grounded) return undefined;
+    const abilityCtx = grounded.ctx;
+    const price = activationCostPrice(ability.cost, ctx.latent.weights);
+    if (price === undefined) return undefined;
+    const script = effectiveScript(ability);
+    const raw = script
+        ? valueEffectScript(script, abilityCtx)
+        : bestModeCombinationOpValue(
+              ability.modes,
+              ability.modeSelection,
+              abilityCtx
+          );
+    // An untargeted reading that board-scales (a `forEach` over the
+    // battlefield — Pernicious Deed, Powder Keg) is the same board
+    // question as a foreign target: context-free it reads the
+    // representative victim, not this board's.
+    if (!raw || raw.tags.includes("board-scaling")) return undefined;
+    // A valuer that never read the board's answer (`dealDamage` to a
+    // creature prices its damage flat) priced the representative victim
+    // after all.
+    if (!grounded.consulted()) return undefined;
+    // Read on the board, the trade is measured against what that board
+    // loses: the source's presence goes with it, so the permanent can
+    // never read above the victim it is traded for.
+    const presence =
+        foreign === "first-slot" ? (board?.presenceWeight ?? 0) : 0;
+    return raw.points - price - presence;
+}
+
+/** True when `ability` is a self-consuming option (`selfConsumingAbilities`)
+ *  {@link dslSelfConsumingOption} prices CONTEXT-FREE: a cost
+ *  `activationCostPrice` prices, a readable script or modes, no target only
+ *  a board could answer, no board-scaling reading. The Complete Script test
+ *  reads such an ability as read; any other self-consuming one stays an
+ *  unread clause. Its net may be zero or less — an option priced as not
+ *  worth taking is still read. */
+function pricesSelfConsumingOption(ability: ActivatedAbility): boolean {
+    return (
+        isSelfConsumingOption(ability) &&
+        selfConsumingNet(ability, contextFreeGrounding(), undefined) !==
+            undefined
+    );
 }
 
 /** True when `def` carries a self-consuming ability whose option only a
@@ -1485,18 +1514,44 @@ export function readsSelfConsumingOptionOnBoard(def: CardDefinition): boolean {
 
 const BOARD_OPTION_MEMO = new WeakMap<CardDefinition, boolean>();
 
+/** True for a non-creature PERMANENT card: the class whose standing ability
+ *  scripts are part of its latent worth (issue #5145), and whose latent
+ *  reading adds a self-consuming ability's option. A LAND is in it: its
+ *  NON-mana abilities — a Library of Alexandria's draw, a Maze of Ith's
+ *  untap, a Factory's animate — are read exactly as an artifact's are, while
+ *  its mana abilities are skipped by the reader itself
+ *  (`abilityScriptOpValue`, `"standing"`) because the `mana` term already
+ *  scores them; a basic or a dual therefore still reads `undefined`. */
+export function carriesStandingAbilityWorth(def: CardDefinition): boolean {
+    return (
+        !def.types.includes("Creature") &&
+        // A planeswalker's loyalty abilities are read by their own reading,
+        // the BEST survivable one (`dslLoyaltyAbilityValue`),
+        // and `nonCreatureBodyValue` scales its worth by current/starting
+        // loyalty (ADR 0107): summing every loyalty ability here (CR 606.3
+        // allows one per turn) would multiply the price of each counter
+        // several times over.
+        !def.types.includes("Planeswalker") &&
+        !def.types.includes("Instant") &&
+        !def.types.includes("Sorcery")
+    );
+}
+
 /** `def`'s activated abilities that consume their own source as their cost
  *  (`cost.sacrifice` / `cost.exileThis`, CR 602.1a), less the ones that are
  *  no permanent's option: a mana ability (CR 605.1a, the `mana` term prices
  *  it) and one activated from a hand or a graveyard. */
 function selfConsumingAbilities(def: CardDefinition): ActivatedAbility[] {
-    return (def.activatedAbilities ?? []).filter(
-        (ability) =>
-            (ability.cost.sacrifice === true ||
-                ability.cost.exileThis === true) &&
-            !isManaAbilityDefinition(ability) &&
-            ability.activateFromHand !== true &&
-            ability.activateFromGraveyard !== true
+    return (def.activatedAbilities ?? []).filter(isSelfConsumingOption);
+}
+
+/** Whether `ability` is one of {@link selfConsumingAbilities}. */
+function isSelfConsumingOption(ability: ActivatedAbility): boolean {
+    return (
+        (ability.cost.sacrifice === true || ability.cost.exileThis === true) &&
+        !isManaAbilityDefinition(ability) &&
+        ability.activateFromHand !== true &&
+        ability.activateFromGraveyard !== true
     );
 }
 
@@ -1891,10 +1946,15 @@ function collectCompleteScriptBlockers(
     if (!collectSiteScripts(def as ScriptSite, scripts)) {
         out.add("imperative:spell");
     }
+    // A self-consuming ability the option reader prices is read there
+    // (`dslSelfConsumingOption`) — on the class whose latent reading adds
+    // that option, and only there.
+    const optionRead = carriesStandingAbilityWorth(def);
     const abilityList = [
         ...(def.activatedAbilities ?? []).map((a) => ({
             site: a as ScriptSite,
             kind: "activated",
+            option: optionRead && pricesSelfConsumingOption(a),
             cost: a.cost as
                 | {
                       sacrifice?: boolean;
@@ -1911,6 +1971,7 @@ function collectCompleteScriptBlockers(
             kind: "triggered",
             cost: undefined,
             activateFromHand: undefined,
+            option: false,
             spentOnEntry: isEtbAbility(t),
             mana: t.manaAbility === true,
         })),
@@ -1923,14 +1984,17 @@ function collectCompleteScriptBlockers(
         // (`dslStandingAbilityScriptValue`'s exclusions) — is an unread
         // clause: the card keeps its floor. Skipping it instead would read a
         // mana rock as its drawback alone (review: Mana Crypt at −112). Its
-        // script is not walked: the reading never reaches it.
+        // script is not walked: the reading never reaches it. A
+        // self-consuming one the option reader prices context-free is read
+        // (`pricesSelfConsumingOption`, CR 602.1a): its script is walked.
         const skipped: string[] = [];
         if (ability.mana) skipped.push("ability:mana");
         if (ability.spentOnEntry === true) skipped.push("ability:etb");
         if (
-            ability.cost?.sacrifice === true ||
-            ability.cost?.exileThis === true ||
-            ability.cost?.discardThis === true
+            !ability.option &&
+            (ability.cost?.sacrifice === true ||
+                ability.cost?.exileThis === true ||
+                ability.cost?.discardThis === true)
         ) {
             skipped.push("ability:self-consuming-cost");
         }

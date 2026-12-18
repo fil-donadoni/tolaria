@@ -95,12 +95,23 @@ function tokenDef(name: string) {
 }
 
 describe("a self-consuming ability is option worth on its permanent (issue #9592)", () => {
-    it.each(["Clue", "Food", "Map"])(
+    it.each(["Clue", "Map"])(
         "a %s in play scores above a blank artifact token (CR 602.1a)",
         (name) => {
             expect(scoreWith(name)).toBeGreaterThan(scoreWith(BLANK));
         }
     );
+
+    // A Food's only clause is its option, so it is a Complete Script
+    // (ADR 0151): it reads the option's lift over nothing, which may sit
+    // below the `base` a blank token keeps as a card with no Op. The option
+    // is still worth having on the board.
+    it("a Food in play scores above an empty board: its option, read over nothing (CR 602.1a)", () => {
+        const empty = buildBladeState(board([]));
+        expect(scoreWith("Food")).toBeGreaterThan(
+            evaluate(empty, seatPlayerId(empty, "me"))
+        );
+    });
 
     it("activating a Clue never reads as a loss: sacrifice + draw scores at least what holding it did (issue #5145's invariant)", () => {
         // The card drawn is a real one (Lightning Bolt: of the cards probed,
