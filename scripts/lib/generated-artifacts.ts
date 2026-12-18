@@ -517,6 +517,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         why: "entries carry a human-written reason (`--acknowledge`); stale ones are pruned after merge (issue #6061)",
     },
     {
+        pattern: "data/latent-floor-blockers.json",
+        kind: "human-input",
+        why: "each row names the issue that owns a Latent Floor Blocker class: a triage decision (`census:latent-floor`, issue #12186)",
+    },
+    {
         pattern: "data/targets.json",
         kind: "human-input",
         why: "the owner's Enforced Targets",

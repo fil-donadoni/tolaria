@@ -1820,17 +1820,18 @@ const LATENT_READ_KEYS: ReadonlySet<string> = new Set([
     "aiCombatHint",
 ]);
 
-/** True when the definition sets a key outside {@link LATENT_READ_KEYS}. An
- *  empty array is no clause. */
-function carriesUnreadField(def: CardDefinition): boolean {
+/** The keys outside {@link LATENT_READ_KEYS} the definition sets, in
+ *  definition order. An empty array is no clause. */
+function unreadFields(def: CardDefinition): string[] {
+    const out: string[] = [];
     const entries2 = Object.entries(def);
     for (let i = 0; i < entries2.length; i++) {
         const [key, value] = entries2[i];
         if (value === undefined || LATENT_READ_KEYS.has(key)) continue;
         if (Array.isArray(value) && value.length === 0) continue;
-        return true;
+        out.push(key);
     }
-    return false;
+    return out;
 }
 
 /** An event-bound player reference (`$event.activePlayerId`,
@@ -1869,13 +1870,31 @@ function isSymmetricSelector(select: unknown): boolean {
     );
 }
 
-function computeCompleteScript(def: ExpandedCardDefinition): boolean {
-    if (carriesUnreadField(def)) return false;
+/** The Blocker key of a symmetric `forEach` selector
+ *  ({@link isSymmetricSelector}): over the players, or over every player's
+ *  permanents. */
+function symmetricSelectorShape(select: unknown): string {
+    return (select as { set?: unknown }).set === "players"
+        ? "symmetric:each-player"
+        : "symmetric:each-permanent";
+}
+
+/** The Blockers of the Complete Script test, collected into `out` in its
+ *  fail-closed order (see {@link completeScriptBlockers} for the keys). */
+function collectCompleteScriptBlockers(
+    def: ExpandedCardDefinition,
+    out: Set<string>
+): void {
+    const fields = unreadFields(def);
+    for (let i = 0; i < fields.length; i++) out.add(`field:${fields[i]}`);
     const scripts: EffectOp[][] = [];
-    if (!collectSiteScripts(def as ScriptSite, scripts)) return false;
+    if (!collectSiteScripts(def as ScriptSite, scripts)) {
+        out.add("imperative:spell");
+    }
     const abilityList = [
         ...(def.activatedAbilities ?? []).map((a) => ({
             site: a as ScriptSite,
+            kind: "activated",
             cost: a.cost as
                 | {
                       sacrifice?: boolean;
@@ -1889,6 +1908,7 @@ function computeCompleteScript(def: ExpandedCardDefinition): boolean {
         })),
         ...(def.triggeredAbilities ?? []).map((t) => ({
             site: t as ScriptSite,
+            kind: "triggered",
             cost: undefined,
             activateFromHand: undefined,
             spentOnEntry: isEtbAbility(t),
@@ -1902,18 +1922,26 @@ function computeCompleteScript(def: ExpandedCardDefinition): boolean {
         // entering (an ETB Ability), consumed by its own cost, or hand-only
         // (`dslStandingAbilityScriptValue`'s exclusions) — is an unread
         // clause: the card keeps its floor. Skipping it instead would read a
-        // mana rock as its drawback alone (review: Mana Crypt at −112).
+        // mana rock as its drawback alone (review: Mana Crypt at −112). Its
+        // script is not walked: the reading never reaches it.
+        const skipped: string[] = [];
+        if (ability.mana) skipped.push("ability:mana");
+        if (ability.spentOnEntry === true) skipped.push("ability:etb");
         if (
-            ability.mana ||
-            ability.spentOnEntry === true ||
             ability.cost?.sacrifice === true ||
             ability.cost?.exileThis === true ||
-            ability.cost?.discardThis === true ||
-            ability.activateFromHand === true
+            ability.cost?.discardThis === true
         ) {
-            return false;
+            skipped.push("ability:self-consuming-cost");
         }
-        if (!collectSiteScripts(ability.site, scripts)) return false;
+        if (ability.activateFromHand === true) {
+            skipped.push("ability:from-hand");
+        }
+        for (let j = 0; j < skipped.length; j++) out.add(skipped[j]);
+        if (skipped.length > 0) continue;
+        if (!collectSiteScripts(ability.site, scripts)) {
+            out.add(`imperative:${ability.kind}`);
+        }
     }
     // CR 603.7a — a template the reader prices is a script; one it skips (no
     // `effects[]`, or a body reading a scheduling-time capture) is an unread
@@ -1923,13 +1951,16 @@ function computeCompleteScript(def: ExpandedCardDefinition): boolean {
         const templateList = def.delayedTriggers;
         for (let i = 0; i < templateList.length; i++) {
             const template = templateList[i];
-            if (!template.effects?.length || readsBinding(template.effects)) {
-                return false;
+            if (!template.effects?.length) {
+                out.add("delayed:no-effects");
+            } else if (readsBinding(template.effects)) {
+                out.add("delayed:reads-binding");
+            } else {
+                scripts.push(template.effects);
             }
-            scripts.push(template.effects);
         }
     }
-    if (readsEventPlayer(scripts)) return false;
+    if (readsEventPlayer(scripts)) out.add("symmetric:event-player");
     const ops: EffectOp[] = [];
     collectOps(scripts, ops);
     let leaves = 0;
@@ -1940,17 +1971,52 @@ function computeCompleteScript(def: ExpandedCardDefinition): boolean {
         // A sweep over every player's permanents (no `controller` narrowing —
         // Armageddon, a wrath) is one too (ADR 0151 § Decision 1).
         if (op.op === "forEach" && isSymmetricSelector(op.select)) {
-            return false;
+            out.add(symmetricSelectorShape(op.select));
         }
         if (STRUCTURAL_CONSTRUCTS.has(op.op)) continue;
         leaves++;
         if (isPricedNeutralOp(op)) continue;
-        if (opBeneficence(op) === "neutral") return false;
+        if (opBeneficence(op) === "neutral") out.add(`op:${op.op}`);
     }
-    return leaves > 0;
+    // A blank card IS the floor — named only when nothing else holds it, so
+    // a card whose scripts went unwalked is not also called blank.
+    if (leaves === 0 && out.size === 0) out.add("no-ops");
 }
 
-const completeScriptCache = new WeakMap<CardDefinition, boolean>();
+const completeScriptBlockerCache = new WeakMap<
+    CardDefinition,
+    readonly string[]
+>();
+
+/** Issue #12186 — every **Blocker** that keeps this definition from being a
+ *  Complete Script: the ONE authority {@link isCompleteScript} reads (an
+ *  empty list is a Complete Script) and the Latent Floor census attributes
+ *  cards by, so the two can never disagree. Stable keys, deduplicated, in the
+ *  order the test meets them (each ability's own Blockers in turn):
+ *
+ *  - `field:<key>` — a definition key outside {@link LATENT_READ_KEYS};
+ *  - `imperative:<spell|activated|triggered>` — an imperative body (or mode
+ *    closure) no script stands in for;
+ *  - `ability:<mana|etb|self-consuming-cost|from-hand>` — an ability the
+ *    non-creature reading skips (its script is not walked);
+ *  - `delayed:<no-effects|reads-binding>` — a delayed template it skips;
+ *  - `symmetric:<event-player|each-player|each-permanent>` — an "each
+ *    player" reference;
+ *  - `op:<name>` — a leaf Op whose beneficence is `neutral`;
+ *  - `no-ops` — nothing else blocks, and no leaf Op was read.
+ *
+ *  Memoized per definition object, as the boolean always was. */
+export function completeScriptBlockers(
+    def: ExpandedCardDefinition
+): readonly string[] {
+    const cached = completeScriptBlockerCache.get(def);
+    if (cached !== undefined) return cached;
+    const out = new Set<string>();
+    collectCompleteScriptBlockers(def, out);
+    const blockers = Object.freeze([...out]);
+    completeScriptBlockerCache.set(def, blockers);
+    return blockers;
+}
 
 /** Issue #5161 (ADR 0151) — is this definition a **Complete Script**: every
  *  Op of every script the latent reading walks (spell, modes, activated and
@@ -1968,13 +2034,7 @@ const completeScriptCache = new WeakMap<CardDefinition, boolean>();
  *  floor stands, exactly as before. A definition with no Op at all is not
  *  complete (a blank card IS the floor). No per-Op flag and no definition
  *  field: declaring a beneficence row is the only way a script completes.
- *
- *  Memoized per definition object: it is read for every hand card at every
- *  search leaf, and a definition is immutable. */
+ *  The reading of {@link completeScriptBlockers}: complete = no Blocker. */
 export function isCompleteScript(def: ExpandedCardDefinition): boolean {
-    const cached = completeScriptCache.get(def);
-    if (cached !== undefined) return cached;
-    const complete = computeCompleteScript(def);
-    completeScriptCache.set(def, complete);
-    return complete;
+    return completeScriptBlockers(def).length === 0;
 }

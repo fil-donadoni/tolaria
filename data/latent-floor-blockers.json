@@ -1,0 +1,388 @@
+[
+    {
+        "class": "ability:etb",
+        "issue": 12190
+    },
+    {
+        "class": "ability:from-hand",
+        "issue": 11483
+    },
+    {
+        "class": "ability:mana",
+        "issue": 12189
+    },
+    {
+        "class": "ability:self-consuming-cost",
+        "issue": 12188
+    },
+    {
+        "class": "delayed:no-effects",
+        "issue": 11483
+    },
+    {
+        "class": "field:additionalCosts",
+        "issue": 11483
+    },
+    {
+        "class": "field:alternativeCosts",
+        "issue": 11483
+    },
+    {
+        "class": "field:backFace",
+        "issue": 11483
+    },
+    {
+        "class": "field:blocksBattlefieldEntryFrom",
+        "issue": 11483
+    },
+    {
+        "class": "field:castAsThoughFlash",
+        "issue": 11483
+    },
+    {
+        "class": "field:castCondition",
+        "issue": 11483
+    },
+    {
+        "class": "field:castPhaseRestriction",
+        "issue": 11483
+    },
+    {
+        "class": "field:castTurnRestriction",
+        "issue": 11483
+    },
+    {
+        "class": "field:castUniqueByName",
+        "issue": 11483
+    },
+    {
+        "class": "field:castXUpperBound",
+        "issue": 11483
+    },
+    {
+        "class": "field:castableFromOwnGraveyard",
+        "issue": 11483
+    },
+    {
+        "class": "field:castableFromOwnGraveyardRequiresMaxSpeed",
+        "issue": 11483
+    },
+    {
+        "class": "field:castsSpellsFromTopOfLibrary",
+        "issue": 11483
+    },
+    {
+        "class": "field:chapterAbilities",
+        "issue": 11483
+    },
+    {
+        "class": "field:classLevelBars",
+        "issue": 11483
+    },
+    {
+        "class": "field:colorIndicator",
+        "issue": 11483
+    },
+    {
+        "class": "field:colors",
+        "issue": 11483
+    },
+    {
+        "class": "field:copySourceFilter",
+        "issue": 11483
+    },
+    {
+        "class": "field:deckConstructionAbility",
+        "issue": 11483
+    },
+    {
+        "class": "field:drawReplacement",
+        "issue": 11483
+    },
+    {
+        "class": "field:drawStepReplacement",
+        "issue": 11483
+    },
+    {
+        "class": "field:entersTapped",
+        "issue": 11483
+    },
+    {
+        "class": "field:entersWith",
+        "issue": 11483
+    },
+    {
+        "class": "field:exemptFromProtectionDetach",
+        "issue": 11483
+    },
+    {
+        "class": "field:extraLandDrops",
+        "issue": 11483
+    },
+    {
+        "class": "field:flashSurcharge",
+        "issue": 11483
+    },
+    {
+        "class": "field:flashback",
+        "issue": 11483
+    },
+    {
+        "class": "field:foretell",
+        "issue": 11483
+    },
+    {
+        "class": "field:grantTemplates",
+        "issue": 11483
+    },
+    {
+        "class": "field:grantsEscapeToOwnGraveyard",
+        "issue": 11483
+    },
+    {
+        "class": "field:graveyardPlayPermission",
+        "issue": 11483
+    },
+    {
+        "class": "field:harmonize",
+        "issue": 11483
+    },
+    {
+        "class": "field:insetSpell",
+        "issue": 11483
+    },
+    {
+        "class": "field:kickedTargetRequirement",
+        "issue": 11483
+    },
+    {
+        "class": "field:kickers",
+        "issue": 11483
+    },
+    {
+        "class": "field:landManaSubstitution",
+        "issue": 11483
+    },
+    {
+        "class": "field:looksAtLibraryTop",
+        "issue": 11483
+    },
+    {
+        "class": "field:loyalty",
+        "issue": 11483
+    },
+    {
+        "class": "field:madness",
+        "issue": 11483
+    },
+    {
+        "class": "field:miracle",
+        "issue": 11483
+    },
+    {
+        "class": "field:morph",
+        "issue": 11483
+    },
+    {
+        "class": "field:noteManaSpent",
+        "issue": 11483
+    },
+    {
+        "class": "field:offBattlefieldCharacteristics",
+        "issue": 11483
+    },
+    {
+        "class": "field:openingHandAction",
+        "issue": 11483
+    },
+    {
+        "class": "field:overload",
+        "issue": 11483
+    },
+    {
+        "class": "field:playsLandsFromTopOfLibrary",
+        "issue": 11483
+    },
+    {
+        "class": "field:plot",
+        "issue": 11483
+    },
+    {
+        "class": "field:preventsLandPlayAndETB",
+        "issue": 11483
+    },
+    {
+        "class": "field:replacementEffects",
+        "issue": 11483
+    },
+    {
+        "class": "field:revealsHand",
+        "issue": 11483
+    },
+    {
+        "class": "field:revealsLibraryTop",
+        "issue": 11483
+    },
+    {
+        "class": "field:selfCostReduction",
+        "issue": 11483
+    },
+    {
+        "class": "field:splice",
+        "issue": 11483
+    },
+    {
+        "class": "field:splitHalves",
+        "issue": 11483
+    },
+    {
+        "class": "field:staticAbilities",
+        "issue": 12187
+    },
+    {
+        "class": "field:staticEffects",
+        "issue": 12187
+    },
+    {
+        "class": "field:stationThresholds",
+        "issue": 11483
+    },
+    {
+        "class": "field:suspend",
+        "issue": 11483
+    },
+    {
+        "class": "field:tracksControlContinuity",
+        "issue": 11483
+    },
+    {
+        "class": "field:triggeredGrantTemplates",
+        "issue": 11483
+    },
+    {
+        "class": "field:warp",
+        "issue": 11483
+    },
+    {
+        "class": "imperative:activated",
+        "issue": 11483,
+        "note": "the aiEffects baseline (scripts/lib/ai-effects-baseline.ts) stays the authority"
+    },
+    {
+        "class": "imperative:spell",
+        "issue": 11483,
+        "note": "the aiEffects baseline (scripts/lib/ai-effects-baseline.ts) stays the authority"
+    },
+    {
+        "class": "imperative:triggered",
+        "issue": 11483,
+        "note": "the aiEffects baseline (scripts/lib/ai-effects-baseline.ts) stays the authority"
+    },
+    {
+        "class": "no-ops",
+        "issue": 11483
+    },
+    {
+        "class": "op:addCardType",
+        "issue": 11483
+    },
+    {
+        "class": "op:animate",
+        "issue": 11483
+    },
+    {
+        "class": "op:attach",
+        "issue": 11483
+    },
+    {
+        "class": "op:becomeCopy",
+        "issue": 11483
+    },
+    {
+        "class": "op:choice",
+        "issue": 3602,
+        "note": "library search: Deck Needs (PRD issue #11483 decision 2)"
+    },
+    {
+        "class": "op:counters",
+        "issue": 11483
+    },
+    {
+        "class": "op:delayedTrigger",
+        "issue": 11483
+    },
+    {
+        "class": "op:divideIntoPiles",
+        "issue": 11483
+    },
+    {
+        "class": "op:exileSelf",
+        "issue": 11483
+    },
+    {
+        "class": "op:libraryLook",
+        "issue": 3602,
+        "note": "library search: Deck Needs (PRD issue #11483 decision 2)"
+    },
+    {
+        "class": "op:moveZone",
+        "issue": 3602,
+        "note": "library search: Deck Needs (PRD issue #11483 decision 2)"
+    },
+    {
+        "class": "op:pump",
+        "issue": 11483
+    },
+    {
+        "class": "op:reflexiveTrigger",
+        "issue": 11483
+    },
+    {
+        "class": "op:reveal",
+        "issue": 3602,
+        "note": "library search: Deck Needs (PRD issue #11483 decision 2)"
+    },
+    {
+        "class": "op:sacrifice",
+        "issue": 11483
+    },
+    {
+        "class": "op:setBasePT",
+        "issue": 11483
+    },
+    {
+        "class": "op:setCardTypes",
+        "issue": 11483
+    },
+    {
+        "class": "op:setColor",
+        "issue": 11483
+    },
+    {
+        "class": "op:setSubtype",
+        "issue": 11483
+    },
+    {
+        "class": "op:suppressDamagePrevention",
+        "issue": 11483
+    },
+    {
+        "class": "op:transform",
+        "issue": 11483
+    },
+    {
+        "class": "symmetric:each-permanent",
+        "issue": 11483,
+        "note": "ADR 0151: read on the board by its Differential Reading, never context-free"
+    },
+    {
+        "class": "symmetric:each-player",
+        "issue": 11483,
+        "note": "ADR 0151: read on the board by its Differential Reading, never context-free"
+    },
+    {
+        "class": "symmetric:event-player",
+        "issue": 11483,
+        "note": "ADR 0151: read on the board by its Differential Reading, never context-free"
+    }
+]
