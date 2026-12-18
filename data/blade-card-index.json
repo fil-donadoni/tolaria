@@ -940,6 +940,13 @@
             "needsSetup": false
         }
     ],
+    "Living Death": [
+        {
+            "label": "Graveyard hate: casts the mass reanimation spell with no exile artifact across the table",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Loot, the Pathfinder": [
         {
             "label": "Exhaust: Loot, the Pathfinder activates its damage ability for lethal (CR 702.177a)",
@@ -1933,6 +1940,13 @@
     "Vibrance": [
         {
             "label": "discriminating pair: evokes Vibrance off two Mountains to kill a lethal MV-2 Watchwolf",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Violent Outburst": [
+        {
+            "label": "Graveyard hate: casts the cascade spell into its mass reanimation with no exile artifact across the table",
             "tier": "must",
             "needsSetup": false
         }
