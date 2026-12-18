@@ -477,16 +477,14 @@ export function shortcutOfferOnState(
     proposerId: string,
     steps: readonly ShortcutStep[]
 ): ShortcutProposal | undefined {
+    // A finished game: `assertGameNotOver` refuses with a plain `Error`.
     if (state.gameOver) return undefined;
-    const expected = computeExpectedInput(state);
-    if (expected?.kind !== "priority" || expected.playerId !== proposerId) {
-        return undefined;
-    }
     try {
         return certifiedProposal(state, proposerId, steps);
     } catch (err) {
-        // `certifyShortcut`'s refusals are `ConvexError`s; anything else is
-        // a fault, never "no offer".
+        // `certifyShortcut`'s refusals — not the proposer's priority, not
+        // takeable from here, not a loop — are `ConvexError`s; anything else
+        // is a fault, never "no offer".
         if (err instanceof ConvexError) return undefined;
         throw err;
     }
