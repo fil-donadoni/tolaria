@@ -115,6 +115,8 @@ Psychatog). And all 285 profiles are LLM-seeded and unreviewed.
     (PRD #2787). Blind: only cards observed in public zones, as
     `colorCoverage` already does for the seat whose hand may never be read.
     The Plan never reads information the level does not concede.
+    _Narrowed by ADR 0192, Amendment VI (2026-12-18):_ every level grants the
+    list today; a seat without one reads zero, never its shown cards.
 11. **Deck-composition needs dissolve into two generic readings**, not a new
     construct. Oath of Druids' "controls more creatures" is already a target
     requirement — a condition on the current board. What its reveal finds and
