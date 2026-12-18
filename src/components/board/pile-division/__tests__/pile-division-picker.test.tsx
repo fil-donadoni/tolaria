@@ -226,7 +226,7 @@ describe("PileDivisionPicker — the Focused Choice container", () => {
     });
 
     it("makes the scroll viewport keyboard-reachable and named (axe scrollable-region-focusable, WCAG 2.1.1)", () => {
-        const { container } = render(
+        render(
             <Host isMinimized={false}>
                 <PileDivisionPicker
                     choice={choice}
@@ -236,11 +236,7 @@ describe("PileDivisionPicker — the Focused Choice container", () => {
                 />
             </Host>
         );
-        const viewport = container.ownerDocument.querySelector(
-            ".overflow-x-auto"
-        ) as HTMLElement;
+        const viewport = screen.getByRole("region", { name: /pile stage/i });
         expect(viewport.getAttribute("tabindex")).toBe("0");
-        expect(viewport.getAttribute("role")).toBe("region");
-        expect(viewport.getAttribute("aria-label")).toBeTruthy();
     });
 });
