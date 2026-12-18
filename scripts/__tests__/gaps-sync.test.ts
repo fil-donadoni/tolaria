@@ -1573,6 +1573,31 @@ describe("staleClaims — a row no filing referenced", () => {
     });
 });
 
+describe("staleClaims — a live key no filing carries is told from a gone one (issue #13238)", () => {
+    it("names the reached-card count of a computed key, and nothing for a gone one", () => {
+        const filed = new Map([
+            [claimId("grammar", "live key"), 8493],
+            [claimId("grammar", "gone key"), 8494],
+        ]);
+        const computed = {
+            grammar: new Set(["live key"]),
+            mechanic: new Set<string>(),
+            scenario: new Set<string>(),
+            bot: null,
+        };
+        const rows = staleClaims(
+            filed,
+            [],
+            { markerIssue: new Map(), residual: new Set() },
+            { computed, reachOf: () => ({ cards: 3, target: null }) }
+        );
+        expect(rows).toEqual([
+            { kind: "grammar", key: "live key", issue: 8493, live: 3 },
+            { kind: "grammar", key: "gone key", issue: 8494 },
+        ]);
+    });
+});
+
 describe("staleClaims — a settled hand-tail claim is not stale (issue #4513)", () => {
     // Four hand-tail claims; no filing references any of them (their cards
     // are marked, so the hand-tail filer skips them).
