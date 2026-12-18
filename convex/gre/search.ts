@@ -6934,19 +6934,29 @@ function withEmptyPool(state: GameState, playerId: string): GameState {
  *  `castVariantScore` (issue #1888), which also covers the beneficial mirror
  *  (an aura/ramp handed to the opponent) the margin can't see.
  *
- *  Answers `null` for a move that is not self-harm, else whether the REWARD
- *  band is blind to the drop (issue #9964): the move's settled position and
- *  the settled `pass` map to the SAME reward although the margin dropped, so
- *  the leaf that drives every mean in the search scores the loss as nothing.
- *  That happens when the bot is already more than `materialFull` behind (or
- *  ahead): the open band clips, and a creature thrown away is the same 0.25 as
- *  one kept. */
+ *  Answers `null` for a move that is not self-harm, else whether the LEAF
+ *  sees no gain in it: the move's settled position is below the settled
+ *  `pass` on material margin and no higher on reward. Two shapes, one reading
+ *  — the static evaluation finds no payoff, so a rollout mean that ranks the
+ *  cast above `pass` is not evidence of one:
+ *    * the reward band is blind to the drop: past
+ *      `materialFull` behind (or ahead) the open band clips, and a creature
+ *      thrown away is the same 0.25 as one kept;
+ *    * the reward SEES the drop, yet the means invert it: the `pass` edge's
+ *      rollouts replay the same spell later, drawing its target uniformly
+ *      among the bot's own permanents (the rollout's random branch), so the
+ *      `pass` mean carries the worse variants' losses while the cast edge
+ *      carries only the best one's. Measured on a reported board, 200
+ *      rollouts after `pass`: 91 cast Force of Vigor at the bot's own
+ *      artifacts (mean reward 0.60) against 108 that never did (0.71), while
+ *      the cast at Mox Jet itself reads 0.68 — the `pass` mean (0.66) sits
+ *      below it only because of the replays. */
 function selfHarmRemovalReading(
     state: GameState,
     move: Move,
     botId: string,
     weights: EvalWeights
-): { rewardBlind: boolean } | null {
+): { noLeafGain: boolean } | null {
     if (
         !targetsOnlyOwnPermanents(state, move, botId) &&
         // CAST-only, exactly as the tie-break comment below says this hold is
@@ -6982,7 +6992,7 @@ function selfHarmRemovalReading(
     }
     const after = materialMargin(settled, botId, weights);
     if (after - materialMargin(state, botId, weights) >= 0) return null;
-    // The blind reading is taken against `pass` SETTLED, not against the root:
+    // The reading is taken against `pass` SETTLED, not against the root:
     // it licenses holding over a `pass` whatever its mean, so it must not
     // inherit the root baseline's blind spot. With an opponent's removal on
     // the stack, the root still counts the creature that removal is about to
@@ -6997,10 +7007,9 @@ function selfHarmRemovalReading(
         weights
     );
     return {
-        rewardBlind:
+        noLeafGain:
             after < materialMargin(baseline, botId, weights) &&
-            reward(settled, botId, weights) ===
-                reward(baseline, botId, weights),
+            reward(settled, botId, weights) <= reward(baseline, botId, weights),
     };
 }
 
@@ -7668,9 +7677,9 @@ export function selectRootMove(
     let flipped = contenders.length > 1 && mean(best) < bestMean;
     // The self-harm reading belongs to the search's OWN pick, not to the
     // material tie-break's (issue #10222). When the argmax is a cast that only
-    // hurts the bot and the reward band is blind to it
-    // (`selfHarmRemovalReading`), every mean beside it is the same clipped
-    // rollout residue, and so is the subtree `meanMargin` the tie-break
+    // hurts the bot and the leaf sees no gain in it
+    // (`selfHarmRemovalReading`), every mean beside it is the same rollout
+    // residue, and so is the subtree `meanMargin` the tie-break
     // compares: handing the pick to `pass` there settles on noise, and it
     // skips the sibling-variant ranking below, which is the one reading that
     // sees the cast's own target. MEASURED on the blade pair's board (Fatal
@@ -7692,7 +7701,7 @@ export function selectRootMove(
                 (ruleOn("announcement-variant") &&
                     isCastVariantOf(best.move, argmax.move))) &&
             selfHarmRemovalReading(rootState, argmax.move, botId, weights)
-                ?.rewardBlind === true
+                ?.noLeafGain === true
         ) {
             best = argmax;
             mechanism = "self-harm-removal";
@@ -8040,8 +8049,8 @@ export function selectRootMove(
                 rootState.pendingTarget?.kind === "trigger"))
     ) {
         // Issue #9964 — the self-harm reading, taken BEFORE the variant
-        // ranking. When the picked cast only hurts the bot and the reward band
-        // is blind to it, the means of its siblings are the same rollout
+        // ranking. When the picked cast only hurts the bot and the leaf sees no
+        // gain in it, the means of its siblings are the same rollout
         // residue as its own, so outcome-equality is no bar for them either:
         // every visited sibling is ranked. Measured on the issue's board plus
         // an opposing mana value 4 creature in revolt's reach: the old gate
@@ -8060,9 +8069,9 @@ export function selectRootMove(
             }
             return selfHarmReadings.get(e) ?? null;
         };
-        const blindSelfHarm =
+        const noGainSelfHarm =
             ruleOn("self-harm-removal") &&
-            selfHarmOf(best)?.rewardBlind === true;
+            selfHarmOf(best)?.noLeafGain === true;
         if (ruleOn("announcement-variant")) {
             const scoreCache = new Map<
                 Edge,
@@ -8078,7 +8087,7 @@ export function selectRootMove(
             };
             const variants = pool.filter(
                 (e) =>
-                    (blindSelfHarm ||
+                    (noGainSelfHarm ||
                         mean(e) >= bestMean - weights.outcomeEps) &&
                     isCastVariantOf(e.move, best.move)
             );
@@ -8107,7 +8116,7 @@ export function selectRootMove(
                 for (let i = 0; i < eList.length; i++) {
                     const e = eList[i];
                     if (
-                        blindSelfHarm ||
+                        noGainSelfHarm ||
                         mean(e) >= bestMean - weights.outcomeEps
                     ) {
                         variants.push(e);
@@ -8136,7 +8145,10 @@ export function selectRootMove(
         // that only hurts the bot loses on reward, not by being held.
         //
         // `pass` is a contender on outcome-equality — OR unconditionally when
-        // the reward band is blind to the drop (issue #9964). `outcomeEps` is a
+        // the leaf sees no gain in the cast (`selfHarmRemovalReading`): the
+        // reward band blind to the drop (issue #9964), or the reward seeing it
+        // while the means invert it, the `pass` edge's rollouts replaying the
+        // spell at the bot's own permanents. `outcomeEps` is a
         // band on MEAN REWARD, and reward carries material only inside
         // +/-`materialFull`: a bot already that far behind maps the cast's
         // settled position and the untouched one to the same clipped reward,
@@ -8156,7 +8168,7 @@ export function selectRootMove(
                 pool.find(
                     (e) =>
                         e.move.kind === "pass" &&
-                        (selfHarm.rewardBlind ||
+                        (selfHarm.noLeafGain ||
                             mean(e) >= bestMean - weights.outcomeEps)
                 );
             if (hold) return finish(hold, "self-harm-removal", hold !== best);
