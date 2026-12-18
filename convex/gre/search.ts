@@ -5899,12 +5899,14 @@ function settleFrom(
             const best = bestSettledBranch(
                 state,
                 moverId,
-                // The forced answer to a choice with no in-tree node
-                // (`settleAnswers`) rides the same flag: every other caller
-                // keeps stopping exactly where it did.
-                answerOpponent
-                    ? settleAnswers(state, head)
-                    : choiceCandidates(state, head).map((c) => c.move),
+                // The in-tree candidates, else the forced answer to a choice
+                // with no in-tree node (`settleAnswers`). Issue #13303 — the
+                // MOVER's own choice takes the forced answer too, not only
+                // the policy probe's: it is the answer the tree walk and every
+                // rollout already give it (`advanceToDecision`), and stopping
+                // there handed the cast-variant ranking an announcement's
+                // cost with its payoff deleted.
+                settleAnswers(state, head),
                 weights,
                 depth,
                 budget,
