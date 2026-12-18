@@ -537,6 +537,8 @@ export function respondToShortcutOnState(
             if (outcome.status === "game-over") {
                 result.stoppedEarly = "game-over";
             }
+        } else if (outcome.status === "illegal") {
+            result.stoppedEarly = "illegal";
         }
     }
     refreshExpectedInput(state);

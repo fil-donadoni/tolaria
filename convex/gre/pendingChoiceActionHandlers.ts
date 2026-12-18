@@ -221,7 +221,6 @@ export function graveyardOrderActions(
     return [ctx.submit((head.candidateIds ?? []).slice())];
 }
 
-/** A kind whose answer no `ChoiceAction` variant carries: nothing to offer. */
 // CR 732.2b — a shortcut response: accept the proposal, or shorten it by
 // naming the repetition where the responder will act differently.
 export function shortcutResponseActions(
@@ -237,6 +236,7 @@ export function shortcutResponseActions(
     return actions;
 }
 
+/** A kind whose answer no `ChoiceAction` variant carries: nothing to offer. */
 export function noChoiceActions(): LegalAction[] {
     return [];
 }
