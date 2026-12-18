@@ -182,6 +182,12 @@ owner, order hidden). For the OPPONENT there are two worlds:
   today. The ladder's `SearchVariant.opponentModel: "blind"` forces this world
   on purpose (issue #2791), to measure what the knowledge is worth by removing
   it.
+- **True hand** — a measuring device, never a production world: the Arm
+  Census's `SearchVariant.opponentModel: { kind: "true-hand", share, hands }`
+  holds the opponent's real hand, supplied by the census harness, in a fixed
+  `share` of the worlds (`clairvoyant` = every world, `dose-25` / `dose-50`),
+  and samples the library from what is left once that hand is struck. Selected
+  without `hands` it throws.
 
 PRD issue #2787 (opponent model) is CLOSED: it delivered the informed seat
 above (issues #2789, #2791). Nothing replaces the placeholders; the owner's
