@@ -2192,6 +2192,12 @@ const STACK_SPELL_IF_COLOR = /^target spell if it's (blue|red)$/;
 /** CR 202.3 + CR 115.2 — "target spell if its mana value is N or less". */
 const STACK_SPELL_MV_AT_MOST =
     /^target spell if its mana value is (\d+) or less$/;
+/** CR 202.3 + CR 115.2 — "target spell with mana value N or less". */
+const STACK_SPELL_WITH_MV_AT_MOST =
+    /^target spell with mana value (\d+) or less$/;
+/** CR 105.1 + CR 202.3 — "target red or green spell with mana value N or less". */
+const STACK_RED_OR_GREEN_SPELL_MV_AT_MOST =
+    /^target red or green spell with mana value (\d+) or less$/;
 
 /**
  * CR 115.2 + CR 113.3 — the narrowed stack-object phrases, read by
@@ -2281,6 +2287,26 @@ export function narrowedStackRequirement(
             type: "spell",
             count: 1,
             mvFilter: { max: Number(value[1]) },
+        } as TargetRequirement;
+    // CR 202.3 + CR 115.2 — "target spell with mana value N or less": the
+    // unconditional spelling of the same upper bound (Minor Misstep, Liquify).
+    const bounded = span.match(STACK_SPELL_WITH_MV_AT_MOST);
+    if (bounded !== null)
+        return {
+            type: "spell",
+            count: 1,
+            mvFilter: { max: Number(bounded[1]) },
+        } as TargetRequirement;
+    // CR 105.1 + CR 202.3 + CR 115.2 — "target red or green spell with mana
+    // value N or less": a spell of EITHER colour (OR semantics, as the
+    // requirement's `colorFilterAny`) within the bound.
+    const redOrGreen = span.match(STACK_RED_OR_GREEN_SPELL_MV_AT_MOST);
+    if (redOrGreen !== null)
+        return {
+            type: "spell",
+            count: 1,
+            colorFilterAny: ["R", "G"],
+            mvFilter: { max: Number(redOrGreen[1]) },
         } as TargetRequirement;
     return null;
 }

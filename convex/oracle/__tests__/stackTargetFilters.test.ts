@@ -847,3 +847,69 @@ describe("the narrowed stack phrases are the counter verb's own", () => {
         ).toMatch(/permanent if it's blue/);
     });
 });
+
+describe("the unconditional mana-value bound on a stack target (CR 202.3, CR 115.2)", () => {
+    it("reads a plain bound — Minor Misstep", () => {
+        expect(
+            compiled(
+                instant(
+                    "Minor Misstep",
+                    "{U}",
+                    "Counter target spell with mana value 1 or less."
+                )
+            ).effects
+        ).toEqual([{ op: "counter", target: { target: 0 } }]);
+        expect(
+            compiled(
+                instant(
+                    "Minor Misstep",
+                    "{U}",
+                    "Counter target spell with mana value 1 or less."
+                )
+            ).targetRequirement
+        ).toEqual({ type: "spell", count: 1, mvFilter: { max: 1 } });
+    });
+
+    // CR 105.1 — "red or green" is an OR over the two colours.
+    it("reads a two-colour bounded mode — Change the Equation", () => {
+        const definition = compiled(
+            instant(
+                "Change the Equation",
+                "{1}{U}",
+                "Choose one —\n• Counter target spell with mana value 2 or less.\n• Counter target red or green spell with mana value 6 or less."
+            )
+        );
+        expect(definition.modes?.map((mode) => mode.targetRequirement)).toEqual(
+            [
+                { type: "spell", count: 1, mvFilter: { max: 2 } },
+                {
+                    type: "spell",
+                    count: 1,
+                    colorFilterAny: ["R", "G"],
+                    mvFilter: { max: 6 },
+                },
+            ]
+        );
+    });
+
+    it("refuses the neighbours: other colour pairs and non-upper bounds", () => {
+        expect(
+            refusedAt(
+                instant(
+                    "X",
+                    "{U}",
+                    "Counter target white or blue spell with mana value 6 or less."
+                )
+            )
+        ).toMatch(/white or blue spell with mana value 6 or less/);
+        expect(
+            refusedAt(
+                instant(
+                    "X",
+                    "{U}",
+                    "Counter target spell with mana value 2 or greater."
+                )
+            )
+        ).toMatch(/spell with mana value 2 or greater/);
+    });
+});
