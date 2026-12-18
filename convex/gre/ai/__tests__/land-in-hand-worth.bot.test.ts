@@ -17,7 +17,11 @@ import { enumerateMoves } from "../../moves";
 import { applyMoveInSearch } from "../../search";
 import { buildPositionFromSpec } from "../blade/build";
 import { forcedChoiceAnswer } from "../choiceCandidates";
-import { landInHandWorth, prospectiveCardWorth } from "../candidateValue";
+import {
+    landInHandWorth,
+    noScriptFloor,
+    prospectiveCardWorth,
+} from "../candidateValue";
 
 type SpecCard = ScenarioSpec["cards"][number];
 
@@ -98,11 +102,11 @@ describe("forcedChoiceAnswer — a land-light player keeps its land (issue #4932
         expect(shedIds(s).sort()).toEqual([ANGEL, COUNTER].sort());
     });
 
-    it("at the flood point a land in hand is worth today's flat 30: it is shed first", () => {
+    it("at the flood point a land in hand is worth its flat no-script floor: it is shed first", () => {
         const s = midMindRot(HAND, 5);
         const opp = s.players.find((p) => p.id !== s.activePlayerId)!;
         const land = opp.hand.find((c) => idOf(c) === FOREST)!;
-        expect(prospectiveCardWorth(s, land)).toBe(30);
+        expect(prospectiveCardWorth(s, land)).toBe(noScriptFloor());
         expect(shedIds(s)).toContain(FOREST);
     });
 
@@ -114,7 +118,7 @@ describe("forcedChoiceAnswer — a land-light player keeps its land (issue #4932
             { ...s, players: s.players.map((p) => ({ ...p, hand: [] })) },
             inHand
         );
-        expect(flat).toBe(30);
+        expect(flat).toBe(noScriptFloor());
     });
 });
 

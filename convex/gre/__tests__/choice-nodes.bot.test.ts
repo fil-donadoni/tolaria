@@ -58,6 +58,7 @@ import {
     setChoicePriorFn,
 } from "../ai/choicePriors";
 import * as choicePriorsModule from "../ai/choicePriors";
+import { noScriptFloor } from "../ai/candidateValue";
 import {
     makeState,
     makePlayer,
@@ -1816,13 +1817,14 @@ describe("dslChoicePrior: OP_VALUERS context-aware (issue #1433)", () => {
         // ability is an imperative `effect:` closure (no `effects[]`/
         // `aiEffects` DSL script), the documented no-script case
         // `noncreatureCardWorth` falls back to — it must still price at the
-        // flat floor, not zero — losing the fallback entirely would be its
+        // no-script floor, not zero — losing the fallback entirely would be its
         // own bug.
         const state = stateWithLibrarySearch([blackLotus.id]);
         const cands = choiceCandidates(state, state.pendingChoices![0]);
         const lotusCand = cands.find((c) => c.key.includes("Black Lotus"))!;
         expect(lotusCand).toBeDefined();
-        expect(lotusCand.hint?.materialGained).toBe(30);
+        expect(noScriptFloor()).toBeGreaterThan(0);
+        expect(lotusCand.hint?.materialGained).toBe(noScriptFloor());
     });
 
     it("search-library: a targeted removal script's prior scales with the REAL biggest threat on the opponent's board", () => {

@@ -111,7 +111,9 @@ const NONCREATURE_FLOOR = 30;
  *  under every fitted vector. The Weight Fit's trust region
  *  (`FIT_TRUST_REGION`) bounds the ratio, so the floor stays within half and
  *  one and a half times its prior. */
-function noScriptFloor(weights: LatentWeights): number {
+export function noScriptFloor(
+    weights: LatentWeights = DEFAULT_EVAL_WEIGHTS.latent
+): number {
     const prior = FIT_BASE_EVAL_WEIGHTS.latent;
     let ratio = Infinity;
     for (let i = 0; i < FEATURE_BASIS.length; i++) {
@@ -204,9 +206,7 @@ export function noncreatureCardWorth(
     card: CardInstanceState,
     ctx?: GroundingContext
 ): number {
-    const floor = noScriptFloor(
-        ctx?.latent.weights ?? DEFAULT_EVAL_WEIGHTS.latent
-    );
+    const floor = noScriptFloor(ctx?.latent.weights);
     const scripted = scriptOpValueOf(card, ctx);
     if (!scripted) return floor;
     const worth = scripted.points * NONCREATURE_SCRIPT_SCALE;
