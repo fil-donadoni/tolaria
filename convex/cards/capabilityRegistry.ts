@@ -60,7 +60,7 @@
 // registry and its guard ONLY — no Card Profile row references any of
 // these names yet (zero behaviour change, issue #1608's acceptance).
 
-import { CASTABLE_PERMANENT_TYPES } from "./types";
+import { CASTABLE_PERMANENT_TYPES, PERMANENT_TYPES } from "./types";
 
 /** The clusters a row is filed under, in the order a reader walks them (the
  *  Admin editor, the Profile Census prompt, the Draft Lab). A cluster is
@@ -540,6 +540,9 @@ export interface CapabilityVariantFilter {
     readonly cardTypes?: readonly string[];
     readonly from?: readonly ("hand" | "library" | "graveyard")[];
     readonly event?: "enters" | "attacks" | "leaves" | "dies";
+    /** Where the card a removal answers is: a spell on the stack, a card in
+     *  an opponent's hand. Absent: a permanent on the battlefield. */
+    readonly zone?: "stack" | "hand";
 }
 
 /** One variant of a family: its id and its filter. */
@@ -568,6 +571,18 @@ export interface CapabilityFamily {
     readonly quantities: readonly CapabilityQuantity[];
     /** Empty for a family that is one goal. */
     readonly variants: readonly CapabilityVariant[];
+    /** Set on a family with ONE role only (ADR 0192 Amendment I, point 4:
+     *  `removal` answers a card of the other deck, and no card of its own
+     *  deck is paid by it): its rule reads the card that meets the goal, on
+     *  the enabler side, and no card needs it. */
+    readonly oneRole?: true;
+    /** Set on a goal a card of the other deck can DENY (Amendment I, point
+     *  5): the third role, hate — graveyard hate on `in-graveyard`, an attack
+     *  tax on `go-wide`, a land destruction on `ramp`. Its rule
+     *  (`HATE_RULES`) tags the card that denies the goal and names the shapes
+     *  it could not read; no column reads it until a consumer holds the
+     *  other deck's list (Sideboarding). */
+    readonly hate?: true;
     /** Set on a family sampled WHOLE, its rule judged and not each variant
      *  (ADR 0192 Amendment I, point 4): its sample is keyed by the family id,
      *  and its yes answers are the question's own (`affirmed` on a Card
@@ -575,9 +590,16 @@ export interface CapabilityFamily {
      *  family sampled goal by goal, each judged on the registry row it is
      *  stored as (the Lands wave), or not sampled yet. */
     readonly question: Readonly<
-        Record<CapabilitySide, CapabilityQuestion>
+        Record<CapabilitySide, CapabilityQuestion | null>
     > | null;
 }
+
+/** The mana value from which a card is a payoff of `ramp`: the first a ramp
+ *  casts before the land drops would. The cheapest ramp, a one-mana creature
+ *  cast on turn one, gives three mana on turn two, when the land drops give
+ *  two (ADR 0192 Amendment I, point 4: "costly cards, mana value as the
+ *  magnitude"). How far above it a card has to be is the magnitude's. */
+export const RAMP_PAYOFF_MANA_VALUE = 3;
 
 /** The vanilla body a card has to beat, once in play, to be worth cheating in
  *  (Hill Giant), and the unit of the `strength` magnitude. The owner's ruling
@@ -621,6 +643,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         statedBy: "payoff",
         magnitude: null,
         quantities: CAPABILITY_QUANTITIES,
+        hate: true,
         variants: [
             { id: "any", filter: {} },
             { id: "land", filter: { cardTypes: ["Land"] } },
@@ -697,6 +720,29 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         variants: [],
         question: null,
     },
+    // More mana than the land drops give. Its enabler states the goal, as a
+    // cheat does: a mana creature asks for something to cast with the mana.
+    // An enabler of `land-enters` enables it only when it nets a land (a
+    // fetch land does not); its payoff is a costly card, its mana value the
+    // magnitude (`RAMP_PAYOFF_MANA_VALUE`).
+    {
+        id: "ramp",
+        statedBy: "enabler",
+        magnitude: "mana-value",
+        quantities: [],
+        variants: [],
+        hate: true,
+        question: {
+            enabler: {
+                text: "Gives its controller more mana than the land drops give, and keeps giving it: a creature, an artifact or another permanent that is not a land with a mana ability (Llanowar Elves, Sol Ring, an Aura that makes a land tap for more), one more land drop (Exploration), or a land card put onto the battlefield (Rampant Growth, Sakura-Tribe Elder). NO: a land, unless it puts another land in without spending itself (a fetch land nets no land); a spell or a card that adds mana once and is gone (Dark Ritual, Lotus Petal, Simian Spirit Guide).",
+                example: "Llanowar Elves",
+            },
+            payoff: {
+                text: "Is a card its controller would cast earlier with more mana: a nonland card of mana value 3 or more, the first a one-mana ramp on turn one casts on turn two. NO: a land, a card of mana value 2 or less.",
+                example: "Primeval Titan",
+            },
+        },
+    },
     // Enabled by a spell paid the moment it is cast (a trigger on its own
     // casting, cascade, storm), never by a cantrip alone.
     {
@@ -731,6 +777,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: "tokens-made",
         quantities: [],
         variants: [],
+        hate: true,
         question: null,
     },
     {
@@ -740,6 +787,32 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         quantities: [],
         variants: [],
         question: null,
+    },
+    // One role only: a removal answers a card of the other deck, and no card
+    // of its own deck is paid by it. Its variant is what it answers and
+    // where: a creature, a land, any other permanent, a spell on the stack
+    // (a counterspell), a card in an opponent's hand (hand disruption, apart
+    // from `discard` of its controller's own cards).
+    {
+        id: "removal",
+        statedBy: "payoff",
+        magnitude: null,
+        quantities: [],
+        variants: [
+            { id: "creature", filter: { cardTypes: ["Creature"] } },
+            { id: "land", filter: { cardTypes: ["Land"] } },
+            { id: "permanent", filter: { cardTypes: PERMANENT_TYPES } },
+            { id: "spell", filter: { zone: "stack" } },
+            { id: "hand", filter: { zone: "hand" } },
+        ],
+        oneRole: true,
+        question: {
+            enabler: {
+                text: "Answers a card of an opponent's: destroys, exiles, bounces, deals damage to, or makes its controller sacrifice a permanent (one target, or every one a sweep takes), counters a spell, or makes an opponent discard. YES only if the goals listed are the right ones: a creature (damage to any target included), a land, any other permanent (an artifact, an enchantment, several types), a spell on the stack, a card in hand. NO: a card that answers only its controller's own permanents, a graveyard card, a player's life.",
+                example: "Swords to Plowshares",
+            },
+            payoff: null,
+        },
     },
 ];
 
@@ -806,7 +879,7 @@ export function goalMeetingSide(key: string): CapabilitySide {
  *  family sampled goal by goal, or a name outside the registry. */
 export function familyQuestion(
     capability: string
-): Readonly<Record<CapabilitySide, CapabilityQuestion>> | null {
+): Readonly<Record<CapabilitySide, CapabilityQuestion | null>> | null {
     return (
         CAPABILITY_FAMILIES.find((family) => family.id === capability)
             ?.question ?? null

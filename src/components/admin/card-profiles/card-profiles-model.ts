@@ -327,7 +327,11 @@ export function sampleQuestion(
 ): SampleQuestion | undefined {
     const whole = familyQuestion(sample.capability);
     if (whole !== null) {
-        return { id: sample.capability, ...whole[sample.relation], row: null };
+        const asked = whole[sample.relation];
+        // A family of one role (removal) asks nothing on its other side.
+        return asked === null
+            ? undefined
+            : { id: sample.capability, ...asked, row: null };
     }
     const row = sampleRegistryRow(sample);
     if (row === undefined) return undefined;

@@ -1,0 +1,106 @@
+// The hate role (ADR 0192 Amendment I, point 5): the card that denies a goal
+// to the other deck — graveyard hate on `in-graveyard`, an attack tax or a
+// creature sweep on `go-wide`, a land destruction or a Blood Moon on `ramp`.
+// Hate lives mostly in static effects and replacements whose reach is a
+// closure: each such shape is named unread, never guessed into a tag.
+
+import { describe, expect, it } from "vitest";
+import { getCardByName, getDefinition } from "../../../../cards";
+import type { ExpandedCardDefinition } from "../../../../cards/types";
+import { capabilitiesOf, derivedSides } from "../derive";
+
+const card = (name: string): ExpandedCardDefinition =>
+    getDefinition(getCardByName(name).id);
+
+const hates = (name: string): readonly string[] =>
+    capabilitiesOf(card(name)).hates;
+
+/** Per goal: cards that deny it, cards that do not. */
+const CASES: Record<string, { tags: string[]; not: string[] }> = {
+    // CR 406: exiled from a graveyard not only its controller's.
+    "in-graveyard.any": {
+        tags: [
+            "Tormod's Crypt",
+            "Relic of Progenitus",
+            "Bojuka Bog",
+            "Rest in Peace",
+        ],
+        // Its controller's own graveyard shuffled back: no hate.
+        not: [
+            "Faithless Looting",
+            "Swords to Plowshares",
+            "Raise Dead",
+            "Feldon's Cane",
+        ],
+    },
+    "in-graveyard.land": {
+        tags: ["Tormod's Crypt", "Bojuka Bog"],
+        not: ["Faithless Looting"],
+    },
+    "in-graveyard.creature": {
+        tags: ["Tormod's Crypt", "Relic of Progenitus"],
+        not: ["Raise Dead"],
+    },
+    // CR 508.1h: a cost to attack; a cap on attackers; a creature sweep.
+    "go-wide": {
+        tags: [
+            "Ghostly Prison",
+            "Propaganda",
+            "Caverns of Despair",
+            "Pyroclasm",
+            "Wrath of God",
+        ],
+        not: ["Lightning Bolt", "Swords to Plowshares", "Armageddon"],
+    },
+    // A land removal of another player's lands; nonbasics made basic types
+    // (CR 305.7).
+    ramp: {
+        tags: [
+            "Armageddon",
+            "Stone Rain",
+            "Wasteland",
+            "Blood Moon",
+            "Magus of the Moon",
+        ],
+        not: ["Swords to Plowshares", "Pyroclasm", "Vindicate", "Forest"],
+    },
+};
+
+describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
+    for (const [goal, { tags, not }] of Object.entries(CASES)) {
+        it(`${goal}: denied by ${tags.join(", ")}; not by ${not.join(", ")}`, () => {
+            expect(tags.filter((name) => !hates(name).includes(goal))).toEqual(
+                []
+            );
+            expect(not.filter((name) => hates(name).includes(goal))).toEqual(
+                []
+            );
+        });
+    }
+
+    it("hate is no side of the goal: the card is neither its enabler nor its payoff for it", () => {
+        const derived = capabilitiesOf(card("Ghostly Prison"));
+        expect(derived.hates).toEqual(["go-wide"]);
+        const sides = derivedSides(derived);
+        expect([...sides.enabler, ...sides.payoff]).not.toContain("go-wide");
+    });
+
+    it("a shape that may deny a goal and cannot be read is named, under the hate role", () => {
+        const unread = (name: string) =>
+            capabilitiesOf(card(name))
+                .unread.filter((shape) => shape.relation === "hate")
+                .map((shape) => `${shape.family} ${shape.site}`);
+        // CR 614.1a: whose cards a graveyard replacement takes is a closure.
+        expect(unread("Rest in Peace")).toContain(
+            "in-graveyard replacementEffects[0]"
+        );
+        expect(unread("Grafdigger's Cage")).toContain(
+            "in-graveyard staticEffects[0]"
+        );
+        expect(unread("Moat")).toContain("go-wide staticEffects[0]");
+        expect(unread("Winter Orb")).toContain("ramp staticEffects[0]");
+        // Read, so not unread.
+        expect(unread("Ghostly Prison")).toEqual([]);
+        expect(unread("Blood Moon")).toEqual([]);
+    });
+});

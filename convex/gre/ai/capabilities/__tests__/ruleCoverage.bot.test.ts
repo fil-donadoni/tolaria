@@ -12,7 +12,7 @@ import {
     goalOfRow,
     storedRowOfGoal,
 } from "../../../../cards/capabilityRegistry";
-import { CAPABILITY_RULES } from "../derive";
+import { CAPABILITY_RULES, HATE_RULES } from "../derive";
 
 describe("Capability rule coverage (ADR 0192 Amendment I)", () => {
     it("every family has exactly one rule per role, and every rule reads a family", () => {
@@ -25,13 +25,28 @@ describe("Capability rule coverage (ADR 0192 Amendment I)", () => {
                 (r) => r.family === family.id && r.role === "needs"
             ).length,
         }));
-        expect(roles.filter((r) => r.meets !== 1 || r.needs !== 1)).toEqual([]);
+        // A family of one role (removal) has no card that needs it.
+        const wrong = roles.filter((r) => {
+            const oneRole =
+                CAPABILITY_FAMILIES.find((f) => f.id === r.family)?.oneRole ===
+                true;
+            return r.meets !== 1 || r.needs !== (oneRole ? 0 : 1);
+        });
+        expect(wrong).toEqual([]);
         const ids = new Set(CAPABILITY_FAMILIES.map((family) => family.id));
         expect(
             CAPABILITY_RULES.filter((r) => !ids.has(r.family)).map(
                 (r) => r.family
             )
         ).toEqual([]);
+    });
+
+    it("every family that declares the hate role has exactly one hate rule, and no other family has one (Amendment I, point 5)", () => {
+        const declared = CAPABILITY_FAMILIES.filter((f) => f.hate === true)
+            .map((f) => f.id)
+            .sort();
+        expect(declared).toEqual(["go-wide", "in-graveyard", "ramp"]);
+        expect(HATE_RULES.map((rule) => rule.family).sort()).toEqual(declared);
     });
 
     it("every unbounded row is read as a goal; a bounded row is retired with its reason", () => {

@@ -8,7 +8,10 @@ export {
 export {
     CAPABILITY_RELATIONS,
     CAPABILITY_RULES,
+    HATE_ROLE,
+    HATE_RULES,
     capabilitiesOf,
+    capabilityHateKeys,
     capabilityMagnitudeKey,
     capabilityQuantityKeys,
     capabilityRuleKey,
