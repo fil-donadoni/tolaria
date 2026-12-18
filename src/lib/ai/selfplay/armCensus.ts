@@ -237,8 +237,11 @@ export function armCensusSearch(options: ArmCensusOptions): SearchFn {
             const prevSink = getRootDecisionSink();
             let rootDecision: RootDecisionRecord | null = null;
             setSearchVariant(variant);
+            // The base arm's decision is the game's own: a sink installed
+            // around the census still receives it. An arm's never leaves.
             setRootDecisionSink((record) => {
                 rootDecision = record;
+                if (variant === null) prevSink?.(record);
             });
             try {
                 const mask = variant?.searchSeedMask;

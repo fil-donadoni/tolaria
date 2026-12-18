@@ -15,6 +15,10 @@ import {
     LADDER_VARIANTS,
 } from "@convex/gre/ai/searchVariant";
 import type { DecisionTrace, SearchResult } from "@convex/gre/search";
+import {
+    setRootDecisionSink,
+    type RootDecisionRecord,
+} from "@convex/gre/ai/decisionTelemetry";
 import { presetToPlayerInput } from "./decks";
 import {
     armCensusSearch,
@@ -183,20 +187,31 @@ describe("Arm Census harness — one short game end to end", () => {
         const state = burnMirror(4321);
         // A short game: a few burn spells end it.
         for (const p of state.players) p.life = 6;
-        const { result, records } = runArmCensusGame(
-            state,
-            { id: "A", budget: { iterations: 6 } },
-            { id: "B", budget: { iterations: 6 } },
-            4321,
-            {
-                arms: [
-                    { name: "null" },
-                    LADDER_VARIANTS.placebo,
-                    LADDER_VARIANTS.clairvoyant,
-                    LADDER_VARIANTS["dose-50"],
-                ],
-            }
-        );
+        // A sink installed around the census sees the base game's decisions
+        // only, never an arm's.
+        const outer: RootDecisionRecord[] = [];
+        setRootDecisionSink((r) => outer.push(r));
+        let census: ReturnType<typeof runArmCensusGame>;
+        try {
+            census = runArmCensusGame(
+                state,
+                { id: "A", budget: { iterations: 6 } },
+                { id: "B", budget: { iterations: 6 } },
+                4321,
+                {
+                    arms: [
+                        { name: "null" },
+                        LADDER_VARIANTS.placebo,
+                        LADDER_VARIANTS.clairvoyant,
+                        LADDER_VARIANTS["dose-50"],
+                    ],
+                }
+            );
+        } finally {
+            setRootDecisionSink(null);
+        }
+        const { result, records } = census;
+        expect(outer).toEqual(records.map((r) => r.arms.base.rootDecision));
 
         expect(["life", "decked", "concede"]).toContain(result.reason);
         expect(records.length).toBeGreaterThan(5);
