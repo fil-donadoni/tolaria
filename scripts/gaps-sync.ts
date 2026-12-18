@@ -131,6 +131,9 @@ import {
     syncUnlockEdges,
     withPartitionBands,
     withUnlockBlockers,
+    planLiveUnfiledMoves,
+    strongestLiveUmbrella,
+    type LiveUnfiledClaim,
     type ClusterIssueState,
     type GapFiling,
     type GapTracker,
@@ -972,6 +975,7 @@ export function buildAllFilings(
     handTailHeld: readonly GapFiling[];
     filed: ReadonlyMap<string, number>;
     settledHandTail: SettledHandTail;
+    reachOf: (kind: GapKind, key: string) => ClaimReach;
 } {
     const filed = new Map(
         parseClaimRows(allowlist, ALLOWLIST_PATH).map(
@@ -1082,6 +1086,17 @@ export function buildAllFilings(
         handTailHeld: handTail.held,
         filed,
         settledHandTail: settledHandTailOf(lock, markerIssues, inputs.gapKeys),
+        // A claim no filing references (issue #13238): the cards its key
+        // reaches and the Target lending it a band, for the stale report and
+        // the re-parent plan.
+        reachOf: (kind: GapKind, key: string): ClaimReach => {
+            const cards = reached.get(claimId(kind, key)) ?? [];
+            return {
+                cards: [...cards].length,
+                target:
+                    gapCardBand(kind, cards, index, playable)?.target ?? null,
+            };
+        },
     };
 }
 
@@ -1124,9 +1139,18 @@ export function settledHandTailOf(
     return settled;
 }
 
+/** What a claim key reaches this run (issue #13238). */
+export interface ClaimReach {
+    readonly cards: number;
+    readonly target: string | null;
+}
+
 /** One row of the stale-claims report. */
 export type StaleClaim =
-    | { kind: GapKind; key: string; issue: number }
+    /** `live` (issue #13238): the key is still computed on this many cards
+     *  but no filing carries it (its Target is not `enforced`, or the key sits
+     *  below the floor) — the issue must stay open. Absent = gone. */
+    | { kind: GapKind; key: string; issue: number; live?: number }
     /** A `hand-tail` claim whose card is hand-written under ANOTHER issue's
      *  marker: the claim's own issue may be an open orphan. */
     | { kind: "hand-tail"; key: string; issue: number; settledBy: number };
@@ -1147,7 +1171,11 @@ export type StaleClaim =
 export function staleClaims(
     filed: ReadonlyMap<string, number>,
     filings: readonly GapFiling[],
-    settled: SettledHandTail = { markerIssue: new Map(), residual: new Set() }
+    settled: SettledHandTail = { markerIssue: new Map(), residual: new Set() },
+    liveGrammar?: {
+        computed: ComputedGapKeys;
+        reachOf: (kind: GapKind, key: string) => ClaimReach;
+    }
 ): StaleClaim[] {
     const live = new Set(filings.map((f) => claimId(f.kind, f.key)));
     const out: StaleClaim[] = [];
@@ -1163,6 +1191,19 @@ export function staleClaims(
         ) {
             if (marker !== issue)
                 out.push({ kind, key, issue, settledBy: marker });
+            continue;
+        }
+        if (
+            kind === "grammar" &&
+            liveGrammar !== undefined &&
+            liveGrammar.computed.grammar.has(key)
+        ) {
+            out.push({
+                kind,
+                key,
+                issue,
+                live: liveGrammar.reachOf(kind, key).cards,
+            });
             continue;
         }
         out.push({ kind, key, issue });
@@ -1483,16 +1524,17 @@ async function main(): Promise<void> {
           );
 
     const mustCovered = await loadBladeMustCovered();
-    const { filings, handTailHeld, filed, settledHandTail } = buildAllFilings(
-        root,
-        lock,
-        allowlist,
-        registry,
-        ctx,
-        botMerge.merged,
-        openCardIssues,
-        mustCovered
-    );
+    const { filings, handTailHeld, filed, settledHandTail, reachOf } =
+        buildAllFilings(
+            root,
+            lock,
+            allowlist,
+            registry,
+            ctx,
+            botMerge.merged,
+            openCardIssues,
+            mustCovered
+        );
 
     // Reported whether or not filing is on — but a SUMMARY, plus one line per
     // card that is actually news: a hand-WRITTEN card whose `compiler-gap:`
@@ -1520,21 +1562,26 @@ async function main(): Promise<void> {
     // The close plan (issue #4516): the Bot's verdicts are trusted only while
     // the Findings report agrees with the lockfile, so a `bot` claim reading
     // gone on the lockfile's fallback is reported, never closed.
+    const computed = computedGapKeys(
+        lock,
+        trustedBotFindings(findings, botMerge),
+        mustCovered
+    );
     const closures = planClaimClosures(
         filed,
         filings,
         settledHandTail,
-        computedGapKeys(
-            lock,
-            trustedBotFindings(findings, botMerge),
-            mustCovered
-        )
+        computed
     );
     const closing = new Set(closures.close.map((c) => claimId(c.kind, c.key)));
     const botSkipped = new Set(
         closures.botSkipped.map((c) => claimId(c.kind, c.key))
     );
-    for (const stale of staleClaims(filed, filings, settledHandTail)) {
+    const staleRows = staleClaims(filed, filings, settledHandTail, {
+        computed,
+        reachOf,
+    });
+    for (const stale of staleRows) {
         const id = claimId(stale.kind, stale.key);
         if (closing.has(id)) continue;
         console.log(
@@ -1542,7 +1589,9 @@ async function main(): Promise<void> {
                 ? `settled    hand-tail claim \`${stale.key}\` -> issue #${stale.issue} — the card is settled by #${stale.settledBy}; close #${stale.issue} if still open`
                 : botSkipped.has(id)
                   ? `stale      bot claim \`${stale.key}\` -> issue #${stale.issue} — reads gone, not closed: ${FINDINGS_PATH} ${findings === null ? "is missing" : "disagrees with the lockfile"}`
-                  : `stale      ${stale.kind} claim \`${stale.key}\` -> issue #${stale.issue} — no filing references it; not closable, the row stays`
+                  : "live" in stale && stale.live !== undefined
+                    ? `stale      ${stale.kind} claim \`${stale.key}\` -> issue #${stale.issue} — live, unfiled: the key is still computed on ${stale.live} card(s) but no filing carries it; the issue must stay open`
+                    : `stale      ${stale.kind} claim \`${stale.key}\` -> issue #${stale.issue} — no filing references it; not closable, the row stays`
         );
     }
     for (const c of closures.close) {
@@ -1574,7 +1623,50 @@ async function main(): Promise<void> {
     // that would silently adopt nothing, or the wrong thing (ADR 0146).
     const signatureRows = parseClusterRows(allowlist, ALLOWLIST_PATH);
 
+    // Claim holders no filing reconciles (issue #13238): the live-unfiled
+    // `grammar` rows, banded from the cards they reach.
+    const liveUnfiled = (
+        parents: (issue: number) => number | null,
+        isOpen: (issue: number) => boolean = () => true
+    ) =>
+        staleRows
+            .filter(
+                (r) =>
+                    "live" in r &&
+                    r.live !== undefined &&
+                    r.issue !== PRD_ISSUE &&
+                    isOpen(r.issue)
+            )
+            .map(
+                (r): LiveUnfiledClaim => ({
+                    kind: r.kind,
+                    key: r.key,
+                    issue: r.issue,
+                    target: reachOf(r.kind, r.key).target,
+                    parent: parents(r.issue),
+                })
+            );
+
     if (dryRun) {
+        // No network on a dry run: the parent is unread, so the preview names
+        // the umbrella each holder would be reconciled under.
+        const byHolder = new Map<number, LiveUnfiledClaim[]>();
+        for (const c of liveUnfiled(() => null))
+            byHolder.set(c.issue, [...(byHolder.get(c.issue) ?? []), c]);
+        const holders = new Map<number, string>();
+        for (const [issue, rows] of byHolder) {
+            const best = strongestLiveUmbrella(rows);
+            holders.set(
+                issue,
+                best === null
+                    ? `residue (no ranked Target among the cards it reaches): keeps its parent`
+                    : `would reconcile under umbrella #${best.umbrella} [${best.row.target}] (moves only if its parent differs)`
+            );
+        }
+        for (const [issue, what] of holders)
+            console.log(
+                `unfiled    live grammar claim holder issue #${issue} — ${what}`
+            );
         const clusters = clusterIssues(allowlist);
         for (const filing of filings) {
             // No network on a dry run, so a signature match is previewed
@@ -1741,6 +1833,39 @@ async function main(): Promise<void> {
             )
         )
             writeBackFailed = true;
+    }
+
+    // The live-unfiled claim holders (issue #13238): no filing carries them,
+    // so `syncGaps` never moved them. After the write-back and in its own
+    // try/catch: it records nothing, so a failure is re-tried next run. A
+    // holder a filing names is `syncGaps`'s (a cluster's band only rises,
+    // issue #4680), and a closed one is left alone.
+    try {
+        const owned = new Set(filings.map((f) => f.currentIssue));
+        const open = new Map<number, ReturnType<typeof tracker.getIssue>>();
+        const read = (issue: number) => {
+            if (!open.has(issue)) open.set(issue, tracker.getIssue(issue));
+            return open.get(issue) ?? null;
+        };
+        const unfiledMoves = planLiveUnfiledMoves(
+            liveUnfiled(
+                (issue) => read(issue)?.parent ?? null,
+                (issue) => !owned.has(issue) && read(issue)?.state === "OPEN"
+            )
+        );
+        for (const move of unfiledMoves) {
+            tracker.setParent(move.issue, move.to);
+            console.log(
+                `${move.kind.padEnd(10)} move        ${move.key} -> issue #${move.issue}: parent ${move.from === null ? "none" : `#${move.from}`} -> #${move.to} (live, unfiled)`
+            );
+        }
+        console.log(
+            `gaps:sync: ${unfiledMoves.length} live-unfiled claim holder(s) re-parented`
+        );
+    } catch (err) {
+        console.log(
+            `unfiled    live claim holders not re-parented: ${err instanceof Error ? err.message : String(err)} — re-tried next run`
+        );
     }
 
     // The absorbed singles (issue #4678), closed only now that their rows
