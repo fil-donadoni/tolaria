@@ -6858,6 +6858,132 @@
     "saga: Urza's Saga makes the Construct before chapter III sacrifices it": null,
     "scry: bottoms two dead cards to draw off a deck of bombs": null,
     "scry: keeps two bombs on top of a deck of blanks": null,
+    "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life": {
+        "cards": [
+            {
+                "name": "Fastbond",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Seasoned Pyromancer",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "hand",
+                "count": 3
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Figure of Destiny",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Voice of Victory",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 6,
+        "landCount": 0,
+        "libraryCount": 20,
+        "landsPlayed": {
+            "me": 1
+        },
+        "life": {
+            "me": 1,
+            "opp": 12
+        }
+    },
+    "Self-damaging land drop: plays the Fastbond land at 12 life": {
+        "cards": [
+            {
+                "name": "Fastbond",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Seasoned Pyromancer",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "hand",
+                "count": 3
+            },
+            {
+                "name": "Hill Giant",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Figure of Destiny",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Voice of Victory",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 6,
+        "landCount": 0,
+        "libraryCount": 20,
+        "landsPlayed": {
+            "me": 1
+        },
+        "life": {
+            "me": 12,
+            "opp": 12
+        }
+    },
     "self-sacrificing ETB: casts Phlage from hand for lethal": {
         "cards": [
             {

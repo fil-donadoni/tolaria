@@ -6706,6 +6706,41 @@ function resolvedMoveReading(
     };
 }
 
+/** Whether `move`, once applied and settled, costs its own mover on the life
+ *  axis: life lost (a payment, or damage — CR 120.3a), poison counters gained
+ *  (damage from an infect source, CR 120.3b), or the game itself (CR 704.5a).
+ *  Read off the settled position, never off the card: the trigger a played
+ *  land fires (an "extra land deals damage to you" enchantment, a "whenever a
+ *  land enters, its controller takes damage" artifact) resolves inside the
+ *  settle like any other. The `free-development` tie-break's premise — a
+ *  development move has no cost, so deferring it is never right — holds only
+ *  when this reads false. A throw reads as no cost: the probe could not
+ *  simulate the move, so the rule keeps the reading it had without it. */
+export function developmentCostsMover(
+    state: GameState,
+    move: Move,
+    moverId: string,
+    weights: EvalWeights
+): boolean {
+    const me = state.players.find((p) => p.id === moverId);
+    if (!me) return false;
+    const probe = cloneGameState(state);
+    let settled: GameState;
+    try {
+        applyMoveInSearch(probe, moverId, move);
+        settled = settleStackForBreakdown(probe, moverId, weights);
+    } catch {
+        return false;
+    }
+    const after = settled.players.find((p) => p.id === moverId);
+    if (!after) return false;
+    return (
+        after.life < me.life ||
+        (after.poisonCounters ?? 0) > (me.poisonCounters ?? 0) ||
+        hasLostGame(settled, moverId)
+    );
+}
+
 /** What one answer to the head choice settles to, and WHERE the settle
  *  stopped. Two readings are comparable only at the same `frontier` (PR review
  *  finding 1): a completed settle and a bailed one measure different
@@ -7769,6 +7804,21 @@ export function selectRootMove(
     // (CR 305.1: playing a land is a special action, taken in the mover's own
     // main phase with an empty stack), unless that `pass` line spends the
     // turn's one drop on a land out of exile instead.
+    // Every `free-development` arm promotes a move on the premise that it
+    // costs nothing; a move whose settled resolution costs its mover life,
+    // poison or the game (`developmentCostsMover`) is left to the search's own
+    // reading. Probed lazily, once per edge, and only for an edge that already
+    // qualified on every cheaper test.
+    const selfCost = new Map<Edge, boolean>();
+    const freeOfSelfCost = (e: Edge): boolean => {
+        if (!rootState || !botId) return true;
+        let costs = selfCost.get(e);
+        if (costs === undefined) {
+            costs = developmentCostsMover(rootState, e.move, botId, weights);
+            selfCost.set(e, costs);
+        }
+        return !costs;
+    };
     const isLandDropOver = (e: Edge, passEdge: Edge): boolean =>
         e.move.kind === "play-land" &&
         mean(e) >= bestMean - weights.outcomeEps &&
@@ -7782,7 +7832,8 @@ export function selectRootMove(
                 passEdge,
                 moves
             )
-        );
+        ) &&
+        freeOfSelfCost(e);
     // The selector's one exit. A rule that HOLDS an action answers `pass`
     // (hold-trick, self-harm-removal, wasted-mana-hold, standing-spend-hold,
     // the `last-window-deferral` hold); the land drop is no part of what it
@@ -8265,7 +8316,8 @@ export function selectRootMove(
                         )) ||
                     (!!rootState &&
                         (isFreeManaSourceCast(rootState, e.move, botId) ||
-                            isManaDorkCast(rootState, e.move, botId))))
+                            isManaDorkCast(rootState, e.move, botId)))) &&
+                freeOfSelfCost(e)
         );
         if (develop)
             return finish(develop, "free-development", develop !== best);
@@ -8300,7 +8352,8 @@ export function selectRootMove(
                 e.move.kind === "cast-spell" &&
                 e.move.tapPlan.length === 0 &&
                 isFreeManaSourceCast(rootState, e.move, botId) &&
-                freeSourceAddsMana(rootState, botId, e.move, weights)
+                freeSourceAddsMana(rootState, botId, e.move, weights) &&
+                freeOfSelfCost(e)
         );
         if (first) return finish(first, "free-development", true);
     }
@@ -8672,6 +8725,7 @@ export function selectRootMove(
             if (mean(e) < bestMean - weights.outcomeEps) continue;
             if (!isSorcerySpeedPermanentCast(rootState, e.move, botId))
                 continue;
+            if (!freeOfSelfCost(e)) continue;
             if (!develop || meanMargin(e) > meanMargin(develop)) develop = e;
         }
         if (develop)
