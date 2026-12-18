@@ -190,6 +190,9 @@ owner, order hidden). For the OPPONENT there are two worlds:
   without `hands` it throws. The harness (`src/lib/ai/selfplay/armCensus.ts`)
   searches every arm, and an independently seeded Clairvoyant judge, on the
   deciding seat's wire viewpoint; the game continues on the base arm's move.
+  The reading (`src/lib/ai/selfplay/armCensusReading.ts`) turns its records
+  into flip rates, the signal, the dose capture and the exit-rule verdict,
+  with intervals resampled over games.
 
 PRD issue #2787 (opponent model) is CLOSED: it delivered the informed seat
 above (issues #2789, #2791). Nothing replaces the placeholders; the owner's
