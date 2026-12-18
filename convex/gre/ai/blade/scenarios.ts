@@ -38823,14 +38823,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #12018, anchor of the hand-cast pair (the control). Three large creature cards in the Bot's graveyard against two small ones on its battlefield: the spell is the whole game. Measured: cast on 20 of 20 seeds, before and after the graveyard-reach change. The board sits at the reward ceiling, so the pick is `material-tiebreak` on every seed, by a margin gap near 280.",
     },
     {
+        // A PREDICATE, kept out of the weight fit: holding is right only
+        // because the search finds the opponent's Tormod's Crypt activation in
+        // response. The 1-ply leaf of the cast resolves the spell, so as a
+        // verdict the pair sat about 530 points beyond any weight; the fit
+        // spent its trust region on it and on the cascade half below, and the
+        // `disruption` and `tempo` latents halved, which flipped the
+        // counterspell holds against a Savannah Lions (issue #13301). The
+        // anchor above stays a conditional Test Position with no half.
         label: "Graveyard hate: holds the mass reanimation spell under an untapped exile artifact",
-        pairOf: {
-            anchor: "Graveyard hate: casts the mass reanimation spell with no exile artifact across the table",
-            discriminant: {
-                kind: "card",
-                detail: "an untapped graveyard-exile artifact under the opponent",
-            },
-        },
         spec: {
             cards: [
                 { name: "Living Death", owner: "me", zone: "hand" },
@@ -38856,7 +38857,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { moves: [{ kind: "pass" }] },
+        expect: {
+            predicate: (move, state) =>
+                matchesMove(state, move, { kind: "pass" }),
+            describe: "passes, holding the mass reanimation spell",
+        },
         note: "Issue #12018, the hand-cast pair's hold half. The opponent's activation in response is found: the cast reads 0.53 against 0.68 for `pass`, `mean-reward` on 20 of 20 seeds, before and after the change. This pair never was the red one. The board gives the opponent nothing on purpose: with opposing creatures to sweep, casting into the artifact is a defensible trade and the pick is a tie.",
     },
     {
@@ -38976,14 +38981,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #12018, anchor of the cascade pair: the library is the `living-end` preset list, where the mass reanimation spell is the only card the walk can stop at (CR 702.85a). Taken at the opponent's end step: in the Bot's own precombat main an instant's cast and its hold reach the same leaves, a real tie (cast on 6 of 20 seeds there). Measured: cast on 20 of 20 by `mean-reward`.",
     },
     {
+        // A PREDICATE, kept out of the weight fit, like the mass reanimation
+        // hold above: the 1-ply leaf of the cast resolves the cascade into
+        // the reanimation, so as a verdict the pair sat about 1,230 points
+        // beyond any weight (issue #13301).
         label: "Graveyard hate: holds the cascade spell under an untapped exile artifact",
-        pairOf: {
-            anchor: "Graveyard hate: casts the cascade spell into its mass reanimation with no exile artifact across the table",
-            discriminant: {
-                kind: "card",
-                detail: "an untapped graveyard-exile artifact under the opponent",
-            },
-        },
         spec: {
             cards: [
                 { name: "Violent Outburst", owner: "me", zone: "hand" },
@@ -39089,7 +39091,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { moves: [{ kind: "pass" }] },
+        expect: {
+            predicate: (move, state) =>
+                matchesMove(state, move, { kind: "pass" }),
+            describe: "passes, holding the cascade spell",
+        },
         note: "Issue #12018, the field case: the Bot cast its cascade spell into the artifact. The Cast / Decline window bounds the loss to the cascade spell itself, so the two lines differ by one card and by what the graveyard is worth; that worth read zero, because the graveyard-reach gate saw neither the exile relay of the reanimation spell nor a recovery spell reached through a held cascade spell. Before the change: `pass` on 20 of 20, 12 of them by `material-tiebreak`. After: 20 of 20, 17 by `mean-reward`, ROBUST. On a board at the reward ceiling (an opponent with no permanents) the same pick stays a tie under any Evaluation: cast on 2 of 20 seeds at 400 iterations and 11 of 20 at 200, before and after.",
     },
     {
