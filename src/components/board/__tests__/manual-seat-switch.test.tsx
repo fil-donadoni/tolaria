@@ -90,6 +90,7 @@ vi.mock("convex/react", async () => {
     };
     return {
         useMutation: () => vi.fn(),
+        useConvex: () => ({ query: vi.fn(), mutation: vi.fn() }),
         useQuery: resolve,
         useQueries: mockUseQueries(resolve),
         usePaginatedQuery: () => ({
