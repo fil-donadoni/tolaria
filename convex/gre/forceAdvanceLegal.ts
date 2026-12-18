@@ -36,6 +36,7 @@ import { sweepUnlessResolutionSuspended } from "./pendingChoiceResume";
 import { drainAutoPasses } from "./phases";
 import { declineRebound } from "./rebound";
 import { selectSacrificeOnState } from "./sacrificePick";
+import { respondToShortcutOnState } from "./shortcut";
 import { checkStateBasedActions } from "./sba";
 import type { GameState } from "./state";
 
@@ -184,6 +185,10 @@ function choiceAnswerRank(action: ChoiceAction): number | null {
             return action.reveal ? 100 : 0;
         case "submit-choice":
             return 1 + action.cardInstanceIds.length;
+        // CR 732.2b — accepting takes only the passes the proposal names;
+        // a deviation hands the seat a priority it would then owe again.
+        case "submit-shortcut-response":
+            return action.deviateAt === undefined ? 0 : 100;
         case "submit-name-card":
             return null;
         default:
@@ -243,6 +248,11 @@ function applyChoiceAnswer(
             return action.kind === "submit-madness-decline"
                 ? "madness:decline"
                 : "rebound:decline";
+        case "submit-shortcut-response":
+            respondToShortcutOnState(state, playerId, action.deviateAt);
+            return action.deviateAt === undefined
+                ? "shortcut:accept"
+                : `shortcut:deviate:${action.deviateAt}`;
         case "submit-name-card":
             throw new Error("A name-card choice has no auth-free answer");
         default:

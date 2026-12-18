@@ -146,6 +146,9 @@ export const NON_ZONE_CANDIDATE_SOURCE: Record<
     "madness-cast": "none",
     "rebound-cast": "none",
     "number-pick": "none",
+    // CR 732.2b — answered by its own mutation with accept or a repetition
+    // number, never a candidate id.
+    "shortcut-response": "none",
 };
 
 export function nonZoneChoiceCandidateIds(head: NonZoneChoiceHead): string[] {

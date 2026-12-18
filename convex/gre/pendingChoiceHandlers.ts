@@ -47,6 +47,7 @@ import {
     pilePickActions,
     randomRevealActions,
     reboundCastActions,
+    shortcutResponseActions,
     triggerModeActions,
     triggerOrderActions,
     zonePickActions,
@@ -171,6 +172,10 @@ export const PENDING_CHOICE_HANDLERS: Record<
     "number-pick": {
         submit: answeredBy("submitNumberChoice"),
         legalActions: numberPickActions,
+    },
+    "shortcut-response": {
+        submit: answeredBy("respondToShortcut"),
+        legalActions: shortcutResponseActions,
     },
     "random-reveal": {
         submit: answeredBy("submitRandomRevealAck"),

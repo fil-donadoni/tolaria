@@ -73,6 +73,8 @@ const PENDING_CHOICE_KIND_LABELS: Record<PendingChoiceKind, string> = {
     "replacement-order": "Apply first",
     // numeric-nomination family (CR 107.1b / 107.3f, issue #1701)
     "number-pick": "Choose an amount",
+    // CR 732.2b — accept or shorten a proposed shortcut
+    "shortcut-response": "Shortcut",
     // random-reveal family (CR 705, ADR 0023)
     "random-reveal": "Coin flip",
     // pile-division divide-then-choose family (ADR 0053)

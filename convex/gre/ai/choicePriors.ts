@@ -470,6 +470,7 @@ export function heuristicChoicePrior(
         case "divide-piles":
         case "pick-pile":
         case "number-pick":
+        case "shortcut-response":
         case "replacement-order":
             // CR 616.1 — the replacement-order options are valued by search
             // (each option's resumed outcome), not by a prior.

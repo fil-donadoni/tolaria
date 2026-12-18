@@ -493,6 +493,11 @@ import {
     passPriorityOnState,
 } from "./gre/owedInputDeclines";
 import {
+    proposeShortcutOnState,
+    respondToShortcutOnState,
+} from "./gre/shortcut";
+import type { ShortcutStep } from "./gre/types";
+import {
     abandonPendingPayment,
     refundChosenManaOutput,
     refundFixedManaOutput,
@@ -13586,6 +13591,100 @@ export const submitNumberChoice = mutation({
         if (answersAssist && state.pendingCast) {
             tryAutoCommitPendingCast(state, state.pendingCast.playerId);
         }
+
+        const nextSeq = gameState.seq + 1;
+        await saveGameState(ctx, args.gameId, nextSeq, state, gameState);
+        await finalizeGameOver(ctx, args.gameId, nextSeq, state);
+    },
+});
+
+/** One proposer choice of a shortcut repetition (`ShortcutStep`,
+ *  `gre/types.ts`). Passes are not steps: the engine implies them. */
+const shortcutStepValidator = v.union(
+    v.object({
+        kind: v.literal("activate-ability"),
+        cardInstanceId: v.string(),
+        abilityId: v.string(),
+    }),
+    v.object({
+        kind: v.literal("resolution-choice"),
+        choiceKind: v.string(),
+        cardInstanceIds: v.array(v.string()),
+    }),
+    v.object({
+        kind: v.literal("submit-target"),
+        targets: v.array(
+            v.object({
+                type: v.union(
+                    v.literal("permanent"),
+                    v.literal("player"),
+                    v.literal("spell"),
+                    v.literal("graveyard-card")
+                ),
+                id: v.string(),
+                playerId: v.optional(v.string()),
+            })
+        ),
+    })
+);
+
+/** CR 732.2a — the player with priority proposes a loop: the steps of ONE
+ *  repetition. The server replays it on a clone, certifies the loop and
+ *  derives the repetition count itself — there is no count argument, so a
+ *  client cannot choose how far the game advances. The other player receives
+ *  one `shortcut-response` choice. The whole rules path is
+ *  `proposeShortcutOnState` (`gre/shortcut.ts`); this mutation is I/O only. */
+export const proposeShortcut = mutation({
+    args: {
+        gameId: v.id("games"),
+        playerId: v.string(),
+        steps: v.array(shortcutStepValidator),
+    },
+    handler: async (ctx, args) => {
+        // SECURITY (issue #1645 review): seat-addressed mutation — the
+        // caller must own the handle they name. See `assertCallerActsForSeat`.
+        await assertCallerActsForSeat(ctx, args.gameId, args.playerId);
+        const gameState = await getLatestGameState(ctx, args.gameId);
+        if (!gameState) throw new Error("Game not found");
+
+        const state = structuredClone(gameState.state) as GameState;
+        // `choiceKind` crosses as a string; a kind no choice carries never
+        // matches the head choice, so the replay refuses it.
+        proposeShortcutOnState(
+            state,
+            args.playerId,
+            args.steps as ShortcutStep[]
+        );
+
+        await saveGameState(
+            ctx,
+            args.gameId,
+            gameState.seq + 1,
+            state,
+            gameState
+        );
+    },
+});
+
+/** CR 732.2b / 732.2c — the other player answers a shortcut proposal: accept
+ *  (`deviateAt` absent) takes every repetition through the real stack;
+ *  `deviateAt: k` takes k − 1 and hands the responder priority in repetition
+ *  k, where they will act differently. One call, whatever the count. */
+export const respondToShortcut = mutation({
+    args: {
+        gameId: v.id("games"),
+        playerId: v.string(),
+        deviateAt: v.optional(v.number()),
+    },
+    handler: async (ctx, args) => {
+        // SECURITY (issue #1645 review): seat-addressed mutation — the
+        // caller must own the handle they name. See `assertCallerActsForSeat`.
+        await assertCallerActsForSeat(ctx, args.gameId, args.playerId);
+        const gameState = await getLatestGameState(ctx, args.gameId);
+        if (!gameState) throw new Error("Game not found");
+
+        const state = structuredClone(gameState.state) as GameState;
+        respondToShortcutOnState(state, args.playerId, args.deviateAt);
 
         const nextSeq = gameState.seq + 1;
         await saveGameState(ctx, args.gameId, nextSeq, state, gameState);
