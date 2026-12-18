@@ -1,6 +1,8 @@
 // Deck-relative distance columns of the generated vector (ADR 0186,
-// Decisions 3 and 4): how far the position is from what the seat's own cards
+// Decisions 3 and 4): how far the position is from what a seat's cards
 // require, and whether what the seat holds can fetch the missing pieces.
+// Read for both sides (ADR 0192, Amendment VI), each from its own list —
+// what is read differs by side, under WHAT EACH SIDE READS below.
 //
 // A multi-turn intention is carried by the value of the positions on the way
 // (Decision 3). "One tutor away from the full set, holding the tutor" is such
@@ -71,7 +73,26 @@
 // payable when the seat's untapped mana pays its mana cost now (`canPayCost`,
 // the castability gate's own greedy) and a `{T}` it asks for is untapped.
 //
-// A SEAT WITH NO DECK KNOWLEDGE yields no column: zero, never a guess.
+// WHAT EACH SIDE READS. The OBSERVER is the seat the vector is read for.
+//
+//   * `self` — the observer's own list, its own hand, and its library as the
+//     list minus what is public, in its hand, or put face down by it (it
+//     knows what it put there). Its searches: a spell or a from-hand
+//     ability in hand, an ability of a permanent it controls.
+//   * `opp` — the other seat's list, where the level grants it
+//     (`DIFFICULTY_KNOWS_OPPONENT`). Its hand is never read, a card of it the
+//     observer was shown included: the search fills that hand with SAMPLED
+//     cards, so a column reading it would change with the sample. Hand and
+//     library are one unseen set, the list minus what the OBSERVER sees in
+//     public zones (`unseenRemainder` with the observer's id), and an unseen
+//     copy costs what a library copy costs — never the hand's cost, which
+//     would say the seat holds every card it has not shown. Its own
+//     face-down cards stay in that set: the observer cannot subtract them.
+//     Its searches: an ability of a permanent it controls, never a card in
+//     its hand.
+//
+// A SEAT WITH NO DECK KNOWLEDGE yields no column: zero, never a guess. The
+// recognised deck (issue #12025) stands in for no list.
 
 import { tryGetDefinition } from "../../../cards/registry";
 import {
@@ -736,8 +757,9 @@ export function requirementShapes(
 // Reading a position against them
 // ---------------------------------------------------------------------------
 
-/** Where the seat's copies of each card id are, read from public zones and
- *  the seat's own hand. */
+/** Where the seat's copies of each card id are, read from public zones and,
+ *  for the observer's own seat, its hand. On the other seat `hand` is empty
+ *  and `library` is the whole unseen set. */
 type Copies = {
     battlefield: Map<string, number>;
     hand: Map<string, number>;
@@ -756,7 +778,8 @@ function cardIdOf(card: { card: unknown }): string {
 function copiesOf(
     state: GameState,
     seat: PlayerState,
-    list: readonly string[]
+    list: readonly string[],
+    observerId: string
 ): Copies {
     const copies: Copies = {
         battlefield: new Map(),
@@ -768,17 +791,23 @@ function copiesOf(
         const card = seat.battlefield[i];
         if (!card.faceDown) bump(copies.battlefield, cardIdOf(card));
     }
-    for (let i = 0; i < seat.hand.length; i++) {
-        bump(copies.hand, cardIdOf(seat.hand[i]));
-    }
     for (let i = 0; i < seat.graveyard.length; i++) {
         bump(copies.graveyard, cardIdOf(seat.graveyard[i]));
     }
-    // The decklist minus every copy accounted for in a public zone is the
-    // hand plus the library; the seat reads its own hand.
+    // The decklist minus every copy the observer accounts for in a public
+    // zone is the hand plus the library.
     const unseen = new Map<string, number>();
-    const remainder = unseenRemainder(state, seat, list, seat.id);
+    const remainder = unseenRemainder(state, seat, list, observerId);
     for (let i = 0; i < remainder.length; i++) bump(unseen, remainder[i]);
+    if (seat.id !== observerId) {
+        // The other seat: its hand is never read, and every unseen copy
+        // costs what a library copy costs (ADR 0192, Amendment VI).
+        copies.library = unseen;
+        return copies;
+    }
+    for (let i = 0; i < seat.hand.length; i++) {
+        bump(copies.hand, cardIdOf(seat.hand[i]));
+    }
     // The seat's own face-down cards are not in its library, though no
     // OBSERVER could subtract them: the seat knows what it put face down.
     const ownFaceDown = new Map<string, number>();
@@ -908,7 +937,8 @@ function searchFiltersOf(
 function searchesOf(
     state: GameState,
     seat: PlayerState,
-    now: ManaUnits
+    now: ManaUnits,
+    readsHand: boolean
 ): Search[] {
     const out: Search[] = [];
     const life = seat.life;
@@ -932,8 +962,11 @@ function searchesOf(
             });
         }
     };
-    for (let h = 0; h < seat.hand.length; h++) {
-        const def = tryGetDefinition(cardIdOf(seat.hand[h]));
+    // The other seat's hand is never read: only a search on a permanent it
+    // controls is counted.
+    const hand = readsHand ? seat.hand : [];
+    for (let h = 0; h < hand.length; h++) {
+        const def = tryGetDefinition(cardIdOf(hand[h]));
         if (!def) continue;
         if (!def.types.includes("Land")) {
             push(
@@ -1003,10 +1036,12 @@ function findsOf(search: Search, library: ReadonlyMap<string, number>) {
 const FAR = 4;
 
 /**
- * The deck-relative distance measures of `seat`, keyed by `NEED_MEASURES`
- * position. `list` is the seat's own decklist (its Deck Knowledge); with no
- * list there is nothing to read and every measure is zero. `now` is the mana
- * the seat can pay with right now.
+ * The deck-relative distance measures of `seat`, read by `observerId`, keyed
+ * by `NEED_MEASURES` position. `list` is `seat`'s decklist (its Deck
+ * Knowledge); with no list there is nothing to read and every measure is
+ * zero. `now` is the mana the seat can pay with right now. `seat` is the
+ * observer's own (`self`) or the other one (`opp`): what each reads is the
+ * header's WHAT EACH SIDE READS.
  *
  * `distanceMin` is zero in three positions — every requirement met, none
  * reachable, none stated — which `met`, `unreachable` and `requirements`
@@ -1016,7 +1051,8 @@ export function deckNeedMeasures(
     state: GameState,
     seat: PlayerState,
     list: readonly string[] | undefined,
-    now: ManaUnits
+    now: ManaUnits,
+    observerId: string
 ): Map<NeedMeasure, number> {
     const out = new Map<NeedMeasure, number>();
     if (!list || list.length === 0) return out;
@@ -1024,8 +1060,8 @@ export function deckNeedMeasures(
         if (by !== 0) out.set(measure, (out.get(measure) ?? 0) + by);
     };
 
-    const copies = copiesOf(state, seat, list);
-    const searches = searchesOf(state, seat, now);
+    const copies = copiesOf(state, seat, list, observerId);
+    const searches = searchesOf(state, seat, now, seat.id === observerId);
     const finds = searches.map((search) => findsOf(search, copies.library));
     const findSets = finds.map((ids) => new Set(ids));
     const searchIds = new Set<string>();

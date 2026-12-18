@@ -23,9 +23,11 @@
 // opponent's hand than the projection of that state would hand the Brain. The
 // cards the search SAMPLES into that hand are not the opponent's cards.
 //
-// THE SEAT'S OWN LIST is read by the `need` family (`deckNeeds.ts`), handed in
+// EACH SEAT'S LIST is read by the `need` family (`deckNeeds.ts`), handed in
 // as Deck Knowledge: what its cards require and how far the position is from
-// it, never what order the library is in.
+// it, never what order the library is in. The seat's own list feeds `self`;
+// the other seat's, where the level grants it, feeds `opp` — its hand never
+// read (ADR 0192, Amendment VI). A side with no list reads zero.
 //
 // TWO PLAYERS is what the Bot plays; with more, every seat that is not
 // `seatId` adds into `opp`.
@@ -874,19 +876,22 @@ function addPlayer(
     return census.now;
 }
 
-/** The `need` family: the seat's own list read against the position. */
+/** The `need` family: `seat`'s list read against the position by
+ *  `observerId`, into the side `seat` is to the observer. */
 function addNeeds(
     run: Run,
     state: GameState,
     seat: PlayerState,
     list: readonly string[] | undefined,
-    now: ManaUnits
+    now: ManaUnits,
+    observerId: string
 ): void {
-    const measures = deckNeedMeasures(state, seat, list, now);
+    const measures = deckNeedMeasures(state, seat, list, now, observerId);
+    const side = seat.id === observerId ? SELF : OPP;
     for (let k = 0; k < NEED_MEASURES.length; k++) {
         add(
             run,
-            columnAt(run.layout, "need", k, 0),
+            columnAt(run.layout, "need", k, side),
             measures.get(NEED_MEASURES[k]) ?? 0
         );
     }
@@ -905,7 +910,8 @@ function addNeeds(
  * Same contract as everywhere else — valid only while `state` is not mutated.
  *
  * `deckKnowledge` is what the search knows of each seat's list; the `need`
- * family reads the entry of `seatId` and is zero without one.
+ * family reads each seat's entry into its side and is zero on a side
+ * without one.
  */
 export function generatedVector(
     state: GameState,
@@ -972,15 +978,14 @@ function walk(
     for (let i = 0; i < state.players.length; i++) {
         const player = state.players[i];
         const now = addPlayer(run, state, player, seatId);
-        if (player.id === seatId) {
-            addNeeds(
-                run,
-                state,
-                player,
-                knowledgeFor(deckKnowledge, seatId),
-                now
-            );
-        }
+        addNeeds(
+            run,
+            state,
+            player,
+            knowledgeFor(deckKnowledge, player.id),
+            now,
+            seatId
+        );
     }
 
     for (let i = 0; i < state.stack.length; i++) {

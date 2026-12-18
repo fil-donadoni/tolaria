@@ -83,9 +83,13 @@ export function mulliganSpotOf(
     }
     const deck =
         position.deckKnowledge?.find((k) => k.seat === "me")?.cards ?? [];
+    const opponentDeck = position.deckKnowledge?.find(
+        (k) => k.seat === "opp"
+    )?.cards;
     const spot: MulliganSpot = {
         hand,
         deck: deck.slice(),
+        ...(opponentDeck?.length ? { opponentDeck: opponentDeck.slice() } : {}),
         onThePlay: position.spec.activePlayer !== "opp",
         bottomCount,
         mulligansTaken: position.spec.mulligansTaken?.me ?? bottomCount,
@@ -249,9 +253,20 @@ export function mulliganSpotOfState(
         if (name === null) return null;
         deck.push(name);
     }
+    // The other seat's list, where the level grants it (ADR 0192, Amendment
+    // VI): what its `opp` Deck Needs are read from. An id the catalogue does
+    // not name is left out, as the Needs leave it out.
+    const opponentDeck: string[] = [];
+    const other = state.players.find((p) => p.id !== seatId);
+    const otherIds = other ? (knowledgeFor(deckKnowledge, other.id) ?? []) : [];
+    for (let d = 0; d < otherIds.length; d++) {
+        const name = nameOf(otherIds[d]);
+        if (name !== null) opponentDeck.push(name);
+    }
     return {
         hand,
         deck,
+        ...(opponentDeck.length > 0 ? { opponentDeck } : {}),
         onThePlay: state.activePlayerId === seatId,
         bottomCount,
         mulligansTaken: state.mulligan.mulligansTaken[seat] ?? 0,

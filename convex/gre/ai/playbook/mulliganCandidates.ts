@@ -16,9 +16,11 @@
 // two Forests in hand are one way of bottoming a Forest, never two.
 //
 // THE POSITION (`mulliganPosition`): the hand as the seat's `hand` cards, by
-// name; the deck as its Deck Knowledge; play or draw as `activePlayer` (CR
-// 103.1); the mulligans taken as `mulligansTaken` (left out at none); the rest
-// of the deck counted in the library.
+// name; the deck as its Deck Knowledge, and the other seat's list beside it
+// where the level grants it (ADR 0192, Amendment VI — what its `opp` Deck
+// Needs are read from); play or draw as `activePlayer` (CR 103.1); the
+// mulligans taken as `mulligansTaken` (left out at none); the rest of the
+// deck counted in the library.
 //
 // A LEAF: it imports types only, so the page can recompute the keys a reply
 // must carry without bundling the engine (`brain.ts`), and a script can deal
@@ -34,6 +36,9 @@ export type MulliganSpot = {
     hand: string[];
     /** The seat's decklist, by name (one entry per copy); empty when unknown. */
     deck: string[];
+    /** The other seat's decklist, by name (one entry per copy), where the
+     *  level grants it (issue #3610); absent otherwise. */
+    opponentDeck?: string[];
     /** CR 103.1 — the seat takes the first turn. */
     onThePlay: boolean;
     /** CR 103.5 — cards the seat must put on the bottom now; 0 while it
@@ -189,12 +194,17 @@ export function mulliganPosition(spot: MulliganSpot): PlaybookPosition {
             ? { mulligansTaken: { me: spot.mulligansTaken } }
             : {}),
     };
+    const deckKnowledge: NonNullable<PlaybookPosition["deckKnowledge"]> = [];
+    if (spot.deck.length > 0) {
+        deckKnowledge.push({ seat: "me", cards: spot.deck.slice() });
+    }
+    if (spot.opponentDeck?.length) {
+        deckKnowledge.push({ seat: "opp", cards: spot.opponentDeck.slice() });
+    }
     return {
         spec,
         seat: "me",
-        ...(spot.deck.length > 0
-            ? { deckKnowledge: [{ seat: "me", cards: spot.deck.slice() }] }
-            : {}),
+        ...(deckKnowledge.length > 0 ? { deckKnowledge } : {}),
     };
 }
 

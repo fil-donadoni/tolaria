@@ -277,8 +277,13 @@ describe("deck-relative distance — what the seat may read (issue #10856)", () 
     it("a seat with no Deck Knowledge yields zeros, never a guess", () => {
         for (const state of [tron("hand"), amulet("Summoner's Pact")]) {
             expect(need(state, undefined)).toEqual([]);
-            // Knowledge of ANOTHER seat's list is not the seat's own.
-            expect(need(state, TRON, "p2")).toEqual([]);
+            // Knowledge of ANOTHER seat's list is not the seat's own: it
+            // feeds the `opp` side only (issue #3610).
+            expect(
+                need(state, TRON, "p2").filter(([name]) =>
+                    name.endsWith(".self")
+                )
+            ).toEqual([]);
             expect(need(state, [])).toEqual([]);
         }
     });
