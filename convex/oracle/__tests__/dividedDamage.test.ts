@@ -506,15 +506,15 @@ describe("divided damage — refused neighbours (fail-closed)", () => {
         ]);
     }
 
-    it("refuses 'attacking or blocking' — the descriptor cannot read the disjunction (Deft Dismissal)", () => {
-        refusedAt(
+    it("reads 'attacking or blocking' as an OR combat-role filter (Deft Dismissal)", () => {
+        const outcome = compileCard(
             line(
                 "Deft Dismissal",
                 "{3}{W}",
                 "Deft Dismissal deals 3 damage divided as you choose among one, two, or three target attacking or blocking creatures."
-            ),
-            "attacking or blocking creatures"
+            )
         );
+        expect(outcome.state).toBe("ready");
     });
 
     it("refuses 'and/or' — the descriptor cannot read the conjunction (Ignite Disorder)", () => {

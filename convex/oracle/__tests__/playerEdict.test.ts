@@ -416,7 +416,7 @@ describe("player edict — refusals (fail-closed, ADR 0105 § 2)", () => {
         // "attacking or blocking" is two roles; the filter reads one (Celestial Flare).
         [
             "Target player sacrifices an attacking or blocking creature of their choice.",
-            "attacking or blocking creature",
+            'only "attacking" is expressible',
         ],
         // Stacked colour adjectives are an intersection, which the filter's
         // OR-list cannot say; only a printed "or" is read (Dystopia).
