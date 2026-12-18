@@ -268,7 +268,8 @@ import {
     getMinimumBlockers,
 } from "./combat";
 import { isSorceryTimingFor } from "./phases";
-import { loyaltyActivationViolation } from "./loyalty";
+import { currentLoyalty, loyaltyActivationViolation } from "./loyalty";
+import { fairShareQuotas, splitAttackTargets } from "./attackSplits";
 import { effectivePermanentView } from "./permanentView";
 import {
     FACE_DOWN_CARD_ID,
@@ -6699,14 +6700,16 @@ export function enumerateAttackerMoves(
             )
         );
 
-    // CR 508.1a (issue #1220) — the bot must also be able to attack a
-    // planeswalker the defender controls, not only the defending player. For
-    // each defending planeswalker, add one variant per non-empty subset that
-    // directs the whole declared attack at that planeswalker (attackTargets
-    // maps every attacker → that planeswalker). This keeps the option available
-    // to the search without a per-attacker combinatorial blow-up; the evaluator
-    // picks the player-vs-planeswalker split. `applyMove` drops targets for
-    // attackers/planeswalkers that are no longer legal.
+    // CR 508.1b — when the defender controls planeswalkers, each attacker is
+    // announced at the player or at one of them. The full attacker-by-target
+    // product is out of reach, so beside the plain declarations (everything
+    // at the player) each attacker subset offers, per defending planeswalker,
+    // the whole attack at it and the SPLIT that sends its smallest covering
+    // force at it and the rest at the player (`attackSplits.ts`); with two or
+    // more planeswalkers, one more split covers each in turn. These share ONE
+    // `MAX_COMBINATIONS` window, fairly across the streams, so a cut keeps
+    // the plain list whole and never drops every split of one planeswalker.
+    // `applyMove` drops targets for attackers/planeswalkers no longer legal.
     const defenderPlaneswalkers = (defBf ?? []).filter((c) =>
         isPlaneswalker(c)
     );
@@ -6719,27 +6722,52 @@ export function enumerateAttackerMoves(
             .filter((c) => pinnedAttackDefenderOf(c, state) !== undefined)
             .map((c) => c.id)
     );
-    const pwMoves: Move[] = [];
-    for (let i = 0; i < defenderPlaneswalkers.length; i++) {
-        const pw = defenderPlaneswalkers[i];
-        for (let j = 0; j < subsets.length; j++) {
-            const attackerIds = subsets[j];
-            const attackTargets: Record<string, string> = {};
-            for (let k = 0; k < attackerIds.length; k++) {
-                const id = attackerIds[k];
-                if (!pinnedIds.has(id)) attackTargets[id] = pw.id;
-            }
-            // No attacker free to aim at the walker: the variant is the plain
-            // declaration `baseMoves` already holds.
-            if (Object.keys(attackTargets).length === 0) continue;
-            const variantList = withExertVariants(attackerIds);
-            for (let k = 0; k < variantList.length; k++) {
-                const variant = variantList[k];
-                if (pwMoves.length >= MAX_COMBINATIONS) break;
-                pwMoves.push({ ...variant, attackTargets });
+    const walkers = defenderPlaneswalkers.map((pw) => ({
+        id: pw.id,
+        loyalty: currentLoyalty(pw),
+    }));
+    const powerOf = (id: string): number => {
+        const card = byId.get(id);
+        return card ? getEffectivePower(state, card) : 0;
+    };
+    const wholeStreams: Move[][] = walkers.map(() => []);
+    const splitStreams: Move[][] = walkers.map(() => []);
+    const multiStream: Move[] = [];
+    const aimed = (
+        attackerIds: string[],
+        attackTargets: Record<string, string>
+    ): Move[] =>
+        withExertVariants(attackerIds).map((variant) => ({
+            ...variant,
+            attackTargets,
+        }));
+    for (let j = 0; j < subsets.length; j++) {
+        const attackerIds = subsets[j];
+        const aimable = attackerIds.filter((id) => !pinnedIds.has(id));
+        // No attacker free to aim at a walker: every variant is the plain
+        // declaration `baseMoves` already holds.
+        if (aimable.length === 0) continue;
+        const splits = splitAttackTargets(aimable, powerOf, walkers);
+        for (let i = 0; i < walkers.length; i++) {
+            const whole = Object.fromEntries(
+                aimable.map((id) => [id, walkers[i].id])
+            );
+            wholeStreams[i].push(...aimed(attackerIds, whole));
+            const perWalker = splits.perWalker[i];
+            for (let k = 0; k < perWalker.length; k++) {
+                splitStreams[i].push(...aimed(attackerIds, perWalker[k]));
             }
         }
+        for (let k = 0; k < splits.multi.length; k++) {
+            multiStream.push(...aimed(attackerIds, splits.multi[k]));
+        }
     }
+    const streams = [...wholeStreams, ...splitStreams, multiStream];
+    const quotas = fairShareQuotas(
+        streams.map((s) => s.length),
+        MAX_COMBINATIONS
+    );
+    const pwMoves: Move[] = streams.flatMap((s, i) => s.slice(0, quotas[i]));
 
     const declarations = baseMoves.concat(pwMoves);
     return declarations.concat(enlistVariants(state, player, declarations));
