@@ -51,39 +51,49 @@ import { ARTIFACT_COUNT_RULES } from "./rules/artifacts";
 import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
 import { CHEAT_RULES, TRIGGER_RULES } from "./rules/cheats";
 import { DISCARD_RULES } from "./rules/graveyardFuel";
+import { HATE_RULES } from "./rules/hate";
 import { IN_GRAVEYARD_RULES } from "./rules/inGraveyard";
 import { LAND_ENTERS_RULES } from "./rules/landEnters";
+import { RAMP_RULES } from "./rules/ramp";
+import { REMOVAL_RULES } from "./rules/removal";
 import { imperativeBodiesOf } from "./rules/sites";
 import { CHEAP_SPELL_RULES, SPELLS_CAST_RULES } from "./rules/spells";
 import { wrappedFamilyRules } from "./rules/wrap";
 import {
+    HATE_ROLE,
     ruleSide,
     type CapabilityAsk,
+    type CapabilityReadingRole,
     type CapabilityRelation,
     type CapabilityRule,
     type EnablerQuantities,
+    type HateRule,
     type SupplyZone,
     type UnreadShape,
 } from "./types";
 
+export { HATE_RULES } from "./rules/hate";
 export {
     CAPABILITY_RELATIONS,
+    HATE_ROLE,
     ruleGoalsOn,
     ruleSide,
     type CapabilityAsk,
+    type CapabilityReadingRole,
     type CapabilityRelation,
     type CapabilityRole,
     type CapabilityRule,
     type EnablerQuantities,
+    type HateRule,
     type UnreadShape,
 } from "./types";
 
 /** An unread shape, with the rule that reported it: its family and the side
- *  that rule reads (`ruleSide`). Which variant it hides is what could not be
- *  read. */
+ *  that rule reads (`ruleSide`), or the hate role. Which variant it hides is
+ *  what could not be read. */
 export interface UnreadCapabilityShape extends UnreadShape {
     readonly family: string;
-    readonly relation: CapabilityRelation;
+    readonly relation: CapabilityReadingRole;
 }
 
 /** Everything the derivator reads off one definition. Both lists hold goal
@@ -108,6 +118,9 @@ export interface DerivedCapabilities {
     readonly needs: readonly string[];
     /** What the card asks of each Capability in `needs`, same order. */
     readonly asks: readonly CapabilityAsk[];
+    /** The goals the card DENIES to the other deck (the hate role, ADR 0192
+     *  Amendment I, point 5), in `HATE_RULES` order. */
+    readonly hates: readonly string[];
     readonly unread: readonly UnreadCapabilityShape[];
     /** The card's bodies NO rule can read — an imperative closure with no
      *  Effect Script beside it — named once for the card, not once per
@@ -122,11 +135,13 @@ export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...TRIGGER_RULES,
     ...DISCARD_RULES,
     ...wrappedFamilyRules("land-enters", LAND_ENTERS_RULES),
+    ...RAMP_RULES,
     ...SPELLS_CAST_RULES,
     ...ARTIFACT_COUNT_RULES,
     ...wrappedFamilyRules("cheap-spell", CHEAP_SPELL_RULES),
     ...wrappedFamilyRules("go-wide", GO_WIDE_RULES),
     ...wrappedFamilyRules("sacrifice-fodder", SACRIFICE_FODDER_RULES),
+    ...REMOVAL_RULES,
 ];
 
 /** The key of one side of a goal: `<goal>.<enabler|payoff>` — the question a
@@ -186,12 +201,23 @@ export function capabilityRuleKeys(
     return out;
 }
 
+/** Every key a hate rule can tag: each goal of its family, as
+ *  `<goal>.hate` — in `HATE_RULES` order. */
+export function capabilityHateKeys(
+    rules: readonly HateRule[] = hateRules()
+): string[] {
+    return rules.flatMap((rule) =>
+        familyGoalKeys(rule.family).map((goal) => `${goal}.${HATE_ROLE}`)
+    );
+}
+
 /** The goal keys of `family`, in declaration order. */
 export function familyGoalKeys(family: string): string[] {
     return familyGoals(family).map((goal) => goal.key);
 }
 
 let rulesOverride: readonly CapabilityRule[] | undefined;
+let hateOverride: readonly HateRule[] | undefined;
 
 /** The rules the derivator runs: `CAPABILITY_RULES`, unless a test has
  *  swapped others in (`withCapabilityRules`). */
@@ -199,25 +225,36 @@ export function capabilityRules(): readonly CapabilityRule[] {
     return rulesOverride ?? CAPABILITY_RULES;
 }
 
+/** The hate rules the derivator runs: `HATE_RULES`, unless a test has
+ *  swapped others in (`withCapabilityRules`). */
+export function hateRules(): readonly HateRule[] {
+    return hateOverride ?? HATE_RULES;
+}
+
 let cache = new WeakMap<ExpandedCardDefinition, DerivedCapabilities>();
 
 /**
- * Runs `fn` with `rules` in place of the committed ones, then puts them back.
+ * Runs `fn` with `rules` in place of the committed ones, and `hate` in place
+ * of the hate rules (none unless given), then puts them back.
  * The seam a test reads a rule of its own through. Not for product code, and
  * always OUTSIDE `withAdmittedCapabilities`, which checks its rows against
  * the rules in force when it is entered.
  */
 export function withCapabilityRules<T>(
     rules: readonly CapabilityRule[],
-    fn: () => T
+    fn: () => T,
+    hate: readonly HateRule[] = []
 ): T {
     const before = rulesOverride;
+    const hateBefore = hateOverride;
     rulesOverride = rules;
+    hateOverride = hate;
     cache = new WeakMap();
     try {
         return fn();
     } finally {
         rulesOverride = before;
+        hateOverride = hateBefore;
         cache = new WeakMap();
     }
 }
@@ -273,6 +310,22 @@ export function capabilitiesOf(
                 });
             }
         }
+        const hates: string[] = [];
+        const hating = hateRules();
+        for (let r = 0; r < hating.length; r++) {
+            const rule = hating[r];
+            const reading = rule.read(def);
+            for (let v = 0; v < reading.variants.length; v++) {
+                hates.push(capabilityGoalKey(rule.family, reading.variants[v]));
+            }
+            for (let u = 0; u < reading.unread.length; u++) {
+                unread.push({
+                    family: rule.family,
+                    relation: HATE_ROLE,
+                    ...reading.unread[u],
+                });
+            }
+        }
         derived = {
             meets,
             magnitudes,
@@ -280,6 +333,7 @@ export function capabilitiesOf(
             quantities,
             needs,
             asks,
+            hates,
             unread,
             opaque: imperativeBodiesOf(def),
         };

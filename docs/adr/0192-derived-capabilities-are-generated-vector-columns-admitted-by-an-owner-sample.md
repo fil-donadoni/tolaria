@@ -19,7 +19,8 @@ base-owned derived state (ADR 0157, issue #12851): committed at
 `derive:sync`, refused in a PR diff; besides the tags it lists per rule its
 firing count and unread shapes, the bodies no rule can read, and where the
 unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Capability as one
-more requirement (Decision 4, issue #12724), for admitted rows only.
+more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
+`ramp` and the hate role have rules (issue #13075), not yet sampled.
 
 **Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
 enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
@@ -237,6 +238,17 @@ enabler rule reads the three quantities, `cap` items of the admitted
 `in-graveyard.land` enabler side; the share of each family's enablers with a
 readable count is `docs/research/capability-enabler-counts.md`. The Lands goals are admitted, `land-enters` and `in-graveyard.land`
 (issue #12725), then `discard` and the `in-graveyard` payoff (issue #12726).
+Point 9's last wave has rules (issue #13075): `removal`, a family of one
+role, read on its enabler side with no card needing it (`oneRole`), a
+counterspell aimed at a target spell and never ward's counter; `ramp`,
+stated by its enabler as `cheat` is — a nonland permanent with a mana ability
+that stays, or a `land-enters` enabler that nets a land — its payoff a
+nonland card of mana value 3 or more (`RAMP_PAYOFF_MANA_VALUE`, the first a
+one-mana ramp on turn one casts on turn two), the mana value its magnitude;
+and the hate role, on the families that declare it (`hate`), a reading of
+its own beside the two sides (`HATE_RULES`, `DerivedCapabilities.hates`) that
+no column reads. Both families carry a sample question; the counts and the
+unread hate shapes are `docs/research/capability-removal-ramp-hate.md`.
 
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.
