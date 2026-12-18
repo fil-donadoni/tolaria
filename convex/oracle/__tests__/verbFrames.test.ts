@@ -1051,7 +1051,7 @@ describe("lowering invariants", () => {
         expect(effects[3]!.cards?.ref).toBe(bind);
     });
 
-    it("the quarantined forms carry a golden fixture and reach ready: the acceptance cards graduate", () => {
+    it("the quarantined forms reach ready: the acceptance cards graduate", () => {
         for (const name of [
             "Mystical Tutor",
             "Demonic Tutor",
