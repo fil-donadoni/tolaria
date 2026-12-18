@@ -13652,11 +13652,10 @@ export const getShortcutOffer = query({
         await assertCallerActsForSeat(ctx, args.gameId, args.playerId);
         const gameState = await getLatestGameState(ctx, args.gameId);
         if (!gameState) return null;
-        // `structuredClone`: the replay runs on clones, but the loaded
-        // position is never handed to the engine by reference.
-        const state = structuredClone(gameState.state) as GameState;
+        // No copy: the certification replays on its own clones and leaves
+        // the position it is handed untouched.
         const offer = shortcutOfferOnState(
-            state,
+            gameState.state as GameState,
             args.playerId,
             args.steps as ShortcutStep[]
         );
