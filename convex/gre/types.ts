@@ -633,6 +633,13 @@ export type ShortcutProposal = {
     loopKind: "lethal" | "advantage";
 };
 
+/** The shortcut on offer to its proposer before they propose it (CR 732.2a):
+ *  the proposal `proposeShortcut` would queue from the position saved at
+ *  `seq`, certified by the same `certifyShortcut`. Advisory, read by the
+ *  proposer's board only: it is stale once the game's `seq` moves past it,
+ *  and `proposeShortcut` re-certifies whatever it is sent. */
+export type ShortcutOffer = ShortcutProposal & { seq: number };
+
 export type PendingChoiceKind =
     | ZonePickKind
     | YesNoChoiceKind
