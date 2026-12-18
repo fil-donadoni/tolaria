@@ -22,6 +22,7 @@ import {
 import {
     changeCosineDistance,
     moveKindOfKey,
+    namedL1,
     playbookContractText,
     playbookEntryUnit,
     playbookReferenceAnswer,
@@ -48,10 +49,12 @@ const QUERY_LABEL = "positive-control: plays its only land on an empty board";
 /** The other judged positions the service holds: a nearby land drop where
  *  passing is also right, and a far-away attack — so the fixture reads the k
  *  cutoff, a neighbour with two right moves, and the mapping of a stored
- *  move onto today's candidates by after-state. */
+ *  move onto today's candidates by after-state. The attack faces a
+ *  blocker, so its distance lives in board columns, not in the op columns
+ *  a card's rewrite can drop (issue #13258). */
 const NEARBY_LABEL =
     "bounce land: Simic Growth Chamber is never played as the only land";
-const FAR_LABEL = "attack: Ragavan attacks an empty board";
+const FAR_LABEL = "attack: Ragavan stays home from the blocker that eats it";
 
 /** The game the nearby land drop is written in, twice. */
 const FIXTURE_GAME = { gameId: "contract-fixture-game" };
@@ -174,6 +177,19 @@ describe("playbook contract fixture (ADR 0187)", () => {
             writeFileSync(FIXTURE_PATH, text);
         }
         expect(text).toBe(readFileSync(FIXTURE_PATH, "utf8"));
+    });
+
+    it("the far attack sits strictly farther from the asked position than the nearby land drop (issue #13258)", () => {
+        // The answer's k cutoff reads only when the far entry loses to the
+        // nearby game on distance itself, not on the id tie-break: a card
+        // change that shrinks the far entry's vector (issue #13258: Dash
+        // turned static, Ragavan lost three op columns) must red here, by
+        // name, beside the byte-for-byte fixture.
+        const entries = fixtureEntries();
+        const asked = entries[0].vectors.position;
+        const nearby = namedL1(asked, entries[2].vectors.position);
+        const far = namedL1(asked, entries[4].vectors.position);
+        expect(far).toBeGreaterThan(nearby);
     });
 
     it("the fixture's answer proposes the land drop, out of the two nearest units (contract 6)", () => {
