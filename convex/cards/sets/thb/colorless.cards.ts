@@ -83,3 +83,82 @@ export const soulGuideLantern = defineCard(() => ({
         },
     ],
 }));
+
+// Field of Ruin — Land. "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Destroy
+// target nonbasic land an opponent controls. Each player searches their
+// library for a basic land card, puts it onto the battlefield, then shuffles."
+// (Earliest paper printing is XLN, which has no set directory; the card lives
+// in the earliest implemented set, THB, under its XLN print id.)
+//
+// Target (CR 601.2c): "nonbasic land an opponent controls" is
+// `type: ["Land"]` + `excludeSupertypes: "Basic"` + `controller: "opponent"`.
+// Sacrificing the land is a cost (CR 118.12 / 602.2), so the ability is on the
+// stack independent of its source. Each player's search is a `forEach` over
+// `players` (CR 101.4 APNAP is moot: no choice depends on another's) with the
+// search choice naming `$each`; "a basic land card" is the Basic SUPERTYPE
+// (CR 205.4a), searched optionally (CR 701.23b) and followed by that player's
+// shuffle (CR 701.24).
+// hand-tail: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles. (#11583)
+export const fieldOfRuin = defineCard(() => ({
+    id: "d72afb21-7bb0-4fd8-a529-ada92a654f61",
+    name: "Field of Ruin",
+    rarity: "uncommon",
+    oracleText:
+        "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.",
+    manaCost: {},
+    types: ["Land"],
+    activatedAbilities: [
+        {
+            id: "field-of-ruin-mana",
+            oracleText: "{T}: Add {C}.",
+            cost: { tap: true },
+            useStack: false,
+            effect: (ctx) => ctx.addMana({ C: 1 }),
+            manaProduced: { C: 1 },
+        },
+        {
+            id: "field-of-ruin-destroy",
+            oracleText:
+                "{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.",
+            cost: { mana: { X: 2 }, tap: true, sacrifice: true },
+            useStack: true,
+            targetRequirement: {
+                type: ["Land"],
+                excludeSupertypes: "Basic",
+                controller: "opponent",
+                count: 1,
+            },
+            effects: [
+                { op: "destroy", target: { target: 0 } },
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: { ref: "$each" },
+                            zone: "library",
+                            filter: { type: "Land", supertype: "Basic" },
+                            count: { min: 0, max: 1 },
+                            prompt: "Search your library for a basic land card.",
+                            bind: "$found",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found" },
+                            player: { ref: "$each" },
+                            from: "library",
+                            to: "battlefield",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: { ref: "$each" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
