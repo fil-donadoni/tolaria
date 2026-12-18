@@ -38832,6 +38832,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // counterspell holds against a Savannah Lions (issue #13301). The
         // anchor above stays a conditional Test Position with no half.
         label: "Graveyard hate: holds the mass reanimation spell under an untapped exile artifact",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "an untapped graveyard-exile artifact under the opponent",
+            },
+        },
         spec: {
             cards: [
                 { name: "Living Death", owner: "me", zone: "hand" },
@@ -38986,6 +38993,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // the reanimation, so as a verdict the pair sat about 1,230 points
         // beyond any weight (issue #13301).
         label: "Graveyard hate: holds the cascade spell under an untapped exile artifact",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "an untapped graveyard-exile artifact under the opponent",
+            },
+        },
         spec: {
             cards: [
                 { name: "Violent Outburst", owner: "me", zone: "hand" },
