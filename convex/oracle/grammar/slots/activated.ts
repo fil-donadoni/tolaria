@@ -42,6 +42,7 @@ import {
     rule,
     terminated,
     type Rule,
+    type RuleResult,
 } from "../../rule";
 import type { ParseContext } from "../../types";
 import {
