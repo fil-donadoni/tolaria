@@ -309,7 +309,7 @@ describe("forced-pass fast path: lockstep against the unconditional path", () =>
 });
 
 describe("onlyPassIsLegal names every move source of the priority window", () => {
-    it("the ordinary window of `enumerateMoves` has the twenty-two `moves.push` sites the probe was written against", () => {
+    it("the ordinary window of `enumerateMoves` has the twenty-three `moves.push` sites the probe was written against", () => {
         const source = readFileSync(
             fileURLToPath(new URL("../moves.ts", import.meta.url)),
             "utf8"
@@ -322,10 +322,11 @@ describe("onlyPassIsLegal names every move source of the priority window", () =>
         expect(end).toBeGreaterThan(start);
         // A new site is a new way to act with priority: teach
         // `onlyPassIsLegal` (gre/moves.ts) to rule it out, then move this.
-        // Twenty-two since the land play from exile under a play grant,
-        // which `onlyPassIsLegal` rules out in its exile scan.
+        // Twenty-three since the repeat-loop Move, which opens with an
+        // activation the same window enumerates: whatever rules the
+        // activation out rules the loop out.
         expect(source.slice(start, end).split("moves.push(").length - 1).toBe(
-            22
+            23
         );
     });
 });
