@@ -528,6 +528,7 @@ function latentBoardFor(
             card,
             def,
             weights,
+            pass,
             // A HELD answer does not relieve a tax on its holder's own spells
             // (CR 601.2f): the tax stands until the answer resolves, and
             // casting the answer pays it too, out of the coming turn's mana.

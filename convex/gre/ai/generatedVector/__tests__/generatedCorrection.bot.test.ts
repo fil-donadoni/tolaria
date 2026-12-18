@@ -162,7 +162,11 @@ describe("generated correction — the committed table leaves the Evaluation as 
             };
             const base = run();
             expect(under(VARIANT, run)).toBe(base);
-        }
+        },
+        // Two full searches of whichever entries the sample lands on: a
+        // registry insert moves it, and one 400-iteration search alone can
+        // outlast the default timeout. The assertion is equality, not speed.
+        600_000
     );
 });
 
