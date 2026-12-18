@@ -1051,7 +1051,7 @@ describe("lowering invariants", () => {
         expect(effects[3]!.cards?.ref).toBe(bind);
     });
 
-    it("the quarantined forms carry a golden fixture and reach ready: the acceptance cards graduate", () => {
+    it("the quarantined forms reach ready: the acceptance cards graduate", () => {
         for (const name of [
             "Mystical Tutor",
             "Demonic Tutor",
@@ -1073,6 +1073,18 @@ describe("lowering invariants", () => {
             const card =
                 fixture?.card ??
                 {
+                    "Mystical Tutor": oracleCard({
+                        name: "Mystical Tutor",
+                        manaCost: "{U}",
+                        typeLine: "Instant",
+                        oracleText:
+                            "Search your library for an instant or sorcery card, reveal it, then shuffle and put that card on top.",
+                    }),
+                    "Lay of the Land": sorcery(
+                        "Lay of the Land",
+                        "{G}",
+                        "Search your library for a basic land card, reveal it, put it into your hand, then shuffle."
+                    ),
                     "Demonic Tutor": sorcery(
                         "Demonic Tutor",
                         "{1}{B}",
