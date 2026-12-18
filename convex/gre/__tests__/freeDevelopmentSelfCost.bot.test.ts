@@ -24,11 +24,14 @@ import { developmentCostsMover } from "../search";
 const ANCHOR =
     "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life";
 const PAIR = "Self-damaging land drop: plays the Fastbond land at 12 life";
+const PAY_OR_TAPPED =
+    "mdfc: plays the land face of a card whose front face is an instant";
 
 function entry(label: string): BladeScenario {
     const found = findBladeScenario(label);
     if (!found) throw new Error(`blade entry "${label}" must exist`);
-    return structuredClone(found);
+    // The spec only: a `predicate` entry's matcher is a function.
+    return { ...found, spec: structuredClone(found.spec) };
 }
 
 /** Whether the first enumerated land drop on `scenario`'s board costs the bot. */
@@ -64,6 +67,10 @@ describe("developmentCostsMover (CR 120.3a, CR 704.5a)", () => {
         );
         scenario.spec.landsPlayed = { me: 0 };
         expect(landDropCosts(scenario)).toBe(false);
+    });
+
+    it("reads a land whose life payment is optional as free (CR 614.12)", () => {
+        expect(landDropCosts(entry(PAY_OR_TAPPED))).toBe(false);
     });
 });
 

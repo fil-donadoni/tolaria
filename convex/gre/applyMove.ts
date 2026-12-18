@@ -233,8 +233,16 @@ import { searchCombatDamageAssignments } from "./ai/damageSplit";
  *  else enter tapped. Keeps the 1-ply search leaf deterministic and never
  *  stalled — a rollout can't interactively answer a choice. Uses each choice's
  *  own `playerId` (the entering land's controller), which for a reanimation may
- *  differ from the acting player. */
-export function autoFinalizeLandEntryChoices(state: GameState): void {
+ *  differ from the acting player.
+ *
+ *  `payWhenAffordable: false` answers every one by declining instead: the
+ *  land enters tapped and nothing is paid. A probe asking what a land drop
+ *  costs its player unavoidably reads that answer, since the payment is the
+ *  player's to refuse (CR 614.12a: the choice is made before the land enters). */
+export function autoFinalizeLandEntryChoices(
+    state: GameState,
+    payWhenAffordable = true
+): void {
     while (true) {
         const head = state.pendingChoices?.[0];
         if (
@@ -244,7 +252,9 @@ export function autoFinalizeLandEntryChoices(state: GameState): void {
         ) {
             break;
         }
-        const accept = canPayMayPayCost(state, head.playerId, head.cost);
+        const accept =
+            payWhenAffordable &&
+            canPayMayPayCost(state, head.playerId, head.cost);
         state.pendingChoices =
             state.pendingChoices!.length > 1
                 ? state.pendingChoices!.slice(1)
