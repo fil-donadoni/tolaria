@@ -58,6 +58,7 @@ import {
     setChoicePriorFn,
 } from "../ai/choicePriors";
 import * as choicePriorsModule from "../ai/choicePriors";
+import { noScriptFloor } from "../ai/candidateValue";
 import {
     makeState,
     makePlayer,
@@ -1708,13 +1709,15 @@ describe("dslChoicePrior: OP_VALUERS context-aware (issue #1433)", () => {
         // would rank a body ABOVE it despite the ability being real removal.
         //
         // DISCRIMINATION NOTE (issue #1433 review finding 1, dead-test fix):
-        // the comparison body MUST clear `NONCREATURE_FLOOR` itself — a 1/1
+        // the comparison body MUST clear the no-script floor itself
+        // (`noScriptFloor()`: 30 at the prior vector, at most 45 under any
+        // fitted one) — a 1/1
         // (`permanentWorth` = 1*1+1*1+10 = 12) or the flooded land
         // (`LAND_SEARCH_FLOODED` = 20) both sit BELOW the floor, so the disk
         // would win this comparison EVEN AT THE FLAT FLOOR (30 > 12, 30 >
         // 20) — the assertions below would stay green with the ability-site
         // fold reverted entirely. A 4/4 (`permanentWorth` =
-        // 4*4+4*4+10 = 42) sits ABOVE the floor, so the disk only wins if its
+        // 4*4+4*4+10 = 42) sits ABOVE the prior floor, so the disk only wins if its
         // ability-derived worth (real dealDamage script, ~77) genuinely beats
         // a 42 — reverting the fold collapses the disk to the flat 30 and
         // flips this comparison, redding the test.
@@ -1816,13 +1819,14 @@ describe("dslChoicePrior: OP_VALUERS context-aware (issue #1433)", () => {
         // ability is an imperative `effect:` closure (no `effects[]`/
         // `aiEffects` DSL script), the documented no-script case
         // `noncreatureCardWorth` falls back to — it must still price at the
-        // flat floor, not zero — losing the fallback entirely would be its
+        // no-script floor, not zero — losing the fallback entirely would be its
         // own bug.
         const state = stateWithLibrarySearch([blackLotus.id]);
         const cands = choiceCandidates(state, state.pendingChoices![0]);
         const lotusCand = cands.find((c) => c.key.includes("Black Lotus"))!;
         expect(lotusCand).toBeDefined();
-        expect(lotusCand.hint?.materialGained).toBe(30);
+        expect(noScriptFloor()).toBeGreaterThan(0);
+        expect(lotusCand.hint?.materialGained).toBe(noScriptFloor());
     });
 
     it("search-library: a targeted removal script's prior scales with the REAL biggest threat on the opponent's board", () => {
