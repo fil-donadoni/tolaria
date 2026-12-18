@@ -289,11 +289,11 @@ export function openingHandActionCards(
         const definition = tryGetDefinition(id);
         const action = definition?.openingHandAction;
         if (action === "reveal") return !revealed.includes(card.id);
-        // CR 103.6a — "and you're not the starting player": the starting
-        // player is the first turn's active player.
+        // CR 103.6a — "and you're not the starting player": the recorded
+        // starting player (CR 103.1), else the first turn's active player.
         if (
             definition?.openingHandBegin?.notStartingPlayer &&
-            player.id === state.activePlayerId
+            player.id === (state.startingPlayerId ?? state.activePlayerId)
         )
             return false;
         return action === "begin-on-battlefield";

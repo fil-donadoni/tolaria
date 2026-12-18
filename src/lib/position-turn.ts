@@ -29,19 +29,38 @@ export type PositionTurn = {
  * second player taking its matching turn.
  *
  * Otherwise turns alternate from turn 1: the starting player takes the odd
- * engine turns. Neither GameState nor a spec records who started, so an extra
- * turn can make either reading wrong about play/draw — the number stays
+ * engine turns.
+ *
+ * Play/draw is read from the recorded starting player when the position
+ * carries one (`GameState.startingPlayerId`, CR 103.1). Both inferences above
+ * are only the fallback for a game or spec recorded before it: an extra turn
+ * (CR 500.7) can make them wrong about play/draw, while the number stays
  * right whenever the counts are present.
  */
 export function readPositionTurn({
     turn,
     activeTurnsTaken,
     otherTurnsTaken,
+    activeIsStartingPlayer,
 }: {
     turn: number;
     activeTurnsTaken?: number;
     otherTurnsTaken?: number;
+    /** Whether the active seat is the recorded starting player; undefined
+     *  when the position does not record who started. */
+    activeIsStartingPlayer?: boolean;
 }): PositionTurn {
+    const inferred = inferPositionTurn(turn, activeTurnsTaken, otherTurnsTaken);
+    return activeIsStartingPlayer === undefined
+        ? inferred
+        : { ...inferred, activeOnThePlay: activeIsStartingPlayer };
+}
+
+function inferPositionTurn(
+    turn: number,
+    activeTurnsTaken: number | undefined,
+    otherTurnsTaken: number | undefined
+): PositionTurn {
     if (
         activeTurnsTaken !== undefined &&
         activeTurnsTaken >= 1 &&
@@ -62,7 +81,10 @@ export function readPositionTurn({
  *  the spec names no turn. The active seat defaults to `me`, as the builder's
  *  does. */
 export function specPositionTurn(
-    spec: Pick<ScenarioSpec, "turn" | "turnsTaken" | "activePlayer">
+    spec: Pick<
+        ScenarioSpec,
+        "turn" | "turnsTaken" | "activePlayer" | "startingPlayer"
+    >
 ): PositionTurn | undefined {
     if (spec.turn === undefined) return undefined;
     const active = spec.activePlayer ?? "me";
@@ -71,6 +93,10 @@ export function specPositionTurn(
         turn: spec.turn,
         activeTurnsTaken: spec.turnsTaken?.[active],
         otherTurnsTaken: spec.turnsTaken?.[other],
+        activeIsStartingPlayer:
+            spec.startingPlayer === undefined
+                ? undefined
+                : spec.startingPlayer === active,
     });
 }
 

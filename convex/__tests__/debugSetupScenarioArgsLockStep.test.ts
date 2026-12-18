@@ -182,6 +182,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                 speedTriggeredOnTurn: 3,
             },
             activePlayer: "me",
+            startingPlayer: "opp",
             priority: "me",
             passCount: 1,
             turnControl: { controlled: "me", controller: "opp" },

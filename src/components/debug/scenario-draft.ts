@@ -396,6 +396,9 @@ export type SpecDraft = {
      *  value here, not a placeholder. */
     activePlayer: "" | "me" | "opp";
     priority: "" | "me" | "opp";
+    /** CR 103.1 — the seat on the play. `""` is the spec's "absent": who
+     *  started is unknown, and the board infers it from the turn counts. */
+    startingPlayer: "" | "me" | "opp";
     /** CR 117.4 (issue #3454) — passes already banked. */
     passCount: string;
     companion: { name: string; owner: "me" | "opp"; used: boolean };
@@ -440,6 +443,7 @@ export function emptySpecDraft(): SpecDraft {
         landfall: { ...EMPTY_SEAT_FLAG_PAIR },
         activePlayer: "",
         priority: "",
+        startingPlayer: "",
         passCount: "",
         companion: { name: "", owner: "me", used: false },
     };
@@ -517,6 +521,9 @@ export function specToDraft(spec: ScenarioSpec | null): SpecDraft {
     draft.landfall = seatFlagPairToDraft(spec.landfall);
     if (spec.activePlayer !== undefined) draft.activePlayer = spec.activePlayer;
     if (spec.priority !== undefined) draft.priority = spec.priority;
+    if (spec.startingPlayer !== undefined) {
+        draft.startingPlayer = spec.startingPlayer;
+    }
     if (spec.passCount !== undefined) draft.passCount = String(spec.passCount);
     if (spec.companion) {
         draft.companion = {
@@ -627,6 +634,9 @@ export function draftToSpec(draft: SpecDraft): Omit<ScenarioSpec, "cards"> {
 
     if (draft.activePlayer !== "") spec.activePlayer = draft.activePlayer;
     if (draft.priority !== "") spec.priority = draft.priority;
+    if (draft.startingPlayer !== "") {
+        spec.startingPlayer = draft.startingPlayer;
+    }
     const passCount = num(draft.passCount);
     if (passCount !== undefined) spec.passCount = passCount;
 

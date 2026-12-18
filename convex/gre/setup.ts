@@ -125,6 +125,8 @@ export function createInitialGameState(
         stack: [],
         turn: 1,
         activePlayerId: playersState[0].id,
+        // CR 103.1 — the first turn's active player is the starting player.
+        startingPlayerId: playersState[0].id,
         priorityPlayerId: playersState[0].id,
         passCount: 0,
         phase: "UNTAP" as Phase,

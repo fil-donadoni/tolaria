@@ -131,6 +131,29 @@ describe("VerdictRealBoard (issue #11452)", () => {
         );
     });
 
+    it("keeps the starting player on the play after the other seat's extra turn (CR 103.1, CR 500.7)", async () => {
+        // `me` started (turns 1 and 4); `opp` took turns 2, 3 (extra) and 5:
+        // more turns taken, still on the draw. The counts alone read it the
+        // other way round.
+        const spec: ScenarioSpec = {
+            ...SPEC,
+            turn: 5,
+            turnsTaken: { me: 2, opp: 3 },
+            activePlayer: "opp",
+            startingPlayer: "me",
+        };
+        view = verdictPositionView(spec, undefined, "me");
+        render(
+            <VerdictRealBoard
+                judgement={{ spec, seat: "me", candidates: [] }}
+            />
+        );
+        await screen.findByTestId("static-board-phase");
+        expect(screen.getByTestId("static-board-play-draw").textContent).toBe(
+            "You're on the play"
+        );
+    });
+
     it.each([
         { extra: [], played: 1, label: "Land drops 1/1" },
         {

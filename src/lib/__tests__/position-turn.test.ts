@@ -42,6 +42,23 @@ describe("readPositionTurn", () => {
         ).toEqual({ activeSeatTurn: 3, activeOnThePlay: true });
     });
 
+    it("reads play/draw from the recorded starting player over the counts (CR 103.1)", () => {
+        // Turns 1 and 4 the starting player's; turns 2, 3 (an extra turn,
+        // CR 500.7) and 5 the other seat's: the counts favour the second
+        // player, who is still on the draw.
+        expect(
+            readPositionTurn({
+                turn: 5,
+                activeTurnsTaken: 3,
+                otherTurnsTaken: 2,
+                activeIsStartingPlayer: false,
+            })
+        ).toEqual({ activeSeatTurn: 3, activeOnThePlay: false });
+        expect(
+            readPositionTurn({ turn: 5, activeIsStartingPlayer: false })
+        ).toEqual({ activeSeatTurn: 3, activeOnThePlay: false });
+    });
+
     it("derives both by alternation when no counts are known", () => {
         expect(readPositionTurn({ turn: 10 })).toEqual({
             activeSeatTurn: 5,
@@ -73,6 +90,18 @@ describe("specPositionTurn", () => {
         expect(turnLabel(reading!)).toBe("Turn 5");
         expect(
             specPositionTurn({ turn: 7, turnsTaken: { me: 3, opp: 4 } })
+        ).toEqual({ activeSeatTurn: 3, activeOnThePlay: false });
+    });
+
+    it("reads the spec's starting player when it records one (CR 103.1)", () => {
+        // `me` started; `opp` took an extra turn and leads on turns taken.
+        expect(
+            specPositionTurn({
+                turn: 5,
+                turnsTaken: { me: 2, opp: 3 },
+                activePlayer: "opp",
+                startingPlayer: "me",
+            })
         ).toEqual({ activeSeatTurn: 3, activeOnThePlay: false });
     });
 

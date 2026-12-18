@@ -100,6 +100,8 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     activePlayer: "form-owned",
     priority: "form-owned",
     passCount: "form-owned",
+    // CR 103.1 — the starting player, a seat like the turn holder.
+    startingPlayer: "form-owned",
     // CR 508.1 / 509.1 (issue #3458) — the FIRST field classified `preserved`
     // since issue #3463 emptied that category, and deliberately: a declared
     // combat is not a scalar knob but a RECORD that cross-references the card
@@ -416,6 +418,12 @@ export const SCENARIO_SPEC_FIELD_INPUT = {
         kind: "number",
         label: "passes",
         min: 0,
+        group: "other",
+        section: "turn",
+    },
+    startingPlayer: {
+        kind: "seat",
+        label: "starting player",
         group: "other",
         section: "turn",
     },
