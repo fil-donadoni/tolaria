@@ -975,6 +975,7 @@ export function buildAllFilings(
     handTailHeld: readonly GapFiling[];
     filed: ReadonlyMap<string, number>;
     settledHandTail: SettledHandTail;
+    reachOf: (kind: GapKind, key: string) => ClaimReach;
 } {
     const filed = new Map(
         parseClaimRows(allowlist, ALLOWLIST_PATH).map(
@@ -1588,7 +1589,7 @@ async function main(): Promise<void> {
                 ? `settled    hand-tail claim \`${stale.key}\` -> issue #${stale.issue} — the card is settled by #${stale.settledBy}; close #${stale.issue} if still open`
                 : botSkipped.has(id)
                   ? `stale      bot claim \`${stale.key}\` -> issue #${stale.issue} — reads gone, not closed: ${FINDINGS_PATH} ${findings === null ? "is missing" : "disagrees with the lockfile"}`
-                  : stale.live !== undefined
+                  : "live" in stale && stale.live !== undefined
                     ? `stale      ${stale.kind} claim \`${stale.key}\` -> issue #${stale.issue} — live, unfiled: the key is still computed on ${stale.live} card(s) but no filing carries it; the issue must stay open`
                     : `stale      ${stale.kind} claim \`${stale.key}\` -> issue #${stale.issue} — no filing references it; not closable, the row stays`
         );
@@ -1631,6 +1632,7 @@ async function main(): Promise<void> {
         staleRows
             .filter(
                 (r) =>
+                    "live" in r &&
                     r.live !== undefined &&
                     r.issue !== PRD_ISSUE &&
                     isOpen(r.issue)
@@ -1803,18 +1805,6 @@ async function main(): Promise<void> {
     }
     for (const line of closedStillListedLines(result.actions))
         console.log(line);
-    // The live-unfiled claim holders (issue #13238): no filing carries them, so
-    // `syncGaps` never moved them. Read their parents now, then re-parent.
-    const unfiledMoves = planLiveUnfiledMoves(
-        liveUnfiled(
-            (issue) => tracker.getIssue(issue)?.parent ?? null,
-            (issue) => tracker.getIssue(issue)?.state === "OPEN"
-        )
-    );
-    for (const move of unfiledMoves) {
-        tracker.setParent(move.issue, move.to);
-        result.moves.push(move);
-    }
     for (const move of result.moves) {
         console.log(
             `${move.kind.padEnd(10)} move        ${move.key} -> issue #${move.issue}: parent ${move.from === null ? "none" : `#${move.from}`} -> #${move.to}`
@@ -1843,6 +1833,39 @@ async function main(): Promise<void> {
             )
         )
             writeBackFailed = true;
+    }
+
+    // The live-unfiled claim holders (issue #13238): no filing carries them,
+    // so `syncGaps` never moved them. After the write-back and in its own
+    // try/catch: it records nothing, so a failure is re-tried next run. A
+    // holder a filing names is `syncGaps`'s (a cluster's band only rises,
+    // issue #4680), and a closed one is left alone.
+    try {
+        const owned = new Set(filings.map((f) => f.currentIssue));
+        const open = new Map<number, ReturnType<typeof tracker.getIssue>>();
+        const read = (issue: number) => {
+            if (!open.has(issue)) open.set(issue, tracker.getIssue(issue));
+            return open.get(issue) ?? null;
+        };
+        const unfiledMoves = planLiveUnfiledMoves(
+            liveUnfiled(
+                (issue) => read(issue)?.parent ?? null,
+                (issue) => !owned.has(issue) && read(issue)?.state === "OPEN"
+            )
+        );
+        for (const move of unfiledMoves) {
+            tracker.setParent(move.issue, move.to);
+            console.log(
+                `${move.kind.padEnd(10)} move        ${move.key} -> issue #${move.issue}: parent ${move.from === null ? "none" : `#${move.from}`} -> #${move.to} (live, unfiled)`
+            );
+        }
+        console.log(
+            `gaps:sync: ${unfiledMoves.length} live-unfiled claim holder(s) re-parented`
+        );
+    } catch (err) {
+        console.log(
+            `unfiled    live claim holders not re-parented: ${err instanceof Error ? err.message : String(err)} — re-tried next run`
+        );
     }
 
     // The absorbed singles (issue #4678), closed only now that their rows
