@@ -83,12 +83,14 @@ import {
     bouncesOwnPermanent,
     fields,
     filtersLands,
+    freeCastsOf,
     graveyardGuises,
     hasType,
     hastedPlacement,
     linkedReturnsOf,
     manaValueOf,
     NONLAND_PERMANENT_TYPES,
+    OPPONENTS_CARD,
     ownSacrificesOf,
     passesNonlandPermanent,
     passesType,
@@ -161,6 +163,51 @@ function cheatsOf(def: ExpandedCardDefinition): Cheat[] {
             filter,
         });
     }
+    return out;
+}
+
+/** The zone a free cast is read from: where its card was picked, an
+ *  opponent's card as one off a library (ADR 0192, Amendment V). */
+function freeCastZone(from: string | undefined): CheatZone | undefined {
+    if (from === OPPONENTS_CARD) return "library";
+    return CHEAT_ZONES.find((zone) => zone === from);
+}
+
+/** Every card a site casts or plays without paying its mana cost (CR 118.9),
+ *  from hand, library or graveyard, when a nonland permanent can pass the
+ *  pick and it is no pick of lands only. The card stays: nothing in the
+ *  cast takes it away again. */
+function freeCheatsOf(def: ExpandedCardDefinition): Cheat[] {
+    const out: Cheat[] = [];
+    const siteList = scriptedSitesOf(def);
+    for (let siteAt = 0; siteAt < siteList.length; siteAt++) {
+        const site = siteList[siteAt];
+        const casts = freeCastsOf(site, siteList);
+        for (let i = 0; i < casts.length; i++) {
+            const from = freeCastZone(casts[i].from);
+            const { filter } = casts[i];
+            if (from === undefined || !passesNonlandPermanent(filter)) continue;
+            if (filtersLands(filter)) continue;
+            out.push({ site, from, removal: null, hasted: false, filter });
+        }
+    }
+    // A permission of the permanent's to cast spells from hand without paying
+    // their mana costs (CR 118.9, 601.3): Aluren, Dracogenesis.
+    (def.staticEffects ?? []).forEach((effect, i) => {
+        if (effect.kind !== "cast-permission") return;
+        if (effect.withoutPayingManaCost !== true) return;
+        const { filter } = effect;
+        if (!passesNonlandPermanent(filter) || filtersLands(filter)) return;
+        const site: ScriptedSite = {
+            site: `staticEffects[${i}]`,
+            ops: [],
+            targets: [],
+            targetsByOp: new Map(),
+            home: "battlefield",
+            suppliesFrom: "battlefield",
+        };
+        out.push({ site, from: "hand", removal: null, hasted: false, filter });
+    });
     return out;
 }
 
@@ -311,8 +358,9 @@ function cheatMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     }
     const { points, whole } = strengthInPlay(def);
     if (whole && points <= 1) return { variants: [], unread: [] };
-    // A card not read whole is taken for the reference body at least.
-    const magnitude = whole ? points : Math.max(1, points);
+    // A card not read whole is taken for the reference body at least. In
+    // whole reference bodies: a stored vector counts in safe integers.
+    const magnitude = Math.max(1, Math.round(points));
     return { variants, magnitude, unread: [] };
 }
 
@@ -333,7 +381,10 @@ function variantOfCheat(
 
 function cheatNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const found = new Map<string, CapabilityAsk>();
-    const cheats = cheatsOf(def);
+    // A card cast for free is cheated as one put in (CR 118.9): its whole
+    // cost is saved. A free cast of a card in the game's other zones, or of a
+    // card cheaper than what was paid (cascade, CR 702.85a), is not read.
+    const cheats = [...cheatsOf(def), ...freeCheatsOf(def)];
     for (let i = 0; i < cheats.length; i++) {
         const cheat = cheats[i];
         // A card taken away again is cheated all the same (Sneak Attack,

@@ -96,8 +96,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Through the Breach",
             "Flash",
         ],
-        // Any permanent; a card of mana value X, the X paid.
-        not: ["Show and Tell", "Metathran Aerostat"],
+        // Any permanent; a card of mana value X, the X paid; a free cast of a
+        // creature card under what its permission cost (Aluren).
+        not: ["Show and Tell", "Metathran Aerostat", "Aluren"],
     },
     "cheat.creature-from-library.enabler": {
         tags: [
@@ -171,7 +172,14 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "cheat.permanent-from-hand.enabler": {
         // An artifact, creature, enchantment or land card; an Equipment.
-        tags: ["Show and Tell", "Stoneforge Mystic"],
+        // A permission to cast spells of a creature type for free
+        // (CR 118.9); the card discarded from hand, cast for free.
+        tags: [
+            "Show and Tell",
+            "Stoneforge Mystic",
+            "Dracogenesis",
+            "Malcolm, Alluring Scoundrel",
+        ],
         not: ["Elvish Piper", "Sneak Attack"],
     },
     "cheat.permanent-from-library.enabler": {
@@ -899,9 +907,13 @@ describe("what a tagged card carries", () => {
             const derived = capabilitiesOf(card(name));
             return derived.magnitudes[derived.meets.indexOf(capability)];
         };
+        // Strength in whole reference bodies: a stored vector counts in safe
+        // integers only (`namedVectorOf`).
         expect(of("Griselbrand", "cheat.creature-from-graveyard")).toBe(
-            strengthInPlay(card("Griselbrand")).points
+            Math.round(strengthInPlay(card("Griselbrand")).points)
         );
+        expect(strengthInPlay(card("Ledger Shredder")).points).not.toBe(1);
+        expect(of("Ledger Shredder", "cheat.creature-from-hand")).toBe(1);
         // A size counted in play: the reference body's, at least.
         expect(
             of("Lhurgoyf", "cheat.creature-from-graveyard")

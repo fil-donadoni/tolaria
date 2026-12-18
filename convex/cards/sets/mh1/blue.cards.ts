@@ -304,22 +304,28 @@ export const urzaLordHighArtificer = defineCard(() => ({
                     }
                 );
             },
-            // aiEffects (PRD #1423, issue #1431/#1519) — bare `resolve()`
-            // (see the header comment: no Op skin for an unconditional
-            // top-of-library exile). `lookDistribute` is this codebase's own
-            // precedent for standing in for a "look at N, keep 1" impulse
-            // upside (`CARD_SELECTION_VALUE`, `gre/ai/opValuers.ts`) —
-            // Ragavan, Nimble Pilferer's own exile-and-may-cast clause uses
-            // the identical shadow (`mh2/red.cards.ts`), even though the real
-            // effect casts from exile without paying mana cost rather than
-            // drawing to hand; the shuffle itself carries no separate
-            // valuation (a shuffle of a fair library is value-neutral).
+            // aiEffects (PRD #1423) — bare `resolve()` (see the header
+            // comment). The shadow names what the closure does, in the Ops
+            // that say it: a shuffle, the top card exiled, and the play from
+            // exile without paying its mana cost (CR 118.9), which the
+            // Capability rules read as a cheat off the library (ADR 0192,
+            // Amendment V) and the value model prices as one card of card
+            // advantage.
             aiEffects: [
+                { op: "libraryLook", action: "shuffle", player: "controller" },
                 {
-                    op: "lookDistribute",
-                    keepTo: "hand",
+                    op: "exileTopOfLibrary",
                     player: "controller",
-                    look: 1,
+                    count: 1,
+                    bindAll: "$top",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$top" },
+                    player: "controller",
+                    window: "this-turn",
+                    withoutPayingManaCost: true,
+                    includesLand: true,
                 },
             ],
         },
