@@ -1090,6 +1090,10 @@ describe("what a tagged card carries", () => {
         expect(of("Lightning Bolt", "cheap-spell")).toBe(1);
         expect(of("Lingering Souls", "go-wide")).toBe(2);
         expect(of("Tireless Tracker", "sacrifice-fodder")).toBe(1);
+        // A variable {X} (CR 107.3a): the bar of `ramp` at least, its mana
+        // value above it.
+        expect(of("Fireball", "ramp")).toBe(4);
+        expect(of("Dregs of Sorrow", "ramp")).toBe(5);
         // A row that declares no magnitude carries none.
         expect(of("Exploration", "land-enters")).toBeNull();
     });

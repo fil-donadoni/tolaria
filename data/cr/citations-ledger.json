@@ -16133,6 +16133,7 @@
         {"id":"701.23","line":"// hand onto the battlefield.\" (CR 701.23 search / 400.7 / 701.24 shuffle.)","sites":1,"status":"baseline"},
         {"id":"116.3","line":"* 116.3). */","sites":1,"status":"confirmed","ruleHash":"fa17b3493389b507"},
         {"id":"612.6","line":"// The reader PRESENTS the batch's top card (CR 612.6), so its presented","sites":1,"status":"confirmed","ruleHash":"4973b4d76c1bb682"},
+        {"id":"107.3a","line":"// A variable {X} (CR 107.3a): the bar of `ramp` at least, its mana","sites":1,"status":"confirmed","ruleHash":"b464699bc7c5003b"},
         {"id":"604.3","line":"// the number of other creatures you control.\" (CR 604.3 CDA, layer 7b). Same","sites":1,"status":"baseline"},
         {"id":"105.2b","line":"// CR 105.2b — two or more colours, read live like `colors` itself.","sites":1,"status":"confirmed","ruleHash":"e603a0129bbf0c12"},
         {"id":"406.3","line":"* look at it (CR 708.5 on the battlefield/stack, CR 406.3 in exile) — and","sites":1,"status":"baseline"},
