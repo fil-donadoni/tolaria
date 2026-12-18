@@ -523,24 +523,28 @@ function read(outDir: string) {
     console.log(JSON.stringify(report, null, 2));
 }
 
-const [cmd, a1, a2] = process.argv.slice(2);
-if (cmd === "play") play(a1 as Format, a2);
-else if (cmd === "read") read(a1);
-else if (cmd === "pairings") {
-    for (const f of FORMATS) {
-        const p = pool(f);
-        const [x, y] = pairing(f);
-        console.log(
-            f,
-            `pool=${p.decks.length}`,
-            `skipped=${JSON.stringify(p.skipped)}`,
-            "→",
-            x.id,
-            "vs",
-            y.id
+if (import.meta.main) {
+    const [cmd, a1, a2] = process.argv.slice(2);
+    if (cmd === "play") play(a1 as Format, a2);
+    else if (cmd === "read") read(a1);
+    else if (cmd === "pairings") {
+        for (const f of FORMATS) {
+            const p = pool(f);
+            const [x, y] = pairing(f);
+            console.log(
+                f,
+                `pool=${p.decks.length}`,
+                `skipped=${JSON.stringify(p.skipped)}`,
+                "→",
+                x.id,
+                "vs",
+                y.id
+            );
+        }
+    } else {
+        console.error(
+            "usage: play <format> <outDir> | read <outDir> | pairings"
         );
+        process.exit(2);
     }
-} else {
-    console.error("usage: play <format> <outDir> | read <outDir> | pairings");
-    process.exit(2);
 }
