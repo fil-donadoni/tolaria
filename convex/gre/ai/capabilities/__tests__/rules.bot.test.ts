@@ -183,10 +183,27 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // exiled off the top, then put in.
             "Indomitable Creativity",
             "Deep Space 9",
+            // A card cast or played without paying its mana cost (CR 118.9):
+            // off the top of a library, searched out of it, or hidden away
+            // from it (CR 702.75a); an opponent's card, read as one off a
+            // library.
+            "Etali, Primal Conqueror",
+            "Q, Your Illustrious Host",
+            "Wanda's Vision",
+            "Urza, Lord High Artificer",
+            "Ugin, Eye of the Storms",
+            "Shelldock Isle",
+            "Dauthi Voidwalker",
+            "Crabomination",
         ],
         // Lands only, one kind or another (a basic land or a Planet).
         // Rebels and Mercenaries cost about what the ability does.
+        // A free cast of an instant card; a cast paid for; cascade, which
+        // finds a card cheaper than the spell already paid.
         not: [
+            "Torrential Gearhulk",
+            "Ragavan, Nimble Pilferer",
+            "Bloodbraid Elf",
             "Natural Order",
             "Tinker",
             "Genesis Device",
@@ -908,6 +925,20 @@ describe("what a tagged card carries", () => {
         });
         expect(asks("Natural Order", "cheat.creature-from-library")).toEqual({
             from: "hand",
+            suppliedIn: "library",
+        });
+        // A free cast reads its card where it was before exile: an
+        // opponent's card as one off a library.
+        expect(
+            asks("Etali, Primal Conqueror", "cheat.permanent-from-library")
+        ).toEqual({
+            from: "hand",
+            suppliedIn: "library",
+        });
+        expect(
+            asks("Dauthi Voidwalker", "cheat.permanent-from-library")
+        ).toEqual({
+            from: "battlefield",
             suppliedIn: "library",
         });
         expect(asks("Sneak Attack", "trigger.attacks")).toEqual({
