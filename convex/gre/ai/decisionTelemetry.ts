@@ -113,7 +113,7 @@ export const ROOT_RULE_ALLOWLIST: Record<
     "self-harm-removal": {
         kind: "rule",
         issue: 365,
-        why: "a self-confined cast whose settled resolution strictly LOWERS the mover's margin, held over an outcome-equal pass — or over any pass when the reward band is blind to the drop, the settled cast and the settled pass mapping to the same clipped reward (issue #9964)",
+        why: "a self-confined cast whose settled resolution strictly LOWERS the mover's margin, held over an outcome-equal pass — or over any pass when the leaf sees no gain in it, the settled cast below the settled pass on margin and no higher on reward: the reward band clipped blind to the drop (issue #9964), or the `pass` edge's rollouts replaying the spell at the mover's own permanents (issue #13115)",
     },
     "free-development": {
         kind: "rule",

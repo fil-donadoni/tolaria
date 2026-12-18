@@ -10,6 +10,10 @@
 // reach, the bot's own 2-drops the only targets — and the bot destroyed its
 // own creature on the seeds where the noise pushed `pass` out of the band.
 //
+// The same distrust holds in the open band whenever the leaf sees no gain in
+// the cast: the `pass` edge's rollouts replay the spell at the bot's own
+// permanents, so its mean carries losses the cast edge's does not.
+//
 // Synthetic edges, so the means are exactly the ones the gate must survive;
 // real enumerated moves, so the probe resolves the actual spell. The cards are
 // fixtures: nothing under test reads a card name.
@@ -177,20 +181,22 @@ describe("selectRootMove — self-harm hold under a blind reward band (issue #99
         expect(mechanism).toBe("announcement-variant");
     });
 
-    it("NO-FIRE: in the open band the mean reward still decides", () => {
-        // One Wurm: the bot is inside +/-`materialFull`, the reward sees the
-        // lost Bears, and a cast that out-rewards `pass` past the band is the
-        // search's reading — the hold stays an outcome-equal tie-break there.
+    it("FIRE: in the open band, a cast the leaf scores below `pass` is held whatever its mean", () => {
+        // One Wurm: the bot is inside +/-`materialFull` and the reward SEES
+        // the lost Bears (issue #13115). A mean that still puts the cast past
+        // the band is the `pass` edge's rollouts replaying the spell at the
+        // bot's own permanents, not a payoff: the leaf finds none.
         const state = pushBoard(1);
         expect(reward(state, "p1")).toBeGreaterThan(
             DEFAULT_EVAL_WEIGHTS.terminalBand
         );
         const ownBears = castAt(state, "push", "myBears");
-        const { move } = pick(state, [
+        const { move, mechanism } = pick(state, [
             { move: ownBears, meanReward: 0.4 + NOISY_GAP, meanMargin: -300 },
             { move: PASS, meanReward: 0.4, meanMargin: -200 },
         ]);
-        expect(move.kind).toBe("cast-spell");
+        expect(move.kind).toBe("pass");
+        expect(mechanism).toBe("self-harm-removal");
     });
 
     it("NO-FIRE: a flicker that saves its creature from removal on the stack is not held", () => {
@@ -259,9 +265,10 @@ describe("selectRootMove — the self-harm reading on the search's argmax (issue
         expect(mechanism).toBe("self-harm-removal");
     });
 
-    it("NO-FIRE: in the open band the tie-break's `pass` stands", () => {
-        // One Wurm: the reward sees the lost Bears, so the argmax is no
-        // blind self-harm and the material tie-break keeps its reading.
+    it("FIRE: in the open band too, the argmax is handed back and redirected", () => {
+        // One Wurm: the reward sees the lost Bears, so the leaf finds no gain
+        // in the own-target cast, and the opposing variant outside the band
+        // is ranked as it is under a blind band (issue #13115).
         const state = pushBoard(1, true);
         const ownBears = castAt(state, "push", "myBears");
         const oppBears = castAt(state, "push", "oppBears");
@@ -270,7 +277,9 @@ describe("selectRootMove — the self-harm reading on the search's argmax (issue
             { move: PASS, meanReward: 0.43, meanMargin: -200 },
             { move: oppBears, meanReward: 0.4, meanMargin: -400 },
         ]);
-        expect(move.kind).toBe("pass");
-        expect(mechanism).toBe("material-tiebreak");
+        expect(move.kind).toBe("cast-spell");
+        if (move.kind !== "cast-spell") throw new Error("kind");
+        expect(move.targets[0]?.id).toBe("oppBears");
+        expect(mechanism).toBe("announcement-variant");
     });
 });
