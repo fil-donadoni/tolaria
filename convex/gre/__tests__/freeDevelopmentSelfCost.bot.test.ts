@@ -75,7 +75,7 @@ describe("free-development leaves a self-damaging land drop to the search (issue
 });
 
 describe("an optional life payment is no cost of the drop (issue #13300)", () => {
-    it("reads a pay-life-or-enter-tapped land face as free (CR 614.1c: declining is open)", () => {
+    it("reads a pay-life-or-enter-tapped land face as free (CR 614.12)", () => {
         const scenario = findBladeScenario(
             "mdfc: plays the land face of a card whose front face is an instant"
         );
