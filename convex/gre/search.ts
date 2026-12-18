@@ -118,6 +118,12 @@ import {
     type Move,
     SPECIAL_ACTION_MOVE_KINDS,
 } from "./moves";
+import {
+    beginRepeatLoopDecision,
+    endRepeatLoopDecision,
+    proposeShortcutInSearch,
+} from "./repeatLoopMoves";
+import { respondToShortcutOnState } from "./shortcut";
 // Issue #7587 — the one authority on a cast-from-exile grant that opens on a
 // later turn, shared with `evaluate`'s hand term.
 import { exileCastOpensLater } from "./castCost";
@@ -944,6 +950,20 @@ function passInSearch(
     checkStateBasedActions(state);
 }
 
+/** CR 732.2b — a proposal whose responder has nothing to act with is
+ *  answered on the spot: `shortcutResponseCandidates` offers accept alone
+ *  there, so the answer is one deterministic function of the world (no
+ *  edge, like `advanceToDecision`'s forced answers), and the proposal's
+ *  ply reads the board every repetition leaves. A responder with a play
+ *  keeps the choice as an in-tree node. */
+function acceptForcedShortcutResponse(state: GameState): void {
+    const head = state.pendingChoices?.[0];
+    if (head?.kind !== "shortcut-response") return;
+    const answers = choiceCandidates(state, head);
+    if (answers.length !== 1) return;
+    applyMoveInSearch(state, head.playerId, answers[0].move);
+}
+
 /** Apply `move` for `playerId` in place, reusing the real GRE resolution and
  *  priority machinery. Unlike the greedy sandbox (`applyMoveForSearch`), spells
  *  go on the stack WITHOUT auto-resolving and combat is left for the phase
@@ -1551,6 +1571,25 @@ export function applyMoveInSearch(
                 `applyMoveInSearch: "${move.kind}" is answered by the Brain, never in-tree (issue #4441)`
             );
 
+        case "repeat-loop":
+            // CR 732.2a — the proposal, through the SAME core the
+            // `proposeShortcut` mutation runs: it re-certifies the steps from
+            // this world (a determinized one may refuse them, and then nothing
+            // is proposed) and queues ONE `shortcut-response` choice, a node
+            // the other seat answers in-tree (CR 732.2b).
+            if (!proposeShortcutInSearch(state, playerId, move.steps)) return;
+            acceptForcedShortcutResponse(state);
+            return;
+
+        case "shortcut-response":
+            // CR 732.2b / 732.2c — accept or deviate, through the core the
+            // `respondToShortcut` mutation runs: every repetition taken runs
+            // the real stack.
+            respondToShortcutOnState(state, playerId, move.deviateAt);
+            drainAutoPasses(state);
+            checkStateBasedActions(state);
+            return;
+
         default:
             return assertNever(move, "Move kind in applyMoveInSearch");
     }
@@ -2032,7 +2071,10 @@ export function rollout(
             applyMoveInSearch(state, pid, FORCED_PASS, true);
             continue;
         }
-        const enumerated = enumerateMoves(state, pid);
+        // CR 732.2a — the playout never proposes a loop: the probe replays
+        // the engine at every ply, and the TREE offers the `repeat-loop`
+        // Move at every node it expands (`keyedMovesFor`).
+        const enumerated = enumerateMoves(state, pid, { noRepeatLoop: true });
         if (enumerated.length === 0) break;
         // Issue #5445 — neither policy plays a mana-base sacrifice: the root
         // weighs it NOW, and a rollout that takes it later is the `pass`
@@ -10126,6 +10168,7 @@ export function searchWithTrace(
     // and closed in a `finally` so a verdict can never outlive the position it
     // was proved against.
     beginDominanceDecision();
+    beginRepeatLoopDecision();
     try {
         return runSearchWithTrace(
             state,
@@ -10138,6 +10181,7 @@ export function searchWithTrace(
             playbook
         );
     } finally {
+        endRepeatLoopDecision();
         endDominanceDecision();
     }
 }
@@ -10218,6 +10262,7 @@ export function createPonderSearch(
             // One dominance scope per slice: the memo is per position, and a
             // slice never interleaves with another search (one thread).
             beginDominanceDecision();
+            beginRepeatLoopDecision();
             try {
                 while (i < iterations) {
                     iterate(
@@ -10238,6 +10283,7 @@ export function createPonderSearch(
                     if (stop?.()) break;
                 }
             } finally {
+                endRepeatLoopDecision();
                 endDominanceDecision();
             }
             return i;
@@ -10371,10 +10417,12 @@ export function playbookRootCandidates(
         deckKnowledge
     );
     beginDominanceDecision();
+    beginRepeatLoopDecision();
     try {
         const { moves } = rootCandidates(state, playerId, repetition);
         return isRealRootDecision(state, moves) ? { state, moves } : null;
     } finally {
+        endRepeatLoopDecision();
         endDominanceDecision();
     }
 }
@@ -10723,6 +10771,7 @@ export function greedyRootPick(
 ): Move | null {
     if (decidingPlayer(state) !== playerId) return null;
     beginDominanceDecision();
+    beginRepeatLoopDecision();
     try {
         const moves = enumerateRootMoves(state, playerId);
         if (moves.length === 0) return null;
@@ -10736,6 +10785,7 @@ export function greedyRootPick(
             weights
         );
     } finally {
+        endRepeatLoopDecision();
         endDominanceDecision();
     }
 }

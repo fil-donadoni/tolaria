@@ -431,21 +431,26 @@ function blockersActions(
 // priority variant (CR 117)
 // ---------------------------------------------------------------------------
 
-const PRIORITY_MOVE_KINDS: ReadonlySet<Move["kind"]> = new Set([
-    "pass",
-    "mulligan",
-    // CR 116.2 — every modelled SPECIAL ACTION is a priority-window action by
-    // definition ("a player can take this action any time they have
-    // priority"), so this reads the shared set rather than restating its
-    // members: the engine's first two special actions were listed by hand
-    // here, and a third (`turn-face-up`) listed in one place and forgotten in
-    // the other would be enumerated by the Bot and then classified as an
-    // action of no window at all.
-    ...SPECIAL_ACTION_MOVE_KINDS,
-    "cast-spell",
-    "activate-ability",
-    "declare-attackers",
-]);
+// Built on first use, never at module load: `moves.ts` reaches this module
+// back through the shortcut probe (`repeatLoopMoves.ts` → `shortcut.ts`), so
+// a top-level read of its exports would run before they exist.
+let priorityMoveKinds: ReadonlySet<Move["kind"]> | undefined;
+const priorityMoveKindSet = (): ReadonlySet<Move["kind"]> =>
+    (priorityMoveKinds ??= new Set<Move["kind"]>([
+        "pass",
+        "mulligan",
+        // CR 116.2 — every modelled SPECIAL ACTION is a priority-window action by
+        // definition ("a player can take this action any time they have
+        // priority"), so this reads the shared set rather than restating its
+        // members: the engine's first two special actions were listed by hand
+        // here, and a third (`turn-face-up`) listed in one place and forgotten in
+        // the other would be enumerated by the Bot and then classified as an
+        // action of no window at all.
+        ...SPECIAL_ACTION_MOVE_KINDS,
+        "cast-spell",
+        "activate-ability",
+        "declare-attackers",
+    ]));
 
 // ---------------------------------------------------------------------------
 // sacrifice variant (CR 508.1c/1g / 701.21a — attack-declaration land tax)
@@ -553,7 +558,7 @@ function priorityActions(
     // reuse it rather than re-deriving. The filter keeps the type honest
     // (enumerateMoves never emits choice/blocker kinds here; blockers windows
     // are the `blockers` variant and choice submissions the `choice` one).
-    return enumerateMoves(state, playerId)
-        .filter((m): m is PriorityMove => PRIORITY_MOVE_KINDS.has(m.kind))
+    return enumerateMoves(state, playerId, { noRepeatLoop: true })
+        .filter((m): m is PriorityMove => priorityMoveKindSet().has(m.kind))
         .map((m) => wrap(m));
 }

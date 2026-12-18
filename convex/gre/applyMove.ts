@@ -57,6 +57,8 @@
 //     "greedy selector has no live caller" exemption as the note above.
 
 import { findPermanent } from "./lookup";
+import { takeRepeatLoopAccepted } from "./repeatLoopMoves";
+import { respondToShortcutOnState } from "./shortcut";
 import type {
     CardInstanceState,
     GameState,
@@ -2450,5 +2452,18 @@ export function applyMoveForSearch(
             resolveCombatDamage(next);
             return next;
         }
+
+        case "repeat-loop":
+            // CR 732.2a–c — the proposal accepted: every repetition through
+            // the real stack, as a spell here is read resolved.
+            takeRepeatLoopAccepted(next, playerId, move.steps);
+            checkStateBasedActions(next);
+            return next;
+
+        case "shortcut-response":
+            // CR 732.2b — the answer, through the `respondToShortcut` core.
+            respondToShortcutOnState(next, playerId, move.deviateAt);
+            checkStateBasedActions(next);
+            return next;
     }
 }

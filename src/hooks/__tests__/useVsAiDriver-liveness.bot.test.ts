@@ -77,6 +77,8 @@ vi.mock("@convex/_generated/api", () => {
         "tapForPayment",
         "activateManaAbility",
         "activateAbility",
+        "proposeShortcut",
+        "respondToShortcut",
         "tapForActivationPayment",
         "selectSacrifice",
         "selectActivationCost",

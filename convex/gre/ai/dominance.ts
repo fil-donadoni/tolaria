@@ -1789,6 +1789,8 @@ function applyProbeChoice(
         case "submit-target":
         case "declare-attackers":
         case "declare-blockers":
+        case "repeat-loop":
+        case "shortcut-response":
             return false;
         default:
             return assertNever(move, "Move kind in applyProbeChoice");
@@ -2592,6 +2594,8 @@ function probeEligible(
         case "submit-target":
         case "declare-attackers":
         case "declare-blockers":
+        case "repeat-loop":
+        case "shortcut-response":
             return false;
         default:
             return assertNever(move, "Move kind in isProbeEligibleMove");
