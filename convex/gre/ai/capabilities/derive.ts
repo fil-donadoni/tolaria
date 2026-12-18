@@ -203,7 +203,7 @@ export function capabilityRuleKeys(
 /** Every key a hate rule can tag: each goal of its family, as
  *  `<goal>.hate` — in `HATE_RULES` order. */
 export function capabilityHateKeys(
-    rules: readonly HateRule[] = HATE_RULES
+    rules: readonly HateRule[] = hateRules()
 ): string[] {
     return rules.flatMap((rule) =>
         familyGoalKeys(rule.family).map((goal) => `${goal}.${HATE_ROLE}`)
@@ -216,6 +216,7 @@ export function familyGoalKeys(family: string): string[] {
 }
 
 let rulesOverride: readonly CapabilityRule[] | undefined;
+let hateOverride: readonly HateRule[] | undefined;
 
 /** The rules the derivator runs: `CAPABILITY_RULES`, unless a test has
  *  swapped others in (`withCapabilityRules`). */
@@ -223,25 +224,36 @@ export function capabilityRules(): readonly CapabilityRule[] {
     return rulesOverride ?? CAPABILITY_RULES;
 }
 
+/** The hate rules the derivator runs: `HATE_RULES`, unless a test has
+ *  swapped others in (`withCapabilityRules`). */
+export function hateRules(): readonly HateRule[] {
+    return hateOverride ?? HATE_RULES;
+}
+
 let cache = new WeakMap<ExpandedCardDefinition, DerivedCapabilities>();
 
 /**
- * Runs `fn` with `rules` in place of the committed ones, then puts them back.
+ * Runs `fn` with `rules` in place of the committed ones, and `hate` in place
+ * of the hate rules (none unless given), then puts them back.
  * The seam a test reads a rule of its own through. Not for product code, and
  * always OUTSIDE `withAdmittedCapabilities`, which checks its rows against
  * the rules in force when it is entered.
  */
 export function withCapabilityRules<T>(
     rules: readonly CapabilityRule[],
-    fn: () => T
+    fn: () => T,
+    hate: readonly HateRule[] = []
 ): T {
     const before = rulesOverride;
+    const hateBefore = hateOverride;
     rulesOverride = rules;
+    hateOverride = hate;
     cache = new WeakMap();
     try {
         return fn();
     } finally {
         rulesOverride = before;
+        hateOverride = hateBefore;
         cache = new WeakMap();
     }
 }
@@ -298,8 +310,9 @@ export function capabilitiesOf(
             }
         }
         const hates: string[] = [];
-        for (let r = 0; r < HATE_RULES.length; r++) {
-            const rule = HATE_RULES[r];
+        const hating = hateRules();
+        for (let r = 0; r < hating.length; r++) {
+            const rule = hating[r];
             const reading = rule.read(def);
             for (let v = 0; v < reading.variants.length; v++) {
                 hates.push(capabilityGoalKey(rule.family, reading.variants[v]));

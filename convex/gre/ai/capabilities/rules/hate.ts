@@ -24,7 +24,7 @@
 // restriction (Winter Orb), lands made to enter tapped, any other land type
 // change.
 
-import { CAPABILITY_FAMILIES } from "../../../../cards/capabilityRegistry";
+import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
 import {
     BASIC_LAND_SUBTYPES,
     type EffectOp,
@@ -117,21 +117,19 @@ function everyCard(filter: unknown): boolean {
     return filter === undefined || Object.keys(fields(filter)).length === 0;
 }
 
-const GRAVEYARD_VARIANTS = CAPABILITY_FAMILIES.find(
-    (family) => family.id === "in-graveyard"
-)!.variants;
+const GRAVEYARD_VARIANTS = familyVariantFilters("in-graveyard");
 
 /** The `in-graveyard` variants a filter of taken cards denies. */
 function deniedGraveyardVariants(filter: unknown): string[] {
-    return GRAVEYARD_VARIANTS.filter((variant) => {
-        const types = variant.filter.cardTypes;
+    return GRAVEYARD_VARIANTS.filter(([, variant]) => {
+        const types = variant.cardTypes;
         if (types === undefined) return everyCard(filter);
         return types.some((type) =>
             type === "Land"
                 ? landCanAnswer(filter)
                 : typeCanAnswer(filter, type)
         );
-    }).map((variant) => variant.id);
+    }).map(([variant]) => variant);
 }
 
 function readGraveyardHate(def: ExpandedCardDefinition): FamilyHateReading {
@@ -167,8 +165,8 @@ function readGraveyardHate(def: ExpandedCardDefinition): FamilyHateReading {
         });
     });
     return {
-        variants: GRAVEYARD_VARIANTS.map((v) => v.id).filter((id) =>
-            denied.has(id)
+        variants: GRAVEYARD_VARIANTS.map(([variant]) => variant).filter(
+            (variant) => denied.has(variant)
         ),
         unread,
     };

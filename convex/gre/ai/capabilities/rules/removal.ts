@@ -11,14 +11,15 @@
 //   answers a creature), `land`, else `permanent`;
 // - an Aura that takes the permanent it enchants (CR 303.4, a control
 //   change) or stops it attacking: by the types it can enchant;
-// - a spell countered (CR 701.6): `spell`;
+// - a target spell countered (CR 701.6a): `spell` — never ward's counter of
+//   what targets its own permanent;
 // - a card an opponent discards (CR 701.9): `hand` — a discard of its
 //   controller's own is `discard`'s.
 //
 // Not removal: a target its controller can only aim at their own permanents,
 // a card in a graveyard (graveyard hate), damage to a player.
 
-import { CAPABILITY_FAMILIES } from "../../../../cards/capabilityRegistry";
+import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
 import type {
     EffectOp,
     ExpandedCardDefinition,
@@ -45,10 +46,9 @@ export type RemovalAnswer =
     | "hand";
 
 /** The family's variants, in declaration order. */
-const VARIANTS: readonly string[] =
-    CAPABILITY_FAMILIES.find((family) => family.id === FAMILY)?.variants.map(
-        (variant) => variant.id
-    ) ?? [];
+const VARIANTS: readonly string[] = familyVariantFilters(FAMILY).map(
+    ([variant]) => variant
+);
 
 /** The target words that name no card type: a player, any target (damage),
  *  a spell, a card in another zone. */
@@ -134,6 +134,21 @@ function namesOpponent(
     );
 }
 
+/** Whether a counter is aimed at a target spell (CR 701.6a) — not ward's
+ *  counter of what targeted its permanent, a protection and no answer. */
+function countersTargetSpell(
+    site: ScriptedSite,
+    op: EffectOp,
+    victim: unknown
+): boolean {
+    const index = fields(victim).target;
+    if (typeof index !== "number") return false;
+    const req = targetAt(site, op, index);
+    if (req === undefined || req.spellTargetsSelfSource === true) return false;
+    const types = asList(req.type);
+    return types.includes("spell") || types.includes("spell-or-permanent");
+}
+
 /** The choices of a script, by the name they bind. */
 function choicesByBind(ops: readonly EffectOp[]): Map<string, Fields> {
     const out = new Map<string, Fields>();
@@ -194,7 +209,7 @@ function siteAnswers(site: ScriptedSite, out: Set<RemovalAnswer>): void {
         const op = site.ops[i];
         const f = fields(op);
         if (f.op === "counter") {
-            out.add("spell");
+            if (countersTargetSpell(site, op, f.target)) out.add("spell");
             continue;
         }
         if (f.op === "discard" || f.op === "discardAtRandom") {

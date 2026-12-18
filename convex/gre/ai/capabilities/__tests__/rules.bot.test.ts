@@ -897,7 +897,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "removal.spell.enabler": {
         tags: ["Counterspell", "Mana Leak", "Force of Will", "Mana Drain"],
-        not: ["Duress", "Swords to Plowshares"],
+        // Ward counters what targets its permanent: a protection, no answer.
+        not: ["Duress", "Swords to Plowshares", "Punk Frogs"],
     },
     "removal.hand.enabler": {
         tags: ["Duress", "Thoughtseize", "Hymn to Tourach", "Mind Twist"],
