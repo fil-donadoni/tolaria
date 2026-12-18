@@ -41930,6 +41930,14 @@
         "source": "compiled"
     },
     {
+        "name": "Glacial Fortress",
+        "scryfallId": "ee834e27-595d-4d12-8e69-e94e84ef337a",
+        "oracleId": "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+        "firstSet": "m10",
+        "firstPrintId": "ee834e27-595d-4d12-8e69-e94e84ef337a",
+        "firstPrintSet": "m10"
+    },
+    {
         "name": "Glacial Ray",
         "scryfallId": "5637a3b0-6204-4893-878e-c34babeab2e6",
         "oracleId": "e65a8ab8-84a7-4fe2-b009-ceb87bec6b4e",
