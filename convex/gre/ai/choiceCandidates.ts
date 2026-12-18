@@ -1692,6 +1692,49 @@ function reorderBestFirst(state: GameState, choice: PendingChoice): string[] {
     return ranked.map((r) => r.card.id);
 }
 
+/** Whether `choice` is a resolution-time pick out of the CHOOSER's own
+ *  graveyard whose picks its source's script moves to a hand (CR 400.7 —
+ *  "return … from your graveyard to your hand"). Fails closed: an as-enters
+ *  pick, a pool spanning other graveyards, or a destination the script does
+ *  not name as `hand` (an exile, a forage cost) is not this shape. */
+function isOwnGraveyardReturnToHand(
+    state: GameState,
+    choice: PendingChoice
+): boolean {
+    return (
+        choice.kind === "choose-graveyard-card" &&
+        !choice.asEntersKind &&
+        !choice.allControllers &&
+        (choice.zoneOwnerId ?? choice.playerId) === choice.playerId &&
+        (choice.candidateIds?.length ?? 0) > 0 &&
+        choiceFindDestination(state, choice) === "hand"
+    );
+}
+
+/** The graveyard return's picks: the most valuable cards first
+ *  (`cardValueById`, the worth the live fallback ranks by), up to the
+ *  choice's `max`; ties keep the stable card identity, so the answer is the
+ *  same in every world. */
+function graveyardReturnBestFirst(
+    state: GameState,
+    choice: PendingChoice
+): string[] {
+    const allow = new Set(choice.candidateIds ?? []);
+    const ranked = getPlayer(state, choice.playerId)
+        .graveyard.filter((c) => allow.has(c.id))
+        .map((card) => ({
+            id: card.id,
+            worth: cardValueById(String(card.card.id ?? "")),
+            key: stableCardIdentity(card),
+        }));
+    ranked.sort((a, b) => {
+        const delta = b.worth - a.worth;
+        if (delta !== 0) return delta;
+        return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    });
+    return ranked.slice(0, getPendingChoiceMax(choice.count)).map((r) => r.id);
+}
+
 /** Issue #4896 — the ONE answer the search gives a choice it does not branch
  *  on, or `null` when it has none and must stop there as before. An as-enters
  *  `name-card` head is answered by `nameCardAnswer`; the rest of
@@ -1753,6 +1796,25 @@ export function forcedChoiceAnswer(
             step: choice.step,
             choiceId: choice.choiceId,
             cardInstanceIds: reorderBestFirst(state, choice),
+        };
+    }
+    // Issue #13303 — a resolution-time pick that returns cards from the
+    // chooser's own graveyard to its hand ("you may return a creature card
+    // from your graveyard to your hand": Overlord of the Balemurk's entry
+    // trigger, CR 608.2d) is no in-tree node (`graveyardExileIsSearchable`
+    // covers the as-enters exile only). With no answer the tree walk, the
+    // rollouts and the breakdown settle all stopped THERE, one Op into the
+    // resolution, and the cast-variant ranking compared two casts of the
+    // same card on their cost alone — an impending cast (two lands) outranked
+    // the printed one (five). The forced answer is the live fallback's
+    // (`brain.ts`, "Recall"): the best cards first, up to `max`.
+    if (isOwnGraveyardReturnToHand(state, choice)) {
+        return {
+            kind: "resolution-choice",
+            stackItemId: choice.stackItemId,
+            step: choice.step,
+            choiceId: choice.choiceId,
+            cardInstanceIds: graveyardReturnBestFirst(state, choice),
         };
     }
     // Only the as-enters name (CR 614.1c): a mid-resolution name sought in a
