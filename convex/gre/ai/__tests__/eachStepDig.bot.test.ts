@@ -251,3 +251,31 @@ describe("a standing each-step dig reads the board (issue #5627)", () => {
         expect(feeds.boardFace).toBeLessThan(0);
     });
 });
+
+describe("a library changed in place is read again, never from the last reading", () => {
+    it("the same board object, its library rewritten between two readings, reads what a fresh copy of it reads", () => {
+        // A search mutates one board object in place between evaluations (a
+        // library revealed into, a permanent entering). The dig's per-card
+        // worths are memoised for the leaf that asks; a memo keyed on the
+        // board object handed the next evaluation the previous one's worths,
+        // and a search's picks then hung on which reader asked first.
+        const state = board(
+            {
+                creatures: 0,
+                libraryCreatures: 1,
+                librarySize: 60,
+                oath: "board",
+            },
+            { creatures: 2, libraryCreatures: 4 }
+        );
+        const before = oathWorth(state);
+        const library = state.players[0].library;
+        const bear = library.find((c) => c.card.id === BEAR)!;
+        for (let i = 0; i < library.length; i++) {
+            library[i] = { ...bear, id: `${bear.id}-copy-${i}` };
+        }
+        const fresh = oathWorth(structuredClone(state));
+        expect(fresh).not.toBeCloseTo(before, 6);
+        expect(oathWorth(state)).toBeCloseTo(fresh, 9);
+    });
+});
