@@ -286,6 +286,75 @@ describe("the mulligan position round-trips through the question and the entry (
     });
 });
 
+describe("the other seat's list rides the spot, where the level grants it (issue #3610)", () => {
+    // Twelve Urza lands: each waits for the other two (ADR 0192, Amendment
+    // VI — the other seat's Deck Needs, read from its list).
+    const OPP_DECK = [
+        ...Array<string>(4).fill("Urza's Tower"),
+        ...Array<string>(4).fill("Urza's Mine"),
+        ...Array<string>(4).fill("Urza's Power Plant"),
+    ];
+    const BOTH = [
+        ...DECK_KNOWLEDGE,
+        {
+            playerId: HUMAN,
+            cardIds: OPP_DECK.map((name) => getCardByName(name).id),
+        },
+    ];
+
+    it("the live window, the entry and its rebuild carry both lists and read the opp Needs", () => {
+        const state = liveWindow({ botStarts: true });
+        const spot = mulliganSpotOfState(state, BOT, BOTH);
+        expect(spot?.opponentDeck).toEqual(OPP_DECK);
+        if (!spot) throw new Error("unreachable");
+        expect(mulliganPosition(spot).deckKnowledge).toEqual([
+            { seat: "me", cards: DECK },
+            { seat: "opp", cards: OPP_DECK },
+        ]);
+
+        const question = playbookQuestionOf({
+            state: projectPublicState(state, 1, BOT),
+            botId: BOT,
+            deckKnowledge: BOTH,
+        });
+        if (!question) throw new Error("unreachable");
+        const vectors = mulliganVectors(spot);
+        expect(question.request.position).toEqual(vectors.position);
+        expect(new Map(vectors.position).get("need.requirements.opp")).toBe(3);
+
+        const lowered = playbookEntryOf(verdictOf(spot, 0), {
+            source: { id: "owner", kind: "owner" },
+            catalogueVersion: "test",
+        });
+        if (!("entry" in lowered)) throw new Error(lowered.refused);
+        const { entry } = lowered;
+        expect(
+            mulliganSpotOf(
+                entry.position,
+                entry.candidates.map((c) => c.key)
+            )
+        ).toEqual(spot);
+        expect(entry.vectors).toEqual(vectors);
+        expect(rebuildEntryVectors(entry)).toEqual(vectors);
+    });
+
+    it("a level that grants only the Bot's own list records only its own", () => {
+        const spot = mulliganSpotOfState(
+            liveWindow({ botStarts: true }),
+            BOT,
+            DECK_KNOWLEDGE
+        );
+        if (!spot) throw new Error("unreachable");
+        expect(spot.opponentDeck).toBeUndefined();
+        expect(mulliganPosition(spot).deckKnowledge).toEqual([
+            { seat: "me", cards: DECK },
+        ]);
+        expect(
+            new Map(mulliganVectors(spot).position).get("need.requirements.opp")
+        ).toBeUndefined();
+    });
+});
+
 describe("likeness reads the situation of the hand, not the hand alone (issue #12138)", () => {
     const DECLARATION: MulliganSpot = {
         hand: HAND,
