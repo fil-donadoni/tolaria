@@ -1385,7 +1385,7 @@ function resolveValue(
     }
     // lifeTotal (CR 119.1) — a thin skin over ctx.getLife. `of` resolves
     // through the SAME resolvePlayerRef path; undefined when it cannot be
-    // resolved (CR 608.2b).
+    // resolved.
     if ("lifeTotal" in value) {
         const playerId = resolvePlayerRef(ctx, value.lifeTotal.of);
         if (playerId === undefined) return undefined;

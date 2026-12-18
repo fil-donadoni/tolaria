@@ -18201,7 +18201,7 @@ export type EffectSpeedValue = {
  *  over `SpellContext.getLife`; like `speed` and the tallies beside it NOT an
  *  Op and NOT a structural construct (ADR 0045 stays closed). `of` is a PLAYER
  *  selector resolved through the same `resolvePlayerRef` path; an unresolvable
- *  player yields undefined (CR 608.2b). Read when the script runs, so it sees
+ *  player yields undefined. Read when the script runs, so it sees
  *  the totals as an earlier Op of the same script left them.
  *
  *  Its reason to exist is the comparison no `count` can express: "You gain 4
