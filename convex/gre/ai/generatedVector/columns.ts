@@ -31,7 +31,9 @@
 // THE COUNTS ARE UNIT COUNTS. A column counts occurrences ("one `dealDamage`
 // on a spell in my hand"), never a priced quantity. What an occurrence is
 // WORTH is the Weight Fit's to say (ADR 0124); how MUCH one deals is a
-// quantity this slice does not read yet.
+// quantity this slice does not read yet. The exceptions are quantities the
+// engine itself computes for the whole board: life, mana units, and the
+// `combat` family's power, toughness and forecast (issue #13540).
 
 import {
     EFFECT_OP_REGISTRY,
@@ -157,6 +159,38 @@ export type PointedKind = (typeof POINTED_KINDS)[number];
 /** What a pointed-at permanent is doing right now — the engine's own flags. */
 export const OBJECT_STATUSES = ["tapped", "attacking", "blocking"] as const;
 export type ObjectStatus = (typeof OBJECT_STATUSES)[number];
+
+/** What an attack does (issue #13540), each read for the side it is about.
+ *  Quantities the engine already computes, never a card's name:
+ *  - the side's attacking creatures (CR 508.1a): how many, their total power
+ *    and toughness (layers applied, CR 613; below zero reads as zero), how
+ *    many attack a player and how many a planeswalker (CR 508.1b), how many
+ *    were exerted (CR 701.43) and how many enlisted (CR 702.154) to attack;
+ *  - the side's potential blockers: its untapped creatures not attacking
+ *    (CR 509.1a), how many, their total power and toughness — for the side
+ *    that attacks, what stays home;
+ *  - the forecast of a declared attack before blocks, the Evaluation's own
+ *    (`predictCombatOutcome`, `dangerClock.ts`, read where
+ *    `declaredCombatDelta` reads it): the damage forecast to reach the side's
+ *    life, its poison (CR 702.90b), the loyalty its planeswalkers lose
+ *    (CR 120.3c), and how many of its creatures die. */
+export const COMBAT_MEASURES = [
+    "attackers",
+    "attackPower",
+    "attackToughness",
+    "attackAtPlayer",
+    "attackAtPlaneswalker",
+    "exerted",
+    "enlisted",
+    "blockers",
+    "blockPower",
+    "blockToughness",
+    "forecastDamage",
+    "forecastPoison",
+    "forecastLoyalty",
+    "forecastDead",
+] as const;
+export type CombatMeasure = (typeof COMBAT_MEASURES)[number];
 
 /** The kinds of pointer, each with its own grid of columns:
  *  `aim` — an object on the stack targets it (CR 115.1); the last side is the
@@ -325,6 +359,8 @@ const FAMILY_ORDER = [
     "statusCostManaValue",
     "statusCostActivation",
     "statusHidden",
+    // Issue #13540 — what an attack does.
+    "combat",
     // ADR 0192 — derived Capabilities. Last, so admitting a row moves no
     // column above it: every other column keeps its index.
     "capability",
@@ -592,6 +628,10 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         statusCostManaValue: status.costManaValue,
         statusCostActivation: status.costActivation,
         statusHidden: status.hidden,
+        // What an attack does, by measure and by the side it is about
+        // (`COMBAT_MEASURES`) — `combat.attackPower.self`: the total power
+        // of my attacking creatures.
+        combat: { tag: "combat", axes: [COMBAT_MEASURES, SIDES] },
     };
 }
 

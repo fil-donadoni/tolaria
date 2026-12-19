@@ -531,7 +531,12 @@ card it is and ends in two sides, whose that thing is and whose the pointer is:
 `status.*` family reads, the same way, each permanent that is tapped,
 attacking or blocking, by status and by its side (issue #13347):
 `status.kw.flying.attacking.self` is one of my attackers with flying, so
-two declarations of attackers lead to two vectors. The columns come from
+two declarations of attackers lead to two vectors. The `combat.*` family
+says what the attack does (issue #13540), per side: the attackers' count,
+total power and toughness, at a player or a planeswalker, exerted, enlisted;
+the untapped creatures that could block and their power and toughness; and
+the forecast of a declared attack before blocks, read off
+`predictCombatOutcome`, the function the Evaluation prices. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
 them; none names a card. The seat reads only what its own view of the game
 shows: an opponent's hidden hand is a count. One family, `need.*`, is read

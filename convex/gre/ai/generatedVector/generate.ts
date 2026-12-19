@@ -42,7 +42,10 @@ import {
     type PlayerCounterKind,
     type TargetSelection,
 } from "../../../cards/types";
+import { isCreature } from "../../constants";
+import { predictCombatOutcome } from "../../dangerClock";
 import { isFaceDownExile } from "../../faceDown";
+import { beginLayer7Pass, getEffectivePT, type Layer7Pass } from "../../layers";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { ManaUnits } from "../../manaAvailability";
 import { censusOf, type ManaCensusMemo } from "../../manaCensusMemo";
@@ -66,6 +69,7 @@ import {
 } from "../../../cards/capabilityRegistry";
 import {
     CAPABILITY_ZONES,
+    COMBAT_MEASURES,
     COUNT_ZONES,
     MANA_POOL_KINDS,
     MANA_UNIT_KINDS,
@@ -81,6 +85,7 @@ import {
     columnLayout,
     type CapabilityZone,
     type CardGrid,
+    type CombatMeasure,
     type ColumnLayout,
     type CountZone,
     type FamilyKey,
@@ -826,6 +831,128 @@ function addMeetingAmounts(
     }
 }
 
+const COMBAT_POSITION = new Map<CombatMeasure, number>(
+    COMBAT_MEASURES.map((measure, i) => [measure, i])
+);
+
+function addCombatMeasure(
+    run: Run,
+    measure: CombatMeasure,
+    side: number,
+    by: number
+): void {
+    add(
+        run,
+        columnAt(run.layout, "combat", COMBAT_POSITION.get(measure)!, side),
+        by
+    );
+}
+
+/** The `combat` family (issue #13540): what an attack does, beyond which
+ *  cards attack (the status grid's). Each side's attacking creatures and its
+ *  potential blockers as the position stands, then the forecast of a
+ *  declared attack. The P/T read is the layer system's (CR 613); a
+ *  face-down creature reads as the 2/2 everyone sees (CR 708.2a). */
+function addCombat(run: Run, state: GameState, seatId: string): void {
+    const combat = state.combat;
+    let pass: Layer7Pass | undefined;
+    for (let i = 0; i < state.players.length; i++) {
+        const player = state.players[i];
+        const side = sideOf(player.id, seatId);
+        const bf = player.battlefield;
+        for (let j = 0; j < bf.length; j++) {
+            const card = bf[j];
+            const attacking = card.isAttacking === true;
+            // CR 509.1a — the blockers are chosen among the defending
+            // player's untapped creatures. A restriction on blocking (CR
+            // 509.1b) is not read here: a creature that can't block counts.
+            if (!attacking && (card.isTapped || !isCreature(card))) continue;
+            pass ??= beginLayer7Pass(state);
+            const pt = getEffectivePT(state, card, { pass });
+            // CR 510.1a — a creature with 0 or less power assigns no damage.
+            const power = Math.max(0, pt.power);
+            const toughness = Math.max(0, pt.toughness);
+            if (!attacking) {
+                addCombatMeasure(run, "blockers", side, 1);
+                addCombatMeasure(run, "blockPower", side, power);
+                addCombatMeasure(run, "blockToughness", side, toughness);
+                continue;
+            }
+            addCombatMeasure(run, "attackers", side, 1);
+            addCombatMeasure(run, "attackPower", side, power);
+            addCombatMeasure(run, "attackToughness", side, toughness);
+            // CR 508.1b — the planeswalker it attacks, else the player.
+            addCombatMeasure(
+                run,
+                combat?.attackTargets?.[card.id] === undefined
+                    ? "attackAtPlayer"
+                    : "attackAtPlaneswalker",
+                side,
+                1
+            );
+            if (combat?.exertedIds?.includes(card.id) === true) {
+                addCombatMeasure(run, "exerted", side, 1);
+            }
+            if (combat?.enlists?.some((e) => e.attackerId === card.id)) {
+                addCombatMeasure(run, "enlisted", side, 1);
+            }
+        }
+    }
+    addCombatForecast(run, state, seatId, pass);
+}
+
+/** The forecast of an attack declared and not yet blocked: the window and
+ *  the call `declaredCombatDelta` (`evaluate.ts`) prices, without the held
+ *  pump it folds in for the attacker's own view — a trick in hand is not on
+ *  the board, and the vector reads the board. */
+function addCombatForecast(
+    run: Run,
+    state: GameState,
+    seatId: string,
+    pass: Layer7Pass | undefined
+): void {
+    const combat = state.combat;
+    if (
+        !combat ||
+        !combat.confirmed ||
+        combat.blockersConfirmed ||
+        combat.attackerIds.length === 0
+    ) {
+        return;
+    }
+    // CR 508.1 — the active player attacks.
+    const attackerId = state.activePlayerId;
+    const defender = state.players.find((p) => p.id !== attackerId);
+    if (!defender) return;
+    const outcome = predictCombatOutcome(
+        state,
+        attackerId,
+        defender.id,
+        undefined,
+        pass ?? beginLayer7Pass(state)
+    );
+    const attackerSide = sideOf(attackerId, seatId);
+    const defenderSide = sideOf(defender.id, seatId);
+    addCombatMeasure(run, "forecastDamage", defenderSide, outcome.faceDamage);
+    addCombatMeasure(run, "forecastPoison", defenderSide, outcome.facePoison);
+    let loyalty = 0;
+    const walkerDamage = Object.values(outcome.walkerDamage);
+    for (let i = 0; i < walkerDamage.length; i++) loyalty += walkerDamage[i];
+    addCombatMeasure(run, "forecastLoyalty", defenderSide, loyalty);
+    addCombatMeasure(
+        run,
+        "forecastDead",
+        attackerSide,
+        outcome.deadAttackerIds.length
+    );
+    addCombatMeasure(
+        run,
+        "forecastDead",
+        defenderSide,
+        outcome.deadBlockerIds.length
+    );
+}
+
 /** Adds `player`'s columns; returns the mana it can pay with right now. */
 function addPlayer(
     run: Run,
@@ -1009,6 +1136,7 @@ function walk(
         addAims(run, state, seatId, item, side);
     }
     addShields(run, state, seatId);
+    addCombat(run, state, seatId);
 
     // CR 103.5 — set only while the opening hands are being decided.
     const taken = state.mulligan?.mulligansTaken;
