@@ -41,12 +41,9 @@ import {
     type Fields,
 } from "./reads";
 import {
+    effectSitesOf,
     flattenOps,
-    grantedAbilitySitesOf,
-    grantedSitesOf,
-    scriptedSitesOf,
     targetAt,
-    tokenSitesOf,
     type ScriptedSite,
 } from "./sites";
 
@@ -152,13 +149,13 @@ export function reachesLand(reach: RemovalReach): boolean {
 
 /** Whether a target requirement can be aimed at a permanent an opponent
  *  controls. */
-function aimsAtOpponents(req: TargetRequirement): boolean {
+export function aimsAtOpponents(req: TargetRequirement): boolean {
     return req.controller !== "you" && req.zone !== "graveyard";
 }
 
 /** The operand of a removal Op naming the permanent it takes or hurts; null
  *  for any other Op. */
-function victimOf(f: Fields): unknown {
+export function victimOf(f: Fields): unknown {
     switch (f.op) {
         case "destroy":
         case "exile":
@@ -189,7 +186,7 @@ function lowersToughness(amount: unknown): boolean {
 
 /** The players a script names who are not its controller: an opponent, or
  *  a target player the card may aim at one. */
-function namesOpponent(
+export function namesOpponent(
     site: ScriptedSite,
     op: EffectOp,
     player: unknown
@@ -455,15 +452,9 @@ export function removalOf(def: ExpandedCardDefinition): {
 } {
     const answers = new Set<RemovalAnswer>();
     const reaches: RemovalReach[] = [];
-    const scripted = scriptedSitesOf(def);
-    const sites = [
-        ...scripted,
-        // A token the card makes for its controller removes what its own
-        // abilities remove (Weapons Manufacturing's Munitions).
-        ...scripted.flatMap(tokenSitesOf),
-        ...grantedAbilitySitesOf(def),
-        ...grantedSitesOf(def),
-    ];
+    // A token the card makes for its controller removes what its own
+    // abilities remove (Weapons Manufacturing's Munitions).
+    const sites = effectSitesOf(def);
     for (let s = 0; s < sites.length; s++) {
         siteAnswers(sites[s], answers, reaches);
     }

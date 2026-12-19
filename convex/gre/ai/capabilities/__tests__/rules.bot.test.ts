@@ -1019,6 +1019,73 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         // its own hand takes nothing from an opponent.
         not: ["Faithless Looting", "Counterspell", "Brainstorm", "Hex Magic"],
     },
+    // direct-damage: damage or life loss dealt to an opponent outside combat
+    // (the owner's ruling of 2026-12-19, issue #13548).
+    "direct-damage.enabler": {
+        tags: [
+            // Any target, a player or a planeswalker, X damage.
+            "Lightning Bolt",
+            "Lava Spike",
+            "Fireball",
+            // Divided among targets; every player; each opponent.
+            "Arc Lightning",
+            "Earthquake",
+            "Delayed Blast Fireball",
+            // An opponent made to lose life; a target player.
+            "Witherbloom Apprentice",
+            "Exotic Disease",
+            // The controller of a target permanent; the player of a trigger's
+            // event, in an opponent's upkeep; the player a creature dealt
+            // combat damage to.
+            "Detonate",
+            "Black Vise",
+            "Furnace Scamp",
+            // The controller of what the spell destroyed; of the land an Aura
+            // enchants.
+            "Death Bomb",
+            "Cursed Land",
+            // An ability the card grants (CR 613.1f); a token's own.
+            "Power of Fire",
+            "Claim of Erebos",
+            "Weapons Manufacturing",
+        ],
+        // Damage only to creatures; damage or life loss to its controller;
+        // combat damage; a planeswalker alone.
+        not: [
+            "Pyroclasm",
+            "Swords to Plowshares",
+            "Mana Vault",
+            "Thoughtseize",
+            "Hypnotic Specter",
+            "Questing Beast",
+        ],
+    },
+    "direct-damage.payoff": {
+        tags: [
+            // Spectacle (CR 702.137a).
+            "Light Up the Stage",
+            "Skewer the Critics",
+            // "if an opponent lost life this turn", on a trigger, on entering,
+            // in a script.
+            "Bat Whisperer",
+            "Stromkirk Bloodthief",
+            "Frilled Sparkshooter",
+            "Kaito, Bane of Nightmares",
+            // Start your engines! (CR 702.179d): speed rises as an opponent
+            // loses life.
+            "Muraganda Raceway",
+            "Endrider Catalyzer",
+        ],
+        // A burn spell; a trigger on its own damage to an opponent; one on
+        // its controller's own life loss; a creature damaged by it.
+        not: [
+            "Lightning Bolt",
+            "Hypnotic Specter",
+            "Whirling Dervish",
+            "Oath of Lim-Dûl",
+            "Sengir Vampire",
+        ],
+    },
 };
 
 const fired = (key: string, name: string): boolean => {
@@ -1097,6 +1164,82 @@ describe("ramp: mana from a trigger that repeats in play", () => {
             ramps(reheaded({ kind: "became-monstrous", scope: "self" }))
         ).toBe(false);
         expect(ramps(reheaded({ kind: "dies", scope: "self" }))).toBe(false);
+    });
+});
+
+describe("direct-damage: a trigger on an opponent dealt damage or losing life", () => {
+    // Oath of Lim-Dûl's trigger on its controller's life loss, read under
+    // other heads: the catalogue holds no "whenever an opponent loses life"
+    // (Exquisite Blood) nor "is dealt damage" (Massacre Girl, Most Wanted).
+    const oath = card("Oath of Lim-Dûl");
+    const reheaded = (head: object): ExpandedCardDefinition => ({
+        ...oath,
+        triggeredAbilities: (oath.triggeredAbilities ?? []).map(
+            (ability, i) =>
+                (i === 0
+                    ? { ...ability, head }
+                    : ability) as (typeof oath.triggeredAbilities &
+                    object)[number]
+        ),
+    });
+    const paid = (def: ExpandedCardDefinition) =>
+        capabilitiesOf(def).needs.includes("direct-damage");
+
+    it("an opponent's life loss, or any player's, pays it", () => {
+        expect(paid(oath)).toBe(false);
+        expect(paid(reheaded({ kind: "life-lost", scope: "opponents" }))).toBe(
+            true
+        );
+        expect(paid(reheaded({ kind: "life-lost", scope: "each" }))).toBe(true);
+    });
+
+    it("an opponent dealt damage by any source pays it; combat damage alone, or its own, does not", () => {
+        expect(
+            paid(
+                reheaded({
+                    kind: "damage-taken",
+                    scope: "player",
+                    player: { relation: "opponent" },
+                })
+            )
+        ).toBe(true);
+        expect(
+            paid(
+                reheaded({
+                    kind: "damage-dealt",
+                    source: "yours",
+                    recipient: "opponent",
+                })
+            )
+        ).toBe(true);
+        expect(
+            paid(
+                reheaded({
+                    kind: "damage-taken",
+                    scope: "player",
+                    player: { relation: "opponent" },
+                    combat: true,
+                })
+            )
+        ).toBe(false);
+        expect(
+            paid(
+                reheaded({
+                    kind: "damage-dealt",
+                    source: "self",
+                    recipient: "opponent",
+                })
+            )
+        ).toBe(false);
+        expect(
+            paid(
+                reheaded({
+                    kind: "damage-taken",
+                    scope: "player",
+                    player: { relation: "you" },
+                })
+            )
+        ).toBe(false);
     });
 });
 
@@ -1241,6 +1384,14 @@ describe("where a met Capability works from", () => {
         };
         const derived = capabilitiesOf(both);
         expect(derived.homes[derived.meets.indexOf("discard")]).toBe(
+            "battlefield"
+        );
+    });
+
+    it("direct-damage: in hand for a spell; in play for a permanent's ability or trigger", () => {
+        expect(home("Lightning Bolt", "direct-damage")).toBe("hand");
+        expect(home("Black Vise", "direct-damage")).toBe("battlefield");
+        expect(home("Witherbloom Apprentice", "direct-damage")).toBe(
             "battlefield"
         );
     });

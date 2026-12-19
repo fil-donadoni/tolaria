@@ -843,6 +843,27 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
             payoff: null,
         },
     },
+    // Damage or life loss dealt to an opponent outside combat (the owner's
+    // ruling of 2026-12-19, issue #13548). Its payoff states the goal, as a
+    // discard payoff does: "whenever an opponent is dealt damage" asks for
+    // something to deal it.
+    {
+        id: "direct-damage",
+        statedBy: "payoff",
+        magnitude: null,
+        quantities: [],
+        variants: [],
+        question: {
+            enabler: {
+                text: "Deals damage to an opponent, or makes an opponent lose life, outside combat: damage to a target player or to any target (Lightning Bolt, Lava Spike, Fireball), to each player or each opponent (Earthquake), to the controller of a permanent it targets, or a loss of life (Bloodchief Ascension). NO: damage only to creatures or planeswalkers (Pyroclasm), damage or life loss only to its controller, combat damage.",
+                example: "Lightning Bolt",
+            },
+            payoff: {
+                text: "Wants an opponent dealt damage or losing life: a trigger whenever an opponent is dealt damage (Massacre Girl, Most Wanted) or loses life (Exquisite Blood), or a condition on an opponent having lost life this turn (spectacle, a creature that enters with a counter or triggers only then). NO: a trigger on combat damage only, on the card's own damage to a player (Hypnotic Specter), or on its controller's own life loss.",
+                example: "Skewer the Critics",
+            },
+        },
+    },
 ];
 
 /** The key of one goal: the family id, or `<family>.<variant>` — the word the
