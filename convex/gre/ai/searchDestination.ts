@@ -33,6 +33,7 @@
 // `undefined`, and `undefined` means "price it exactly as before this module
 // existed". A wrong destination would be strictly worse than no destination.
 
+import { choiceStackItem } from "../choiceStackItem";
 import type { EffectOp } from "../../cards/types";
 import { tryGetDefinition } from "../../cards";
 import { findTriggeredAbility } from "../copy";
@@ -226,7 +227,7 @@ export function choicePicksADiscard(
     state: GameState,
     choice: PendingChoice
 ): boolean {
-    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    const item = choiceStackItem(state, choice.stackItemId);
     const script = item && resolvingEffectScript(item);
     if (!script) return false;
     const ops = flattenOps(script, []);
@@ -296,7 +297,7 @@ export function choiceFindDestination(
     state: GameState,
     choice: PendingChoice
 ): SearchFindDestination | undefined {
-    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    const item = choiceStackItem(state, choice.stackItemId);
     if (!item) return undefined;
     const script = resolvingEffectScript(item);
     if (!script) return undefined;
@@ -373,7 +374,7 @@ export function choicePicksOnlyMoved(
     state: GameState,
     choice: PendingChoice
 ): boolean {
-    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    const item = choiceStackItem(state, choice.stackItemId);
     if (!item || item.controllerId !== choice.playerId) return false;
     const script = resolvingEffectScript(item);
     if (!script) return false;
@@ -423,7 +424,7 @@ export function mayPayGuardsOnlyALibrarySearch(
     choice: PendingChoice
 ): boolean {
     if (choice.kind !== "may-pay" || choice.cost) return false;
-    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    const item = choiceStackItem(state, choice.stackItemId);
     if (!item || item.controllerId !== choice.playerId) return false;
     const script = resolvingEffectScript(item);
     if (!script) return false;
@@ -497,7 +498,7 @@ export function declineLosesGame(
     state: GameState,
     choice: PendingChoice
 ): boolean {
-    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    const item = choiceStackItem(state, choice.stackItemId);
     if (!item || item.controllerId !== choice.playerId) return false;
     const script = resolvingEffectScript(item);
     if (!script) return false;

@@ -4,6 +4,7 @@
 // Each submit handler used to carry its own copy of this sequence; they now
 // return into the one below.
 
+import { choiceStackItem } from "./choiceStackItem";
 import {
     isResolutionSuspendedOnChoice,
     resolveTopOfStack,
@@ -24,7 +25,7 @@ export function commitChoiceAnswer(
     answer: string[],
     extra: Record<string, string[]> = {}
 ): void {
-    const stackItem = state.stack.find((s) => s.id === head.stackItemId);
+    const stackItem = choiceStackItem(state, head.stackItemId);
     if (!stackItem) throw new Error("Stack item not found");
     const key = `${head.step}:${head.choiceId}`;
     stackItem.collectedChoices = {

@@ -7,6 +7,7 @@
 // Handlers are hoisted `function` declarations, never `const`s, so the table
 // that reads them is safe whichever module of an import cycle loads first.
 
+import { choiceStackItem } from "./choiceStackItem";
 import {
     getPendingChoiceMax,
     getPendingChoiceMin,
@@ -566,7 +567,7 @@ export function submitTriggerMode(
         }
     }
     const ids = validateOfferedModes(head, args.cardInstanceIds);
-    const stackItem = state.stack.find((s) => s.id === head.stackItemId);
+    const stackItem = choiceStackItem(state, head.stackItemId);
     if (!stackItem) throw new Error("Stack item not found");
     stampAnnouncedModes(stackItem, ids);
     dequeueHead(state, queue);
@@ -897,7 +898,7 @@ function stackItemPublicName(
     state: GameState,
     stackItemId: string
 ): string | undefined {
-    const item = state.stack.find((s) => s.id === stackItemId);
+    const item = choiceStackItem(state, stackItemId);
     if (!item || item.faceDown) return undefined;
     return (
         copyExceptName(item) ?? tryGetDefinition(item.card.id as string)?.name
@@ -1056,8 +1057,9 @@ export function submitMidResolutionPick(
                   // function already threw on a missing one long before here.
                   source:
                       (
-                          state.stack.find((i) => i.id === head.stackItemId)!
-                              .card as { id?: string }
+                          choiceStackItem(state, head.stackItemId)!.card as {
+                              id?: string;
+                          }
                       ).id ?? "",
               }
             : undefined;

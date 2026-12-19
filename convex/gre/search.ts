@@ -41,6 +41,7 @@
 // that keeps the most material — so a free chump attack never ties "no attacks"
 // on rollout noise.
 
+import { choiceStackItemIndex } from "./choiceStackItem";
 import { findCardInAnyZone, findPermanent } from "./lookup";
 import { announcedModeFields } from "./modeSelection";
 import {
@@ -6840,7 +6841,7 @@ function settledPutReading(
     choice: PendingChoice,
     weights: EvalWeights
 ): PutReading | undefined {
-    const floor = state.stack.findIndex((s) => s.id === choice.stackItemId);
+    const floor = choiceStackItemIndex(state, choice.stackItemId);
     if (floor < 0) return undefined;
     const probe = cloneGameState(state);
     const report = { complete: false };
