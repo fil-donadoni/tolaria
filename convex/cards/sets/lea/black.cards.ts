@@ -1134,18 +1134,9 @@ export const sacrifice = defineCard(() => ({
     additionalCosts: {
         sacrificeFilter: { types: "Creature" },
     },
-    // The value model's reading, `{ sacrificed: { read: "manaValue" } }`:
-    // the {B} amount is the cost-sacrificed creature's last-known mana value
-    // (CR 608.2h). The same script could run as `effects`, but the smoke
-    // sweep's generator pays no additional sacrifice cost, so such a site
-    // would be a new unguarded skip in a baseline that only shrinks
-    // (tracked-by: #13597).
-    resolve: (ctx: SpellContext) => {
-        const mv = ctx.getAdditionalSacrificeMv();
-        if (mv === undefined || mv <= 0) return;
-        ctx.addMana({ B: mv });
-    },
-    aiEffects: [
+    // CR 608.2h — the {B} amount is the cost-sacrificed creature's last-known
+    // mana value, read off the stack item's snapshot.
+    effects: [
         {
             op: "addMana",
             mana: { B: { sacrificed: { read: "manaValue" } } },
