@@ -123,4 +123,14 @@ describe("CardImage derives its srcset hint from the measured slot (issue #3553)
             container.querySelector('img[data-card-face="printed"]')
         ).not.toBeNull();
     });
+
+    it("keeps the face's card aspect beside its own style (issue #13551)", () => {
+        // The aspect is what stops a device-rounded bitmap from resizing its
+        // `aspect-5/7` tile; a call-site `style` that replaced it instead of
+        // merging would bring the endless pending ⇄ blob cycle back.
+        restore = stubLayout(208, 2);
+        const { container } = render(<CardImage card={{ id: CARD_ID }} />);
+        const img = container.querySelector("img")!;
+        expect(img.style.aspectRatio.replace(/\s/g, "")).toBe("488/680");
+    });
 });
