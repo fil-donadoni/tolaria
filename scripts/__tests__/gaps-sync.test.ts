@@ -877,6 +877,21 @@ describe("the hand-tail kind — one issue per CARD, gated by handTailFiling", (
         ]);
     });
 
+    it("files no Hand Tail for a card whose below-floor gap a `grammar` claim already holds — grammar before hand-writing", () => {
+        // A Grammar Cluster may claim gaps below the floor (a rollout's
+        // subtype-list or compound-head cluster): its rule is owed first, and
+        // a Hand Tail issue would let a pass hand-write a card the cluster
+        // turns `ready`.
+        const { filings, held } = buildHandTailFilings(
+            inputs(lock, {
+                handTailFiling: true,
+                filed: new Map([[claimId("grammar", NARROW_GAP), 10345]]),
+            })
+        );
+        expect(filings).toEqual([]);
+        expect(held).toEqual([]);
+    });
+
     it("names the fragment, the below-floor gap with its leverage, and the exact marker line the closing PR must add", () => {
         const { filings } = buildHandTailFilings(
             inputs(lock, { handTailFiling: true })

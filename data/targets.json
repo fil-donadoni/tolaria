@@ -150,7 +150,8 @@
         {
             "id": "set-blb",
             "kind": "set",
-            "source": "data/json/BLB.json"
+            "source": "data/json/BLB.json",
+            "enforced": true
         },
         {
             "id": "set-apc",

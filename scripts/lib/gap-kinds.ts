@@ -590,6 +590,11 @@ export function buildHandTailFilings(inputs: KindInputs): {
         if (keys.length === 0) continue;
         if (keys.some((key) => (inputs.leverage.get(key) ?? 0) >= inputs.floor))
             continue;
+        // Grammar before hand-writing: a below-floor gap a `grammar` claim
+        // holds (a Grammar Cluster took it) is the cluster's to close first;
+        // once it lands, a gap still left makes the card Hand Tail next run.
+        if (keys.some((key) => inputs.filed.has(claimId("grammar", key))))
+            continue;
 
         const ids = new Set([row.oracleId]);
         const counts = inputs.slices.map((slice) =>
