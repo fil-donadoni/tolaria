@@ -25,7 +25,7 @@ import {
 import { DEFAULT_EVAL_WEIGHTS, type EvalWeights } from "../ai/evalWeights";
 import { cardValueById } from "../cardValue";
 import { nonCreatureBodyRaw } from "../creatureBody";
-import { evaluateBreakdown } from "../evaluate";
+import { evaluateBreakdown, permanentRealisedValue } from "../evaluate";
 import type { CardInstanceState, GameState } from "../state";
 
 const W = DEFAULT_EVAL_WEIGHTS;
@@ -199,6 +199,22 @@ describe("the board face never credits a spent ETB Ability (CR 603.6a)", () => {
                 FLAT_HAND
             ).self;
             expect(cast.permanents).toBeCloseTo(FLAT_HAND.permanentWeight, 9);
+        });
+    });
+
+    it("a body read before it re-enters from exile carries no ETB either: the return's reader credits it once", () => {
+        withCards([PRISON], () => {
+            const state = position({ id: PRISON.id, zone: "hand" }, [
+                "Serra Angel",
+            ]);
+            const returning: CardInstanceState = {
+                ...state.players[0].hand[0],
+                zone: "exile",
+            };
+            expect(permanentRealisedValue(state, returning, W)).toBeCloseTo(
+                W.permanentWeight,
+                9
+            );
         });
     });
 });
