@@ -82889,6 +82889,14 @@
         "firstPrintSet": "rtr"
     },
     {
+        "name": "Restless Anchorage",
+        "scryfallId": "e3cab352-734e-454b-8b58-733165f4b3b3",
+        "oracleId": "91320daf-f69c-4350-b0fc-4bb37a6904b1",
+        "firstSet": "lci",
+        "firstPrintId": "e3cab352-734e-454b-8b58-733165f4b3b3",
+        "firstPrintSet": "lci"
+    },
+    {
         "name": "Restless Apparition",
         "scryfallId": "dc6480d0-17c5-4ac2-afb2-4d44f089de22",
         "oracleId": "fbd6dda7-ccee-4640-805d-78a9d60f45ef",
