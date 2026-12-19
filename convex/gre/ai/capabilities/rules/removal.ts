@@ -32,7 +32,14 @@ import type {
 } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
 import type { CapabilityRule, FamilyMeetsReading } from "../types";
-import { asList, fields, hasType, refOf, type Fields } from "./reads";
+import {
+    asList,
+    fields,
+    hasType,
+    landCanAnswer,
+    refOf,
+    type Fields,
+} from "./reads";
 import {
     flattenOps,
     grantedAbilitySitesOf,
@@ -97,6 +104,49 @@ export function answerOfTypes(types: readonly string[]): RemovalAnswer | null {
 function answerOfFilter(filter: unknown): RemovalAnswer | null {
     const types = asList(fields(filter).type as string | string[] | undefined);
     return types.length === 0 ? "permanent" : answerOfTypes(types);
+}
+
+/** What one removal can take: the card types or target words its target
+ *  names, or the filter of the permanents it sweeps or a choice picks. */
+export type RemovalReach =
+    | {
+          readonly types: readonly string[];
+          readonly excluded: readonly string[];
+          /** The target must have a colour: never a land, which has none
+           *  (CR 105.2c). */
+          readonly colored: boolean;
+      }
+    | { readonly filter: unknown };
+
+/** What a target requirement reaches: its types, less the ones it excludes
+ *  ("target nonland permanent"). */
+function reachOfTarget(req: TargetRequirement): RemovalReach {
+    return {
+        types: asList(req.type),
+        excluded: asList(req.excludeTypes),
+        colored:
+            req.colorFilter !== undefined || req.colorFilterAny !== undefined,
+    };
+}
+
+/** What a reach answers (`answerOfTypes`, `answerOfFilter`). */
+function answerOfReach(reach: RemovalReach): RemovalAnswer | null {
+    return "types" in reach
+        ? answerOfTypes(reach.types)
+        : answerOfFilter(reach.filter);
+}
+
+/** Whether a removal of `reach` can take a land: a target that may be one
+ *  (Pillage's "artifact or land", Vindicate's any permanent; never a
+ *  "nonland permanent"), or a filter a land passes (Jokulhaups' artifacts,
+ *  creatures and lands). */
+export function reachesLand(reach: RemovalReach): boolean {
+    return "types" in reach
+        ? !reach.colored &&
+              !reach.excluded.includes("Land") &&
+              (reach.types.includes("Land") ||
+                  reach.types.includes("spell-or-permanent"))
+        : landCanAnswer(reach.filter);
 }
 
 /** Whether a target requirement can be aimed at a permanent an opponent
@@ -199,39 +249,38 @@ function takesEach(op: EffectOp): boolean {
     return body.some((inner) => refOf(victimOf(fields(inner))) === "$each");
 }
 
-/** What every target `op` may name answers: an Op that acts on all of
- *  them, as damage divided among them (CR 601.2d) or an overloaded sweep. */
-function answersOfTargets(
+/** What every target `op` may name can be: an Op that acts on all of them,
+ *  as damage divided among them (CR 601.2d) or an overloaded sweep. */
+function reachesOfTargets(
     site: ScriptedSite,
     op: EffectOp,
-    out: Set<RemovalAnswer>
+    out: RemovalReach[]
 ): void {
     const targets = site.targetsByOp.get(op) ?? [];
     for (let t = 0; t < targets.length; t++) {
         if (!aimsAtOpponents(targets[t])) continue;
-        const answer = answerOfTypes(asList(targets[t].type));
-        if (answer !== null) out.add(answer);
+        out.push(reachOfTarget(targets[t]));
     }
 }
 
 /** What a `forEach` over a site's own targets, or over the permanents a
- *  choice or a vote bound, answers when it takes each: the targets an
+ *  choice or a vote bound, can take when it takes each: the targets an
  *  overloaded spell sweeps (CR 702.96a), the permanents with the most votes. */
-function answersOfWalk(
+function reachesOfWalk(
     site: ScriptedSite,
     op: EffectOp,
     choices: ReadonlyMap<string, Fields>,
-    out: Set<RemovalAnswer>
+    out: RemovalReach[]
 ): void {
     const f = fields(op);
     if (f.op !== "forEach" || !takesEach(op)) return;
     const select = fields(f.select);
     if (select.set === "targets") {
-        answersOfTargets(site, op, out);
+        reachesOfTargets(site, op, out);
         return;
     }
-    const answer = answerOfVictim(site, op, select, choices);
-    if (answer !== null) out.add(answer);
+    const reach = reachOfVictim(site, op, select, choices);
+    if (reach !== null) out.push(reach);
 }
 
 /** Whether a move takes a card from an opponent's hand: the player whose
@@ -245,20 +294,20 @@ function takesFromHand(site: ScriptedSite, op: EffectOp, f: Fields): boolean {
     );
 }
 
-/** What one removal Op of a site answers, from the permanent it names: a
+/** What one removal Op of a site can take, from the permanent it names: a
  *  target, or a permanent a choice on the battlefield picked — by an
  *  opponent (an edict) or among an opponent's permanents. */
-function answerOfVictim(
+function reachOfVictim(
     site: ScriptedSite,
     op: EffectOp,
     victim: unknown,
     choices: ReadonlyMap<string, Fields>
-): RemovalAnswer | null {
+): RemovalReach | null {
     const index = fields(victim).target;
     if (typeof index === "number") {
         const req = targetAt(site, op, index);
         if (req === undefined || !aimsAtOpponents(req)) return null;
-        return answerOfTypes(asList(req.type));
+        return reachOfTarget(req);
     }
     const ref = refOf(victim);
     const choice = ref === null ? undefined : choices.get(ref);
@@ -268,23 +317,34 @@ function answerOfVictim(
         namesOpponent(site, op, choice.player) ||
         filter.controller === "opponent" ||
         filter.controllerRelation === "opponents";
-    return opponents ? answerOfFilter(choice.filter) : null;
+    return opponents ? { filter: choice.filter } : null;
 }
 
 /** What a sweep answers: a `forEach` over every player's permanents, or an
  *  opponent's, that takes or hurts each one. */
 export function answerOfSweep(op: EffectOp): RemovalAnswer | null {
+    const reach = reachOfSweep(op);
+    return reach === null ? null : answerOfReach(reach);
+}
+
+/** What a sweep can take: the filter of the permanents it walks. */
+function reachOfSweep(op: EffectOp): RemovalReach | null {
     const f = fields(op);
     if (f.op !== "forEach") return null;
     const select = fields(f.select);
     if (select.set !== "permanents" || select.controller === "controller") {
         return null;
     }
-    return takesEach(op) ? answerOfFilter(select.filter) : null;
+    return takesEach(op) ? { filter: select.filter } : null;
 }
 
-/** Every answer one site's script gives. */
-function siteAnswers(site: ScriptedSite, out: Set<RemovalAnswer>): void {
+/** Every answer one site's script gives: a spell or a hand card in `out`,
+ *  each permanent removal as what it can take in `reaches`. */
+function siteAnswers(
+    site: ScriptedSite,
+    out: Set<RemovalAnswer>,
+    reaches: RemovalReach[]
+): void {
     const choices = choicesByBind(site.ops);
     for (let i = 0; i < site.ops.length; i++) {
         const op = site.ops[i];
@@ -302,16 +362,16 @@ function siteAnswers(site: ScriptedSite, out: Set<RemovalAnswer>): void {
             continue;
         }
         if (f.op === "dealDamageDividedAsChosen") {
-            answersOfTargets(site, op, out);
+            reachesOfTargets(site, op, reaches);
             continue;
         }
-        const sweep = answerOfSweep(op);
-        if (sweep !== null) out.add(sweep);
-        else answersOfWalk(site, op, choices, out);
+        const sweep = reachOfSweep(op);
+        if (sweep !== null) reaches.push(sweep);
+        else reachesOfWalk(site, op, choices, reaches);
         const victim = victimOf(f);
         if (victim === null || victim === undefined) continue;
-        const answer = answerOfVictim(site, op, victim, choices);
-        if (answer !== null) out.add(answer);
+        const reach = reachOfVictim(site, op, victim, choices);
+        if (reach !== null) reaches.push(reach);
     }
 }
 
@@ -324,7 +384,7 @@ const AURA_ANSWERS: ReadonlySet<unknown> = new Set([
 
 /** What an Aura answers: the permanent it enchants, when one of its static
  *  effects takes it or stops it attacking (CR 303.4). */
-function auraAnswer(def: ExpandedCardDefinition): RemovalAnswer | null {
+function auraReach(def: ExpandedCardDefinition): RemovalReach | null {
     const req = def.targetRequirement;
     if (
         !(def.subtypes ?? []).includes("Aura") ||
@@ -336,25 +396,41 @@ function auraAnswer(def: ExpandedCardDefinition): RemovalAnswer | null {
     const holds = (def.staticEffects ?? []).some((effect) =>
         AURA_ANSWERS.has(fields(effect).kind)
     );
-    return holds ? answerOfTypes(asList(req.type)) : null;
+    return holds ? reachOfTarget(req) : null;
+}
+
+/** Every answer `def` gives, in no order, and what each of its permanent
+ *  removals can take. */
+export function removalOf(def: ExpandedCardDefinition): {
+    readonly answers: ReadonlySet<RemovalAnswer>;
+    readonly reaches: readonly RemovalReach[];
+} {
+    const answers = new Set<RemovalAnswer>();
+    const reaches: RemovalReach[] = [];
+    const sites = [
+        ...scriptedSitesOf(def),
+        ...grantedAbilitySitesOf(def),
+        ...grantedSitesOf(def),
+    ];
+    for (let s = 0; s < sites.length; s++) {
+        siteAnswers(sites[s], answers, reaches);
+    }
+    if (hasType(def, "Enchantment")) {
+        const aura = auraReach(def);
+        if (aura !== null) reaches.push(aura);
+    }
+    for (let r = 0; r < reaches.length; r++) {
+        const answer = answerOfReach(reaches[r]);
+        if (answer !== null) answers.add(answer);
+    }
+    return { answers, reaches };
 }
 
 /** Every answer `def` gives, in no order. */
 export function removalAnswersOf(
     def: ExpandedCardDefinition
 ): ReadonlySet<RemovalAnswer> {
-    const out = new Set<RemovalAnswer>();
-    const sites = [
-        ...scriptedSitesOf(def),
-        ...grantedAbilitySitesOf(def),
-        ...grantedSitesOf(def),
-    ];
-    for (let s = 0; s < sites.length; s++) siteAnswers(sites[s], out);
-    if (hasType(def, "Enchantment")) {
-        const aura = auraAnswer(def);
-        if (aura !== null) out.add(aura);
-    }
-    return out;
+    return removalOf(def).answers;
 }
 
 function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
