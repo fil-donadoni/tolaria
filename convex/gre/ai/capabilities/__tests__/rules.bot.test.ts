@@ -1044,6 +1044,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // enchants.
             "Death Bomb",
             "Cursed Land",
+            // An ability the card grants (CR 613.1f); a token's own.
+            "Power of Fire",
+            "Claim of Erebos",
+            "Weapons Manufacturing",
         ],
         // Damage only to creatures; damage or life loss to its controller;
         // combat damage; a planeswalker alone.
@@ -1067,6 +1071,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Stromkirk Bloodthief",
             "Frilled Sparkshooter",
             "Kaito, Bane of Nightmares",
+            // Start your engines! (CR 702.179d): speed rises as an opponent
+            // loses life.
+            "Muraganda Raceway",
+            "Endrider Catalyzer",
         ],
         // A burn spell; a trigger on its own damage to an opponent; one on
         // its controller's own life loss; a creature damaged by it.

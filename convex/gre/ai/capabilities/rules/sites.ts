@@ -323,6 +323,20 @@ export function tokenSitesOf(site: ScriptedSite): ScriptedSite[] {
     return out;
 }
 
+/** Every site at which a card's effects work: its own scripts, the
+ *  abilities of each token it makes for its controller (Weapons
+ *  Manufacturing's Munitions, `tokenSitesOf`), and the abilities it grants
+ *  (CR 613.1f), activated and triggered. */
+export function effectSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
+    const scripted = scriptedSitesOf(def);
+    return [
+        ...scripted,
+        ...scripted.flatMap(tokenSitesOf),
+        ...grantedAbilitySitesOf(def),
+        ...grantedSitesOf(def),
+    ];
+}
+
 /** Whether a site's body is a closure with no script beside it. */
 function imperativeOnly(site: BodySite): boolean {
     const closure =

@@ -12,6 +12,8 @@
 //   planeswalker alone is no player;
 // - an opponent named outright, each opponent, or each player (a walk of the
 //   players); the controller of a permanent it targets among an opponent's;
+// - by the card's own scripts, a token's it makes, or an ability it grants
+//   (`effectSitesOf`, as `removal` reads them);
 // - the player of the event a trigger fires on, when its head lets that be
 //   an opponent (Black Vise in an opponent's upkeep), or the player a
 //   creature dealt damage to (Furnace Scamp);
@@ -33,7 +35,9 @@
 //   (Hypnotic Specter's), not its controller's own loss;
 // - a condition on an opponent having lost life this turn: a trigger's
 //   (CR 603.4), spectacle's (CR 702.137a), an enters-with count's
-//   (CR 614.1c), a script's.
+//   (CR 614.1c), a script's;
+// - start your engines!, whose speed rises as an opponent loses life
+//   (CR 702.179d), read in play.
 //
 // It reads its enabler wherever that card works from (`WHERE_IT_WORKS`), as
 // a discard payoff does.
@@ -44,6 +48,7 @@ import type {
     TargetRequirement,
     TriggeredAbility,
 } from "../../../../cards/types";
+import { START_YOUR_ENGINES_KEYWORD } from "../../../speed";
 import { childOpArrays } from "../../effectOpChildren";
 import {
     WHERE_IT_WORKS,
@@ -58,6 +63,7 @@ import {
 import { asList, fields, type Fields } from "./reads";
 import { aimsAtOpponents, namesOpponent, victimOf } from "./removal";
 import {
+    effectSitesOf,
     flattenOps,
     scriptedSitesOf,
     targetAt,
@@ -286,7 +292,7 @@ function reachOf(def: ExpandedCardDefinition): {
     const zones: SupplyZone[] = [];
     const unread: UnreadShape[] = [];
     const holder = holderOf(def);
-    const sites = scriptedSitesOf(def);
+    const sites = effectSitesOf(def);
     for (let s = 0; s < sites.length; s++) {
         const site = sites[s];
         const walked = playerWalkBodies(site);
@@ -443,11 +449,14 @@ function unreadPayoffTriggers(def: ExpandedCardDefinition): UnreadShape[] {
     return out;
 }
 
-/** Where the payoff functions from: in play for a trigger, in hand for a
- *  spell cast or a permanent entering. */
+/** Where the payoff functions from: in play for a trigger or start your
+ *  engines!, in hand for a spell cast or a permanent entering. */
 function payoffHome(def: ExpandedCardDefinition): NeedHome | null {
     const triggers = def.triggeredAbilities ?? [];
-    if (triggers.some((t) => headPays(t.head) || conditionPays(t))) {
+    if (
+        triggers.some((t) => headPays(t.head) || conditionPays(t)) ||
+        (def.staticAbilities ?? []).includes(START_YOUR_ENGINES_KEYWORD)
+    ) {
         return "battlefield";
     }
     if (

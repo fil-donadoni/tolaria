@@ -41,12 +41,9 @@ import {
     type Fields,
 } from "./reads";
 import {
+    effectSitesOf,
     flattenOps,
-    grantedAbilitySitesOf,
-    grantedSitesOf,
-    scriptedSitesOf,
     targetAt,
-    tokenSitesOf,
     type ScriptedSite,
 } from "./sites";
 
@@ -455,15 +452,9 @@ export function removalOf(def: ExpandedCardDefinition): {
 } {
     const answers = new Set<RemovalAnswer>();
     const reaches: RemovalReach[] = [];
-    const scripted = scriptedSitesOf(def);
-    const sites = [
-        ...scripted,
-        // A token the card makes for its controller removes what its own
-        // abilities remove (Weapons Manufacturing's Munitions).
-        ...scripted.flatMap(tokenSitesOf),
-        ...grantedAbilitySitesOf(def),
-        ...grantedSitesOf(def),
-    ];
+    // A token the card makes for its controller removes what its own
+    // abilities remove (Weapons Manufacturing's Munitions).
+    const sites = effectSitesOf(def);
     for (let s = 0; s < sites.length; s++) {
         siteAnswers(sites[s], answers, reaches);
     }
