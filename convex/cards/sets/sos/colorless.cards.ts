@@ -99,3 +99,76 @@ export const greatHallOfTheBiblioplex = defineCard(() => ({
         },
     ],
 }));
+
+// Petrified Hamlet — the Pithing-Needle land. DSL-first (ADR 0045), no new Op
+// (the engine half is issue #13412):
+// - "When this land enters, choose a land card name." is `nameCard` with
+//   `nameRestriction: "land-only"` (CR 201.4a) and `recordOnSource` (CR 607.2d):
+//   the answer lands on the source's `chosenName`, the field both linked
+//   abilities below read.
+// - "Activated abilities of sources with the chosen name can't be activated
+//   unless they're mana abilities." is Pithing Needle's `activation-restriction`
+//   (CR 602.5) with the mana-ability exemption (CR 605.1a).
+// - 'Lands with the chosen name have "{T}: Add {C}."' is an `activated-grant`
+//   (CR 613.1f, layer 6) over the `nameChosenBySource` filter (CR 709.4a); the
+//   granted ability is a mana ability, so `useStack: false` (CR 605.3b).
+// hand-tail: When this land enters, choose a land card name. (#11587)
+export const petrifiedHamlet = defineCard(() => ({
+    id: "355dd460-b0e9-41f2-a058-b7f7e39ac387",
+    name: "Petrified Hamlet",
+    rarity: "rare",
+    oracleText:
+        "When this land enters, choose a land card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.\nLands with the chosen name have \"{T}: Add {C}.\"\n{T}: Add {C}.",
+    manaCost: {},
+    types: ["Land"],
+    activatedAbilities: [
+        {
+            id: "petrified-hamlet-mana",
+            oracleText: "{T}: Add {C}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { C: 1 },
+        },
+    ],
+    triggerDescriptors: [
+        {
+            id: "petrified-hamlet-choose-name",
+            oracleText: "When this land enters, choose a land card name.",
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                {
+                    op: "nameCard",
+                    player: "controller",
+                    prompt: "Choose a land card name.",
+                    bind: "$named",
+                    nameRestriction: "land-only",
+                    recordOnSource: true,
+                },
+            ],
+        },
+    ],
+    grantTemplates: [
+        {
+            id: "petrified-hamlet-granted-mana",
+            oracleText: "{T}: Add {C}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { C: 1 },
+        },
+    ],
+    compiledStaticEffects: [
+        {
+            kind: "activation-restriction",
+            id: "petrified-hamlet-name-activation-lock",
+            oracleText:
+                "Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
+            exemptManaAbilities: true,
+            sourcesNamed: "chosen-name",
+        },
+        {
+            kind: "activated-grant",
+            abilityId: "petrified-hamlet-granted-mana",
+            filter: { types: "Land", nameChosenBySource: true },
+        },
+    ],
+}));
