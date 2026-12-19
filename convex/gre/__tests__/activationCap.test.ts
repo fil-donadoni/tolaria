@@ -134,7 +134,7 @@ describe("the precondition authority enforces both spellings (CR 602.5)", () => 
     });
 });
 
-describe("a granted capped ability keeps its cap (CR 602.5b)", () => {
+describe("a granted capped ability keeps its cap (CR 602.5)", () => {
     it("offers the second activation and withholds the third", () => {
         expect(pumpOffered(grantedPumpState(1))).toBe(true);
         expect(pumpOffered(grantedPumpState(2))).toBe(false);
