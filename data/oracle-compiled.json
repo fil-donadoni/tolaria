@@ -10512,7 +10512,6 @@
         {"key":"8c4ea60a3025","text":"Pact Boon — Whenever you play a card from exile, create a Treasure token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you play a card from exile"}},
         {"key":"955f986cec25","text":"Pallimud's power is equal to the number of tapped lands the chosen player controls.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Pallimud's power is equal to the number of tapped lands the chosen player controls"}},
         {"key":"ea35d61636d3","text":"Parade! — At the beginning of combat on your turn, choose creatures you control one at a time until each creature you control has been chosen. Each of those creatures gets +1/+1 until end of turn for each creature chosen before it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Choose creatures you control one at a time until each creature you control has been chosen"}},
-        {"key":"1a0dc0d001a5","text":"Paradigm","reason":"no slot consumed the line","cards":5},
         {"key":"e37bbdb61e7b","text":"Paradox — Draw a card for each spell you've cast this turn from anywhere other than your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Draw a card for each spell you've cast this turn from anywhere other than your hand"}},
         {"key":"89b82c8bbb1c","text":"Paradox — Whenever you cast a spell from anywhere other than your hand, create a 2/2 red Alien Warrior creature token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you cast a spell from anywhere other than your hand"}},
         {"key":"2cd561a36e8b","text":"Paradox — Whenever you cast a spell from anywhere other than your hand, create a Food token.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever you cast a spell from anywhere other than your hand"}},
@@ -82216,7 +82215,7 @@
 
         {"oracleId":"c8cf9387-54df-45b1-ad8d-9de57ed8916b","name":"Webweaver Changeling","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["f5f6c3951373"]},
 
-        {"oracleId":"c8d22139-7b25-4bb1-b0d9-d4c622401edf","name":"Germination Practicum","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["09deefc412ca","1a0dc0d001a5"]},
+        {"oracleId":"c8d22139-7b25-4bb1-b0d9-d4c622401edf","name":"Germination Practicum","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["09deefc412ca"]},
 
         {"oracleId":"c8d38d18-2669-494a-89a8-2ead0cc9628a","name":"Plain Walker","state":"unparsed","gaps":["02a9417a6f9c","ba61a05fa7cc"]},
 
@@ -86696,7 +86695,7 @@
 
         {"oracleId":"d88c2375-65ec-4909-aef3-ee1a658a07cc","name":"Sky Crier","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["1b9de224da44"]},
 
-        {"oracleId":"d88c3554-18db-4e5e-a979-2402990a0311","name":"Echocasting Symposium","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1a0dc0d001a5","972888b94453"]},
+        {"oracleId":"d88c3554-18db-4e5e-a979-2402990a0311","name":"Echocasting Symposium","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["972888b94453"]},
 
         {"oracleId":"d88f249f-5bf1-448a-91d1-f81538dfd475","name":"Clattering Augur","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["cfaa89bf4794"]},
 
@@ -94638,7 +94637,7 @@
 
         {"oracleId":"f4bf8bd1-71b0-4eb1-976c-54677238b2a6","name":"Oko, the Trickster","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1aa9c4d40add","2637f5447dca"]},
 
-        {"oracleId":"f4c57454-d36f-4f38-b7ac-76477a516c3e","name":"Decorum Dissertation","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1a0dc0d001a5","e48118806504"]},
+        {"oracleId":"f4c57454-d36f-4f38-b7ac-76477a516c3e","name":"Decorum Dissertation","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["e48118806504"]},
 
         {"oracleId":"f4cd32f0-d6aa-4497-b8db-a0bf4c3c31de","name":"Endure","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["53a959fb9a79"]},
 
@@ -96964,7 +96963,7 @@
 
         {"oracleId":"fd09875f-71a1-41c2-b404-ff58f4d4cb6c","name":"Triad of Fates","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["49e4126d0da1","e74ff27e3f5b"]},
 
-        {"oracleId":"fd0a27a9-7d7e-4a16-9dd0-0715e6c97b36","name":"Restoration Seminar","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1a0dc0d001a5"]},
+        {"oracleId":"fd0a27a9-7d7e-4a16-9dd0-0715e6c97b36","name":"Restoration Seminar","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["moveZone"],"definition":{"name":"Restoration Seminar","types":["Sorcery"],"subtypes":["Lesson"],"manaCost":{"X":5,"W":2},"oracleText":"Return target nonland permanent card from your graveyard to the battlefield.\nParadigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)","staticAbilities":["paradigm"],"effects":[{"op":"moveZone","target":{"target":0},"to":"battlefield"}],"targetRequirement":{"type":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"count":1,"excludeTypes":["Land"],"zone":"graveyard","controller":"you"}},"botReach":"played"},
 
         {"oracleId":"fd0f8fdc-4065-41f4-b8fb-ecb8f185774d","name":"Royal Treatment","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["99e044556362"]},
 
@@ -97024,7 +97023,7 @@
 
         {"oracleId":"fd4d83fa-070c-46bf-a620-041f69acdea9","name":"Sentry of the Underworld","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["regenerate"],"definition":{"name":"Sentry of the Underworld","types":["Creature"],"subtypes":["Griffin","Skeleton"],"manaCost":{"X":3,"W":1,"B":1},"power":3,"toughness":3,"oracleText":"Flying, vigilance\n{W}{B}, Pay 3 life: Regenerate this creature.","staticAbilities":["flying","vigilance"],"activatedAbilities":[{"id":"sentry-of-the-underworld-ability","oracleText":"{W}{B}, Pay 3 life: Regenerate this creature.","cost":{"mana":{"W":1,"B":1},"life":3},"useStack":true,"effects":[{"op":"regenerate","target":{"ref":"$source"}}]}]},"botReach":"played"},
 
-        {"oracleId":"fd4f0315-567a-4cc5-bc7e-88a9d2cee910","name":"Improvisation Capstone","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1a0dc0d001a5","3894724c3a1a"]},
+        {"oracleId":"fd4f0315-567a-4cc5-bc7e-88a9d2cee910","name":"Improvisation Capstone","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3894724c3a1a"]},
 
         {"oracleId":"fd505c02-c59e-476d-8e88-35da862ddc23","name":"Bloodthirsty Conqueror","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["1542cf5664bf"]},
 

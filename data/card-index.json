@@ -83065,6 +83065,16 @@
         "source": "compiled"
     },
     {
+        "name": "Restoration Seminar",
+        "scryfallId": "9ebc4ecf-2fa2-4ab8-afde-3b91cf5eadb6",
+        "oracleId": "fd0a27a9-7d7e-4a16-9dd0-0715e6c97b36",
+        "firstSet": "sos",
+        "firstPrintId": "9ebc4ecf-2fa2-4ab8-afde-3b91cf5eadb6",
+        "firstPrintSet": "sos",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Restore",
         "scryfallId": "a8664e35-a0bf-4df7-8530-91d2f7dfcc0a",
         "oracleId": "cf3165bf-1d59-4e63-8650-bbda119e6335",
