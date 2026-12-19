@@ -4332,6 +4332,16 @@
         "source": "compiled"
     },
     {
+        "name": "Arcane Subtraction",
+        "scryfallId": "68cdb00c-ea86-4b72-8f62-570820edfa1b",
+        "oracleId": "4b5806fa-430f-4b78-b874-63d01a8a9de5",
+        "firstSet": "stx",
+        "firstPrintId": "68cdb00c-ea86-4b72-8f62-570820edfa1b",
+        "firstPrintSet": "stx",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Arcane Teachings",
         "scryfallId": "02c56677-c8e2-4500-9ee0-0b102496f454",
         "oracleId": "0b633017-bfdf-47cd-a60f-c93816b47e9c",
@@ -20860,6 +20870,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cram Session",
+        "scryfallId": "c59a249f-35ed-447a-845b-32ba5a53124e",
+        "oracleId": "6e5b8bb2-9dd8-4986-9d0a-659114be5a2a",
+        "firstSet": "stx",
+        "firstPrintId": "c59a249f-35ed-447a-845b-32ba5a53124e",
+        "firstPrintSet": "stx",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Crash",
         "scryfallId": "7a26bde3-8392-4476-b347-f223d52554a6",
         "oracleId": "562af5da-1080-46d2-8a38-71f06b7e8457",
@@ -32262,6 +32282,16 @@
         "source": "compiled"
     },
     {
+        "name": "Enthusiastic Study",
+        "scryfallId": "543c64ff-2c51-4a63-a940-dc8645717c85",
+        "oracleId": "4233334d-bb19-41e4-a203-2b7bb0c48f52",
+        "firstSet": "stx",
+        "firstPrintId": "543c64ff-2c51-4a63-a940-dc8645717c85",
+        "firstPrintSet": "stx",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Entomb",
         "scryfallId": "f60a2091-fb97-4f04-911b-fce9b6351044",
         "oracleId": "299fc083-0834-4064-8344-f895aff68867",
@@ -33914,6 +33944,16 @@
         "firstSet": "5dn",
         "firstPrintId": "f7bb0716-e0fc-415d-8fc3-d3f5ee31e9c5",
         "firstPrintSet": "5dn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Eyetwitch",
+        "scryfallId": "1f4d1bb6-cb8f-4d01-9879-0b3a0585cbf4",
+        "oracleId": "6a7a5e93-fea8-4aa0-a2b1-73d466220cfb",
+        "firstSet": "stx",
+        "firstPrintId": "1f4d1bb6-cb8f-4d01-9879-0b3a0585cbf4",
+        "firstPrintSet": "stx",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -35814,6 +35854,16 @@
         "firstSet": "xln",
         "firstPrintId": "d72afb21-7bb0-4fd8-a529-ada92a654f61",
         "firstPrintSet": "xln"
+    },
+    {
+        "name": "Field Trip",
+        "scryfallId": "f235060a-eb49-4a73-bb5f-01228c3c4070",
+        "oracleId": "29423b70-7cb7-4617-898c-78a38eb233ad",
+        "firstSet": "stx",
+        "firstPrintId": "f235060a-eb49-4a73-bb5f-01228c3c4070",
+        "firstPrintSet": "stx",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Fields of Strife",
@@ -42728,6 +42778,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gnarled Professor",
+        "scryfallId": "a32338e8-1f6a-49b9-bd93-26578adab6b3",
+        "oracleId": "e66083f0-62a9-4ff7-8bb0-3eafc6d2e95d",
+        "firstSet": "stx",
+        "firstPrintId": "a32338e8-1f6a-49b9-bd93-26578adab6b3",
+        "firstPrintSet": "stx",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Gnarlid Pack",
         "scryfallId": "68716387-c5ec-4967-be5f-723783722c64",
         "oracleId": "be6e835c-822e-45ff-a992-249d4d9781dc",
@@ -46286,6 +46346,16 @@
         "firstSet": "clb",
         "firstPrintId": "cd552f81-1947-47e0-beee-f04e73551055",
         "firstPrintSet": "clb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Guiding Voice",
+        "scryfallId": "d6fb3163-12ca-4a7f-a0c7-b8ddfc9408a0",
+        "oracleId": "5c7e7c9e-00d1-497e-bee7-278bbd82e234",
+        "firstSet": "stx",
+        "firstPrintId": "d6fb3163-12ca-4a7f-a0c7-b8ddfc9408a0",
+        "firstPrintSet": "stx",
         "rarity": "common",
         "source": "compiled"
     },
@@ -51092,6 +51162,16 @@
         "firstSet": "mir",
         "firstPrintId": "f44c5e24-98f9-4a4d-9ecc-c862363eb66d",
         "firstPrintSet": "mir",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Igneous Inspiration",
+        "scryfallId": "5781ad7b-dc1b-4cc1-9e72-6e714b9ba1de",
+        "oracleId": "2e31af8f-5e94-4888-857d-911253eac2cd",
+        "firstSet": "stx",
+        "firstPrintId": "5781ad7b-dc1b-4cc1-9e72-6e714b9ba1de",
+        "firstPrintSet": "stx",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -73195,6 +73275,16 @@
         "source": "compiled"
     },
     {
+        "name": "Overgrown Arch",
+        "scryfallId": "a71dddf5-8f72-4018-9cc8-5f63a17f1ee5",
+        "oracleId": "802f8bcd-9219-48cd-a4c5-d9ea9ef60c9e",
+        "firstSet": "stx",
+        "firstPrintId": "a71dddf5-8f72-4018-9cc8-5f63a17f1ee5",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Overgrown Armasaur",
         "scryfallId": "fb6558db-6332-42ac-8a61-4524c200b62f",
         "oracleId": "9e104718-1f74-4414-977a-82def93b5a8e",
@@ -76661,6 +76751,16 @@
         "source": "compiled"
     },
     {
+        "name": "Poet's Quill",
+        "scryfallId": "e7006f43-0b10-4693-b06f-e7cf86ab4129",
+        "oracleId": "f474d421-5fd0-4d76-95cb-4824a2381a29",
+        "firstSet": "stx",
+        "firstPrintId": "e7006f43-0b10-4693-b06f-e7cf86ab4129",
+        "firstPrintSet": "stx",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Point the Way",
         "scryfallId": "8fd4c73d-0e9a-4ffe-8062-f2f4d0e601fe",
         "oracleId": "0ffe9c8b-e0cb-4a29-bc14-649dbec5d1f3",
@@ -76869,6 +76969,16 @@
         "firstSet": "ktk",
         "firstPrintId": "192d77ef-e8b5-44e2-842b-2c1f342c1e69",
         "firstPrintSet": "ktk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Pop Quiz",
+        "scryfallId": "d16892d8-9d10-45de-ab79-0e645c4b5588",
+        "oracleId": "dda9ac6c-1ab2-4f77-b499-f03d587163d8",
+        "firstSet": "stx",
+        "firstPrintId": "d16892d8-9d10-45de-ab79-0e645c4b5588",
+        "firstPrintSet": "stx",
         "rarity": "common",
         "source": "compiled"
     },
@@ -77942,6 +78052,16 @@
         "firstPrintId": "1b03fa4e-b3a1-4c23-8341-e9ce89aa872f",
         "firstPrintSet": "msc",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Professor of Symbology",
+        "scryfallId": "f427cf73-9f5e-4ef5-bc4f-29ffbfda9d57",
+        "oracleId": "1a8ae444-6237-4591-97ab-f43e181b2f4f",
+        "firstSet": "stx",
+        "firstPrintId": "f427cf73-9f5e-4ef5-bc4f-29ffbfda9d57",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
