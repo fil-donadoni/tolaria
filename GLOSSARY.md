@@ -1000,7 +1000,12 @@ own source (priced as a cost); a sacrifice over picks is not. An ability that
 consumes its own source is read when its **Self-Consuming Option** prices it
 context-free (issue #12188) — its Ops then face the same check, and a card whose
 every clause is read so reads the option over nothing; one the option skips (an
-unpriced cost, a target only a board answers) stays an unread clause.
+unpriced cost, a target only a board answers) stays an unread clause. A mana
+ability of a non-creature, non-land permanent is read when its hand face prices
+it as the standing source it makes (issue #12189): the `mana` term's credit for
+that source at the latent body discount, a credit its board face leaves to the
+`mana` term. Restricted, unrenewable or board-dependent mana, and a rider keyed
+on a filter or with no declared potential, stay unread clauses.
 _Avoid_: Fully valued script, trusted script, complete card
 
 **Floor Blocker**:

@@ -2011,7 +2011,7 @@ function collectCompleteScriptBlockers(
     for (let i = 0; i < abilityList.length; i++) {
         const ability = abilityList[i];
         // An ability the non-creature latent reading never prices — a mana
-        // ability (the `mana` term's, and only on the battlefield), spent on
+        // ability the hand reading cannot price (`handManaSourceShape`), spent on
         // entering (an ETB Ability), consumed by its own cost, or hand-only
         // (`dslStandingAbilityScriptValue`'s exclusions) — is an unread
         // clause: the card keeps its floor. Skipping it instead would read a
