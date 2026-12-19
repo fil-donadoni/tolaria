@@ -26182,7 +26182,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #8271 — the Top first spends the only land and strands the Ring. With only the Top beside it, the Ring's gain was one turn of mana the library cannot spend: a tie the material tie-break settled, and once the Ring in hand read its mana-source worth instead of its floor the margin went the Top's way (issue #13436). The Battering Rams give that turn of mana a use: only the Ring line casts one this turn, and the Top line stays a deployment step behind.",
+        note: "Issue #8271 — the Top first spends the only land and strands the Ring. With only the Top beside it, the Ring's gain was one turn of mana the library cannot spend: a tie the material tie-break settled, and once the Ring in hand read its mana-source worth instead of its floor the margin went the Top's way (issue #13436). The Battering Rams give that turn of mana a use: only the Ring line casts one this turn, and the Top line stays a deployment step behind. The 800 iterations date from the tie, when 400 did not read its margin on every audit leg (issue #11158).",
     },
     {
         label: "fast mana: casts Mana Vault for the Craw Wurm it pays for this turn",
