@@ -1,5 +1,5 @@
 {
-  "cardsRead": 12669,
+  "cardsRead": 12670,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2143,"unread":53},
     {"rule":"in-graveyard.land.enabler","fires":1081,"unread":53},
@@ -43,7 +43,7 @@
     {"rule":"spells-cast.payoff","fires":139,"unread":0},
     {"rule":"artifact-count.enabler","fires":1456,"unread":0},
     {"rule":"artifact-count.payoff","fires":35,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":2611,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":2612,"unread":0},
     {"rule":"cheap-spell.payoff","fires":197,"unread":0},
     {"rule":"go-wide.enabler","fires":626,"unread":32},
     {"rule":"go-wide.payoff","fires":308,"unread":0},
@@ -52,7 +52,7 @@
     {"rule":"removal.creature.enabler","fires":1535,"unread":0},
     {"rule":"removal.land.enabler","fires":90,"unread":0},
     {"rule":"removal.permanent.enabler","fires":653,"unread":0},
-    {"rule":"removal.spell.enabler","fires":182,"unread":0},
+    {"rule":"removal.spell.enabler","fires":183,"unread":0},
     {"rule":"removal.hand.enabler","fires":154,"unread":0},
     {"rule":"in-graveyard.any.hate","fires":100,"unread":29},
     {"rule":"in-graveyard.land.hate","fires":100,"unread":29},
@@ -6887,6 +6887,7 @@
     {"id":"322f90b6-6b49-458d-9d5b-b601bfdd0af8","name":"Prayer of Binding","enabler":["removal.permanent"],"payoff":["cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters","trigger.leaves","trigger.dies","ramp"]},
     {"id":"1e03d335-d259-4ab4-814f-9333cfd3afc9","name":"Preacher","enabler":["removal.creature"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"5f1f6178-4071-401f-bd0d-cac0c5967661","name":"Precinct Captain","enabler":["go-wide","sacrifice-fodder"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
+    {"id":"9244efad-35ab-45c0-b173-4bc68276cb67","name":"Precise Redaction","enabler":["cheap-spell","removal.spell"],"payoff":[]},
     {"id":"3cd2e7ab-b63e-48e8-a32a-6ff8673241d9","name":"Precise Strike","enabler":["cheap-spell"],"payoff":[]},
     {"id":"a59b4e5b-e9e0-4507-b9e7-8fba7e3a54f9","name":"Precision Bolt","enabler":["cheap-spell","removal.creature"],"payoff":[]},
     {"id":"419fab07-f921-4eff-91e2-1974ae121077","name":"Predation Steward","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
