@@ -164,9 +164,9 @@ describe("stalled-seat filter (issue #13553)", () => {
             { "one-land": 7, "nothing-played": 3 },
             100
         );
-        expect(text).toContain("one-land");
-        expect(text).toContain("7");
-        expect(text).toContain("nothing-played");
+        expect(text).toContain("left out: 10 of 100");
+        expect(text).toMatch(/one-land\s+7\s+\(7\.0%\)/);
+        expect(text).toMatch(/nothing-played\s+3\s+\(3\.0%\)/);
         expect(text).toContain("--keep-stalled");
     });
 
