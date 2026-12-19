@@ -22,6 +22,7 @@ import {
     blockerClassCounts,
     checkBlockerTracking,
     floorHeld,
+    floorRole,
     formatBlockerGuard,
     incompleteCards,
 } from "../../../scripts/lib/latent-floor-census";
@@ -384,6 +385,30 @@ describe("Latent Floor class guard (data/latent-floor-blockers.json)", () => {
                 ])
             )
         ).toEqual([]);
+    });
+
+    it("an ETB Ability is a partial reading the floor is weighed against, never floor-alone (CR 603.6a)", () => {
+        const entering = (effects: EffectOp[]) =>
+            probe({
+                probeMechanic: true,
+                triggeredAbilities: [
+                    {
+                        id: "probe-etb",
+                        event: "PERMANENT_ENTERED",
+                        head: { kind: "entered", scope: "self" },
+                        oracleText: "When this enchantment enters, …",
+                        effects,
+                    },
+                ],
+            });
+        expect(
+            floorRole(
+                entering([
+                    { op: "draw", player: "controller", count: 3 } as EffectOp,
+                ])
+            )
+        ).toBe("not-binding");
+        expect(floorRole(entering(gainOne))).toBe("uplift");
     });
 
     it("a row whose class no floor-held card carries is reported stale", () => {

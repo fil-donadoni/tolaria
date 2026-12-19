@@ -22155,7 +22155,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "activates Dwarven Armorer naming Icy Prison for its discard cost",
         },
-        note: "Issue #12190, the board partner of the pair above: the Prison's ETB is read on this board (ADR 0124), where no creature is a legal target, so it reads nothing. Proof of failure: `dslLatentPieces` (`cardValue.ts`) reading the ETB context-free prices the Prison at its representative victim, above Ivory Tower, and the entry reds.",
+        note: "Issue #12190, the board partner of the pair above: the Prison's ETB is read on this board (ADR 0124), where its only legal target is the bot's own Dwarven Armorer, so it reads nothing worth keeping. Proof of failure: `dslLatentPieces` (`cardValue.ts`) reading the ETB context-free prices the Prison at its representative victim, above Ivory Tower, and the entry reds.",
     },
     // -----------------------------------------------------------------------
     // Issue #9744 — a counter budget is several activations. Parallax Wave's
