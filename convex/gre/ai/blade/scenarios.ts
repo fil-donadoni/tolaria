@@ -21920,6 +21920,104 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #12188, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
     // -----------------------------------------------------------------------
+    // Issue #12189 — a non-creature mana source in hand is worth the source
+    // it becomes: the `mana` term's credit for it at the latent body
+    // discount (`manaSourceShapeWorth`, CR 605.1a), not its mana value
+    // through the Latent Floor. With six lands in play a seventh source is
+    // the card a player throws away before a Mishra's Bauble's draw; at the
+    // floor the Talisman read `8 + 2 × 10`, above the Bauble, and the bot
+    // threw the Bauble away. Same Dwarven Armorer outlet as the pairs above; the
+    // twin reverses the hand order.
+    // -----------------------------------------------------------------------
+    {
+        label: "Mana source in hand: discards Talisman of Conviction over Mishra's Bauble to a discard cost",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Talisman of Conviction", owner: "me", zone: "hand" },
+                { name: "Mishra's Bauble", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(
+                    state,
+                    "me",
+                    move,
+                    "Talisman of Conviction"
+                ),
+            describe:
+                "activates Dwarven Armorer naming Talisman of Conviction for its discard cost",
+        },
+        note: "Issue #12189 (ADR 0151). Proof of failure: `readsManaSourceInHand` (`ai/cardScriptValue.ts`) answering false puts the Talisman back at its 28-point floor, above Mishra's Bauble, and the entry reds. Partner: the hand-order twin below.",
+    },
+    {
+        label: "Mana source in hand: discards Talisman of Conviction over Mishra's Bauble to a discard cost (hand order reversed)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mishra's Bauble", owner: "me", zone: "hand" },
+                { name: "Talisman of Conviction", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(
+                    state,
+                    "me",
+                    move,
+                    "Talisman of Conviction"
+                ),
+            describe:
+                "activates Dwarven Armorer naming Talisman of Conviction for its discard cost",
+        },
+        note: "Issue #12189, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
+    // -----------------------------------------------------------------------
     // Issue #9744 — a counter budget is several activations. Parallax Wave's
     // "remove a fade counter: exile target creature" (CR 702.32a, Fading 5)
     // costs nothing but the counters it enters with (CR 602.1a, 118.3), so

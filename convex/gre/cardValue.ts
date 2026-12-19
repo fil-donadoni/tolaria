@@ -42,11 +42,17 @@ import {
     endStepAttackValue,
     isCompleteScript,
     carriesStandingAbilityWorth,
+    handManaSourceShape,
     type LatentCastRoute,
     dslRealizedAbilityScriptValue,
     dslSpellScriptValue,
 } from "./ai/cardScriptValue";
 import { parsePtCounter } from "./ai/opValuers";
+import {
+    manaSourceShapeWorth,
+    type ManaSourceShape,
+    type ManaSourceWeights,
+} from "./ai/manaSourceWorth";
 import type { GroundingContext, LatentLens } from "./ai/grounding";
 import { declaresDamageShield } from "./ai/replacementPricing";
 import { declaresSpellCostModifier } from "./ai/costModifierPricing";
@@ -286,6 +292,15 @@ export function latentValue(chars: {
      *  loyalty ratio scales (`ai/loyaltyValue.ts`), this prices what it does
      *  with its turn. */
     dslLoyaltyAbilityValue?: number;
+    /** The standing mana source a NON-CREATURE permanent becomes once in
+     *  play (`handManaSourceShape`, CR 605.1a): read by the non-creature
+     *  branch only, at `manaSourceWeights` and the latent body discount. The
+     *  battlefield face leaves it out — there the `mana` term owns the
+     *  source, and reading it here too would count it twice. */
+    manaSourceShape?: ManaSourceShape;
+    /** The `mana` term's weights `manaSourceShape` is priced at. Absent =
+     *  the committed vector's. */
+    manaSourceWeights?: ManaSourceWeights;
 }): number {
     if (chars.isCreature) {
         const discount =
@@ -421,7 +436,7 @@ function nonCreatureScriptWorth(
     if (chars.standingLockValue !== undefined) {
         return Math.min(
             (chars.dslSpellValue ?? 0) +
-                (chars.dslStandingAbilityValue ?? 0) +
+                (withManaSourceWorth(chars) ?? 0) +
                 delayed +
                 chars.standingLockValue,
             MAX_LATENT_SCRIPT_VALUE
@@ -439,7 +454,7 @@ function nonCreatureScriptWorth(
     // permanent in play through this same function, so the hand and board
     // faces of such a permanent are one number and casting it is never a
     // value loss this composition causes.
-    const standing = chars.dslStandingAbilityValue;
+    const standing = withManaSourceWorth(chars);
     const held = (bounded: number) =>
         chars.heldEngineFraction === undefined
             ? Math.max(floor, bounded)
@@ -477,6 +492,28 @@ function nonCreatureScriptWorth(
             delayed,
         MAX_LATENT_SCRIPT_VALUE
     );
+}
+
+/** A non-creature's standing reading (`dslStandingAbilityValue`) plus the
+ *  hand worth of the mana source it becomes (`manaSourceShape`): the `mana`
+ *  term's credit for that source (`manaSourceShapeWorth`, the one pricing),
+ *  at the latent discount a body in hand takes — the source IS the
+ *  permanent's body once in play, as a land's is. `undefined` when the card
+ *  carries neither. */
+function withManaSourceWorth(
+    chars: Parameters<typeof latentValue>[0]
+): number | undefined {
+    const standing = chars.dslStandingAbilityValue;
+    if (!chars.manaSourceShape) return standing;
+    const discount =
+        chars.creatureDiscount ?? DEFAULT_EVAL_WEIGHTS.latentCreatureDiscount;
+    const mana =
+        discount *
+        manaSourceShapeWorth(
+            chars.manaSourceShape,
+            chars.manaSourceWeights ?? DEFAULT_EVAL_WEIGHTS
+        );
+    return (standing ?? 0) + mana;
 }
 
 /** Issue #9592 — `worth` lifted by a self-consuming ability's option: by its
@@ -603,6 +640,7 @@ export function dslLatentPieces(
     etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
+    manaSourceShape?: ManaSourceShape;
 } {
     const dslSpellValue = dslSpellScriptValue(def, board, latent);
     const selfSacrificeWeight = etbSelfSacrificeWeight(def, route);
@@ -703,6 +741,9 @@ export function dslLatentPieces(
         dslLoyaltyAbilityValue: def.types.includes("Planeswalker")
             ? dslLoyaltyAbilityValue(def, contextFreeGrounding(latent))
             : undefined,
+        // Read by the NON-CREATURE branch only; the battlefield face
+        // (`cardValue`, `evaluate.ts`) drops it for the `mana` term.
+        manaSourceShape: handManaSourceShape(def),
     };
 }
 
@@ -756,6 +797,7 @@ export function dslLatentPiecesById(
     etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
+    manaSourceShape?: ManaSourceShape;
 } {
     const def = tryGetDefinition(cardId);
     return def ? dslLatentPieces(def, board, latent) : {};
