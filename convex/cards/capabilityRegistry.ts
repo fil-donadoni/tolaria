@@ -582,10 +582,11 @@ export interface CapabilityFamily {
     readonly quantities: readonly CapabilityQuantity[];
     /** Empty for a family that is one goal. */
     readonly variants: readonly CapabilityVariant[];
-    /** Set on a family with ONE role only (ADR 0192 Amendment I, point 4:
+    /** Set on a family with ONE side only (ADR 0192 Amendment I, point 4:
      *  `removal` answers a card of the other deck, and no card of its own
-     *  deck is paid by it): its rule reads the card that meets the goal, on
-     *  the enabler side, and no card needs it. */
+     *  deck is paid by it; `aggro` has no payoff stated): its rule reads the
+     *  card that meets the goal, on the enabler side, and no card needs it.
+     *  Its hate, when it declares one, is a role apart (`hate`). */
     readonly oneRole?: true;
     /** Set on a goal a card of the other deck can DENY (Amendment I, point
      *  5): the third role, hate — graveyard hate on `in-graveyard`, an attack
@@ -617,6 +618,13 @@ export interface CapabilityFamily {
  *  payoff, ramp or not. A spell with a variable {X} is a payoff whatever its
  *  mana value. How far above the bar a card has to be is the magnitude's. */
 export const RAMP_PAYOFF_MANA_VALUE = 4;
+
+/** The highest mana value at which a creature whose power exceeds its mana
+ *  value is an enabler of `aggro` by that rate alone: a cheap creature that
+ *  hits hard. The owner's ruling of 2026-12-19 (issue #13549): "cheap" is a
+ *  1- to 3-drop; above it the rate is a big creature's, no early pressure
+ *  (Force of Nature). Haste, an attack forced or rewarded, take no bar. */
+export const AGGRO_RATE_MANA_VALUE = 3;
 
 /** The vanilla body a card has to beat, once in play, to be worth cheating in
  *  (Hill Giant), and the unit of the `strength` magnitude. The owner's ruling
@@ -886,6 +894,31 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
             enabler: {
                 text: "Takes every creature, or every permanent of a kind, that an opponent controls at once, not one at a time: destroys, exiles, bounces, shrinks or deals damage to each of them (Wrath of God, Pyroclasm, Damnation, Toxic Deluge, Akroma's Vengeance, Armageddon), or does it when overloaded (Cyclonic Rift). NO: a removal of one target, or of several chosen targets (Swords to Plowshares); a sweep of its controller's own permanents only (Retract).",
                 example: "Wrath of God",
+            },
+            payoff: null,
+        },
+    },
+    // Winning early by attacking (the owner's ruling of 2026-12-19, issue
+    // #13549), apart from `go-wide`: many aggro decks attack with a few large
+    // creatures, not many small ones. One side only, as `removal`: the owner
+    // stated no payoff. Its hate overlaps `go-wide`'s, and shares its
+    // reading.
+    {
+        id: "aggro",
+        statedBy: "payoff",
+        magnitude: null,
+        quantities: [],
+        variants: [],
+        oneRole: true,
+        hate: true,
+        hateQuestion: {
+            text: "Denies the other deck its early attacks: a tax or a cap on each attacking creature (Ghostly Prison, Propaganda), an attack restriction on every creature (Moat), a sweep of creatures, small ones included (Pyroclasm, Wrath of God), or life gain, the owner's tentative call (Absorb, Lightning Helix, Kitchen Finks, a lifelink creature). NO: a removal of one creature at a time (Swords to Plowshares); life given to an opponent.",
+            example: "Ghostly Prison",
+        },
+        question: {
+            enabler: {
+                text: "Pressures early through attacks: a creature cheap for how hard it hits (Jackal Pup, Ball Lightning, mana value 3 or less with power above it), a creature with haste or a card that grants it (Goblin Guide, Fires of Yavimaya), a creature that attacks each combat (Juggernaut), or an attack rewarded: a trigger on attacking or on combat damage to a player (Goblin Rabblemaster, Adeline, Ragavan, Umezawa's Jitte). NO: a creature that cannot attack (defender), a large creature whose power only matches its cost or tops it above mana value 3 (Force of Nature), a trigger that punishes any player's attack (Total War).",
+                example: "Goblin Guide",
             },
             payoff: null,
         },

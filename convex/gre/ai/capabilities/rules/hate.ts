@@ -21,6 +21,13 @@
 // toughness lowered by a static effect (Night of Souls' Betrayal: which
 // creatures is a closure).
 //
+// `aggro` (issue #13549) — `go-wide`'s reading, shared, never copied: an
+// attack tax or cap, a creature sweep (Pyroclasm), the same shapes unread
+// (Moat, Ensnaring Bridge). And life gain, the owner's tentative call that
+// the sample decides: its controller gains life (CR 119.3), a target player
+// who may be its controller or each player included, or lifelink
+// (CR 702.15b). Life given to an opponent denies nothing.
+//
 // `ramp` — a removal that can take a land not only its controller's (Stone
 // Rain, Armageddon, and Pillage's "artifact or land", Jokulhaups' sweep: what
 // the removal reaches, `removalOf`), a sacrifice of lands asked of another
@@ -47,8 +54,11 @@ import type { FamilyHateReading, HateRule, UnreadShape } from "../types";
 import {
     asList,
     fields,
+    hasKeyword,
+    hasType,
     landCanAnswer,
     refOf,
+    scriptGivesKeyword,
     typeCanAnswer,
     type Fields,
 } from "./reads";
@@ -270,7 +280,14 @@ function sweepsCreatures(def: ExpandedCardDefinition): boolean {
     );
 }
 
-function readGoWideHate(def: ExpandedCardDefinition): FamilyHateReading {
+/** What denies the other deck its attacks, read once for the two families
+ *  it denies: `go-wide` and `aggro` (issue #13549) — a tax or cap on
+ *  attackers, a creature sweep, and the shapes of either that cannot be
+ *  read. */
+function attackHate(def: ExpandedCardDefinition): {
+    readonly denies: boolean;
+    readonly unread: readonly UnreadShape[];
+} {
     const statics = def.staticEffects ?? [];
     const unread: UnreadShape[] = [];
     statics.forEach((effect, i) => {
@@ -284,7 +301,67 @@ function readGoWideHate(def: ExpandedCardDefinition): FamilyHateReading {
         }
     });
     const denies = statics.some(limitsAttackers) || sweepsCreatures(def);
+    return { denies, unread };
+}
+
+function readGoWideHate(def: ExpandedCardDefinition): FamilyHateReading {
+    const { denies, unread } = attackHate(def);
     return { variants: denies ? [null] : [], unread };
+}
+
+// ── aggro ───────────────────────────────────────────────────────────────
+
+const LIFELINK = "lifelink";
+
+/** Whether a player value can be the site's controller: the controller, a
+ *  target player not only an opponent, or each player in a walk of the
+ *  players (`$each`). */
+function mayBeController(
+    site: ScriptedSite,
+    op: EffectOp,
+    player: unknown
+): boolean {
+    if (player === undefined || player === "controller") return true;
+    if (refOf(player) === "$each") return true;
+    const index = fields(player).target;
+    if (typeof index !== "number") return false;
+    const req = targetAt(site, op, index);
+    return req !== undefined && req.controller !== "opponent";
+}
+
+/** Whether the card gains its controller life (CR 119.3): a script that
+ *  does, by the card's own sites, a token's or an ability it grants, or
+ *  lifelink (CR 702.15b), its own, granted by a static ability or a script,
+ *  or a token's it makes (`scriptGivesKeyword`). */
+function gainsLife(def: ExpandedCardDefinition): boolean {
+    if (hasType(def, "Creature") && hasKeyword(def, LIFELINK)) return true;
+    if (
+        (def.staticEffects ?? []).some((effect) => {
+            const f = fields(effect);
+            return f.kind === "keyword-grant" && f.keyword === LIFELINK;
+        })
+    ) {
+        return true;
+    }
+    return effectSitesOf(def).some((site) => {
+        if (scriptGivesKeyword(site, LIFELINK)) return true;
+        const ops: EffectOp[] = [];
+        flattenOps(site.ops, ops);
+        return ops.some((op) => {
+            const f = fields(op);
+            return f.op === "gainLife" && mayBeController(site, op, f.player);
+        });
+    });
+}
+
+/** `go-wide`'s reading, shared (`attackHate`), and life gain: the owner's
+ *  tentative call of 2026-12-19, which the sample decides (issue #13549). */
+function readAggroHate(def: ExpandedCardDefinition): FamilyHateReading {
+    const { denies, unread } = attackHate(def);
+    return {
+        variants: denies || gainsLife(def) ? [null] : [],
+        unread: [...unread],
+    };
 }
 
 // ── ramp ────────────────────────────────────────────────────────────────
@@ -446,4 +523,5 @@ export const HATE_RULES: readonly HateRule[] = [
     { family: "ramp", read: readRampHate },
     { family: "go-wide", read: readGoWideHate },
     { family: "mass-removal", read: readMassRemovalHate },
+    { family: "aggro", read: readAggroHate },
 ];

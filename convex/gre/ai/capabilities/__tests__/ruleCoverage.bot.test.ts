@@ -46,6 +46,7 @@ describe("Capability rule coverage (ADR 0192 Amendment I)", () => {
             .map((f) => f.id)
             .sort();
         expect(declared).toEqual([
+            "aggro",
             "go-wide",
             "in-graveyard",
             "mass-removal",

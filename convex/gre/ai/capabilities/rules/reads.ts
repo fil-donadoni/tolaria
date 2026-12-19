@@ -1039,6 +1039,35 @@ export function hastedPlacement(
     });
 }
 
+/** Whether the site's script grants `keyword` (CR 613.1f), or makes its
+ *  controller a token that has it (CR 111.1) — haste for `aggro`, lifelink
+ *  for its hate. */
+export function scriptGivesKeyword(
+    site: ScriptedSite,
+    keyword: string
+): boolean {
+    return site.ops.some((op) => {
+        const f = fields(op);
+        if (f.op === "grantAbility") return f.ability === keyword;
+        if (f.op !== "createToken" || f.controller !== "controller") {
+            return false;
+        }
+        const statics = fields(f.token).staticAbilities;
+        return Array.isArray(statics) && statics.includes(keyword);
+    });
+}
+
+/** The triggered abilities of each token the site's script makes for its
+ *  controller. */
+export function tokenTriggersOf(site: ScriptedSite): readonly unknown[] {
+    return site.ops.flatMap((op) => {
+        const f = fields(op);
+        if (f.op !== "createToken" || f.controller !== "controller") return [];
+        const triggers = fields(f.token).triggeredAbilities;
+        return Array.isArray(triggers) ? triggers : [];
+    });
+}
+
 // ---------------------------------------------------------------------------
 // What a card counts
 // ---------------------------------------------------------------------------
