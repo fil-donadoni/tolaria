@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 /** Which of the surface's two dimensions gets published. A primitive rather
  *  than a `(rect) => number` callback so the effect can depend on it directly:
@@ -44,10 +45,13 @@ export function useCssSizeVar<T extends HTMLElement>(
             );
         };
         publish();
-        const ro = new ResizeObserver(publish);
-        ro.observe(el);
+        const ro = createGuardedResizeObserver(
+            `useCssSizeVar(${variable})`,
+            publish
+        );
+        ro?.observe(el);
         return () => {
-            ro.disconnect();
+            ro?.disconnect();
             root.style.removeProperty(variable);
         };
     }, [variable, axis]);

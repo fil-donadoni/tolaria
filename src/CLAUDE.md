@@ -49,3 +49,15 @@ to whoever holds priority. Never a second tab for the opponent.
 Procedure and the probe: `docs/guides/browser-verification.md`. Click
 sequences (solo game from cold, the active-game blocker, Limited deck builder,
 debug scenarios, storage keys): `docs/guides/ui-runbooks.md`.
+
+## Measure → state hooks
+
+**Every `ResizeObserver` is built through `createGuardedResizeObserver`**
+(`src/lib/diagnostics/guardedResizeObserver.ts`, issue #13557). It is the
+layout-loop circuit breaker: an observed element that keeps returning to sizes
+it had within the last second is a feedback loop. The observer then
+disconnects, logs a `[layout-loop]` console warning and sends one Sentry
+`layout loop: <source>` message. Three such loops reached production before it
+(issue #9101, issue #10466, issue #13551), and happy-dom cannot show one. A
+`[layout-loop]` line in the console, or that message in Sentry, means a hook
+feeds its own measurement: fix the layout, never raise the threshold.

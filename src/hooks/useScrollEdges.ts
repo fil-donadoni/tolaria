@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 export type ScrollEdges = { start: boolean; end: boolean };
 
@@ -25,8 +26,9 @@ export function useScrollEdges<T extends HTMLElement>(contentKey?: unknown) {
     useEffect(() => {
         measure();
         const el = ref.current;
-        if (!el || typeof ResizeObserver === "undefined") return;
-        const observer = new ResizeObserver(measure);
+        if (!el) return;
+        const observer = createGuardedResizeObserver("useScrollEdges", measure);
+        if (!observer) return;
         observer.observe(el);
         return () => observer.disconnect();
     }, [measure]);

@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
 import { fitAllLayout, readCardWidth, type FitLayout } from "./draftPackSizing";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 /** The Pool band's own floor under the Booster (`min-h-[17.5rem]`) + the gap
  *  above it. */
@@ -40,10 +41,13 @@ export function useDraftPackFit(
             );
         };
         measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(surface);
-        observer.observe(band);
-        return () => observer.disconnect();
+        const observer = createGuardedResizeObserver(
+            "useDraftPackFit",
+            measure
+        );
+        observer?.observe(surface);
+        observer?.observe(band);
+        return () => observer?.disconnect();
     }, [bandRef, enabled, count, hasPool]);
 
     return enabled ? layout : null;

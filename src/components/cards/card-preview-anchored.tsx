@@ -8,6 +8,7 @@ import {
     ANCHORED_PREVIEW_VIEWPORT_PAD as VIEWPORT_PAD,
     clampAnchoredPreviewPosition,
 } from "~/lib/card-preview-placement";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 // Beside-the-card preview placement for surfaces that are NOT the in-game board
 // (the lobby and the deck builder). Whereas the board docks the preview in its
@@ -61,10 +62,10 @@ export default function CardPreviewAnchored({
         };
         place();
         window.addEventListener("resize", place);
-        const observer =
-            typeof ResizeObserver === "undefined"
-                ? null
-                : new ResizeObserver(place);
+        const observer = createGuardedResizeObserver(
+            "CardPreviewAnchored",
+            place
+        );
         observer?.observe(panel);
         return () => {
             window.removeEventListener("resize", place);

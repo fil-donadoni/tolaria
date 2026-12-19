@@ -60,14 +60,15 @@ beforeEach(() => {
     vi.stubGlobal(
         "ResizeObserver",
         class {
-            cb: () => void;
-            constructor(cb: () => void) {
+            cb: (entries: unknown[], self: unknown) => void;
+            constructor(cb: (entries: unknown[], self: unknown) => void) {
                 this.cb = cb;
             }
             // Only an OBSERVED panel re-clamps: the callback is reachable
-            // from the test solely through `observe`.
+            // from the test solely through `observe`. A real observer always
+            // delivers an entry list; this one delivers an empty one.
             observe() {
-                observers.push(this.cb);
+                observers.push(() => this.cb([], this));
             }
             disconnect() {}
         }

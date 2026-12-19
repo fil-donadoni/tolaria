@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 /** Tracks the live pixel size of a DOM element via `ResizeObserver`. Returns a
  *  ref to attach plus the current `{ width, height }`. Used by the spatial
@@ -12,11 +13,11 @@ export function useElementSize<T extends HTMLElement>() {
         if (!el) return;
         // Seed immediately so the first paint has real dimensions.
         setSize({ width: el.clientWidth, height: el.clientHeight });
-        const ro = new ResizeObserver(() => {
+        const ro = createGuardedResizeObserver("useElementSize", () => {
             setSize({ width: el.clientWidth, height: el.clientHeight });
         });
-        ro.observe(el);
-        return () => ro.disconnect();
+        ro?.observe(el);
+        return () => ro?.disconnect();
     }, []);
 
     return { ref, size };
