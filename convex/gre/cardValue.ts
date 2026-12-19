@@ -41,6 +41,7 @@ import {
     endStepSelfSacrificeWeight,
     endStepAttackValue,
     isCompleteScript,
+    carriesStandingAbilityWorth,
     type LatentCastRoute,
     dslRealizedAbilityScriptValue,
     dslSpellScriptValue,
@@ -467,10 +468,13 @@ function nonCreatureScriptWorth(
         return held(bounded);
     }
     // No spell and no standing reading: the card has nothing the floor could
-    // be lifted for (a Complete Script always reads at least one), so the
-    // fallback is the plain mana-value worth.
+    // be lifted for, so the fallback is the plain mana-value worth — unless it
+    // is a Complete Script, whose every clause is one this reading prices
+    // elsewhere (a self-consuming ability, the option
+    // `withSelfConsumingOption` adds): it reads its own number, from 0.
     return Math.min(
-        nonCreatureBodyRaw(chars.manaValue) + delayed,
+        (chars.dslScriptComplete ? 0 : nonCreatureBodyRaw(chars.manaValue)) +
+            delayed,
         MAX_LATENT_SCRIPT_VALUE
     );
 }
@@ -490,28 +494,6 @@ export function withSelfConsumingOption(
     return Math.max(
         worth,
         Math.min(worth + option.uplift, option.ceiling, MAX_LATENT_SCRIPT_VALUE)
-    );
-}
-
-/** Issue #5145 — true for a non-creature PERMANENT card: the class whose
- *  standing ability scripts are part of its latent worth. A LAND is in it
- *  (issue #5155): its NON-mana abilities — a Library of Alexandria's draw, a
- *  Maze of Ith's untap, a Factory's animate — are read exactly as an
- *  artifact's are, while its mana abilities are skipped by the reader itself
- *  (`abilityScriptOpValue`, `"standing"`) because the `mana` term already
- *  scores them; a basic or a dual therefore still reads `undefined`. */
-function carriesStandingAbilityWorth(def: CardDefinition): boolean {
-    return (
-        !def.types.includes("Creature") &&
-        // A planeswalker's loyalty abilities are read by their own reading,
-        // the BEST survivable one (`dslLoyaltyAbilityValue`, issue #9973),
-        // and `nonCreatureBodyValue` scales its worth by current/starting
-        // loyalty (ADR 0107): summing every loyalty ability here (CR 606.3
-        // allows one per turn) would multiply the price of each counter
-        // several times over.
-        !def.types.includes("Planeswalker") &&
-        !def.types.includes("Instant") &&
-        !def.types.includes("Sorcery")
     );
 }
 

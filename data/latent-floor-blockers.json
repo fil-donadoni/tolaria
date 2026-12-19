@@ -13,7 +13,8 @@
     },
     {
         "class": "ability:self-consuming-cost",
-        "issue": 12188
+        "issue": 11483,
+        "note": "the option reader skips it: an unpriced cost, a target only a board answers, a board-scaling script, or a discard from hand (issue #12188 read the rest)"
     },
     {
         "class": "delayed:no-effects",
@@ -323,6 +324,10 @@
         "class": "op:libraryLook",
         "issue": 3602,
         "note": "library search: Deck Needs (PRD issue #11483 decision 2)"
+    },
+    {
+        "class": "op:lookRandomHand",
+        "issue": 11483
     },
     {
         "class": "op:moveZone",
