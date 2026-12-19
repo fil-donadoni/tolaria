@@ -193,6 +193,10 @@ import {
     type EvalWeights,
     type LatentWeights,
 } from "./ai/evalWeights";
+import {
+    standingManaSourceWeight,
+    type ManaSourceWeights,
+} from "./ai/manaSourceWorth";
 import { libraryTerm } from "./ai/decking";
 import {
     generatedCorrection,
@@ -418,7 +422,10 @@ export function cardValue(
      *  `latent`, so a caller with no vector of its own is unchanged. */
     creatureDiscount: number = DEFAULT_EVAL_WEIGHTS.latentCreatureDiscount,
     /** Issue #4882 — the vector's `latentFlashCreatureDiscount`. */
-    flashCreatureDiscount: number = DEFAULT_EVAL_WEIGHTS.latentFlashCreatureDiscount
+    flashCreatureDiscount: number = DEFAULT_EVAL_WEIGHTS.latentFlashCreatureDiscount,
+    /** The vector's `mana` term weights, which price the mana source a
+     *  non-creature in hand becomes (`manaSourceShape`). */
+    manaSourceWeights: ManaSourceWeights = DEFAULT_EVAL_WEIGHTS
 ): number {
     const pt = getEffectivePT(state, card, { pass });
     // On the battlefield the counters are already in `pt`; anywhere else the
@@ -471,6 +478,12 @@ export function cardValue(
     if (card.zone === "battlefield" && isStandingLockInstance(card)) {
         chars.standingLockValue = 0;
     }
+    // CR 605.1a — a mana source IN PLAY is the `mana` term's
+    // (`manaSourceTermFor`): its body leaves out what its hand face credits
+    // for the source, so casting it moves the evaluation by that term's
+    // credit less the hand worth spent, never by the source twice.
+    if (card.zone === "battlefield") chars.manaSourceShape = undefined;
+    chars.manaSourceWeights = manaSourceWeights;
     return latentValue(chars);
 }
 
@@ -557,7 +570,8 @@ function latentBoardFor(
                     weights.latent,
                     pass,
                     weights.latentCreatureDiscount,
-                    weights.latentFlashCreatureDiscount
+                    weights.latentFlashCreatureDiscount,
+                    weights
                 ),
             aggregateLoss: (changes) =>
                 sweptAggregateNetLoss(state, player.id, weights, seat, changes),
@@ -741,7 +755,7 @@ function manaSourceTermFor(
         // spend its land drop on the depletion land every time (PR #3566 review
         // finding 1). The flat `permanentWeight` stays: the permanent IS there.
         if (finiteManaUsesRemaining(perm) > 0) continue;
-        total += perm.isTapped ? weights.tappedManaWeight : weights.manaWeight;
+        total += standingManaSourceWeight(perm.isTapped, weights);
         // Issue #5163 — CR 502.3: a source an untap lock keeps from
         // untapping (Winter Orb beyond its cap, Stasis) has lost what this
         // weight prices — that it comes back. Zero with no untap restriction.
@@ -2370,7 +2384,7 @@ export function permanentRealisedValue(
         controller &&
         hasManaAbility(perm, undefined, controller.battlefield)
     ) {
-        total += perm.isTapped ? weights.tappedManaWeight : weights.manaWeight;
+        total += standingManaSourceWeight(perm.isTapped, weights);
         // Issue #5163 — the same lock discount `manaSourceTermFor` takes, so
         // the lens prices a locked land at what it was still worth.
         total -= manaSourceLockDiscount(state, perm, weights, pass);
@@ -2678,7 +2692,8 @@ function heldCardsWorth(
             weights.latent,
             pass,
             weights.latentCreatureDiscount,
-            weights.latentFlashCreatureDiscount
+            weights.latentFlashCreatureDiscount,
+            weights
         );
         worths.push(worth);
         total += worth;
@@ -2754,7 +2769,8 @@ function pendingDrawsWorth(
             weights.latent,
             pass,
             weights.latentCreatureDiscount,
-            weights.latentFlashCreatureDiscount
+            weights.latentFlashCreatureDiscount,
+            weights
         );
     }
     return drawn * (total / library.length);

@@ -140,6 +140,89 @@ describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 01
         );
     });
 
+    it("a mana ability the hand reading prices is read; restricted, unrenewable or undeclared mana stays an ability Blocker (CR 605.1a, 605.1b, 106.6)", () => {
+        const rock = (extra: Record<string, unknown>) =>
+            probe({
+                types: ["Artifact"],
+                activatedAbilities: [
+                    {
+                        id: "probe-rock",
+                        cost: { tap: true },
+                        useStack: false,
+                        manaProduced: { C: 1 },
+                        ...extra,
+                    },
+                ],
+            });
+        // A plain rock: its one clause is read, so it is complete.
+        expect(completeScriptBlockers(rock({}))).toEqual([]);
+        // Mana spendable only on some costs (CR 106.6).
+        expect(
+            completeScriptBlockers(
+                rock({ manaRestriction: { kind: "artifactSpells" } })
+            )
+        ).toEqual(["ability:mana"]);
+        // A cost spent each use: not a standing source.
+        expect(
+            completeScriptBlockers(
+                rock({
+                    cost: {
+                        tap: true,
+                        removeCounter: { type: "charge", count: 1 },
+                    },
+                })
+            )
+        ).toEqual(["ability:mana"]);
+        // A land's mana ability is never the hand reading's.
+        expect(
+            completeScriptBlockers(
+                probe({
+                    types: ["Land"],
+                    activatedAbilities: rock({}).activatedAbilities,
+                })
+            )
+        ).toContain("ability:mana");
+        const rider = (extra: Record<string, unknown>) =>
+            probe({
+                triggeredAbilities: [
+                    {
+                        id: "probe-rider",
+                        event: "PERMANENT_TAPPED",
+                        manaAbility: true,
+                        effects: [
+                            {
+                                op: "addMana",
+                                mana: { G: 1 },
+                                player: { ref: "$event.controllerId" },
+                            },
+                        ],
+                        ...extra,
+                    },
+                ],
+            });
+        // A rider on its host with declared potential is read, its script
+        // with it (the `$event` player is the host's controller).
+        expect(
+            completeScriptBlockers(
+                rider({
+                    manaBonusForPotential: {
+                        appliesTo: "host",
+                        amount: { kind: "fixed", mana: { G: 1 } },
+                    },
+                })
+            )
+        ).toEqual([]);
+        // No declared potential: possibly restricted mana (CR 106.6).
+        expect(completeScriptBlockers(rider({}))).toContain("ability:mana");
+        expect(completeScriptBlockers(byName("Snowfall"))).toContain(
+            "ability:mana"
+        );
+        // Keyed on a filter: it fires for every player's lands.
+        expect(completeScriptBlockers(byName("Mana Flare"))).toContain(
+            "ability:mana"
+        );
+    });
+
     it("a self-consuming ability the option reader prices is read: its Ops face the beneficence check (CR 602.1a)", () => {
         const consuming = (extra: Record<string, unknown>) =>
             probe({

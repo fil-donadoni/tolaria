@@ -37,6 +37,12 @@ import {
 } from "../modeSelection";
 import { isManaAbilityDefinition } from "../constants";
 import {
+    manaSourceShapeOf,
+    pricesActivatedManaAbility,
+    pricesTriggeredManaAbility,
+    type ManaSourceShape,
+} from "./manaSourceWorth";
+import {
     contextFreeGrounding,
     withGraveyardSource,
     withLatentLens,
@@ -1545,6 +1551,25 @@ function selfConsumingAbilities(def: CardDefinition): ActivatedAbility[] {
     return (def.activatedAbilities ?? []).filter(isSelfConsumingOption);
 }
 
+/** True for the class whose hand face reads its mana abilities as the
+ *  standing source they make (`handManaSourceShape`): a non-creature,
+ *  non-land permanent ({@link carriesStandingAbilityWorth}). A land is out:
+ *  its hand face is the bare floor and its body IS the `mana` term. */
+function readsManaSourceInHand(def: CardDefinition): boolean {
+    return carriesStandingAbilityWorth(def) && !def.types.includes("Land");
+}
+
+/** The standing mana source `def` becomes once in play, as its HAND face
+ *  prices it (`manaSourceShapeOf`, CR 605.1a / 605.1b), or `undefined` when
+ *  it is not in {@link readsManaSourceInHand}'s class or prices no mana
+ *  ability. The board face never reads it: there the `mana` term owns the
+ *  source. */
+export function handManaSourceShape(
+    def: CardDefinition
+): ManaSourceShape | undefined {
+    return readsManaSourceInHand(def) ? manaSourceShapeOf(def) : undefined;
+}
+
 /** Whether `ability` is one of {@link selfConsumingAbilities}. */
 function isSelfConsumingOption(ability: ActivatedAbility): boolean {
     return (
@@ -1950,11 +1975,17 @@ function collectCompleteScriptBlockers(
     // (`dslSelfConsumingOption`) — on the class whose latent reading adds
     // that option, and only there.
     const optionRead = carriesStandingAbilityWorth(def);
+    // A mana ability the hand reading prices is read there
+    // (`handManaSourceShape`, CR 605.1a / 605.1b): its worth is the source it
+    // makes, so its script is not walked.
+    const manaRead = readsManaSourceInHand(def);
+    let manaPricedCount = 0;
     const abilityList = [
         ...(def.activatedAbilities ?? []).map((a) => ({
             site: a as ScriptSite,
             kind: "activated",
             option: optionRead && pricesSelfConsumingOption(a),
+            manaPriced: manaRead && pricesActivatedManaAbility(a),
             cost: a.cost as
                 | {
                       sacrifice?: boolean;
@@ -1972,6 +2003,7 @@ function collectCompleteScriptBlockers(
             cost: undefined,
             activateFromHand: undefined,
             option: false,
+            manaPriced: manaRead && pricesTriggeredManaAbility(t),
             spentOnEntry: isEtbAbility(t),
             mana: t.manaAbility === true,
         })),
@@ -1987,6 +2019,10 @@ function collectCompleteScriptBlockers(
         // script is not walked: the reading never reaches it. A
         // self-consuming one the option reader prices context-free is read
         // (`pricesSelfConsumingOption`, CR 602.1a): its script is walked.
+        if (ability.manaPriced) {
+            manaPricedCount++;
+            continue;
+        }
         const skipped: string[] = [];
         if (ability.mana) skipped.push("ability:mana");
         if (ability.spentOnEntry === true) skipped.push("ability:etb");
@@ -2043,8 +2079,11 @@ function collectCompleteScriptBlockers(
         if (opBeneficence(op) === "neutral") out.add(`op:${op.op}`);
     }
     // A blank card IS the floor — named only when nothing else holds it, so
-    // a card whose scripts went unwalked is not also called blank.
-    if (leaves === 0 && out.size === 0) out.add("no-ops");
+    // a card whose scripts went unwalked is not also called blank. A priced
+    // mana ability is a read clause: a plain rock is not blank.
+    if (leaves === 0 && manaPricedCount === 0 && out.size === 0) {
+        out.add("no-ops");
+    }
 }
 
 const completeScriptBlockerCache = new WeakMap<

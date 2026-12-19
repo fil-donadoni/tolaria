@@ -1940,7 +1940,8 @@ function forcedDiscardShedOrder(
                 weights.latent,
                 pass,
                 weights.latentCreatureDiscount,
-                weights.latentFlashCreatureDiscount
+                weights.latentFlashCreatureDiscount,
+                weights
             ),
         }))
         .sort(
