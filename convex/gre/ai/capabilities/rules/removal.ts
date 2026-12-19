@@ -152,13 +152,13 @@ export function reachesLand(reach: RemovalReach): boolean {
 
 /** Whether a target requirement can be aimed at a permanent an opponent
  *  controls. */
-function aimsAtOpponents(req: TargetRequirement): boolean {
+export function aimsAtOpponents(req: TargetRequirement): boolean {
     return req.controller !== "you" && req.zone !== "graveyard";
 }
 
 /** The operand of a removal Op naming the permanent it takes or hurts; null
  *  for any other Op. */
-function victimOf(f: Fields): unknown {
+export function victimOf(f: Fields): unknown {
     switch (f.op) {
         case "destroy":
         case "exile":
@@ -189,7 +189,7 @@ function lowersToughness(amount: unknown): boolean {
 
 /** The players a script names who are not its controller: an opponent, or
  *  a target player the card may aim at one. */
-function namesOpponent(
+export function namesOpponent(
     site: ScriptedSite,
     op: EffectOp,
     player: unknown
