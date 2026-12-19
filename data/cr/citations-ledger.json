@@ -21984,7 +21984,7 @@
         {"id":"615.1","line":"// (CR 615.1, 615.6 — one-shot prevention shield keyed on a chosen source;","sites":1,"status":"baseline"},
         {"id":"613.1f","line":"/** The board. Every real entry site passes it: it is what the CR 613.1f","sites":1,"status":"baseline"},
         {"id":"500.5a","line":"// CR 511.2 / 500.5a — \"until end of combat\" effects expire at the end","sites":1,"status":"baseline"},
-        {"id":"701.6a","line":"// CR 701.6a counter: the spell is removed from the stack without resolving.","sites":1,"status":"confirmed","ruleHash":"c3142ba4935a36de"},
+        {"id":"701.6a","line":"// CR 701.6a counter: the spell is removed from the stack without resolving.","sites":2,"status":"confirmed","ruleHash":"c3142ba4935a36de"},
         {"id":"701.27f","line":"/** CR 701.27f (issue #3537) — the put-onto-the-stack moment of a","sites":1,"status":"baseline"},
         {"id":"701.27","line":"* action (CR 701.27) is the only way to flip. Distinct from","sites":1,"status":"baseline"},
         {"id":"716.2","line":"// CR 716.2: \"A class level bar is a keyword ability that represents both an","sites":1,"status":"baseline"},
