@@ -53,7 +53,38 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // Damage to each creature an opponent controls (CR 120.3).
             "Tectonic Hazard",
         ],
-        not: ["Lightning Bolt", "Swords to Plowshares", "Armageddon"],
+        // Life gain is `aggro`'s hate, never `go-wide`'s.
+        not: ["Lightning Bolt", "Swords to Plowshares", "Armageddon", "Absorb"],
+    },
+    // `go-wide`'s reading, shared (an attack tax or cap, a creature sweep),
+    // and life gain, the owner's tentative call (issue #13549): its
+    // controller gains life (CR 119.3), or has lifelink (CR 702.15b).
+    aggro: {
+        tags: [
+            "Ghostly Prison",
+            "Propaganda",
+            "Pyroclasm",
+            "Wrath of God",
+            "Absorb",
+            "Lightning Helix",
+            "Kitchen Finks",
+            "Healing Salve",
+            "Baneslayer Angel",
+            "Batterskull",
+            // Lifelink granted by a script, or a token made with it.
+            "Rush of Battle",
+            "Give In to Violence",
+            "Sorin, Lord of Innistrad",
+        ],
+        // Life given to an opponent (Fiery Justice), or to the controller of
+        // the creature exiled (Swords to Plowshares).
+        not: [
+            "Lightning Bolt",
+            "Swords to Plowshares",
+            "Fiery Justice",
+            "Armageddon",
+            "Llanowar Elves",
+        ],
     },
     // A removal that can take another player's land, whatever else it
     // takes; a sacrifice of lands asked of each player (CR 701.21a);
@@ -125,9 +156,10 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
 
     it("hate is no side of the goal: the card is neither its enabler nor its payoff for it", () => {
         const derived = capabilitiesOf(card("Ghostly Prison"));
-        expect(derived.hates).toEqual(["go-wide"]);
+        expect(derived.hates).toEqual(["go-wide", "aggro"]);
         const sides = derivedSides(derived);
         expect([...sides.enabler, ...sides.payoff]).not.toContain("go-wide");
+        expect([...sides.enabler, ...sides.payoff]).not.toContain("aggro");
     });
 
     it("a shape that may deny a goal and cannot be read is named, under the hate role", () => {
@@ -143,6 +175,9 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
             "in-graveyard staticEffects[0]"
         );
         expect(unread("Moat")).toContain("go-wide staticEffects[0]");
+        // The same reading, shared with `aggro`.
+        expect(unread("Moat")).toContain("aggro staticEffects[0]");
+        expect(unread("Ensnaring Bridge")).toContain("aggro staticEffects[0]");
         expect(unread("Winter Orb")).toContain("ramp staticEffects[0]");
         // Which creatures a static -1/-1 lowers is a closure.
         expect(unread("Night of Souls' Betrayal")).toContain(

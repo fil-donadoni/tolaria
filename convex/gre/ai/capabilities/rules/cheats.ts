@@ -279,7 +279,7 @@ function isPermanentCard(def: ExpandedCardDefinition): boolean {
 
 /** Every trigger on `event` that carries no Trigger Head, unless `readable`
  *  says another structured field already tells what it fires on. */
-function headlessOn(
+export function headlessOn(
     def: ExpandedCardDefinition,
     event: string,
     reason: string,
@@ -421,7 +421,7 @@ export const CHEAT_RULES: readonly CapabilityRule[] = [
 const TRIGGER_FAMILY = "trigger";
 
 /** The events the `trigger` family's variants pay on. */
-type TriggerEvent = NonNullable<CapabilityVariantFilter["event"]>;
+export type TriggerEvent = NonNullable<CapabilityVariantFilter["event"]>;
 
 /** How one event is read: the payoff off the card's own Trigger Heads, the
  *  enabler off its scripts. */
@@ -454,7 +454,7 @@ function onOwnArrival(ability: TriggeredAbility): boolean {
     return ARRIVAL_KINDS.has(head.kind);
 }
 
-function onOwnAttack(ability: TriggeredAbility): boolean {
+export function onOwnAttack(ability: TriggeredAbility): boolean {
     const head = ability.head;
     if (!head) return false;
     const self =
@@ -607,7 +607,7 @@ const TRIGGER_VARIANTS: readonly (readonly [
  *  it from the live keyword list, with no Trigger Head. A keyword's trigger is
  *  always its own permanent's, so the engine event and the zone its factory
  *  was given say which one it pays on. */
-function keywordTriggersOn(
+export function keywordTriggersOn(
     def: ExpandedCardDefinition,
     event: TriggerEvent
 ): boolean {
