@@ -2808,14 +2808,17 @@ export interface ActivatedAbility {
     /** Cap activations per turn per source instance (CR 602.5 — "activate
      *  this ability only once each turn"). Engine tracks counts in
      *  `CardInstanceState.activationsThisTurn[abilityId]` and resets at
-     *  turn start. Used by Instill Energy. */
+     *  turn start. Used by Instill Energy. Read only through `activationCap`
+     *  (`gre/activationCap.ts`); never declared beside `maxActivationsPerTurn`. */
     oncePerTurn?: boolean;
     /** CR 602.5b — "Activate no more than twice each turn": a per-turn cap of
      *  N activations per source instance, read off the same
      *  `CardInstanceState.activationsThisTurn[abilityId]` tally `oncePerTurn`
      *  reads. A DECLARATIVE gate checked by the one authority,
      *  `activationPreconditionViolation`, so the mutations, the Bot and the
-     *  client affordance all honour it. A cap of 1 is `oncePerTurn`. */
+     *  client affordance all honour it, read through `activationCap`. A cap of
+     *  1 is `oncePerTurn`: a value below 2, or both fields on one ability, reds
+     *  `activationCap.catalogue.test.ts`. */
     maxActivationsPerTurn?: number;
     /** CR 702.177a — this is an EXHAUST ability: "Activate only once", for as
      *  long as its source is the same object (CR 400.7). Gated and spent

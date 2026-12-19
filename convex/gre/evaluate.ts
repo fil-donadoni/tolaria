@@ -1197,7 +1197,8 @@ function activationsInFlight(
  *    * a `canActivate` closure that fails (CR 602.5), evaluated through
  *      `activationPreconditionViolation` — the predicate the enumerator and
  *      the mutation share.
- *    * `oncePerTurn` already used (CR 602.5) and an already-animated
+ *    * a per-turn cap already reached (CR 602.5, read inside that same
+ *      predicate through `activationCap`) and an already-animated
  *      `animatesSelf` manland (CR 611.1) — spent options, not held ones.
  *    * `controllerTurnOnly` off-turn — not activatable in the very window the
  *      credit is about.
@@ -1242,16 +1243,10 @@ function hasFlexibleActivation(
         // CR 602.5 (issue #3441) — the printed restriction, through the SAME
         // predicate `enumerateAbilityMoves` and the mutation read: a closure
         // that currently fails is not an option held, one that holds is.
-        // AVAILABILITY, so after the in-flight credit: a per-turn cap closure
-        // (Phyrexian Battleflies' "no more than twice") already counts the
-        // announced activation, exactly as `oncePerTurn` does.
+        // AVAILABILITY, so after the in-flight credit: the per-turn cap it
+        // reads (`activationCap` — "only once", "no more than twice") already
+        // counts the announced activation.
         if (activationPreconditionViolation(state, perm, ability) !== null) {
-            continue;
-        }
-        if (
-            ability.oncePerTurn &&
-            (perm.activationsThisTurn?.[ability.id] ?? 0) > 0
-        ) {
             continue;
         }
         // CR 716.2a (issue #3234) — the class level gates. Mirrors

@@ -24,6 +24,7 @@ import {
     getEffectivePower,
     getEffectiveToughness,
 } from "../../../../gre/layers";
+import { activationPreconditionViolation } from "../../../../gre/activationPrecondition";
 import { collectTriggers } from "../../../../gre/triggers";
 import {
     getLegalTargets,
@@ -926,15 +927,18 @@ describe("Soul Kiss (Aura +2/+2, hard cap 3/turn, CR 611.2a / 602.5)", () => {
         expect(getEffectiveToughness(state, host)).toBe(4);
     });
 
-    it("canActivate caps activations at three per turn (CR 602.5)", () => {
+    it("caps activations at three per turn (CR 602.5)", () => {
+        const { state, aura } = setup();
         const ability = soulKiss.activatedAbilities![0];
-        const source = { activationsThisTurn: { "soul-kiss-pump": 2 } };
-        const source3 = { activationsThisTurn: { "soul-kiss-pump": 3 } };
         // 3rd activation (count 2 so far) is legal; 4th (count 3) is not.
-        // oxlint-disable-next-line typescript/no-explicit-any
-        expect(ability.canActivate!(source as any, {} as any)).toBe(true);
-        // oxlint-disable-next-line typescript/no-explicit-any
-        expect(ability.canActivate!(source3 as any, {} as any)).toBe(false);
+        aura.activationsThisTurn = { "soul-kiss-pump": 2 };
+        expect(
+            activationPreconditionViolation(state, aura, ability)
+        ).toBeNull();
+        aura.activationsThisTurn = { "soul-kiss-pump": 3 };
+        expect(
+            activationPreconditionViolation(state, aura, ability)
+        ).not.toBeNull();
     });
 
     it("wire format: the +2/+2 survives projectPublicState", () => {

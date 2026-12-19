@@ -11,6 +11,7 @@ import type {
     PermanentView,
     TriggerStateView,
 } from "../cards/types";
+import { activationCapViolation } from "./activationCap";
 import { activationRestrictionViolation } from "./activationRestrictions";
 import { COLORED_MANA_COLORS, isManaAbilityForRules } from "./constants";
 import { exhaustGateOpen } from "./exhaust";
@@ -55,6 +56,7 @@ export function activationPreconditionViolation(
         | "activatableOnlyWhileAttached"
         | "requiresMaxSpeed"
         | "maxActivationsPerTurn"
+        | "oncePerTurn"
         | "id"
         | "exhaust"
         | "functionsAtStationCharge"
@@ -89,15 +91,12 @@ export function activationPreconditionViolation(
     if (!maxSpeedGateOpen(ability, source, state.players)) {
         return "Ability cannot be activated right now";
     }
-    // CR 602.5b — "Activate no more than twice each turn": the source's own
-    // per-turn tally of THIS ability, read before the activation records it.
-    if (
-        ability.maxActivationsPerTurn !== undefined &&
-        (source.activationsThisTurn?.[ability.id] ?? 0) >=
-            ability.maxActivationsPerTurn
-    ) {
-        return `Activate no more than ${ability.maxActivationsPerTurn} times each turn`;
-    }
+    // CR 602.5 / 602.5b — the per-turn cap ("Activate only once each turn",
+    // "Activate no more than twice each turn"), read through the one cap
+    // reader off the source's own tally of THIS ability, before the activation
+    // records it.
+    const capped = activationCapViolation(ability, source.activationsThisTurn);
+    if (capped !== null) return capped;
     // CR 702.177a — an exhaust ability is activated only once.
     if (!exhaustGateOpen(ability, source)) {
         return "Activate only once";

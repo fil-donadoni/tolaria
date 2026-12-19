@@ -59,6 +59,7 @@ import type { GrantedAbilityOrigin } from "@convex/gre/activatedAbilities";
 import { findTriggeredAbility } from "@convex/gre/copy";
 import type { UnblockedAttackerScope } from "@convex/gre/combat";
 import { ninjutsuReturnCandidateIds } from "@convex/gre/ninjutsu";
+import { activationCapViolation } from "@convex/gre/activationCap";
 import { activationPreconditionViolation } from "@convex/gre/activationPrecondition";
 import { exhaustGateOpen } from "@convex/gre/exhaust";
 import { stationChargeGateOpen } from "@convex/cards/abilities/station";
@@ -2545,8 +2546,10 @@ export function matchesHandCardFilter(
  *     `turnOwnerId` (the permanent's controller while it's on the battlefield,
  *     its owner while it sits in hand/graveyard, since CR 602.5's "your"
  *     tracks whoever would control it) must be the active player;
- *   - `oncePerTurn` (CR 602.5 — "Activate only once each turn", Gate to
- *     Phyrexia) — IS evaluable client-side: the per-ability tally lives on
+ *   - the per-turn cap, `oncePerTurn` / `maxActivationsPerTurn` (CR 602.5 —
+ *     "Activate only once each turn", Gate to Phyrexia; "no more than twice",
+ *     Phyrexian Battleflies), read through `activationCap` — IS evaluable
+ *     client-side: the per-ability tally lives on
  *     `CardInstanceState.activationsThisTurn` (`convex/gre/state.ts`) and
  *     survives the wire (`slimCard` spreads the instance, `convex/
  *     gameProjections.ts`), so a prior fix that skipped this restriction as
@@ -2569,6 +2572,7 @@ export function isActivationTimingAllowed(
         sorcerySpeedOnly?: boolean;
         controllerTurnOnly?: boolean;
         oncePerTurn?: boolean;
+        maxActivationsPerTurn?: number;
         requiresAttackedThisTurn?: boolean;
         classLevelBar?: number;
         functionsAtClassLevel?: number;
@@ -2639,11 +2643,11 @@ export function isActivationTimingAllowed(
     ) {
         return false;
     }
-    if (ability.oncePerTurn) {
-        const used = activationsThisTurn?.[ability.id] ?? 0;
-        if (used >= 1) {
-            return false;
-        }
+    // CR 602.5 — the per-turn cap (`oncePerTurn` / `maxActivationsPerTurn`),
+    // through the engine's one cap reader; an absent tally reads as zero
+    // activations, so the gate fails open.
+    if (activationCapViolation(ability, activationsThisTurn) !== null) {
+        return false;
     }
     // CR 702.142a (Boast) — "Activate only if this creature attacked this
     // turn". Mirrors the server's `assertActivationTimingLegal` clause exactly;

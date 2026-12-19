@@ -42,6 +42,7 @@
  *
  * Pure: reads `anchor` and `current`, mutates neither.
  */
+import { activationCap } from "./activationCap";
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { getEffectiveToughness } from "./layers";
 import {
@@ -193,7 +194,7 @@ function isTallyFree(card: CardInstanceState, abilityId: string): boolean {
     );
     if (!entry) return false;
     const ability = entry.ability;
-    if (ability.oncePerTurn || ability.maxActivationsPerTurn !== undefined) {
+    if (activationCap(ability) !== undefined) {
         return false;
     }
     return !containsFunction(ability, 0);
