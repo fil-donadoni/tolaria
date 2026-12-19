@@ -110,6 +110,55 @@ describe("Capability Sample — reviewed rows are regression fixtures", () => {
         expect(reviewedRowDisagreements([looting], definitionOf)).toEqual([]);
     });
 
+    it("a hate question is answered by `affirmed`, for the family whole (ADR 0192 Amendment I, point 5)", () => {
+        // Blood Moon denies `ramp`; Tormod's Crypt denies every goal of
+        // `in-graveyard`. Neither row carries anything on its sides.
+        const moon: CapabilityLayerRow = {
+            cardId: idOf("Blood Moon"),
+            enabler: [],
+            payoff: [],
+            reviewed: true,
+            judged: ["ramp.hate"],
+            affirmed: ["ramp.hate"],
+        };
+        const crypt: CapabilityLayerRow = {
+            cardId: idOf("Tormod's Crypt"),
+            enabler: [],
+            payoff: [],
+            reviewed: true,
+            judged: ["in-graveyard.hate"],
+            affirmed: ["in-graveyard.hate"],
+        };
+        expect(reviewedRowDisagreements([moon, crypt], definitionOf)).toEqual(
+            []
+        );
+        // The owner's no on a card the rule tags is a disagreement.
+        expect(
+            reviewedRowDisagreements([{ ...moon, affirmed: [] }], definitionOf)
+        ).toEqual([
+            {
+                cardId: moon.cardId,
+                rule: "ramp.hate",
+                derived: true,
+                reviewed: false,
+            },
+        ]);
+        // And a yes on a card it does not tag.
+        const growth: CapabilityLayerRow = {
+            ...GROWTH,
+            judged: ["ramp.hate"],
+            affirmed: ["ramp.hate"],
+        };
+        expect(reviewedRowDisagreements([growth], definitionOf)).toEqual([
+            {
+                cardId: GROWTH.cardId,
+                rule: "ramp.hate",
+                derived: false,
+                reviewed: true,
+            },
+        ]);
+    });
+
     it("the checked-in layer's reviewed rows disagree only where written down", () => {
         const found = reviewedRowDisagreements(layerRows(), definitionOf).map(
             keyOf

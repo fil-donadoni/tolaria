@@ -83,6 +83,17 @@ export const CAPABILITY_SIDES = ["enabler", "payoff"] as const;
 
 export type CapabilitySide = (typeof CAPABILITY_SIDES)[number];
 
+/** What a Capability Sample can ask of a card (ADR 0192, Decision 6): one
+ *  side of a goal, or its hate (Amendment I, point 5), the third role, which
+ *  is no side: no card of the hate's own deck needs it or meets it. */
+export const CAPABILITY_SAMPLE_RELATIONS = [
+    ...CAPABILITY_SIDES,
+    "hate",
+] as const;
+
+export type CapabilitySampleRelation =
+    (typeof CAPABILITY_SAMPLE_RELATIONS)[number];
+
 /** A card's Capabilities, per side — the shape a Card Capabilities row, the
  *  seed file and the editor carry. */
 export interface CapabilitySides {
@@ -583,6 +594,11 @@ export interface CapabilityFamily {
      *  it could not read; no column reads it until a consumer holds the
      *  other deck's list (Sideboarding). */
     readonly hate?: true;
+    /** What a sample of the hate role asks, on a family with `hate`: the goal
+     *  denied whole, not only the shapes the rule reads, so the recall half
+     *  shows what it misses. Its yes is the question's own (`affirmed`
+     *  `<family>.hate`), as a family sampled whole's is. */
+    readonly hateQuestion?: CapabilityQuestion;
     /** Set on a family sampled WHOLE, its rule judged and not each variant
      *  (ADR 0192 Amendment I, point 4): its sample is keyed by the family id,
      *  and its yes answers are the question's own (`affirmed` on a Card
@@ -645,6 +661,10 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         magnitude: null,
         quantities: CAPABILITY_QUANTITIES,
         hate: true,
+        hateQuestion: {
+            text: "Denies the other deck its graveyard: exiles cards from a graveyard that is not only its controller's, all of them or one at a time (Tormod's Crypt, Relic of Progenitus, Scavenging Ooze, Bojuka Bog), shuffles them into a library, keeps cards from going to a graveyard (Rest in Peace, Leyline of the Void), or stops cards being cast or put onto the battlefield from a graveyard (Grafdigger's Cage). NO: a card that exiles or uses only its controller's own graveyard (delve, escape, Deathrite Shaman's own cards).",
+            example: "Rest in Peace",
+        },
         variants: [
             { id: "any", filter: {} },
             { id: "land", filter: { cardTypes: ["Land"] } },
@@ -733,6 +753,10 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         quantities: [],
         variants: [],
         hate: true,
+        hateQuestion: {
+            text: "Denies the other deck its mana: destroys or removes lands that are not only its controller's, one or all (Stone Rain, Wasteland, Armageddon), turns nonbasic lands into basic land types (Blood Moon), keeps lands or other permanents from untapping (Winter Orb, Static Orb), or makes them enter tapped (Kismet).",
+            example: "Blood Moon",
+        },
         question: {
             enabler: {
                 text: "Gives its controller more mana than the land drops give: a creature, an artifact or another permanent that is not a land with a mana ability (Llanowar Elves, Sol Ring, an Aura that makes a land tap for more), one more land drop (Exploration), a land card put onto the battlefield (Rampant Growth, Sakura-Tribe Elder), or mana once that nets more than the card costs (Black Lotus, Dark Ritual, Simian Spirit Guide, a Treasure made again and again). NO: a land, unless it puts another land in without spending itself (a fetch land nets no land); mana once that only pays the card back (Manamorphose, Chromatic Sphere, a creature that makes one Treasure as it enters).",
@@ -779,6 +803,10 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         quantities: [],
         variants: [],
         hate: true,
+        hateQuestion: {
+            text: "Denies the other deck a wide board: a tax or a cap on each attacking creature (Ghostly Prison, Propaganda, Silent Arbiter), an attack restriction on every creature (Moat), or a sweep that destroys, exiles or damages every creature or every token, not only its controller's (Pyroclasm, Wrath of God). NO: a removal of one creature at a time (Swords to Plowshares); a card that stops only large attackers (Ensnaring Bridge, left to the Playbook by the owner's ruling).",
+            example: "Ghostly Prison",
+        },
         question: null,
     },
     {
@@ -885,6 +913,23 @@ export function familyQuestion(
         CAPABILITY_FAMILIES.find((family) => family.id === capability)
             ?.question ?? null
     );
+}
+
+/** The question a sample of `capability` asks on `relation`: a family's own
+ *  on a side (`familyQuestion`), or its hate question (`hateQuestion`) —
+ *  null when the family asks nothing there, or for a goal of a family
+ *  sampled goal by goal, judged on the registry row it is stored as. */
+export function sampleQuestionOf(
+    capability: string,
+    relation: CapabilitySampleRelation
+): CapabilityQuestion | null {
+    if (relation === "hate") {
+        return (
+            CAPABILITY_FAMILIES.find((family) => family.id === capability)
+                ?.hateQuestion ?? null
+        );
+    }
+    return familyQuestion(capability)?.[relation] ?? null;
 }
 
 /** The goals a sample of `capability` draws from: every goal of a family

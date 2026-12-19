@@ -21,6 +21,10 @@
 // row means "enables some cheat". The derivator's answer to it is whether it
 // tags any goal of the family.
 //
+// A hate question (`ramp.hate`, Amendment I, point 5) is asked of a family
+// whole too, its yes kept in `affirmed`: the layer stores no hate. The
+// derivator's answer is whether the family's hate rule denies any goal.
+//
 // The row shape is the layer's own fields, typed here so the play Bot never
 // imports from `convex/limited/` (ADR 0192, Consequences).
 
@@ -28,10 +32,22 @@ import {
     familyQuestion,
     sampleGoalKeys,
     storedRowOfGoal,
+    type CapabilitySampleRelation,
 } from "../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
-import { CAPABILITY_RULES, capabilityRuleKey, familyGoalKeys } from "./derive";
-import { ruleGoalsOn, ruleSide, type CapabilityRule } from "./types";
+import {
+    CAPABILITY_RULES,
+    HATE_RULES,
+    capabilityRuleKey,
+    familyGoalKeys,
+} from "./derive";
+import {
+    HATE_ROLE,
+    ruleGoalsOn,
+    ruleSide,
+    type CapabilityRule,
+    type HateRule,
+} from "./types";
 
 /** One Card Capabilities row, as the layer stores it. */
 export interface CapabilityLayerRow {
@@ -56,14 +72,18 @@ export function layerCarries(
     return stored === null ? null : row[relation].includes(stored);
 }
 
-/** What the owner answered on `capability`'s `relation` side, on a row that
- *  answers the question (`rowAnswers`): the question's own yes for a family
- *  sampled whole, else the registry row the goal is stored as. */
+/** What the owner answered on `capability`'s `relation` side, or on its
+ *  hate, on a row that answers the question (`rowAnswers`): the question's
+ *  own yes for a family sampled whole and for every hate question (the layer
+ *  stores no hate), else the registry row the goal is stored as. */
 export function judgedAnswer(
     row: CapabilityLayerRow,
     capability: string,
-    relation: "enabler" | "payoff"
+    relation: CapabilitySampleRelation
 ): boolean {
+    if (relation === HATE_ROLE) {
+        return (row.affirmed ?? []).includes(`${capability}.${HATE_ROLE}`);
+    }
     return familyQuestion(capability) === null
         ? layerCarries(row, capability, relation) === true
         : (row.affirmed ?? []).includes(
@@ -136,12 +156,14 @@ export function layerDisagreements(
 
 /** Every disagreement between what the owner answered and what the rules
  *  read, in row order then rule order, a family's goals before the family
- *  itself: a row is compared on the questions it lists as judged, and on no
- *  other. */
+ *  itself, the hate questions last: a row is compared on the questions it
+ *  lists as judged, and on no other. A hate question is answered for the
+ *  family whole: the rule agrees when it denies any of its goals. */
 export function reviewedRowDisagreements(
     rows: readonly CapabilityLayerRow[],
     definitionOf: (cardId: string) => ExpandedCardDefinition | null,
-    rules: readonly CapabilityRule[] = CAPABILITY_RULES
+    rules: readonly CapabilityRule[] = CAPABILITY_RULES,
+    hate: readonly HateRule[] = HATE_RULES
 ): ReviewedDisagreement[] {
     const out: ReviewedDisagreement[] = [];
     for (let r = 0; r < rows.length; r++) {
@@ -172,6 +194,21 @@ export function reviewedRowDisagreements(
                     });
                 }
             });
+        }
+        for (let h = 0; h < hate.length; h++) {
+            const family = hate[h].family;
+            const question = `${family}.${HATE_ROLE}`;
+            if (!rowAnswers(row, question)) continue;
+            const derived = hate[h].read(def).variants.length > 0;
+            const reviewed = judgedAnswer(row, family, HATE_ROLE);
+            if (derived !== reviewed) {
+                out.push({
+                    cardId: row.cardId,
+                    rule: question,
+                    derived,
+                    reviewed,
+                });
+            }
         }
     }
     return out;

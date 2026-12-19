@@ -124,6 +124,13 @@ cards require, derived from card structure, and priced inside the
    (`judged`), and it is compared on those and no other, so a sample drawn
    again keeps the earlier answers.
 
+   The hate role is sampled the same way (issue #13446): `--relation hate`
+   draws the cards a family's hate rule tags, from every goal at once, and
+   asks the family's `hateQuestion`, which states the goal denied whole, not
+   only the shapes the rule reads. Its yes is the question's own
+   (`affirmed` `<family>.hate`): the layer stores no hate, so only the model
+   nominates its recall half.
+
    By the owner's ruling (2026-12-15, issue #12945), `land-enters` provides
    means a land entry BEYOND the turn's land drop: a land is no provider for
    being a land.
