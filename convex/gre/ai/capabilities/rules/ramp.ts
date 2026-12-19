@@ -9,20 +9,30 @@
 //   ability (CR 605.1b: an Aura that makes a land tap for more), never one
 //   that spends the card itself to add its mana (CR 602.1a: a cost that
 //   sacrifices or exiles it — Lotus Petal) nor one that works from hand
-//   (Simian Spirit Guide). A land is a land drop: CR 305.2 caps those;
+//   (Simian Spirit Guide), nor a filter that costs as much mana as it adds
+//   (Bog Initiate). A land is a land drop: CR 305.2 caps those;
+//
+// - a land whose mana ability adds more than the one mana of a land drop,
+//   net of what it costs to activate: a fixed amount (Ancient Tomb, Urza's
+//   Tower), an amount read off the board (Gaea's Cradle, Cabal Coffers), or
+//   more once, spending the land (Crystal Vein) — the owner's reading of
+//   2026-12-19 (issue #13538). A filter land nets one, as any land does;
 //
 // - the same mana by any other ability that stays: an activated ability
 //   that is no mana ability (a loyalty ability or one that targets, CR
 //   605.1a), a trigger that fires again while the card is in play (a
 //   landfall, a phase) — never one that fires as it leaves; a land of its
-//   controller's untapped, to tap again; an ability it grants that adds
+//   controller's untapped, to tap again, by a target its controller may
+//   pick among their lands (Kelpie Guide: any permanent of theirs); an
+//   ability it grants that adds
 //   mana (CR 613.1f), unless an Aura grants it to a land, which taps once
 //   all the same; a token it makes that keeps a mana ability (a
 //   Powerstone, not a Treasure that sacrifices itself);
 //
 // - an enabler of `land-enters` that nets a land: one more land drop, or a
 //   land card put onto the battlefield. A land that pays for its own entry
-//   by sacrificing itself (a fetch land) nets none.
+//   by sacrificing itself (a fetch land) nets none, and neither does a
+//   blink (Flickerwisp): the land it returns was already in play.
 //
 // - mana once, when it nets more than it costs: a spell (Dark Ritual), a
 //   permanent spending itself (Black Lotus, CR 602.1a), a card spent from
@@ -30,7 +40,9 @@
 //   paying more than its mana value, a token sacrificed for mana (a
 //   Treasure) made again and again in play, or made once for more than the
 //   card cost. A filter that nets none (Manamorphose) stays out: the owner's
-//   ruling of 2026-12-18 (issue #13364).
+//   ruling of 2026-12-18 (issue #13364). An amount read off the game (the
+//   sacrificed creature's mana value, the cards of a graveyard) can net
+//   more than any cost, and counts.
 //
 // PAYOFF — a nonland card of mana value `RAMP_PAYOFF_MANA_VALUE` or more,
 // the mana value its magnitude (CR 202.3), or one with a variable {X} in its
@@ -55,12 +67,13 @@ import type {
     FamilyNeedsReading,
     NeedHome,
 } from "../types";
-import { LAND_ENTERS_RULES } from "./landEnters";
+import { readLandEntries } from "./landEnters";
 import {
     asList,
     costSpendsItself,
     fields,
     hasType,
+    landCanAnswer,
     manaValueOf,
 } from "./reads";
 import {
@@ -73,20 +86,31 @@ import {
 
 const FAMILY = "ramp";
 
-/** The reading of what makes a land enter, the `land-enters` enabler's. */
-const LAND_ENTERS_MEETS = LAND_ENTERS_RULES.find(
-    (rule) => rule.role === "meets"
-)!;
-
 /** Whether an activated mana ability keeps adding mana from the battlefield:
- *  it works there, and its cost does not spend the card itself. */
+ *  it works there, its cost does not spend the card itself, and it adds
+ *  more than it costs to activate. */
 function lastingManaAbility(ability: ActivatedAbility): boolean {
     return (
         isManaAbilityForRules(ability) &&
         functionsOnBattlefield(ability) &&
         ability.cost.sacrifice !== true &&
-        ability.cost.exileThis !== true
+        ability.cost.exileThis !== true &&
+        netsOverActivation(ability)
     );
+}
+
+/** The mana an ability costs to activate; a variable {X} costs what it
+ *  makes. */
+function activationMana(ability: ActivatedAbility): number {
+    const mana = ability.cost.mana;
+    return mana?.X === "X" ? Infinity : manaValue(mana);
+}
+
+/** Whether an ability adds more mana than it costs to activate: a filter
+ *  (Bog Initiate's "{1}: Add {B}") nets none. */
+function netsOverActivation(ability: ActivatedAbility): boolean {
+    const cost = activationMana(ability);
+    return cost === 0 || manaOfAbility(ability) > cost;
 }
 
 /** Whether a script adds mana, at any nesting depth. */
@@ -106,7 +130,8 @@ function lastingManaScript(ability: ActivatedAbility): boolean {
         functionsOnBattlefield(ability) &&
         ability.cost.sacrifice !== true &&
         ability.cost.exileThis !== true &&
-        addsMana(ability.effects)
+        addsMana(ability.effects) &&
+        netsOverActivation(ability)
     );
 }
 
@@ -189,8 +214,9 @@ function repeatsInPlay(
 }
 
 /** Whether an Op of `site` untaps a land its controller controls: a target
- *  land its controller may choose among their own, or every land of
- *  theirs. An untap of any permanent is no untapper of lands. */
+ *  its controller may choose among their own lands — a land, or any
+ *  permanent a land can be (Kelpie Guide, Fatestitcher) — or every land of
+ *  theirs. */
 function untapsOwnLand(site: ScriptedSite): boolean {
     return site.ops.some((op) => {
         const f = fields(op);
@@ -217,11 +243,9 @@ function untapsOwnLand(site: ScriptedSite): boolean {
         const index = fields(f.target).target;
         if (typeof index !== "number") return false;
         const req = targetAt(site, op, index);
-        const types = asList(req?.type);
         return (
             req !== undefined &&
-            types.length > 0 &&
-            types.every((type) => type === "Land") &&
+            landCanAnswer(req) &&
             req.controller !== "opponent"
         );
     });
@@ -287,37 +311,59 @@ function makesManaToken(site: ScriptedSite): boolean {
     });
 }
 
-/** The mana an amount of a mana pool adds, counted only when constant. */
-function constantMana(pool: unknown): number {
+/** The mana a mana pool adds (CR 106.4): its fixed amounts summed, or
+ *  `Infinity` when an amount is read off the game (a count, the sacrificed
+ *  creature's mana value), which can net more than any cost. */
+function manaOfPool(pool: unknown): number {
     const amounts = Object.values(fields(pool));
     let total = 0;
     for (let i = 0; i < amounts.length; i++) {
         const amount = amounts[i];
         if (typeof amount === "number") total += amount;
+        else if (amount !== undefined) return Infinity;
     }
     return total;
 }
 
-/** The most mana one `addMana` Op of `ops` adds to the pool (CR 106.4).
- *  An amount read off the game is not read. */
+/** The most mana one `addMana` Op of `ops` adds to the pool (CR 106.4). */
 function manaOfOps(ops: readonly EffectOp[]): number {
     let most = 0;
     for (let i = 0; i < ops.length; i++) {
         const op = ops[i];
-        if (op.op === "addMana") most = Math.max(most, constantMana(op.mana));
+        if (op.op === "addMana") most = Math.max(most, manaOfPool(op.mana));
     }
     return most;
 }
 
 /** The most mana an activated ability adds: a fixed amount, one of its
- *  choices, or its script. */
+ *  choices, or its script; `Infinity` for an amount read off the board
+ *  (Gaea's Cradle's "for each creature you control", CR 106.1). */
 function manaOfAbility(ability: ActivatedAbility): number {
+    if (
+        ability.manaAmountSource !== undefined ||
+        ability.manaAmount !== undefined
+    ) {
+        return Infinity;
+    }
     const ops: EffectOp[] = [];
     flattenOps(ability.effects ?? [], ops);
     return Math.max(
-        constantMana(ability.manaProduced),
-        ...(ability.manaChoices ?? []).map(constantMana),
+        manaOfPool(ability.manaProduced),
+        ...(ability.manaChoices ?? []).map(manaOfPool),
         manaOfOps(ops)
+    );
+}
+
+/** Whether a land adds more mana than the one a land drop gives (CR 305.2):
+ *  a mana ability whose mana, net of what it costs to activate, is more than
+ *  one — again and again (Ancient Tomb, Gaea's Cradle) or once, spending the
+ *  land (Crystal Vein). */
+function landNetsMoreThanADrop(def: ExpandedCardDefinition): boolean {
+    return (def.activatedAbilities ?? []).some(
+        (ability) =>
+            functionsOnBattlefield(ability) &&
+            (isManaAbilityForRules(ability) || addsMana(ability.effects)) &&
+            manaOfAbility(ability) - activationMana(ability) > 1
     );
 }
 
@@ -350,8 +396,20 @@ function activationManaOf(
 ): number {
     const match = /^activatedAbilities\[(\d+)\]$/.exec(site.site);
     if (match === null) return 0;
-    const mana = (def.activatedAbilities ?? [])[Number(match[1])]?.cost.mana;
-    return mana?.X === "X" ? Infinity : manaValue(mana);
+    const ability = (def.activatedAbilities ?? [])[Number(match[1])];
+    return ability === undefined ? 0 : activationMana(ability);
+}
+
+/** Whether a site that works again in play nets mana each time: it adds
+ *  more than it costs to activate, or untaps a land of its controller's for
+ *  no mana (an untapped land adds one again; Elder Druid's {3}{G} to untap
+ *  one nets none). */
+function netsManaInPlay(
+    site: ScriptedSite,
+    def: ExpandedCardDefinition
+): boolean {
+    const cost = activationManaOf(site, def);
+    return manaOfOps(site.ops) > cost || (cost === 0 && untapsOwnLand(site));
 }
 
 /** Where a card that adds mana once works from when that mana nets more
@@ -405,12 +463,12 @@ function netsManaOnceFrom(def: ExpandedCardDefinition): NeedHome | null {
     return null;
 }
 
-/** Whether a card that is no land adds mana of its own while it stays: a
- *  mana ability, activated or triggered (CR 605.1), or any other ability
- *  that stays and adds or frees mana; or a token it makes, even as a spell,
- *  that does. */
+/** Whether a card adds mana of its own while it stays: a land, more than a
+ *  land drop's; any other card, a mana ability, activated or triggered (CR
+ *  605.1), or any other ability that stays and adds or frees mana; or a
+ *  token it makes, even as a spell, that does. */
 function addsManaInPlay(def: ExpandedCardDefinition): boolean {
-    if (hasType(def, "Land")) return false;
+    if (hasType(def, "Land")) return landNetsMoreThanADrop(def);
     if (
         (def.activatedAbilities ?? []).some(
             (ability) =>
@@ -426,10 +484,7 @@ function addsManaInPlay(def: ExpandedCardDefinition): boolean {
     const sites = scriptedSitesOf(def);
     return (
         sites.some(
-            (site) =>
-                worksAgainInPlay(site, def) &&
-                (site.ops.some((op) => op.op === "addMana") ||
-                    untapsOwnLand(site))
+            (site) => worksAgainInPlay(site, def) && netsManaInPlay(site, def)
         ) ||
         grantedSitesOf(def).some(
             (site) => repeatsInPlay(site) && untapsOwnLand(site)
@@ -441,7 +496,7 @@ function addsManaInPlay(def: ExpandedCardDefinition): boolean {
 /** Where a card that makes a land enter does it from — or null when it
  *  makes none enter, or is a land that spends itself to (it nets none). */
 function netsLandFrom(def: ExpandedCardDefinition): NeedHome | null {
-    const reading = LAND_ENTERS_MEETS.read(def);
+    const reading = readLandEntries(def, false);
     if (!reading.fires) return null;
     if (hasType(def, "Land") && costSpendsItself(def)) return null;
     return reading.worksFrom === "battlefield" ? "battlefield" : "hand";

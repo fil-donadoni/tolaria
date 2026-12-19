@@ -884,6 +884,22 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // a trigger or an ability that costs less mana than it makes.
             "Pitiless Plunderer",
             "Glittermonger",
+            // A land whose mana nets more than the one mana a land drop
+            // gives: a fixed amount, an amount read off the board, or more
+            // once, spending itself (the owner's reading of 2026-12-19).
+            "Ancient Tomb",
+            "Urza's Tower",
+            "Gaea's Cradle",
+            "Tolarian Academy",
+            "Cabal Coffers",
+            "Crystal Vein",
+            // An untap of a target permanent its controller may pick among
+            // their lands.
+            "Kelpie Guide",
+            "Fatestitcher",
+            // A bounce land taps for two (CR 305.2 caps the drops, not the
+            // mana a land adds).
+            "Simic Growth Chamber",
         ],
         // A land is a land drop; a fetch land nets none; mana once that nets
         // none: a filter (Manamorphose, Chromatic Sphere), an arrival or a
@@ -907,10 +923,18 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Su-Chi",
             "Gild",
             "Abundant Growth",
-            // A Saga chapter fires once (CR 714.2b); an untap of any
-            // permanent is no untapper of lands.
+            // A Saga chapter fires once (CR 714.2b).
             "Summon: G.F. Ifrit",
-            "Kelpie Guide",
+            // A filter that costs the mana it adds; a land a filter land is
+            // (it nets the one mana of a land drop).
+            "Bog Initiate",
+            "Graven Cairns",
+            // A blink: the land it returns was already in play.
+            "Flicker",
+            "Flickerwisp",
+            "Glimmerpoint Stag",
+            // An untap once, for the mana it costs.
+            "Twiddle",
         ],
     },
     "ramp.payoff": {
@@ -1240,6 +1264,40 @@ describe("ramp: mana from a trigger that repeats in play", () => {
             ramps(reheaded({ kind: "became-monstrous", scope: "self" }))
         ).toBe(false);
         expect(ramps(reheaded({ kind: "dies", scope: "self" }))).toBe(false);
+    });
+});
+
+describe("ramp: mana once, its amount read off the game", () => {
+    // Dark Ritual's {B}{B}{B}, read as an amount the game decides: the
+    // catalogue's closures (Sacrifice, Spoils of Evil) carry no script yet.
+    const ritual = card("Dark Ritual");
+    const amounted = (amount: unknown): ExpandedCardDefinition => ({
+        ...ritual,
+        effects: [{ op: "addMana", mana: { B: amount } } as EffectOp],
+    });
+    const ramps = (def: ExpandedCardDefinition) =>
+        capabilitiesOf(def).needs.includes("ramp");
+
+    it("an amount read off the game can net more than any cost", () => {
+        expect(ramps(amounted({ sacrificed: { read: "manaValue" } }))).toBe(
+            true
+        );
+        expect(
+            ramps(
+                amounted({
+                    count: {
+                        zone: "graveyard",
+                        controller: "opponent",
+                        filter: { type: ["Artifact", "Creature"] },
+                    },
+                })
+            )
+        ).toBe(true);
+    });
+
+    it("a fixed amount still nets only what it adds over the card", () => {
+        expect(ramps(amounted(1))).toBe(false);
+        expect(ramps(amounted(2))).toBe(true);
     });
 });
 
