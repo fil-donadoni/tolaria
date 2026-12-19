@@ -13,6 +13,7 @@
 // Each discard mutates `state` IN PLACE and either throws (nothing it can
 // discard — the caller concedes) or returns the name of what it removed.
 
+import { choiceStackItemIndex } from "./choiceStackItem";
 import { finalizeConfirmAttackers } from "./attackDeclaration";
 import { applyMeleeUnblockedRider, recordBlockedAttackers } from "./banding";
 import { clearDeclinedExileRoute } from "./castCost";
@@ -42,7 +43,7 @@ export type DiscardStep = (state: GameState, botPlayerId: string) => string;
  *  ability ceases to exist. Its effect never happens. A missing item is fine —
  *  some choices are raised by no stack item. */
 function removeStackItemAsFizzled(state: GameState, itemId: string): void {
-    const idx = state.stack.findIndex((s) => s.id === itemId);
+    const idx = choiceStackItemIndex(state, itemId);
     if (idx === -1) return;
     const [item] = state.stack.splice(idx, 1);
     delete item.collectedChoices;
@@ -113,7 +114,7 @@ function abandonAttackDeclaration(state: GameState): void {
 function discardChoice(state: GameState): string {
     const head = state.pendingChoices?.[0];
     if (!head) throw new Error("No pending choice to discard");
-    if (!state.stack.some((s) => s.id === head.stackItemId)) {
+    if (choiceStackItemIndex(state, head.stackItemId) < 0) {
         throw new Error(
             `Choice ${head.kind} is raised by no stack item — not discardable`
         );

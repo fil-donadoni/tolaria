@@ -32,6 +32,7 @@
 // `search-library` (CR 701.23 fetchlands / tutors, issue #1429). Later tranches
 // register here against this same contract.
 
+import { choiceStackItem } from "../choiceStackItem";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { canAddCategorizedPick } from "../categorizedPick";
 import { canAddDistinctPick } from "../distinctPick";
@@ -1023,7 +1024,7 @@ const optionPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
         choice.kind === "trigger-mode" &&
         getPendingChoiceMax(choice.count) > 1
     ) {
-        const item = state.stack.find((i) => i.id === choice.stackItemId);
+        const item = choiceStackItem(state, choice.stackItemId);
         const modes = item?.triggeredAbilityId
             ? findTriggeredAbility(item, item.triggeredAbilityId)?.modes
             : undefined;
@@ -1041,7 +1042,7 @@ const optionPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
         // Only for the chooser's OWN lands: retyping an opponent's land can
         // deny a colour, which this reading does not see.
         const targets =
-            state.stack.find((i) => i.id === choice.stackItemId)?.targets ?? [];
+            choiceStackItem(state, choice.stackItemId)?.targets ?? [];
         const ownLandsOnly =
             targets.length > 0 &&
             targets.every(

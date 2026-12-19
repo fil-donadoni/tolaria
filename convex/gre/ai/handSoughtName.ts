@@ -16,6 +16,7 @@
 // targets — so the client-side `searchable` gate (`src/lib/ai/bot-view.ts`)
 // and the search agree on the projected and the full state alike.
 
+import { choiceStackItem } from "../choiceStackItem";
 import type { EffectOp } from "../../cards/types";
 import type { StackItem } from "../state";
 import type { PendingChoice } from "../state";
@@ -100,7 +101,9 @@ export function nameSoughtInHandOf(
 ): string | undefined {
     if (choice.kind !== "name-card" || choice.nameSoughtIn !== undefined)
         return undefined;
-    const item = board?.stack?.find((s) => s.id === choice.stackItemId);
+    const item = board?.stack
+        ? choiceStackItem({ stack: board.stack }, choice.stackItemId)
+        : undefined;
     if (!item || !board) return undefined;
     const script = effectScriptOfStackItem(item);
     if (!script) return undefined;
