@@ -5,25 +5,24 @@
 // activations of one permanent share it. A first-match lookup reads the lower
 // one, and an answer committed there leaves the resolving item unanswered — it
 // raises the same choice again, for ever.
-import type { GameState, StackItem } from "./state";
 
 /** Index of the topmost stack item with `stackItemId`, `-1` when none. */
 export function choiceStackItemIndex(
-    state: GameState,
+    board: { stack: readonly { id: string }[] },
     stackItemId: string
 ): number {
-    for (let i = state.stack.length - 1; i >= 0; i--) {
-        if (state.stack[i].id === stackItemId) return i;
+    for (let i = board.stack.length - 1; i >= 0; i--) {
+        if (board.stack[i].id === stackItemId) return i;
     }
     return -1;
 }
 
 /** The topmost stack item with `stackItemId` — the one a pending choice
  *  raised under that id belongs to. */
-export function choiceStackItem(
-    state: GameState,
+export function choiceStackItem<T extends { id: string }>(
+    board: { stack: readonly T[] },
     stackItemId: string
-): StackItem | undefined {
-    const i = choiceStackItemIndex(state, stackItemId);
-    return i < 0 ? undefined : state.stack[i];
+): T | undefined {
+    const i = choiceStackItemIndex(board, stackItemId);
+    return i < 0 ? undefined : board.stack[i];
 }
