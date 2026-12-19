@@ -12,7 +12,11 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
-import type { CardDefinition, EffectOp } from "../../cards/types";
+import type {
+    AuthoredTriggerDescriptor,
+    CardDefinition,
+    EffectOp,
+} from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -47,6 +51,18 @@ const FOE_CREATURE = {
     controller: "opponent",
 } as const;
 
+/** `satisfies`, not an annotation: a variant spreads this descriptor and
+ *  replaces its `effects`, which the `AuthoredTriggerDescriptor` union read
+ *  back off a `CardDefinition` does not allow. */
+const PRISON_ETB = {
+    id: "test-12190-etb-prison-exile",
+    oracleText:
+        "When this enchantment enters, exile target creature an opponent controls.",
+    head: { kind: "entered", scope: "self" },
+    targetRequirement: FOE_CREATURE,
+    effects: EXILE_FOE,
+} satisfies AuthoredTriggerDescriptor;
+
 /** An enchantment whose only ability is "When this enchantment enters,
  *  exile target creature an opponent controls." */
 const PRISON: CardDefinition = {
@@ -55,16 +71,7 @@ const PRISON: CardDefinition = {
     rarity: "common",
     manaCost: { generic: 1, W: 2 },
     types: ["Enchantment"],
-    triggerDescriptors: [
-        {
-            id: "test-12190-etb-prison-exile",
-            oracleText:
-                "When this enchantment enters, exile target creature an opponent controls.",
-            head: { kind: "entered", scope: "self" },
-            targetRequirement: FOE_CREATURE,
-            effects: EXILE_FOE,
-        },
-    ],
+    triggerDescriptors: [PRISON_ETB],
 };
 
 /** The same script as a sorcery's resolution: the board reading the ETB
@@ -86,7 +93,7 @@ const NEUTRAL_PRISON: CardDefinition = {
     name: "Test Neutral Entry Prison",
     triggerDescriptors: [
         {
-            ...PRISON.triggerDescriptors![0],
+            ...PRISON_ETB,
             id: "test-12190-etb-prison-neutral-exile",
             effects: [
                 ...EXILE_FOE,
