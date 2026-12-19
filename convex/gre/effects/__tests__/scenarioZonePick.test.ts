@@ -797,7 +797,7 @@ describe('"each player searches their library for a basic land card, puts it ont
             );
             expect(answer.picks).toHaveLength(1);
             expect(library).toEqual(
-                expect.arrayContaining(answer.candidateIds)
+                expect.arrayContaining([...answer.candidateIds])
             );
         }
     });
@@ -888,9 +888,10 @@ describe('"each player searches their library for a basic land card, puts it ont
             [
                 ...eachPlayerSearches(),
                 {
-                    op: "tap",
+                    op: "tapUntap",
+                    action: "tap",
                     target: { ref: "$found" },
-                } as EffectOp,
+                },
             ],
         ],
         [
