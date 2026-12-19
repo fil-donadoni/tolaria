@@ -37989,6 +37989,7 @@
         {"id":"601.2h","line":"// CR 700.2a / 601.2h — announced as the object went on the stack, so","sites":1,"status":"confirmed","ruleHash":"1f64adef4e78920e"},
         {"id":"205.3i","line":"describe(\"LAND_TYPES catalogue coverage (CR 205.3i, issue #1883)\", () => {","sites":1,"status":"baseline"},
         {"id":"601.2h","line":"describe(\"the compiled gate reads the cast's mana count (CR 601.2h)\", () => {","sites":1,"status":"confirmed","ruleHash":"1f64adef4e78920e"},
+        {"id":"608.2h","line":"* them (CR 608.2h). */","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"607.2a","line":"// Issue #2943 — an ability-COPY grant (CR 607.2a) must survive the wire AND be","sites":1,"status":"baseline"},
         {"id":"119.4","line":"// CR 119.4 — the life leg, which the enumeration-time affordability gate","sites":1,"status":"confirmed","ruleHash":"5b6b678c4ac3f6c9"},
         {"id":"608.2d","line":"// CR 608.2d — \"Target opponent may draw a card\": the option is the","sites":1,"status":"confirmed","ruleHash":"2fd78ed58daafcc7"},
