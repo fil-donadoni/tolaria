@@ -43,6 +43,7 @@ import {
     isCompleteScript,
     carriesStandingAbilityWorth,
     handManaSourceShape,
+    dslHandEtbAbilityValue,
     type LatentCastRoute,
     dslRealizedAbilityScriptValue,
     dslSpellScriptValue,
@@ -301,6 +302,12 @@ export function latentValue(chars: {
     /** The `mana` term's weights `manaSourceShape` is priced at. Absent =
      *  the committed vector's. */
     manaSourceWeights?: ManaSourceWeights;
+    /** A NON-CREATURE permanent's ETB Abilities (`dslHandEtbAbilityValue`,
+     *  CR 603.6a), undiscounted and capped: casting the card fires them.
+     *  Read by the non-creature branch only, beside the standing reading. The
+     *  battlefield face leaves it out — the ETB has fired, and what it did is
+     *  in the position. */
+    dslEtbAbilityValue?: number;
 }): number {
     if (chars.isCreature) {
         const discount =
@@ -436,7 +443,7 @@ function nonCreatureScriptWorth(
     if (chars.standingLockValue !== undefined) {
         return Math.min(
             (chars.dslSpellValue ?? 0) +
-                (withManaSourceWorth(chars) ?? 0) +
+                (withHandFaceWorth(chars) ?? 0) +
                 delayed +
                 chars.standingLockValue,
             MAX_LATENT_SCRIPT_VALUE
@@ -454,7 +461,7 @@ function nonCreatureScriptWorth(
     // permanent in play through this same function, so the hand and board
     // faces of such a permanent are one number and casting it is never a
     // value loss this composition causes.
-    const standing = withManaSourceWorth(chars);
+    const standing = withHandFaceWorth(chars);
     const held = (bounded: number) =>
         chars.heldEngineFraction === undefined
             ? Math.max(floor, bounded)
@@ -492,6 +499,19 @@ function nonCreatureScriptWorth(
             delayed,
         MAX_LATENT_SCRIPT_VALUE
     );
+}
+
+/** A non-creature's standing reading (`dslStandingAbilityValue`) plus what
+ *  only its hand face reads: its ETB Abilities (`dslEtbAbilityValue`) and
+ *  the mana source it becomes (`withManaSourceWorth`). `undefined` when the
+ *  card carries none of them. */
+function withHandFaceWorth(
+    chars: Parameters<typeof latentValue>[0]
+): number | undefined {
+    const standing = withManaSourceWorth(chars);
+    const etb = chars.dslEtbAbilityValue;
+    if (etb === undefined) return standing;
+    return (standing ?? 0) + etb;
 }
 
 /** A non-creature's standing reading (`dslStandingAbilityValue`) plus the
@@ -641,6 +661,7 @@ export function dslLatentPieces(
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
     manaSourceShape?: ManaSourceShape;
+    dslEtbAbilityValue?: number;
 } {
     const dslSpellValue = dslSpellScriptValue(def, board, latent);
     const selfSacrificeWeight = etbSelfSacrificeWeight(def, route);
@@ -744,7 +765,32 @@ export function dslLatentPieces(
         // Read by the NON-CREATURE branch only; the battlefield face
         // (`cardValue`, `evaluate.ts`) drops it for the `mana` term.
         manaSourceShape: handManaSourceShape(def),
+        // CR 603.6a — read by the NON-CREATURE branch only, on `board` when
+        // one is attached (its target reads the best legal victim there).
+        // Read after `dslSpellValueMeasured`, which is the spell's own flag.
+        // The battlefield face (`cardValue`, `evaluate.ts`) drops it.
+        dslEtbAbilityValue: capped(
+            dslHandEtbAbilityValue(def, groundedOn(board, latent))
+        ),
     };
+}
+
+/** `undefined`, or `value` under `MAX_LATENT_SCRIPT_VALUE`. */
+function capped(value: number | undefined): number | undefined {
+    return value === undefined
+        ? undefined
+        : Math.min(value, MAX_LATENT_SCRIPT_VALUE);
+}
+
+/** The context-free grounding at `latent`, carrying `board` when given: the
+ *  one an ETB Ability is read under, whose target `board` answers
+ *  (`etbGrounding`). */
+function groundedOn(
+    board: LatentLens | undefined,
+    latent: LatentWeights
+): GroundingContext {
+    const ctx = contextFreeGrounding(latent);
+    return board ? withLatentLens(ctx, board) : ctx;
 }
 
 /** Issue #5164 — the lens a standing engine is read against: the
@@ -798,6 +844,7 @@ export function dslLatentPiecesById(
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
     manaSourceShape?: ManaSourceShape;
+    dslEtbAbilityValue?: number;
 } {
     const def = tryGetDefinition(cardId);
     return def ? dslLatentPieces(def, board, latent) : {};
@@ -906,9 +953,8 @@ export function dslEtbAbilityValueById(
 ): number {
     const def = tryGetDefinition(cardId);
     if (!def) return 0;
-    const ctx = contextFreeGrounding(latent);
     return Math.min(
-        dslEtbAbilityScriptValue(def, board ? withLatentLens(ctx, board) : ctx),
+        dslEtbAbilityScriptValue(def, groundedOn(board, latent)),
         MAX_LATENT_SCRIPT_VALUE
     );
 }

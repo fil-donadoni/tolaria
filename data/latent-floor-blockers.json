@@ -1,9 +1,5 @@
 [
     {
-        "class": "ability:etb",
-        "issue": 12190
-    },
-    {
         "class": "ability:from-hand",
         "issue": 11483
     },

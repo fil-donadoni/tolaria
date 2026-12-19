@@ -955,6 +955,34 @@ export function dslLatentAbilityScriptOpValue(
     return etb ? mergeOpValue(discounted, etb) : discounted;
 }
 
+/** True for the class whose hand face reads its ETB Abilities
+ *  ({@link dslHandEtbAbilityValue}): a non-creature, non-land PERMANENT card.
+ *  A creature reads them in its own branch (`dslAbilityScriptValue`); a land's
+ *  hand face is the bare floor; an instant or a sorcery never enters. */
+export function readsEtbAbilityInHand(def: CardDefinition): boolean {
+    return (
+        !def.types.includes("Creature") &&
+        !def.types.includes("Land") &&
+        !def.types.includes("Instant") &&
+        !def.types.includes("Sorcery")
+    );
+}
+
+/** The hand worth of a non-creature permanent's ETB Abilities
+ *  ({@link readsEtbAbilityInHand}), undiscounted as the creature branch reads
+ *  them: CR 603.6a — casting the card is all it takes to fire them. A `ctx`
+ *  carrying a board lens answers each target requirement on that board
+ *  (`etbGrounding`). `undefined` when the card is outside the class or
+ *  carries no readable ETB Ability. The board face never reads it: there the
+ *  ETB has fired and what it did is in the position. */
+export function dslHandEtbAbilityValue(
+    def: ExpandedCardDefinition,
+    ctx: GroundingContext = contextFreeGrounding()
+): number | undefined {
+    if (!readsEtbAbilityInHand(def)) return undefined;
+    return abilityScriptOpValue(def, ctx, undefined, "etb")?.points;
+}
+
 /** Issue #6334 — the value of `def`'s ETB Abilities ALONE, undiscounted:
  *  what they do when the permanent next enters with no cast to pay for (a
  *  card a delayed trigger returns from exile, CR 603.7a). A `ctx` carrying a
@@ -1978,6 +2006,9 @@ function collectCompleteScriptBlockers(
     // (`handManaSourceShape`, CR 605.1a): its worth is the source it makes,
     // so its script is not walked.
     const manaRead = readsManaSourceInHand(def);
+    // An ETB Ability the hand reading prices is read there
+    // (`dslHandEtbAbilityValue`, CR 603.6a): its script is walked.
+    const etbRead = readsEtbAbilityInHand(def);
     let manaPricedCount = 0;
     const abilityList = [
         ...(def.activatedAbilities ?? []).map((a) => ({
@@ -2003,15 +2034,16 @@ function collectCompleteScriptBlockers(
             activateFromHand: undefined,
             option: false,
             manaPriced: false,
-            spentOnEntry: isEtbAbility(t),
+            spentOnEntry: !etbRead && isEtbAbility(t),
             mana: t.manaAbility === true,
         })),
     ];
     for (let i = 0; i < abilityList.length; i++) {
         const ability = abilityList[i];
         // An ability the non-creature latent reading never prices — a mana
-        // ability the hand reading cannot price (`handManaSourceShape`), spent on
-        // entering (an ETB Ability), consumed by its own cost, or hand-only
+        // ability the hand reading cannot price (`handManaSourceShape`), an
+        // ETB Ability outside the class whose hand face reads it
+        // (`readsEtbAbilityInHand`), consumed by its own cost, or hand-only
         // (`dslStandingAbilityScriptValue`'s exclusions) — is an unread
         // clause: the card keeps its floor. Skipping it instead would read a
         // mana rock as its drawback alone (review: Mana Crypt at −112). Its
