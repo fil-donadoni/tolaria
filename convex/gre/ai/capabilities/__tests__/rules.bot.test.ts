@@ -957,6 +957,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Mizzium Mortars",
             "Power of Fire",
             "Rolling Thunder",
+            // The creatures across the combat from its target (a delayed
+            // trigger's capture); a token's own ability (Munitions).
+            "Venomous Breath",
+            "Weapons Manufacturing",
         ],
         // Power alone lowered answers nothing; a blink of its own creature
         // neither.
@@ -970,8 +974,21 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
     },
     "removal.land.enabler": {
-        tags: ["Stone Rain", "Sinkhole", "Armageddon", "Wasteland"],
-        not: ["Swords to Plowshares", "Naturalize", "Forest"],
+        // The pile of an opponent's lands destroyed (Bend or Break); piles of
+        // cards from a library answer nothing (Fact or Fiction).
+        tags: [
+            "Stone Rain",
+            "Sinkhole",
+            "Armageddon",
+            "Wasteland",
+            "Bend or Break",
+        ],
+        not: [
+            "Swords to Plowshares",
+            "Naturalize",
+            "Forest",
+            "Fact or Fiction",
+        ],
     },
     "removal.permanent.enabler": {
         tags: [

@@ -276,7 +276,8 @@ paying the card back and a Saga chapter stay out. Three samples are drawn —
 `removal` enabler, `ramp` enabler and payoff — and the closures no rule reads
 (Path to Exile, Fatal Push, Damnation) are among the recall nominees. The
 `ramp` payoff sample is redrawn at the bar of 4, the `ramp` enabler sample
-with the mana once. The few cards that want a
+with the mana once, the `removal` enabler sample after the owner's reading
+(issue #13536). The few cards that want a
 small X (Chalice of the Void, Engineered Explosives) and Ensnaring Bridge's
 hate of large attackers are left to the Playbook (point 8), not to a rule.
 
