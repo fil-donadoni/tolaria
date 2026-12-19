@@ -12,6 +12,7 @@
 
 export {
     CARRIERS,
+    COMBAT_MEASURES,
     COUNT_ZONES,
     MANA_POOL_KINDS,
     MANA_SYMBOLS,
@@ -29,6 +30,7 @@ export {
     generatedColumns,
     type Carrier,
     type ColumnFamily,
+    type CombatMeasure,
     type CountZone,
     type NeedMeasure,
     type ReadZone,
