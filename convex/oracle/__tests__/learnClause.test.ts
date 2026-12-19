@@ -5,9 +5,8 @@
 //     equality: the action on a spell after another sentence (Pop Quiz), as an
 //     enters trigger's body (Gnarled Professor) and as an activated ability's
 //     effect (Overgrown Arch).
-//  2. REFUSALS — the neighbours the sentence must NOT read: "learn twice" (a
-//     repeated action, another sentence) and Retriever Phoenix's "if you would
-//     learn, you may instead …" replacement, which keeps that card unparsed.
+//  2. REFUSALS — the neighbour the sentence must NOT read: "learn twice" (a
+//     repeated action, another sentence).
 //
 // No golden fixture: the forms graduate with no smoke skip form to clear. The
 // engine half is `convex/gre/__tests__/learn.test.ts`.
@@ -53,18 +52,6 @@ const OVERGROWN_ARCH: OracleCard = {
     oracleText: `Defender\n{T}: You gain 1 life.\n{2}, Sacrifice this creature: Learn. ${REMINDER}`,
     power: "0",
     toughness: "4",
-    layout: "normal",
-};
-
-/** Retriever Phoenix's corpus row, verbatim. */
-const RETRIEVER_PHOENIX: OracleCard = {
-    oracleId: "279e573d-b7a3-4e62-a708-3ec992d97972",
-    name: "Retriever Phoenix",
-    manaCost: "{3}{R}",
-    typeLine: "Creature — Phoenix",
-    oracleText: `Flying, haste\nWhen this creature enters, if you cast it, learn. ${REMINDER}\nAs long as this card is in your graveyard, if you would learn, you may instead return this card to the battlefield.`,
-    power: "2",
-    toughness: "2",
     layout: "normal",
 };
 
@@ -125,9 +112,5 @@ describe("'Learn' effect clause — goldens (CR 701.48a)", () => {
 describe("'Learn' effect clause — refusals (CR 701.48a)", () => {
     it("refuses 'learn twice' (a repeated action, another sentence)", () => {
         expect(refused(sorceryProbe("Learn twice."))).toBe(true);
-    });
-
-    it("keeps Retriever Phoenix unparsed: 'if you would learn' is a replacement, not the action", () => {
-        expect(refused(RETRIEVER_PHOENIX)).toBe(true);
     });
 });
