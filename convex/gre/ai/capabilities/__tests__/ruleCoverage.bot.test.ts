@@ -49,6 +49,20 @@ describe("Capability rule coverage (ADR 0192 Amendment I)", () => {
         expect(HATE_RULES.map((rule) => rule.family).sort()).toEqual(declared);
     });
 
+    it("a hate question is asked of exactly the families that declare the hate role (ADR 0192, Decision 6)", () => {
+        // Every hate rule is sampled before it is admitted: its family owes
+        // the words the owner judges a hate sample on.
+        expect(
+            CAPABILITY_FAMILIES.filter((f) => f.hateQuestion !== undefined)
+                .map((f) => f.id)
+                .sort()
+        ).toEqual(
+            CAPABILITY_FAMILIES.filter((f) => f.hate === true)
+                .map((f) => f.id)
+                .sort()
+        );
+    });
+
     it("every unbounded row is read as a goal; a bounded row is retired with its reason", () => {
         const unmapped = CAPABILITY_REGISTRY.filter(
             (row) => row.bound === null && goalOfRow(row.id) === null

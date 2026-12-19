@@ -1,4 +1,4 @@
-import type { CapabilityRelation } from "@convex/gre/ai/capabilities/types";
+import type { CapabilitySampleRelation } from "@convex/cards/capabilityRegistry";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Panel } from "~/components/ui/panel";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
@@ -7,8 +7,9 @@ import type { SampleQuestion } from "./card-profiles-model";
 
 interface CardProfileSampleFocusProps {
     question: SampleQuestion;
-    /** The sample's side: the one question the owner answers. */
-    side: CapabilityRelation;
+    /** The sample's side, or the hate role: the one question the owner
+     *  answers. */
+    side: CapabilitySampleRelation;
     checked: boolean;
     onToggle: () => void;
     disabled: boolean;
@@ -18,9 +19,10 @@ interface CardProfileSampleFocusProps {
     related: readonly ScopeCardProfile[];
 }
 
-const SIDE_HEADING: Record<CapabilityRelation, string> = {
+const SIDE_HEADING: Record<CapabilitySampleRelation, string> = {
     enabler: "Enabler",
     payoff: "Payoff",
+    hate: "Hate",
 };
 
 /** The focus dialog's body while a Capability Sample is judged (ADR 0192,
@@ -63,7 +65,7 @@ export default function CardProfileSampleFocus({
                     Example: <span className="text-text">{example}</span>
                 </p>
             )}
-            {row !== null && (
+            {row !== null && side !== "hate" && (
                 <div className="flex items-center gap-2 text-sm text-text-muted">
                     <span>Others on this side</span>
                     <CardProfileRelatedCards

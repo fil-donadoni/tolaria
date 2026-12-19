@@ -14,6 +14,7 @@ import {
     capabilityGoal,
     familyQuestion,
     meetingSide,
+    sampleQuestionOf,
     storedRowOfGoal,
     type CapabilityRow,
 } from "@convex/cards/capabilityRegistry";
@@ -325,6 +326,13 @@ export interface SampleQuestion {
 export function sampleQuestion(
     sample: CapabilitySampleFile
 ): SampleQuestion | undefined {
+    // A hate question is the family's own, its yes kept in `affirmed`.
+    if (sample.relation === "hate") {
+        const asked = sampleQuestionOf(sample.capability, sample.relation);
+        return asked === null
+            ? undefined
+            : { id: sample.capability, ...asked, row: null };
+    }
     const whole = familyQuestion(sample.capability);
     if (whole !== null) {
         const asked = whole[sample.relation];
