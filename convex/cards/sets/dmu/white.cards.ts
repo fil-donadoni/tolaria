@@ -63,3 +63,60 @@ export const serraParagon = defineCard(() => ({
         },
     ],
 }));
+
+// Temporary Lockdown — {1}{W}{W} Enchantment (issue #11590). "Exile each
+// nonland permanent with mana value 2 or less until this enchantment leaves the
+// battlefield." Two shipped seams, no new Op: a `forEach` over the battlefield
+// (`excludeType` + `manaValueAtMost`) running `exileWithAttachments` on each
+// member keyed to `$source` (the Icy Prison bundle, ADR 0028), and the paired
+// leave trigger returning the bundle through `returnExiledForSource`. The
+// printed text is ONE trigger; the return half is the engine's CR 610.3
+// duration, declared as a second descriptor the way Icy Prison does. Each
+// permanent returns to the battlefield under its owner's control (CR 610.3c);
+// a token ceases to exist in exile and never returns (CR 111.7), and an Aura
+// exiled with its host is not bundled (`includeAttachments` omitted), so it
+// is put into its owner's graveyard as a state-based action (CR 704.5m).
+// The temporary lockdown itself is a permanent with mana value 3, so it never
+// exiles itself.
+// hand-tail: When this enchantment enters, exile each nonland permanent with mana value 2 or less until this enchantment leaves the battlefield. (#11590)
+export const temporaryLockdown = defineCard(() => ({
+    id: "82b3088f-7b49-45e9-b447-129a597ceb75",
+    rarity: "rare",
+    name: "Temporary Lockdown",
+    oracleText:
+        "When this enchantment enters, exile each nonland permanent with mana value 2 or less until this enchantment leaves the battlefield.",
+    manaCost: { generic: 1, W: 2 },
+    types: ["Enchantment"],
+    triggerDescriptors: [
+        {
+            id: "temporary-lockdown-exile",
+            oracleText:
+                "When this enchantment enters, exile each nonland permanent with mana value 2 or less until this enchantment leaves the battlefield.",
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { excludeType: "Land", manaValueAtMost: 2 },
+                    },
+                    effects: [
+                        {
+                            op: "exileWithAttachments",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: "temporary-lockdown-return",
+            oracleText:
+                "When this enchantment leaves the battlefield, return each permanent exiled with it to the battlefield under its owner's control.",
+            // CR 603.10a — a leaves-the-battlefield ability looks back in time.
+            head: { kind: "left", scope: "self" },
+            effects: [{ op: "returnExiledForSource" }],
+        },
+    ],
+}));

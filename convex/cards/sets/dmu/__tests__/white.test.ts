@@ -20,7 +20,8 @@ import {
     makePlayer,
     makeState,
 } from "../../../__tests__/setup.helper";
-import { getDefinition, getCardByName } from "../../..";
+import { getDefinition, getCardByName, preloadDefinitions } from "../../..";
+import { temporaryLockdown as temporaryLockdownCard } from "../white.cards";
 import {
     applyCostModifiers,
     getCostModifiers,
@@ -34,6 +35,7 @@ import {
 } from "../../../../gre/state";
 import { raiseTriggerTargetSelection } from "../../../../gre/rules";
 import { finalizeTargetSelection } from "../../../../game";
+import { ENTERED, LEFT, resolveTrigger } from "../../ice/__tests__/set.helper";
 
 const leylineBinding = getDefinition("3c3ac3dd-35db-447f-8674-37b4680a1ef7");
 const forest = getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
@@ -291,5 +293,93 @@ describe("Leyline Binding — exile until this leaves (CR 603.6a / 603.7a, ADR 0
         ]);
         expect(state.players[1].exile).toHaveLength(0);
         expect(state.exileHeld ?? []).toHaveLength(0);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Temporary Lockdown — "exile each nonland permanent with mana value 2 or less
+// until this enchantment leaves the battlefield" (CR 610.3, issue #11590). The
+// card-level proof is the filter (nonland, MV <= 2, both battlefields, never
+// itself) and the return, keyed per member to the one source.
+// ---------------------------------------------------------------------------
+
+preloadDefinitions([temporaryLockdownCard()]);
+const temporaryLockdown = getDefinition("82b3088f-7b49-45e9-b447-129a597ceb75");
+
+describe("Temporary Lockdown (exile each nonland MV <= 2 until it leaves, CR 610.3)", () => {
+    function board() {
+        const lockdown = makeInstance(temporaryLockdown.id, {
+            id: "lockdown",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const mine = makeInstance(grizzlyBears.id, {
+            id: "mine",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const theirs = makeInstance(grizzlyBears.id, {
+            id: "theirs",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const big = makeInstance(leylineBinding.id, {
+            id: "big",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const land = makeInstance(forest.id, {
+            id: "land",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [lockdown, mine] }),
+                makePlayer("p2", { battlefield: [theirs, big, land] }),
+            ],
+        });
+        return { state, lockdown };
+    }
+    const ids = (cards: CardInstanceState[]) => cards.map((c) => c.id).sort();
+
+    it("exiles every nonland permanent with mana value 2 or less on both sides, sparing lands, bigger permanents and itself", () => {
+        const { state, lockdown } = board();
+        resolveTrigger(
+            state,
+            lockdown,
+            "temporary-lockdown-exile",
+            ENTERED("lockdown", "p1")
+        );
+        expect(ids(state.players[0].battlefield)).toEqual(["lockdown"]);
+        expect(ids(state.players[0].exile)).toEqual(["mine"]);
+        expect(ids(state.players[1].battlefield)).toEqual(["big", "land"]);
+        expect(ids(state.players[1].exile)).toEqual(["theirs"]);
+    });
+
+    it("returns each exiled permanent to the battlefield under its owner's control when it leaves", () => {
+        const { state, lockdown } = board();
+        resolveTrigger(
+            state,
+            lockdown,
+            "temporary-lockdown-exile",
+            ENTERED("lockdown", "p1")
+        );
+        resolveTrigger(
+            state,
+            lockdown,
+            "temporary-lockdown-return",
+            LEFT("lockdown")
+        );
+        expect(ids(state.players[0].exile)).toEqual([]);
+        expect(ids(state.players[1].exile)).toEqual([]);
+        expect(
+            state.players[0].battlefield.find((c) => c.id === "mine")
+                ?.controllerId
+        ).toBe("p1");
+        expect(
+            state.players[1].battlefield.find((c) => c.id === "theirs")
+                ?.controllerId
+        ).toBe("p2");
     });
 });
