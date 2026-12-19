@@ -17,19 +17,20 @@
 //   creature dealt damage to (Furnace Scamp);
 // - the controller of an object the script took or hurt, aimed at an
 //   opponent's permanent (Death Bomb), or of the permanent an Aura may
-//   enchant among an opponent's (Cursed Land, CR 303.4).
+//   enchant among an opponent's (Cursed Land, CR 303.4b).
 //
 // Who can be aimed at, and what a removal Op takes, is `removal`'s reading
 // (`aimsAtOpponents`, `namesOpponent`, `victimOf`), shared, never copied. A
-// player named by any other reference is reported unread. It works from where the site does its work: in hand for a spell,
-// in play for a permanent's ability.
+// player named by any other reference is reported unread. It works from
+// where the site does its work: in hand for a spell, in play for a
+// permanent's ability.
 //
 // PAYOFF — a card that wants an opponent dealt damage or losing life:
 //
 // - a trigger whenever an opponent, or any player, loses life (CR 119.3) or
-//   is dealt damage by any source, or by a source of its controller's (CR
-//   120.3) — not combat damage alone, not the card's own damage (Hypnotic
-//   Specter's), not its controller's own loss;
+//   is dealt damage by any source, or by a source of its controller's
+//   (CR 120.3) — not combat damage alone, not the card's own damage
+//   (Hypnotic Specter's), not its controller's own loss;
 // - a condition on an opponent having lost life this turn: a trigger's
 //   (CR 603.4), spectacle's (CR 702.137a), an enters-with count's
 //   (CR 614.1c), a script's.
@@ -114,7 +115,7 @@ const EVENT_PLAYER_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** What a card can reach besides its script: whether it is an Aura that may
- *  enchant an opponent's permanent (CR 303.4), whose controller its
+ *  enchant an opponent's permanent (CR 303.4b), whose controller its
  *  abilities name. */
 interface Holder {
     readonly host: boolean;
@@ -183,7 +184,6 @@ function playerReach(
     if (namesOpponent(site, op, player)) return "opponent";
     if (player === "controller") return "none";
     const f = fields(player);
-    if (f.opponentOf === "controller") return "opponent";
     const of = fields(f.controllerOf ?? f.ownerOf).target;
     if (typeof of === "number") {
         const req = targetAt(site, op, of);
