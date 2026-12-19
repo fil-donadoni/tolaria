@@ -89,6 +89,36 @@ reason; `--keep-stalled` keeps them. The filter does not touch the Bot: why a
 hand with no land is kept is the mulligan work of PRD issue #12020
 (`scripts/lib/playbook-synthetic-stalled.ts`, issue #13553).
 
+## The deck coverage census
+
+How much of the store each deck holds, before choosing where the next round
+goes (issue #13541): a deck the Playbook Policy fit never saw reads worse,
+and depth on one deck does not carry to the others (issue #12507).
+
+```bash
+bun run playbook:coverage -- --store <store>/entries.jsonl [--min-games K] \
+    [--primers ../tolaria-playbook/primers/decks]
+```
+
+- **One row per deck of the playable population** (the decks `sample`
+  plays): its plan, its **decided games** (the distinct games of its read
+  decisions), its **read decisions** (entries from a game, never of the
+  `must` tier: what the Policy reading reads) and those per Decision Class,
+  and its [Deck Primer](#g-deck-primer)'s status (`-`: none). A deck the
+  store never names is listed with zeros: that row is the gap. Fewest games
+  first; `*` marks a deck under `--min-games`.
+- **Above the table**, the decks under 5, 10 and 15 decided games (and under
+  K). **Below it**, apart: the retired lists (`RETIRED_DECKS`, never played
+  again, never a gap), any deck the store names that neither holds, and the
+  Deck Primers that cover no deck of the store's.
+- A deck is read off each entry's `synthetic.deck`, the deciding seat's; a
+  Primer covers the deck its header's `deck` names, or the one
+  `DECK_PRIMER_OF_DECK` maps to it (`scripts/lib/playbook-coverage.ts`). Only
+  the Primer's header is read, never its words, and no entry is printed: the
+  output may be quoted. Same file, same table.
+
+`sample --top-up K` is the way to fill the gaps it shows.
+
 ## A hole round
 
 A hole is a move kind the store holds no entry of, and `bun run
