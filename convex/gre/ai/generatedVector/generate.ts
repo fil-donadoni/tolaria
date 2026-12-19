@@ -863,7 +863,9 @@ function addCombat(run: Run, state: GameState, seatId: string): void {
         for (let j = 0; j < bf.length; j++) {
             const card = bf[j];
             const attacking = card.isAttacking === true;
-            // CR 509.1a — an untapped creature may be declared as a blocker.
+            // CR 509.1a — the blockers are chosen among the defending
+            // player's untapped creatures. A restriction on blocking (CR
+            // 509.1b) is not read here: a creature that can't block counts.
             if (!attacking && (card.isTapped || !isCreature(card))) continue;
             pass ??= beginLayer7Pass(state);
             const pt = getEffectivePT(state, card, { pass });

@@ -131,12 +131,12 @@ describe("generated vector — what an attack does (issue #13540)", () => {
         expect(JSON.stringify(a)).not.toBe(JSON.stringify(b));
         const powers = [a, b]
             .map((v) => valueOf(v, "combat.attackPower.self"))
-            .sort();
+            .sort((x, y) => x - y);
         expect(powers).toEqual([2, 5]);
         // What stays home to block back is the other Bears.
         const home = [a, b]
             .map((v) => valueOf(v, "combat.blockPower.self"))
-            .sort();
+            .sort((x, y) => x - y);
         expect(home).toEqual([2, 5]);
         for (const v of [a, b]) {
             expect(valueOf(v, "combat.attackers.self")).toBe(1);
