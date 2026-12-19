@@ -257,13 +257,15 @@ For every activation candidate of every `activate` entry, the engine half
 the position and reads (`convex/gre/ai/playbook/activateReading.ts`):
 
 - `costOnly`: the candidate's vector carries none of its effect. Either it
-  equals the vector of the **cost board** (the same settled probe, with the
-  announced stack object removed before it resolves, or a mana ability's
-  mana taken back out of the pool), or the probe stopped before the effect
-  resolved. A `repeat-loop` has no single cost to separate, so it is left
+  equals the vector of the **cost board**, or the probe never resolved the
+  activation. The cost board is the same settled probe with the effect taken
+  out. The announced stack object stays on the stack but resolves as nothing,
+  so both boards follow the same path. For a mana ability, the mana it added
+  is taken back out of the pool. A `repeat-loop` has no single cost to separate, so it is left
   out of this share.
-- `suspended`: the settled probe still holds the activation on the stack.
-  This happens when a response stops on its own choice.
+- `suspended`: the settled probe still holds the activation on the stack,
+  so its announcement never resolved in the probe. A response that stops on
+  its own choice is one case.
 - `=pass` / `=other`: the candidate's vector equals `pass`'s, or another
   candidate's.
 - `response`: the decision was taken with the stack non-empty.

@@ -6,19 +6,23 @@
 //
 // COST-ONLY. The candidate's vector is read off its settled 1-ply probe
 // (`candidateSettledState`, the board `playbookVectorsOf` reads). The COST
-// BOARD is the same probe with the effect taken out: the move applied (its
-// cost paid), the stack object it announced removed before anything resolves
-// — for a mana ability, which never uses the stack (CR 605.3a), the mana it
-// added taken back out of the pool — then settled through the same
-// `policyProbeState`, so a response still resolves what a `pass` would. When
-// the two boards read the same vector, the activation's change is its cost
-// alone: the vector cannot see what the ability did. A `repeat-loop` (CR
-// 732.2a) has no single cost to separate and reads `null`.
+// BOARD is the same probe with the effect taken out and nothing else: the
+// move applied (its cost paid), the stack object it announced left where it
+// is but pointed at no ability, so it resolves as nothing (`resolveTopOfStack`
+// finds no ability for its id) at the very point the real one resolves —
+// `policyProbeState` then takes the same path on both boards: the same
+// horizon, the same item beneath resolved or not. A mana ability never uses
+// the stack (CR 605.3b): its cost board takes the mana it added back out of
+// the pool, keeping what it paid. When the two boards read the same vector,
+// the activation's change is its cost alone: the vector cannot see what the
+// ability did. A `repeat-loop` (CR 732.2a) has no single cost to separate and
+// reads `null`.
 //
 // SUSPENDED. When the settled probe still holds the stack object the
-// activation announced — its resolution stopped on a choice the probe does
-// not settle (a response's own choice, `policyProbeState`) — the vector reads
-// the announcement, never the effect: counted as cost-only, and as suspended.
+// activation announced, its announcement never resolved in the probe (a
+// response stopped on its own choice, or the probe does not resolve it): the
+// vector reads the announcement, never the effect — counted as cost-only,
+// and as suspended.
 //
 // Reaches the engine (the position is rebuilt): kept out of any barrel a leaf
 // evaluation imports, like `./entry`.
@@ -56,6 +60,10 @@ export type ActivateMoveKind = (typeof ACTIVATE_MOVE_KINDS)[number];
 export const MANA_ONLY_OPS = "(mana)";
 /** The Op label of an ability resolved by a closure, no script. */
 export const CLOSURE_OPS = "(closure)";
+/** The id the cost board's announcement is pointed at: no ability has it,
+ *  so the announcement resolves as nothing. */
+const EFFECT_REMOVED_ABILITY_ID = "(effect removed)";
+
 /** The Op label of an ability whose definition is not found. */
 export const UNRESOLVED_OPS = "(unresolved)";
 
@@ -70,7 +78,7 @@ export type ActivateReading = {
      *  `null` = no single cost to separate (`repeat-loop`). */
     costOnly: boolean | null;
     /** The settled probe still holds the stack object the activation
-     *  announced: its resolution stopped before the effect. */
+     *  announced: the announcement never resolved in the probe. */
     suspended: boolean;
     /** The candidate's vector equals a `pass` candidate's. */
     sameAsPass: boolean;
@@ -161,14 +169,28 @@ export function costBoardOf(
     );
     const announcedId = announced >= 0 ? probe.stack[announced].id : undefined;
     if (announced >= 0) {
-        probe.stack.splice(announced, 1);
-    } else {
-        // CR 605.3a — a mana ability resolves at once: what it did is the
-        // mana in the pool.
+        probe.stack[announced].abilityId = EFFECT_REMOVED_ABILITY_ID;
+    } else if (
+        move.kind === "activate-mana-ability" ||
+        move.kind === "activate-granted-ability"
+    ) {
+        // CR 605.3b — a mana ability resolves at once: what it did is the
+        // mana it added. A colour's count never rises above the pool before
+        // the move, so the mana the cost paid out of the pool stays paid.
         const before = state.players.find((p) => p.id === botId);
         const after = probe.players.find((p) => p.id === botId);
         if (before && after) {
-            after.manaPool = { ...before.manaPool };
+            const pool: Record<string, number> = {};
+            const colours = Object.keys(after.manaPool);
+            for (let i = 0; i < colours.length; i++) {
+                const c = colours[i];
+                const kept = Math.min(
+                    after.manaPool[c] ?? 0,
+                    before.manaPool[c] ?? 0
+                );
+                if (kept > 0 || c in before.manaPool) pool[c] = kept;
+            }
+            after.manaPool = pool;
             if (before.restrictedMana === undefined) {
                 delete after.restrictedMana;
             } else {

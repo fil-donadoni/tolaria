@@ -139,6 +139,23 @@ describe("the census of the store's activate decisions (issue #13539)", () => {
         ]);
     }, 120_000);
 
+    it("reads the cost board at the candidate's own horizon: a ping that wears off at cleanup is cost-only", () => {
+        // Walking Ballista at the opponent's end step, the stack empty and
+        // `pass` ending the step: each probe reads past the step's end. The
+        // ping at a creature that survives leaves nothing once its damage
+        // wears off (CR 514.2); the pings at a player change a life total.
+        const readings = activateReadingsOf(
+            entryOfLabel(
+                "activation timing: does not shoot away its own last counter at the opponent's end step"
+            )
+        );
+        expect(readings.map((r) => [r.ops, r.costOnly, r.suspended])).toEqual([
+            [["dealDamage"], true, false],
+            [["dealDamage"], false, false],
+            [["dealDamage"], false, false],
+        ]);
+    }, 120_000);
+
     it("sums the store's activate entries per kind and per Op, aggregates only", () => {
         const entries = Object.values(FIXTURES).map(entryOfLabel);
         // A cast decision is not read; a position that no longer rebuilds is
