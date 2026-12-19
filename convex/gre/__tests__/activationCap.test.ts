@@ -32,7 +32,8 @@ function ability(fields: Partial<ActivatedAbility>): ActivatedAbility {
 }
 
 /** A Grizzly Bears that carries Phyrexian Battleflies' capped pump as a
- *  GRANTED ability (CR 607.2a copy origin) — the grant must keep the cap. */
+ *  GRANTED ability (the `card-abilities` origin) — the grant must keep the
+ *  cap. */
 function grantedPumpState(used: number): GameState {
     const bear: CardInstanceState = makeInstance(BEAR, {
         controllerId: "p1",
