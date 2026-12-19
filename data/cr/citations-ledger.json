@@ -20351,6 +20351,7 @@
         {"id":"602.1b","line":"describe(\"threshold activationCondition — the server gate (CR 602.1b)\", () => {","sites":1,"status":"confirmed","ruleHash":"615d260c9aac661a"},
         {"id":"506.2","line":"/** CR 606 / 603.7a / 506.2 (issue #2385) — a REPEATING window, bounded","sites":1,"status":"baseline"},
         {"id":"702.37c","line":"* who should carry it. A morph cast takes no targets (CR 702.37c — no","sites":1,"status":"baseline"},
+        {"id":"105.2c","line":"(Northern Paladin, Pyroblast: a land has no colour, CR 105.2c).","sites":1,"status":"confirmed","ruleHash":"a0edfafd2d30c774"},
         {"id":"605","line":"// in CR 605 carves mana abilities out of 601.2f. Folded in here, at the","sites":1,"status":"baseline"},
         {"id":"614","line":"// CR 614 — Deep Water rewrites a land's produced mana to {U} before it","sites":1,"status":"baseline"},
         {"id":"113.1a","line":"// CR 113.1a — the TRIGGERED twin of the `activated-grant` case above","sites":1,"status":"confirmed","ruleHash":"5a725474e94f2ef0"},
