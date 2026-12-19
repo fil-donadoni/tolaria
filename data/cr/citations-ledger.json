@@ -72164,6 +72164,7 @@
         {"id":"701.9a","line":"/** CR 601.2b / 701.9a — \"Discard X cards\": X is announced by the caster","sites":1,"status":"confirmed","ruleHash":"153d9397b0a136ac"},
         {"id":"205.3","line":"// subtype (CR 205.3).","sites":1,"status":"baseline"},
         {"id":"609.4b","line":"* a CR 609.4b substitution (\"spend as though it were mana of any colour\")","sites":1,"status":"confirmed","ruleHash":"6f5f8f7bd134f18e"},
+        {"id":"702.96a","line":"reads too. It also covers an overloaded spell (CR 702.96a), whose","sites":1,"status":"confirmed","ruleHash":"abcc8b02aaf28e2e"},
         {"id":"303.4f","line":"describe(\"choose-aura-host (CR 303.4f — Aura entering without being cast)\", () => {","sites":1,"status":"confirmed","ruleHash":"75d28e7d47cda34c"},
         {"id":"613.1f","line":"// nph white — Puresteel Paladin: Metalcraft equip {0} grant (CR 613.1f layer 6,","sites":1,"status":"confirmed","ruleHash":"5989d9ab6130f2aa"},
         {"id":"400.7","line":"* and cleared on every CR 400.7 zone change, so it answers the same at every","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
