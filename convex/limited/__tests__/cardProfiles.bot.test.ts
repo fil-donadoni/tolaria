@@ -7,6 +7,7 @@
 import { describe, it, expect } from "vitest";
 import {
     buildDbProfileLayers,
+    capabilitiesWriteErrors,
     composeCardProfile,
     EMPTY_PROFILE_LAYERS,
     getCardArchetypeFile,
@@ -259,5 +260,31 @@ describe("listCardsByIds: the Capability Sample queue's card list (ADR 0192)", (
             { cardId: recall, name: "Ancestral Recall" },
             { cardId: forest, name: "Forest" },
         ]);
+    });
+});
+
+describe("capabilitiesWriteErrors: the Capability Sample answers a save carries (ADR 0192)", () => {
+    const lionsId = getCardByName("Savannah Lions")!.id;
+    const write = (question: string) =>
+        capabilitiesWriteErrors(lionsId, {
+            enabler: [],
+            payoff: [],
+            comboEdges: [],
+            judged: [question],
+            affirmed: [question],
+        });
+
+    it("accepts an answer to a hate sample on a family that declares hate", () => {
+        expect(write("aggro.hate")).toEqual([]);
+        expect(write("ramp.hate")).toEqual([]);
+    });
+
+    it("refuses a hate answer on a family with no hate role", () => {
+        expect(write("cheat.hate")).toHaveLength(1);
+    });
+
+    it("still accepts a side answer and refuses an unknown relation", () => {
+        expect(write("aggro.enabler")).toEqual([]);
+        expect(write("aggro.sideboard")).toHaveLength(1);
     });
 });
