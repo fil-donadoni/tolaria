@@ -120,7 +120,7 @@ export function buildActivatedAbilityStackItem(
 }
 
 /** Records one activation of `abilityId` against `card` for the current turn
- *  (CR 602.5 — `oncePerTurn` enforcement) and emits the cluster-B
+ *  (CR 602.5 — the per-turn cap `activationCap` reads) and emits the cluster-B
  *  `ABILITY_ACTIVATED` event for non-{T} abilities (CR 602.1). Initialises the
  *  counter map on first activation. Called at every activation commit site —
  *  the single shared anchor, so every path (immediate, targeted, deferred

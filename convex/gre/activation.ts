@@ -28,6 +28,7 @@ import { announceChosenX } from "./chosenXAnnouncement";
 import { activationEvidenceUnpayable } from "./collectEvidence";
 import { getDefinition, tryGetDefinition } from "../cards";
 import { classLevelActivationViolation } from "../cards/abilities/classLevels";
+import { activationCapViolation } from "./activationCap";
 import { activationPreconditionViolation } from "./activationPrecondition";
 import type {
     ActivatedAbility,
@@ -2171,6 +2172,7 @@ export function assertActivationTimingLegal(
         id: string;
         controllerTurnOnly?: boolean;
         oncePerTurn?: boolean;
+        maxActivationsPerTurn?: number;
         sorcerySpeedOnly?: boolean;
         requiresAttackedThisTurn?: boolean;
         classLevelBar?: number;
@@ -2206,12 +2208,9 @@ export function assertActivationTimingLegal(
     if (classLevelViolation !== null) {
         throw new ConvexError(classLevelViolation);
     }
-    if (ability.oncePerTurn) {
-        const used = card.activationsThisTurn?.[ability.id] ?? 0;
-        if (used >= 1) {
-            throw new ConvexError("Activate only once each turn");
-        }
-    }
+    // CR 602.5 — the per-turn cap, through the one cap reader.
+    const capped = activationCapViolation(ability, card.activationsThisTurn);
+    if (capped !== null) throw new ConvexError(capped);
     // CR 602.3b / 307.5 template — "activate only as a sorcery" follows the
     // same timing window a sorcery's own casting does (main phase, empty
     // stack, activator holds priority). Asked about the activating
