@@ -304,6 +304,7 @@ import type {
 import { damageSourceChoiceIds } from "./damageSourceChoice";
 import { castProhibitionReason } from "../cards/castRestrictions";
 import { applyEpicAbilities } from "./epic";
+import { applyParadigmAbilities, createParadigmCopy } from "./paradigm";
 // CR 307.1 / 117.1a / 601.3a (issue #2473) — the shared "cast off sorcery
 // timing" snapshot predicate, called only inside function bodies below
 // (never at module top level), so this is safe despite `phases.ts` itself
@@ -3826,6 +3827,9 @@ function resolveTopOfStackInner(state: GameState): StackItem | null {
         // is a rule of the game, its body the designation it carries.
         if (top.designationId === SPEED_DESIGNATION.id)
             resolveSpeedIncrease(state, top.controllerId);
+        // CR 702.192a — paradigm's trigger creates its copy before the body
+        // offers to cast it.
+        createParadigmCopy(state, top);
         const ctx = buildSpellContext(state, top);
         runDelayedTriggerBody(
             ctx,
@@ -5567,6 +5571,9 @@ function finalizeSpellResolution(
         // CR 702.50a — ahead of that: a copy that still has epic (a Fork of an
         // epic spell) has the abilities too.
         applyEpicAbilities(state, item);
+        // CR 702.192a — so is paradigm's: its trigger, and whether "Exile this
+        // spell" is among the spell's last instructions (read below).
+        const exiledByParadigm = applyParadigmAbilities(state, item);
         if (item.isCopy) return;
         // CR 608.2c / 608.2n — the spell's own instruction already moved its
         // card off the stack where that instruction was printed
@@ -5579,7 +5586,9 @@ function finalizeSpellResolution(
         // the spell's last instruction and moves it to exile itself, so it is
         // never a card going to a graveyard for rebound, buyback or an Adventure
         // to redirect. The link stays on the card (`exileSelf` stamped it).
-        if (item.encodedOn) {
+        // CR 702.192a — paradigm's "Exile this spell" is the same kind of last
+        // instruction, ahead of the same redirects.
+        if (item.encodedOn || exiledByParadigm) {
             item.zone = "exile";
             resetStackTransientState(item);
             owner.exile.push(item);
