@@ -43,6 +43,7 @@ import {
 import {
     effectSitesOf,
     flattenOps,
+    scriptedSitesOf,
     targetAt,
     type ScriptedSite,
 } from "./sites";
@@ -114,7 +115,10 @@ export type RemovalReach =
            *  (CR 105.2c). */
           readonly colored: boolean;
       }
-    | { readonly filter: unknown };
+    | SweepReach;
+
+/** What a sweep can take: the filter of the permanents it takes. */
+export type SweepReach = { readonly filter: unknown };
 
 /** What a target requirement reaches: its types, less the ones it excludes
  *  ("target nonland permanent"). */
@@ -365,15 +369,10 @@ function reachOfVictim(
     return opponents ? { filter: choice.filter } : null;
 }
 
-/** What a sweep answers: a `forEach` over every player's permanents, or an
- *  opponent's, that takes or hurts each one. */
-export function answerOfSweep(op: EffectOp): RemovalAnswer | null {
-    const reach = reachOfSweep(op);
-    return reach === null ? null : answerOfReach(reach);
-}
-
-/** What a sweep can take: the filter of the permanents it walks. */
-function reachOfSweep(op: EffectOp): RemovalReach | null {
+/** What a sweep can take: a `forEach` over every player's permanents, or an
+ *  opponent's, that takes or hurts each one — the filter of the permanents
+ *  it walks. */
+function reachOfSweep(op: EffectOp): SweepReach | null {
     const f = fields(op);
     if (f.op !== "forEach") return null;
     const select = fields(f.select);
@@ -381,6 +380,36 @@ function reachOfSweep(op: EffectOp): RemovalReach | null {
         return null;
     }
     return takesEach(op) ? { filter: select.filter } : null;
+}
+
+/** What one Op sweeps, not only of its controller's: a `forEach` over the
+ *  permanents that takes or hurts each (`reachOfSweep`), or damage dealt to
+ *  each creature (CR 120.3) — the reading `go-wide` hate and `mass-removal`
+ *  share. Null for any other Op. */
+export function sweepReachOf(op: EffectOp): SweepReach | null {
+    const f = fields(op);
+    if (f.op !== "dealDamageToEach") return reachOfSweep(op);
+    if (f.creatures === undefined || f.creatures === false) return null;
+    const creatures = fields(f.creatures);
+    if (creatures.controller === "controller") return null;
+    return { filter: { ...creatures, type: "Creature" } };
+}
+
+/** What an overloaded spell sweeps (CR 702.96a: its text's "target" becomes
+ *  "each"): the targets its spell's `forEach` walks and takes each of, when
+ *  they may be an opponent's. Empty for a card with no overload. */
+export function overloadReachesOf(def: ExpandedCardDefinition): RemovalReach[] {
+    const reaches: RemovalReach[] = [];
+    if (def.overload === undefined) return reaches;
+    const spell = scriptedSitesOf(def).find((site) => site.site === "spell");
+    if (spell === undefined) return reaches;
+    for (let i = 0; i < spell.ops.length; i++) {
+        const op = spell.ops[i];
+        const f = fields(op);
+        if (f.op !== "forEach" || fields(f.select).set !== "targets") continue;
+        if (takesEach(op)) reachesOfTargets(spell, op, reaches);
+    }
+    return reaches;
 }
 
 /** Every answer one site's script gives: a spell or a hand card in `out`,

@@ -23,7 +23,9 @@ more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
 `ramp` and the hate role have rules (issue #13075); `removal` and `ramp`
 have samples drawn (seed 14), not yet judged; so has the hate role of
 `in-graveyard`, `ramp` and `go-wide` (issue #13447). `direct-damage` has
-rules and both samples drawn (seed 14), not yet judged (issue #13548).
+rules and both samples drawn (seed 14), not yet judged (issue #13548);
+`mass-removal` has its enabler and hate rules and both samples drawn (seed
+14), not yet judged (issue #13547).
 
 **Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
 enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
@@ -291,6 +293,15 @@ opponent dealt damage or losing life, a condition on an opponent having lost
 life this turn (spectacle among them) and start your engines!. The counts and
 the samples are `docs/research/capability-direct-damage.md`.
 
+`mass-removal` is a family the owner ruled on 2026-12-19 (issue #13547):
+a sweep, every creature or every permanent of a kind an opponent controls
+taken at once. It has one role, as `removal` has, and a hate role. Its
+enabler reads the sweep `removal` and `go-wide` hate read, shared
+(`sweepReachOf`), and an overloaded spell (CR 702.96a). Its hate reads
+indestructible or protection given to its controller's creatures as a
+group; the same keywords granted by a static effect are named unread. The
+counts and the samples are `docs/research/capability-mass-removal.md`.
+
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.
 `lands-in-graveyard` names a goal (a land card in my graveyard);
@@ -341,6 +352,7 @@ provider of land cards in the graveyard, though it is one.
    | `artifact-count` | — | `cheap-artifact`, renamed |
    | `removal`          | creature, land, permanent, spell on the stack, hand  | new; one role only: it answers a card             |
    | `direct-damage`    | —                                                    | new (issue #13548): damage or life loss to an opponent |
+   | `mass-removal`     | —                                                    | new (issue #13547); one role and hate: a sweep |
 
    "Dies" is inside "leaves": what kills a permanent enables both. An enabler
    of `land-enters` enables `ramp` only when it nets a land (a fetch land does
@@ -349,7 +361,7 @@ provider of land cards in the graveyard, though it is one.
 
 5. **Hate is the third role of an existing goal, not a row of its own.**
    Graveyard hate denies `in-graveyard`, a Ghostly Prison `go-wide`, a Blood
-   Moon or an Armageddon `ramp`. What denies large attackers (Ensnaring Bridge)
+   Moon or an Armageddon `ramp`, a Selfless Spirit `mass-removal`. What denies large attackers (Ensnaring Bridge)
    has no goal to attach to yet: open. Hate lives mostly in static effects, so
    it will report more unread shapes than the other roles.
 

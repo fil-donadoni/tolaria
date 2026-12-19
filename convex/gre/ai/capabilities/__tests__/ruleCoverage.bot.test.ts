@@ -45,7 +45,12 @@ describe("Capability rule coverage (ADR 0192 Amendment I)", () => {
         const declared = CAPABILITY_FAMILIES.filter((f) => f.hate === true)
             .map((f) => f.id)
             .sort();
-        expect(declared).toEqual(["go-wide", "in-graveyard", "ramp"]);
+        expect(declared).toEqual([
+            "go-wide",
+            "in-graveyard",
+            "mass-removal",
+            "ramp",
+        ]);
         expect(HATE_RULES.map((rule) => rule.family).sort()).toEqual(declared);
     });
 

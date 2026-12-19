@@ -55,6 +55,7 @@ import { DISCARD_RULES } from "./rules/graveyardFuel";
 import { HATE_RULES } from "./rules/hate";
 import { IN_GRAVEYARD_RULES } from "./rules/inGraveyard";
 import { LAND_ENTERS_RULES } from "./rules/landEnters";
+import { MASS_REMOVAL_RULES } from "./rules/massRemoval";
 import { RAMP_RULES } from "./rules/ramp";
 import { REMOVAL_RULES } from "./rules/removal";
 import { imperativeBodiesOf } from "./rules/sites";
@@ -144,6 +145,7 @@ export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...wrappedFamilyRules("sacrifice-fodder", SACRIFICE_FODDER_RULES),
     ...REMOVAL_RULES,
     ...DIRECT_DAMAGE_RULES,
+    ...MASS_REMOVAL_RULES,
 ];
 
 /** The key of one side of a goal: `<goal>.<enabler|payoff>` — the question a
