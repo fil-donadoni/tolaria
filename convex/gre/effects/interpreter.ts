@@ -8280,7 +8280,7 @@ export const OP_EXECUTORS: {
         if (named === undefined) return "suspend"; // enqueued — wait
         // CR 607.2d — remembered on the source for its linked "the chosen
         // name" ability. `$source` resolves only while the source is still the
-        // same object on the battlefield (CR 400.7, 608.2b).
+        // same object on the battlefield (CR 400.7).
         if (op.recordOnSource === true) {
             const source = resolveObjectRef(ctx, { ref: SOURCE_BINDING });
             if (source?.type === "permanent")

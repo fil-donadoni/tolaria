@@ -16945,7 +16945,7 @@ export function buildSpellContext(
         },
         // CR 607.2d — a resolving name choice remembered on the permanent its
         // linked "the chosen name" ability reads. No-op off the battlefield
-        // (CR 608.2b).
+        // (CR 400.7).
         setChosenName(instanceId: string, name: string): void {
             const found = findOnBattlefield(state, instanceId);
             if (!found) return;

@@ -5523,7 +5523,7 @@ export interface SpellContext {
     /** CR 607.2d — writes a permanent's remembered card name
      *  (`chosenName`) during resolution: the `nameCard { recordOnSource }`
      *  leg, the post-ETB sibling of the as-enters `name` choice (CR 614.12a).
-     *  No-op if the permanent has left the battlefield (CR 608.2b). */
+     *  No-op if the permanent has left the battlefield (CR 400.7). */
     setChosenName: (instanceId: string, name: string) => void;
     /** CR 702.138b — true iff `target` is a permanent that ESCAPED (was cast
      *  from a graveyard via Escape, `CardInstanceState.escaped`). False for a
