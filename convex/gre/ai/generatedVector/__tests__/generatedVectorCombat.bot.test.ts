@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScenarioSpec } from "../../../../debugScenarioSpec";
 import type { Move } from "../../../moves";
+import { cardNameOf } from "../../../replacementOrder";
 import { moveKey } from "../../../search";
 import { seatPlayerId } from "../../blade/matcher";
 import { playbookVectorsOf } from "../../playbook/entry";
@@ -55,7 +56,8 @@ function declarations(spec: ScenarioSpec): {
     const seatId = seatPlayerId(state, "me");
     const names = new Map<string, string>();
     for (const player of state.players) {
-        for (const card of player.battlefield) names.set(card.id, card.name);
+        for (const card of player.battlefield)
+            names.set(card.id, cardNameOf(card));
     }
     const moves = candidateMoves(state, seatId).filter(
         (move): move is AttackMove => move.kind === "declare-attackers"

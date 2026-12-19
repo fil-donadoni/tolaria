@@ -17,7 +17,9 @@ class FakeResizeObserver {
     static last: FakeResizeObserver | null = null;
     disconnected = false;
     observed: Element[] = [];
-    constructor(public readonly cb: ResizeObserverCallback) {
+    readonly cb: ResizeObserverCallback;
+    constructor(cb: ResizeObserverCallback) {
+        this.cb = cb;
         FakeResizeObserver.last = this;
     }
     observe(el: Element) {
