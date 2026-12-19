@@ -39,6 +39,7 @@
 // terms spend it — an UNREVIEWED layer at half weight (ADR 0072).
 import {
     sampleGoalKeys,
+    sampleQuestionOf,
     isRegisteredCapability,
 } from "../cards/capabilityRegistry";
 import { ARCHETYPE_CATALOGUE_SEED_IDS } from "./archetypeCatalogueCore";
@@ -72,12 +73,12 @@ export interface CardCapabilities {
     /** LLM-seeded rows start `false`; a human flips it (ADR 0072). */
     reviewed: boolean;
     /** The Capability Sample questions the owner answered on this card, each a
-     *  `<capability>.<enabler|payoff>` (ADR 0192, Decision 6). `reviewed`
+     *  `<capability>.<enabler|payoff>` or `<family>.hate` (ADR 0192, Decision 6). `reviewed`
      *  says nothing about WHICH question was asked: a sample shows one side of
      *  one Capability, so the rest of the row is not an answer. Absent = none. */
     judged?: string[];
-    /** The questions on a whole family (`familyQuestion`) answered YES, each
-     *  among `judged`: kept apart from `enabler`/`payoff`, which the draft Bot
+    /** The questions on a whole family (`familyQuestion`) or on its hate
+     *  (`hateQuestion`) answered YES, each among `judged`: kept apart from `enabler`/`payoff`, which the draft Bot
      *  reads. Absent = none. */
     affirmed?: string[];
     /** The census's one-line reason, when it wrote one. */
@@ -376,15 +377,20 @@ export function validateCardArchetypeFile(
     return { valid: errors.length === 0, errors };
 }
 
-/** Whether `question` names one side of a goal, or of a family sampled whole
- *  (ADR 0192 Amendment I), the form a Capability Sample's id has (`capabilitySampleId`). */
+/** Whether `question` names one side of a goal, or of a family sampled whole,
+ *  or the hate of a family that declares one (ADR 0192 Amendment I): the form
+ *  a Capability Sample's id has (`capabilitySampleId`). */
 function isSampleQuestion(question: string): boolean {
     const dot = question.lastIndexOf(".");
-    const side = question.slice(dot + 1);
+    if (dot <= 0) return false;
+    const capability = question.slice(0, dot);
+    const relation = question.slice(dot + 1);
+    if (relation === "hate") {
+        return sampleQuestionOf(capability, relation) !== null;
+    }
     return (
-        dot > 0 &&
-        (side === "enabler" || side === "payoff") &&
-        sampleGoalKeys(question.slice(0, dot)).length > 0
+        (relation === "enabler" || relation === "payoff") &&
+        sampleGoalKeys(capability).length > 0
     );
 }
 
@@ -419,7 +425,7 @@ function capabilityErrors(
     for (const question of row.judged ?? []) {
         if (!isSampleQuestion(question)) {
             errors.push(
-                `"${cardId}" is judged on "${question}", not a <goal>.<enabler|payoff>`
+                `"${cardId}" is judged on "${question}", not a <goal>.<enabler|payoff> or a <family>.hate`
             );
         }
     }
