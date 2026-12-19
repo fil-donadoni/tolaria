@@ -26,7 +26,7 @@
 //            games, each played without the Playbook and with it; the
 //            decisions it moved become the selection for render and judge
 //   paired-report  the paired round's aggregates and the owner's file
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import {
     appendFileSync,
     existsSync,
@@ -59,6 +59,8 @@ import {
     decidedByDeck,
     decksAskingKind,
     formatKindCensus,
+    formatUndecidedCensus,
+    psCpuTimeMs,
     kindCensus,
     planKindTopUp,
     type PlannedGame,
@@ -115,12 +117,19 @@ const WORKER = "scripts/playbook-synthetic-worker.ts";
 /** The exit code `runProcess` reports for a child it killed at its limit. */
 const TIMED_OUT = -1;
 
+/** How often a limited child's CPU time is read. */
+const CPU_POLL_MS = 5_000;
+
+/** Run `argv`, its output to `logPath`. With `cpuLimitMs`, the child is
+ *  killed once its CPU time reaches it (issue #13552): CPU, not wall-clock,
+ *  so a host asleep or busy with other work never kills a game that is still
+ *  progressing — only the game's own work counts. */
 function runProcess(
     root: string,
     argv: string[],
     env: Record<string, string>,
     logPath: string,
-    timeoutMs?: number
+    cpuLimitMs?: number
 ): Promise<number> {
     return new Promise((done) => {
         const child = spawn(argv[0], argv.slice(1), {
@@ -128,18 +137,31 @@ function runProcess(
             env: { ...process.env, ...env },
         });
         let killed = false;
-        const timer =
-            timeoutMs === undefined
+        const poll =
+            cpuLimitMs === undefined || child.pid === undefined
                 ? undefined
-                : setTimeout(() => {
-                      killed = true;
-                      child.kill("SIGKILL");
-                  }, timeoutMs);
+                : setInterval(() => {
+                      execFile(
+                          "ps",
+                          ["-o", "time=", "-p", String(child.pid)],
+                          (err, out) => {
+                              const used = err ? null : psCpuTimeMs(out);
+                              if (
+                                  used !== null &&
+                                  used >= cpuLimitMs &&
+                                  !killed
+                              ) {
+                                  killed = true;
+                                  child.kill("SIGKILL");
+                              }
+                          }
+                      );
+                  }, CPU_POLL_MS);
         const chunks: Buffer[] = [];
         child.stdout.on("data", (c: Buffer) => chunks.push(c));
         child.stderr.on("data", (c: Buffer) => chunks.push(c));
         child.on("close", (code) => {
-            if (timer) clearTimeout(timer);
+            if (poll) clearInterval(poll);
             writeFileSync(logPath, Buffer.concat(chunks));
             done(killed ? TIMED_OUT : (code ?? 1));
         });
@@ -200,6 +222,8 @@ type GameLine = {
         /** Every decision by move kind (issue #12173); absent on a game
          *  written before the census, or killed at its time limit. */
         byKind?: Record<string, SyntheticKindTally>;
+        /** What ended an error game (issue #13552); absent before it. */
+        error?: string;
     };
 };
 
@@ -426,7 +450,7 @@ async function runPaired(
     mkdirSync(dir, { recursive: true });
     const workers = Math.max(1, Math.min(args.workers, games.length * 2));
     console.log(
-        `playbook:synthetic paired — ${focus.id} against its ${focus.pool} pool, mirror included: ${games.length} games × 2 arms at ${args.iterations} iterations, seed ${args.seed}, ${workers} workers, ${args.gameTimeout}s a game; store ${store} → ${run}`
+        `playbook:synthetic paired — ${focus.id} against its ${focus.pool} pool, mirror included: ${games.length} games × 2 arms at ${args.iterations} iterations, seed ${args.seed}, ${workers} workers, ${args.gameTimeout} CPU seconds a game; store ${store} → ${run}`
     );
     let failed = 0;
     let finished = 0;
@@ -648,10 +672,10 @@ async function main(): Promise<void> {
         );
         const workers = Math.max(1, Math.min(args.workers, games.length));
         console.log(
-            `playbook:synthetic sample — ${decks.length} decks (${left.length} left out)${focus ? `, vertical round: ${focus.id} against its ${focus.pool} pool, mirror included` : ""}, ${games.length} games at ${args.iterations} iterations, ${workers} workers, ${args.gameTimeout}s a game → ${run}`
+            `playbook:synthetic sample — ${decks.length} decks (${left.length} left out)${focus ? `, vertical round: ${focus.id} against its ${focus.pool} pool, mirror included` : ""}, ${games.length} games at ${args.iterations} iterations, ${workers} workers, ${args.gameTimeout} CPU seconds a game → ${run}`
         );
         // One process per game, so a game that never ends (issue #3590's
-        // optional loops) is killed at the wall-clock limit and recorded as
+        // optional loops) is killed at its CPU-time limit and recorded as
         // undecided — its positions never count. A game already written is
         // not played again: a run that died resumes.
         const dir = join(run, "sample");
@@ -810,6 +834,11 @@ async function main(): Promise<void> {
         }
         console.log(
             `  ${played.length} games written (${played.filter((g) => g.decided).length} decided, ${played.filter((g) => g.reason === "timeout").length} timed out, ${played.filter((g) => g.side === "exam").length} exam-side skipped), ${rows.length} positions`
+        );
+        console.log(
+            formatUndecidedCensus(played)
+                .map((l) => `  ${l}`)
+                .join("\n")
         );
         if (args.topUp > 0) {
             const decided = decidedByDeck(played);

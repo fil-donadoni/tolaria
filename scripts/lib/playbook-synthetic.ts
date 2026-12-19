@@ -1142,6 +1142,51 @@ export function formatKindCensus(
     return lines;
 }
 
+// ── Undecided games by cause (issue #13552) ────────────────────────────────
+
+/** A written game as the undecided census reads it. `error` is the message a
+ *  `search-error` / `resolution-error` game ended on; a game written before
+ *  issue #13552 has none. */
+export type UndecidedCensusGame = {
+    side: string;
+    decided: boolean;
+    reason: string;
+    error?: string;
+};
+
+/** The played games (exam side excluded) that ended undecided, by reason —
+ *  and an error reason by message, so a round names each distinct Bot or
+ *  engine defect it hit instead of a bare count. */
+export function formatUndecidedCensus(
+    games: readonly UndecidedCensusGame[]
+): string[] {
+    const played = games.filter((g) => g.side !== "exam");
+    const undecided = played.filter((g) => !g.decided);
+    const share =
+        played.length > 0 ? (100 * undecided.length) / played.length : 0;
+    const byReason = new Map<string, Record<string, number>>();
+    for (const g of undecided) {
+        const messages = byReason.get(g.reason) ?? {};
+        if (g.reason.endsWith("-error")) {
+            const m = g.error ?? "(no message)";
+            messages[m] = (messages[m] ?? 0) + 1;
+        }
+        byReason.set(g.reason, messages);
+    }
+    const count = (reason: string) =>
+        undecided.filter((g) => g.reason === reason).length;
+    return [
+        `undecided: ${undecided.length} of ${played.length} played games (${share.toFixed(1)}%)`,
+        ...[...byReason.entries()]
+            .sort(([a], [b]) => count(b) - count(a) || (a < b ? -1 : 1))
+            .map(([reason, messages]) =>
+                Object.keys(messages).length > 0
+                    ? `  ${reason} ${count(reason)}: ${byCountDesc(messages)}`
+                    : `  ${reason} ${count(reason)}`
+            ),
+    ];
+}
+
 /** The deck ids of the games that asked `kind` at least once, decided or
  *  not: the decks a `sample --kind` round plays more of. */
 export function decksAskingKind(
@@ -1182,4 +1227,23 @@ export function planKindTopUp(
         iterations: options.iterations,
         takenIds: options.takenIds,
     });
+}
+
+// ── A game's limit in CPU time (issue #13552) ───────────────────────────────
+
+/** The CPU time `ps -o time=` prints for a process, in milliseconds: macOS
+ *  `MMM:SS.ss` (minutes past sixty), Linux `[[DD-]HH:]MM:SS`. Null when the
+ *  text is no time — the process has already exited. A game's limit is read
+ *  in CPU time, so a host asleep or shared with other work does not turn a
+ *  game that is still progressing into a timeout. */
+export function psCpuTimeMs(text: string): number | null {
+    const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(text.trim());
+    if (!m) return null;
+    const [, days, hours, minutes, seconds] = m;
+    const s =
+        Number(days ?? 0) * 86_400 +
+        Number(hours ?? 0) * 3_600 +
+        Number(minutes) * 60 +
+        Number(seconds);
+    return Math.round(s * 1000);
 }

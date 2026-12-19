@@ -342,7 +342,20 @@ export function replayRepetition(
         if (holder !== proposerId && stopAtResponderPriority) {
             return { status: "deviation-point" };
         }
-        if (!passPriorityOnState(state, holder).changed) {
+        // A pass the engine refuses (CR 510.1 — combat damage still to be
+        // assigned, an undeclared block, …) makes the repetition illegal,
+        // as a refused step does: the caller asks whether the loop is
+        // legal, and a refusal is the answer, not a crash (issue #13552).
+        let passed: boolean;
+        try {
+            passed = passPriorityOnState(state, holder).changed;
+        } catch (err) {
+            return {
+                status: "illegal",
+                reason: err instanceof Error ? err.message : String(err),
+            };
+        }
+        if (!passed) {
             return { status: "illegal", reason: "the pass changed nothing" };
         }
         sequence.push({

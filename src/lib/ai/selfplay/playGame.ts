@@ -110,7 +110,16 @@ export type GameResult = {
      *  loudly, naming the window nobody handled, instead of disappearing into a
      *  generic reason string. `undefined` for a real MTG outcome. */
     unhandledExpectedInput?: ExpectedInputKind;
+    /** The message of what ended a `search-error` / `resolution-error` game
+     *  (issue #13552): the thrown error's, or the choice kind no headless
+     *  policy answers. A sample run counts its errors by it. */
+    error?: string;
 };
+
+/** A caught value as one line of text. */
+function errorMessage(e: unknown): string {
+    return e instanceof Error ? e.message : String(e);
+}
 
 export type SeatConfig = {
     id: string;
@@ -478,6 +487,7 @@ export function runHeadlessGame(
     // issue #2284 — set alongside every guard reason so a headless stall names
     // the Expected Input kind that was not handled.
     let unhandledExpectedInput: ExpectedInputKind | undefined;
+    let error: string | undefined;
 
     while (plies < MAX_PLIES) {
         if (state.gameOver) {
@@ -502,8 +512,9 @@ export function runHeadlessGame(
                     undefined,
                     histories.get(pid)
                 );
-            } catch {
+            } catch (e) {
                 reason = "search-error";
+                error = errorMessage(e);
                 break;
             }
             if (move) {
@@ -536,11 +547,13 @@ export function runHeadlessGame(
                 if (!resolvePending(state)) {
                     reason = "resolution-error";
                     unhandledExpectedInput = computeExpectedInput(state)?.kind;
+                    error = `no headless answer to a ${state.pendingChoices?.[0]?.kind ?? "pending"} choice`;
                     break;
                 }
-            } catch {
+            } catch (e) {
                 reason = "resolution-error";
                 unhandledExpectedInput = computeExpectedInput(state)?.kind;
+                error = errorMessage(e);
                 break;
             }
         } else {
@@ -566,5 +579,6 @@ export function runHeadlessGame(
         plies,
         marginA: materialMargin(state, seatA.id),
         unhandledExpectedInput,
+        ...(error === undefined ? {} : { error }),
     };
 }

@@ -62,7 +62,7 @@ Then load the entries from the private repository:
 
 | Step     | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample` | Plays `--games` games, one process each, `--workers` at once, at `--iterations` (default 100, the budget the owner approved for the first batch) with fixed seeds; kills a game at `--game-timeout` seconds (default 1200) as undecided. `--top-up K` then plays more games, in rounds, until every deck has K decided games: a short deck meets the pool-mate most short itself, and a deck whose games never end gives up after `--top-up-rounds`. Re-running resumes: a game already written is not replayed, and a run directory holds one plan only (another seed, budget or population is refused) |
+| `sample` | Plays `--games` games, one process each, `--workers` at once, at `--iterations` (default 100, the budget the owner approved for the first batch) with fixed seeds; kills a game as undecided once its process has used `--game-timeout` seconds of CPU time (default 1800; [why CPU](#games-that-end-undecided)). `--top-up K` then plays more games, in rounds, until every deck has K decided games: a short deck meets the pool-mate most short itself, and a deck whose games never end gives up after `--top-up-rounds`. Re-running resumes: a game already written is not replayed, and a run directory holds one plan only (another seed, budget or population is refused) |
 | `plan`   | Leaves out the positions where a seat is stalled ([below](#stalled-seats); `--keep-stalled` keeps them), printing the count per reason; then chooses `--total` positions: apportioned over the admitted classes by weight, a class short of positions passing the rest to the others; each class spread evenly over the plans, the decks of a plan taking turns, at most `--per-game-cap` of one class from one game; prints planned and available counts per class and plan, and the estimate                                                                                                                                                                                                                                                        |
 | `render` | Rebuilds each chosen position and renders it as the model sees it; a position left with one candidate once interchangeable twins collapse is dropped (the [engine half](verdicts-judge.md#g-engine-half), in the blade vitest config)                                                                                                                                                                                                                                                                                                                                                                    |
 | `judge`  | Asks the model once per position (`--model`, `--effort`, `--concurrency`), each reading its own texts; answers are appended as they come, and a re-run asks only the positions not yet answered                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -118,6 +118,34 @@ bun run playbook:coverage -- --store <store>/entries.jsonl [--min-games K] \
   output may be quoted. Same file, same table.
 
 `sample --top-up K` is the way to fill the gaps it shows.
+
+## Games that end undecided
+
+A game nobody won yields no position. `sample` ends on one line per cause,
+after `undecided: N of M played games` (exam-side games are not played):
+`timeout`, a harness guard (`max-plies`, `stall`), and `search-error` /
+`resolution-error` counted by the message the game ended on (issue #13552).
+
+- **`timeout` is CPU time, never wall-clock.** The limit reads the game's
+  own process (`ps`, every 5 s): a host asleep (lid closed, `caffeinate -i`
+  alone does not stop it) or busy with other work no longer kills a game that
+  is still progressing. Sleep still pauses the run, so for a long batch keep
+  the lid open on AC under `caffeinate -dims`.
+- **A game that still times out is a long one.** At a fixed iteration budget
+  a decision costs more as the board grows (every iteration rolls the game
+  out), so a long control game climbs from a fraction of a second a decision
+  to tens of seconds; no decision hangs (issue #13582). `--game-timeout` is
+  the knob; a higher one buys those games at their cost.
+- **An error names itself.** Replay its game alone to see it again:
+  `bun scripts/playbook-synthetic-worker.ts $RUN/sample/game-NNNNN.json
+  out.jsonl` prints the reason and the message.
+- **Never edit the checkout a sample runs from.** Every game is a fresh
+  process that loads the source when it starts, so an edit made mid-run
+  plays the rest of the round on it; half-saved, it fails every game started
+  meanwhile as a `search-error`. Run from a worktree nobody touches.
+- **To play them again**, delete their `game-NNNNN.jsonl` (keep the
+  `.json`) and re-run the identical `sample` command: it plays only the
+  missing ones.
 
 ## A hole round
 
@@ -272,7 +300,7 @@ bun run playbook:synthetic paired-report --run $RUN   # again, with the owner's 
 - **The games.** The vertical round's plan (`--focus`): the deck against its
   whole pool, mirror included, at seed 12396 by default. The sampled games'
   seed (11346) is refused, so the store never saw these games. One process
-  per game and arm; a game killed at `--game-timeout` counts as unpaired.
+  per game and arm; a game killed at `--game-timeout` (CPU seconds) counts as unpaired.
 - **The two arms.** Both seats hold both decklists, as the Brain's live
   search does and as the entries' vectors were read. The opponent never reads
   the Playbook. Both arms draw their per-decision seeds from one stream, so

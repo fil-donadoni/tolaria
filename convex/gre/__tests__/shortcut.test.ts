@@ -300,3 +300,31 @@ describe("shortcut offer to the proposer (CR 732.2a)", () => {
         );
     });
 });
+
+describe("a repetition the engine refuses to pass through (issue #13552)", () => {
+    it("CR 510.1 — an implied pass while combat damage is still to be assigned makes the repetition illegal, never a throw", () => {
+        // The Twin loop taken inside an open combat-damage assignment: the
+        // activation is legal at instant speed, but the pass that would
+        // resolve it is not (`passPriorityOnState` refuses it). Bot-against-
+        // Bot games crashed their search here: the loop discovery replayed a
+        // repetition and the refusal escaped as a throw.
+        const state = twinBoard();
+        const hostId = onBattlefield(state, "Deceiver Exarch").id;
+        state.phase = "COMBAT_DAMAGE";
+        state.combat = {
+            attackerIds: [],
+            confirmed: true,
+            blockerAssignments: {},
+            blockersConfirmed: true,
+            damageConfirmed: false,
+        };
+        refreshExpectedInput(state);
+
+        const outcome = replayRepetition(state, ME, twinSteps(hostId));
+
+        expect(outcome).toEqual({
+            status: "illegal",
+            reason: "Must assign combat damage before passing priority",
+        });
+    });
+});
