@@ -1006,6 +1006,10 @@ it as the standing source it makes (issue #12189): the `mana` term's credit for
 that source at the latent body discount, a credit its board face leaves to the
 `mana` term. Restricted, unrenewable or board-dependent mana, and a triggered
 mana ability (a rider no board term credits as a source), stay unread clauses.
+An **ETB Ability** of a non-creature permanent is read (issue #12190): casting
+the card fires it, so its hand face prices it undiscounted, its target at the
+best legal victim on the board when one is attached, and its board face leaves
+it out; its Ops face the same check.
 _Avoid_: Fully valued script, trusted script, complete card
 
 **Floor Blocker**:
