@@ -133,6 +133,7 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
     "isBlocking",
     "excludeSource",
     "isToken",
+    "nameChosenBySource",
 ]);
 
 /**
@@ -454,18 +455,17 @@ export type CompiledStaticEffect =
      *  no printed control-change sentence names a SET this way. */
     | { readonly kind: "control-change"; readonly appliesTo: "host" }
     /**
-     * CR 613.1f / 113.1a layer 6 — 'Enchanted creature has "<ability>"'. The
-     * granted ability itself is JSON already (an `ActivatedAbility` on the
-     * card's own `grantTemplates[]`, read by id), so the descriptor carries
-     * only the recipient half.
+     * CR 613.1f / 113.1a layer 6 — 'Enchanted creature has "<ability>"', or
+     * over a set, 'Lands with the chosen name have "{T}: Add {C}."' (a
+     * `filter` scope, re-read at every layer-6 derivation). The granted
+     * ability itself is JSON already (an `ActivatedAbility` on the card's own
+     * `grantTemplates[]`, read by id), so the descriptor carries only the
+     * recipient half.
      */
     | ({
           readonly kind: "activated-grant";
           readonly abilityId: string;
-      } & (
-          | { readonly appliesTo: "host"; readonly filter?: never }
-          | CompiledKickedSelfScope
-      ))
+      } & CompiledStaticScope)
     /**
      * CR 613.1f / 113.1a layer 6 — the TRIGGERED-ability twin of
      * `activated-grant` above: 'Enchanted creature has "<triggered
@@ -849,6 +849,15 @@ function filterMatches(
         {
             selfInstanceId: source.id,
             selfControllerId: source.controllerId,
+            // CR 607.2d / 709.4a — "with the chosen name": the source's
+            // remembered name, matched on the target through the static
+            // context's own name reader.
+            ...(source.chosenName !== undefined
+                ? {
+                      selfChosenName: source.chosenName,
+                      hasName: (_card, name) => ctx.hasChosenName(target, name),
+                  }
+                : {}),
         }
     );
 }

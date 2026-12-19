@@ -34,6 +34,16 @@ export interface FilterMatchContext {
      *  `PermanentFilter.colorChosenBySource`; empty or absent when the source
      *  chose none. */
     selfChosenColors?: ReadonlyArray<Color>;
+    /** The card name the source chose (its stored `chosenName`, CR 607.2d /
+     *  614.12a). Read only by `PermanentFilter.nameChosenBySource`, together
+     *  with {@link hasName}; absent when the source chose none. */
+    selfChosenName?: string;
+    /** CR 709.4a — "an object has the chosen name if one of its names is the
+     *  chosen name". Injected by the caller (the static context's
+     *  `hasChosenName`) so this matcher stays a leaf module with no registry
+     *  import; absent, a `nameChosenBySource` filter matches nothing
+     *  (fail-closed). */
+    hasName?: (card: MatchablePermanent, name: string) => boolean;
     /** Active player at trigger time (CR 500.1). Used by PlayerFilter's
      *  `"active"` / `"non-active"` relation. */
     activePlayerId?: string;
@@ -182,6 +192,13 @@ export interface PermanentFilter {
      *  `ctx.selfChosenColors` (a source that chose no colour, or a caller that
      *  did not thread the choice) the filter matches NOTHING. */
     colorChosenBySource?: true;
+    /** Restrict the match to permanents that have the card name the SOURCE
+     *  chose (CR 607.2d / 709.4a — "lands with the chosen name"), answered by
+     *  `ctx.hasName` against `ctx.selfChosenName`. AND with every other field.
+     *
+     *  **Fail-CLOSED**, like `colorChosenBySource`: no chosen name yet, or a
+     *  caller that threads no name reader, matches NOTHING. */
+    nameChosenBySource?: true;
     /** At least one counter of this kind on the permanent (CR 122.1) —
      *  "permanents with phylactery counters on them". Read off
      *  `MatchablePermanent.counters`; a caller that does not populate it
@@ -628,6 +645,12 @@ export function matchesPermanentFilter(
         const chosen = ctx?.selfChosenColors ?? [];
         const have = card.colors ?? [];
         if (!chosen.some((c) => have.includes(c))) return false;
+    }
+    // CR 607.2d + CR 709.4a — the card name the source chose.
+    if (filter.nameChosenBySource === true) {
+        const chosen = ctx?.selfChosenName;
+        if (chosen === undefined || ctx?.hasName?.(card, chosen) !== true)
+            return false;
     }
     // CR 122.1 — a counter of the named kind on the permanent.
     if (filter.hasCounter !== undefined) {

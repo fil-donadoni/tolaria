@@ -4882,6 +4882,12 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     // server's trigger-condition count threads; it fails closed anywhere
     // else, and no shipped may-pay or board-highlight filter uses it.
     colorChosenBySource: "intentionally-absent",
+    // CR 607.2d / 709.4a — "with the chosen name" reads the SOURCE's stored
+    // `chosenName` through `FilterMatchContext.selfChosenName` + `hasName`,
+    // which only the compiled-static scope (`cards/compiledStatics.ts`)
+    // threads; it fails closed anywhere else, and no shipped may-pay or
+    // board-highlight filter uses it.
+    nameChosenBySource: "intentionally-absent",
     // CR 122.1 — "with <kind> counters on them" is read by the server's
     // trigger-condition count alone; no shipped may-pay, board-highlight or
     // cost filter carries it, and an unpopulated reader fails closed.
@@ -4999,6 +5005,12 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     // server's trigger-condition count threads; it fails closed anywhere
     // else, and no shipped may-pay or board-highlight filter uses it.
     colorChosenBySource: "intentionally-absent",
+    // CR 607.2d / 709.4a — "with the chosen name" reads the SOURCE's stored
+    // `chosenName` through `FilterMatchContext.selfChosenName` + `hasName`,
+    // which only the compiled-static scope (`cards/compiledStatics.ts`)
+    // threads; it fails closed anywhere else, and no shipped may-pay or
+    // board-highlight filter uses it.
+    nameChosenBySource: "intentionally-absent",
     // CR 122.1 — "with <kind> counters on them" is read by the server's
     // trigger-condition count alone; no shipped may-pay, board-highlight or
     // cost filter carries it, and an unpopulated reader fails closed.
