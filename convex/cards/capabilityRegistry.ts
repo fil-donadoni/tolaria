@@ -912,7 +912,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         oneRole: true,
         hate: true,
         hateQuestion: {
-            text: "Denies the other deck its early attacks: a tax or a cap on each attacking creature (Ghostly Prison, Propaganda), an attack restriction (Moat, Ensnaring Bridge), a sweep of creatures, small ones included (Pyroclasm, Wrath of God), or life gain, the owner's tentative call (Absorb, Lightning Helix, Kitchen Finks, a lifelink creature). NO: a removal of one creature at a time (Swords to Plowshares); life given to an opponent.",
+            text: "Denies the other deck its early attacks: a tax or a cap on each attacking creature (Ghostly Prison, Propaganda), an attack restriction on every creature (Moat), a sweep of creatures, small ones included (Pyroclasm, Wrath of God), or life gain, the owner's tentative call (Absorb, Lightning Helix, Kitchen Finks, a lifelink creature). NO: a removal of one creature at a time (Swords to Plowshares); life given to an opponent.",
             example: "Ghostly Prison",
         },
         question: {
