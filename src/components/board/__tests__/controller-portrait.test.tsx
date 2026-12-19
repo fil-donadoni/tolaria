@@ -741,15 +741,18 @@ describe("Bar height reservation follows the measured height (#1759)", () => {
     // jsdom does no layout, so the contract under test is the plumbing, not
     // pixels: the bar is observed, the observed height is what gets written, and
     // the consumers reference the variable rather than a constant.
-    type Observed = { target: Element; cb: () => void };
+    type Observed = {
+        target: Element;
+        cb: ResizeObserverCallback;
+    };
     const observed: Observed[] = [];
     const realRO = globalThis.ResizeObserver;
 
     beforeEach(() => {
         observed.length = 0;
         class RecordingResizeObserver {
-            cb: () => void;
-            constructor(cb: () => void) {
+            cb: ResizeObserverCallback;
+            constructor(cb: ResizeObserverCallback) {
                 this.cb = cb;
             }
             observe(target: Element) {
@@ -793,7 +796,17 @@ describe("Bar height reservation follows the measured height (#1759)", () => {
         // DECLARE_ATTACKERS bar is taller than the 128px that used to be
         // hard-coded, and the reservation now follows it instead of clipping.
         bar.getBoundingClientRect = () => ({ height: 150 }) as DOMRect;
-        entry!.cb();
+        // Delivered as a real observer does: entries + the observer itself
+        // (the layout-loop guard, issue #13557, iterates them).
+        entry!.cb(
+            [
+                {
+                    target: bar,
+                    contentRect: { width: 300, height: 150 },
+                } as unknown as ResizeObserverEntry,
+            ],
+            {} as ResizeObserver
+        );
         expect(root.style.getPropertyValue(CONTROLLER_BAR_HEIGHT_VAR)).toBe(
             "150px"
         );
