@@ -185,6 +185,7 @@
         "verdicts:gate1": "bun scripts/verdicts-gate1.ts",
         "verdicts:judge": "bun scripts/verdicts-judge.ts",
         "playbook:activate-census": "bun scripts/playbook-activate-census.ts",
+        "playbook:coverage": "bun scripts/playbook-coverage.ts",
         "playbook:deck-fingerprint": "bun scripts/playbook-deck-fingerprint.ts",
         "playbook:exam-export": "bun scripts/playbook-exam-export.ts",
         "playbook:export": "bun scripts/playbook-export.ts",

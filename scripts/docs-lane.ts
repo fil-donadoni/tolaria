@@ -92,6 +92,8 @@ export const DOC_GATE_TESTS_EXCLUDED: Record<string, string> = {
         "the .md paths are handed to prettier's ignore resolution by path; it reads no repo document",
     "scripts/__tests__/playbook-synthetic-paired.bot.test.ts":
         "the .md path is a synthetic --primer flag value the argument parser only stores; it reads no repo document",
+    "scripts/__tests__/playbook-synthetic-stalled.bot.test.ts":
+        "the .md path is a synthetic --primer flag value the argument parser only refuses; it reads no repo document",
     "scripts/__tests__/review-line.test.ts":
         "the .md paths are a synthetic changed-path fixture classified by path; it reads no repo document",
     "scripts/__tests__/issue-check-cost.test.ts":
