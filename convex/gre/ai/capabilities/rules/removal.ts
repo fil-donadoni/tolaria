@@ -224,9 +224,12 @@ function countersTargetSpell(
  *  choice of a permanent among its candidates, a division into piles as the
  *  choice of either pile among the permanents divided (Bend or Break: an
  *  opponent's lands), a delayed trigger's capture of a creature's combat
- *  partners as a choice among the creatures across the combat (CR 508.1a,
- *  509.1a: the active player attacks, the defending player blocks). */
-function choicesByBind(ops: readonly EffectOp[]): Map<string, Fields> {
+ *  partners as a choice among the creatures across the combat from the
+ *  creature it names (CR 508.1a, 509.1a: the active player attacks, the
+ *  defending player blocks) — an opponent's, unless that creature can only
+ *  be an opponent's, whose partners are its controller's own. */
+function choicesByBind(site: ScriptedSite): Map<string, Fields> {
+    const ops = site.ops;
     const out = new Map<string, Fields>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
@@ -250,10 +253,22 @@ function choicesByBind(ops: readonly EffectOp[]): Map<string, Fields> {
             Object.keys(capture).forEach((bind) => {
                 const select = fields(fields(capture[bind]).select);
                 if (select.set !== "combatPartners") return;
+                const index = fields(select.of).target;
+                const named = targetAt(
+                    site,
+                    ops[i],
+                    typeof index === "number" ? index : null
+                );
                 out.set(bind, {
                     op: "choice",
                     zone: "battlefield",
-                    filter: { type: "Creature", controller: "opponent" },
+                    filter: {
+                        type: "Creature",
+                        controller:
+                            named?.controller === "opponent"
+                                ? "controller"
+                                : "opponent",
+                    },
                 });
             });
             continue;
@@ -378,7 +393,7 @@ function siteAnswers(
     out: Set<RemovalAnswer>,
     reaches: RemovalReach[]
 ): void {
-    const choices = choicesByBind(site.ops);
+    const choices = choicesByBind(site);
     for (let i = 0; i < site.ops.length; i++) {
         const op = site.ops[i];
         const f = fields(op);
