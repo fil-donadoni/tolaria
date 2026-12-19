@@ -1105,11 +1105,12 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Cyclonic Rift",
             "Mizzium Mortars",
         ],
-        // One target; its controller's own permanents; an overload that
-        // pumps its controller's creatures.
+        // One target, or X chosen ones; its controller's own permanents; an
+        // overload that pumps its controller's creatures.
         not: [
             "Swords to Plowshares",
             "Lightning Bolt",
+            "Dregs of Sorrow",
             "Retract",
             "Weapon Surge",
             "Ephemeral Shields",
