@@ -10,7 +10,7 @@
     {
         "class": "ability:mana",
         "issue": 11483,
-        "note": "the hand reading skips it: restricted or board-dependent output, a non-renewable cost, an imperative body, or a rider keyed on a filter or with no declared potential (issue #12189 read the rest)"
+        "note": "the hand reading skips it: restricted or board-dependent output, a non-renewable cost, an imperative body, or a triggered mana ability no board term credits (issue #12189 read the rest)"
     },
     {
         "class": "ability:self-consuming-cost",

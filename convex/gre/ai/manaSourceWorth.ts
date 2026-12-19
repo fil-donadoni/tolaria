@@ -9,11 +9,7 @@
 // stays an unread clause of the Complete Script test (`ability:mana`), so its
 // card keeps the Latent Floor.
 
-import type {
-    ActivatedAbility,
-    CardDefinition,
-    TriggeredAbility,
-} from "../../cards/types";
+import type { ActivatedAbility, CardDefinition } from "../../cards/types";
 import { isManaAbilityDefinition } from "../constants";
 import type { EvalWeights } from "./evalWeights";
 
@@ -77,39 +73,19 @@ export function pricesActivatedManaAbility(ability: ActivatedAbility): boolean {
     return ability.cost?.tap === true;
 }
 
-/** True when the hand reading prices triggered `ability` as a standing
- *  source (CR 605.1b): a triggered mana ability whose extra mana is DECLARED
- *  freely spendable (`manaBonusForPotential`) and rides its own host — an
- *  aura's enchanted land, the land its controller enchants. A rider keyed on
- *  a filter fires for every player's matching lands (a Symmetric Effect), and
- *  one with no declared potential may be restricted mana (CR 106.6): both
- *  stay unread. */
-export function pricesTriggeredManaAbility(ability: TriggeredAbility): boolean {
-    // A declared potential is set on triggered mana abilities alone
-    // (`TriggeredAbility.manaBonusForPotential`).
-    return ability.manaBonusForPotential?.appliesTo === "host";
-}
-
 /** The {@link ManaSourceShape} of `def`'s priced mana abilities, or
- *  `undefined` when it has none. Every priced activated ability makes the
+ *  `undefined` when it has none: any priced activated ability makes the
  *  permanent ONE source (the `mana` term counts a permanent once, whatever it
- *  taps for); every priced rider adds one more. The caller decides the class
- *  the reading applies to (a non-creature, non-land permanent). */
+ *  taps for). A triggered mana ability (CR 605.1b — an aura's rider on its
+ *  land) is never priced: on the battlefield no term credits its extra mana
+ *  as a source, so a hand worth for it would make casting it a loss. The
+ *  caller decides the class the reading applies to (a non-creature, non-land
+ *  permanent). */
 export function manaSourceShapeOf(
-    def: Pick<
-        CardDefinition,
-        "activatedAbilities" | "triggeredAbilities" | "entersTapped"
-    >
+    def: Pick<CardDefinition, "activatedAbilities" | "entersTapped">
 ): ManaSourceShape | undefined {
-    const activated = (def.activatedAbilities ?? []).some(
-        pricesActivatedManaAbility
-    );
-    const riders = (def.triggeredAbilities ?? []).filter(
-        pricesTriggeredManaAbility
-    ).length;
-    const sources = (activated ? 1 : 0) + riders;
-    return sources > 0
-        ? { sources, entersTapped: def.entersTapped === true }
+    return (def.activatedAbilities ?? []).some(pricesActivatedManaAbility)
+        ? { sources: 1, entersTapped: def.entersTapped === true }
         : undefined;
 }
 

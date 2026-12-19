@@ -4,7 +4,8 @@
 // the latent body discount, instead of its mana value through the Latent
 // Floor. Its board face leaves the source to the `mana` term, so casting it
 // never counts the source twice. CR 605.1a (activated mana abilities),
-// CR 605.1b (triggered mana abilities), CR 106.6 (restricted mana).
+// CR 605.1b (triggered mana abilities, left unread), CR 106.6 (restricted
+// mana).
 //
 // The evaluation assertions go through `evaluateBreakdown`.
 
@@ -68,8 +69,8 @@ describe("a non-creature mana source in hand reads its mana-source worth (CR 605
         expect(cardValueById(MOX)).not.toBe(nonCreatureBodyRaw(0));
     });
 
-    it("an aura rider on its host is one more source (CR 605.1b)", () => {
-        expect(cardValueById(WILD_GROWTH)).toBeCloseTo(oneSource(), 9);
+    it("an aura's mana rider keeps its floor: no board term credits its mana as a source (CR 605.1b)", () => {
+        expect(cardValueById(WILD_GROWTH)).toBe(nonCreatureBodyRaw(1));
     });
 
     it("the hand reading is priced at the evaluation's own mana weights", () => {

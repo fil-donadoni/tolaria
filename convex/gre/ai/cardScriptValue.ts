@@ -39,7 +39,6 @@ import { isManaAbilityDefinition } from "../constants";
 import {
     manaSourceShapeOf,
     pricesActivatedManaAbility,
-    pricesTriggeredManaAbility,
     type ManaSourceShape,
 } from "./manaSourceWorth";
 import {
@@ -1560,7 +1559,7 @@ function readsManaSourceInHand(def: CardDefinition): boolean {
 }
 
 /** The standing mana source `def` becomes once in play, as its HAND face
- *  prices it (`manaSourceShapeOf`, CR 605.1a / 605.1b), or `undefined` when
+ *  prices it (`manaSourceShapeOf`, CR 605.1a), or `undefined` when
  *  it is not in {@link readsManaSourceInHand}'s class or prices no mana
  *  ability. The board face never reads it: there the `mana` term owns the
  *  source. */
@@ -1976,8 +1975,8 @@ function collectCompleteScriptBlockers(
     // that option, and only there.
     const optionRead = carriesStandingAbilityWorth(def);
     // A mana ability the hand reading prices is read there
-    // (`handManaSourceShape`, CR 605.1a / 605.1b): its worth is the source it
-    // makes, so its script is not walked.
+    // (`handManaSourceShape`, CR 605.1a): its worth is the source it makes,
+    // so its script is not walked.
     const manaRead = readsManaSourceInHand(def);
     let manaPricedCount = 0;
     const abilityList = [
@@ -2003,7 +2002,7 @@ function collectCompleteScriptBlockers(
             cost: undefined,
             activateFromHand: undefined,
             option: false,
-            manaPriced: manaRead && pricesTriggeredManaAbility(t),
+            manaPriced: false,
             spentOnEntry: isEtbAbility(t),
             mana: t.manaAbility === true,
         })),
