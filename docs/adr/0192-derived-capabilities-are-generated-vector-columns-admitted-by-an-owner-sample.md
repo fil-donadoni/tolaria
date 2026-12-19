@@ -280,7 +280,11 @@ paying the card back and a Saga chapter stay out. Three samples are drawn —
 (Path to Exile, Fatal Push, Damnation) are among the recall nominees. The
 `ramp` payoff sample is redrawn at the bar of 4, the `ramp` enabler sample
 with the mana once, the `removal` enabler sample after the owner's reading
-(issue #13536). The few cards that want a
+(issue #13536), and the `ramp` enabler sample again after the owner's
+reading (issue #13538): a land that adds more than a land drop's one mana
+(Ancient Tomb, Gaea's Cradle), an amount read off the game, an untap of any
+permanent its controller may pick among their lands; no filter, no blink.
+The few cards that want a
 small X (Chalice of the Void, Engineered Explosives) and Ensnaring Bridge's
 hate of large attackers are left to the Playbook (point 8), not to a rule.
 

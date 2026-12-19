@@ -322,3 +322,68 @@ judged and brings 29 new ones; the recall half is 28 cards (every nominee the
 rule leaves untagged), 14 judged and 14 new. On the judged cards it stands at
 0 wrong and 2 missed (Goblin Medics, Season of the Witch): 43 cards are left to
 judge.
+
+## The owner's reading of the `ramp` enabler (issue #13538)
+
+> **Measured at `ae19463a6` (2026-12-19)**, the owner's export of 2026-12-19; the
+> sample of PR #13368 (seed 14).
+
+Read by `capability:sample -- read`, the sample misses: precision 3 wrong of
+30 (Bog Initiate, Flicker, Flickerwisp), recall 13 missed of 30. The rule
+widened on the classes the misses share, never on the card:
+
+- **A land that adds more than a land drop's one mana**, net of what it costs
+  to activate (CR 305.2 caps the drops, not the mana a land adds): a fixed
+  amount (Ancient Tomb, the Urza lands, a bounce land, Mishra's Workshop), an
+  amount read off the board (Gaea's Cradle, Tolarian Academy, Cabal Coffers),
+  or more once, spending the land (Crystal Vein, Lotus Field, Phyrexian
+  Tower). A filter land (Graven Cairns: {B/R}, {T}: two mana) nets one, as any
+  land does.
+- **An amount read off the game** (a count, the sacrificed creature's mana
+  value) can net more than any cost: Battle Hymn, Inner Fire.
+- **An untap of a target permanent its controller may pick among their
+  lands**, not only a target land: Kelpie Guide, Fatestitcher, Kiora's
+  Follower, Vizier of Tumbling Sands. It nets mana only when it costs none:
+  Elder Druid's {3}{G} or Captain of the Mists' {1}{U} to untap one stays
+  out, and so does an untap of a nonland permanent (Thistledown Players).
+- **Out, as netting none**: a mana ability that costs as much mana as it adds
+  (Bog Initiate's "{1}: Add {B}", Prismite, Celestial Prism, the Devotees),
+  and a blink (Flicker, Flickerwisp, Felidar Guardian): the land it returns
+  was already in play. A blink still makes a land enter for `land-enters`.
+
+| Rule           | Cards before | Cards now | Gained | Lost |
+| -------------- | -----------: | --------: | -----: | ---: |
+| `ramp.enabler` |          612 |       643 |     72 |   39 |
+
+Of the 39 lost, 32 are filters, 6 are blinks (Balance of Terror's chapters
+among them) and one an untap for mana (Oboro Breezecaller); no other row
+moved.
+
+Left, as the owner's export reads them:
+
+- **Burning-Tree Emissary and Vessel of Volatility** (owner yes): each adds
+  what it costs, the card and its activation, as Priest of Urabrask, Basal
+  Thrull and Manamorphose do (owner no). No class takes the first two and
+  leaves the other three; the owner's ruling of 2026-12-19 is to leave them
+  out.
+- **Sacrifice, Burnt Offering, Priest of Yawgmoth, Spoils of Evil** (owner
+  yes): closures, their amount read off the game, which the rule now counts;
+  each needs an `aiEffects` sketch (issue #13591).
+- **Prosperous Partnership** (owner no): a Treasure made again and again for
+  tapping three creatures, a cost the rule does not read as mana.
+
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn (PR #13368)             |         3 of 30 |      13 of 30 |
+| the same answers, the rule today |         0 of 30 |       5 of 30 |
+
+**Drawn again** at seed 14 on the rule as it stands. The nominees are the
+recall halves of both earlier draws still untagged, and twelve close calls on
+the new boundaries: filters (Celestial Prism, Prismite, Nomadic Elf, Graven
+Cairns), blinks (Felidar Guardian, Skybind), untaps for mana or of a nonland
+(Twiddle, Elder Druid, Captain of the Mists, Oboro Breezecaller, Thistledown
+Players) and of a snow permanent (Rime Tender). The precision half keeps 4
+judged cards and brings 26 new ones; the recall half is 30 cards, 19 judged.
+On the judged cards it stands at 0 wrong and 5 missed (Burnt Offering,
+Spoils of Evil, Priest of Yawgmoth, Burning-Tree Emissary, Vessel of
+Volatility): 37 cards are left to judge.
