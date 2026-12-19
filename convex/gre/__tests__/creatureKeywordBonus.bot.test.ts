@@ -91,6 +91,7 @@ const NOT_A_BODY_KEYWORD = new Set([
     "madness",
     "morph",
     "epic",
+    "paradigm",
     "storm",
     "gravestorm",
     "affinity",
