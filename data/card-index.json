@@ -74807,6 +74807,14 @@
         "source": "compiled"
     },
     {
+        "name": "Petrified Hamlet",
+        "scryfallId": "355dd460-b0e9-41f2-a058-b7f7e39ac387",
+        "oracleId": "78a2972c-14f4-41f3-99f9-167948bdd73a",
+        "firstSet": "sos",
+        "firstPrintId": "355dd460-b0e9-41f2-a058-b7f7e39ac387",
+        "firstPrintSet": "sos"
+    },
+    {
         "name": "Petrified Plating",
         "scryfallId": "1195c459-5e06-4f4e-aa6e-58fefa712684",
         "oracleId": "8ace3c6b-b2b3-4cd1-9828-dcb9ba5b71ae",
