@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { cardSlotFloor, type CardSlotFloor } from "~/lib/images";
 import { faceBitmapWanted } from "~/lib/faceBitmaps";
 import { watchDevicePixelRatio } from "~/lib/watchDevicePixelRatio";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 /** The slot's DRAWN box in DEVICE pixels, exact — what a 1x face is
  *  resampled to (issue #8321). `null` on a display the srcset path serves
@@ -127,8 +128,9 @@ export default function useCardSlotFloor<T extends HTMLElement>(): {
         // the first read so no change can fall between the two.
         const unwatchDpr = watchDevicePixelRatio(read);
         read();
-        if (!el || typeof ResizeObserver === "undefined") return unwatchDpr;
-        const observer = new ResizeObserver(read);
+        if (!el) return unwatchDpr;
+        const observer = createGuardedResizeObserver("useCardSlotFloor", read);
+        if (!observer) return unwatchDpr;
         observer.observe(el);
         let settleTimer: ReturnType<typeof setTimeout> | null = null;
         const onWindowResize = () => {

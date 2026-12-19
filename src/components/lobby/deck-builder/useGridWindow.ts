@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { computeGridWindow, type GridWindow } from "./gridWindow";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 /** How many rows above and below the viewport stay mounted. Two rows on each
  *  side means a fast scroll shows real cards rather than gaps, while the
@@ -189,12 +190,12 @@ export function useGridWindow(
         // Observe only elements whose size is an INPUT to the measurement,
         // never one whose size the measurement changes: the spacer's height is
         // an output (`totalHeight`), so observing it would re-enter.
-        const resize = new ResizeObserver(schedule);
-        resize.observe(scroller);
+        const resize = createGuardedResizeObserver("useGridWindow", schedule);
+        resize?.observe(scroller);
         // The cell's own size changes with the zoom slider without either
         // container resizing.
         const cell = innerRef.current?.firstElementChild;
-        if (cell) resize.observe(cell);
+        if (cell) resize?.observe(cell);
 
         // The FIRST measurement is synchronous: the seed slice is on screen
         // and every input it needs already exists.
@@ -203,7 +204,7 @@ export function useGridWindow(
             if (frame) cancelAnimationFrame(frame);
             if (timer) clearTimeout(timer);
             scroller.removeEventListener("scroll", schedule);
-            resize.disconnect();
+            resize?.disconnect();
         };
     }, [measure, outerRef, innerRef, current.start]);
 

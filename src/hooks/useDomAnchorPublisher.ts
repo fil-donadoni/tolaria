@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { ANCHORS_REPOSITION_EVENT } from "~/hooks/anchor-reposition";
 import { useArrowAnchors, type AnchorKind } from "~/hooks/arrowAnchorContext";
 import { visibleRect, type ViewportRect } from "~/lib/visible-rect";
+import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 /** `data-arrow-anchor-*` attribute name per anchor kind. */
 const ANCHOR_ATTR: Record<AnchorKind, string> = {
@@ -185,10 +186,10 @@ export function useDomAnchorPublisher(
         // `margin-left` on the board area (issue #3493), which moves every
         // nameplate / stack row / pile inside it. A ResizeObserver delivers at
         // most one callback per frame, only while the root is changing size.
-        const rootObserver =
-            typeof ResizeObserver === "undefined"
-                ? null
-                : new ResizeObserver(onChange);
+        const rootObserver = createGuardedResizeObserver(
+            "useDomAnchorPublisher",
+            onChange
+        );
         rootObserver?.observe(board);
         // The second root reflows on its own (the portrait bar's command row
         // wraps), carrying the viewer's zone-chip anchor with it.
