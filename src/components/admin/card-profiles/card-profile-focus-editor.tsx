@@ -323,13 +323,19 @@ export default function CardProfileFocusEditor({
                             onToggle={toggleSampleSide}
                             disabled={pending}
                             cardName={card.name}
-                            related={relatedCards(
-                                scopeCards,
-                                sample.relation,
-                                question.id,
-                                card.cardId,
-                                CAPABILITY_RELATED
-                            )}
+                            related={
+                                // A hate question has no registry row, so no
+                                // cards on its side to compare with.
+                                sample.relation === "hate"
+                                    ? []
+                                    : relatedCards(
+                                          scopeCards,
+                                          sample.relation,
+                                          question.id,
+                                          card.cardId,
+                                          CAPABILITY_RELATED
+                                      )
+                            }
                         />
                     ) : (
                         <section

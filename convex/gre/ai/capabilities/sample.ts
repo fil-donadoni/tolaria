@@ -8,7 +8,7 @@
 // both the script that draws and reads a sample and the editor that shows it
 // read them.
 
-import type { CapabilityRelation } from "./types";
+import type { CapabilitySampleRelation } from "../../../cards/capabilityRegistry";
 
 /** How many cards each half of a sample draws at most. */
 export const CAPABILITY_SAMPLE_SIZE = 30;
@@ -41,10 +41,11 @@ export interface CapabilityRecallCard extends CapabilitySampleCard {
 
 /** A drawn sample. `capability` is a goal key, or the id of a family sampled
  *  whole (`familyQuestion`, ADR 0192 Amendment I, point 4); `precision` holds cards the
- *  derivator TAGGED with it on `relation`'s side, `recall` cards it did not. */
+ *  derivator TAGGED with it on `relation`'s side, or as its hate, `recall`
+ *  cards it did not. */
 export interface CapabilitySampleFile {
     readonly capability: string;
-    readonly relation: CapabilityRelation;
+    readonly relation: CapabilitySampleRelation;
     readonly seed: number;
     /** How many cards the rule fired on when the sample was drawn. */
     readonly fires: number;

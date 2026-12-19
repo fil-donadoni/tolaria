@@ -15,6 +15,10 @@
 // each tagged card with the goals it carries; the layer nominates by any
 // registry row one of its goals is stored as.
 //
+// A hate sample (`--relation hate`, ADR 0192 Amendment I, point 5) draws the
+// cards the family's hate rule tags, from every variant at once; the layer
+// stores no hate, so only the model nominates its recall half.
+//
 // READ. A judged card is one whose Card Capabilities row lists the sample's
 // question as `judged`; its answer is whether the row carries the goal's
 // stored registry row on the sample's side, or for a family its own yes
@@ -23,9 +27,12 @@
 // cards is held to the same rate, rounded down: 3 wrong in 30, 6 missed in
 // 30.
 import { makeRng } from "../../convex/gre/rng";
+import { familyGoalKeys } from "../../convex/gre/ai/capabilities/derive";
 import {
+    CAPABILITY_SAMPLE_RELATIONS,
     familyQuestion,
     sampleGoalKeys,
+    type CapabilitySampleRelation,
 } from "../../convex/cards/capabilityRegistry";
 import {
     judgedAnswer,
@@ -33,8 +40,6 @@ import {
     rowAnswers,
     type CapabilityLayerRow,
 } from "../../convex/gre/ai/capabilities/agreement";
-import { CAPABILITY_RELATIONS } from "../../convex/gre/ai/capabilities/types";
-import type { CapabilityRelation } from "../../convex/gre/ai/capabilities/types";
 import {
     CAPABILITY_SAMPLE_SIZE,
     PRECISION_MAX_WRONG_OF_30,
@@ -78,7 +83,7 @@ const RECALL_SEED_SALT = 0x5a3c1e97;
 export interface DrawCapabilitySampleInput {
     readonly file: CapabilitiesFile;
     readonly capability: string;
-    readonly relation: CapabilityRelation;
+    readonly relation: CapabilitySampleRelation;
     readonly seed: number;
     /** Every Card Capabilities row, reviewed or not. */
     readonly layer: readonly CapabilityLayerRow[];
@@ -95,7 +100,10 @@ export function drawCapabilitySample(
 ): CapabilitySampleFile {
     const { file, capability, relation, seed } = input;
     const rule = `${capability}.${relation}`;
-    const goals = sampleGoalKeys(capability);
+    const hate = relation === "hate";
+    const goals = hate
+        ? familyGoalKeys(capability)
+        : sampleGoalKeys(capability);
     const ruled = file.rules.some((row) =>
         goals.some((goal) => row.rule === `${goal}.${relation}`)
     );
@@ -104,9 +112,11 @@ export function drawCapabilitySample(
             `no derivator rule for ${rule} — rules: ${file.rules.map((r) => r.rule).join(", ")}`
         );
     }
-    const whole = familyQuestion(capability) !== null;
+    const whole = hate || familyQuestion(capability) !== null;
     const tagged: CapabilitySampleCard[] = file.cards.flatMap((card) => {
-        const carried = card[relation].filter((goal) => goals.includes(goal));
+        const carried = (
+            relation === "hate" ? (card.hate ?? []) : card[relation]
+        ).filter((goal) => goals.includes(goal));
         if (carried.length === 0) return [];
         const drawn = { cardId: card.id, name: card.name };
         return [whole ? { ...drawn, goals: carried } : drawn];
@@ -126,6 +136,7 @@ export function drawCapabilitySample(
         nominees.set(cardId, entry);
     };
     for (const row of input.layer) {
+        if (relation === "hate") break;
         if (goals.some((goal) => layerCarries(row, goal, relation) === true)) {
             nominate(row.cardId, "layer");
         }
@@ -186,7 +197,7 @@ export function serializeCapabilitySample(
 /** Where a sample is written when no `--out` is given. */
 export function defaultSamplePath(
     capability: string,
-    relation: CapabilityRelation
+    relation: CapabilitySampleRelation
 ): string {
     return `data/capability-samples/${capability}.${relation}.json`;
 }
@@ -226,7 +237,7 @@ function readHalf(
     isError: (carries: boolean) => boolean,
     of30: number,
     capability: string,
-    relation: CapabilityRelation
+    relation: CapabilitySampleRelation
 ): SampleHalfOutcome {
     const unjudged: CapabilitySampleCard[] = [];
     const disagreeing: CapabilitySampleCard[] = [];
@@ -333,7 +344,7 @@ export function formatSampleOutcome(outcome: SampleOutcome): string {
 }
 
 export const CAPABILITY_SAMPLE_USAGE = [
-    "usage: bun run capability:sample -- draw --capability <goal> --relation enabler|payoff [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--profiles <capabilities.json>] [--out <file.json>]",
+    "usage: bun run capability:sample -- draw --capability <goal> --relation enabler|payoff|hate [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--profiles <capabilities.json>] [--out <file.json>]",
     "       bun run capability:sample -- read --sample <file.json> [--profiles <capabilities.json>]",
 ].join("\n");
 
@@ -341,7 +352,7 @@ export type CapabilitySampleArgs =
     | {
           command: "draw";
           capability: string;
-          relation: CapabilityRelation;
+          relation: CapabilitySampleRelation;
           seed: number;
           from?: string;
           nominations?: string;
@@ -398,8 +409,14 @@ export function parseCapabilitySampleArgs(
     const capability = flags.get("--capability");
     if (capability === undefined) fail("draw needs --capability");
     const relation = flags.get("--relation");
-    if (!CAPABILITY_RELATIONS.includes(relation as CapabilityRelation)) {
-        fail(`--relation must be one of ${CAPABILITY_RELATIONS.join(", ")}`);
+    if (
+        !CAPABILITY_SAMPLE_RELATIONS.includes(
+            relation as CapabilitySampleRelation
+        )
+    ) {
+        fail(
+            `--relation must be one of ${CAPABILITY_SAMPLE_RELATIONS.join(", ")}`
+        );
     }
     const seedText = flags.get("--seed") ?? "1";
     const seed = Number(seedText);
@@ -407,7 +424,7 @@ export function parseCapabilitySampleArgs(
     return {
         command,
         capability,
-        relation: relation as CapabilityRelation,
+        relation: relation as CapabilitySampleRelation,
         seed,
         from: flags.get("--from"),
         nominations: flags.get("--nominations"),

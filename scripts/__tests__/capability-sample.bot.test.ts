@@ -249,6 +249,123 @@ describe("capability:sample — a family (ADR 0192 Amendment I, point 4)", () =>
     });
 });
 
+describe("capability:sample — the hate role (ADR 0192 Amendment I, point 5)", () => {
+    /** Two cards deny the graveyard, one of them only to creature cards;
+     *  one card only fills its own graveyard. */
+    const file: CapabilitiesFile = {
+        ...generatedFixture(),
+        rules: [
+            { rule: "in-graveyard.any.enabler", fires: 1, unread: 0 },
+            { rule: "in-graveyard.any.hate", fires: 1, unread: 0 },
+            { rule: "in-graveyard.creature.hate", fires: 2, unread: 0 },
+        ],
+        cards: [
+            {
+                id: "prov-00",
+                name: "Crypt",
+                enabler: [],
+                payoff: [],
+                hate: ["in-graveyard.any", "in-graveyard.creature"],
+            },
+            {
+                id: "prov-01",
+                name: "Cage",
+                enabler: [],
+                payoff: [],
+                hate: ["in-graveyard.creature"],
+            },
+            {
+                id: "prov-02",
+                name: "Looting",
+                enabler: ["in-graveyard.any"],
+                payoff: [],
+            },
+        ],
+    };
+
+    it("draws the cards the hate rule tags, from every goal of the family", () => {
+        const sample = draw({
+            file,
+            capability: "in-graveyard",
+            relation: "hate",
+        });
+        expect(sample.relation).toBe("hate");
+        expect(sample.fires).toBe(2);
+        expect(sample.precision).toEqual([
+            {
+                cardId: "prov-01",
+                name: "Cage",
+                goals: ["in-graveyard.creature"],
+            },
+            {
+                cardId: "prov-00",
+                name: "Crypt",
+                goals: ["in-graveyard.any", "in-graveyard.creature"],
+            },
+        ]);
+    });
+
+    it("the layer stores no hate: only the model nominates the recall half", () => {
+        const sample = draw({
+            file,
+            capability: "in-graveyard",
+            relation: "hate",
+            layer: [
+                {
+                    cardId: "plain-01",
+                    enabler: ["lands-in-graveyard"],
+                    payoff: ["lands-in-graveyard"],
+                    reviewed: false,
+                },
+            ],
+            modelNominations: ["plain-02", "prov-00"],
+        });
+        expect(sample.recall).toEqual([
+            {
+                cardId: "plain-02",
+                name: "Card plain-02",
+                nominatedBy: ["model"],
+            },
+        ]);
+    });
+
+    it("refuses a family that declares no hate", () => {
+        expect(() =>
+            draw({ file, capability: "cheat", relation: "hate" })
+        ).toThrow(/no derivator rule for cheat\.hate/);
+    });
+
+    it("is read against the hate question's own yes answers", () => {
+        const sample: CapabilitySampleFile = {
+            ...sampleFixture(),
+            // A family with no question on its sides: the hate question is
+            // still its own.
+            capability: "go-wide",
+            relation: "hate",
+        };
+        const answered = (
+            cardId: string,
+            yes: boolean
+        ): CapabilityLayerRow => ({
+            cardId,
+            // The registry rows say nothing about hate.
+            enabler: [],
+            payoff: yes ? [] : ["go-wide"],
+            reviewed: true,
+            judged: ["go-wide.hate"],
+            affirmed: yes ? ["go-wide.hate"] : [],
+        });
+        const outcome = readCapabilitySample(sample, [
+            ...range("p", 0, 26).map((cardId) => answered(cardId, true)),
+            ...range("p", 26, 30).map((cardId) => answered(cardId, false)),
+            ...range("r", 0, 30).map((cardId) => answered(cardId, false)),
+        ]);
+        expect(outcome.rule).toBe("go-wide.hate");
+        expect(outcome.precision).toMatchObject({ errors: 4, verdict: "miss" });
+        expect(outcome.recall).toMatchObject({ errors: 0, verdict: "pass" });
+    });
+});
+
 /** A hand-worked sample: 30 precision cards p-00..p-29, 30 recall cards
  *  r-00..r-29. */
 function sampleFixture(): CapabilitySampleFile {
@@ -414,6 +531,15 @@ describe("capability:sample — flags", () => {
             relation: "payoff",
             seed: 3,
         });
+        expect(
+            parseCapabilitySampleArgs([
+                "draw",
+                "--capability",
+                "ramp",
+                "--relation",
+                "hate",
+            ])
+        ).toMatchObject({ capability: "ramp", relation: "hate" });
         expect(
             parseCapabilitySampleArgs(["read", "--sample", "s.json"])
         ).toEqual({ command: "read", sample: "s.json", profiles: undefined });
