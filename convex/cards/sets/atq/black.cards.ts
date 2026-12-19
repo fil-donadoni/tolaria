@@ -142,8 +142,9 @@ export const yawgmothDemon = defineCard(() => ({
 }));
 
 // Priest of Yawgmoth — {1}{B} 1/2. "{T}, Sacrifice an artifact: Add an amount
-// of {B} equal to the sacrificed artifact's mana value." The script reads the
-// sacrificed artifact's mana value off the snapshot taken at commit. Modeled as a stack ability (see the CR 605.1a note
+// of {B} equal to the sacrificed artifact's mana value." The mana-value-derived
+// effect reads the sacrificed permanent's mv via getAdditionalSacrificeMv
+// (snapshotted at commit). Modeled as a stack ability (see the CR 605.1a note
 // in `atq/red.cards.ts`, tracked-by: #3989).
 export const priestOfYawgmoth = defineCard(() => ({
     id: "c9fd4054-42fc-4f95-a6f7-369a5da43dd5",
@@ -163,10 +164,18 @@ export const priestOfYawgmoth = defineCard(() => ({
                 "{T}, Sacrifice an artifact: Add an amount of {B} equal to the sacrificed artifact's mana value.",
             cost: { tap: true, sacrificeFilter: { types: "Artifact" } },
             useStack: true,
-            // The produced {B} reads the cost-sacrificed artifact's
-            // last-known mana value off the stack item's snapshot (CR
-            // 608.2h), taken when the cost was paid.
-            effects: [
+            // The value model's reading, `{ sacrificed: { read: "manaValue"
+            // } }`: the {B} amount is the cost-sacrificed artifact's
+            // last-known mana value, snapshotted onto the stack item when the
+            // cost was paid (CR 608.2h). The same script could run as
+            // `effects`, but the smoke sweep's generator pays no additional
+            // sacrifice cost, so such a site would be a new unguarded skip in
+            // a baseline that only shrinks (tracked-by: #13597).
+            resolve: (ctx: SpellContext) => {
+                const mv = ctx.getAdditionalSacrificeMv() ?? 0;
+                if (mv > 0) ctx.addManaTo(ctx.controller, { B: mv });
+            },
+            aiEffects: [
                 {
                     op: "addMana",
                     mana: { B: { sacrificed: { read: "manaValue" } } },

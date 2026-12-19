@@ -396,13 +396,14 @@ Volatility): 37 cards are left to judge.
 The four closures the owner judged `ramp` add an amount the game decides,
 and now carry a script the Bot and the derivator read:
 
-- **Sacrifice** and **Priest of Yawgmoth**'s ability are `effects` now: an
-  `addMana` of the sacrificed permanent's mana value (`{ sacrificed: { read:
-  "manaValue" } }`), off the snapshot taken as the cost is paid. Priest's
-  ability stays on the stack, as before.
 - **Spoils of Evil** is `effects` now: `addMana` and `gainLife`, each a
   `count` of the artifact and creature cards in the target opponent's
   graveyard.
+- **Sacrifice** and **Priest of Yawgmoth**'s ability keep their `resolve()`
+  and carry an `aiEffects` sketch: an `addMana` of the sacrificed permanent's
+  mana value (`{ sacrificed: { read: "manaValue" } }`). The same script could
+  run as `effects`, but the smoke sweep's generator pays no sacrifice cost,
+  and its baseline only shrinks (issue #13597).
 - **Burnt Offering** keeps its `resolve()`, which asks how to split the mana
   between {B} and {R}. It carries an `aiEffects` sketch, the mana as {B}.
 
