@@ -37,9 +37,12 @@ import {
     mulliganVectors,
 } from "./mulligan";
 import type { Verdict } from "../verdicts/types";
+import type { Move } from "../../moves";
+import type { GameState } from "../../state";
 import {
     PLAYBOOK_ENTRY_SCHEMA,
     type PlaybookEntry,
+    type NamedVector,
     type PlaybookGame,
     type PlaybookSource,
     type PlaybookVectors,
@@ -96,6 +99,30 @@ export function playbookVectorsOf(
         }
         return mulliganVectors(spot);
     }
+    const { state, seatId, moves, read } = rebuiltPlaybookDecision(verdict);
+    return {
+        position: read(state),
+        candidates: moves.map((move) =>
+            read(candidateSettledState(state, seatId, move))
+        ),
+    };
+}
+
+/** A recorded decision rebuilt: its position, the deciding seat, its
+ *  candidates resolved in order, and the Generated Vector read of any board
+ *  for that seat with the Verdict's deck knowledge. Throws when the position
+ *  no longer rebuilds or a candidate no longer resolves. */
+export function rebuiltPlaybookDecision(
+    verdict: Pick<
+        Verdict,
+        "id" | "spec" | "setup" | "seat" | "deckKnowledge" | "candidates"
+    >
+): {
+    state: GameState;
+    seatId: string;
+    moves: Move[];
+    read: (board: GameState) => NamedVector;
+} {
     // The rebuild reads the position and the candidate keys only; the answer
     // is filled so the record is a well-formed Verdict, never read.
     const asVerdict: Verdict = {
@@ -115,16 +142,11 @@ export function playbookVectorsOf(
         state,
         scenarioOfVerdict(asVerdict)
     );
-    const read = (board: typeof state) =>
+    const read = (board: GameState): NamedVector =>
         sortedNamedEntries(
             generatedVector(board, seatId, undefined, deckKnowledge)
         );
-    return {
-        position: read(state),
-        candidates: resolved.moves.map((move) =>
-            read(candidateSettledState(state, seatId, move))
-        ),
-    };
+    return { state, seatId, moves: resolved.moves, read };
 }
 
 /** What a Verdict that does not lower says instead. */
