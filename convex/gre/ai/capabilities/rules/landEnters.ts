@@ -167,13 +167,20 @@ function putsBoundInPlay(op: EffectOp): boolean {
 /** Whether what a site does makes one more land enter under its
  *  controller's control. `putsItself`: the card is a land, so moving itself
  *  onto the battlefield is one. A pick or a target "a permanent card" can
- *  answer with a land counts (ADR 0192 Amendment I): the goal is the entry. */
-function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
+ *  answer with a land counts (ADR 0192 Amendment I): the goal is the entry.
+ *  `blinks`: whether a permanent exiled and returned (a flicker) counts — an
+ *  entry, but the land was already in play. */
+function givesLand(
+    site: ScriptedSite,
+    putsItself: boolean,
+    blinks: boolean
+): boolean {
     const landPicks = new Set<string>();
     for (let i = 0; i < site.ops.length; i++) {
         const f = fields(site.ops[i]);
         // A permanent exiled and named: it may come back (a flicker).
         if (f.op === "exile" && typeof f.bind === "string") {
+            if (!blinks) continue;
             const index = fields(f.target).target;
             const target =
                 typeof index === "number"
@@ -245,7 +252,7 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
                     f.controller === "controller" &&
                     (hasType(f.token as ExpandedCardDefinition, "Land") ||
                         scriptedSitesOf(f.token as ExpandedCardDefinition).some(
-                            (s) => givesLand(s, false)
+                            (s) => givesLand(s, false, blinks)
                         ))
                 );
             case "moveZone": {
@@ -269,14 +276,25 @@ function givesLand(site: ScriptedSite, putsItself: boolean): boolean {
 }
 
 function readMeets(def: ExpandedCardDefinition): MeetsReading {
+    return readLandEntries(def, true);
+}
+
+/** Whether a card makes one more land enter under its controller's control,
+ *  and from where it does. `blinks`: whether a land exiled and returned
+ *  counts — an entry the `land-enters` payoff sees, though no land more is
+ *  in play after it (the `ramp` enabler's question). */
+export function readLandEntries(
+    def: ExpandedCardDefinition,
+    blinks: boolean
+): MeetsReading {
     const extraDrop =
         def.extraLandDrops !== undefined ||
         (def.classLevelBars ?? []).some((b) => b.extraLandDrops !== undefined);
     const isLand = hasType(def, "Land");
     const giving = [
-        ...scriptedSitesOf(def).filter((s) => givesLand(s, isLand)),
+        ...scriptedSitesOf(def).filter((s) => givesLand(s, isLand, blinks)),
         // The ability moves a library card, never the permanent it was given to.
-        ...grantedSitesOf(def).filter((s) => givesLand(s, false)),
+        ...grantedSitesOf(def).filter((s) => givesLand(s, false, blinks)),
     ];
     if (!extraDrop && giving.length === 0) return { fires: false, unread: [] };
     const inPlay =
