@@ -9631,6 +9631,9 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     // A departed source is read as last-known counters, never acted on: both
     // live objects are battlefield permanents (issue #11428).
     moveCounters: BATTLEFIELD_ONLY,
+    // Names a card (no object); `recordOnSource` writes only the source
+    // permanent still on the battlefield.
+    nameCard: BATTLEFIELD_ONLY,
     phaseOut: BATTLEFIELD_ONLY,
     preventDamage: BATTLEFIELD_ONLY,
     preventRegeneration: BATTLEFIELD_ONLY,
