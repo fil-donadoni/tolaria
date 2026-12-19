@@ -43,6 +43,7 @@ import { SCRIPT_HOST_FIELDS } from "../../effectOpChildren";
 import { projectedToGameState } from "../../stateAdapter";
 import {
     CARRIERS,
+    COMBAT_MEASURES,
     COUNT_ZONES,
     MANA_POOL_KINDS,
     MANA_SYMBOLS,
@@ -327,6 +328,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "mode",
         // mulligans taken before the game (CR 103.5)
         "mulligans",
+        // what an attack does (issue #13540)
+        "combat",
         // the derived-Capability family (ADR 0192)
         "cap",
         "enabler",
@@ -359,6 +362,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         ...POINTED_KINDS,
         ...OBJECT_STATUSES,
         ...PERMANENT_COUNTER_CLASSES,
+        // Issue #13540: what an attack does.
+        ...COMBAT_MEASURES,
     ]);
 
     const segments = new Set<string>();
