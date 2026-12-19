@@ -110,6 +110,7 @@ if (arm !== undefined) {
                     positions: outcome.positions.length,
                     skipped: outcome.skipped,
                     byKind: outcome.byKind,
+                    error: outcome.error,
                 },
             }),
             ...outcome.positions.map((position) =>
@@ -118,7 +119,7 @@ if (arm !== undefined) {
         ];
         appendFileSync(outPath, lines.join("\n") + "\n");
         console.log(
-            `${outcome.gameId}: ${outcome.reason}, ${outcome.positions.length} positions`
+            `${outcome.gameId}: ${outcome.reason}${outcome.error ? ` (${outcome.error})` : ""}, ${outcome.positions.length} positions`
         );
     }
 }

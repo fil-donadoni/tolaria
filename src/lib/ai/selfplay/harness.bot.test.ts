@@ -62,6 +62,9 @@ describe("self-play harness (search-error guard)", () => {
         );
         // The exception did NOT propagate; the game ended as a harness guard.
         expect(result.reason).toBe("search-error");
+        // issue #13552 — the guard keeps the thrown message, so a sample run
+        // can count its errors by cause instead of by reason alone.
+        expect(result.error).toBe("boom in rollout");
         // A guard stop is NOT a decisive win/loss.
         expect(result.winnerId).toBeNull();
         expect(result.loserId).toBeNull();
