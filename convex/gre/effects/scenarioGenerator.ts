@@ -72,6 +72,7 @@ import {
     applyCreatureTypeReplacement,
     applyLandTypeReplacement,
     LAND_SUBTYPE_MANA,
+    manaValue as costManaValue,
 } from "../constants";
 import { printedCardColors } from "../../cards/colors";
 import {
@@ -88,6 +89,7 @@ import {
     playerRestrictionIsGameLong,
 } from "../playerRestrictions";
 import { registerTokenDefinition } from "../../cards";
+import { exileWithAttachments } from "../state";
 import {
     makeInstance,
     makePlayer,
@@ -158,6 +160,11 @@ export interface SmokeSourceSpec {
      *  indicator), so a colour-setting Op on `$source` starts from the colour
      *  the card really has. Absent or empty is colourless. */
     readonly colors?: readonly Color[];
+    /** The host's printed mana value (CR 202.3), read off the mana cost the
+     *  caller gave; an empty cost is 0. Absent where the definition names no
+     *  cost at all, and the seeded source then keeps the generic {C}. A sweep
+     *  that must know whether its own source is a member reads this. */
+    readonly manaValue?: number;
     readonly onBattlefieldAtResolution: boolean;
     /** The zone the source's OWN departure from the battlefield moved it to,
      *  when that departure is what fired the triggered ability; absent for
@@ -197,6 +204,12 @@ export type SmokeHost =
            *  activated ability, whose stack item carries no firing event, so
            *  an `$event` subject stays unmodelled there. */
           readonly triggerEvents?: readonly GameEventType[];
+          /** CR 610.3 / ADR 0028 — the host's card arms an exile-and-return
+           *  bundle in one of its own scripts (`exileWithAttachments`), so a
+           *  `returnExiledForSource` of the same card has a bundle to return.
+           *  Absent: nothing the card does is known to arm one, and the
+           *  return stays a card-paired skip. */
+          readonly armsExileBundle?: true;
       };
 
 /** The host of a spell-site script — the fail-closed default: no source
@@ -533,6 +546,9 @@ export function abilityHost(
         manaCost?: ManaCost;
         colorIndicator?: Color[];
         staticAbilities?: CardDefinition["staticAbilities"];
+        activatedAbilities?: readonly { effects?: readonly EffectOp[] }[];
+        triggeredAbilities?: readonly { effects?: readonly EffectOp[] }[];
+        triggerDescriptors?: readonly { effects?: readonly EffectOp[] }[];
     },
     onBattlefieldAtResolution: boolean,
     /** An ACTIVATED ability announces its X (CR 107.3a); a triggered one does
@@ -556,6 +572,7 @@ export function abilityHost(
     return {
         site: "ability",
         xAnnounced,
+        ...(armsExileBundle(definition) ? { armsExileBundle: true } : {}),
         ...(triggerEvents === undefined
             ? {}
             : {
@@ -576,6 +593,9 @@ export function abilityHost(
                 ? {}
                 : { toughness: definition.toughness }),
             ...hostColors(definition),
+            ...(definition.manaCost === undefined
+                ? {}
+                : { manaValue: costManaValue(definition.manaCost) }),
             onBattlefieldAtResolution: onBattlefield,
             ...(departedTo === undefined ? {} : { departedTo }),
             ...(resolvesFrom !== undefined &&
@@ -585,6 +605,27 @@ export function abilityHost(
                 : {}),
         },
     };
+}
+
+/** CR 610.3 / ADR 0028 — whether any of the definition's own ability scripts
+ *  exiles with `exileWithAttachments`, at any depth: the Op that arms the
+ *  bundle a paired `returnExiledForSource` returns. */
+function armsExileBundle(definition: {
+    activatedAbilities?: readonly { effects?: readonly EffectOp[] }[];
+    triggeredAbilities?: readonly { effects?: readonly EffectOp[] }[];
+    triggerDescriptors?: readonly { effects?: readonly EffectOp[] }[];
+}): boolean {
+    const abilities = [
+        ...(definition.activatedAbilities ?? []),
+        ...(definition.triggeredAbilities ?? []),
+        ...(definition.triggerDescriptors ?? []),
+    ];
+    return abilities.some((ability) => {
+        const effects = ability.effects ?? [];
+        return effects
+            .concat(nestedOps(effects))
+            .some((op) => op.op === "exileWithAttachments");
+    });
 }
 
 /** CR 105.2 / 202.2 — the printed colours a host definition gives the
@@ -768,6 +809,9 @@ export interface Scenario {
      *  by player; absent when the script exiles none. Read by the `moveZone`
      *  assertor. */
     exiledGraveyards?: Readonly<Record<string, readonly string[]>>;
+    /** The bundles armed before resolution for a `returnExiledForSource`
+     *  (`armHeldBundles`); absent when the script returns none. */
+    heldBundles?: SeededHeldBundles;
     /** What the script's announced slots hold (drives the synthetic card's
      *  `targetRequirement`): a player, a battlefield permanent, a card in a
      *  graveyard, a spell on the stack, or nothing announced. */
@@ -1071,13 +1115,20 @@ function sourceCardId(source: SmokeSourceSpec): string {
     // not mint one id (last registration would win).
     const colors = (source.colors ?? []).slice();
     // The colours ride on a colour indicator (CR 202.2e), never on the cost:
-    // the seeded source's mana value stays the {C} every source has.
-    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}${colors.length === 0 ? "" : `|${colors.join("")}`}`;
+    // the cost is generic mana worth the host's printed mana value
+    // (CR 202.3), or the {C} of a source whose host gave no cost.
+    const printed = source.manaValue;
+    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}${colors.length === 0 ? "" : `|${colors.join("")}`}${printed === undefined ? "" : `|mv${printed}`}`;
     registerTokenDefinition({
         id,
         name: id,
         rarity: "common",
-        manaCost: { C: 1 },
+        manaCost:
+            printed === undefined
+                ? { C: 1 }
+                : printed === 0
+                  ? {}
+                  : { generic: printed },
         types,
         subtypes,
         ...(colors.length === 0 ? {} : { colorIndicator: colors }),
@@ -1238,6 +1289,9 @@ interface Requirements {
      *  under, by binding (`recordSlotBinding`) — what a delayed trigger's
      *  `$b.controller` capture is predicted from. */
     slotBindings: Map<string, number>;
+    /** A `returnExiledForSource` the scenario pairs with a bundle it arms
+     *  (`analyseBundleReturn`). */
+    returnsHeldBundle?: true;
     /** The Op `analyseOp` is walking — stamped on each skip it raises. */
     currentOp?: EffectOp;
 }
@@ -2789,15 +2843,6 @@ const SCENARIO_SKIPS = {
         code: "op-own-tests",
         reason: `Op "exileSelf" redirects the resolving spell's own destination to exile — covered by the Op's interpreter tests`,
     },
-    // CR 603.7a / ADR 0028 — the return half only has an observable
-    // outcome if a PRIOR `exileWithAttachments` already armed a bundle
-    // for the SAME source, which the canned generator doesn't
-    // sequence (same rationale as `unattach` after `attach`). Explicit
-    // skip — covered by the Op's own hand-written interpreter tests.
-    returnExiledForSource: {
-        code: "card-paired-mechanism",
-        reason: `Op "returnExiledForSource" only has an observable outcome after a prior exileWithAttachments armed a bundle — covered by the Op's interpreter tests`,
-    },
     // CR 608.2h / 400.7 (issue #2384) — the pair's whole point is that
     // the write and the read happen in TWO SEPARATE resolutions of two
     // DIFFERENT abilities of the same source, arbitrarily far apart. A
@@ -3520,6 +3565,35 @@ function isScenarioSkipped(
     op: EffectOp
 ): op is Extract<EffectOp, { op: ScenarioSkippedOp }> {
     return Object.prototype.hasOwnProperty.call(SCENARIO_SKIPS, op.op);
+}
+
+/** The skip a `returnExiledForSource` the generator cannot pair raises.
+ *  Spelled once and never reworded: `smokeSkipForm` hashes the reason. */
+const BUNDLE_RETURN_SKIP_REASON = `Op "returnExiledForSource" only has an observable outcome after a prior exileWithAttachments armed a bundle — covered by the Op's interpreter tests`;
+
+/**
+ * CR 610.3 / 610.3c — the return half of an exile-until-leaves pair: every
+ * bundle keyed to the source comes back to the battlefield under its owner's
+ * control. It has an outcome only after the card's own `exileWithAttachments`
+ * armed a bundle (`SmokeHost.armsExileBundle`), so the scenario arms one
+ * through that same primitive (`armHeldBundles`), keyed to the seeded source:
+ * on the battlefield, or gone when its own leaving fired the return
+ * (CR 603.10a). A card that arms nothing, or a source the run cannot key,
+ * keeps the card-paired skip.
+ */
+function analyseBundleReturn(req: Requirements): void {
+    const host = req.host;
+    const keyed =
+        host.site === "ability" &&
+        host.armsExileBundle === true &&
+        (host.source.onBattlefieldAtResolution ||
+            host.source.departedTo !== undefined);
+    if (!keyed) {
+        skipBecause(req, "card-paired-mechanism", BUNDLE_RETURN_SKIP_REASON);
+        return;
+    }
+    req.returnsHeldBundle = true;
+    if (seedableSource(req) !== undefined) req.sourceSubject = true;
 }
 
 /** The skip a `mayPay` the generator does not answer raises. Spelled once and
@@ -5842,6 +5916,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         case "forEach":
             analyseForEach(op, req);
             return;
+        case "returnExiledForSource":
+            analyseBundleReturn(req);
+            return;
         case "attach":
             analyseAttach(op, req);
             return;
@@ -6699,6 +6776,95 @@ function raisedLife(req: Requirements, seat: string): { life?: number } {
     return req.raisedLife?.has(seat) ? { life: SMOKE_RAISED_LIFE } : {};
 }
 
+/** The bundles a scenario arms before a `returnExiledForSource` resolves, by
+ *  the id of the card each holds and its owner. */
+export interface SeededHeldBundles {
+    /** Held by the seeded source: the return puts it back. */
+    readonly returnedId: string;
+    /** Held by another source: the return leaves it in exile. */
+    readonly keptId: string;
+    readonly ownerId: string;
+}
+
+const HELD_BUNDLE_RETURNED_ID = "gen-held-returned";
+const HELD_BUNDLE_KEPT_ID = "gen-held-kept";
+const HELD_BUNDLE_OTHER_SOURCE_ID = "gen-held-other-source";
+
+/**
+ * CR 610.3 / 701.13a — what the card's own exile half did before its return
+ * resolves: the opponent's filler creature, controlled by the caster, exiled
+ * through the same `exileWithAttachments` primitive the Op calls, in a bundle
+ * keyed to the seeded source; and an opponent's filler held by another
+ * source, which "each permanent exiled with it" never names. The returned
+ * card's last controller is not its owner, so "under its owner's control"
+ * (CR 610.3c) has a wrong answer to tell apart.
+ */
+function armHeldBundles(state: GameState): SeededHeldBundles {
+    const caster = findPlayer(state, CASTER_ID);
+    const opponent = findPlayer(state, OPPONENT_ID);
+    caster.battlefield.push(
+        makeInstance(FILLER_CARD_ID, {
+            id: HELD_BUNDLE_RETURNED_ID,
+            controllerId: CASTER_ID,
+            ownerId: OPPONENT_ID,
+            zone: "battlefield",
+        })
+    );
+    opponent.battlefield.push(
+        makeInstance(FILLER_CARD_ID, {
+            id: HELD_BUNDLE_KEPT_ID,
+            controllerId: OPPONENT_ID,
+            ownerId: OPPONENT_ID,
+            zone: "battlefield",
+        })
+    );
+    const arm = (id: string, sourceId: string): void => {
+        exileWithAttachments(state, id, {
+            sourceId,
+            returnTapped: false,
+            includeAttachments: false,
+        });
+    };
+    arm(HELD_BUNDLE_RETURNED_ID, SOURCE_PERMANENT_ID);
+    arm(HELD_BUNDLE_KEPT_ID, HELD_BUNDLE_OTHER_SOURCE_ID);
+    return {
+        returnedId: HELD_BUNDLE_RETURNED_ID,
+        keptId: HELD_BUNDLE_KEPT_ID,
+        ownerId: OPPONENT_ID,
+    };
+}
+
+/** CR 610.3c — the source's bundle came back: its card on its owner's
+ *  battlefield under its owner's control and out of exile, no bundle keyed to
+ *  the source left; the other source's card still exiled and held. */
+function heldBundleAssertion(scenario: Scenario): Assertion | null {
+    const held = scenario.heldBundles;
+    if (held === undefined) return null;
+    const { returnedId, keptId, ownerId } = held;
+    return {
+        label: `returnExiledForSource returns the card exiled with $source under its owner's control, and leaves another source's card exiled`,
+        check: (post) => {
+            const exiled = (id: string): boolean =>
+                post.players.some((p) => p.exile.some((c) => c.id === id));
+            const back = findPlayer(post, ownerId).battlefield.find(
+                (c) => c.id === returnedId
+            );
+            const bundles = post.exileHeld ?? [];
+            const bad = [
+                back?.controllerId === ownerId ? [] : [`${returnedId} back`],
+                exiled(returnedId) ? [`${returnedId} still exiled`] : [],
+                bundles.some((b) => b.sourceId === SOURCE_PERMANENT_ID)
+                    ? ["$source still holds a bundle"]
+                    : [],
+                exiled(keptId) && bundles.some((b) => b.hostId === keptId)
+                    ? []
+                    : [`${keptId} released`],
+            ].flat();
+            return { ok: bad.length === 0, detail: bad.join(", ") };
+        },
+    };
+}
+
 function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     settleChoiceDiscards(req);
     settleChoicePermanents(req);
@@ -7199,6 +7365,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     );
     if (departure !== undefined && "skip" in departure) return departure;
     if (departure !== undefined) sourcePermanentId = SOURCE_PERMANENT_ID;
+    // CR 603.10a — a return fired by its source's own leaving keys the bundle
+    // to a source that is on no battlefield: seeded by id alone.
+    if (req.returnsHeldBundle === true) sourcePermanentId = SOURCE_PERMANENT_ID;
     if (eventSubject !== undefined) {
         // A sweep over the announced targets reads only the seats it seeded
         // by id, never the unannounced subject (CR 601.2c).
@@ -7319,6 +7488,8 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
 
     if (spellSeed !== undefined)
         assertSeededSpellsLegal(req, state, targetSpellIds);
+    const heldBundles =
+        req.returnsHeldBundle === true ? armHeldBundles(state) : undefined;
 
     return {
         state,
@@ -7388,6 +7559,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(Object.keys(exiledGraveyards).length === 0
             ? {}
             : { exiledGraveyards }),
+        ...(heldBundles === undefined ? {} : { heldBundles }),
         ...(req.slotBindings.size === 0
             ? {}
             : { slotBindings: Object.fromEntries(req.slotBindings) }),
@@ -7531,6 +7703,10 @@ type SweepOutcome =
     | { readonly kind: "grant"; readonly ability: string }
     /** CR 400.7 — a graveyard card the sweep moves to exile. */
     | { readonly kind: "exile" }
+    /** CR 610.3 / 701.13a — each member leaves the battlefield for its
+     *  owner's exile, held in a bundle keyed to the seeded source that the
+     *  source's leaving returns (`exileWithAttachments`, ADR 0028). */
+    | { readonly kind: "exileUntilLeaves" }
     /** CR 608.2c — the cards an earlier sweep exiled (by a reveal, or into
      *  the source's linked pile), put onto the battlefield as one instruction
      *  under their owners' control. */
@@ -7791,6 +7967,13 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
                 isLiteralOrX(body.amount) &&
                 holdsOnlyKeys(body, ["to", "amount"])
                 ? { kind: "damage", amount: body.amount }
+                : null;
+        case "exileWithAttachments":
+            // CR 610.3 — "exile each … until this leaves the battlefield":
+            // the bare form, host-only (no counters noted, nothing bundled
+            // with it, nothing bound).
+            return isEachRef(body.target) && holdsOnlyKeys(body, ["target"])
+                ? { kind: "exileUntilLeaves" }
                 : null;
         case "grantAbility":
             // CR 613.1f — a keyword granted in layer 6 reads back off the
@@ -8182,6 +8365,11 @@ function planSweep(
             : { kind: "destroy" };
     if (outcome === null || !outcomeReadableOn(outcome, selector.specs.members))
         return null;
+    if (
+        outcome.kind === "exileUntilLeaves" &&
+        !sourceSparedBy(select, selector.seats, req)
+    )
+        return null;
     const seats = sweepSeats(selector, guard);
     // CR 702.12b — an indestructible member on a swept seat: the destroy
     // leaves it, so the payoff must skip it.
@@ -8213,6 +8401,46 @@ function planSweep(
         excludesSource: select.excludeSource === true,
         ...(destroyed === null ? {} : { payoff: destroyed.payoff }),
     };
+}
+
+/**
+ * CR 610.3 / 610.3b — an exile-until-leaves sweep keys every bundle to its
+ * source, so the source must be a seeded permanent the sweep provably spares:
+ * a member source would exile itself midway, and every member after it would
+ * then stay where it is. Spared when the set says "other", covers no seat of
+ * the caster's, or has a filter clause the host's own kind fails (a type it
+ * lacks or excludes, a mana value above the ceiling). Anything else — a clause
+ * this reader does not decide — keeps the sweep unplanned.
+ */
+function sourceSparedBy(
+    select: Extract<ForEachOp["select"], { set: "permanents" }>,
+    seats: readonly string[],
+    req: Requirements
+): boolean {
+    const source = seedableSource(req);
+    if (source === undefined) return false;
+    if (select.excludeSource === true || !seats.includes(CASTER_ID))
+        return true;
+    const filter = select.filter;
+    if (filter === undefined) return false;
+    const types: readonly string[] = source.types;
+    const named = (value: unknown): readonly string[] =>
+        typeof value === "string"
+            ? [value]
+            : Array.isArray(value)
+              ? value.filter((v): v is string => typeof v === "string")
+              : [];
+    if (named(filter.excludeType).some((type) => types.includes(type)))
+        return true;
+    const wanted = named(filter.type);
+    if (wanted.length > 0 && !wanted.some((type) => types.includes(type)))
+        return true;
+    const ceiling = filter.manaValueAtMost;
+    return (
+        typeof ceiling === "number" &&
+        source.manaValue !== undefined &&
+        source.manaValue > ceiling
+    );
 }
 
 /** The filler's characteristics, for a target sweep whose body reads none. */
@@ -8585,6 +8813,8 @@ function analyseForEach(op: ForEachOp, req: Requirements): void {
         req.sourceSubject = true;
         if (plan.outcome.kind === "untap") req.sourceTapAction = "untap";
     }
+    // The bundles are keyed to the source, so it is seeded under a known id.
+    if (plan.outcome.kind === "exileUntilLeaves") req.sourceSubject = true;
     req.sweeps.push(plan);
 }
 
@@ -8945,6 +9175,27 @@ function sweepCheckFor(
                 if (hit) return (returned || exiled) && !stayed;
                 return stayed && !exiled;
             };
+        // CR 610.3 / 701.13a — a member is in its owner's exile, held by a
+        // bundle the source keys; anything spared stays, held by none.
+        case "exileUntilLeaves": {
+            const ownerId = sweepPermanent(pre, id)?.ownerId;
+            return (post, hit) => {
+                const exiled = post.players.some(
+                    (p) => p.id === ownerId && p.exile.some((c) => c.id === id)
+                );
+                const bundles = (post.exileHeld ?? []).filter(
+                    (b) => b.hostId === id
+                );
+                const stayed = sweepPermanent(post, id) !== undefined;
+                if (hit)
+                    return (
+                        exiled &&
+                        !stayed &&
+                        bundles.some((b) => b.sourceId === SOURCE_PERMANENT_ID)
+                    );
+                return stayed && !exiled && bundles.length === 0;
+            };
+        }
         case "life":
         case "draw":
         case "lifeLock":
@@ -9254,9 +9505,13 @@ function sweepAssertion(
             },
         };
     }
+    // The source an exile-until-leaves sweep keys is one it spares
+    // (`sourceSparedBy`).
+    const sparesSource =
+        sweep.excludesSource || outcome.kind === "exileUntilLeaves";
     const untouched = sweep.bystanderIds.concat(
         sweep.survivorIds,
-        sweep.excludesSource && scenario.sourcePermanentId !== undefined
+        sparesSource && scenario.sourcePermanentId !== undefined
             ? [scenario.sourcePermanentId]
             : []
     );
@@ -9510,6 +9765,7 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
 }
 
 const OP_ASSERTORS: AssertorTable = {
+    returnExiledForSource: (_op, scenario) => heldBundleAssertion(scenario),
     forEach: (rawOp, scenario, pre) =>
         pickActionAssertion(rawOp as ForEachOp, scenario) ??
         sweepAssertion(rawOp, scenario, pre),
