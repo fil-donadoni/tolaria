@@ -25,7 +25,7 @@ const W = DEFAULT_EVAL_WEIGHTS;
 const TALISMAN = getCardByName("Talisman of Conviction").id; // {2}, R/W
 const MOX = getCardByName("Mox Pearl").id; // {0}, W
 const WILD_GROWTH = getCardByName("Wild Growth").id; // {G} aura rider
-const TUNDRA = getCardByName("Tundra").id; // a dual land
+const PAINLAND = getCardByName("Adarkar Wastes").id; // the Talisman's mana shape on a land
 
 /** The hand face's mana-source worth of one untapped source at `weights`. */
 const oneSource = (weights: EvalWeights = W) =>
@@ -80,7 +80,7 @@ describe("a non-creature mana source in hand reads its mana-source worth (CR 605
     });
 
     it("a land keeps its floor: its body is the mana term on both faces", () => {
-        expect(cardValueById(TUNDRA)).toBe(nonCreatureBodyRaw(0));
+        expect(cardValueById(PAINLAND)).toBe(nonCreatureBodyRaw(0));
     });
 });
 
