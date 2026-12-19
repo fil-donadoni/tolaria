@@ -22,7 +22,8 @@ unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Cap
 more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
 `ramp` and the hate role have rules (issue #13075); `removal` and `ramp`
 have samples drawn (seed 14), not yet judged; so has the hate role of
-`in-graveyard`, `ramp` and `go-wide` (issue #13447).
+`in-graveyard`, `ramp` and `go-wide` (issue #13447). `direct-damage` has
+rules and both samples drawn (seed 14), not yet judged (issue #13548).
 
 **Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
 enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
@@ -281,6 +282,15 @@ with the mana once, the `removal` enabler sample after the owner's reading
 small X (Chalice of the Void, Engineered Explosives) and Ensnaring Bridge's
 hate of large attackers are left to the Playbook (point 8), not to a rule.
 
+`direct-damage` is a family the owner ruled on 2026-12-19 (issue #13548):
+damage or life loss dealt to an opponent outside combat, stated by its
+payoff as `discard` is. Its enabler reads damage or a loss of life an
+opponent can be dealt, sharing `removal`'s reading of who a target can be and
+the sites `removal` reads (`effectSitesOf`); its payoff a trigger on an
+opponent dealt damage or losing life, a condition on an opponent having lost
+life this turn (spectacle among them) and start your engines!. The counts and
+the samples are `docs/research/capability-direct-damage.md`.
+
 **What the first wave showed.** The owner's answers on the Lands samples were
 mixed, because the registry's rows did not ask one kind of question.
 `lands-in-graveyard` names a goal (a land card in my graveyard);
@@ -330,6 +340,7 @@ provider of land cards in the graveyard, though it is one.
    | `go-wide`, `sacrifice-fodder`, `cheap-spell` | — | same |
    | `artifact-count` | — | `cheap-artifact`, renamed |
    | `removal`          | creature, land, permanent, spell on the stack, hand  | new; one role only: it answers a card             |
+   | `direct-damage`    | —                                                    | new (issue #13548): damage or life loss to an opponent |
 
    "Dies" is inside "leaves": what kills a permanent enables both. An enabler
    of `land-enters` enables `ramp` only when it nets a land (a fetch land does
