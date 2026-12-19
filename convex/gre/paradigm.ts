@@ -34,7 +34,11 @@
 import { tryGetDefinition } from "../cards";
 import type { EffectOp } from "../cards/types";
 import { createCardCopyInExile } from "./castCopy";
-import type { GameState, StackItem } from "./state/declarations";
+import type {
+    CardInstanceState,
+    GameState,
+    StackItem,
+} from "./state/declarations";
 
 export const PARADIGM_KEYWORD = "paradigm";
 
@@ -127,16 +131,18 @@ export function createParadigmCopy(state: GameState, item: StackItem): void {
     if (item.delayedPayload?.[PARADIGM_COPY_BINDING] !== undefined) return;
     const def = tryGetDefinition((item.card as { id?: string }).id ?? "");
     if (!def) return;
-    const copyId = createCardCopyInExile(
-        state,
-        {
-            card: { id: def.id },
-            types: def.types.slice(),
-            subtypes: (def.subtypes ?? []).slice(),
-            staticAbilities: (def.staticAbilities ?? []).slice(),
-        },
-        item.controllerId
-    );
+    const copiable: CardInstanceState = {
+        id: "",
+        card: { id: def.id },
+        types: def.types.slice(),
+        subtypes: (def.subtypes ?? []).slice(),
+        staticAbilities: (def.staticAbilities ?? []).slice(),
+        controllerId: item.controllerId,
+        ownerId: item.controllerId,
+        zone: "exile",
+        isTapped: false,
+    };
+    const copyId = createCardCopyInExile(state, copiable, item.controllerId);
     item.delayedPayload = {
         ...(item.delayedPayload ?? {}),
         [PARADIGM_COPY_BINDING]: [copyId],

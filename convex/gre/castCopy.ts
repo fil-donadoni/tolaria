@@ -18,10 +18,7 @@ import type {
  *  Every array copied, never aliased to the card's own. */
 export function createCardCopyInExile(
     state: GameState,
-    card: Pick<
-        CardInstanceState,
-        "card" | "types" | "subtypes" | "staticAbilities" | "imagePrintId"
-    >,
+    card: CardInstanceState,
     ownerId: string
 ): string {
     const id = allocInstanceId(state);
