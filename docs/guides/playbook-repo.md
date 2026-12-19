@@ -242,6 +242,37 @@ entry, so it may be quoted in the public tracker.
 Each kind the report names owes an issue for the entries that close it, or a
 line saying why not.
 
+## The census of activations
+
+Written by issue #13539. It shows which parts of an activation the
+Generated Vector cannot see, so the columns that close the gap are chosen
+from counts, not from reading the code.
+
+```bash
+bun run playbook:activate-census --store <entries.jsonl>[,…]
+```
+
+For every activation candidate of every `activate` entry, the engine half
+(`convex/gre/ai/blade/__tests__/playbook-activate-census.spec.ts`) rebuilds
+the position and reads (`convex/gre/ai/playbook/activateReading.ts`):
+
+- `costOnly`: the candidate's vector carries none of its effect. Either it
+  equals the vector of the **cost board** (the same settled probe, with the
+  announced stack object removed before it resolves, or a mana ability's
+  mana taken back out of the pool), or the probe stopped before the effect
+  resolved. A `repeat-loop` has no single cost to separate, so it is left
+  out of this share.
+- `suspended`: the settled probe still holds the activation on the stack.
+  This happens when a response stops on its own choice.
+- `=pass` / `=other`: the candidate's vector equals `pass`'s, or another
+  candidate's.
+- `response`: the decision was taken with the stack non-empty.
+
+The table prints these per move kind and per Op of the ability's script. An
+activation counts once under each of its Ops. `(mana)` marks a mana ability
+with no script, and `(closure)` marks one resolved by code. The output
+holds counts and shares only, never an entry, so it may be quoted.
+
 ## Sideboarding Plans
 
 **Dormant since 2026-12-14** (issue #12028): the owner rejected static
