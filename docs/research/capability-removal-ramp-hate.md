@@ -325,7 +325,7 @@ judge.
 
 ## The owner's reading of the `ramp` enabler (issue #13538)
 
-> **Measured at `16c27f95e` (2026-12-19)**, the owner's export of 2026-12-19; the
+> **Measured at `ae19463a6` (2026-12-19)**, the owner's export of 2026-12-19; the
 > sample of PR #13368 (seed 14).
 
 Read by `capability:sample -- read`, the sample misses: precision 3 wrong of
