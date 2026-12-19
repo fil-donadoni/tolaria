@@ -387,3 +387,44 @@ judged cards and brings 26 new ones; the recall half is 30 cards, 19 judged.
 On the judged cards it stands at 0 wrong and 5 missed (Burnt Offering,
 Spoils of Evil, Priest of Yawgmoth, Burning-Tree Emissary, Vessel of
 Volatility): 37 cards are left to judge.
+
+## The mana closures scripted (issue #13591)
+
+> **Measured on `2d8cc60f4` (2026-12-19)** plus the scripts of issue
+> #13591, by `bun run capabilities:derive`.
+
+The four closures the owner judged `ramp` add an amount the game decides,
+and now carry a script the Bot and the derivator read:
+
+- **Spoils of Evil** is `effects` now: `addMana` and `gainLife`, each a
+  `count` of the artifact and creature cards in the target opponent's
+  graveyard.
+- **Sacrifice** and **Priest of Yawgmoth**'s ability keep their `resolve()`
+  and carry an `aiEffects` sketch: an `addMana` of the sacrificed permanent's
+  mana value (`{ sacrificed: { read: "manaValue" } }`). The same script could
+  run as `effects`, but the smoke sweep's generator pays no sacrifice cost,
+  and its baseline only shrinks (issue #13597).
+- **Burnt Offering** keeps its `resolve()`, which asks how to split the mana
+  between {B} and {R}. It carries an `aiEffects` sketch, the mana as {B}.
+
+| Rule                                    | Cards before | Cards now |
+| --------------------------------------- | -----------: | --------: |
+| `ramp.enabler`                          |          643 |       647 |
+| `aggro.hate`                            |        1,113 |     1,114 |
+| `cheat.creature-from-*.payoff` (each)   | 4,531; 4,521 | 4,530; 4,520 |
+| `cheat.permanent-from-*.payoff` (each)  | 5,467; 5,451 | 5,466; 5,450 |
+
+Spoils of Evil's life gain makes it `aggro` hate. Priest of Yawgmoth leaves
+the `cheat` payoffs because its ability can now be read whole: that rule
+takes a card it cannot read whole, as with Rag Man in issue #13350. No other
+card moves. No admitted row reads these rules, so no stored vector moves.
+Of the five judged cards still missed on the owner's export, two are left:
+Burning-Tree Emissary and Vessel of Volatility.
+
+**What the Bot reads.** This is the leaf's gain from the card in hand, in the
+blade's discard-as-cost position, before the scripts → after them: Sacrifice
+and Burnt Offering −5.78 → −0.17, Priest of Yawgmoth 77.53 → 89.33, Spoils of
+Evil 14.22 → −4.17. A `count` read in hand grounds at one card. The last
+value is not a mistake: facing an empty graveyard, Spoils adds nothing. Two
+`must` pairs pin the change: Spoils of Evil discarded over Dark Ritual, and
+Twiddle discarded over Sacrifice.

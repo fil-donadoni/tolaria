@@ -900,6 +900,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A bounce land taps for two (CR 305.2 caps the drops, not the
             // mana a land adds).
             "Simic Growth Chamber",
+            // Mana once or again, its amount read off the game: the
+            // sacrificed permanent's mana value, the artifact and creature
+            // cards of an opponent's graveyard.
+            "Sacrifice",
+            "Burnt Offering",
+            "Priest of Yawgmoth",
+            "Spoils of Evil",
         ],
         // A land is a land drop; a fetch land nets none; mana once that nets
         // none: a filter (Manamorphose, Chromatic Sphere), an arrival or a
@@ -1272,7 +1279,7 @@ describe("ramp: mana from a trigger that repeats in play", () => {
 
 describe("ramp: mana once, its amount read off the game", () => {
     // Dark Ritual's {B}{B}{B}, read as an amount the game decides: the
-    // catalogue's closures (Sacrifice, Spoils of Evil) carry no script yet.
+    // shapes Sacrifice and Spoils of Evil script, on a fixed card body.
     const ritual = card("Dark Ritual");
     const amounted = (amount: unknown): ExpandedCardDefinition => ({
         ...ritual,

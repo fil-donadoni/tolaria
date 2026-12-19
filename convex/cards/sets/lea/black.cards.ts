@@ -1134,16 +1134,23 @@ export const sacrifice = defineCard(() => ({
     additionalCosts: {
         sacrificeFilter: { types: "Creature" },
     },
-    // NOT DSL-migratable (ADR 0045): the produced {B} amount equals the
-    // sacrificed creature's mana value (a runtime read, getAdditionalSacrificeMv).
-    // The EffectValue grammar has no sacrificed-cost / mana-value member, so the
-    // amount is not statically expressible. Planned-migratable. Blocked on: a
-    // mana-value / sacrificed-cost EffectValue construct.
+    // The value model's reading, `{ sacrificed: { read: "manaValue" } }`:
+    // the {B} amount is the cost-sacrificed creature's last-known mana value
+    // (CR 608.2h). The same script could run as `effects`, but the smoke
+    // sweep's generator pays no additional sacrifice cost, so such a site
+    // would be a new unguarded skip in a baseline that only shrinks
+    // (tracked-by: #13597).
     resolve: (ctx: SpellContext) => {
         const mv = ctx.getAdditionalSacrificeMv();
         if (mv === undefined || mv <= 0) return;
         ctx.addMana({ B: mv });
     },
+    aiEffects: [
+        {
+            op: "addMana",
+            mana: { B: { sacrificed: { read: "manaValue" } } },
+        },
+    ],
 }));
 
 // Scavenging Ghoul — "At the beginning of each end step, put a corpse counter
