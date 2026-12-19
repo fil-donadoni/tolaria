@@ -3084,11 +3084,16 @@ function isSourceShieldMatch(value: unknown): boolean {
     return m.colors !== undefined || m.cardType !== undefined;
 }
 
-/** CR 201.4a (issue #1085 / #2713) — the two printed strengths of a "choose a
+/** CR 201.4a (issue #1085 / #2713) — the printed strengths of a "choose a
  *  card name" restriction: "other than a basic land card name" (Desperate
- *  Research) and "a nonland card name" (Cabal Therapy). */
+ *  Research), "a nonland card name" (Cabal Therapy) and "a land card name"
+ *  (Petrified Hamlet). */
 function isNameRestriction(value: unknown): boolean {
-    return value === "no-basic-land" || value === "no-land";
+    return (
+        value === "no-basic-land" ||
+        value === "no-land" ||
+        value === "land-only"
+    );
 }
 
 /** The destination zones a `moveZone` Op may name (EffectMoveZone).
@@ -8186,7 +8191,11 @@ const OP_SCHEMAS: OpSchemaTable = {
             prompt: isNonEmptyString,
             bind: bindingDeclaration("picks"),
         },
-        optional: { nameRestriction: isNameRestriction },
+        optional: {
+            nameRestriction: isNameRestriction,
+            // CR 607.2d — also remember the name on the source permanent.
+            recordOnSource: (v: unknown) => v === true,
+        },
     },
     // CR 205.3m (issue #3721) — "Choose a creature type." during resolution.
     // `bind` is REQUIRED, exactly as it is on `nameCard`: the chosen type is

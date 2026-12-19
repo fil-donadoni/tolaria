@@ -16943,6 +16943,14 @@ export function buildSpellContext(
             if (!found) return;
             found.card.chosenModeId = modeId;
         },
+        // CR 607.2d — a resolving name choice remembered on the permanent its
+        // linked "the chosen name" ability reads. No-op off the battlefield
+        // (CR 608.2b).
+        setChosenName(instanceId: string, name: string): void {
+            const found = findOnBattlefield(state, instanceId);
+            if (!found) return;
+            found.card.chosenName = name;
+        },
         // CR 122.6: remove up to `count` counters of `type`. Returns the
         // number actually removed (clamped to current count).
         removeCounter(

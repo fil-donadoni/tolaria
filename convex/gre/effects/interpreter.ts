@@ -8278,6 +8278,14 @@ export const OP_EXECUTORS: {
             nameRestriction: op.nameRestriction,
         });
         if (named === undefined) return "suspend"; // enqueued — wait
+        // CR 607.2d — remembered on the source for its linked "the chosen
+        // name" ability. `$source` resolves only while the source is still the
+        // same object on the battlefield (CR 400.7, 608.2b).
+        if (op.recordOnSource === true) {
+            const source = resolveObjectRef(ctx, { ref: SOURCE_BINDING });
+            if (source?.type === "permanent")
+                ctx.setChosenName(source.id, named);
+        }
     },
     // CR 205.3m (issue #3721) — "Choose a creature type." DURING resolution,
     // the `nameCard` sibling for creature types. A thin adapter over
