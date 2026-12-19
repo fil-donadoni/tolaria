@@ -22318,6 +22318,159 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #13350, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
+    // -----------------------------------------------------------------------
+    // Issue #13591 — a mana closure is worth the mana its script reads. The
+    // four closures that add an amount the game decides (Sacrifice, Burnt
+    // Offering, Priest of Yawgmoth, Spoils of Evil) had no script a valuer
+    // read; in hand each sat at the blind floor. Measured in this position
+    // (the leaf's gain from the card in hand), floor → script: Sacrifice
+    // -5.78 → -0.17, Spoils of Evil 14.22 → -4.17. Same discard-as-cost
+    // shape as the Urza's Chalice pair above; on the opponent's end step,
+    // with one Mountain, no hand card is castable. Each pair's twin reverses
+    // the hand order.
+    //
+    // Spoils of Evil adds {C} and life per artifact or creature card in the
+    // opponent's graveyard, which holds none: it adds nothing, and the Bot
+    // kept it over a Dark Ritual (11.64) while it read the floor. Sacrifice
+    // adds {B} equal to the sacrificed creature's mana value; at the floor it
+    // read under a Twiddle (-3.78).
+    // -----------------------------------------------------------------------
+    {
+        label: "mana closure: discards a Spoils of Evil facing an empty graveyard over Dark Ritual to a discard cost (issue #13591)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Spoils of Evil", owner: "me", zone: "hand" },
+                { name: "Dark Ritual", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Spoils of Evil"),
+            describe:
+                "activates Dwarven Armorer naming Spoils of Evil for its discard cost",
+        },
+        note: "Issue #13591. Measured with `blade:probe`: 20/20 at 100, 200 and 400 iterations, ROBUST. Proof-of-failure: Spoils of Evil back on its `resolve()` reads 14.22, over the Dark Ritual's 11.64, and the Bot names Dark Ritual on 20/20 seeds.",
+    },
+    {
+        label: "mana closure: discards a Spoils of Evil facing an empty graveyard over Dark Ritual to a discard cost (hand order reversed, issue #13591)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Dark Ritual", owner: "me", zone: "hand" },
+                { name: "Spoils of Evil", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Spoils of Evil"),
+            describe:
+                "activates Dwarven Armorer naming Spoils of Evil for its discard cost",
+        },
+        note: "Issue #13591, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
+    {
+        label: "mana closure: discards Twiddle over Sacrifice to a discard cost (issue #13591)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Sacrifice", owner: "me", zone: "hand" },
+                { name: "Twiddle", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Twiddle"),
+            describe:
+                "activates Dwarven Armorer naming Twiddle for its discard cost",
+        },
+        note: "Issue #13591. Measured with `blade:probe`: 20/20 at 100, 200 and 400 iterations, ROBUST. Proof-of-failure: Sacrifice back on its `resolve()` reads -5.78, under the Twiddle's -3.78, and the Bot names Sacrifice on 20/20 seeds.",
+    },
+    {
+        label: "mana closure: discards Twiddle over Sacrifice to a discard cost (hand order reversed, issue #13591)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Twiddle", owner: "me", zone: "hand" },
+                { name: "Sacrifice", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Twiddle"),
+            describe:
+                "activates Dwarven Armorer naming Twiddle for its discard cost",
+        },
+        note: "Issue #13591, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
     {
         // -----------------------------------------------------------------------
         // Issue #11473 — the LONE wait: mana value enters the hand term as a

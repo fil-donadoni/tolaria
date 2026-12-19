@@ -164,26 +164,23 @@ export const priestOfYawgmoth = defineCard(() => ({
                 "{T}, Sacrifice an artifact: Add an amount of {B} equal to the sacrificed artifact's mana value.",
             cost: { tap: true, sacrificeFilter: { types: "Artifact" } },
             useStack: true,
-            // NOT DSL-migratable (ADR 0045, re-assessed): the produced {B}
-            // amount equals the sacrificed artifact's mana value (a runtime
-            // read, getAdditionalSacrificeMv, snapshotted onto the stack item
-            // when the cost was paid). A `manaValue` EffectValue member DOES now
-            // exist (`EffectManaValueValue`, cards/types.ts) but its `of`
-            // selector is an `EffectObjectSelector` (an announced target slot,
-            // `$source`, or `$each`) that reads the LIVE printed mana value of a
-            // BATTLEFIELD permanent — 0 once the object has left play (CR
-            // 608.2b). The sacrificed artifact here is an ADDITIONAL COST paid
-            // before the ability goes on the stack, so by resolve time it is
-            // already in the graveyard; there is no `EffectObjectSelector`
-            // variant naming "the object this ability's cost sacrificed" (no
-            // DSL wiring for `getAdditionalSacrificeMv`/`additionalSacrificeSnapshot`,
-            // see gre/state.ts). Planned-migratable. Blocked on: an
-            // `EffectObjectSelector` (or dedicated `EffectValue`) member reading
-            // the cost-sacrificed object's snapshotted mana value.
+            // The value model's reading, `{ sacrificed: { read: "manaValue"
+            // } }`: the {B} amount is the cost-sacrificed artifact's
+            // last-known mana value, snapshotted onto the stack item when the
+            // cost was paid (CR 608.2h). The same script could run as
+            // `effects`, but the smoke sweep's generator pays no additional
+            // sacrifice cost, so such a site would be a new unguarded skip in
+            // a baseline that only shrinks (tracked-by: #13597).
             resolve: (ctx: SpellContext) => {
                 const mv = ctx.getAdditionalSacrificeMv() ?? 0;
                 if (mv > 0) ctx.addManaTo(ctx.controller, { B: mv });
             },
+            aiEffects: [
+                {
+                    op: "addMana",
+                    mana: { B: { sacrificed: { read: "manaValue" } } },
+                },
+            ],
         },
     ],
 }));

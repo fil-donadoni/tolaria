@@ -31,12 +31,6 @@
     },
     {
         "class": "card",
-        "cardId": "1dae52a2-3af7-4b97-9d2e-2448b7c413fb",
-        "name": "Burnt Offering",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "3838c2a3-7fab-4976-9c1b-2891aee24e52",
         "name": "Camouflage",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -235,12 +229,6 @@
     },
     {
         "class": "card",
-        "cardId": "12164aee-6a27-4246-8d15-2d6dd20d92e9",
-        "name": "Sacrifice",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "73cba9cd-73d9-442e-bd99-9cba9f398b64",
         "name": "Sandstorm",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -249,12 +237,6 @@
         "class": "card",
         "cardId": "35c3a78d-cc79-4187-929a-8aa1d1469990",
         "name": "Simulacrum",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
-        "cardId": "fd368eb6-72f0-42d4-afa5-3daa7de949ff",
-        "name": "Spoils of Evil",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
     },
     {
@@ -1417,13 +1399,6 @@
         "cardId": "62858604-ca5a-4f69-a045-a7515ebfabf2",
         "name": "Power Surge",
         "abilityId": "power-surge-damage",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "c9fd4054-42fc-4f95-a6f7-369a5da43dd5",
-        "name": "Priest of Yawgmoth",
-        "abilityId": "priest-of-yawgmoth-mana",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
