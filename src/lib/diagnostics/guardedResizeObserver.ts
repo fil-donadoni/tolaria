@@ -2,11 +2,10 @@
 //
 // A measure → render feedback loop is a `ResizeObserver` callback whose state
 // change moves the very element it observes, which fires the observer again,
-// forever. Three shapes of it reached production: a face bitmap that grew its
-// slot a few px a round, an attached Equipment's image that flickered, and
-// search results whose faces cycled `blob:` ⇄ placeholder hundreds of times a
-// second. happy-dom has no layout engine, so no unit test can see the class;
-// the owner found each one by eye.
+// forever: a face bitmap growing its slot 5px a round, an attached Equipment's
+// image flickering, search results cycling their faces `blob:` ⇄ placeholder
+// hundreds of times a second. happy-dom has no layout engine, so no unit test
+// can see the class; it is found by eye.
 //
 // WHAT IS COUNTED: REVISITS OF A FEW SIZES. A loop is an OSCILLATION: the
 // observed element goes back and forth between a handful of exact sizes
