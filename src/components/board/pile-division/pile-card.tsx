@@ -56,6 +56,7 @@ export default function PileCard({
                 draggable={false}
                 className="pointer-events-none select-none card-corner border border-border object-cover shadow-md"
                 style={{
+                    ...attrs?.style,
                     width: CARD_W,
                     height: CARD_H,
                     boxShadow: dragging

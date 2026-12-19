@@ -220,7 +220,10 @@ function CardImageImpl({
                             data-card-face="printed"
                             {...attrs}
                             className="w-full h-full object-cover block select-none"
-                            style={{ WebkitTouchCallout: "none" }}
+                            style={{
+                                ...attrs.style,
+                                WebkitTouchCallout: "none",
+                            }}
                             alt={name}
                             decoding="async"
                             {...(lazy ? { loading: "lazy" as const } : {})}
