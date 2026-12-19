@@ -24613,6 +24613,7 @@
         {"id":"603.4","line":"// CR 603.4 — \"your graveyard\" is the SOURCE's controller's, not the","sites":1,"status":"baseline"},
         {"id":"601.4","line":"* - `kicked` — CR 601.4: a mode choice may consider the kicker decision that","sites":1,"status":"confirmed","ruleHash":"69638e3310dc4ed7"},
         {"id":"602.5","line":"// CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions are each","sites":1,"status":"confirmed","ruleHash":"e5faf05d78d071fd"},
+        {"id":"702.96a","line":"(`sweepReachOf`), and an overloaded spell (CR 702.96a). Its hate reads","sites":1,"status":"confirmed","ruleHash":"abcc8b02aaf28e2e"},
         {"id":"105.2","line":"/** CR 105.2 / CR 205.3 — the filter a mass pump's members match:","sites":1,"status":"confirmed","ruleHash":"9850b1c075ddb126"},
         {"id":"615.12","line":"/** CR 615.12 / 614.9 (issue #2231) — the two independent damage locks, threaded","sites":1,"status":"baseline"},
         {"id":"614.12","line":"// CR 614.12 / 616.1 (ADR 0190) — an accepted answer pays the cost (a","sites":1,"status":"confirmed","ruleHash":"9da7eefbb065d0bc"},
