@@ -5856,7 +5856,9 @@ function enumerateAbilityMoves(
         // resolves it (a battlefield permanent, or the graveyard/hand card of
         // a zone-restricted ability). This used to skip every closure-gated
         // ability outright, so the bot never activated Barbarian Ring's
-        // threshold ability even when the server would have accepted it.
+        // threshold ability even when the server would have accepted it. The
+        // per-turn cap (`oncePerTurn` / `maxActivationsPerTurn`) is read there
+        // too, through `activationCap`.
         if (activationPreconditionViolation(state, perm, ability) !== null) {
             continue;
         }
@@ -5874,13 +5876,6 @@ function enumerateAbilityMoves(
         // loyalty move the server rejects — the divergence that half-applies
         // the bot's `activateAbility → selectTarget` sequence.
         if (loyaltyActivationViolation(state, perm, ability) !== null) continue;
-        // CR 602.5 — once-per-turn enforcement.
-        if (
-            ability.oncePerTurn &&
-            (perm.activationsThisTurn?.[ability.id] ?? 0) > 0
-        ) {
-            continue;
-        }
         // CR 702.142a (Boast, issue #2375) — "Activate only if this creature
         // attacked this turn". A DECLARATIVE field, so every consumer (not
         // only this enumerator, which since issue #3441 also evaluates a

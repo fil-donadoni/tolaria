@@ -31,8 +31,7 @@ import { legalTargetSlots } from "../../types";
 // Now ACTIVE from shipped primitives only (no new SpellContext primitive):
 //   • Lim-Dûl's Cohort — BLOCKERS_CONFIRMED + `setTargetCantBeRegeneratedThisTurn`
 //     (the stale stub claimed only `destroy(cantBeRegenerated)` existed).
-//   • Soul Kiss — hard per-turn activation cap via `canActivate` reading the
-//     per-turn tally (the stale stub claimed `maxActivationsPerTurn` was needed).
+//   • Soul Kiss — hard per-turn activation cap, `maxActivationsPerTurn: 3`.
 //   • Lim-Dûl's Hex, Mind Whip — recurring pay-or-damage upkeep (host-controller
 //     phaseTrigger + requestMayPay; "{B} or {3}" composed from two may-pays).
 //   • Minion of Leshrac, Infernal Denizen, Norritt — sac-or-penalty upkeep,
@@ -2871,11 +2870,9 @@ export const soulBurn = defineCard(() => ({
 // Soul Kiss — "Enchant creature. {B}, Pay 1 life: Enchanted creature gets +2/+2
 // until end of turn. Activate no more than three times each turn." (CR 303.4
 // aura, CR 611.2a temp buff on the host, CR 602.5 hard per-turn activation cap.)
-// The cap "no more than three times each turn" is a true activation restriction:
-// `canActivate` reads the per-turn tally (`activationsThisTurn`, surfaced on
-// PermanentView) and rejects the 4th activation. NOTE: this is exactly the
-// `getActivationCount`+`canActivate` cap the issue (#655) confirmed ships today —
-// the old "needs `maxActivationsPerTurn`" stub comment was stale.
+// The cap "no more than three times each turn" is the declarative
+// `maxActivationsPerTurn: 3`, read off the source's per-turn tally
+// (`activationsThisTurn`) by the one cap reader every gate shares.
 export const soulKiss = defineCard(() => ({
     id: "42fbf6a5-86fe-41a3-891e-f72f11ad0aee",
     name: "Soul Kiss",
@@ -2893,10 +2890,8 @@ export const soulKiss = defineCard(() => ({
                 "{B}, Pay 1 life: Enchanted creature gets +2/+2 until end of turn. Activate no more than three times each turn.",
             cost: { mana: { B: 1 }, life: 1 },
             useStack: true,
-            // CR 602.5 — reject the 4th+ activation this turn. The tally is
-            // recorded before resolve runs, so checking `< 3` here caps it at 3.
-            canActivate: (source) =>
-                (source.activationsThisTurn?.["soul-kiss-pump"] ?? 0) < 3,
+            // CR 602.5 — the 4th activation this turn is prohibited.
+            maxActivationsPerTurn: 3,
             // NOT DSL-migratable (ADR 0045, issue #840): pumps the enchanted creature (getAttachedTo). Blocked on: an attached-object EffectObjectSelector, not pump.
             resolve: (ctx: SpellContext) => {
                 const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);

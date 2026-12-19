@@ -323,19 +323,14 @@ function isActivatableNow(
     // CR 716.2a (issue #3234) — a level bar the Class's current level does not
     // admit.
     if (classLevelActivationViolation(perm, ability) !== null) return false;
-    if (
-        ability.oncePerTurn === true &&
-        (perm.activationsThisTurn?.[ability.id] ?? 0) > 0
-    )
-        return false;
     // CR 302.6 — a {T} cost of a tapped or summoning-sick creature.
     if (
         ability.cost.tap === true &&
         (perm.isTapped || isTapLockedBySummoningSickness(perm))
     )
         return false;
-    // CR 602.1b / 602.5 — the ability's own printed restriction, through the
-    // predicate the mutation and the Bot read.
+    // CR 602.1b / 602.5 — the ability's own printed restriction and its
+    // per-turn cap, through the predicate the mutation and the Bot read.
     return activationPreconditionViolation(state, perm, ability) === null;
 }
 
