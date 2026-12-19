@@ -164,6 +164,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "701.47a",
         text: "To amass N, put N +1/+1 counters on an Army you control, first creating a 0/0 black Army creature token if you control none.",
     },
+    learn: {
+        source: "701.48a",
+        text: "To learn, you may discard a card to draw a card, or else you may reveal a Lesson card you own from outside the game and put it into your hand.",
+    },
     connive: {
         source: "701.50a",
         text: "When a permanent connives, its controller draws a card, then discards a card, and if a nonland card was discarded, puts a +1/+1 counter on it.",

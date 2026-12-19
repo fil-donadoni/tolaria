@@ -656,7 +656,9 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         name: "Learn",
         kind: "keyword-action",
         cr: "701.48",
-        status: "planned",
+        status: "implemented",
+        binding: "convex/cards/abilities/learn.ts learnOps",
+        note: 'CR 701.48a — "Learn" means "You may discard a card. If you do, draw a card. If you didn\'t discard a card, you may reveal a Lesson card you own from outside the game and put it into your hand." A keyword ACTION, never a `staticAbilities[]` grant string: printed as a spell\'s "Learn." line or as a triggered/activated ability\'s effect, so the row is the CR 701 census entry and the name authority for the `learnOps` factory, which the Oracle compiler\'s bare "learn" Verb Frame lowers to. NO new Op (primitive reuse, ADR 0045): `mayPay` with a one-card hand discard cost (the "you may discard a card. If you do" encoding), then `if` on its binding — `then` the `draw` Op, `else` the `bringFromOutsideGame` Op (CR 400.11b, the reveal of CR 701.20a included, optional by construction) filtered to `{ subtype: "Lesson" }` over the player\'s sideboard pool (CR 400.11a). An empty hand cannot pay, so the Lesson branch is the one offered. Every surface rides the shipped Ops: the may-pay prompt and the outside-the-game pick on the client, their Bot choice candidates, and their valuers.',
     },
     // 701.49 Venture into the Dungeon
     {

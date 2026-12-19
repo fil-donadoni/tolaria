@@ -671,6 +671,15 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.48a — "learn": the controller may discard a card to draw
+           * one, else may reveal a Lesson card they own from outside the game
+           * and put it into their hand. Only the bare keyword action is read;
+           * "learn twice" and "if you would learn" are other sentences.
+           */
+          readonly frame: "learn";
+      }
+    | {
+          /**
            * CR 701.61a — "forage": the controller exiles three cards from
            * their graveyard or sacrifices a Food. Only the bare keyword
            * action is read, and it lowers only inside "you may forage"
@@ -1283,6 +1292,7 @@ export const VERB_FRAMES: readonly {
     // the sentence table's attach, never this frame's.
     { name: "attachToEntered", opens: /^attach this equipment to it$/i },
     { name: "proliferate", opens: /^proliferate\b/i },
+    { name: "learn", opens: /^learn\b/i },
     { name: "forage", opens: /^forage\b/i },
     { name: "winGame", opens: /^you win the game\b/i },
     { name: "loseGame", opens: /^you lose the game\b/i },
@@ -1521,6 +1531,8 @@ const CLOAK_TOP = "cloak the top card of your library";
 const FORAGE = "forage";
 /** CR 701.34a — the bare keyword action, nothing trailing. */
 const PROLIFERATE = "proliferate";
+/** CR 701.48a — the bare keyword action, nothing trailing. */
+const LEARN = "learn";
 /** CR 701.37a — the keyword action and its count, nothing trailing. */
 const MONSTROSITY = /^monstrosity (\S+)$/;
 /** CR 701.46a — the keyword action and its count, nothing trailing. */
@@ -3280,6 +3292,13 @@ function readMember(
                 refused: `"${member}" — only the bare "Proliferate" is read`,
             };
         return { frames: [{ frame: "proliferate" }], referent };
+    }
+    if (opensFrame("learn", lower)) {
+        if (lower !== LEARN)
+            return {
+                refused: `"${member}" — only the bare "Learn" is read`,
+            };
+        return { frames: [{ frame: "learn" }], referent };
     }
     if (opensFrame("forage", lower)) {
         if (lower !== FORAGE)
