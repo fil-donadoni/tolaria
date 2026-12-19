@@ -55,6 +55,7 @@ import {
 import { landTypeChangeEffects } from "../cards/abilities/chooseLandType";
 import { empowerJaceOps } from "../cards/abilities/empowerJace";
 import { adaptOps } from "../cards/abilities/adapt";
+import { learnOps } from "../cards/abilities/learn";
 import type { KickedRefIR } from "./grammar/shared/condition";
 import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
 import { durationSpec, type DurationIR } from "./grammar/shared/duration";
@@ -7282,6 +7283,12 @@ function lowerFrameChain(
             // one who proliferates, choosing among every permanent and player.
             case "proliferate":
                 ops.push({ op: "proliferate", player: "controller" });
+                break;
+            // CR 701.48a — the ability's controller (or the spell's) learns:
+            // the shared `learnOps` composition, its discard answer bound
+            // under a name fresh within this script.
+            case "learn":
+                ops.push(...learnOps(walk.nextBind("learned")));
                 break;
             // CR 701.61a — forage is printed only as "you may forage", read
             // whole by `lowerOptionalForage`; a bare "Forage." is no form.
