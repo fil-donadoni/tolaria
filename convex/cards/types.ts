@@ -86,12 +86,13 @@ export type RevealUntilRestDestination =
 /** CR 201.4a — how far a "choose a card name" choice narrows the legal name
  *  space. `"no-basic-land"` is Desperate Research's "other than a basic land
  *  card name"; `"no-land"` is Cabal Therapy's "a nonland card name", which
- *  excludes every land and not only the basics (issue #2713). One enum rather
+ *  excludes every land and not only the basics (issue #2713); `"land-only"` is
+ *  the inverse, "choose a land card name" (Petrified Hamlet). One enum rather
  *  than one boolean per printed wording: the restriction rides the raised
  *  `PendingChoice` and is checked at submit time by the single authority
  *  `violatesNameRestriction`, which both the mutation and the bot's
  *  `isLegalNamedCard` read. */
-export type NameRestriction = "no-basic-land" | "no-land";
+export type NameRestriction = "no-basic-land" | "no-land" | "land-only";
 
 /** Where a resolving effect looks for the card name its chooser names
  *  (issue #8709). `"chooser-library"`: the chooser's own library (Demonic
@@ -5519,6 +5520,11 @@ export interface SpellContext {
      *  colour-filtered replacement/static that reads `self.chosenModeId`
      *  (the shipped Prismatic-Ward shield) immediately reflects the new pick. */
     setChosenMode: (instanceId: string, modeId: string) => void;
+    /** CR 607.2d — writes a permanent's remembered card name
+     *  (`chosenName`) during resolution: the `nameCard { recordOnSource }`
+     *  leg, the post-ETB sibling of the as-enters `name` choice (CR 614.12a).
+     *  No-op if the permanent has left the battlefield (CR 400.7). */
+    setChosenName: (instanceId: string, name: string) => void;
     /** CR 702.138b — true iff `target` is a permanent that ESCAPED (was cast
      *  from a graveyard via Escape, `CardInstanceState.escaped`). False for a
      *  non-permanent target or one that left play. Read by the `escaped`
@@ -23071,13 +23077,24 @@ export type EffectOp =
      *  boolean per wording (issue #2713): `"no-basic-land"` is Desperate
      *  Research's "other than a basic land card name", `"no-land"` is Cabal
      *  Therapy's "a NONLAND card name", which excludes every land, not only
-     *  the basics. Omitted = unrestricted (Petra Sphinx). */
+     *  the basics; `"land-only"` is "choose a LAND card name". Omitted =
+     *  unrestricted (Petra Sphinx).
+     *
+     *  `recordOnSource` — CR 607.2d: the choice is made by an ability whose
+     *  linked ability on the same object refers to "the chosen name" ("When
+     *  this land enters, choose a land card name. … Lands with the chosen name
+     *  have …"). The answer is ALSO written to the source permanent's
+     *  `CardInstanceState.chosenName`, the field every "the chosen name"
+     *  reader already consults (the `sourcesNamed: "chosen-name"` lock, the
+     *  `nameChosenBySource` filter). A source no longer on the battlefield
+     *  (CR 400.7 — a returned one is a new object) records nothing. */
     | {
           op: "nameCard";
           player: EffectPlayerRef;
           prompt: string;
           bind: string;
           nameRestriction?: NameRestriction;
+          recordOnSource?: true;
       }
     /** CR 701.38 (issue #2071) — VOTE for an object: "Starting with you,
      *  each player votes for a nonland permanent you don't control" (Council's
