@@ -85,10 +85,9 @@ export function pricesActivatedManaAbility(ability: ActivatedAbility): boolean {
  *  one with no declared potential may be restricted mana (CR 106.6): both
  *  stay unread. */
 export function pricesTriggeredManaAbility(ability: TriggeredAbility): boolean {
-    return (
-        ability.manaAbility === true &&
-        ability.manaBonusForPotential?.appliesTo === "host"
-    );
+    // A declared potential is set on triggered mana abilities alone
+    // (`TriggeredAbility.manaBonusForPotential`).
+    return ability.manaBonusForPotential?.appliesTo === "host";
 }
 
 /** The {@link ManaSourceShape} of `def`'s priced mana abilities, or
