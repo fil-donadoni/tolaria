@@ -301,7 +301,8 @@ cards; this issue reads three of them:
   token's abilities, as `tokenSitesOf` reads them for the other families).
 
 `removal` gains those three cards and loses none (`removal.creature` 1,536 →
-1,538, `removal.land` 90 → 91). Left:
+1,538, `removal.land` 90 → 91; `ramp` hate 204 → 205, Bend or Break now
+reaching a land). Left:
 
 - Goblin Medics: its trigger has no target once expanded, an engine bug
   (issue #13537); the rule reads it when the target is there.
@@ -309,11 +310,15 @@ cards; this issue reads three of them:
 - Vapor Snare: the owner's no, against a control change the rule reads as
   removal (Control Magic is one).
 
-| reading                     | precision wrong | recall missed |
-| --------------------------- | --------------: | ------------: |
-| as drawn                    |         1 of 30 |      18 of 30 |
-| against the rule, now       |         1 of 30 |       2 of 30 |
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn (PR #13346)             |         1 of 30 |      18 of 30 |
+| the same answers, the rule today |         1 of 30 |       2 of 30 |
 
-Drawn again at seed 14, the precision half would be 29 new cards (the
-population grew from 2,414 to 2,520, so the seeded shuffle picks others): the
-sample is kept and read against the rule as it stands.
+**Drawn again** at seed 14 on the rule as it stands, as the graveyard samples
+were after their rules changed: the population grew from 2,414 to 2,520 cards,
+so the seeded pick is mostly new. The precision half keeps 1 card the owner
+judged and brings 29 new ones; the recall half is 28 cards (every nominee the
+rule leaves untagged), 14 judged and 14 new. On the judged cards it stands at
+0 wrong and 2 missed (Goblin Medics, Season of the Witch): 43 cards are left to
+judge.
