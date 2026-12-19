@@ -47,6 +47,7 @@ import {
     goalNeedingSide,
 } from "../../../cards/capabilityRegistry";
 import type { ExpandedCardDefinition } from "../../../cards/types";
+import { AGGRO_RULES } from "./rules/aggro";
 import { ARTIFACT_COUNT_RULES } from "./rules/artifacts";
 import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
 import { CHEAT_RULES, TRIGGER_RULES } from "./rules/cheats";
@@ -146,6 +147,7 @@ export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...REMOVAL_RULES,
     ...DIRECT_DAMAGE_RULES,
     ...MASS_REMOVAL_RULES,
+    ...AGGRO_RULES,
 ];
 
 /** The key of one side of a goal: `<goal>.<enabler|payoff>` — the question a

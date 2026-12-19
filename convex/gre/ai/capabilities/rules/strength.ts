@@ -102,7 +102,7 @@ const SIZING_CHOICES: ReadonlySet<string> = new Set(["body", "copy"]);
 
 /** Whether the printed size is not the one the creature has in play: counted
  *  there (CR 604.3), chosen as it enters or copied (CR 614.1c). */
-function sizedInPlay(def: ExpandedCardDefinition): boolean {
+export function sizedInPlay(def: ExpandedCardDefinition): boolean {
     return (
         (def.staticEffects ?? []).some(({ kind }) => kind === "pt-cda") ||
         (def.entersWith?.asEnters ?? []).some(({ kind }) =>
@@ -111,13 +111,18 @@ function sizedInPlay(def: ExpandedCardDefinition): boolean {
     );
 }
 
-/** The creature's body: the reference one's size when its own is settled in
- *  play, nothing when it sacrifices itself on entering (Uro, Titan of
- *  Nature's Wrath). */
-function bodyOf(def: ExpandedCardDefinition): number {
-    if (!hasType(def, "Creature") || etbSelfSacrificeWeight(def) === 1) {
-        return 0;
-    }
+/** A creature's size and keywords once in play. */
+export interface BodyInPlay {
+    readonly power: number;
+    readonly toughness: number;
+    readonly keywords: readonly string[];
+}
+
+/** The creature's size and keywords in play: its printed size, with the
+ *  counters it enters with and the fixed bonuses of its static abilities
+ *  (Kird Ape); the reference body's size when its own is settled in play
+ *  (`sizedInPlay`). */
+export function bodyInPlay(def: ExpandedCardDefinition): BodyInPlay {
     const entry = entryCounterPtDelta(def);
     const printed = sizedInPlay(def)
         ? WORTH_CHEATING_BODY
@@ -137,7 +142,18 @@ function bodyOf(def: ExpandedCardDefinition): number {
             keywords.push(bonus.keyword);
         }
     });
-    return creatureValueRaw(power, toughness, keywords);
+    return { power, toughness, keywords };
+}
+
+/** The creature's body: the reference one's size when its own is settled in
+ *  play, nothing when it sacrifices itself on entering (Uro, Titan of
+ *  Nature's Wrath). */
+function bodyOf(def: ExpandedCardDefinition): number {
+    if (!hasType(def, "Creature") || etbSelfSacrificeWeight(def) === 1) {
+        return 0;
+    }
+    const { power, toughness, keywords } = bodyInPlay(def);
+    return creatureValueRaw(power, toughness, [...keywords]);
 }
 
 /** Whether an ability of the creature, read alone, comes out worth nothing:
