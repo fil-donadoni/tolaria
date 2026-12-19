@@ -46,6 +46,7 @@ import {
     grantedSitesOf,
     scriptedSitesOf,
     targetAt,
+    tokenSitesOf,
     type ScriptedSite,
 } from "./sites";
 
@@ -220,11 +221,43 @@ function countersTargetSpell(
 }
 
 /** The choices of a script, by the name they bind; a vote is read as the
- *  choice of a permanent among its candidates. */
+ *  choice of a permanent among its candidates, a division into piles as the
+ *  choice of either pile among the permanents divided (Bend or Break: an
+ *  opponent's lands), a delayed trigger's capture of a creature's combat
+ *  partners as a choice among the creatures across the combat (CR 508.1a,
+ *  509.1a: the active player attacks, the defending player blocks). */
 function choicesByBind(ops: readonly EffectOp[]): Map<string, Fields> {
     const out = new Map<string, Fields>();
     for (let i = 0; i < ops.length; i++) {
         const f = fields(ops[i]);
+        if (f.op === "divideIntoPiles") {
+            const objects = fields(f.objects);
+            if (objects.set !== "permanents") continue;
+            const pile = {
+                op: "choice",
+                zone: "battlefield",
+                filter: {
+                    ...fields(objects.filter),
+                    controller: objects.controller,
+                },
+            };
+            if (typeof f.chosenBind === "string") out.set(f.chosenBind, pile);
+            if (typeof f.otherBind === "string") out.set(f.otherBind, pile);
+            continue;
+        }
+        if (f.op === "delayedTrigger") {
+            const capture = fields(f.capture);
+            Object.keys(capture).forEach((bind) => {
+                const select = fields(fields(capture[bind]).select);
+                if (select.set !== "combatPartners") return;
+                out.set(bind, {
+                    op: "choice",
+                    zone: "battlefield",
+                    filter: { type: "Creature", controller: "opponent" },
+                });
+            });
+            continue;
+        }
         if (typeof f.bind !== "string") continue;
         if (f.op === "choice") out.set(f.bind, f);
         if (f.op === "vote") {
@@ -407,8 +440,12 @@ export function removalOf(def: ExpandedCardDefinition): {
 } {
     const answers = new Set<RemovalAnswer>();
     const reaches: RemovalReach[] = [];
+    const scripted = scriptedSitesOf(def);
     const sites = [
-        ...scriptedSitesOf(def),
+        ...scripted,
+        // A token the card makes for its controller removes what its own
+        // abilities remove (Weapons Manufacturing's Munitions).
+        ...scripted.flatMap(tokenSitesOf),
         ...grantedAbilitySitesOf(def),
         ...grantedSitesOf(def),
     ];
