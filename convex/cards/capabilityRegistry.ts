@@ -662,7 +662,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         quantities: CAPABILITY_QUANTITIES,
         hate: true,
         hateQuestion: {
-            text: "Denies the other deck its graveyard: exiles cards from a graveyard that is not only its controller's, all of them or one at a time (Tormod's Crypt, Relic of Progenitus, Scavenging Ooze, Bojuka Bog), shuffles them into a library, keeps cards from going to a graveyard (Rest in Peace, Leyline of the Void), or stops cards being cast or put onto the battlefield from a graveyard (Grafdigger's Cage). NO: a card that exiles or uses only its controller's own graveyard (delve, escape, Deathrite Shaman's own cards).",
+            text: "Denies the other deck its graveyard: exiles cards from a graveyard that is not only its controller's, all of them or one at a time (Tormod's Crypt, Relic of Progenitus, Scavenging Ooze, Bojuka Bog), shuffles them into a library, keeps cards from going to a graveyard (Rest in Peace, Leyline of the Void), or stops cards being cast or put onto the battlefield from a graveyard (Grafdigger's Cage). NO: a card that exiles or uses only its controller's own graveyard (delve, escape).",
             example: "Rest in Peace",
         },
         variants: [

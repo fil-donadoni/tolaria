@@ -38,7 +38,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Faithless Looting"],
     },
     "in-graveyard.creature": {
-        tags: ["Tormod's Crypt", "Relic of Progenitus"],
+        // Surgical Extraction: the graveyard of its target's owner.
+        tags: ["Tormod's Crypt", "Relic of Progenitus", "Surgical Extraction"],
         not: ["Raise Dead"],
     },
     // CR 508.1h: a cost to attack; a cap on attackers; a creature sweep.
@@ -49,11 +50,14 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Caverns of Despair",
             "Pyroclasm",
             "Wrath of God",
+            // Damage to each creature an opponent controls (CR 120.3).
+            "Tectonic Hazard",
         ],
         not: ["Lightning Bolt", "Swords to Plowshares", "Armageddon"],
     },
-    // A land removal of another player's lands; nonbasics made basic types
-    // (CR 305.7).
+    // A removal that can take another player's land, whatever else it
+    // takes; a sacrifice of lands asked of each player (CR 701.21a);
+    // nonbasics made basic types (CR 305.7).
     ramp: {
         tags: [
             "Armageddon",
@@ -61,8 +65,27 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Wasteland",
             "Blood Moon",
             "Magus of the Moon",
+            "Pillage",
+            "Acidic Slime",
+            "Vindicate",
+            "Jokulhaups",
+            "Tremble",
+            "Wildfire",
         ],
-        not: ["Swords to Plowshares", "Pyroclasm", "Vindicate", "Forest"],
+        // A nonland permanent (Abrupt Decay), a coloured one (Northern
+        // Paladin: a land has no colour, CR 105.2c), its controller's own
+        // lands (Crop Rotation, Roiling Regrowth).
+        not: [
+            "Swords to Plowshares",
+            "Pyroclasm",
+            "Forest",
+            "Abrupt Decay",
+            "Northern Paladin",
+            "Crop Rotation",
+            "Roiling Regrowth",
+            // Each player sacrifices a creature, not a land.
+            "Innocent Blood",
+        ],
     },
 };
 
@@ -99,6 +122,12 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         );
         expect(unread("Moat")).toContain("go-wide staticEffects[0]");
         expect(unread("Winter Orb")).toContain("ramp staticEffects[0]");
+        // Which creatures a static -1/-1 lowers is a closure.
+        expect(unread("Night of Souls' Betrayal")).toContain(
+            "go-wide staticEffects[0]"
+        );
+        // An Aura lowers the one creature it enchants: no sweep to name.
+        expect(unread("Dead Weight")).toEqual([]);
         // Read, so not unread.
         expect(unread("Ghostly Prison")).toEqual([]);
         expect(unread("Blood Moon")).toEqual([]);

@@ -6,7 +6,8 @@
 //
 // `in-graveyard` — a script that exiles cards from a graveyard not only its
 // controller's, or shuffles them into a library (CR 406, Tormod's Crypt,
-// Relic of Progenitus), of the variants its filter lets through: every card
+// Relic of Progenitus), the graveyard of a target's owner included
+// (Surgical Extraction), of the variants its filter lets through: every card
 // denies all three. Unread: a replacement on cards bound for a graveyard
 // (CR 614.1a, Rest in Peace, Leyline of the Void: whose cards, and which, is
 // a closure), a cast restriction (Grafdigger's Cage: from which zone is a
@@ -14,15 +15,19 @@
 //
 // `go-wide` — a tax on each attacker (CR 508.1h, Ghostly Prison,
 // Propaganda), a cap on how many creatures attack, or a sweep that takes or
-// hurts every creature not only its controller's (Pyroclasm). Unread: an
-// attack restriction on every creature (Moat: which creatures it stops is a
-// closure), an attack paid for by a sacrifice.
+// hurts every creature not only its controller's (Pyroclasm, Tectonic
+// Hazard). Unread: an attack restriction on every creature (Moat: which
+// creatures it stops is a closure), an attack paid for by a sacrifice, a
+// toughness lowered by a static effect (Night of Souls' Betrayal: which
+// creatures is a closure).
 //
-// `ramp` — a removal of lands not only its controller's (Stone Rain,
-// Armageddon: `removal.land`), or a type-changing effect that makes nonbasic
-// lands a basic land type (CR 305.7, Blood Moon). Unread: an untap
-// restriction (Winter Orb), lands made to enter tapped, any other land type
-// change.
+// `ramp` — a removal that can take a land not only its controller's (Stone
+// Rain, Armageddon, and Pillage's "artifact or land", Jokulhaups' sweep: what
+// the removal reaches, `removalOf`), a sacrifice of lands asked of another
+// player or of each player (CR 701.21a, Tremble), or a type-changing effect
+// that makes nonbasic lands a basic land type (CR 305.7, Blood Moon).
+// Unread: an untap restriction (Winter Orb), lands made to enter tapped, any
+// other land type change.
 
 import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
 import {
@@ -39,8 +44,16 @@ import {
     typeCanAnswer,
     type Fields,
 } from "./reads";
-import { answerOfSweep, removalAnswersOf } from "./removal";
-import { scriptedSitesOf, targetAt, type ScriptedSite } from "./sites";
+import { answerOfSweep, reachesLand, removalOf } from "./removal";
+import { childOpArrays } from "../../effectOpChildren";
+import {
+    flattenOps,
+    grantedAbilitySitesOf,
+    grantedSitesOf,
+    scriptedSitesOf,
+    targetAt,
+    type ScriptedSite,
+} from "./sites";
 
 // ── in-graveyard ────────────────────────────────────────────────────────
 
@@ -75,6 +88,19 @@ function anotherPlayers(
     return req !== undefined && req.controller !== "you";
 }
 
+/** Whether a zone owner is the owner of a target not only its controller's:
+ *  the graveyard of the card Surgical Extraction targets. */
+function ownsAnotherTarget(
+    site: ScriptedSite,
+    op: EffectOp,
+    owner: unknown
+): boolean {
+    const index = fields(fields(owner).ownerOf).target;
+    if (typeof index !== "number") return false;
+    const req = targetAt(site, op, index);
+    return req !== undefined && req.controller !== "you";
+}
+
 /** The filter of the cards a graveyard move takes: the choice that picked
  *  them, else its own, else the target card's. */
 function takenFilter(
@@ -91,7 +117,9 @@ function takenFilter(
             return { hits: false, filter: undefined };
         }
         return {
-            hits: anotherPlayers(site, op, choice.player),
+            hits:
+                anotherPlayers(site, op, choice.player) ||
+                ownsAnotherTarget(site, op, choice.zoneOwnerId),
             filter: choice.filter,
         };
     }
@@ -183,6 +211,27 @@ function limitsAttackers(effect: unknown): boolean {
     );
 }
 
+/** Whether a static effect lowers toughness by a fixed amount: a `pt-buff`
+ *  whose creatures are a closure (`applies`), so it may be every creature,
+ *  an opponent's, or the card itself, and is named unread, never tagged.
+ *  Never an Aura's or an Equipment's, which lowers the one creature it is
+ *  attached to (CR 303.4m, 301.5f). */
+function lowersToughnessStatically(
+    def: ExpandedCardDefinition,
+    effect: unknown
+): boolean {
+    const f = fields(effect);
+    const attached = (def.subtypes ?? []).some(
+        (subtype) => subtype === "Aura" || subtype === "Equipment"
+    );
+    return (
+        !attached &&
+        f.kind === "pt-buff" &&
+        typeof f.toughness === "number" &&
+        f.toughness < 0
+    );
+}
+
 /** The static effects that may deny `go-wide` and cannot be read. */
 const GO_WIDE_UNREAD: Readonly<Record<string, string>> = {
     "global-attack-restriction":
@@ -192,10 +241,18 @@ const GO_WIDE_UNREAD: Readonly<Record<string, string>> = {
 };
 
 /** Whether a script sweeps creatures not only its controller's: a sweep
- *  removal (`answerOfSweep`) whose filter lets creatures through. */
+ *  removal (`answerOfSweep`) whose filter lets creatures through, or damage
+ *  dealt to each creature not only its controller's (CR 120.3). */
 function sweepsCreatures(def: ExpandedCardDefinition): boolean {
     return scriptedSitesOf(def).some((site) =>
         site.ops.some((op) => {
+            const f = fields(op);
+            if (f.op === "dealDamageToEach") {
+                return (
+                    f.creatures !== undefined &&
+                    fields(f.creatures).controller !== "controller"
+                );
+            }
             if (answerOfSweep(op) === null) return false;
             const types = asList(
                 fields(fields(fields(op).select).filter).type as
@@ -212,7 +269,11 @@ function readGoWideHate(def: ExpandedCardDefinition): FamilyHateReading {
     const statics = def.staticEffects ?? [];
     const unread: UnreadShape[] = [];
     statics.forEach((effect, i) => {
-        const reason = GO_WIDE_UNREAD[fields(effect).kind as string];
+        const reason =
+            GO_WIDE_UNREAD[fields(effect).kind as string] ??
+            (lowersToughnessStatically(def, effect)
+                ? "a toughness lowered by a static effect: which creatures it lowers is a closure"
+                : undefined);
         if (reason !== undefined) {
             unread.push({ site: `staticEffects[${i}]`, reason });
         }
@@ -251,6 +312,51 @@ const RAMP_UNREAD: Readonly<Record<string, string>> = {
         "permanents made to enter tapped: whose, and which, is not read",
 };
 
+/** Whether a choice makes a player sacrifice a land of their choice. */
+function landSacrifice(f: Fields): boolean {
+    return (
+        f.op === "choice" &&
+        f.kind === "sacrifice-permanents" &&
+        landCanAnswer(f.filter)
+    );
+}
+
+/** Whether a `forEach` over every player (`{ set: "players" }`) asks each
+ *  of them, by `$each`, to sacrifice a land. */
+function eachPlayerSacrificesLand(op: EffectOp): boolean {
+    const f = fields(op);
+    if (f.op !== "forEach" || fields(f.select).set !== "players") {
+        return false;
+    }
+    const body: EffectOp[] = [];
+    childOpArrays(op).forEach((ops) => flattenOps(ops, body));
+    return body.some((inner) => {
+        const g = fields(inner);
+        return landSacrifice(g) && refOf(g.player) === "$each";
+    });
+}
+
+/** Whether a script makes a player other than its controller sacrifice a
+ *  land of their choice (CR 701.21a): an opponent, a target player, or each
+ *  player in turn (Tremble, Wildfire). An edict an opponent answers is
+ *  `removal`'s too; one asked of every player, its controller included, is
+ *  not, and still denies the other deck its lands. */
+function sacrificesOthersLands(def: ExpandedCardDefinition): boolean {
+    const sites = [
+        ...scriptedSitesOf(def),
+        ...grantedAbilitySitesOf(def),
+        ...grantedSitesOf(def),
+    ];
+    return sites.some((site) =>
+        site.ops.some(
+            (op) =>
+                eachPlayerSacrificesLand(op) ||
+                (landSacrifice(fields(op)) &&
+                    anotherPlayers(site, op, fields(op).player))
+        )
+    );
+}
+
 function readRampHate(def: ExpandedCardDefinition): FamilyHateReading {
     const statics = def.staticEffects ?? [];
     const unread: UnreadShape[] = [];
@@ -266,7 +372,9 @@ function readRampHate(def: ExpandedCardDefinition): FamilyHateReading {
         }
     });
     const denies =
-        removalAnswersOf(def).has("land") || statics.some(turnsNonbasics);
+        removalOf(def).reaches.some(reachesLand) ||
+        sacrificesOthersLands(def) ||
+        statics.some(turnsNonbasics);
     return { variants: denies ? [null] : [], unread };
 }
 
