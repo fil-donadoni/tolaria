@@ -999,9 +999,15 @@ export function coverageVerdict(
     }
     // One gap at or above the floor is grammar owed: once those rules land,
     // whatever stays below the floor makes the card Hand Tail — so a card with
-    // mixed gaps is pending, never stuck with no green state.
+    // mixed gaps is pending, never stuck with no green state. A below-floor gap
+    // a `grammar` claim holds (a Grammar Cluster took it) is grammar owed too:
+    // the rule lands before anyone hand-writes the card.
     const keys = ctx.gapKeys(row);
-    const above = keys.filter((key) => (ctx.leverage.get(key) ?? 0) >= floor);
+    const above = keys.filter(
+        (key) =>
+            (ctx.leverage.get(key) ?? 0) >= floor ||
+            ctx.claims.has(claimId("grammar", key))
+    );
     if (above.length > 0) {
         const open = above.find(
             (key) => !ctx.claims.has(claimId("grammar", key))
