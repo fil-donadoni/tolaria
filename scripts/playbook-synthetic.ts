@@ -59,6 +59,7 @@ import {
     decidedByDeck,
     decksAskingKind,
     formatKindCensus,
+    formatUndecidedCensus,
     kindCensus,
     planKindTopUp,
     type PlannedGame,
@@ -200,6 +201,8 @@ type GameLine = {
         /** Every decision by move kind (issue #12173); absent on a game
          *  written before the census, or killed at its time limit. */
         byKind?: Record<string, SyntheticKindTally>;
+        /** What ended an error game (issue #13552); absent before it. */
+        error?: string;
     };
 };
 
@@ -810,6 +813,11 @@ async function main(): Promise<void> {
         }
         console.log(
             `  ${played.length} games written (${played.filter((g) => g.decided).length} decided, ${played.filter((g) => g.reason === "timeout").length} timed out, ${played.filter((g) => g.side === "exam").length} exam-side skipped), ${rows.length} positions`
+        );
+        console.log(
+            formatUndecidedCensus(played)
+                .map((l) => `  ${l}`)
+                .join("\n")
         );
         if (args.topUp > 0) {
             const decided = decidedByDeck(played);

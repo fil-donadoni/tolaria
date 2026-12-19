@@ -18,6 +18,7 @@ import {
     decksAskingKind,
     decksOfGameId,
     formatKindCensus,
+    formatUndecidedCensus,
     kindCensus,
     planKindTopUp,
     holeKindOfPosition,
@@ -980,5 +981,41 @@ describe("supply per move kind (issue #12173)", () => {
             kindSupply: 30,
             kindGames: 4,
         });
+    });
+});
+
+describe("formatUndecidedCensus (issue #13552)", () => {
+    const game = (reason: string, decided = false, error?: string) => ({
+        gameId: "g",
+        side: reason === "exam-side" ? "exam" : "playbook",
+        decided,
+        reason,
+        ...(error === undefined ? {} : { error }),
+    });
+
+    it("counts every undecided played game by reason, and each error by its message", () => {
+        const lines = formatUndecidedCensus([
+            game("life", true),
+            game("exam-side"),
+            game("timeout"),
+            game("timeout"),
+            game("search-error", false, "boom"),
+            game("search-error", false, "boom"),
+            game("search-error", false, "other"),
+            game("resolution-error", false, "no headless answer"),
+            game("search-error"),
+        ]);
+        expect(lines).toEqual([
+            "undecided: 7 of 8 played games (87.5%)",
+            "  search-error 4: boom 2, (no message) 1, other 1",
+            "  timeout 2",
+            "  resolution-error 1: no headless answer 1",
+        ]);
+    });
+
+    it("says none when every played game was decided", () => {
+        expect(formatUndecidedCensus([game("life", true)])).toEqual([
+            "undecided: 0 of 1 played games (0.0%)",
+        ]);
     });
 });

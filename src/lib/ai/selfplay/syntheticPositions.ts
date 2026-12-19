@@ -127,6 +127,8 @@ export type SyntheticGameOutcome = {
     skipped: Partial<Record<SyntheticSkip, number>>;
     /** Every decision of the game, by the kind of the move played. */
     byKind: Record<string, SyntheticKindTally>;
+    /** What ended a `search-error` / `resolution-error` game (issue #13552). */
+    error?: string;
 };
 
 const SEAT_A = "A";
@@ -273,5 +275,6 @@ export function playSyntheticGame(
         positions: decided ? positions : [],
         skipped: tallies.skipped,
         byKind: tallies.byKind,
+        ...(result.error === undefined ? {} : { error: result.error }),
     };
 }

@@ -1142,6 +1142,51 @@ export function formatKindCensus(
     return lines;
 }
 
+// ── Undecided games by cause (issue #13552) ────────────────────────────────
+
+/** A written game as the undecided census reads it. `error` is the message a
+ *  `search-error` / `resolution-error` game ended on; a game written before
+ *  issue #13552 has none. */
+export type UndecidedCensusGame = {
+    side: string;
+    decided: boolean;
+    reason: string;
+    error?: string;
+};
+
+/** The played games (exam side excluded) that ended undecided, by reason —
+ *  and an error reason by message, so a round names each distinct Bot or
+ *  engine defect it hit instead of a bare count. */
+export function formatUndecidedCensus(
+    games: readonly UndecidedCensusGame[]
+): string[] {
+    const played = games.filter((g) => g.side !== "exam");
+    const undecided = played.filter((g) => !g.decided);
+    const share =
+        played.length > 0 ? (100 * undecided.length) / played.length : 0;
+    const byReason = new Map<string, Record<string, number>>();
+    for (const g of undecided) {
+        const messages = byReason.get(g.reason) ?? {};
+        if (g.reason.endsWith("-error")) {
+            const m = g.error ?? "(no message)";
+            messages[m] = (messages[m] ?? 0) + 1;
+        }
+        byReason.set(g.reason, messages);
+    }
+    const count = (reason: string) =>
+        undecided.filter((g) => g.reason === reason).length;
+    return [
+        `undecided: ${undecided.length} of ${played.length} played games (${share.toFixed(1)}%)`,
+        ...[...byReason.entries()]
+            .sort(([a], [b]) => count(b) - count(a) || (a < b ? -1 : 1))
+            .map(([reason, messages]) =>
+                Object.keys(messages).length > 0
+                    ? `  ${reason} ${count(reason)}: ${byCountDesc(messages)}`
+                    : `  ${reason} ${count(reason)}`
+            ),
+    ];
+}
+
 /** The deck ids of the games that asked `kind` at least once, decided or
  *  not: the decks a `sample --kind` round plays more of. */
 export function decksAskingKind(
