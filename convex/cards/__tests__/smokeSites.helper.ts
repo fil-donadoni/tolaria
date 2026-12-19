@@ -114,7 +114,8 @@ export function collectDslSites(
                 label,
                 effects: card.effects,
                 host:
-                    card.additionalCosts?.sacrificeFilter === undefined
+                    card.additionalCosts?.sacrificeFilter === undefined ||
+                    (card.additionalCosts.sacrificeFilterCount ?? 1) !== 1
                         ? SPELL_HOST
                         : { ...SPELL_HOST, paysSacrificeCost: true as const },
                 ...(card.targetRequirement === undefined
@@ -150,7 +151,8 @@ export function collectDslSites(
                     undefined,
                     undefined,
                     activatedAbilitySourceZone(ability),
-                    ability.cost.sacrificeFilter !== undefined
+                    ability.cost.sacrificeFilter !== undefined &&
+                        (ability.cost.sacrificeFilterCount ?? 1) === 1
                 ),
             })),
             ...(card.triggeredAbilities ?? []).map((ability) => ({

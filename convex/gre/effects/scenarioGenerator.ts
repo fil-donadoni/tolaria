@@ -722,9 +722,8 @@ const SMOKE_SOURCE_COUNTERS = 6;
  *  source would mispredict. */
 const SMOKE_CONTROLLER_SPEED = 2;
 /** The last-known characteristics the canned scenario snapshots for the
- *  permanent sacrificed to pay a cost (CR 608.2h). Pairwise distinct and
- *  distinct from the other seeded magnitudes, so a read off the wrong
- *  characteristic mispredicts. */
+ *  permanent sacrificed to pay a cost (CR 608.2h). Pairwise distinct, so a
+ *  read off the wrong characteristic mispredicts. */
 const SMOKE_SACRIFICED_SNAPSHOT = Object.freeze({
     mv: 3,
     power: 5,
