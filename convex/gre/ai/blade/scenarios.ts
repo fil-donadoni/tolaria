@@ -22018,6 +22018,146 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #12189, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
     // -----------------------------------------------------------------------
+    // Issue #12190 — a non-creature's ETB Ability is part of its hand worth:
+    // casting the card fires it (CR 603.6a), so the non-creature latent
+    // reading prices it undiscounted, its target at the best legal victim on
+    // the board (`dslHandEtbAbilityValue`). Icy Prison's "exile target
+    // creature" reads the opposing Serra Angel; at the Latent Floor it read
+    // `8 + 2 × 10`, below Ivory Tower, and the bot threw the Prison away.
+    // With no creature to exile it reads nothing, and the Prison goes. Same
+    // Dwarven Armorer outlet as the pairs above; the twin reverses the hand
+    // order.
+    // -----------------------------------------------------------------------
+    {
+        label: "ETB Ability in hand: discards Ivory Tower over Icy Prison to a discard cost while a creature waits for the Prison",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Icy Prison", owner: "me", zone: "hand" },
+                { name: "Ivory Tower", owner: "me", zone: "hand" },
+                {
+                    name: "Serra Angel",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Ivory Tower"),
+            describe:
+                "activates Dwarven Armorer naming Ivory Tower for its discard cost",
+        },
+        note: "Issue #12190 (ADR 0151). Proof of failure: `readsEtbAbilityInHand` (`ai/cardScriptValue.ts`) answering false puts Icy Prison back at its 28-point floor, below Ivory Tower, and the entry reds. Partners: the hand-order twin and the no-victim entry below.",
+    },
+    {
+        label: "ETB Ability in hand: discards Ivory Tower over Icy Prison to a discard cost while a creature waits for the Prison (hand order reversed)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Ivory Tower", owner: "me", zone: "hand" },
+                { name: "Icy Prison", owner: "me", zone: "hand" },
+                {
+                    name: "Serra Angel",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Ivory Tower"),
+            describe:
+                "activates Dwarven Armorer naming Ivory Tower for its discard cost",
+        },
+        note: "Issue #12190, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
+    {
+        label: "ETB Ability in hand: discards Icy Prison over Ivory Tower to a discard cost with no creature for the Prison to exile",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Icy Prison", owner: "me", zone: "hand" },
+                { name: "Ivory Tower", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Icy Prison"),
+            describe:
+                "activates Dwarven Armorer naming Icy Prison for its discard cost",
+        },
+        note: "Issue #12190, the board partner of the pair above: the Prison's ETB is read on this board (ADR 0124), where its only legal target is the bot's own Dwarven Armorer, so it reads nothing worth keeping. Proof of failure: `dslLatentPieces` (`cardValue.ts`) reading the ETB context-free prices the Prison at its representative victim, above Ivory Tower, and the entry reds.",
+    },
+    // -----------------------------------------------------------------------
     // Issue #9744 — a counter budget is several activations. Parallax Wave's
     // "remove a fade counter: exile target creature" (CR 702.32a, Fading 5)
     // costs nothing but the counters it enters with (CR 602.1a, 118.3), so

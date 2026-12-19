@@ -425,7 +425,11 @@ export function cardValue(
     flashCreatureDiscount: number = DEFAULT_EVAL_WEIGHTS.latentFlashCreatureDiscount,
     /** The vector's `mana` term weights, which price the mana source a
      *  non-creature in hand becomes (`manaSourceShape`). */
-    manaSourceWeights: ManaSourceWeights = DEFAULT_EVAL_WEIGHTS
+    manaSourceWeights: ManaSourceWeights = DEFAULT_EVAL_WEIGHTS,
+    /** True when `card` is read as the permanent it stands as (or will
+     *  stand as, returning from exile) rather than a card still to be cast:
+     *  a permanent IN PLAY, and every `nonCreatureBodyValue` read. */
+    boardFace: boolean = card.zone === "battlefield"
 ): number {
     const pt = getEffectivePT(state, card, { pass });
     // On the battlefield the counters are already in `pt`; anywhere else the
@@ -483,6 +487,11 @@ export function cardValue(
     // for the source, so casting it moves the evaluation by that term's
     // credit less the hand worth spent, never by the source twice.
     if (card.zone === "battlefield") chars.manaSourceShape = undefined;
+    // CR 603.6a — an ETB Ability is spent on entering: the board face of a
+    // non-creature leaves out what its hand face credits for it, as a
+    // creature's realized reading does. A body returning from exile is read
+    // the same way: `pendingReturnsWorth` credits its ETB on its own.
+    if (boardFace) chars.dslEtbAbilityValue = undefined;
     chars.manaSourceWeights = manaSourceWeights;
     return latentValue(chars);
 }
@@ -2113,7 +2122,11 @@ function nonCreatureBodyValue(
             perm,
             open ? standingEngineLens(state, perm, weights, pass) : undefined,
             weights.latent,
-            pass
+            pass,
+            undefined,
+            undefined,
+            undefined,
+            true
         )
     );
     const ratio = loyaltyRealizationRatio(perm);

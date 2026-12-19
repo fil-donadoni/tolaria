@@ -59,9 +59,14 @@ export function inFloorPopulation(def: ExpandedCardDefinition): boolean {
  *  face is: no board). */
 export function floorRole(def: ExpandedCardDefinition): FloorRole {
     const pieces = dslLatentPieces(def);
+    // Every partial reading `latentValue` weighs the floor against: a spell
+    // script, a standing reading, and what only the hand face reads (an ETB
+    // Ability, the mana source it becomes).
     if (
         pieces.dslSpellValue === undefined &&
-        pieces.dslStandingAbilityValue === undefined
+        pieces.dslStandingAbilityValue === undefined &&
+        pieces.dslEtbAbilityValue === undefined &&
+        pieces.manaSourceShape === undefined
     ) {
         return "floor-alone";
     }

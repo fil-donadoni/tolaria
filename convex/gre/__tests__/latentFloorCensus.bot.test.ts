@@ -22,6 +22,7 @@ import {
     blockerClassCounts,
     checkBlockerTracking,
     floorHeld,
+    floorRole,
     formatBlockerGuard,
     incompleteCards,
 } from "../../../scripts/lib/latent-floor-census";
@@ -106,7 +107,7 @@ describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 01
         ]);
     });
 
-    it("an ability the non-creature reading skips is an ability Blocker (CR 605.1a mana ability, ETB, self-consuming cost, from hand)", () => {
+    it("an ability the non-creature reading skips is an ability Blocker (CR 605.1a mana ability, CR 603.6a creature ETB, self-consuming cost, from hand)", () => {
         const ability = (extra: Record<string, unknown>) =>
             probe({
                 activatedAbilities: [
@@ -132,9 +133,15 @@ describe("completeScriptBlockers — the Complete Script test's Blockers (ADR 01
         expect(
             completeScriptBlockers(ability({ activateFromHand: true }))
         ).toEqual(["ability:from-hand"]);
-        expect(completeScriptBlockers(byName("Oubliette"))).toContain(
+        // A creature's ETB is read by the creature branch, never this one.
+        expect(completeScriptBlockers(byName("Flametongue Kavu"))).toContain(
             "ability:etb"
         );
+        // A non-creature's ETB is read (CR 603.6a): an imperative body in it
+        // is the unread clause.
+        expect(completeScriptBlockers(byName("Oubliette"))).toEqual([
+            "imperative:triggered",
+        ]);
         expect(completeScriptBlockers(byName("Mana Crypt"))).toContain(
             "ability:mana"
         );
@@ -378,6 +385,30 @@ describe("Latent Floor class guard (data/latent-floor-blockers.json)", () => {
                 ])
             )
         ).toEqual([]);
+    });
+
+    it("an ETB Ability is a partial reading the floor is weighed against, never floor-alone (CR 603.6a)", () => {
+        const entering = (effects: EffectOp[]) =>
+            probe({
+                probeMechanic: true,
+                triggeredAbilities: [
+                    {
+                        id: "probe-etb",
+                        event: "PERMANENT_ENTERED",
+                        head: { kind: "entered", scope: "self" },
+                        oracleText: "When this enchantment enters, …",
+                        effects,
+                    },
+                ],
+            });
+        expect(
+            floorRole(
+                entering([
+                    { op: "draw", player: "controller", count: 3 } as EffectOp,
+                ])
+            )
+        ).toBe("not-binding");
+        expect(floorRole(entering(gainOne))).toBe("uplift");
     });
 
     it("a row whose class no floor-held card carries is reported stale", () => {
