@@ -1121,6 +1121,11 @@
     },
     {
         "file": "convex/gre/ai/capabilities/__tests__/ruleCoverage.bot.test.ts",
+        "test": "Capability rule coverage (ADR 0192 Amendment I) > a hate question is asked of exactly the families that declare the hate role (ADR 0192, Decision 6)",
+        "reason": "Census: relates two independently written fields of every family (hate role vs hateQuestion), so a hate family cannot ship without its sample question."
+    },
+    {
+        "file": "convex/gre/ai/capabilities/__tests__/ruleCoverage.bot.test.ts",
         "test": "Capability rule coverage (ADR 0192 Amendment I) > a row agrees with its family on who states the goal and on its magnitude",
         "reason": "Census: relates each registry row to the family its goal names, across two independently written tables."
     },
