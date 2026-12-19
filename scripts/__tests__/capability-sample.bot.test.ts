@@ -338,7 +338,9 @@ describe("capability:sample — the hate role (ADR 0192 Amendment I, point 5)", 
     it("is read against the hate question's own yes answers", () => {
         const sample: CapabilitySampleFile = {
             ...sampleFixture(),
-            capability: "ramp",
+            // A family with no question on its sides: the hate question is
+            // still its own.
+            capability: "go-wide",
             relation: "hate",
         };
         const answered = (
@@ -347,18 +349,18 @@ describe("capability:sample — the hate role (ADR 0192 Amendment I, point 5)", 
         ): CapabilityLayerRow => ({
             cardId,
             // The registry rows say nothing about hate.
-            enabler: yes ? [] : ["ramp"],
-            payoff: [],
+            enabler: [],
+            payoff: yes ? [] : ["go-wide"],
             reviewed: true,
-            judged: ["ramp.hate"],
-            affirmed: yes ? ["ramp.hate"] : [],
+            judged: ["go-wide.hate"],
+            affirmed: yes ? ["go-wide.hate"] : [],
         });
         const outcome = readCapabilitySample(sample, [
             ...range("p", 0, 26).map((cardId) => answered(cardId, true)),
             ...range("p", 26, 30).map((cardId) => answered(cardId, false)),
             ...range("r", 0, 30).map((cardId) => answered(cardId, false)),
         ]);
-        expect(outcome.rule).toBe("ramp.hate");
+        expect(outcome.rule).toBe("go-wide.hate");
         expect(outcome.precision).toMatchObject({ errors: 4, verdict: "miss" });
         expect(outcome.recall).toMatchObject({ errors: 0, verdict: "pass" });
     });

@@ -29,7 +29,6 @@
 import { makeRng } from "../../convex/gre/rng";
 import { familyGoalKeys } from "../../convex/gre/ai/capabilities/derive";
 import {
-    CAPABILITY_FAMILIES,
     CAPABILITY_SAMPLE_RELATIONS,
     familyQuestion,
     sampleGoalKeys,
@@ -103,7 +102,7 @@ export function drawCapabilitySample(
     const rule = `${capability}.${relation}`;
     const hate = relation === "hate";
     const goals = hate
-        ? familyHateGoals(capability)
+        ? familyGoalKeys(capability)
         : sampleGoalKeys(capability);
     const ruled = file.rules.some((row) =>
         goals.some((goal) => row.rule === `${goal}.${relation}`)
@@ -172,16 +171,6 @@ export function drawCapabilitySample(
             seed ^ RECALL_SEED_SALT
         ).sort(byName),
     };
-}
-
-/** The goals of `family` its hate rule can tag: every goal of a family
- *  that declares the hate role (`CapabilityFamily.hate`), none for another
- *  name. */
-function familyHateGoals(family: string): string[] {
-    const declared = CAPABILITY_FAMILIES.some(
-        (row) => row.id === family && row.hate === true
-    );
-    return declared ? familyGoalKeys(family) : [];
 }
 
 /** A sample file's bytes: one card per line, a trailing newline. */
