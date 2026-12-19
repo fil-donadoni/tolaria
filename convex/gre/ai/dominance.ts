@@ -154,6 +154,7 @@
 // positions the search can reach a turn later anyway; the alternative is a
 // prune that never fires.
 
+import { choiceStackItem } from "../choiceStackItem";
 import { findCardInAnyZone, findPermanent } from "../lookup";
 import type {
     CardInstanceState,
@@ -1151,7 +1152,7 @@ function choiceAnswerIdentity(
     // about). Any other move kind names world-local ids with no stable
     // counterpart, so it is left uncached rather than keyed unsoundly.
     if (move.kind !== "resolution-choice") return undefined;
-    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    const item = choiceStackItem(state, choice.stackItemId);
     const defId = (item?.card as { id?: string } | undefined)?.id;
     if (!defId) return undefined;
     const ids = move.cardInstanceIds ?? [];
@@ -1455,7 +1456,7 @@ function tapDominanceIdentity(
     choice: PendingChoice,
     candidates: readonly { key: string }[]
 ): string | undefined {
-    const item = state.stack.find((s) => s.id === choice.stackItemId);
+    const item = choiceStackItem(state, choice.stackItemId);
     const defId = (item?.card as { id?: string } | undefined)?.id;
     if (!defId) return undefined;
     const board = state.players
