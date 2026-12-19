@@ -433,15 +433,15 @@ describe("Strip width seam — the panel anchors to what the strip measures", ()
     // jsdom does no layout, so the contract under test is the plumbing, not
     // pixels: the strip is observed, the observed WIDTH is what gets written,
     // and the panel references the variable rather than a constant.
-    type Observed = { target: Element; cb: () => void };
+    type Observed = { target: Element; cb: ResizeObserverCallback };
     const observed: Observed[] = [];
     const realRO = globalThis.ResizeObserver;
 
     beforeEach(() => {
         observed.length = 0;
         class RecordingResizeObserver {
-            cb: () => void;
-            constructor(cb: () => void) {
+            cb: ResizeObserverCallback;
+            constructor(cb: ResizeObserverCallback) {
                 this.cb = cb;
             }
             observe(target: Element) {
@@ -479,7 +479,7 @@ describe("Strip width seam — the panel anchors to what the strip measures", ()
         expect(entry).toBeTruthy();
         strip.getBoundingClientRect = () =>
             ({ width: 160, height: 124 }) as DOMRect;
-        entry!.cb();
+        entry!.cb([], {} as ResizeObserver);
         expect(root.style.getPropertyValue(CONTROLLER_STRIP_WIDTH_VAR)).toBe(
             "160px"
         );
