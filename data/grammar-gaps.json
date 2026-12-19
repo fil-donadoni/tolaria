@@ -861,6 +861,11 @@
         },
         {
             "kind": "grammar",
+            "key": "(card) › \"If you do\" reads an optional action that leaves no evidence it was paid (CR 118.12)",
+            "issue": 13453
+        },
+        {
+            "kind": "grammar",
             "key": "(card) › \"another target\" names no earlier target here (CR 115.3)",
             "issue": 8504
         },
@@ -877,7 +882,7 @@
         {
             "kind": "grammar",
             "key": "(card) › \"it\" follows an announced target, which is the nearer antecedent (CR 608.2h)",
-            "issue": 10351
+            "issue": 13462
         },
         {
             "kind": "grammar",
@@ -906,6 +911,11 @@
         },
         {
             "kind": "grammar",
+            "key": "(card) › 2 target groups were announced but this site declares at most one (CR 601.2c)",
+            "issue": 13463
+        },
+        {
+            "kind": "grammar",
             "key": "(card) › a fight is read between a single creature target on each side (CR 701.14a)",
             "issue": 10351
         },
@@ -913,6 +923,11 @@
             "kind": "grammar",
             "key": "(card) › a modal trigger is read behind an enters-this-permanent head only",
             "issue": 8334
+        },
+        {
+            "kind": "grammar",
+            "key": "(card) › a per-turn trigger limit behind this head is not read",
+            "issue": 13454
         },
         {
             "kind": "grammar",
@@ -1872,7 +1887,7 @@
         {
             "kind": "grammar",
             "key": "spell › effect clause › Choose target creature you control and target creature you don't control",
-            "issue": 10367
+            "issue": 13456
         },
         {
             "kind": "grammar",
@@ -2431,6 +2446,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › a creature you control",
+            "issue": 13464
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › all artifacts target player owns",
             "issue": 5701
         },
@@ -2912,7 +2932,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › Damage can't be prevented",
-            "issue": 10365
+            "issue": 13459
         },
         {
             "kind": "grammar",
@@ -3102,7 +3122,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › Players can't gain life",
-            "issue": 10350
+            "issue": 13455
         },
         {
             "kind": "grammar",
@@ -3416,6 +3436,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › condition › that player has one or fewer cards in hand",
+            "issue": 13467
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › condition › the gift was promised",
             "issue": 10347
         },
@@ -3497,7 +3522,7 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › Choose target opponent",
-            "issue": 10367
+            "issue": 13460
         },
         {
             "kind": "grammar",
@@ -3573,6 +3598,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › Discard a card at random",
             "issue": 4592
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Double the number of +N/+N counters on it",
+            "issue": 13465
         },
         {
             "kind": "grammar",
@@ -3666,6 +3696,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Reveal a creature card with power N or less from among them and put it into your hand",
+            "issue": 13468
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Sacrifice a creature",
             "issue": 4592
         },
@@ -3733,6 +3768,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › Target creature you control deals damage equal to its power to target creature you don't control",
             "issue": 10361
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Target creature you control gets +X/+N until end of turn",
+            "issue": 13461
         },
         {
             "kind": "grammar",
@@ -3818,6 +3858,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › colors",
             "issue": 4557
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › duration › and gain vigilance until end of turn",
+            "issue": 13457
         },
         {
             "kind": "grammar",
@@ -3917,7 +3962,7 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › target filter › object descriptor › creature an opponent controls that was dealt damage this turn",
-            "issue": 10367
+            "issue": 13458
         },
         {
             "kind": "grammar",
@@ -3996,6 +4041,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › verb frame › Pay {…} and N life",
+            "issue": 13469
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › verb frame › Sacrifice it unless it escaped",
             "issue": 8496
         },
@@ -4003,6 +4053,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › verb frame › You may cast target instant or sorcery card with mana value N or less from your graveyard without paying its mana cost",
             "issue": 10359
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › zone reference › the battlefield under its owner's control",
+            "issue": 13466
         },
         {
             "kind": "grammar",
@@ -4566,6 +4621,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Alania, Divergent Storm",
+            "issue": 13480
+        },
+        {
+            "kind": "hand-tail",
             "key": "Allied Strategies",
             "issue": 4595
         },
@@ -4626,6 +4686,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Azure Beastbinder",
+            "issue": 13481
+        },
+        {
+            "kind": "hand-tail",
             "key": "Backlash",
             "issue": 4596
         },
@@ -4656,6 +4721,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Blacksmith's Talent",
+            "issue": 13470
+        },
+        {
+            "kind": "hand-tail",
             "key": "Blade of the Bloodchief",
             "issue": 8883
         },
@@ -4681,6 +4751,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Bonecache Overseer",
+            "issue": 13482
+        },
+        {
+            "kind": "hand-tail",
             "key": "Boomerang Basics",
             "issue": 7229
         },
@@ -4696,6 +4771,16 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Builder's Talent",
+            "issue": 13483
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Cache Grab",
+            "issue": 13471
+        },
+        {
+            "kind": "hand-tail",
             "key": "Callous Giant",
             "issue": 4596
         },
@@ -4708,6 +4793,11 @@
             "kind": "hand-tail",
             "key": "Captain's Maneuver",
             "issue": 4325
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Carrot Cake",
+            "issue": 13484
         },
         {
             "kind": "hand-tail",
@@ -4733,6 +4823,16 @@
             "kind": "hand-tail",
             "key": "Clarion Conqueror",
             "issue": 8610
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Clement, the Worrywort",
+            "issue": 13485
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Clifftop Lookout",
+            "issue": 13472
         },
         {
             "kind": "hand-tail",
@@ -4771,6 +4871,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Conduct Electricity",
+            "issue": 13486
+        },
+        {
+            "kind": "hand-tail",
             "key": "Confound",
             "issue": 4595
         },
@@ -4793,6 +4898,11 @@
             "kind": "hand-tail",
             "key": "Cromat",
             "issue": 4320
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Cruelclaw's Heist",
+            "issue": 13487
         },
         {
             "kind": "hand-tail",
@@ -4876,6 +4986,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Dewdrop Cure",
+            "issue": 13488
+        },
+        {
+            "kind": "hand-tail",
             "key": "Disciple of Kangee",
             "issue": 4595
         },
@@ -4906,6 +5021,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Dour Port-Mage",
+            "issue": 13489
+        },
+        {
+            "kind": "hand-tail",
             "key": "Dragon Arch",
             "issue": 4328
         },
@@ -4913,6 +5033,11 @@
             "kind": "hand-tail",
             "key": "Dragon's Rage Channeler",
             "issue": 11297
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Dragonhawk, Fate's Tempest",
+            "issue": 13490
         },
         {
             "kind": "hand-tail",
@@ -4936,13 +5061,28 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Druid of the Spade",
+            "issue": 13491
+        },
+        {
+            "kind": "hand-tail",
             "key": "Dueling Grounds",
             "issue": 4596
         },
         {
             "kind": "hand-tail",
+            "key": "Early Winter",
+            "issue": 13492
+        },
+        {
+            "kind": "hand-tail",
             "key": "Echoing Deeps",
             "issue": 8614
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Eddymurk Crab",
+            "issue": 13493
         },
         {
             "kind": "hand-tail",
@@ -5046,8 +5186,18 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Fireglass Mentor",
+            "issue": 13494
+        },
+        {
+            "kind": "hand-tail",
             "key": "Fleetfoot Panther",
             "issue": 4595
+        },
+        {
+            "kind": "hand-tail",
+            "key": "For the Common Good",
+            "issue": 13495
         },
         {
             "kind": "hand-tail",
@@ -5186,13 +5336,33 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Harnesser of Storms",
+            "issue": 13496
+        },
+        {
+            "kind": "hand-tail",
             "key": "Harrow",
             "issue": 4596
         },
         {
             "kind": "hand-tail",
+            "key": "Harvestrite Host",
+            "issue": 13497
+        },
+        {
+            "kind": "hand-tail",
             "key": "Haunted Angel",
             "issue": 4334
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Hazardroot Herbalist",
+            "issue": 13498
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Heirloom Epic",
+            "issue": 13499
         },
         {
             "kind": "hand-tail",
@@ -5203,6 +5373,11 @@
             "kind": "hand-tail",
             "key": "Hex Magic",
             "issue": 8622
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Hoarder's Overflow",
+            "issue": 13500
         },
         {
             "kind": "hand-tail",
@@ -5256,6 +5431,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Jackdaw Savior",
+            "issue": 13501
+        },
+        {
+            "kind": "hand-tail",
             "key": "Jade Leech",
             "issue": 4596
         },
@@ -5283,6 +5463,11 @@
             "kind": "hand-tail",
             "key": "Kangee, Aerie Keeper",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Kastral, the Windcrested",
+            "issue": 13502
         },
         {
             "kind": "hand-tail",
@@ -5318,6 +5503,16 @@
             "kind": "hand-tail",
             "key": "Ketramose, the New Dawn",
             "issue": 8623
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Kitnap",
+            "issue": 13503
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Kitsa, Otterball Elite",
+            "issue": 13504
         },
         {
             "kind": "hand-tail",
@@ -5361,6 +5556,16 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Lilypad Village",
+            "issue": 13505
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Lilysplash Mentor",
+            "issue": 13506
+        },
+        {
+            "kind": "hand-tail",
             "key": "Lobotomy",
             "issue": 4596
         },
@@ -5368,6 +5573,11 @@
             "kind": "hand-tail",
             "key": "Lord of the Undead",
             "issue": 4595
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Mabel, Heir to Cragflame",
+            "issue": 13507
         },
         {
             "kind": "hand-tail",
@@ -5383,6 +5593,11 @@
             "kind": "hand-tail",
             "key": "Magnigoth Treefolk",
             "issue": 4595
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Maha, Its Feathers Night",
+            "issue": 13508
         },
         {
             "kind": "hand-tail",
@@ -5436,6 +5651,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Might of the Meek",
+            "issue": 13509
+        },
+        {
+            "kind": "hand-tail",
             "key": "Mind Extraction",
             "issue": 4338
         },
@@ -5451,6 +5671,16 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Mistbreath Elder",
+            "issue": 13510
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Mockingbird",
+            "issue": 13511
+        },
+        {
+            "kind": "hand-tail",
             "key": "Mogg Jailer",
             "issue": 4595
         },
@@ -5463,6 +5693,11 @@
             "kind": "hand-tail",
             "key": "Molimo, Maro-Sorcerer",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Moonstone Harbinger",
+            "issue": 13473
         },
         {
             "kind": "hand-tail",
@@ -5551,6 +5786,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Overprotect",
+            "issue": 13512
+        },
+        {
+            "kind": "hand-tail",
             "key": "Painter's Servant",
             "issue": 7244
         },
@@ -5563,6 +5803,11 @@
             "kind": "hand-tail",
             "key": "Past in Flames",
             "issue": 8629
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Pawpatch Recruit",
+            "issue": 13513
         },
         {
             "kind": "hand-tail",
@@ -5613,6 +5858,11 @@
             "kind": "hand-tail",
             "key": "Pledge of Loyalty",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Portent of Calamity",
+            "issue": 13514
         },
         {
             "kind": "hand-tail",
@@ -5696,6 +5946,16 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Repel Calamity",
+            "issue": 13515
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Reptilian Recruiter",
+            "issue": 13516
+        },
+        {
+            "kind": "hand-tail",
             "key": "Rest in Peace",
             "issue": 8602
         },
@@ -5748,6 +6008,21 @@
             "kind": "hand-tail",
             "key": "Ruham Djinn",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Run Away Together",
+            "issue": 13517
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Ruthless Negotiation",
+            "issue": 13518
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Salvation Swan",
+            "issue": 13519
         },
         {
             "kind": "hand-tail",
@@ -5826,6 +6101,16 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Season of Loss",
+            "issue": 13474
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Season of the Bold",
+            "issue": 13520
+        },
+        {
+            "kind": "hand-tail",
             "key": "Seasoned Cryomancer",
             "issue": 7248
         },
@@ -5901,6 +6186,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Sonar Strike",
+            "issue": 13521
+        },
+        {
+            "kind": "hand-tail",
             "key": "Soul Burn",
             "issue": 4596
         },
@@ -5956,6 +6246,16 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Starfall Invocation",
+            "issue": 13522
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Starseer Mentor",
+            "issue": 13475
+        },
+        {
+            "kind": "hand-tail",
             "key": "Steel Leaf Paladin",
             "issue": 4595
         },
@@ -5978,6 +6278,11 @@
             "kind": "hand-tail",
             "key": "Stormscape Master",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Stormsplitter",
+            "issue": 13523
         },
         {
             "kind": "hand-tail",
@@ -6006,6 +6311,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Sugar Coat",
+            "issue": 13524
+        },
+        {
+            "kind": "hand-tail",
             "key": "Sulam Djinn",
             "issue": 4596
         },
@@ -6018,6 +6328,11 @@
             "kind": "hand-tail",
             "key": "Sunscape Familiar",
             "issue": 4595
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Sunshower Druid",
+            "issue": 13476
         },
         {
             "kind": "hand-tail",
@@ -6101,6 +6416,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "The Infamous Cruelclaw",
+            "issue": 13525
+        },
+        {
+            "kind": "hand-tail",
             "key": "The Legend of Roku // Avatar Roku",
             "issue": 3235
         },
@@ -6136,6 +6456,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Thornplate Intimidator",
+            "issue": 13477
+        },
+        {
+            "kind": "hand-tail",
             "key": "Thornscape Familiar",
             "issue": 4595
         },
@@ -6143,6 +6468,11 @@
             "kind": "hand-tail",
             "key": "Thornscape Master",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Thought Shucker",
+            "issue": 13478
         },
         {
             "kind": "hand-tail",
@@ -6158,6 +6488,11 @@
             "kind": "hand-tail",
             "key": "Traveler's Cloak",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Treeguard Duo",
+            "issue": 13526
         },
         {
             "kind": "hand-tail",
@@ -6226,6 +6561,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Valley Flamecaller",
+            "issue": 13527
+        },
+        {
+            "kind": "hand-tail",
             "key": "Veil of Summer",
             "issue": 8643
         },
@@ -6261,6 +6601,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Vren, the Relentless",
+            "issue": 13528
+        },
+        {
+            "kind": "hand-tail",
             "key": "Wandering Stream",
             "issue": 4596
         },
@@ -6276,8 +6621,18 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Warren Warleader",
+            "issue": 13529
+        },
+        {
+            "kind": "hand-tail",
             "key": "Wash Out",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Waterspout Warden",
+            "issue": 13479
         },
         {
             "kind": "hand-tail",
@@ -6306,6 +6661,21 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Whiskervale Forerunner",
+            "issue": 13530
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Wick's Patrol",
+            "issue": 13531
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Wick, the Whorled Mind",
+            "issue": 13532
+        },
+        {
+            "kind": "hand-tail",
             "key": "Wild Research",
             "issue": 4343
         },
@@ -6318,6 +6688,11 @@
             "kind": "hand-tail",
             "key": "Wish",
             "issue": 8648
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Wishing Well",
+            "issue": 13533
         },
         {
             "kind": "hand-tail",
@@ -6338,6 +6713,11 @@
             "kind": "hand-tail",
             "key": "Yavimaya Kavu",
             "issue": 4596
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Ygra, Eater of All",
+            "issue": 13534
         },
         {
             "kind": "hand-tail",
