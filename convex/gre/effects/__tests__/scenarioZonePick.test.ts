@@ -741,3 +741,163 @@ describe('sacrifice any number of lands, then search for "up to that many" (CR 7
         expect(plan.skips.filter((s) => s.op?.op === "choice")).toHaveLength(2);
     });
 });
+
+describe('"each player searches their library for a basic land card, puts it onto the battlefield, then shuffles" (CR 701.23a, issue #13402)', () => {
+    /** A players `forEach` whose body is one seat's search, its move and its
+     *  shuffle — every Op on `$each`. */
+    function eachPlayerSearches(
+        body: { choice?: object; move?: object; tail?: EffectOp[] } = {},
+        construct: object = {}
+    ): EffectOp[] {
+        return [
+            {
+                op: "forEach",
+                select: { set: "players" },
+                ...construct,
+                effects: [
+                    {
+                        op: "choice",
+                        kind: "search-library",
+                        player: { ref: "$each" },
+                        zone: "library",
+                        filter: { type: "Land", supertype: "Basic" },
+                        count: { min: 0, max: 1 },
+                        prompt: "Search your library for a basic land card.",
+                        bind: "$found",
+                        ...body.choice,
+                    },
+                    {
+                        op: "moveZone",
+                        cards: { ref: "$found" },
+                        player: { ref: "$each" },
+                        from: "library",
+                        to: "battlefield",
+                        ...body.move,
+                    },
+                    ...(body.tail ?? [
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: { ref: "$each" },
+                        } as EffectOp,
+                    ]),
+                ],
+            },
+        ] as EffectOp[];
+    }
+
+    it("seeds both seats' libraries and answers each seat's own search", () => {
+        const plan = runPlan(eachPlayerSearches());
+        const answers = plan.scenario.choiceAnswers ?? {};
+        const seats = Object.values(answers).map((a) => a.playerId);
+        expect(seats.sort()).toEqual([CASTER_ID, OPPONENT_ID].sort());
+        for (const answer of Object.values(answers)) {
+            const library = playerOf(plan, answer.playerId).library.map(
+                (c) => c.id
+            );
+            expect(answer.picks).toHaveLength(1);
+            expect(library).toEqual(
+                expect.arrayContaining(answer.candidateIds)
+            );
+        }
+    });
+
+    it.each<[string, EffectOp[]]>([
+        ["onto the battlefield, then shuffle", eachPlayerSearches()],
+        [
+            "onto the battlefield tapped, then shuffle",
+            eachPlayerSearches({ move: { tapped: true } }),
+        ],
+        [
+            "into hand, then shuffle",
+            eachPlayerSearches({ move: { to: "hand" } }),
+        ],
+        ["onto the battlefield, no shuffle", eachPlayerSearches({ tail: [] })],
+    ])(
+        "%s: every seat's answered land arrives and the rest stay, through the real submit path",
+        (name, effects) => {
+            const plan = runPlan(effects);
+            expect(plan.assertions.map((a) => a.label)).toContainEqual(
+                expect.stringMatching(/^each player's moveZone puts/)
+            );
+            expect(failedAssertions(plan)).not.toEqual([]);
+            pushSpell(
+                plan,
+                effects,
+                `gen-each-search-${name.replace(/\W/g, "")}`
+            );
+            resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+            expect(plan.scenario.state.pendingChoices).toBeUndefined();
+            expect(failedAssertions(plan)).toEqual([]);
+        }
+    );
+
+    it("a seat whose search goes unanswered fails the assertion", () => {
+        const effects = eachPlayerSearches();
+        const plan = runPlan(effects);
+        const answers = { ...plan.scenario.choiceAnswers };
+        const opponentKey = Object.keys(answers).find(
+            (key) => answers[key]!.playerId === OPPONENT_ID
+        )!;
+        delete answers[opponentKey];
+        pushSpell(plan, effects, "gen-each-search-unanswered");
+        resolveAnsweringChoices(plan.scenario.state, {
+            ...plan.scenario,
+            choiceAnswers: answers,
+        });
+        expect(plan.scenario.state.pendingChoices?.[0]?.playerId).toBe(
+            OPPONENT_ID
+        );
+        expect(failedAssertions(plan)).toContainEqual(
+            expect.stringMatching(/^each player's moveZone puts/)
+        );
+    });
+
+    it.each<[string, EffectOp[]]>([
+        [
+            "a simultaneous forEach (CR 101.4)",
+            eachPlayerSearches({}, { simultaneous: true }),
+        ],
+        [
+            "a search the controller makes for every seat",
+            eachPlayerSearches({ choice: { player: "controller" } }),
+        ],
+        [
+            "a mover other than the searching seat",
+            eachPlayerSearches({ move: { player: "controller" } }),
+        ],
+        [
+            "a fourth Op in the body",
+            eachPlayerSearches({
+                tail: [
+                    {
+                        op: "libraryLook",
+                        action: "shuffle",
+                        player: { ref: "$each" },
+                    } as EffectOp,
+                    {
+                        op: "draw",
+                        player: { ref: "$each" },
+                        count: 1,
+                    } as EffectOp,
+                ],
+            }),
+        ],
+        [
+            "a later Op reading the found cards",
+            [
+                ...eachPlayerSearches(),
+                {
+                    op: "tap",
+                    target: { ref: "$found" },
+                } as EffectOp,
+            ],
+        ],
+        [
+            "a second search beside it",
+            [...eachPlayerSearches(), ...pickThenMove("library")],
+        ],
+    ])("%s keeps its skip", (_name, effects) => {
+        expect(planSmokeTest(effects).kind).toBe("skip");
+    });
+});
