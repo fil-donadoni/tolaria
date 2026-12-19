@@ -13,10 +13,9 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 499;
+export const UNGUARDED_SMOKE_SITES_CEILING = 495;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
-    'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
     'Aang, at the Crossroads (fea89ca0-8070-4f28-9851-994314f9d248) ability "aang-at-the-crossroads-transform"',
     'Abandoned Air Temple (9c0433f9-8f1e-4a19-a83f-a41925f1b1a9) ability "abandoned-air-temple-counters"',
@@ -228,7 +227,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Honorable Scout (bd311758-0352-4b7d-a24f-7f3f2b5d7b0f) ability "honorable-scout-etb"',
     'Hunting Kavu (8943304a-89c9-48b0-97b4-3e1aa690ca4d) ability "hunting-kavu-exile"',
     'Ice Cave (fc2877c2-4426-4c07-92a2-8ba5107d5e7e) ability "ice-cave-pay-to-counter"',
-    'Icy Prison (39a7e496-8d2e-49db-b298-475d9017537a) ability "icy-prison-return"',
     'Icy Prison (39a7e496-8d2e-49db-b298-475d9017537a) ability "icy-prison-upkeep"',
     'Illusionary Presence (aa31efed-4a11-4f59-a623-bac45d20091d) ability "illusionary-presence-landwalk"',
     "Inevitable Betrayal (71725895-38cd-4017-bbf0-0b7dc9b5db60)",
@@ -423,8 +421,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Tamiyo, Collector of Tales (76776b24-a2e1-4590-88e7-8a421baf2fc4) ability "tamiyo-collector-of-tales-plus1"',
     'Tamiyo, Inquisitive Student (2a717b98-cdac-416d-bf6c-f6b6638e65d1) ability "tamiyo-inquisitive-student-flip"',
     "Tangle (6b37e39c-8aa4-4938-a492-7dac5de98dfb)",
-    'Tawnos\'s Coffin (c27bc1de-8246-4dc8-af51-ec21def9e226) ability "tawnoss-coffin-return-on-leave"',
-    'Tawnos\'s Coffin (c27bc1de-8246-4dc8-af51-ec21def9e226) ability "tawnoss-coffin-return-on-untap"',
     'Tectonic Instability (0476cc6b-ecc6-44d6-9f44-a90d4ee85daa) ability "tectonic-instability-tap"',
     'Teferi\'s Care (031b1cc1-4468-4bc5-85c0-c22dce131225) ability "teferis-care-counter"',
     "Teferi's Response (f3bb2df8-c559-4a34-83b0-d48fbc694cc8)",
