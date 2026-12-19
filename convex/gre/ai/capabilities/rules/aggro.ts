@@ -191,7 +191,11 @@ function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     if (creature && hasKeyword(def, "defender")) {
         return { variants: [], unread };
     }
-    if (creature && sizedInPlay(def)) {
+    if (
+        creature &&
+        sizedInPlay(def) &&
+        manaValueOf(def) <= AGGRO_RATE_MANA_VALUE
+    ) {
         unread.push({
             site: "power",
             reason: "a size counted in play or chosen as it enters: how hard it hits for its cost is not read",

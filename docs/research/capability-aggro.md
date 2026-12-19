@@ -61,7 +61,7 @@ hate, 235 are `go-wide`'s shared reading and 898 are life gain only.
 
 ## What the rules cannot read
 
-- Enabler: 69 creatures whose size is counted in play or chosen as they
+- Enabler: 23 creatures of mana value 3 or less whose size is counted in play or chosen as they
   enter (Adeline, a `pt-cda`), named unread for the rate. A token's attack
   trigger with no Trigger Head (Fable of the Mirror-Breaker's Goblin Shaman,
   Mole Man) is named unread, never tagged: no catalogue token carries a head
