@@ -11,7 +11,8 @@
 // `fireDelayedTriggers` → `resolveTopOfStack` → the cast offer's submit seam.
 
 import { describe, expect, it } from "vitest";
-import { registerTokenDefinition } from "../../cards";
+import { getCardByName, registerTokenDefinition } from "../../cards";
+import { withTemporaryDefinition } from "../../cards/registry";
 import {
     makeInstance,
     makePlayer,
@@ -23,6 +24,7 @@ import { PARADIGM_TRIGGER_TEXT } from "../paradigm";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { advancePhase } from "../phases";
 import { checkStateBasedActions } from "../sba";
+import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
 import { compactState, expandState } from "../serialize";
 import {
     getPlayer,
@@ -352,5 +354,62 @@ describe("Paradigm across the save and the wire", () => {
             (c) => (c.card as { id?: string }).id
         );
         expect(exiled).toEqual([GAIN, GAIN]);
+    });
+});
+
+describe("Paradigm lowered to a Scenario Spec (ADR 0189)", () => {
+    // The spec names cards by catalogue name, so a catalogue sorcery wears
+    // paradigm for the duration of each test.
+    const sorcery = () => getCardByName("Divination");
+    const withParadigm = (fn: () => void) =>
+        withTemporaryDefinition(
+            { ...sorcery(), staticAbilities: ["paradigm"] },
+            fn
+        );
+
+    function lowerableBoard(): GameState {
+        const island = getCardByName("Island").id;
+        const lib = (owner: string) =>
+            Array.from({ length: 20 }, (_, i) =>
+                makeInstance(island, {
+                    id: `${owner}-island-${i}`,
+                    ownerId: owner,
+                    controllerId: owner,
+                    zone: "library",
+                })
+            );
+        const state = makeState({
+            players: [
+                makePlayer("p1", { library: lib("p1") }),
+                makePlayer("p2", { library: lib("p2") }),
+            ],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            phase: "PRECOMBAT_MAIN",
+        });
+        resolveParadigm(state, sorcery().id);
+        return state;
+    }
+
+    function castTheCopy(state: GameState): void {
+        resolveTopOfStack(state);
+        answer(state, ["cast"]);
+        expect(top(state).isCopy).toBe(true);
+    }
+
+    it("the pending trigger lowers and the rebuilt game still fires it", () => {
+        withParadigm(() => {
+            const state = lowerableBoard();
+            const { spec, notCaptured } = specFromState(state, {
+                mySeatId: "p1",
+            });
+            expect(notCaptured).toEqual([]);
+            expect(spec.delayedTriggers?.[0]?.timing).toBe(
+                "each-own-precombat-main"
+            );
+            const rebuilt = buildStateFromScenario(state, spec);
+            advanceTo(rebuilt, rebuilt.players[0].id, "PRECOMBAT_MAIN");
+            castTheCopy(rebuilt);
+        });
     });
 });
