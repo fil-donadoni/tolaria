@@ -204,10 +204,19 @@ function limitsAttackers(effect: unknown): boolean {
 }
 
 /** Whether a static effect lowers toughness: a `pt-buff` whose creatures
- *  are a closure (`applies`), every creature or only an opponent's. */
-function lowersToughnessStatically(effect: unknown): boolean {
+ *  are a closure (`applies`), every creature or only an opponent's. Never
+ *  an Aura's or an Equipment's, which lowers the one creature it is
+ *  attached to (CR 303.4m, 301.5f). */
+function lowersToughnessStatically(
+    def: ExpandedCardDefinition,
+    effect: unknown
+): boolean {
     const f = fields(effect);
+    const attached = (def.subtypes ?? []).some(
+        (subtype) => subtype === "Aura" || subtype === "Equipment"
+    );
     return (
+        !attached &&
         f.kind === "pt-buff" &&
         typeof f.toughness === "number" &&
         f.toughness < 0
@@ -253,7 +262,7 @@ function readGoWideHate(def: ExpandedCardDefinition): FamilyHateReading {
     statics.forEach((effect, i) => {
         const reason =
             GO_WIDE_UNREAD[fields(effect).kind as string] ??
-            (lowersToughnessStatically(effect)
+            (lowersToughnessStatically(def, effect)
                 ? "a toughness lowered by a static effect: which creatures it lowers is a closure"
                 : undefined);
         if (reason !== undefined) {

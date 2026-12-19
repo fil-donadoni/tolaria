@@ -124,6 +124,8 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect(unread("Night of Souls' Betrayal")).toContain(
             "go-wide staticEffects[0]"
         );
+        // An Aura lowers the one creature it enchants: no sweep to name.
+        expect(unread("Dead Weight")).toEqual([]);
         // Read, so not unread.
         expect(unread("Ghostly Prison")).toEqual([]);
         expect(unread("Blood Moon")).toEqual([]);
