@@ -275,3 +275,50 @@ exile on entering, its replacement unread), an upkeep tax on every creature
 (The Tabernacle at Pendrell Vale), a land type changed until end of turn
 (Mystic Compass), a target player's graveyard shuffled away (Endurance,
 Gaea's Blessing).
+
+## The owner's reading of the `removal` enabler (issue #13536)
+
+> **Measured at `af278f145` (2026-12-19)**, the owner's export of 2026-12-19; the
+> sample of PR #13346 (seed 14).
+
+Read by `capability:sample -- read`, the sample misses: precision 1 wrong of
+30 (Vapor Snare), recall 18 missed of 30. The read compares the owner's
+answers with the halves as drawn, and the sample was drawn before the
+`aiEffects` sketches (issue #13350): 13 of its 30 recall cards are tagged by
+the rule today (Fireball, Disintegrate, Fatal Push, Hellfire, Hurricane, Power
+Sink, Palace Jailer, …), and none of its precision cards left. It was never
+drawn again after the sketches landed.
+
+Read against the rule as it stands (`reviewedRowDisagreements`, the
+comparison `reviewedRows.bot.test.ts` makes), the 60 answers disagree on 6
+cards; this issue reads three of them:
+
+- Bend or Break: the pile of an opponent's lands it destroys (a division into
+  piles, read as a choice among the permanents divided).
+- Venomous Breath: the creatures across the combat from its target (a delayed
+  trigger's capture of combat partners, CR 508.1a, 509.1a).
+- Weapons Manufacturing: what its Munitions token's own ability deals (a
+  token's abilities, as `tokenSitesOf` reads them for the other families).
+
+`removal` gains those three cards and loses none (`removal.creature` 1,536 →
+1,538, `removal.land` 90 → 91; `ramp` hate 204 → 205, Bend or Break now
+reaching a land). Left:
+
+- Goblin Medics: its trigger has no target once expanded, an engine bug
+  (issue #13537); the rule reads it when the target is there.
+- Season of the Witch: a closure with no sketch.
+- Vapor Snare: the owner's no, against a control change the rule reads as
+  removal (Control Magic is one).
+
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn (PR #13346)             |         1 of 30 |      18 of 30 |
+| the same answers, the rule today |         1 of 30 |       2 of 30 |
+
+**Drawn again** at seed 14 on the rule as it stands, as the graveyard samples
+were after their rules changed: the population grew from 2,414 to 2,520 cards,
+so the seeded pick is mostly new. The precision half keeps 1 card the owner
+judged and brings 29 new ones; the recall half is 28 cards (every nominee the
+rule leaves untagged), 14 judged and 14 new. On the judged cards it stands at
+0 wrong and 2 missed (Goblin Medics, Season of the Witch): 43 cards are left to
+judge.
