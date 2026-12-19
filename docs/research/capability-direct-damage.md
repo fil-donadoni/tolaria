@@ -1,6 +1,6 @@
 # Capabilities: `direct-damage`, first reading
 
-> **Measured at `72cb5b28f` (2026-12-19)**, the rules of issue #13548, by
+> **Measured at `1b844ed9c` (2026-12-19)**, the rules of issue #13548, by
 > `capability:sample -- draw` (seed 14) and a pass of both rules over every
 > catalogue definition.
 
