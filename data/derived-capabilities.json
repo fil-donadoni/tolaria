@@ -1,5 +1,5 @@
 {
-  "cardsRead": 12670,
+  "cardsRead": 12671,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2143,"unread":53},
     {"rule":"in-graveyard.land.enabler","fires":1081,"unread":53},
@@ -25,7 +25,7 @@
     {"rule":"cheat.permanent-from-hand.enabler","fires":8,"unread":0},
     {"rule":"cheat.permanent-from-library.enabler","fires":24,"unread":0},
     {"rule":"cheat.permanent-from-graveyard.enabler","fires":11,"unread":0},
-    {"rule":"trigger.enters.payoff","fires":1805,"unread":0},
+    {"rule":"trigger.enters.payoff","fires":1806,"unread":0},
     {"rule":"trigger.attacks.payoff","fires":365,"unread":0},
     {"rule":"trigger.leaves.payoff","fires":93,"unread":0},
     {"rule":"trigger.dies.payoff","fires":437,"unread":0},
@@ -6675,6 +6675,7 @@
     {"id":"e2686431-8d9c-4b9c-998f-38b5ae113d4a","name":"Pestilent Wolf","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"5ef99f07-c987-451a-b18a-2719eea654cd","name":"Petra Sphinx","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
     {"id":"eaeaf9f2-d196-4607-a704-06f2315d8cc5","name":"Petrified Field","enabler":["in-graveyard.any","in-graveyard.land"],"payoff":["in-graveyard.land"]},
+    {"id":"355dd460-b0e9-41f2-a058-b7f7e39ac387","name":"Petrified Hamlet","enabler":[],"payoff":["trigger.enters"]},
     {"id":"1195c459-5e06-4f4e-aa6e-58fefa712684","name":"Petrified Plating","enabler":[],"payoff":["cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"f0f2bdfd-1cbc-456e-aba7-4e0b6485cf8a","name":"Petrifying Meddler","enabler":["spells-cast"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
     {"id":"28aa6682-bf11-4959-9d07-423a55f35199","name":"Pewter Golem","enabler":["artifact-count"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.artifact-from-hand","cheat.artifact-from-library","cheat.artifact-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
