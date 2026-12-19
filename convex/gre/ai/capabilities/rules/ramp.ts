@@ -337,7 +337,7 @@ function manaOfOps(ops: readonly EffectOp[]): number {
 
 /** The most mana an activated ability adds: a fixed amount, one of its
  *  choices, or its script; `Infinity` for an amount read off the board
- *  (Gaea's Cradle's "for each creature you control", CR 106.1). */
+ *  (Gaea's Cradle's "for each creature you control"). */
 function manaOfAbility(ability: ActivatedAbility): number {
     if (
         ability.manaAmountSource !== undefined ||
