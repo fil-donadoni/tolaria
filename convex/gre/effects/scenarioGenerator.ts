@@ -5086,6 +5086,126 @@ function analyseLibraryLook(op: LibraryLookOp, req: Requirements): void {
     deferZonePickSkip(pick, req, { ...LIBRARY_LOOK_SKIP, op });
 }
 
+/** The seats a players `forEach` visits in the canned two-player game. */
+const EACH_PLAYER_SEATS: readonly string[] = [CASTER_ID, OPPONENT_ID];
+
+/** The key one seat's pick of a players `forEach` is recorded under
+ *  (`analyseEachPlayerZonePick`), in `Requirements.zonePicks`,
+ *  `Scenario.zonePicks` and `Scenario.choiceAnswers`: the authored binding and
+ *  the searching seat. The engine scopes each iteration's choice id
+ *  (`scopedContext`), so the canned answerer reads a live id back to this key
+ *  through `unscopedBindingName` and the asking player. */
+export function eachPlayerAnswerKey(bind: string, playerId: string): string {
+    return `${bind}#each:${playerId}`;
+}
+
+/**
+ * "Each player searches their library for a basic land card, puts it onto the
+ * battlefield, then shuffles" (CR 701.23a, CR 608.2c): a players `forEach`
+ * whose body is one seat's zone-card `choice` on `$each`, the `moveZone` of its
+ * picks by that seat out of the zone it picked from, and, for a library, an
+ * optional "then shuffle" of that seat's library. Each seat is a zone pick of
+ * its own (`analyseZonePick`), keyed by `eachPlayerAnswerKey`: its zone is
+ * seeded, its search answered and its move read back, so a body that served
+ * one seat only mispredicts.
+ *
+ * Every other shape keeps the construct's own walk: a simultaneous walk (CR
+ * 101.4), a chooser, mover or shuffler other than `$each`, a count the
+ * scenario cannot size without an event or an earlier pick, a destination the
+ * shuffle would reorder (the top of the library), a fourth Op, a second pick
+ * in the script — and, at settlement (`settleZonePicks`), a pick another Op
+ * also reads or whose zones another part of the script touches, which raises
+ * the skips the construct would have raised, after each seat's choice skip.
+ */
+function analyseEachPlayerZonePick(op: ForEachOp, req: Requirements): boolean {
+    if (!req.sweepsRun || req.zonePicks.size > 0) return false;
+    if (
+        op.select.set !== "players" ||
+        !holdsOnlyKeys(op.select, ["set"]) ||
+        !holdsOnlyKeys(op, ["select", "effects"])
+    )
+        return false;
+    const [choice, move, shuffle, ...rest] = op.effects;
+    if (
+        rest.length > 0 ||
+        choice?.op !== "choice" ||
+        move?.op !== "moveZone" ||
+        !Object.prototype.hasOwnProperty.call(ZONE_PICK_KINDS, choice.kind)
+    )
+        return false;
+    const zone = ZONE_PICK_KINDS[choice.kind as keyof typeof ZONE_PICK_KINDS];
+    if (
+        choice.zone !== zone ||
+        !isEachRef(choice.player) ||
+        !holdsOnlyKeys(choice, [
+            "kind",
+            "player",
+            "zone",
+            "filter",
+            "count",
+            "prompt",
+            "bind",
+        ])
+    )
+        return false;
+    const size = zonePickSize(choice.count, req);
+    const filter = zonePickFilter(choice.filter);
+    if (
+        size === null ||
+        filter === null ||
+        size.eventAmount !== undefined ||
+        size.sizedBy !== undefined
+    )
+        return false;
+    if (
+        !("cards" in move) ||
+        !("ref" in move.cards) ||
+        move.cards.ref !== choice.bind ||
+        move.from !== zone ||
+        !isEachRef(move.player) ||
+        move.to === "library-top" ||
+        !ZONE_PICK_DESTINATIONS.has(move.to) ||
+        !holdsOnlyKeys(move, ["cards", "player", "from", "to", "tapped"]) ||
+        (move.tapped !== undefined && move.to !== "battlefield")
+    )
+        return false;
+    if (
+        shuffle !== undefined &&
+        (shuffle.op !== "libraryLook" ||
+            shuffle.action !== "shuffle" ||
+            zone !== "library" ||
+            !isEachRef(shuffle.player) ||
+            !holdsOnlyKeys(shuffle, ["action", "player"]))
+    )
+        return false;
+    // The skips the construct raises when no pick is modelled, raised back at
+    // settlement if a pick fails (`settleZonePicks`). The probe walks with no
+    // sweep, so it cannot come back here.
+    const probe = emptyRequirements(req.host);
+    probe.sweepsRun = false;
+    probe.currentOp = req.currentOp;
+    analyseForEach(op, probe);
+    const fallback: SmokeSkip[][] = [];
+    fallback[req.skips.length] = probe.skips;
+    for (let i = 0; i < EACH_PLAYER_SEATS.length; i++) {
+        const playerId = EACH_PLAYER_SEATS[i]!;
+        req.zonePicks.set(eachPlayerAnswerKey(choice.bind, playerId), {
+            choice,
+            zone,
+            playerId,
+            answerCount: size.answerCount,
+            filter,
+            skipAt: req.skips.length,
+            // The mover in the body; any later read of the binding counts on.
+            reads: 1,
+            movedBy: move,
+            ...(shuffle === undefined ? {} : { shuffledBy: shuffle }),
+            deferred: i === 0 ? fallback : [],
+        });
+    }
+    return true;
+}
+
 /** Records the skip an Op of a zone pick would raise if the pick fails to
  *  settle, at the position it would have had. */
 function deferZonePickSkip(
@@ -5117,8 +5237,12 @@ function isZonePickReveal(op: EffectOp, req: Requirements): boolean {
 function countZonePickReads(op: EffectOp, req: Requirements): void {
     if (req.zonePicks.size === 0) return;
     const text = JSON.stringify(op);
-    req.zonePicks.forEach((pick, bind) => {
-        if (text.includes(JSON.stringify({ ref: bind }).slice(1, -1)))
+    req.zonePicks.forEach((pick) => {
+        if (
+            text.includes(
+                JSON.stringify({ ref: pick.choice.bind }).slice(1, -1)
+            )
+        )
             pick.reads++;
     });
 }
@@ -5320,7 +5444,7 @@ function seedZonePicks(
         if (decoy !== undefined) zone.push(decoy);
         zone.push(...matching);
         const ids = matching.map((card) => card.id);
-        choiceAnswers[pick.choice.bind] = {
+        choiceAnswers[bind] = {
             playerId: pick.playerId,
             candidateIds: ids,
             picks: ids.slice(-pick.answerCount),
@@ -5349,7 +5473,46 @@ function zonePickMoveAssertion(
 ): Assertion | null {
     if (!("cards" in op) || !("ref" in op.cards)) return null;
     const pick = scenario.zonePicks?.[op.cards.ref];
-    if (pick === undefined) return null;
+    return pick === undefined ? null : seededZonePickAssertion(op, pick);
+}
+
+/** CR 608.2c — a players `forEach`'s search, move and shuffle
+ *  (`analyseEachPlayerZonePick`): every seat's answered picks arrived where
+ *  the body's `moveZone` put them and the rest stayed, each read as one zone
+ *  pick (`seededZonePickAssertion`). Null for any other `forEach`. */
+function eachPlayerZonePickAssertion(
+    op: ForEachOp,
+    scenario: Scenario
+): Assertion | null {
+    const [choice, move] = op.effects;
+    if (choice?.op !== "choice" || move?.op !== "moveZone") return null;
+    const parts: Assertion[] = [];
+    for (let i = 0; i < EACH_PLAYER_SEATS.length; i++) {
+        const pick =
+            scenario.zonePicks?.[
+                eachPlayerAnswerKey(choice.bind, EACH_PLAYER_SEATS[i]!)
+            ];
+        if (pick === undefined) return null;
+        parts.push(seededZonePickAssertion(move, pick));
+    }
+    return {
+        label: `each player's ${parts.map((part) => part.label).join("; ")}`,
+        check: (post) => {
+            const results = parts.map((part) => part.check(post));
+            return {
+                ok: results.every((result) => result.ok),
+                detail: results.map((result) => result.detail).join("; "),
+            };
+        },
+    };
+}
+
+/** The assertion of one answered zone pick moved by `op`
+ *  (`zonePickMoveAssertion`). */
+function seededZonePickAssertion(
+    op: MoveZoneOp,
+    pick: SeededZonePick
+): Assertion {
     const stayers = pick.leftoverIds.concat(
         pick.decoyId === undefined ? [] : [pick.decoyId]
     );
@@ -8761,6 +8924,7 @@ function bodySpeaksForItself(op: ForEachOp, host: SmokeHost): boolean {
 function analyseForEach(op: ForEachOp, req: Requirements): void {
     if (analysePickAction(op, req)) return;
     if (planLinkedExile(op, req)) return;
+    if (analyseEachPlayerZonePick(op, req)) return;
     const selector = sweepSelector(op.select);
     if (selector === null) {
         skipBecause(req, FOR_EACH_UNMODELLED.code, FOR_EACH_UNMODELLED.reason);
@@ -9768,6 +9932,7 @@ const OP_ASSERTORS: AssertorTable = {
     returnExiledForSource: (_op, scenario) => heldBundleAssertion(scenario),
     forEach: (rawOp, scenario, pre) =>
         pickActionAssertion(rawOp as ForEachOp, scenario) ??
+        eachPlayerZonePickAssertion(rawOp as ForEachOp, scenario) ??
         sweepAssertion(rawOp, scenario, pre),
     // CR 603.7a — the queued delayed trigger: its timing, the announced
     // permanent it watches, and each capture's payload value (CR 608.2h — a
