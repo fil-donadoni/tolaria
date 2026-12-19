@@ -74,7 +74,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
         // A nonland permanent (Abrupt Decay), a coloured one (Northern
         // Paladin: a land has no colour, CR 105.2c), its controller's own
-        // lands (Crop Rotation).
+        // lands (Crop Rotation, Roiling Regrowth).
         not: [
             "Swords to Plowshares",
             "Pyroclasm",
@@ -82,6 +82,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Abrupt Decay",
             "Northern Paladin",
             "Crop Rotation",
+            "Roiling Regrowth",
         ],
     },
 };
