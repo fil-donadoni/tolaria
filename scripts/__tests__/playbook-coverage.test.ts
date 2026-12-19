@@ -42,6 +42,10 @@ describe("playbookCoverageOf", () => {
         read("merfolk", "g2", "land-drop"),
         read("eldrazi-ramp", "g3", "cast"),
         read("old-list", "g4", "mulligan"),
+        {
+            ...read("old-list", "g4", "cast"),
+            synthetic: { deck: "old-list", plan: "combo" },
+        },
         // Never read: a `must`-tier entry and an owner entry with no game.
         {
             decisionClass: "cast",
@@ -110,11 +114,13 @@ describe("playbookCoverageOf", () => {
     });
 
     it("lists a deck neither the population nor the retired lists hold apart", () => {
-        expect(census.outside.map((r) => r.deck)).toEqual(["old-list"]);
+        expect(census.outside.map((r) => [r.deck, r.plan])).toEqual([
+            ["old-list", "aggro/combo"],
+        ]);
     });
 
     it("reads only decisions from a game, never a must-tier one", () => {
-        expect(census.read).toBe(7);
+        expect(census.read).toBe(8);
         expect(census.unnamed).toBe(1);
         expect(census.games).toBe(5);
     });
@@ -143,9 +149,18 @@ describe("playbookCoverageOf", () => {
         expect(amulet.strayPrimers).toEqual([]);
     });
 
-    it("prints the same table for the same store", () => {
+    it("prints the same table for the same store, in any entry order", () => {
         const text = formatPlaybookCoverage(census);
-        expect(formatPlaybookCoverage(census)).toBe(text);
+        const again = playbookCoverageOf([...entries].reverse(), {
+            population: [...POPULATION].reverse(),
+            retired: RETIRED,
+            primers: [
+                { deck: "dimir-frog", status: "draft" },
+                { deck: "merfolk", status: "draft" },
+            ],
+            minGames: 2,
+        });
+        expect(formatPlaybookCoverage(again)).toBe(text);
         expect(text).toContain("tron");
         expect(text).toMatch(/under 5 decided games: 3 decks/);
         expect(text).toMatch(/retired/);

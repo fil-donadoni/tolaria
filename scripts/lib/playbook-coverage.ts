@@ -111,7 +111,9 @@ export function playbookCoverageOf(
     const tally = new Map<
         string,
         {
-            plan: string | undefined;
+            /** The plans its entries name: every one, so the row's label
+             *  never depends on the entries' order. */
+            plans: Set<string>;
             games: Set<string>;
             byClass: Map<string, number>;
         }
@@ -131,12 +133,13 @@ export function playbookCoverageOf(
         let t = tally.get(deck);
         if (!t) {
             t = {
-                plan: e.synthetic?.plan,
+                plans: new Set(),
                 games: new Set(),
                 byClass: new Map(),
             };
             tally.set(deck, t);
         }
+        if (e.synthetic?.plan) t.plans.add(e.synthetic.plan);
         t.games.add(e.game.gameId);
         t.byClass.set(
             e.decisionClass,
@@ -193,7 +196,13 @@ export function playbookCoverageOf(
         });
     const outside = [...tally.keys()]
         .filter((id) => !known.has(id))
-        .map((id) => rowOf(id, tally.get(id)?.plan ?? "?", false));
+        .map((id) =>
+            rowOf(
+                id,
+                [...(tally.get(id)?.plans ?? [])].sort(byId).join("/") || "?",
+                false
+            )
+        );
 
     const held = new Set(
         [...tally.values()].flatMap((t) => [...t.byClass.keys()])
