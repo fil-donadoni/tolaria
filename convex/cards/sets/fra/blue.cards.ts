@@ -203,3 +203,26 @@ export const seasonedCryomancer = defineCard(() => ({
         },
     ],
 }));
+
+// Precise Redaction — {1}{U} Instant. "Counter target white or black spell."
+//
+// CR 701.6a counter: the spell is removed from the stack without resolving.
+// The target is restricted at announcement to a spell that is white OR black
+// (CR 202.2 — a multicolor spell with either colour qualifies), the
+// OR-semantics `colorFilterAny` filter over a `spell` target (precedent:
+// Flashfreeze, `csp/blue.cards.ts`).
+// hand-tail: Counter target white or black spell. (#11588)
+export const preciseRedaction = defineCard(() => ({
+    id: "9244efad-35ab-45c0-b173-4bc68276cb67",
+    name: "Precise Redaction",
+    rarity: "uncommon",
+    oracleText: "Counter target white or black spell.",
+    manaCost: { X: 1, U: 1 },
+    types: ["Instant"],
+    targetRequirement: {
+        type: "spell",
+        count: 1,
+        colorFilterAny: ["W", "B"],
+    },
+    effects: [{ op: "counter", target: { target: 0 } }],
+}));

@@ -77163,6 +77163,14 @@
         "source": "compiled"
     },
     {
+        "name": "Precise Redaction",
+        "scryfallId": "9244efad-35ab-45c0-b173-4bc68276cb67",
+        "oracleId": "c251b676-0e98-4047-bed1-d72c83aa8da0",
+        "firstSet": "fra",
+        "firstPrintId": "9244efad-35ab-45c0-b173-4bc68276cb67",
+        "firstPrintSet": "fra"
+    },
+    {
         "name": "Precise Strike",
         "scryfallId": "3cd2e7ab-b63e-48e8-a32a-6ff8673241d9",
         "oracleId": "bfd2138b-1883-4900-a5f1-373884965c34",
