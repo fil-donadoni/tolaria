@@ -5115,7 +5115,7 @@ export function eachPlayerAnswerKey(bind: string, playerId: string): string {
  * shuffle would reorder (the top of the library), a fourth Op, a second pick
  * in the script — and, at settlement (`settleZonePicks`), a pick another Op
  * also reads or whose zones another part of the script touches, which raises
- * the skips the construct would have raised.
+ * the skips the construct would have raised, after each seat's choice skip.
  */
 function analyseEachPlayerZonePick(op: ForEachOp, req: Requirements): boolean {
     if (!req.sweepsRun || req.zonePicks.size > 0) return false;
