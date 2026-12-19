@@ -87,6 +87,28 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Innocent Blood",
         ],
     },
+    // Indestructible or protection granted to its controller's creatures
+    // as a group (CR 702.12b, 702.16e), by a spell, a mode, an activated or
+    // a triggered ability.
+    "mass-removal": {
+        tags: [
+            "Dauntless Escort",
+            "Selfless Spirit",
+            "Boros Charm",
+            "Soul of New Phyrexia",
+            "Hero of Goma Fada",
+            "Akroma's Blessing",
+            "Dominaria's Judgment",
+        ],
+        // One creature's indestructibility; hexproof, which no sweep
+        // targets; the sweep itself.
+        not: [
+            "Ephemeral Shields",
+            "Veil of Summer",
+            "Wrath of God",
+            "Swords to Plowshares",
+        ],
+    },
 };
 
 describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
@@ -128,6 +150,12 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         );
         // An Aura lowers the one creature it enchants: no sweep to name.
         expect(unread("Dead Weight")).toEqual([]);
+        // Which permanents a static keyword grant reaches is a closure.
+        expect(unread("Avacyn, Angel of Hope")).toContain(
+            "mass-removal staticEffects[0]"
+        );
+        // An Aura's protection is the one creature's it enchants.
+        expect(unread("Black Ward")).toEqual([]);
         // Read, so not unread.
         expect(unread("Ghostly Prison")).toEqual([]);
         expect(unread("Blood Moon")).toEqual([]);

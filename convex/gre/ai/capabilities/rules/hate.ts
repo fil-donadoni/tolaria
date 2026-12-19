@@ -28,6 +28,14 @@
 // that makes nonbasic lands a basic land type (CR 305.7, Blood Moon).
 // Unread: an untap restriction (Winter Orb), lands made to enter tapped, any
 // other land type change.
+//
+// `mass-removal` — indestructible or protection given to each permanent of
+// its controller's, or of every player's, whose filter lets creatures
+// through (CR 702.12b, 702.16e; Selfless Spirit, Boros Charm), by any site
+// the card works at (`effectSitesOf`). Not one creature's, not hexproof.
+// Unread: the same keywords granted by a static effect (Avacyn, Angel of
+// Hope: which permanents it reaches is a closure), never an Aura's or an
+// Equipment's, which reach the one permanent they are attached to.
 
 import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
 import {
@@ -44,9 +52,10 @@ import {
     typeCanAnswer,
     type Fields,
 } from "./reads";
-import { answerOfSweep, reachesLand, removalOf } from "./removal";
+import { reachesLand, removalOf, sweepReachOf } from "./removal";
 import { childOpArrays } from "../../effectOpChildren";
 import {
+    effectSitesOf,
     flattenOps,
     grantedAbilitySitesOf,
     grantedSitesOf,
@@ -211,6 +220,14 @@ function limitsAttackers(effect: unknown): boolean {
     );
 }
 
+/** Whether `def` is an Aura or an Equipment: its static effects reach the
+ *  one object it is attached to (CR 303.4m, 301.5f), never a group. */
+function attachesToOne(def: ExpandedCardDefinition): boolean {
+    return (def.subtypes ?? []).some(
+        (subtype) => subtype === "Aura" || subtype === "Equipment"
+    );
+}
+
 /** Whether a static effect lowers toughness by a fixed amount: a `pt-buff`
  *  whose creatures are a closure (`applies`), so it may be every creature,
  *  an opponent's, or the card itself, and is named unread, never tagged.
@@ -221,11 +238,8 @@ function lowersToughnessStatically(
     effect: unknown
 ): boolean {
     const f = fields(effect);
-    const attached = (def.subtypes ?? []).some(
-        (subtype) => subtype === "Aura" || subtype === "Equipment"
-    );
     return (
-        !attached &&
+        !attachesToOne(def) &&
         f.kind === "pt-buff" &&
         typeof f.toughness === "number" &&
         f.toughness < 0
@@ -241,24 +255,15 @@ const GO_WIDE_UNREAD: Readonly<Record<string, string>> = {
 };
 
 /** Whether a script sweeps creatures not only its controller's: a sweep
- *  removal (`answerOfSweep`) whose filter lets creatures through, or damage
- *  dealt to each creature not only its controller's (CR 120.3). */
+ *  (`sweepReachOf`, shared with `mass-removal`) whose filter lets creatures
+ *  through. */
 function sweepsCreatures(def: ExpandedCardDefinition): boolean {
     return scriptedSitesOf(def).some((site) =>
         site.ops.some((op) => {
-            const f = fields(op);
-            if (f.op === "dealDamageToEach") {
-                return (
-                    f.creatures !== undefined &&
-                    fields(f.creatures).controller !== "controller"
-                );
-            }
-            if (answerOfSweep(op) === null) return false;
+            const reach = sweepReachOf(op);
+            if (reach === null) return false;
             const types = asList(
-                fields(fields(fields(op).select).filter).type as
-                    | string
-                    | string[]
-                    | undefined
+                fields(reach.filter).type as string | string[] | undefined
             );
             return types.length === 0 || types.includes("Creature");
         })
@@ -378,9 +383,67 @@ function readRampHate(def: ExpandedCardDefinition): FamilyHateReading {
     return { variants: denies ? [null] : [], unread };
 }
 
+// ── mass-removal ────────────────────────────────────────────────────────
+
+/** Whether a keyword keeps a creature from a sweep: indestructible, which no
+ *  destroy and no lethal damage takes (CR 702.12b), or protection, which
+ *  prevents the damage of a source of its quality (CR 702.16e). Never
+ *  hexproof: a sweep targets nothing. */
+function shieldsFromSweep(ability: unknown): boolean {
+    return (
+        typeof ability === "string" &&
+        (ability === "indestructible" || ability.startsWith("protection"))
+    );
+}
+
+/** Whether a `forEach` over the permanents of its controller, or of every
+ *  player, gives each a shield from a sweep (`shieldsFromSweep`), its filter
+ *  letting creatures through: a board made indestructible as a group, never
+ *  one creature. */
+function shieldsBoard(op: EffectOp): boolean {
+    const f = fields(op);
+    if (f.op !== "forEach") return false;
+    const select = fields(f.select);
+    if (select.set !== "permanents" || select.controller === "opponent") {
+        return false;
+    }
+    const types = asList(
+        fields(select.filter).type as string | string[] | undefined
+    );
+    if (types.length > 0 && !types.includes("Creature")) return false;
+    const body: EffectOp[] = [];
+    childOpArrays(op).forEach((ops) => flattenOps(ops, body));
+    return body.some((inner) => {
+        const g = fields(inner);
+        return (
+            g.op === "grantAbility" &&
+            refOf(g.target) === "$each" &&
+            shieldsFromSweep(g.ability)
+        );
+    });
+}
+
+function readMassRemovalHate(def: ExpandedCardDefinition): FamilyHateReading {
+    const unread: UnreadShape[] = [];
+    const statics = attachesToOne(def) ? [] : (def.staticEffects ?? []);
+    statics.forEach((effect, i) => {
+        const f = fields(effect);
+        if (f.kind !== "keyword-grant" || !shieldsFromSweep(f.keyword)) return;
+        unread.push({
+            site: `staticEffects[${i}]`,
+            reason: "a keyword granted by a static effect: which permanents it reaches is a closure",
+        });
+    });
+    const denies = effectSitesOf(def).some((site) =>
+        site.ops.some(shieldsBoard)
+    );
+    return { variants: denies ? [null] : [], unread };
+}
+
 /** Every hate rule, in family order (`CAPABILITY_FAMILIES`). */
 export const HATE_RULES: readonly HateRule[] = [
     { family: "in-graveyard", read: readGraveyardHate },
     { family: "ramp", read: readRampHate },
     { family: "go-wide", read: readGoWideHate },
+    { family: "mass-removal", read: readMassRemovalHate },
 ];
