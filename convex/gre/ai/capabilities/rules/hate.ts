@@ -45,7 +45,15 @@ import {
     type Fields,
 } from "./reads";
 import { answerOfSweep, reachesLand, removalOf } from "./removal";
-import { scriptedSitesOf, targetAt, type ScriptedSite } from "./sites";
+import { childOpArrays } from "../../effectOpChildren";
+import {
+    flattenOps,
+    grantedAbilitySitesOf,
+    grantedSitesOf,
+    scriptedSitesOf,
+    targetAt,
+    type ScriptedSite,
+} from "./sites";
 
 // ── in-graveyard ────────────────────────────────────────────────────────
 
@@ -203,9 +211,10 @@ function limitsAttackers(effect: unknown): boolean {
     );
 }
 
-/** Whether a static effect lowers toughness: a `pt-buff` whose creatures
- *  are a closure (`applies`), every creature or only an opponent's. Never
- *  an Aura's or an Equipment's, which lowers the one creature it is
+/** Whether a static effect lowers toughness by a fixed amount: a `pt-buff`
+ *  whose creatures are a closure (`applies`), so it may be every creature,
+ *  an opponent's, or the card itself, and is named unread, never tagged.
+ *  Never an Aura's or an Equipment's, which lowers the one creature it is
  *  attached to (CR 303.4m, 301.5f). */
 function lowersToughnessStatically(
     def: ExpandedCardDefinition,
@@ -303,16 +312,28 @@ const RAMP_UNREAD: Readonly<Record<string, string>> = {
         "permanents made to enter tapped: whose, and which, is not read",
 };
 
-/** Whether a `forEach` walks players not only its controller. */
-function walksOtherPlayers(op: EffectOp): boolean {
-    const f = fields(op);
-    if (f.op !== "forEach") return false;
-    const select = fields(f.select);
+/** Whether a choice makes a player sacrifice a land of their choice. */
+function landSacrifice(f: Fields): boolean {
     return (
-        select.set === "players" &&
-        select.controller !== "controller" &&
-        select.relation !== "you"
+        f.op === "choice" &&
+        f.kind === "sacrifice-permanents" &&
+        landCanAnswer(f.filter)
     );
+}
+
+/** Whether a `forEach` over every player (`{ set: "players" }`) asks each
+ *  of them, by `$each`, to sacrifice a land. */
+function eachPlayerSacrificesLand(op: EffectOp): boolean {
+    const f = fields(op);
+    if (f.op !== "forEach" || fields(f.select).set !== "players") {
+        return false;
+    }
+    const body: EffectOp[] = [];
+    childOpArrays(op).forEach((ops) => flattenOps(ops, body));
+    return body.some((inner) => {
+        const g = fields(inner);
+        return landSacrifice(g) && refOf(g.player) === "$each";
+    });
 }
 
 /** Whether a script makes a player other than its controller sacrifice a
@@ -321,23 +342,19 @@ function walksOtherPlayers(op: EffectOp): boolean {
  *  `removal`'s too; one asked of every player, its controller included, is
  *  not, and still denies the other deck its lands. */
 function sacrificesOthersLands(def: ExpandedCardDefinition): boolean {
-    return scriptedSitesOf(def).some((site) => {
-        const eachPlayer = site.ops.some(walksOtherPlayers);
-        return site.ops.some((op) => {
-            const f = fields(op);
-            if (
-                f.op !== "choice" ||
-                f.kind !== "sacrifice-permanents" ||
-                !landCanAnswer(f.filter)
-            ) {
-                return false;
-            }
-            return (
-                anotherPlayers(site, op, f.player) ||
-                (refOf(f.player) === "$each" && eachPlayer)
-            );
-        });
-    });
+    const sites = [
+        ...scriptedSitesOf(def),
+        ...grantedAbilitySitesOf(def),
+        ...grantedSitesOf(def),
+    ];
+    return sites.some((site) =>
+        site.ops.some(
+            (op) =>
+                eachPlayerSacrificesLand(op) ||
+                (landSacrifice(fields(op)) &&
+                    anotherPlayers(site, op, fields(op).player))
+        )
+    );
 }
 
 function readRampHate(def: ExpandedCardDefinition): FamilyHateReading {

@@ -83,6 +83,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Northern Paladin",
             "Crop Rotation",
             "Roiling Regrowth",
+            // Each player sacrifices a creature, not a land.
+            "Innocent Blood",
         ],
     },
 };
