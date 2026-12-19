@@ -498,6 +498,20 @@ describe("coverage states — exactly one per card", () => {
         }
     );
 
+    it("a below-floor gap a `grammar` claim holds is grammar owed: the card is gap-pending, never Hand Tail", () => {
+        // "Below" carries a 1-card gap (floor 3): Hand Tail territory, unless
+        // a Grammar Cluster claimed the gap — then its rule lands first.
+        const below = byOracleId.get("b")!;
+        const [BELOW] = gaps.gapKeys(below);
+        expect(coverageVerdict(below, ctx).state).toBe("unclaimed");
+        expect(
+            coverageVerdict(below, {
+                ...ctx,
+                claims: new Set([...ctx.claims, claimId("grammar", BELOW!)]),
+            })
+        ).toEqual({ state: "gap-pending" });
+    });
+
     it("settles a `closedTail` card as Hand Tail with no claim, under `closed-tail` only (issue #7095)", () => {
         // "Below" holds a 1-card gap no claim covers: unclaimed under
         // `closed-tail` outside the list, Hand Tail inside it.
@@ -518,10 +532,17 @@ describe("coverage states — exactly one per card", () => {
         ).toBe("ready");
     });
 
-    it("raises the floor and gap-pending falls to unclaimed", () => {
+    it("raises the floor: a claimed gap stays grammar owed, an unclaimed one falls to unclaimed", () => {
         expect(coverageState(byOracleId.get("p1")!, { ...ctx, floor: 5 })).toBe(
-            "unclaimed"
+            "gap-pending"
         );
+        expect(
+            coverageState(byOracleId.get("p1")!, {
+                ...ctx,
+                floor: 5,
+                claims: new Set(),
+            })
+        ).toBe("unclaimed");
     });
 
     it("reports playable as ready ∪ hand-written, and the migrable hand-tail cards", () => {

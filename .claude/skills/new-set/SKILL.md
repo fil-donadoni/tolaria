@@ -15,9 +15,12 @@ cards it turns `ready` in this set and across the corpus. Hand-writing is the
 Guard C fallback for what the grammar does not reach, never the plan.
 
 This skill produces: an **umbrella PRD**, **one ticket per ranked Grammar Gap**
-(implemented by `/grammar-rule`), **one residue ticket** for the cards hand-
-written under Guard C, and **one acceptance ticket** carrying the set's `ready`
-percentage. It sequences `grill` → `to-prd` → `to-tickets` and
+(implemented by `/grammar-rule`), and **one acceptance ticket** carrying the
+set's `ready` percentage — and it leaves **every remaining card with an issue
+the queue can pick**: T0 enforces the Target, so `gaps:sync` files a
+`Grammar Gap:` issue per uncut gap above the floor and a `Hand Tail:` issue per
+card no grammar claim holds (Phase 4). Grammar first, always: a card any
+`grammar` claim holds is never filed as Hand Tail. It sequences `grill` → `to-prd` → `to-tickets` and
 injects the settled conventions, so the user never re-explains them.
 
 `$1` (or the word after `/new-set`) is the **3-letter lowercase set code**
@@ -125,10 +128,10 @@ grep -n '"set-<code>"' -A 3 data/targets.json
 
 Missing → it is **ticket T0** of this rollout (Phase 3), a one-line row
 (`{ "id": "set-<code>", "kind": "set", "source": "data/json/<CODE_UPPER>.json" }`)
-plus the committed blob. Leave `enforced` OFF and `priority` unset: a priority
-is the maintainer's call in the grill (an unprioritised Target is measured, not
-ranked by), and enforcement is what the **acceptance ticket** flips once the
-set's cards are all claimed. Every other ticket is blocked-by T0.
+plus the committed blob. Leave `priority` unset: a priority is the
+maintainer's call in the grill (an unprioritised Target is measured, not ranked
+by). `enforced: true` is flipped by T0 in the SAME PR as the cluster claim
+rows (Phase 3), never before them. Every other ticket is blocked-by T0.
 
 ### 0.3 The ranked backlog — this IS the scope
 
@@ -170,14 +173,15 @@ Every card of the Target is in exactly one **coverage state**, computed:
 | `ready`       | shipped by the compiler                                  | **done** — no ticket                 |
 | `quarantine`  | compiled, a gate withheld it (`reason.kind`)             | a `mechanic` / `scenario` gap ticket |
 | `gap-pending` | refused, and its gap is claimed by an open issue         | **that** ticket, already cut         |
-| `hand-tail`   | every residual gap is below `handTailFloor` corpus cards | the **residue** ticket               |
+| `hand-tail`   | every residual gap is below `handTailFloor` corpus cards | its own `Hand Tail:` issue           |
 | `unclaimed`   | refused and claimed by nothing                           | **the hole — Phase 3 must empty it** |
 
 **The closure invariant of v2 is `unclaimed == 0`**, not a hand tally. The
 report prints it split by the claim that is missing
 (`unclaimed, by the claim missing: hand-tail 58, grammar 54`) — the `grammar`
-count is what the Phase 3 gap tickets must claim, the `hand-tail` count is the
-residue ticket's scope. This manifest is the **contract the rollout closes
+count is what the Phase 3 gap tickets must claim, the `hand-tail` count is what
+`gaps:sync` files card by card once T0 enforces the Target — minus every card
+whose below-floor gap a cluster claims (it turns `gap-pending`). This manifest is the **contract the rollout closes
 against** (Phase 4); persist it in the PRD body, it is not a throwaway tally.
 ICE skipped the v1 equivalent and silently lost ~26 cards to untracked stubs.
 
@@ -255,7 +259,8 @@ One question per turn, recommended answer stated each time. Drive it to:
   the target. State the starting percentage and the cumulative `compiles` of
   the cut line beside it, so the target is arithmetic and not ambition.
 - **The cut line itself** — how far down the rank tickets are cut, and what
-  falls to the residue. A gap below `handTailFloor` is residue by default.
+  falls to the residue. A gap below `handTailFloor` is residue by default —
+  unless a cluster on the line reads it too (grammar before hand).
 - **Slice ORDER.** By corpus leverage, not by set count: a gap with
   `2/3` in the set and `78/221` in the corpus outranks one with `2/2` in both,
   because the second set inherits the first rule for free. Where a gap's rule
@@ -267,12 +272,12 @@ One question per turn, recommended answer stated each time. Drive it to:
 - **Priority band.** The umbrella goes on the "Tolaria Backlog" board with
   `Priority` **P1** unless the user names another band; children inherit the
   band from the parent (issue #3212) and are not prioritised individually.
-- **Residue policy.** Which cards are hand-written under Guard C during this
-  rollout versus left `hand-tail` for the migration queue. Default: **none**
-  hand-written — the residue ticket records the tail, it does not author it.
-  Hand-writing is justified per card (a Target card a deck actually needs), and
-  every `defineCard` card carries its `compiler-gap: <fragment> (#issue)` or
-  `hand-tail:` marker naming an OPEN gap issue.
+- **The long tail: grammar before hand.** A below-floor gap a cluster of this
+  rollout can read (a subtype list, a compound head) goes INTO that cluster:
+  its claim row keeps the card `gap-pending`, out of the Hand Tail. What no
+  cluster takes is Hand Tail, one `Hand Tail:` issue per card, filed by
+  `gaps:sync` — no claim-holder ticket, no unpickable residue. A hand-written
+  card carries `hand-tail: <fragment> (#its Hand Tail issue)`.
 - **Out-of-scope** — unmodelled layouts; ante/subgame (ADR 0010); 3+ player.
   Named card by card, subtracted from the acceptance denominator explicitly.
 
@@ -312,7 +317,8 @@ The PRD's **Implementation Decisions** must name:
   `compiles`/`refuses` (set and corpus), and the E′-verified verdict
   (`no Op` / `/new-op <name>` / `out of reach`). The gap ticket points back to
   this row instead of re-deriving it.
-- **The residue** — the `hand-tail` names and the policy agreed in the grill.
+- **The Hand Tail** — the `hand-tail` names left once the clusters claim
+  their gaps: each gets its `Hand Tail:` issue from `gaps:sync`.
 - **Artefact regeneration** as an explicit engineering story, owed by every gap
   PR: `oracle:compile` → `oracle:index` → `catalogue:pack`, then
   `check:oracle` + `catalogue:check` + `check:index` + `check:gaps` +
@@ -333,9 +339,13 @@ card-link rule as `to-prd` above (`docs/agents/issue-tracker.md` § Card names a
 `area:*` each shape names, and no `## Band` — wired under the umbrella, it
 takes the umbrella's band.
 
-**T0 — register the Target** (only if Phase 0.2 found no row): the
-`data/targets.json` row + the committed MTGJSON blob. `enhancement` +
-`area:cards`, `ready-for-agent`, no `model:*`. Every other ticket is **blocked-by** it.
+**T0 — register the Target, claim the cut, enforce**: the `data/targets.json`
+row (if Phase 0.2 found none) + the committed MTGJSON blob, the `claims` rows of
+every cluster ticket below, and `"enforced": true` on the row — in ONE PR,
+written once every cluster ticket is cut, so their numbers exist. Enforcing
+before the claims would file a `Grammar Gap:` / `Hand Tail:` issue for a gap a
+cluster is about to take. `enhancement` + `area:cards`, `ready-for-agent`, no
+`model:*`. Every other ticket is **blocked-by** it.
 
 **One ticket per Grammar Cluster on the cut line — never one per gap.** A
 Grammar Cluster is the set of gaps ONE rule family closes: the same
@@ -412,19 +422,12 @@ build` ("run `/grammar-rule #<this issue>`" — the rule family, one golden
   `total` equal to the number of tickets just cut. The `## Parent` body line is
   for humans and is NOT the sort key.
 
-**One residue ticket.** Title `[<CODE>] Guard C residue — <N> hand-tail cards`.
-Body: the `hand-tail` names from Phase 0.4, the policy agreed in the grill, and
-the marker each hand-written card owes (`compiler-gap: <fragment> (#issue)` or
-`hand-tail:`, naming an OPEN gap issue — `check:targets` reds on a marker whose
-card is now `ready`, and on one whose residual gaps have risen above the
-floor). `enhancement` + `area:cards`, **no `ready-for-agent`**: it authors
-nothing by default, so it is a claim holder and the queue the migration kind
-drains, never a unit of work — labelled, `/next-ticket` would pick it and try to
-hand-write the whole tail. **It claims every card it lists**: one `claims` row
-per card (kind `hand-tail`, key = the card name) in `data/grammar-gaps.json`,
-committed with the cluster rows — that, not the body, is what moves a card from
-`unclaimed` to `hand-tail`. A residue of two or more cards is a Grammar Cluster
-to `gaps:sync`, which leaves its body alone.
+**No residue ticket.** A claim-holder issue listing the Hand Tail is an
+issue no pass may pick and a card no filer will ever reach (issue #10368): a
+card held by a claim row is never filed on its own. T0's enforcement is the
+residue's disposition — after the next post-merge `gaps:sync`, each card the
+clusters leave below the floor has its `Hand Tail:` issue, `ready-for-agent`,
+parented under this umbrella.
 
 **One acceptance ticket.** Title `[<CODE>] Acceptance — <target> % ready`.
 The target is the ARITHMETIC of the cut: the baseline `ready` plus the summed
@@ -432,15 +435,16 @@ set `compiles` of every gap a cluster claims (the premodern-era sets landed at
 49–57 %, issue #3838). The 80 % default is only reachable when the hand tail is
 small; a target above the arithmetic is a promise no ticket keeps. Body: the
 baseline and target percentages, the command that proves it
-(`bun run oracle:report --set <code>`, header line quoted), `unclaimed == 0`
-via `bun run check:targets`, and the flip of `enforced: true` on the Target's
-row once it holds. **Blocked-by every cluster ticket and the residue ticket** — it
-is what closes the umbrella.
+(`bun run oracle:report --set <code>`, header line quoted) and `unclaimed == 0`
+via `bun run check:targets` (the Target is already enforced, by T0).
+**Blocked-by every cluster ticket** — it is what closes the umbrella.
 
-**Reconcile before you stop.** The cards named across the cut tickets plus the
-residue must equal the manifest's `unclaimed ∪ gap-pending ∪ hand-tail`
-exactly: no card in the manifest missing from the tickets, none in two. A card
-in no ticket is the ICE failure mode — catch it here, not six months later.
+**Reconcile before you stop.** Every card of the manifest's
+`unclaimed ∪ gap-pending ∪ hand-tail` has exactly one route: a cut cluster
+(its gaps' claim rows), or what `gaps:sync` files for the enforced Target. Run
+`bun run gaps:sync --dry-run` on T0's branch and read its `would CREATE` lines
+against the manifest before handing T0 off: a card in no route is the ICE
+failure mode — catch it here, not six months later.
 
 ## Phase 4 — Coverage closure
 
@@ -450,10 +454,9 @@ Three layers, all computed; wire all three:
    any `unclaimed` card of an ENFORCED Target, on a `hand-tail:` marker whose
    card is now `ready` (retire the hand-written twin, ADR 0114), and on one
    whose residual gaps have risen above the floor (flip it to `compiler-gap:`).
-   Offline, runs in `health` only — never in `check:all`, `check:pr` or `land`.
-   The acceptance ticket flips `enforced: true` on this set's row; do not flip
-   it earlier, or the set reds `health` for every other session while its
-   tickets are still open.
+   Offline, runs in `health` only — it reports, never blocks (ADR 0191). T0
+   flips `enforced: true` with the claim rows; the set's `unclaimed` stays red
+   in `health` only until the next post-merge `gaps:sync` files it.
 2. **`bun run check:gaps`** — every implemented Op that no Compiled Definition
    emits has its allowlist row with an issue, and the allowlist only shrinks
    (ADR 0105 § 7.3).
@@ -467,10 +470,9 @@ set's umbrella once its title matches: `mechanic`, `scenario`, `migration` and
 the Op-census `grammar` rows today. **Two of the six file nothing yet, and the
 rollout must not plan around them**: `bot` has no sweep (issue #3830), and
 `hand-tail` files only for cards of an `enforced` Target in
-`data/targets.json` (issue #4219; only `set-apc` today) — a run prints the held
-count for every other Target. That is exactly why Phase 3 cuts the **residue
-ticket by hand**: until the set's Target is enforced, nothing else claims the
-hand tail. **Never run it from a worktree** —
+`data/targets.json` (issue #4219) — a run prints the held count for every other
+Target, which is why T0 enforces. It skips a card whose gap any `grammar` claim
+holds: the cluster lands first, and a gap it leaves behind files next run. **Never run it from a worktree** —
 it commits the allowlist and pushes `HEAD:<base>` from its cwd. `land` runs it
 post-merge from the primary checkout; `--dry-run` prints the plan and writes
 nothing.
