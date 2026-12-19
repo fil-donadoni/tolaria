@@ -41091,6 +41091,7 @@
         {"id":"702.189a","line":"it(\"two instances of DIFFERENT N inject two triggers with distinct ids (CR 702.189a — firebending IS a triggered ability, so two are two abilities)\", () => {","sites":1,"status":"baseline"},
         {"id":"701.3a","line":"// CR 701.3a — the head names two objects, the attachment (the source)","sites":1,"status":"confirmed","ruleHash":"429a0d4fcf8b1ed6"},
         {"id":"603.3b","line":"// CR 603.3b — `candidateIds` here are STACK ITEM ids (a permutation","sites":1,"status":"baseline"},
+        {"id":"202.2","line":"// (CR 202.2 — a multicolor spell with either colour qualifies), the","sites":1,"status":"confirmed","ruleHash":"223ac4dfab3c4c25"},
         {"id":"402.1","line":"* CR 603.4 + CR 402.1 — \"… and have no cards in hand\": the ability","sites":1,"status":"confirmed","ruleHash":"7896e83135700cec"},
         {"id":"118.5","line":"// ability; CR 118.5 / 406 exile. \"Without flying\" filters legal targets via","sites":1,"status":"baseline"},
         {"id":"601.2h","line":"// CR 601.2h — a one-colour restricted X point pairs its colour with","sites":1,"status":"confirmed","ruleHash":"1f64adef4e78920e"},
