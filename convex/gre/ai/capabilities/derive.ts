@@ -50,6 +50,7 @@ import type { ExpandedCardDefinition } from "../../../cards/types";
 import { ARTIFACT_COUNT_RULES } from "./rules/artifacts";
 import { GO_WIDE_RULES, SACRIFICE_FODDER_RULES } from "./rules/bodies";
 import { CHEAT_RULES, TRIGGER_RULES } from "./rules/cheats";
+import { DIRECT_DAMAGE_RULES } from "./rules/directDamage";
 import { DISCARD_RULES } from "./rules/graveyardFuel";
 import { HATE_RULES } from "./rules/hate";
 import { IN_GRAVEYARD_RULES } from "./rules/inGraveyard";
@@ -142,6 +143,7 @@ export const CAPABILITY_RULES: readonly CapabilityRule[] = [
     ...wrappedFamilyRules("go-wide", GO_WIDE_RULES),
     ...wrappedFamilyRules("sacrifice-fodder", SACRIFICE_FODDER_RULES),
     ...REMOVAL_RULES,
+    ...DIRECT_DAMAGE_RULES,
 ];
 
 /** The key of one side of a goal: `<goal>.<enabler|payoff>` — the question a
