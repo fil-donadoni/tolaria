@@ -70,6 +70,11 @@ import {
 import { type SeatedDeck } from "./lib/playbook-synthetic-decks";
 import { syntheticPopulation } from "./lib/playbook-synthetic-population";
 import { parsePlaybookSyntheticArgs } from "./lib/playbook-synthetic-args";
+import {
+    cardFactsByName,
+    formatStalledCounts,
+    leaveOutStalled,
+} from "./lib/playbook-synthetic-stalled";
 import { claudeCliModel } from "./lib/verdict-judge-model";
 import { readGuidanceMap } from "./lib/verdict-judge";
 import {
@@ -841,15 +846,21 @@ async function main(): Promise<void> {
         if (existsSync(guidanceMapFile)) rmSync(guidanceMapFile);
         const { rows: sampled } = readSample(run);
         // A vertical round keeps only the positions its deck decides.
-        const rows =
+        const decided =
             args.focus === undefined
                 ? sampled
                 : sampled.filter((r) => r.position.deck === args.focus);
-        if (args.focus !== undefined && rows.length === 0) {
+        if (args.focus !== undefined && decided.length === 0) {
             throw new Error(
                 `--focus ${args.focus}: the sample holds no position that deck decides — sample with the same --focus first`
             );
         }
+        // A seat that is not playing Magic teaches decisions real games do
+        // not ask (issue #13553): its positions are left out unless asked.
+        const stalled = args.keepStalled
+            ? { kept: decided, leftOut: {} }
+            : leaveOutStalled(decided, cardFactsByName());
+        const rows = stalled.kept;
         assertMoveKinds(args.kinds);
         const hole = args.kinds.length > 0;
         const weights = hole
@@ -899,13 +910,16 @@ async function main(): Promise<void> {
         const lines = [
             ...(args.focus !== undefined
                 ? [
-                      `playbook:synthetic plan — vertical round: ${args.focus}'s positions only (${rows.length} of ${sampled.length} sampled); Deck Primer ${resolve(args.primer as string)}`,
+                      `playbook:synthetic plan — vertical round: ${args.focus}'s positions only (${decided.length} of ${sampled.length} sampled); Deck Primer ${resolve(args.primer as string)}`,
                   ]
                 : []),
             hole
                 ? `playbook:synthetic plan — hole round at ${args.kinds.join(", ")} (ADR 0187 Amendment IV: admitted by kind, outside the Judge gate's classes)`
                 : `playbook:synthetic plan — admitted ${admitted.join(", ")} (reading: ${ADMISSION_READING.source})`,
-            `  ${rows.length} positions sampled; ${plan.selected.length} chosen of ${args.total} asked`,
+            `  ${decided.length} positions sampled; ${plan.selected.length} chosen of ${args.total} asked`,
+            args.keepStalled
+                ? "  stalled seats kept (--keep-stalled)"
+                : formatStalledCounts(stalled.leftOut, decided.length),
             "",
             `  ${(hole ? "kind" : "class").padEnd(20)} weight  planned  supply   per plan`,
         ];

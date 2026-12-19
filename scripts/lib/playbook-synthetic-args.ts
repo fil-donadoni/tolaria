@@ -66,6 +66,9 @@ export type PlaybookSyntheticArgs = {
     kindSupply: number;
     /** sample --kind: games per deck that asked a short kind, per round. */
     kindGames: number;
+    /** plan: keep the positions of a stalled seat (one land, or nothing
+     *  played, after three turns each — issue #13553); off by default. */
+    keepStalled: boolean;
     /** judge: the Playbook checkout holding `guidelines/` and `primers/`. */
     guidance?: string;
     model: string;
@@ -98,6 +101,7 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
               that asked a kind short of --kind-supply kept positions (at most --top-up-rounds rounds)
   plan    [--total 1400] [--per-game-cap 2] [--seed ${SYNTHETIC_SEED}]
           [--kind <move kind>[,…]]   a hole round: aim at those move kinds, not the admitted classes
+          [--keep-stalled]   keep the positions where a seat is stalled (one land, or nothing played, after three turns each)
           [--focus <deck id> --primer <Deck Primer file>]   a vertical round: only that deck's positions, read with its Deck Primer
   plan    --deck <deck id> --primer <Deck Primer file> [--hands 20] [--hand-sizes 7,6,5] [--seed ${SYNTHETIC_SEED}]
           an opening-hand round: hands dealt from the deck, judged with its Deck Primer
@@ -141,6 +145,7 @@ export function parsePlaybookSyntheticArgs(
         handSizes: [7, 6, 5],
         kindSupply: 20,
         kindGames: 4,
+        keepStalled: false,
         model: "claude-opus-5-5",
         effort: "high",
         concurrency: 4,
@@ -225,6 +230,8 @@ export function parsePlaybookSyntheticArgs(
                 );
             }
             args.handSizes = [...new Set(sizes)].sort((a, b) => b - a);
+        } else if (flag === "--keep-stalled") {
+            args.keepStalled = true;
         } else if (flag === "--model") {
             args.model = value(i++, flag);
         } else if (flag === "--effort") {
@@ -237,6 +244,14 @@ export function parsePlaybookSyntheticArgs(
     }
     if (!args.run) {
         throw new Error(`--run is required\n${PLAYBOOK_SYNTHETIC_USAGE}`);
+    }
+    if (
+        args.keepStalled &&
+        (args.command !== "plan" || args.deck !== undefined)
+    ) {
+        throw new Error(
+            "--keep-stalled is read by plan on played games only: a dealt hand has no seat that stalled"
+        );
     }
     if (args.deck !== undefined && args.kinds.length > 0) {
         throw new Error(
