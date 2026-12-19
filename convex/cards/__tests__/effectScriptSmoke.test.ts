@@ -108,6 +108,7 @@ function runSpellSite(
         targets: plan.scenario.targets,
         ...chosenXOf(plan),
         ...kickerPaymentsOf(plan),
+        ...additionalSacrificeSnapshotOf(plan),
     });
     resolveAnsweringChoices(state, plan.scenario);
 }
@@ -128,6 +129,22 @@ function kickerPaymentsOf(plan: Extract<Plan, { kind: "run" }>): {
 } {
     const paid = plan.scenario.kickerPayments;
     return paid === undefined ? {} : { kickerPayments: { ...paid } };
+}
+
+/** The last-known characteristics of the permanent sacrificed to pay the
+ *  host's cost, snapshotted onto the stack item where `{ sacrificed }` reads
+ *  them (CR 608.2h). */
+function additionalSacrificeSnapshotOf(plan: Extract<Plan, { kind: "run" }>): {
+    additionalSacrificeSnapshot?: {
+        mv: number;
+        power: number;
+        toughness: number;
+    };
+} {
+    const snap = plan.scenario.additionalSacrificeSnapshot;
+    return snap === undefined
+        ? {}
+        : { additionalSacrificeSnapshot: { ...snap } };
 }
 
 /** The kicker payments of another run plan of the same script, when this
@@ -226,6 +243,7 @@ function runAbilitySite(
         targets: plan.scenario.targets,
         ...chosenXOf(plan),
         ...kickerPaymentsOf(plan),
+        ...additionalSacrificeSnapshotOf(plan),
     });
     resolveAnsweringChoices(state, plan.scenario);
 }

@@ -194,11 +194,22 @@ export type SmokeSourceZone = "graveyard" | "hand";
  *  kind is not on the definition. Only an announcing host lets the scenario
  *  announce X; elsewhere a chosen-cost X amount stays a card-dependent skip. */
 export type SmokeHost =
-    | { readonly site: "spell"; readonly xAnnounced: boolean }
+    | {
+          readonly site: "spell";
+          readonly xAnnounced: boolean;
+          /** CR 601.2f — the spell pays a permanent sacrifice as an additional
+           *  cost (`additionalCosts.sacrificeFilter`), so its stack item
+           *  carries an `additionalSacrificeSnapshot` to read back. */
+          readonly paysSacrificeCost?: true;
+      }
     | {
           readonly site: "ability";
           readonly source: SmokeSourceSpec;
           readonly xAnnounced: boolean;
+          /** CR 602.2b — the ability pays a permanent sacrifice as a cost
+           *  (`cost.sacrificeFilter`), so its stack item carries an
+           *  `additionalSacrificeSnapshot` to read back. */
+          readonly paysSacrificeCost?: true;
           /** The event types a TRIGGERED host fires on (CR 603.2) — what an
            *  `$event.<field>` ref is read off at resolution. Absent for an
            *  activated ability, whose stack item carries no firing event, so
@@ -566,12 +577,16 @@ export function abilityHost(
      *  (`activatedAbilitySourceZone` / `triggeredAbilitySourceZone`). Ignored
      *  for a source on the battlefield or one whose departure fired the
      *  ability. Omitted, fail-closed: the source's zone stays unmodelled. */
-    resolvesFrom?: SmokeSourceZone
+    resolvesFrom?: SmokeSourceZone,
+    /** The ability's cost sacrifices a permanent (`cost.sacrificeFilter`):
+     *  the cost-sacrifice snapshot is then modelled. */
+    paysSacrificeCost = false
 ): SmokeHost {
     const onBattlefield = onBattlefieldAtResolution && departedTo === undefined;
     return {
         site: "ability",
         xAnnounced,
+        ...(paysSacrificeCost ? { paysSacrificeCost: true as const } : {}),
         ...(armsExileBundle(definition) ? { armsExileBundle: true } : {}),
         ...(triggerEvents === undefined
             ? {}
@@ -706,6 +721,14 @@ const SMOKE_SOURCE_COUNTERS = 6;
  *  `SMOKE_SOURCE_COUNTERS`, so an assertion that read the amount off the wrong
  *  source would mispredict. */
 const SMOKE_CONTROLLER_SPEED = 2;
+/** The last-known characteristics the canned scenario snapshots for the
+ *  permanent sacrificed to pay a cost (CR 608.2h). Pairwise distinct, so a
+ *  read off the wrong characteristic mispredicts. */
+const SMOKE_SACRIFICED_SNAPSHOT = Object.freeze({
+    mv: 3,
+    power: 5,
+    toughness: 7,
+});
 /** The life total a branch world gives a seat whose life an `if` compares
  *  (CR 119.3): above the starting 20 every other seat keeps, so "has more life
  *  than you" holds in the world that raises one side only. */
@@ -779,6 +802,15 @@ export interface Scenario {
      *  snapshots it onto the stack item as `kickerPayments`, which
      *  `{ kickerCount }` / `{ additionalCostPaid }` read at resolution. */
     kickerPayments?: Readonly<Record<string, number>>;
+    /** The last-known characteristics of the permanent sacrificed to pay the
+     *  host's cost, when an amount reads them (CR 608.2h); absent otherwise.
+     *  The caller snapshots it onto the stack item as
+     *  `additionalSacrificeSnapshot`. */
+    additionalSacrificeSnapshot?: Readonly<{
+        mv: number;
+        power: number;
+        toughness: number;
+    }>;
     /** The counters seeded on the source permanent, by type, when an amount
      *  reads a `$source` counter count (issue #5265); absent otherwise. */
     sourceCounters?: Readonly<Record<string, number>>;
@@ -1213,6 +1245,9 @@ interface Requirements {
     readsChosenX?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
     readsControllerSpeed?: boolean;
+    /** An amount reads the cost-sacrificed permanent: seed
+     *  `SMOKE_SACRIFICED_SNAPSHOT`. */
+    readsCostSacrifice?: boolean;
     /** Seats whose life total a branch world raises to `SMOKE_RAISED_LIFE`
      *  (`seedOperand`). */
     raisedLife?: Set<string>;
@@ -1914,6 +1949,18 @@ function analyseValue(
     // Skip-with-reason — the member's own interpreter test is the
     // behavioural guarantor (new-grammar-member regime).
     if ("divide" in value) {
+        // CR 107.1a — a quotient of the seeded cost-sacrifice snapshot is a
+        // number the scenario knows, so `predictAmount` divides it itself.
+        const operand = value.divide.value;
+        if (
+            typeof operand === "object" &&
+            "sacrificed" in operand &&
+            !operand.sacrificed.of &&
+            req.host.paysSacrificeCost === true
+        ) {
+            analyseValue(operand, req, eachIsPlayer);
+            return;
+        }
         skipBecause(
             req,
             "runtime-amount",
@@ -1931,12 +1978,18 @@ function analyseValue(
     // other post-`X` grammar members above; the member's own interpreter test
     // is the behavioural guarantor (new-grammar-member regime).
     if ("sacrificed" in value) {
+        // CR 601.2f / 608.2h — a host that pays a sacrifice as a cost gets the
+        // snapshot seeded onto its stack item, so the cost form is modelled.
+        if (!value.sacrificed.of && req.host.paysSacrificeCost === true) {
+            req.readsCostSacrifice = true;
+            return;
+        }
         skipBecause(
             req,
             "runtime-amount",
             value.sacrificed.of
                 ? `amount reads the ${value.sacrificed.read} of a permanent a PRECEDING sacrifice Op snapshotted — the canned generator never runs that Op, so the binding is never captured`
-                : `amount reads the cost-sacrificed permanent's ${value.sacrificed.read} — the canned generator never pays an additional sacrifice cost, so no snapshot exists to read`
+                : `amount reads the cost-sacrificed permanent's ${value.sacrificed.read} — the host pays no sacrifice cost, so no snapshot exists to read`
         );
         return;
     }
@@ -7708,6 +7761,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(req.readsControllerSpeed
             ? { controllerSpeed: SMOKE_CONTROLLER_SPEED }
             : {}),
+        ...(req.readsCostSacrifice
+            ? { additionalSacrificeSnapshot: SMOKE_SACRIFICED_SNAPSHOT }
+            : {}),
         ...(sweeps.length === 0 ? {} : { sweeps }),
         ...(randomPools === undefined ? {} : { randomPools }),
         ...(zonePicks === undefined ? {} : { zonePicks }),
@@ -8905,7 +8961,7 @@ function planLinkedExile(op: ForEachOp, req: Requirements): boolean {
  *  nothing; if it does not, nothing would ever speak for the body, and the sweep
  *  has to withhold the card itself. */
 function bodySpeaksForItself(op: ForEachOp, host: SmokeHost): boolean {
-    const body = emptyRequirements(SPELL_HOST);
+    const body = emptyRequirements(sourcelessHost(host));
     const nestedList = op.effects.concat(nestedOps(op.effects, host));
     for (let i = 0; i < nestedList.length; i++) {
         const nested = nestedList[i];
@@ -9886,6 +9942,19 @@ function predictAmount(
     if ("lifeTotal" in value) return null; // skipped earlier
     if ("playerCounters" in value) return null; // skipped earlier — defensive
     if ("difference" in value) return null; // skipped earlier — defensive
+    if ("sacrificed" in value) {
+        // Seeded by the scenario at a host that pays a sacrifice cost; the
+        // `of` form was skipped earlier.
+        const snap = scenario.additionalSacrificeSnapshot;
+        if (snap === undefined || value.sacrificed.of) return null;
+        const read =
+            value.sacrificed.read === "power"
+                ? snap.power
+                : value.sacrificed.read === "toughness"
+                  ? snap.toughness
+                  : snap.mv;
+        return read + (value.sacrificed.plus ?? 0);
+    }
     if ("plus" in value) {
         // Literal + at most one count (two counts skipped earlier).
         const left = predictAmount(value.plus.value, scenario, eachPlayer);
@@ -9893,7 +9962,19 @@ function predictAmount(
         return left === null || right === null ? null : left + right;
     }
     if ("scaled" in value) return null; // skipped earlier — defensive
-    if ("divide" in value) return null; // skipped earlier — defensive
+    if ("divide" in value) {
+        // Only a cost-sacrifice snapshot is divided here; any other dividend
+        // was skipped earlier.
+        const operand = value.divide.value;
+        if (typeof operand !== "object" || !("sacrificed" in operand))
+            return null;
+        const dividend = predictAmount(operand, scenario, eachPlayer);
+        if (dividend === null) return null;
+        const quotient = dividend / value.divide.by;
+        return value.divide.rounding === "up"
+            ? Math.ceil(quotient)
+            : Math.floor(quotient);
+    }
     if (!("count" in value)) return null; // skipped earlier — defensive
     const times = value.count.times ?? 1;
     if (isEachRef(value.count.controller)) {
@@ -12168,7 +12249,7 @@ function planWith(
         // slot holds, not what hosts the script, so a `counter` under a
         // `mayPay` + `if` (ward) is read against the spell it would target.
         const nested = emptyRequirements(
-            SPELL_HOST,
+            sourcelessHost(host),
             undefined,
             undefined,
             announcedSpell
@@ -12306,6 +12387,15 @@ function floatingMana(
     id: string
 ): { manaPool: Record<string, number> } | Record<string, never> {
     return req.floatingManaPlayers.has(id) ? { manaPool: { G: 2 } } : {};
+}
+
+/** The fail-closed no-source host a nested walk reads a body against, keeping
+ *  the one fact about the real host that a body's amounts read: that it pays a
+ *  sacrifice cost, whose snapshot the scenario seeds. */
+function sourcelessHost(host: SmokeHost): SmokeHost {
+    return host.paysSacrificeCost === true
+        ? { ...SPELL_HOST, paysSacrificeCost: true }
+        : SPELL_HOST;
 }
 
 function emptyRequirements(

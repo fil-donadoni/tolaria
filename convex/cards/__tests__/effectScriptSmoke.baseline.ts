@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 493;
+export const UNGUARDED_SMOKE_SITES_CEILING = 490;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -71,7 +71,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Brass Herald (89bd60a7-2ba4-4fce-bf74-2ea9b8fd4dbe) ability "brass-herald-reveal"',
     'Brightglass Gearhulk (3dea5b45-925c-4732-8e9d-fa8232792736) ability "brightglass-gearhulk-etb-search"',
     'Bristly Bill, Spine Sower (52eef0d6-24b7-40b7-8403-e8e863d0cd55) ability "bristly-bill-double-counters"',
-    'Broadside Bombardiers (ec9df172-9fdb-4b0c-a23a-865b83c8fa40) ability "broadside-bombardiers-boast-damage"',
     'Brown Ouphe (e26ce35b-ba65-451d-a5ed-e1db6f1d0c6f) ability "brown-ouphe-counter"',
     'Caldera Kavu (fcad32aa-2ce1-402d-a9d8-ad5c81fe4c5b) ability "caldera-kavu-color"',
     "Canopy Surge (2e19d68e-7554-4627-a316-beb1f75fa494)",
@@ -124,7 +123,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Demonic Hordes (6c9bb8b1-fb79-4b99-ba09-c6e6c860de50) ability "demonic-hordes-upkeep"',
     "Desperate Research (6a42ac7e-4a27-488c-a2e7-338b18103b02)",
     'Destructive Flow (7db86e34-c3ec-4a29-8779-81350a985644) ability "destructive-flow-upkeep-sac"',
-    'Diamond Valley (e85f6f21-15a0-4a36-be95-5a0299cd01a5) ability "diamond-valley-gain-life"',
     'Disciple of Freyalise (a8e9ea5a-5e10-4b77-baef-0352ff035483) ability "disciple-of-freyalise-etb-sacrifice"',
     'Displacer Kitten (c7a401b8-29fb-46ef-a663-427f66724d5c) ability "displacer-kitten-blink"',
     "Divine Offering (9c78c2f3-2f40-48ad-9dc4-55d1fa399a56)",
@@ -186,7 +184,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Floodpits Drowner (a6a62aa3-8edb-4000-8ebd-15ec4b00eed7) ability "floodpits-drowner-shuffle"',
     'Forethought Amulet (700f53d3-0a84-4c55-8495-786f0f0783db) ability "forethought-amulet-upkeep"',
     "Frantic Search (1904db14-6df7-424f-afa5-e3dfab31300a)",
-    'Freyalise Supplicant (5b1e718a-882a-4bdc-9d62-4dda88da0ba0) ability "freyalise-supplicant-sacrifice-ping"',
     'Fury (bd281158-8180-40b9-a5b7-03cfc712d81a) ability "fury-etb"',
     "Gaea's Balance (f1ffc5f8-ff1c-4733-b046-8679fa16371b)",
     "Gaea's Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888)",
