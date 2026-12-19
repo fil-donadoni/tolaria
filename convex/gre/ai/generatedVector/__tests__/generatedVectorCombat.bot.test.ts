@@ -105,7 +105,7 @@ describe("generated vector — what an attack does (issue #13540)", () => {
         ).toEqual([]);
     });
 
-    it("two attacks with the same attacker's card and different power lead to two vectors (CR 208.3, 510.1a)", () => {
+    it("two attacks with the same attacker's card and different power lead to two vectors (CR 613.4c, 510.1a)", () => {
         // The first Bears is pumped +3/+3 until end of turn; the second is
         // not. Each attack is one Grizzly Bears attacking.
         const spec = DECLARE_ATTACKERS(
