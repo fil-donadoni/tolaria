@@ -225,3 +225,53 @@ It Rich), or by an ability that costs as much (Collector's Vault).
 
 The `ramp` enabler sample is redrawn at seed 14 with the nominees of the first
 draw still untagged; the one of PR #13346 is never judged.
+
+## The hate samples, and what the hate rules learned before the draw (issue #13447)
+
+> **Measured at `8c3148da9` (2026-12-19)**, the hate rules of this issue widened;
+> the samples drawn by `capability:sample -- draw --relation hate` (issue
+> #13446).
+
+An Oracle scan of every card the hate rules did not tag, read by a model
+against each family's hate question, found readable misses, widened before
+the draw as the other waves were:
+
+- `ramp`: a removal that can take a land among other types (Pillage's
+  "artifact or land", Acidic Slime, Vindicate's any permanent), a sweep that
+  takes lands with other permanents (Jokulhaups, Obliterate), a sacrifice of
+  lands asked of each player or of another (Tremble, Wildfire, Destructive
+  Force). Never a "nonland permanent" (Abrupt Decay) or a coloured one
+  (Northern Paladin, Pyroblast: a land has no colour, CR 105.2c).
+- `in-graveyard`: the graveyard of the owner of a target card (Surgical
+  Extraction).
+- `go-wide`: damage to each creature an opponent controls (Tectonic Hazard,
+  Delayed Blast Fireball). A static toughness drop (Night of Souls' Betrayal,
+  Virulent Plague) is named unread: which creatures it lowers is a closure.
+  An Aura's or an Equipment's is not (Dead Weight).
+
+| Rule                    | Cards before | Cards now | Unread before | Unread now |
+| ----------------------- | -----------: | --------: | ------------: | ---------: |
+| `ramp.hate`             |           93 |       204 |            36 |         36 |
+| `go-wide.hate`          |          221 |       226 |            10 |         28 |
+| `in-graveyard.*.hate`   |      100–103 |   100–104 |            29 |         29 |
+
+No card left any rule, and no `removal` tag moved: what a removal can take
+is now read beside what it answers (`removalOf`), its answers unchanged.
+
+Vindicate was written as no `ramp` hate by the first rule; nothing ruled
+it, and it destroys a land as well as any other permanent. It is tagged now,
+with every target removal that can take a land; the owner's answers on the
+sample decide.
+
+| sample              | tagged | precision | recall | nominees (unread + model) |
+| ------------------- | -----: | --------: | -----: | ------------------------: |
+| `in-graveyard` hate |    104 |        30 |     30 |               47 (28 + 19) |
+| `ramp` hate         |    204 |        30 |     30 |               99 (36 + 63) |
+| `go-wide` hate      |    226 |        30 |     30 |               48 (28 + 24) |
+
+Still untagged, and nominated for the recall half: the closures
+(Grafdigger's Cage, Moat, Winter Orb, Kismet; Rest in Peace is tagged by its
+exile on entering, its replacement unread), an upkeep tax on every creature
+(The Tabernacle at Pendrell Vale), a land type changed until end of turn
+(Mystic Compass), a target player's graveyard shuffled away (Endurance,
+Gaea's Blessing).

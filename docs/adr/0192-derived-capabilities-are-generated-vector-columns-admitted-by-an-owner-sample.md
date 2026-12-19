@@ -21,7 +21,8 @@ firing count and unread shapes, the bodies no rule can read, and where the
 unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Capability as one
 more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
 `ramp` and the hate role have rules (issue #13075); `removal` and `ramp`
-have samples drawn (seed 14), not yet judged.
+have samples drawn (seed 14), not yet judged; so has the hate role of
+`in-graveyard`, `ramp` and `go-wide` (issue #13447).
 
 **Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
 enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
