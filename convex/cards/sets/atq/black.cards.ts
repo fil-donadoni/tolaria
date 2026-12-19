@@ -142,9 +142,8 @@ export const yawgmothDemon = defineCard(() => ({
 }));
 
 // Priest of Yawgmoth — {1}{B} 1/2. "{T}, Sacrifice an artifact: Add an amount
-// of {B} equal to the sacrificed artifact's mana value." The mana-value-derived
-// effect reads the sacrificed permanent's mv via getAdditionalSacrificeMv
-// (snapshotted at commit). Modeled as a stack ability (see the CR 605.1a note
+// of {B} equal to the sacrificed artifact's mana value." The script reads the
+// sacrificed artifact's mana value off the snapshot taken at commit. Modeled as a stack ability (see the CR 605.1a note
 // in `atq/red.cards.ts`, tracked-by: #3989).
 export const priestOfYawgmoth = defineCard(() => ({
     id: "c9fd4054-42fc-4f95-a6f7-369a5da43dd5",
@@ -164,26 +163,15 @@ export const priestOfYawgmoth = defineCard(() => ({
                 "{T}, Sacrifice an artifact: Add an amount of {B} equal to the sacrificed artifact's mana value.",
             cost: { tap: true, sacrificeFilter: { types: "Artifact" } },
             useStack: true,
-            // NOT DSL-migratable (ADR 0045, re-assessed): the produced {B}
-            // amount equals the sacrificed artifact's mana value (a runtime
-            // read, getAdditionalSacrificeMv, snapshotted onto the stack item
-            // when the cost was paid). A `manaValue` EffectValue member DOES now
-            // exist (`EffectManaValueValue`, cards/types.ts) but its `of`
-            // selector is an `EffectObjectSelector` (an announced target slot,
-            // `$source`, or `$each`) that reads the LIVE printed mana value of a
-            // BATTLEFIELD permanent — 0 once the object has left play (CR
-            // 608.2b). The sacrificed artifact here is an ADDITIONAL COST paid
-            // before the ability goes on the stack, so by resolve time it is
-            // already in the graveyard; there is no `EffectObjectSelector`
-            // variant naming "the object this ability's cost sacrificed" (no
-            // DSL wiring for `getAdditionalSacrificeMv`/`additionalSacrificeSnapshot`,
-            // see gre/state.ts). Planned-migratable. Blocked on: an
-            // `EffectObjectSelector` (or dedicated `EffectValue`) member reading
-            // the cost-sacrificed object's snapshotted mana value.
-            resolve: (ctx: SpellContext) => {
-                const mv = ctx.getAdditionalSacrificeMv() ?? 0;
-                if (mv > 0) ctx.addManaTo(ctx.controller, { B: mv });
-            },
+            // The produced {B} reads the cost-sacrificed artifact's
+            // last-known mana value off the stack item's snapshot (CR
+            // 608.2h), taken when the cost was paid.
+            effects: [
+                {
+                    op: "addMana",
+                    mana: { B: { sacrificed: { read: "manaValue" } } },
+                },
+            ],
         },
     ],
 }));

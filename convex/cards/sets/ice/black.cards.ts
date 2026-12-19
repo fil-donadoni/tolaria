@@ -250,6 +250,14 @@ export const burntOffering = defineCard(() => ({
         const black = Number(choice.slice("split-".length));
         ctx.addMana({ B: black, R: mv - black });
     },
+    // The value model's reading: X mana, the sacrificed creature's mana
+    // value, as {B} — the split between {B} and {R} is the resolve's choice.
+    aiEffects: [
+        {
+            op: "addMana",
+            mana: { B: { sacrificed: { read: "manaValue" } } },
+        },
+    ],
 }));
 // Cloak of Confusion — {1}{B} Aura, enchant creature you control. "Whenever
 // enchanted creature attacks and isn't blocked, you may have it assign no
@@ -2919,26 +2927,33 @@ export const spoilsOfEvil = defineCard(() => ({
     manaCost: { X: 2, B: 1 },
     types: ["Instant"],
     targetRequirement: { type: "player", count: 1, controller: "opponent" },
-    // NOT DSL-migratable (ADR 0045): the produced {C} (and the life gained) are
-    // COUNT-SCALED to "each artifact or creature card in the opponent's
-    // graveyard". Two gaps: the `addMana` amount is a fixed map (no EffectValue),
-    // and the count filter is an OR of two types ("Artifact or Creature") while
-    // EffectCountSpec.filter is a single type/subtype (AND). Planned-migratable.
-    // Blocked on: count-scaled produced mana + an OR-typed count filter.
-    resolve: (ctx: SpellContext) => {
-        const target = ctx.targets[0];
-        if (target?.type !== "player") return;
-        const n = ctx
-            .getGraveyardCards(target.id)
-            .filter(
-                (c) =>
-                    c.types.includes("Artifact") || c.types.includes("Creature")
-            ).length;
-        if (n > 0) {
-            ctx.addMana({ C: n });
-            ctx.gainLife(ctx.controller, n);
-        }
-    },
+    // Each amount counts the artifact and creature cards (a type list is an
+    // OR) in the targeted opponent's graveyard, read at resolution.
+    effects: [
+        {
+            op: "addMana",
+            mana: {
+                C: {
+                    count: {
+                        zone: "graveyard",
+                        controller: { target: 0 },
+                        filter: { type: ["Artifact", "Creature"] },
+                    },
+                },
+            },
+        },
+        {
+            op: "gainLife",
+            player: "controller",
+            amount: {
+                count: {
+                    zone: "graveyard",
+                    controller: { target: 0 },
+                    filter: { type: ["Artifact", "Creature"] },
+                },
+            },
+        },
+    ],
 }));
 // Spoils of War is implemented below (divide-as-you-choose cluster, #664).
 // Stench of Evil — {2}{B} Sorcery. "Destroy all Plains. For each land destroyed
