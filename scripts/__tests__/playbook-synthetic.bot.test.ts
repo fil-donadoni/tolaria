@@ -19,6 +19,7 @@ import {
     decksOfGameId,
     formatKindCensus,
     formatUndecidedCensus,
+    psCpuTimeMs,
     kindCensus,
     planKindTopUp,
     holeKindOfPosition,
@@ -1017,5 +1018,19 @@ describe("formatUndecidedCensus (issue #13552)", () => {
         expect(formatUndecidedCensus([game("life", true)])).toEqual([
             "undecided: 0 of 1 played games (0.0%)",
         ]);
+    });
+});
+
+describe("psCpuTimeMs (issue #13552)", () => {
+    it("reads `ps -o time=` on macOS (minutes past sixty) and on Linux (hours, days)", () => {
+        expect(psCpuTimeMs("  28:29.46\n")).toBe(1_709_460);
+        expect(psCpuTimeMs("75:00.00")).toBe(4_500_000);
+        expect(psCpuTimeMs("01:02:03")).toBe(3_723_000);
+        expect(psCpuTimeMs("1-00:00:01")).toBe(86_401_000);
+    });
+
+    it("is null when the process is gone or the text is not a time", () => {
+        expect(psCpuTimeMs("")).toBeNull();
+        expect(psCpuTimeMs("TIME")).toBeNull();
     });
 });

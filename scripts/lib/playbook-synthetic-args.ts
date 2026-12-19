@@ -25,7 +25,8 @@ export type PlaybookSyntheticArgs = {
     games: number;
     /** sample: engine processes at once. */
     workers: number;
-    /** sample: wall-clock seconds before a game is killed as undecided. */
+    /** sample: CPU seconds of its own work before a game is killed as
+     *  undecided (issue #13552) — never wall-clock. */
     gameTimeout: number;
     /** sample: decided games every deck is brought up to (0 = off). */
     topUp: number;

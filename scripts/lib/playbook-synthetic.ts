@@ -1228,3 +1228,22 @@ export function planKindTopUp(
         takenIds: options.takenIds,
     });
 }
+
+// ── A game's limit in CPU time (issue #13552) ───────────────────────────────
+
+/** The CPU time `ps -o time=` prints for a process, in milliseconds: macOS
+ *  `MMM:SS.ss` (minutes past sixty), Linux `[[DD-]HH:]MM:SS`. Null when the
+ *  text is no time — the process has already exited. A game's limit is read
+ *  in CPU time, so a host asleep or shared with other work does not turn a
+ *  game that is still progressing into a timeout. */
+export function psCpuTimeMs(text: string): number | null {
+    const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(text.trim());
+    if (!m) return null;
+    const [, days, hours, minutes, seconds] = m;
+    const s =
+        Number(days ?? 0) * 86_400 +
+        Number(hours ?? 0) * 3_600 +
+        Number(minutes) * 60 +
+        Number(seconds);
+    return Math.round(s * 1000);
+}
