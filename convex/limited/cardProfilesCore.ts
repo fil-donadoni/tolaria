@@ -77,8 +77,8 @@ export interface CardCapabilities {
      *  says nothing about WHICH question was asked: a sample shows one side of
      *  one Capability, so the rest of the row is not an answer. Absent = none. */
     judged?: string[];
-    /** The questions on a whole family (`familyQuestion`) answered YES, each
-     *  among `judged`: kept apart from `enabler`/`payoff`, which the draft Bot
+    /** The questions on a whole family (`familyQuestion`) or on its hate
+     *  (`hateQuestion`) answered YES, each among `judged`: kept apart from `enabler`/`payoff`, which the draft Bot
      *  reads. Absent = none. */
     affirmed?: string[];
     /** The census's one-line reason, when it wrote one. */
