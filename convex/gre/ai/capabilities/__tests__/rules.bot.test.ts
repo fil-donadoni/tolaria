@@ -933,8 +933,11 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Flicker",
             "Flickerwisp",
             "Glimmerpoint Stag",
-            // An untap once, for the mana it costs.
+            // An untap once, for the mana it costs; again and again, but for
+            // mana each time; of a nonland permanent only.
             "Twiddle",
+            "Formidable Speaker",
+            "Thistledown Players",
         ],
     },
     "ramp.payoff": {
