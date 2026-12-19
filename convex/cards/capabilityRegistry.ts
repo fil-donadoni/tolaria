@@ -864,6 +864,32 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
             },
         },
     },
+    // A sweep (the owner's ruling of 2026-12-19, issue #13547): every
+    // creature, or every permanent of a kind, an opponent controls, taken at
+    // once. One role only, as `removal` is — a sweep answers the other
+    // deck's board, and no card of its own deck is paid by it — and a hate
+    // role: indestructibility or protection given to a whole board.
+    // `removal` keeps counting sweeps, `go-wide` hate keeps its own.
+    {
+        id: "mass-removal",
+        statedBy: "payoff",
+        magnitude: null,
+        quantities: [],
+        variants: [],
+        oneRole: true,
+        hate: true,
+        hateQuestion: {
+            text: "Denies the other deck its sweep: makes its controller's creatures indestructible, or gives them protection, as a group (Unbreakable Formation, Teferi's Protection, Heroic Intervention, Selfless Spirit), from a spell, a mode, an ability or a static effect. NO: one creature's own indestructibility, or one target creature's (Ephemeral Shields); hexproof, which no sweep targets.",
+            example: "Selfless Spirit",
+        },
+        question: {
+            enabler: {
+                text: "Takes every creature, or every permanent of a kind, that an opponent controls at once, not one at a time: destroys, exiles, bounces, shrinks or deals damage to each of them (Wrath of God, Pyroclasm, Damnation, Toxic Deluge, Akroma's Vengeance, Armageddon), or does it when overloaded (Cyclonic Rift). NO: a removal of one target, or of several chosen targets (Swords to Plowshares); a sweep of its controller's own permanents only (Retract).",
+                example: "Wrath of God",
+            },
+            payoff: null,
+        },
+    },
 ];
 
 /** The key of one goal: the family id, or `<family>.<variant>` — the word the

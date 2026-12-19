@@ -1086,6 +1086,36 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Sengir Vampire",
         ],
     },
+    // mass-removal: a sweep, one role only (the owner's ruling of
+    // 2026-12-19, issue #13547).
+    "mass-removal.enabler": {
+        tags: [
+            // Every creature destroyed, dealt damage, shrunk (CR 704.5f),
+            // bounced.
+            "Wrath of God",
+            "Pyroclasm",
+            "Toxic Deluge",
+            "Evacuation",
+            // Every permanent of several kinds; every land.
+            "Akroma's Vengeance",
+            "Armageddon",
+            // Damage to each creature an opponent controls (CR 120.3).
+            "Tectonic Hazard",
+            // Overloaded, "target" becomes "each" (CR 702.96a).
+            "Cyclonic Rift",
+            "Mizzium Mortars",
+        ],
+        // One target, or X chosen ones; its controller's own permanents; an
+        // overload that pumps its controller's creatures.
+        not: [
+            "Swords to Plowshares",
+            "Lightning Bolt",
+            "Dregs of Sorrow",
+            "Retract",
+            "Weapon Surge",
+            "Ephemeral Shields",
+        ],
+    },
 };
 
 const fired = (key: string, name: string): boolean => {

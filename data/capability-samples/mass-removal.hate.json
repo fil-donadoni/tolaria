@@ -1,0 +1,43 @@
+{
+    "capability": "mass-removal",
+    "relation": "hate",
+    "seed": 14,
+    "fires": 14,
+    "precision": [
+        {"cardId":"c3710c68-3f71-4d76-8bd2-001f0e8036f5","name":"Akroma's Blessing","goals":["mass-removal"]},
+        {"cardId":"d4ddf9cc-40a7-4b4f-bb51-b08171453c9a","name":"Boros Charm","goals":["mass-removal"]},
+        {"cardId":"c14c492d-3fd7-4b2a-910e-bfcb33752eba","name":"Brave the Elements","goals":["mass-removal"]},
+        {"cardId":"832309e0-c047-4c82-baa3-16f3c76e4b6f","name":"Dauntless Escort","goals":["mass-removal"]},
+        {"cardId":"8f72bfa0-efef-48ce-aff8-d5818ed71ba6","name":"Dawn's Truce","goals":["mass-removal"]},
+        {"cardId":"9703d090-b415-48e2-8158-dd8fc57ecc50","name":"Dominaria's Judgment","goals":["mass-removal"]},
+        {"cardId":"7a414f0e-b157-4570-8213-1c58a96bf7a5","name":"Glory","goals":["mass-removal"]},
+        {"cardId":"e09ff04d-cdcc-4798-b89a-9ad08ef52ad9","name":"Grand Crescendo","goals":["mass-removal"]},
+        {"cardId":"4ca3400c-0687-4a92-9236-f5a0d7eae337","name":"Hero of Goma Fada","goals":["mass-removal"]},
+        {"cardId":"48364e19-a3ea-4980-925f-7918e57315f1","name":"Reverent Mantra","goals":["mass-removal"]},
+        {"cardId":"b3c5dccc-2a48-4dcc-a796-fa6fdc11a14e","name":"Samite Elder","goals":["mass-removal"]},
+        {"cardId":"3199bea9-fef7-45fe-8777-2103d84a9347","name":"Sapling Nursery","goals":["mass-removal"]},
+        {"cardId":"a4624976-3773-4a1e-b725-5f6efce147a5","name":"Selfless Spirit","goals":["mass-removal"]},
+        {"cardId":"c4d37dec-98d6-4815-8f3e-7de26817990c","name":"Soul of New Phyrexia","goals":["mass-removal"]}
+    ],
+    "recall": [
+        {"cardId":"ec2b56b0-126c-411b-8c43-b690fc8c194b","name":"Asceticism","nominatedBy":["model"]},
+        {"cardId":"c8134a08-4c7f-419e-940d-95bc9f630ae2","name":"Avacyn's Memorial","nominatedBy":["model"]},
+        {"cardId":"ba149706-cd17-4da6-8403-ccfe2d6cb437","name":"Avacyn, Angel of Hope","nominatedBy":["model"]},
+        {"cardId":"732fa4c9-11da-4bdb-96af-aa37c74be25f","name":"Crested Sunmare","nominatedBy":["model"]},
+        {"cardId":"99078ecc-f50a-43e0-93c1-63240cd97bf7","name":"Darksteel Forge","nominatedBy":["model"]},
+        {"cardId":"04f9c2cc-2516-43d5-a7dc-27509f402077","name":"Ephemeral Shields","nominatedBy":["model"]},
+        {"cardId":"5c2cfbdc-8d40-4abb-afca-6c6d8e36185b","name":"Family Reunion","nominatedBy":["model"]},
+        {"cardId":"89f5cc05-5d9d-4709-b3c5-a6249c294acc","name":"Hexdrinker","nominatedBy":["model"]},
+        {"cardId":"f6c95a2b-bf44-4ff2-9c6a-916773346edd","name":"Holy Day","nominatedBy":["model"]},
+        {"cardId":"f8fa7566-6f7d-4c01-a442-ff7b38684de5","name":"Privileged Position","nominatedBy":["model"]},
+        {"cardId":"97c27bdd-77f5-4e93-8f54-93a204fc980a","name":"Simic Charm","nominatedBy":["model"]},
+        {"cardId":"ba4106de-20c7-48cf-8a36-8c6913b46c89","name":"Sliver Hivelord","nominatedBy":["model"]},
+        {"cardId":"1691a9f4-4ea7-440f-9bdc-4214ab3c90f0","name":"Spore Cloud","nominatedBy":["model"]},
+        {"cardId":"41d25ee5-0348-4206-bb6a-ccb0a599ac87","name":"Surge of Salvation","nominatedBy":["model"]},
+        {"cardId":"c6f9ece1-669a-47c9-96c3-1e1dbf87421c","name":"Svyelun of Sea and Sky","nominatedBy":["model"]},
+        {"cardId":"9bad0759-4132-42b5-9a26-0fcf321a60e0","name":"Terra Eternal","nominatedBy":["model"]},
+        {"cardId":"24a14ac5-0b7e-4441-9963-782a7cda3f4a","name":"The Walls of Ba Sing Se","nominatedBy":["model"]},
+        {"cardId":"aa686c34-1c11-469f-93c2-f9891aea521f","name":"Veil of Summer","nominatedBy":["model"]},
+        {"cardId":"75f37536-db3d-4726-9e45-b9108247d0e6","name":"Voice of All","nominatedBy":["model"]}
+    ]
+}
