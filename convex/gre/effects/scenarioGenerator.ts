@@ -160,10 +160,10 @@ export interface SmokeSourceSpec {
      *  indicator), so a colour-setting Op on `$source` starts from the colour
      *  the card really has. Absent or empty is colourless. */
     readonly colors?: readonly Color[];
-    /** The host's printed mana value (CR 202.3), read off its mana cost; a
-     *  host with no mana cost has 0 (CR 202.3a). Absent where the caller gave
-     *  no cost, and the seeded source then keeps the generic {C}. A sweep that
-     *  must know whether its own source is a member reads this. */
+    /** The host's printed mana value (CR 202.3), read off the mana cost the
+     *  caller gave; an empty cost is 0. Absent where the definition names no
+     *  cost at all, and the seeded source then keeps the generic {C}. A sweep
+     *  that must know whether its own source is a member reads this. */
     readonly manaValue?: number;
     readonly onBattlefieldAtResolution: boolean;
     /** The zone the source's OWN departure from the battlefield moved it to,
