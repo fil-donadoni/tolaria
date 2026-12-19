@@ -1,0 +1,179 @@
+# arm-census — the Arm Census on GitHub-hosted runners (PRD issue #11172,
+# issue #11178): the same root positions re-searched under every arm, counted
+# against the base arm, read against the exit rule.
+#
+# Dispatched by hand ONLY (writers): `gh workflow run arm-census.yml -f
+# ref=<branch>`. No schedule, no PR or push trigger, no gate reads it, it
+# files nothing. The repository is public: hosted minutes cost no money, and
+# a job is capped at six hours — hence positions, not games, are sharded.
+#
+#   play  — 8 jobs × 4 processes: the plan's games, game k in play slice
+#           k mod 32, each base game played once at the input budget and its
+#           root positions saved (`bun run arm-census play --slice i/32`);
+#   shard — 16 jobs × 4 processes: every saved position, position k in shard
+#           k mod 64, re-searched under every arm and the judge
+#           (`bun run arm-census shard --slice i/64`);
+#   merge — the 64 shards joined (refused on one missing or doubled), the
+#           reading printed in the run summary, the `arm-census` artifact.
+#
+# A tiny run: `-f only=s1-vintage-cube-01 -f iterations=20`. Guide:
+# docs/guides/arm-census.md. GitHub-hosted, no secret, read-only token,
+# `persist-credentials: false`. Every input reaches the shell through `env:`,
+# never interpolated into a script. docs/guides/github-pipeline.md
+# § Workflows.
+name: arm-census
+
+on:
+    workflow_dispatch:
+        inputs:
+            ref:
+                description: "branch, tag or sha to census"
+                required: true
+                default: staging
+            population_seed:
+                description: "population seed (seating N draws on seed + N - 1)"
+                required: true
+                default: "11172"
+            seatings:
+                description: "times the whole population is seated"
+                required: true
+                default: "1"
+            iterations:
+                description: "search budget in iterations (expert = 1320)"
+                required: true
+                default: "1320"
+            only:
+                description: "comma-separated game ids (a small slice); empty = every game"
+                required: false
+                default: ""
+            games:
+                description: "only the first N games left; empty = every game"
+                required: false
+                default: ""
+
+permissions:
+    contents: read
+
+env:
+    PLAY_SLICES: "32"
+    SHARD_SLICES: "64"
+    PROCESSES: "4"
+
+jobs:
+    play:
+        name: play ${{ matrix.job }}/8
+        runs-on: ubuntu-24.04
+        timeout-minutes: 350
+        strategy:
+            fail-fast: false
+            matrix:
+                job: [1, 2, 3, 4, 5, 6, 7, 8]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ inputs.ref }}
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: arm-census play
+              env:
+                  JOB: ${{ matrix.job }}
+                  SEED: ${{ inputs.population_seed }}
+                  SEATINGS: ${{ inputs.seatings }}
+                  ITERATIONS: ${{ inputs.iterations }}
+                  ONLY: ${{ inputs.only }}
+                  GAMES: ${{ inputs.games }}
+              shell: bash
+              run: |
+                  args=(--seed "$SEED" --seatings "$SEATINGS" --iterations "$ITERATIONS" --out census/positions)
+                  [ -n "$ONLY" ] && args+=(--only "$ONLY")
+                  [ -n "$GAMES" ] && args+=(--games "$GAMES")
+                  pids=()
+                  for p in $(seq 1 "$PROCESSES"); do
+                      k=$(( (JOB - 1) * PROCESSES + p ))
+                      ( set -o pipefail; bun run arm-census play "${args[@]}" --slice "$k/$PLAY_SLICES" 2>&1 | sed -u "s/^/[play $k] /" ) &
+                      pids+=("$!")
+                  done
+                  rc=0
+                  for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
+                  exit "$rc"
+            - name: Upload positions
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: positions-${{ matrix.job }}
+                  path: census/positions
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+    shard:
+        name: shard ${{ matrix.job }}/16
+        needs: play
+        runs-on: ubuntu-24.04
+        timeout-minutes: 350
+        strategy:
+            fail-fast: false
+            matrix:
+                job: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ inputs.ref }}
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: Download positions
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: positions-*
+                  path: census/positions
+                  merge-multiple: true
+            - name: arm-census shard
+              env:
+                  JOB: ${{ matrix.job }}
+              shell: bash
+              run: |
+                  pids=()
+                  for p in $(seq 1 "$PROCESSES"); do
+                      k=$(( (JOB - 1) * PROCESSES + p ))
+                      ( set -o pipefail; bun run arm-census shard --positions census/positions --slice "$k/$SHARD_SLICES" --out "census/shards/shard-$k.json" 2>&1 | sed -u "s/^/[shard $k] /" ) &
+                      pids+=("$!")
+                  done
+                  rc=0
+                  for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
+                  exit "$rc"
+            - name: Upload shards
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: shards-${{ matrix.job }}
+                  path: census/shards
+                  retention-days: 14
+
+    merge:
+        name: merge shards
+        needs: shard
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ inputs.ref }}
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+            - name: Download shards
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: shards-*
+                  path: census/shards
+                  merge-multiple: true
+            - name: arm-census merge
+              shell: bash
+              run: |
+                  bun run arm-census merge --out census/arm-census.json census/shards/shard-*.json >census/reading.txt
+                  cat census/reading.txt
+                  { echo '```'; cat census/reading.txt; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+            - name: Upload census
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: arm-census
+                  path: |
+                      census/arm-census.json
+                      census/reading.txt
+                  retention-days: 30

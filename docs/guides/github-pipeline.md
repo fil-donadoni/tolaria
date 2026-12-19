@@ -447,6 +447,7 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | [`bot-costs-refresh`](#bot-costs-refresh)                                                                              | daily 04:30 UTC, dispatch                                                                 | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                  |
 | [`prints-sync`](#prints-sync)                                                                                          | daily 03:17 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                     |
 | [`blade-census`](#blade-census)                                                                                        | Sunday 02:30 UTC, dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`) | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines; the Sunday run files an issue on a red `must` entry (issue #12439) |
+| [`arm-census`](#arm-census) | dispatch only (`ref`, `population_seed`, `seatings`, `iterations`, `only`, `games`) | GitHub-hosted `ubuntu-24.04`, 8 play + 16 shard jobs + merge | the Arm Census reading off the owner's machines; files nothing, no gate reads it (issue #11178) |
 | [`blade-robustness`](#blade-robustness)                                                                                | daily 01:40 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`, 8 parts + report                      | the robustness audit of the base tip; a red files an issue (issue #12439), no PR trigger                                   |
 | [`bot-smoke`](#bot-smoke)                                                                                              | daily 04:10 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`, smoke + report                        | the fifteen-game Bot-against-Bot smoke; a freeze files an issue (issue #12439)                                             |
 | [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix) | dispatch only — **switched off at the cut**                                               | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                         |
@@ -1934,6 +1935,21 @@ on the same pick, the root margin gap (chosen candidate's mean margin minus
 the best other's, recorded per row) fallen under `CENSUS_THIN_GAP` from at or
 above it; a file without the field reads "unknown", never zero. A report,
 never a gate: no status, no label, no merge waits on it, no PR or push trigger.
+
+### arm-census
+
+`.github/workflows/arm-census.yml` (issue #11178): the
+[Arm Census](arm-census.md) on free GitHub-hosted runners (the repository is
+public). Dispatched by hand only —
+`gh workflow run arm-census.yml -f ref=<branch>` — with no schedule, no PR or
+push trigger; no gate reads it and it files nothing. `play` (eight jobs, four
+processes each) plays every base game of the plan once and saves its root
+positions (`bun run arm-census play --slice i/32`); `shard` (sixteen jobs,
+four processes each) re-searches every saved position under every arm
+(`bun run arm-census shard --slice i/64`), so a long game never has to fit
+one six-hour job; `merge` joins the 64 shards, prints the reading in the run
+summary and uploads the `arm-census` artifact. A tiny run:
+`-f only=s1-vintage-cube-01 -f iterations=20`.
 
 ### blade-robustness
 
