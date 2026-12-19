@@ -96,7 +96,7 @@ export const PAIRED_SEED = 12396;
 
 export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <sample|plan|render|judge|lower|report> --run <dir outside the checkout>
   sample  [--focus <deck id> [--target-positions N]]   a vertical round: that deck against its whole pool, mirror included
-          [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${SYNTHETIC_SEED}]
+          [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1800] [--seed ${SYNTHETIC_SEED}]
           [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
           [--kind <move kind>[,…] [--kind-supply 20] [--kind-games 4]]   then, in rounds, more games of the decks
               that asked a kind short of --kind-supply kept positions (at most --top-up-rounds rounds)
@@ -111,7 +111,7 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
   lower
   report  [--sample 30] [--seed ${SYNTHETIC_SEED}]
   paired  --focus <deck id> --store <entries.jsonl> [--calibration <file>] --primer <Deck Primer file>
-          [--games 40] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${PAIRED_SEED}]
+          [--games 40] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1800] [--seed ${PAIRED_SEED}]
           the Playbook in real games: each game twice, the focus deck without and with the Playbook;
           writes the moved decisions as the selection (then render, judge as above)
   paired-report [--sample 30] [--seed ${PAIRED_SEED}]   the aggregates, and the owner's reading file of moved decisions`;
@@ -134,7 +134,7 @@ export function parsePlaybookSyntheticArgs(
         games: 400,
         workers: Math.max(1, Math.min(availableParallelism() - 1, 4)),
         iterations: SYNTHETIC_ITERATIONS,
-        gameTimeout: 1200,
+        gameTimeout: 1800,
         topUp: 0,
         topUpRounds: 4,
         seed: SYNTHETIC_SEED,
