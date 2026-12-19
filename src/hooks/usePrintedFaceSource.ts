@@ -20,7 +20,7 @@ import useCardSlotFloor, { type CardSlotBox } from "./useCardSlotFloor";
  *  is on the page (its `alt` names the button around it for a screen reader
  *  and for axe's `button-name`; `check:ui`'s settle waits on the marker) but
  *  paints nothing until the one source it will show is ready. */
-export type PrintedFaceAttrs =
+type SourceAttrs =
     | { src: string; srcSet: string; sizes: string }
     | { src: string }
     | { src: string; srcSet: string; "data-art-src": string }
@@ -32,6 +32,14 @@ export type PrintedFaceAttrs =
            *  tile never nears without a scroll). */
           "data-face-pending": "" | "deferred";
       };
+
+/** What a printed-face `<img>` spreads: its source, and the layout every
+ *  source shares. */
+export type PrintedFaceAttrs = SourceAttrs & {
+    /** {@link PRINTED_FACE_STYLE}, on every source. A caller with a style of
+     *  its own merges it, never replaces it. */
+    style: React.CSSProperties;
+};
 
 /** The source a pending face shows: a transparent SVG with the CARD's
  *  intrinsic size (every Scryfall front rendition is 488:680), so the element
@@ -52,6 +60,24 @@ export const PENDING_FACE_SRC =
 /** The card's own aspect, width over height: every Scryfall front rendition
  *  is 488:680 (the placeholder above draws the same box). */
 export const CARD_FACE_ASPECT = 488 / 680;
+
+/** The layout every printed-face `<img>` takes, whatever source it shows
+ *  (issue #13551): the card's own aspect, never its pixels'. The 1x bitmap is
+ *  resampled to the slot's box ROUNDED to device pixels — a 78.36px slot
+ *  reads `offsetWidth` 78 and gets a 78×110 bitmap, whose intrinsic height
+ *  at 78.36px is ~110.5. An `aspect-5/7` tile with `min-height: auto` takes
+ *  that as its content minimum and grows; its ResizeObserver re-keys the
+ *  bitmap a device pixel taller; the placeholder shrinks it back — and the
+ *  face cycled pending ⇄ blob forever (the deck builder's search results, at
+ *  one card width in seven). One pixel a round is under
+ *  `slotMovedByBitmap`'s threshold, so that guard never tripped. A declared
+ *  `aspect-ratio` overrides the image's natural ratio, so the placeholder,
+ *  the rendition and the bitmap lay out at one height BY CONSTRUCTION — the
+ *  promise `PENDING_FACE_SRC`'s comment makes. A slot that sets both width
+ *  and height ignores it. */
+export const PRINTED_FACE_STYLE: React.CSSProperties = {
+    aspectRatio: "488 / 680",
+};
 
 /** How far a slot's box may stray from {@link CARD_FACE_ASPECT}, relative,
  *  and still get a bitmap. Every card slot is 5:7 to within rounding (a 46px
@@ -206,7 +232,7 @@ export default function usePrintedFaceSource<T extends HTMLElement>({
         sizes: fallbackSizes,
         includeThumb: fallbackIncludeThumb,
     };
-    let attrs: PrintedFaceAttrs | null = null;
+    let source: SourceAttrs | null = null;
     if (measured && imageId && artUrl) {
         const bitmapReady =
             bitmapKey !== null && bitmapState?.key === bitmapKey
@@ -224,25 +250,25 @@ export default function usePrintedFaceSource<T extends HTMLElement>({
             supportsFaceBitmaps();
         if (lazyWaiting) {
             // Not near yet: no bitmap is being made, none is in flight.
-            attrs = { src: PENDING_FACE_SRC, "data-face-pending": "deferred" };
+            source = { src: PENDING_FACE_SRC, "data-face-pending": "deferred" };
         } else if (bitmapKey !== null && !bitmapReady) {
             // The bitmap is being made.
-            attrs = { src: PENDING_FACE_SRC, "data-face-pending": "" };
+            source = { src: PENDING_FACE_SRC, "data-face-pending": "" };
         } else if (bitmapReady?.url) {
             // `1x` is load-bearing (issue #11946): Chrome keeps the pixel
             // density of an `<img>`'s last `w` srcset on the element after
             // the attribute is removed, so a bitmap that followed one
             // reports `naturalWidth` divided by it (28 for a 64px face),
             // reads as mis-sized below, and the face stays on the srcset.
-            attrs = {
+            source = {
                 src: bitmapReady.url,
                 srcSet: `${bitmapReady.url} 1x`,
                 "data-art-src": artUrl,
             };
         } else if (jpgFallbackFor === imageId) {
-            attrs = { src: getImageFallbackUrl(imageId, face) };
+            source = { src: getImageFallbackUrl(imageId, face) };
         } else {
-            attrs = {
+            source = {
                 src: artUrl,
                 srcSet: getImageSrcSet(imageId, {
                     includeThumb: slot.includeThumb,
@@ -252,6 +278,10 @@ export default function usePrintedFaceSource<T extends HTMLElement>({
             };
         }
     }
+    const attrs: PrintedFaceAttrs | null = source && {
+        ...source,
+        style: PRINTED_FACE_STYLE,
+    };
 
     const pending = attrs !== null && "data-face-pending" in attrs;
     const onLoad = (e?: React.SyntheticEvent<HTMLImageElement>) => {

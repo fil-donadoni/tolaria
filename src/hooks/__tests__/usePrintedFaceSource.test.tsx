@@ -195,6 +195,30 @@ describe("usePrintedFaceSource — the 1x bitmap path (issue #8321)", () => {
         expect(img().hasAttribute("height")).toBe(false);
     });
 
+    it("lays every source out at the card's own aspect, so a bitmap rounded to the device grid cannot resize its own slot (issue #13551)", async () => {
+        // A 78.36px slot reads `offsetWidth` 78 and gets a 78×110 bitmap,
+        // whose intrinsic height at 78.36px is ~110.5: an `aspect-5/7` tile
+        // with `min-height: auto` grew to it, the ResizeObserver re-keyed the
+        // bitmap one device pixel taller, and the face cycled pending ⇄ blob
+        // forever. Every source — placeholder, bitmap, srcset — must
+        // therefore declare the same layout aspect, never its pixels'.
+        const aspect = (img: HTMLImageElement) =>
+            img.style.aspectRatio.replace(/\s/g, "");
+        const { container, unmount } = render(<Face />);
+        const img = () => container.querySelector("img")!;
+        expect(aspect(img())).toBe("488/680");
+        await act(async () => {
+            bitmaps.resolve!("blob:test/aspect");
+        });
+        expect(img().getAttribute("src")).toBe("blob:test/aspect");
+        expect(aspect(img())).toBe("488/680");
+        unmount();
+        const srcset = render(<Face bitmap={false} />);
+        const face = srcset.container.querySelector("img")!;
+        expect(face.getAttribute("sizes")).not.toBeNull();
+        expect(aspect(face)).toBe("488/680");
+    });
+
     it("a lazy face waits, source-less, until its slot nears the viewport, then makes its bitmap", async () => {
         const observers: Array<(near: boolean) => void> = [];
         const RealIO = globalThis.IntersectionObserver;
