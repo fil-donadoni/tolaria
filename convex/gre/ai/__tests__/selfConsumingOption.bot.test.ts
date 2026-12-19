@@ -25,7 +25,13 @@ import {
 import { cardValueById, withSelfConsumingOption } from "../../cardValue";
 import { dslSelfConsumingOption } from "../cardScriptValue";
 import { contextFreeGrounding } from "../grounding";
-import { tokenDefinitionId, tryGetDefinition } from "../../../cards/registry";
+import {
+    tokenDefinitionId,
+    tryGetDefinition,
+    withTemporaryDefinition,
+} from "../../../cards/registry";
+import { nonCreatureBodyRaw } from "../../creatureBody";
+import type { CardDefinition } from "../../../cards/types";
 import { findTokenSpec } from "../../../cards/tokenCatalogue";
 import { getCardByName } from "../../../cards";
 import type { BladeScenario } from "../blade/types";
@@ -89,12 +95,23 @@ function tokenDef(name: string) {
 }
 
 describe("a self-consuming ability is option worth on its permanent (issue #9592)", () => {
-    it.each(["Clue", "Food", "Map"])(
+    it.each(["Clue", "Map"])(
         "a %s in play scores above a blank artifact token (CR 602.1a)",
         (name) => {
             expect(scoreWith(name)).toBeGreaterThan(scoreWith(BLANK));
         }
     );
+
+    // A Food's only clause is its option, so it is a Complete Script
+    // (ADR 0151): it reads the option's lift over nothing, which may sit
+    // below the `base` a blank token keeps as a card with no Op. The option
+    // is still worth having on the board.
+    it("a Food in play scores above an empty board: its option, read over nothing (CR 602.1a)", () => {
+        const empty = buildBladeState(board([]));
+        expect(scoreWith("Food")).toBeGreaterThan(
+            evaluate(empty, seatPlayerId(empty, "me"))
+        );
+    });
 
     it("activating a Clue never reads as a loss: sacrifice + draw scores at least what holding it did (issue #5145's invariant)", () => {
         // The card drawn is a real one (Lightning Bolt: of the cards probed,
@@ -178,6 +195,54 @@ describe("a self-consuming ability is option worth on its permanent (issue #9592
             40
         );
         expect(withSelfConsumingOption(8, undefined)).toBe(8);
+    });
+});
+
+// A non-creature whose only clause is a self-consuming ability the option
+// reader prices is a Complete Script (ADR 0151): it reads its own number —
+// nothing from other scripts, lifted by the option — never the Latent Floor.
+describe("a priced self-consuming ability completes its card's script", () => {
+    const VAULT = {
+        id: "self-consuming-vault-probe",
+        name: "Self-Consuming Vault Probe",
+        rarity: "common",
+        types: ["Artifact"],
+        manaCost: { generic: 4 },
+        activatedAbilities: [
+            {
+                id: "self-consuming-vault-probe-draw",
+                cost: { mana: { generic: 2 }, sacrifice: true },
+                effects: [{ op: "draw", player: "controller", count: 2 }],
+            },
+        ],
+    } as unknown as CardDefinition;
+
+    it("reads the option's lift over nothing, not over the `base + MV` floor", () => {
+        const option = dslSelfConsumingOption(VAULT);
+        expect(option).toBeDefined();
+        const worth = withTemporaryDefinition(VAULT, () =>
+            cardValueById(VAULT.id)
+        );
+        expect(worth).toBe(withSelfConsumingOption(0, option));
+        expect(worth).toBeLessThan(nonCreatureBodyRaw(4));
+    });
+
+    it("a cost the reader cannot price keeps the floor", () => {
+        const unpriced = {
+            ...VAULT,
+            activatedAbilities: [
+                {
+                    ...VAULT.activatedAbilities![0],
+                    cost: {
+                        sacrifice: true,
+                        addCounter: { type: "charge", count: 1 },
+                    },
+                },
+            ],
+        } as unknown as CardDefinition;
+        expect(
+            withTemporaryDefinition(unpriced, () => cardValueById(unpriced.id))
+        ).toBe(nonCreatureBodyRaw(4));
     });
 });
 

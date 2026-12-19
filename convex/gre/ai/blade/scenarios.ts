@@ -21841,6 +21841,85 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #5161, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
     // -----------------------------------------------------------------------
+    // Issue #12188 — a self-consuming ability the option reader prices no
+    // longer leaves its card on the Latent Floor. The Stasis Coffin's only
+    // clause is "{2}, sacrifice: you gain protection from everything until
+    // end of turn" (CR 602.1a): read by `dslSelfConsumingOption`, it now
+    // makes the Coffin a Complete Script (ADR 0151) worth the option's lift
+    // over nothing, below a repeatable Disrupting Scepter. At the floor the
+    // Coffin read its mana value instead (`8 + 3 × 10`), above the Scepter,
+    // and the bot threw the Scepter away. Same Dwarven Armorer outlet as the
+    // Chalice pair above; the twin reverses the hand order.
+    // -----------------------------------------------------------------------
+    {
+        label: "Complete Script through a self-consuming option: discards The Stasis Coffin over Disrupting Scepter to a discard cost",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "The Stasis Coffin", owner: "me", zone: "hand" },
+                { name: "Disrupting Scepter", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "The Stasis Coffin"),
+            describe:
+                "activates Dwarven Armorer naming The Stasis Coffin for its discard cost",
+        },
+        note: "Issue #12188 (ADR 0151). Proof of failure: the self-consuming exclusion in `collectCompleteScriptBlockers` (`cardScriptValue.ts`) restored puts The Stasis Coffin back at its 38-point floor, above Disrupting Scepter, and the entry reds. Partner: the hand-order twin below.",
+    },
+    {
+        label: "Complete Script through a self-consuming option: discards The Stasis Coffin over Disrupting Scepter to a discard cost (hand order reversed)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Disrupting Scepter", owner: "me", zone: "hand" },
+                { name: "The Stasis Coffin", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "The Stasis Coffin"),
+            describe:
+                "activates Dwarven Armorer naming The Stasis Coffin for its discard cost",
+        },
+        note: "Issue #12188, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
+    // -----------------------------------------------------------------------
     // Issue #9744 — a counter budget is several activations. Parallax Wave's
     // "remove a fade counter: exile target creature" (CR 702.32a, Fading 5)
     // costs nothing but the counters it enters with (CR 602.1a, 118.3), so

@@ -996,7 +996,11 @@ field outside the scripts it walks — static effects, keywords, replacements, a
 mana ability, an imperative body) and the script is incomplete. Two `neutral`
 shapes are looked through (issue #5161): a binder (`mayPay`, `chooseNumber`, … —
 its stake is the Op that reads the binding) and a `sacrifice` of the ability's
-own source (priced as a cost); a sacrifice over picks is not.
+own source (priced as a cost); a sacrifice over picks is not. An ability that
+consumes its own source is read when its **Self-Consuming Option** prices it
+context-free (issue #12188) — its Ops then face the same check, and a card whose
+every clause is read so reads the option over nothing; one the option skips (an
+unpriced cost, a target only a board answers) stays an unread clause.
 _Avoid_: Fully valued script, trusted script, complete card
 
 **Floor Blocker**:
