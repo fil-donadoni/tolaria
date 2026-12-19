@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 495;
+export const UNGUARDED_SMOKE_SITES_CEILING = 493;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -163,7 +163,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Ertai's Trickery (544e3575-9fb6-41f7-a4e6-f8460dfae344)",
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-etb"',
     'Etali, Primal Conqueror (95c14c4d-6c16-4826-8d93-d89ad04aee09) ability "etali-primal-conqueror-transform"',
-    "Exhume (a88b23ce-ce19-47da-b9f2-055a4d6bdc79)",
     "Exotic Disease (4e9624e5-79a2-41de-997b-12d871d4be66)",
     'Fable of the Mirror-Breaker (24c0d87b-0049-4beb-b9cb-6f813b7aa7dc) ability "saga-chapter-2"',
     'Fable of the Mirror-Breaker (24c0d87b-0049-4beb-b9cb-6f813b7aa7dc) ability "saga-chapter-3"',
@@ -386,7 +385,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Shallow Grave (d5c782cc-c951-4c6f-a93f-774ae6c1c214)",
     'Shelldock Isle (4216656e-90e8-45fc-a0f6-0d0d79d0a021) ability "shelldock-isle-play-hidden"',
     'Shifting Woodland (059164e1-894d-4586-9800-e60d6fbd6eb6) ability "shifting-woodland-delirium-copy"',
-    "Show and Tell (4b851c17-55ed-4671-b471-dc7b34944432)",
     'Shyft (99a60c33-b641-42c4-870d-95d07bc975dc) ability "shyft-upkeep-color"',
     'Skitter Eel (db328f03-7dae-445b-8e71-99dd88f26a9e) ability "skitter-eel-adapt"',
     'Skizzik (dc7732bc-e168-44d9-923a-db7e985bd6db) ability "skizzik-unkicked-check"',
