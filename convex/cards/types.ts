@@ -9399,6 +9399,10 @@ export type DelayedTriggerTiming =
      *  the game": `targetPlayerId` is that player, and the instance stays queued
      *  after firing. */
     | "each-own-upkeep"
+    /** CR 702.192a — "at the beginning of each of your precombat main phases
+     *  for the rest of the game": `targetPlayerId` is that player, and the
+     *  instance stays queued after firing. */
+    | "each-own-precombat-main"
     /** CR 603.7 / 514.3a — "at the beginning of the next cleanup step". A
      *  phase-boundary timing like its five siblings above, but the ONLY one
      *  whose step normally grants no priority at all: CR 514.3 says "Normally,

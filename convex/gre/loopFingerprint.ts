@@ -133,6 +133,7 @@ const DELAYED_TIMING_IS_STEP: Record<DelayedTriggerTiming, boolean> = {
     "next-main-phase": true,
     "next-upkeep": true,
     "each-own-upkeep": true,
+    "each-own-precombat-main": true,
     "next-cleanup-step": true,
     "leaves-battlefield": false,
     dies: false,

@@ -3920,6 +3920,7 @@ const DELAYED_TIMING_SET: Record<DelayedTriggerTiming, true> = {
     "next-main-phase": true,
     "next-upkeep": true,
     "each-own-upkeep": true,
+    "each-own-precombat-main": true,
     "next-cleanup-step": true,
     "leaves-battlefield": true,
     dies: true,

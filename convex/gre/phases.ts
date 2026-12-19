@@ -2289,6 +2289,14 @@ function firePhaseBeginTriggers(state: GameState): void {
     }
 }
 
+/** The "for the rest of the game" timings: an instance stays queued after it
+ *  fires (CR 702.50a, 702.192a). */
+function isRepeatingDelayedTiming(
+    timing: DelayedTriggerInstance["timing"]
+): boolean {
+    return timing === "each-own-upkeep" || timing === "each-own-precombat-main";
+}
+
 /** Dequeue delayed triggers matching `timing`, push them on the stack as
  *  StackItems, and restart priority at the active player (CR 603.3, 603.7a).
  *  Controller-as-APNAP ordering isn't implemented — triggers fire in
@@ -2314,8 +2322,9 @@ export function fireDelayedTriggers(
                 t.targetPlayerId === state.activePlayerId) &&
             (t.scheduledOnTurn === undefined || state.turn > t.scheduledOnTurn);
         if (matches) firing.push(t);
-        // CR 702.50a — "each of your upkeeps": firing leaves it queued.
-        if (!matches || t.timing === "each-own-upkeep") remaining.push(t);
+        // CR 702.50a / 702.192a — "each of your upkeeps" / "each of your
+        // precombat main phases": firing leaves it queued.
+        if (!matches || isRepeatingDelayedTiming(t.timing)) remaining.push(t);
     }
     state.delayedTriggers = remaining.length > 0 ? remaining : undefined;
     if (firing.length === 0) return;
@@ -2684,6 +2693,9 @@ function performPhaseEntry(state: GameState): void {
             // on the stack before any player receives priority.
             processPendingActionTriggers(state);
             fireDelayedTriggers(state, "next-main-phase");
+            // CR 702.192a — "at the beginning of each of your precombat main
+            // phases": precombat only, the controller's own (`targetPlayerId`).
+            fireDelayedTriggers(state, "each-own-precombat-main");
             break;
         case "POSTCOMBAT_MAIN":
             // CR 505 / 603.7 — "at the beginning of your next main phase"

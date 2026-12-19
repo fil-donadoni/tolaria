@@ -718,6 +718,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.189a",
         text: "Whenever this creature attacks, add N {R}, and you don’t lose this mana until end of combat.",
     },
+    paradigm: {
+        source: "702.192a",
+        text: "After the first spell you control with this name resolves, at the beginning of each of your precombat main phases you may cast a copy of it from exile without paying its mana cost; this spell is exiled as it resolves.",
+    },
     storied: {
         source: "702.195a",
         text: "Once you control three or more artifacts, Sagas, and/or legendary permanents, you have an enduring story for the rest of the game.",
