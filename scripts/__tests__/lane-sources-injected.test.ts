@@ -40,10 +40,10 @@ describe("liveLaneSourceCalls — the rule", () => {
         expect(live("inertClassifyLane(files);")).toEqual([]);
     });
 
-    it("ignores a classifyLane that is not check-lane's (pr-fixup's)", () => {
+    it("ignores a classifyLane that is not check-lane's", () => {
         expect(
             liveLaneSourceCalls(
-                'import { classifyLane } from "../pr-fixup";\nclassifyLane(x);'
+                'import { classifyLane } from "../other-planner";\nclassifyLane(x);'
             )
         ).toEqual([]);
     });

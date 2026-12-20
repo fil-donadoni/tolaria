@@ -1054,7 +1054,7 @@ wherever the PR points). A red Scheduled Health run blocks nothing: it files
 `health-red` issues, repaired forward.
 
 The batch cadence that once ran the full gate between releases (ADR 0136 §6,
-then `health.yml` under ADR 0156 §4), its verdict store and the holds it fed
+then the self-hosted health workflow of ADR 0156 §4), its verdict store and the holds it fed
 were deleted with the workflows (issue #12440); their derivation is in
 `git log` of this file.
 
