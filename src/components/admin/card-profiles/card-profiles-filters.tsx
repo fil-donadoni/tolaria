@@ -10,7 +10,7 @@ import {
     type ProfileTab,
 } from "./card-profiles-model";
 
-type FilterKey = "status" | "archetype" | "enabler" | "payoff";
+type FilterKey = "status" | "archetype" | "enabler" | "payoff" | "derivator";
 
 interface CardProfilesFiltersProps {
     tab: ProfileTab;
@@ -29,6 +29,11 @@ const STATUS_OPTIONS = (Object.keys(STATUS_LABEL) as ProfileStatus[]).map(
     (value) => ({ value, label: STATUS_LABEL[value] })
 );
 
+const DERIVATOR_OPTIONS = [
+    { value: "YES", label: "YES" },
+    { value: "NO", label: "NO" },
+];
+
 const CAPABILITY_OPTIONS = CAPABILITY_REGISTRY.map((row) => ({
     value: row.id,
     label: row.id,
@@ -37,7 +42,8 @@ const CAPABILITY_OPTIONS = CAPABILITY_REGISTRY.map((row) => ({
 /** Search plus the tab's MultiCombobox filters — OR within one, AND across
  *  (`filterCards`). Status on both tabs; Archetype on the Archetypes tab;
  *  Enabler, Payoff and the Capability Sample queue on the Capabilities
- *  tab: a chosen sample lists its drawn cards in place of the cube's. */
+ *  tab: a chosen sample lists its drawn cards in place of the cube's, and
+ *  adds the Derivator YES/NO filter (precision / recall half). */
 export default function CardProfilesFilters({
     tab,
     filters,
@@ -111,6 +117,17 @@ export default function CardProfilesFilters({
                         ]}
                         className="w-auto text-xs"
                     />
+                    {sample !== "" && (
+                        <MultiCombobox
+                            options={DERIVATOR_OPTIONS}
+                            selected={filters.derivator}
+                            onToggle={(value) => onToggle("derivator", value)}
+                            placeholder="Derivator"
+                            searchPlaceholder="Search answers…"
+                            emptyText="No such answer."
+                            labelClassName=""
+                        />
+                    )}
                 </>
             )}
         </div>

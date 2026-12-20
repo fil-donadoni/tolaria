@@ -1241,6 +1241,29 @@ describe("CardProfilesPage — the Capability Sample queue (ADR 0192)", () => {
         expect(screen.getByText("Griselbrand")).toBeTruthy();
     });
 
+    it("offers a Derivator filter only with a sample, splits the halves, and resets on a sample change (issue #13694)", async () => {
+        page.samples.push(landEntersSample());
+        page.byIds = byIdsRows();
+        renderPageOnCapabilities();
+        const trigger = () =>
+            screen
+                .queryAllByRole("button", { name: /^Derivator/ })
+                .find((button) => button.hasAttribute("aria-expanded"));
+        expect(trigger()).toBeUndefined();
+
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
+        expect(trigger()).toBeTruthy();
+        pickFilter("Derivator", "NO");
+        expect(tableNames()).toEqual(["Ancestral Recall"]);
+        // The counter keeps counting the whole sample.
+        expect(screen.getByText("0 of 3 (0%)")).toBeTruthy();
+
+        await chooseOption(sampleSelect(), "No sample");
+        expect(trigger()).toBeUndefined();
+        await chooseOption(sampleSelect(), "land-enters · enabler (3 cards)");
+        expect(tableNames()).toHaveLength(3);
+    });
+
     it("shows the derivator's answer, and a judgement saves a reviewed Capability row", async () => {
         page.samples.push(landEntersSample());
         page.byIds = byIdsRows();

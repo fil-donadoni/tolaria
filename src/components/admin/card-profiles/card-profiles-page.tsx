@@ -58,7 +58,7 @@ const DEFAULT_SORT: SortState<ProfileSortKey> = {
     direction: "asc",
 };
 
-type FilterKey = "status" | "archetype" | "enabler" | "payoff";
+type FilterKey = "status" | "archetype" | "enabler" | "payoff" | "derivator";
 
 /** The focus dialog's walk: the table's order FROZEN when a row opens. The
  *  dialog is modal, so the filters and the sort cannot change under it —
@@ -136,9 +136,13 @@ export default function CardProfilesPage() {
     const visible = useMemo(
         () =>
             listCards
-                ? sortCards(filterCards(listCards, filters, tab), sortable, tab)
+                ? sortCards(
+                      filterCards(listCards, filters, tab, sample),
+                      sortable,
+                      tab
+                  )
                 : undefined,
-        [listCards, filters, sortable, tab]
+        [listCards, filters, sortable, tab, sample]
     );
     const progress = reviewProgress(cards, tab);
     const judged = sampleJudged(sampleCards);
