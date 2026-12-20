@@ -208,7 +208,7 @@ not invariants.
    full-path GRE → game.ts → UI test. **Frontend wiring not optional**
    (`gre-development.md` § Frontend wiring analysis, § Proof-of-failure).
 6. **Validate** — targeted `bunx vitest run <paths touched>` green, `tsc`
-   green locally (`land:ready` runs it), review. No UI walk, no receipt of
+   and `cr:lint --mine` green (`land:ready` runs both), review. No UI walk, no receipt of
    any kind, no preset scenario (`seed:scenario` stays a manual command).
 7. **Bot reachability** — Bot must PLAY it (`gre-development.md` § Bot
    reachability)
