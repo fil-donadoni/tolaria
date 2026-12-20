@@ -86,6 +86,17 @@ export const alaniaDivergentStorm = defineCard(() => ({
                 const copyId = ctx.copyStackItem(event.spellInstanceId);
                 if (copyId) ctx.requestCopyRetarget(copyId);
             },
+            // aiEffects — the Bot's context-free sketch of the body above,
+            // never executed. The opponent's draw is the price; the copy
+            // stands in as one card of the controller's own (CR 707.10: it
+            // resolves the copied spell's script, which no context-free
+            // reading can see, so `copySpell` prices 0 and cannot carry it).
+            // The opponent is named `"opponent"`, not the `{ target: 0 }`
+            // slot, which a context-free reading takes for the controller.
+            aiEffects: [
+                { op: "draw", player: "opponent", count: 1 },
+                { op: "draw", player: "controller", count: 1 },
+            ],
         },
     ],
 }));
