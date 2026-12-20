@@ -1,6 +1,14 @@
 // blb — red cards (ADR 0043 colour split).
 
-import { defineCard } from "../../types";
+import {
+    defineCard,
+    type EffectTokenSpec,
+    type PermanentView,
+    type StaticEffectContext,
+    type StaticEffectStateView,
+} from "../../types";
+import { equipAbility } from "../../abilities/equipment";
+import { isEquippedOnBoard } from "../../filters";
 import { CLASS_SUBTYPE, classLevelOf } from "../../abilities/classLevels";
 
 // Artist's Talent — {1}{R} Enchantment — Class (CR 716).
@@ -109,6 +117,119 @@ export const artistsTalent = defineCard(() => ({
                     event: { ...event, amount: event.amount + 2 },
                 };
             },
+        },
+    ],
+}));
+
+// Blacksmith's Talent — {R} Enchantment — Class (CR 716).
+// Level 1: the ETB Sword token (a colorless Equipment artifact token, CR 111.1
+// + 301). Level 2 bar: a beginning-of-combat attach with two independent
+// target groups, the second "up to one" (CR 603.3d); with no creature chosen
+// the attach op resolves nothing (CR 608.2b). Level 3 bar: "equipped creatures
+// you control" (CR 301.5a) read through `isEquippedOnBoard`, gated on the
+// controller's own turn (CR 611.2c).
+// hand-tail: At the beginning of combat on your turn, attach target Equipment you control to up to one target creature you control. (#13470)
+const SWORD_TOKEN: EffectTokenSpec = {
+    name: "Sword",
+    types: ["Artifact"],
+    subtypes: ["Equipment"],
+    staticEffectKeys: ["equipped-creature-plus-one-plus-one"],
+    activatedAbilities: [
+        equipAbility({
+            id: "sword-token-equip",
+            cost: { generic: 2 },
+            oracleText: "Equip {2}",
+        }),
+    ],
+};
+
+export const blacksmithsTalent = defineCard(() => ({
+    id: "4bb318fa-481d-40a7-978e-f01b49101ae0", // BLB 125
+    rarity: "uncommon",
+    name: "Blacksmith's Talent",
+    oracleText:
+        '(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create a colorless Equipment artifact token named Sword with "Equipped creature gets +1/+1" and equip {2}.\n{2}{R}: Level 2\nAt the beginning of combat on your turn, attach target Equipment you control to up to one target creature you control.\n{3}{R}: Level 3\nDuring your turn, equipped creatures you control have double strike and haste.',
+    manaCost: { R: 1 },
+    types: ["Enchantment"],
+    subtypes: [CLASS_SUBTYPE],
+    triggerDescriptors: [
+        {
+            id: "blacksmiths-talent-sword",
+            oracleText:
+                'When this Class enters, create a colorless Equipment artifact token named Sword with "Equipped creature gets +1/+1" and equip {2}.',
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                {
+                    op: "createToken",
+                    token: SWORD_TOKEN,
+                    controller: "controller",
+                    count: 1,
+                },
+            ],
+        },
+    ],
+    classLevelBars: [
+        {
+            level: 2,
+            cost: { X: 2, R: 1 },
+            costLabel: "{2}{R}",
+            triggerDescriptors: [
+                {
+                    id: "blacksmiths-talent-attach",
+                    oracleText:
+                        "At the beginning of combat on your turn, attach target Equipment you control to up to one target creature you control.",
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    targetRequirement: {
+                        type: "Artifact",
+                        count: 1,
+                        controller: "you",
+                        subtypeFilter: "Equipment",
+                    },
+                    additionalTargetRequirements: [
+                        {
+                            type: "Creature",
+                            count: { min: 0, max: 1 },
+                            controller: "you",
+                        },
+                    ],
+                    effects: [
+                        {
+                            op: "attach",
+                            target: { target: 1 },
+                            attachment: { target: 0 },
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            level: 3,
+            cost: { X: 3, R: 1 },
+            costLabel: "{3}{R}",
+            staticEffects: (["double strike", "haste"] as const).map(
+                (keyword) => ({
+                    kind: "keyword-grant" as const,
+                    applies: (
+                        target: PermanentView,
+                        source: PermanentView,
+                        ctx: StaticEffectContext,
+                        state?: StaticEffectStateView
+                    ) =>
+                        state !== undefined &&
+                        ctx.isCreature(target) &&
+                        target.controllerId === source.controllerId &&
+                        isEquippedOnBoard(state, target.id),
+                    condition: (
+                        source: PermanentView,
+                        state: StaticEffectStateView
+                    ) => state.activePlayerId === source.controllerId,
+                    keyword,
+                })
+            ),
         },
     ],
 }));

@@ -65,6 +65,10 @@ export interface PhaseTriggerArgs {
      *  gre/rules.ts). The `effects` body reads the announced slot via
      *  `{ target: 0 }` / `ctx.targets`. */
     targetRequirement?: TargetRequirement;
+    /** CR 603.3d — further INDEPENDENT target groups, chosen in order after
+     *  `targetRequirement` ("attach target Equipment to up to one target
+     *  creature"). Forwarded verbatim. */
+    additionalTargetRequirements?: TargetRequirement[];
     /** CR 603.2h — forwarded onto the built ability: it triggers at most this
      *  many times each turn per source (`TriggeredAbility.maxTriggersPerTurn`). */
     maxTriggersPerTurn?: number;
@@ -158,6 +162,12 @@ export function phaseTrigger(args: PhaseTriggerArgs): TriggeredAbility {
             ...(args.zone ? { zone: args.zone } : {}),
             ...(args.maxTriggersPerTurn !== undefined
                 ? { maxTriggersPerTurn: args.maxTriggersPerTurn }
+                : {}),
+            ...(args.additionalTargetRequirements
+                ? {
+                      additionalTargetRequirements:
+                          args.additionalTargetRequirements,
+                  }
                 : {}),
             ...(args.targetRequirement
                 ? { targetRequirement: args.targetRequirement }
