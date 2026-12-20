@@ -221,7 +221,29 @@ export type SmokeHost =
            *  Absent: nothing the card does is known to arm one, and the
            *  return stays a card-paired skip. */
           readonly armsExileBundle?: true;
+          /** CR 601.2c — the ability announces "target Equipment you control"
+           *  then "target creature you control"
+           *  (`announcesEquipmentThenCreature`). */
+          readonly announcesEquipmentThenCreature?: true;
       };
+
+/** CR 115.1 / 601.2c — whether an ability announces exactly the pair the
+ *  canned run can seed for an `attach` of one target to another: first an
+ *  Equipment the caster controls, then a creature the caster controls. */
+export function announcesEquipmentThenCreature(
+    requirement: TargetRequirement | undefined,
+    additionalGroups: readonly TargetRequirement[] | undefined
+): boolean {
+    if (requirement === undefined || additionalGroups?.length !== 1)
+        return false;
+    const second = additionalGroups[0]!;
+    return (
+        requirement.controller === "you" &&
+        requirement.subtypeFilter === "Equipment" &&
+        second.controller === "you" &&
+        [second.type].flat().every((type) => type === "Creature")
+    );
+}
 
 /** The host of a spell-site script — the fail-closed default: no source
  *  permanent, so a `$source` subject is a card-dependent skip. A spell
@@ -832,6 +854,8 @@ export interface Scenario {
      *  when it has none. Read by the `moveZone` and `libraryLook` assertors;
      *  the canned answer itself is in `choiceAnswers`. */
     zonePicks?: Readonly<Record<string, SeededZonePick>>;
+    /** The hand reveals that are part of a pick (`revealsBeforePick`). */
+    prePickReveals?: ReadonlySet<EffectOp>;
     /** The canned answers to the script's costless `mayPay`s, by binding
      *  (the may-pay's `choiceId`); absent when it has none. When the
      *  resolution suspends on one, the caller submits the answer through the
@@ -1205,6 +1229,9 @@ interface Requirements {
      *  instead of the opponent's (`analyseAttach`: Equip's "creature you
      *  control", CR 702.6a). */
     casterSlots: Set<number>;
+    /** The announced permanent slots seeded as a non-creature Equipment
+     *  instead of the filler creature (`analyseAttach`). */
+    equipmentSlots: Set<number>;
     /** The spell `analyseCounter` seeds on the stack for the announced spell
      *  slots, derived from `announcedSpell`. */
     stackSpellSeed?: StackSpellSeed;
@@ -1236,6 +1263,9 @@ interface Requirements {
     /** How many places in the whole script name `$source` (a ref or a
      *  `$source.<field>` read), counted once before the Ops are analysed. */
     sourceRefCount: number;
+    /** The reveals of a whole hand the script's very next Op picks a card
+     *  from (`revealsBeforePick`): part of the pick, asserting nothing. */
+    prePickReveals: ReadonlySet<EffectOp>;
     /** How many top-level Ops the whole script has. */
     scriptLength: number;
     /** The tap state an Op drives `$source` to. An untap seeds the source
@@ -1600,7 +1630,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
 function analyseOpFully(op: EffectOp, req: Requirements): void {
     const before = req.skips.length;
     req.currentOp = op;
-    if (isZonePickReveal(op, req)) {
+    if (req.prePickReveals.has(op) || isZonePickReveal(op, req)) {
         req.currentOp = undefined;
         return;
     }
@@ -3837,6 +3867,23 @@ function analyseAttach(op: AttachOp, req: Requirements): void {
     const skip = (why: string): void =>
         skipBecause(req, ATTACH_SKIP_CODE, `Op "attach" ${why}`);
     if (op.attachment !== undefined) {
+        // "Attach target Equipment you control to up to one target creature
+        // you control": both objects are announced, both seeded on the
+        // caster's battlefield.
+        if (
+            req.host.site === "ability" &&
+            req.host.announcesEquipmentThenCreature === true &&
+            "target" in op.attachment &&
+            op.attachment.target === 0 &&
+            "target" in op.target &&
+            op.target.target === 1
+        ) {
+            recordSlot(req, 0, "permanent");
+            recordSlot(req, 1, "permanent");
+            req.casterSlots.add(0).add(1);
+            req.equipmentSlots.add(0);
+            return;
+        }
         skip(
             "attaches an object other than $source — the canned scenario seeds no second attachable object"
         );
@@ -3868,6 +3915,33 @@ function analyseAttach(op: AttachOp, req: Requirements): void {
     recordSlot(req, op.target.target, "permanent");
     req.casterSlots.add(op.target.target);
     req.sourceSubject = true;
+}
+
+type CreateTokenCopyOp = Extract<EffectOp, { op: "createTokenCopy" }>;
+
+/**
+ * CR 707.2 — "create a token that's a copy of it": the one form the canned run
+ * reads back copies `$source`, a creature permanent the scenario seeds, once,
+ * under the controller, excepting at most its base power and toughness. True
+ * when it took the Op; false leaves the Op's table skip.
+ */
+function analyseSourceTokenCopy(
+    op: CreateTokenCopyOp,
+    req: Requirements
+): boolean {
+    // `in` reads no field: the op/skip snapshot's bare stub stays a skip.
+    if (!("source" in op) || !("ref" in op.source)) return false;
+    if (op.source.ref !== "$source" || op.controller !== "controller")
+        return false;
+    if (!holdsOnlyKeys(op, ["source", "controller", "except"])) return false;
+    if (
+        op.except !== undefined &&
+        !holdsOnlyKeys(op.except, ["basePower", "baseToughness"])
+    )
+        return false;
+    if (seedableSource(req)?.types.includes("Creature") !== true) return false;
+    req.sourceSubject = true;
+    return true;
 }
 
 type SelectAtRandomOp = Extract<EffectOp, { op: "selectAtRandom" }>;
@@ -5137,6 +5211,7 @@ function analyseZonePick(op: ChoiceOp, req: Requirements): boolean {
         !holdsOnlyKeys(op, [
             "kind",
             "player",
+            "zoneOwnerId",
             "zone",
             "filter",
             "count",
@@ -5146,16 +5221,32 @@ function analyseZonePick(op: ChoiceOp, req: Requirements): boolean {
     )
         return false;
     if (op.player !== "controller" && op.player !== "opponent") return false;
+    // CR 701.20a — a pick from another player's zone: only the controller's
+    // pick from the announced player's hand, which the canned run seats as
+    // the opponent.
+    const owner = op.zoneOwnerId;
+    if (
+        owner !== undefined &&
+        !(
+            op.player === "controller" &&
+            zone === "hand" &&
+            typeof owner === "object" &&
+            "target" in owner
+        )
+    )
+        return false;
     const size = zonePickSize(op.count, req);
     const filter = zonePickFilter(op.filter);
     if (size === null || filter === null || req.zonePicks.size > 0)
         return false;
     if (size.eventAmount !== undefined)
         recordEventAmount(req, size.eventAmount);
+    if (typeof owner === "object" && "target" in owner)
+        recordSlot(req, owner.target, "player");
     req.zonePicks.set(op.bind, {
         choice: op,
         zone,
-        playerId: assertionPlayerId(op.player),
+        playerId: assertionPlayerId(owner ?? op.player),
         answerCount: size.answerCount,
         ...(size.sizedBy === undefined ? {} : { sizedBy: size.sizedBy }),
         filter,
@@ -5252,7 +5343,8 @@ function analyseZonePickMove(op: MoveZoneOp, req: Requirements): boolean {
     const pick = req.zonePicks.get(op.cards.ref);
     if (pick === undefined || pick.movedBy !== undefined) return false;
     if (op.from !== pick.zone || op.to === pick.zone) return false;
-    if (op.player !== pick.choice.player) return false;
+    const holder = pick.choice.zoneOwnerId ?? pick.choice.player;
+    if (JSON.stringify(op.player) !== JSON.stringify(holder)) return false;
     if (!ZONE_PICK_DESTINATIONS.has(op.to)) return false;
     if (
         !holdsOnlyKeys(op, [
@@ -5457,6 +5549,32 @@ function isZonePickReveal(op: EffectOp, req: Requirements): boolean {
         pick.zone === "library" &&
         op.player === pick.choice.player &&
         holdsOnlyKeys(op, ["op", "player", "cards"])
+    );
+}
+
+/** CR 701.20a — "target opponent reveals their hand. You choose a card from
+ *  it": the reveals of an announced player's hand whose next Op is the
+ *  controller's pick from that same hand. The reveal only shows cards; the
+ *  pick's `moveZone` is what the canned run reads. */
+function revealsBeforePick(
+    effects: readonly EffectOp[]
+): ReadonlySet<EffectOp> {
+    return new Set(
+        effects.filter((op, i) => {
+            const next = effects[i + 1];
+            return (
+                op.op === "reveal" &&
+                "zone" in op &&
+                op.zone === "hand" &&
+                typeof op.player === "object" &&
+                "target" in op.player &&
+                next?.op === "choice" &&
+                next.zone === "hand" &&
+                typeof next.zoneOwnerId === "object" &&
+                "target" in next.zoneOwnerId &&
+                next.zoneOwnerId.target === op.player.target
+            );
+        })
     );
 }
 
@@ -6437,6 +6555,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         );
         return;
     }
+    if (op.op === "createTokenCopy" && analyseSourceTokenCopy(op, req)) return;
     if (isScenarioSkipped(op)) {
         // `mill` is a table row; its `bindAll` is what a later land-inclusive
         // grant may name (`isMilledCardGrant`). Recorded without reading a
@@ -7494,8 +7613,11 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             const permId = `gen-tgt-${slot}`;
             targetPermanentIds[slot] = permId;
             const seat = req.casterSlots.has(slot) ? CASTER_ID : OPPONENT_ID;
+            const cardId = req.equipmentSlots.has(slot)
+                ? sweepCardId(SWEEP_EQUIPMENT_SPEC)
+                : FILLER_CARD_ID;
             targetBattlefield.push(
-                makeInstance(FILLER_CARD_ID, {
+                makeInstance(cardId, {
                     id: permId,
                     controllerId: seat,
                     ownerId: seat,
@@ -8087,6 +8209,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(sweeps.length === 0 ? {} : { sweeps }),
         ...(randomPools === undefined ? {} : { randomPools }),
         ...(zonePicks === undefined ? {} : { zonePicks }),
+        ...(req.prePickReveals.size === 0
+            ? {}
+            : { prePickReveals: req.prePickReveals }),
         ...(Object.keys(choiceAnswers).length === 0 ? {} : { choiceAnswers }),
         ...(req.mayPayAccepts.size === 0
             ? {}
@@ -8240,6 +8365,10 @@ type SweepOutcome =
      *  with a "this turn" duration (CR 514.2), until the cleanup step. */
     | { readonly kind: "lifeLock"; readonly gameLong: boolean }
     | { readonly kind: "grant"; readonly ability: string }
+    /** A body of several Ops, each a modification the member keeps beside the
+     *  others ("get +1/+0 and gain deathtouch"): every part shows on a member
+     *  and none on a bystander. */
+    | { readonly kind: "all"; readonly parts: readonly SweepOutcome[] }
     /** CR 400.7 — a graveyard card the sweep moves to exile. */
     | { readonly kind: "exile" }
     /** CR 610.3 / 701.13a — each member leaves the battlefield for its
@@ -8578,6 +8707,17 @@ function playerBodyOutcome(
     }
 }
 
+/** CR 613.1f / 613.4c — a body of several Ops the sweep reads together: one
+ *  pump and one keyword grant, in either order, each on `$each`. Any other
+ *  list is null: its Ops may undo or move what the other one is read off. */
+function compoundBodyOutcome(body: readonly EffectOp[]): SweepOutcome | null {
+    const parts = body.map(permanentBodyOutcome);
+    const kinds = new Set(parts.map((part) => part?.kind));
+    return parts.length === 2 && kinds.has("pump") && kinds.has("grant")
+        ? { kind: "all", parts: parts as SweepOutcome[] }
+        : null;
+}
+
 /** Whether a member the filler's toughness keeps on the battlefield can show the
  *  outcome: P/T and marked damage are read off a creature (CR 208.1, CR 120.3),
  *  and a creature that died would hide both (CR 704.5f, CR 704.5g). */
@@ -8587,6 +8727,8 @@ function outcomeReadableOn(
 ): boolean {
     const creatures = members.every((m) => m.types.includes("Creature"));
     const toughness = FILLER_CARD_DEFINITION.toughness!;
+    if (outcome.kind === "all")
+        return outcome.parts.every((p) => outcomeReadableOn(p, members));
     if (outcome.kind === "pump")
         return creatures && toughness + outcome.toughness > 0;
     if (outcome.kind === "damage")
@@ -8863,7 +9005,11 @@ function planSweep(
     if (op.simultaneous === true) return null;
     const destroyed = destroyedThisWayBody(op.effects);
     if (selector.set === "targets") return planTargetSweep(op, destroyed, req);
-    if (destroyed === null && op.effects.length !== 1) return null;
+    const compound =
+        destroyed === null &&
+        selector.set === "permanents" &&
+        op.effects.length > 1;
+    if (destroyed === null && !compound && op.effects.length !== 1) return null;
     const body = op.effects[0]!;
     if (selector.set === "players") {
         if (destroyed !== null) return null;
@@ -8893,15 +9039,17 @@ function planSweep(
             select.filter?.excludeAbility !== undefined)
     )
         return null;
-    const guard = destroyed === null ? manaValueGuard(body) : null;
+    const guard = destroyed === null && !compound ? manaValueGuard(body) : null;
     // A guard seats members on its own mana values, which would overwrite the
     // ones a filter ceiling seated: the pair is two bounds no card prints.
     if (guard !== null && select.filter?.manaValueAtMost !== undefined)
         return null;
     const outcome: SweepOutcome | null =
-        destroyed === null
-            ? permanentBodyOutcome(guard?.then ?? body)
-            : { kind: "destroy" };
+        destroyed !== null
+            ? { kind: "destroy" }
+            : compound
+              ? compoundBodyOutcome(op.effects)
+              : permanentBodyOutcome(guard?.then ?? body);
     if (outcome === null || !outcomeReadableOn(outcome, selector.specs.members))
         return null;
     if (
@@ -9628,6 +9776,12 @@ function sweepCheckFor(
     returned: boolean
 ): (post: GameState, hit: boolean) => boolean {
     switch (outcome.kind) {
+        case "all": {
+            const checks = outcome.parts.map((part) =>
+                sweepCheckFor(part, id, pre, amount, returned)
+            );
+            return (post, hit) => checks.every((check) => check(post, hit));
+        }
         case "destroy":
         case "sacrifice":
         case "bounce": {
@@ -10087,6 +10241,51 @@ function sweepAssertion(
             return {
                 ok: bad.length === 0,
                 detail: `wrong outcome on [${bad.join(", ")}]`,
+            };
+        },
+    };
+}
+
+/** CR 707.2 — one new token under the caster with the source's types, at the
+ *  excepted P/T. `createTokenCopy` keeps its table row, so only the `$source`
+ *  form `analyseSourceTokenCopy` took reaches here; null for any other Op. */
+function tokenCopyAssertion(
+    op: EffectOp,
+    scenario: Scenario,
+    pre: GameState
+): Assertion | null {
+    if (op.op !== "createTokenCopy") return null;
+    const source = pre.players
+        .flatMap((p) => p.battlefield)
+        .find((c) => c.id === scenario.sourcePermanentId);
+    if (source === undefined) return null;
+    const printed = getEffectivePT(pre, source);
+    const power = op.except?.basePower ?? printed.power;
+    const toughness = op.except?.baseToughness ?? printed.toughness;
+    const before = new Set(
+        findPlayer(pre, CASTER_ID).battlefield.map((c) => c.id)
+    );
+    const types = [...source.types];
+    return {
+        label: `createTokenCopy of $source: one ${power}/${toughness} token`,
+        check: (post) => {
+            const made = findPlayer(post, CASTER_ID).battlefield.filter(
+                (c) => !before.has(c.id)
+            );
+            const token = made[0];
+            if (made.length !== 1 || token === undefined)
+                return {
+                    ok: false,
+                    detail: `${made.length} new permanents`,
+                };
+            const now = getEffectivePT(post, token);
+            return {
+                ok:
+                    token.isToken === true &&
+                    types.every((type) => token.types.includes(type)) &&
+                    now.power === power &&
+                    now.toughness === toughness,
+                detail: `token ${token.types.join(" ")} ${now.power}/${now.toughness}, isToken ${token.isToken}`,
             };
         },
     };
@@ -11456,13 +11655,17 @@ const OP_ASSERTORS: AssertorTable = {
     // skipped upstream (returns null defensively here).
     attach(rawOp, scenario) {
         const op = rawOp as AttachOp;
-        if (op.attachment !== undefined || !("target" in op.target))
+        if (!("target" in op.target)) return null;
+        if (op.attachment !== undefined && !("target" in op.attachment))
             return null;
         const hostId = scenario.targetPermanentIds[op.target.target];
-        const sourceId = scenario.sourcePermanentId;
+        const sourceId =
+            op.attachment === undefined
+                ? scenario.sourcePermanentId
+                : scenario.targetPermanentIds[op.attachment.target];
         if (hostId === undefined || sourceId === undefined) return null;
         return {
-            label: `attach source ${sourceId} to permanent ${hostId}`,
+            label: `attach ${op.attachment === undefined ? "source " : ""}${sourceId} to permanent ${hostId}`,
             check: (post) => {
                 const caster = findPlayer(post, CASTER_ID);
                 const source = caster.battlefield.find(
@@ -12540,6 +12743,7 @@ function planWith(
     req.sourceSacrificeAdmitted = sacrificed !== null;
     req.sourceRefCount = countSourceRefs(effects);
     req.scriptLength = effects.length;
+    req.prePickReveals = revealsBeforePick(effects);
     if (askedPick !== undefined) req.askedPick = askedPick;
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
@@ -12607,11 +12811,17 @@ function planWith(
             built.zonePicks?.[op.cards.ref] !== undefined
         )
             continue;
+        if (built.prePickReveals?.has(op) === true) continue;
         // A held mill a seeded pick claimed (`recordMilledSet`) is the one
         // table row that runs: its own assertion reads the library top.
         const milledBy = milledPickMillAssertion(op, built);
         if (milledBy !== null) {
             assertions.push(milledBy);
+            continue;
+        }
+        const copied = tokenCopyAssertion(op, built, built.state);
+        if (copied !== null) {
+            assertions.push(copied);
             continue;
         }
         // A skipped Op never reaches here (`buildScenario` returned its skip);
@@ -12738,6 +12948,7 @@ function emptyRequirements(
         ...(announcedSpell === undefined ? {} : { announcedSpell }),
         ...(announcedController === undefined ? {} : { announcedController }),
         casterSlots: new Set(),
+        equipmentSlots: new Set(),
         targetSlots: new Map(),
         slotReads: new Map(),
         movedSlots: new Map(),
@@ -12751,6 +12962,7 @@ function emptyRequirements(
         host,
         sourceSubject: false,
         sourceRefCount: 0,
+        prePickReveals: new Set(),
         scriptLength: 0,
         sourceCounterReads: new Set(),
         sourceCounterWrites: new Set(),
@@ -13021,7 +13233,20 @@ function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
     switch (op.op) {
         case "gainLife":
         case "loseLife":
+        case "choice":
+            // CR 608.2d — a pick moves nothing; its `moveZone` is read below.
             return false;
+        // CR 701.17a — library to graveyard.
+        case "mill":
+            return zone === "graveyard";
+        case "moveZone":
+            // Graveyard to hand leaves the battlefield as it was.
+            return !(
+                zone === "battlefield" &&
+                "cards" in op &&
+                op.from === "graveyard" &&
+                op.to === "hand"
+            );
         case "draw":
             return zone === "hand";
         case "createToken":

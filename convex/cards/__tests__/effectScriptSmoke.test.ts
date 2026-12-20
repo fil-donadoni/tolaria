@@ -325,6 +325,7 @@ const NOT_AN_OP_TEST = new Set([
     "scenarioForEachSweep.test.ts",
     "scenarioCounter.test.ts",
     "scenarioZonePick.test.ts",
+    "scenarioRuntimeForms.test.ts",
 ]);
 
 /** Every Op name some test under `convex/` authors a script with
