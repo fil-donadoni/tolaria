@@ -21720,6 +21720,14 @@
         "source": "compiled"
     },
     {
+        "name": "Cruelclaw's Heist",
+        "scryfallId": "cab4539a-0157-4cbe-b50f-6e2575df74e9",
+        "oracleId": "7a0bc265-6b40-48d6-a588-c9624df7d1bc",
+        "firstSet": "blb",
+        "firstPrintId": "cab4539a-0157-4cbe-b50f-6e2575df74e9",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Crumb and Get It",
         "scryfallId": "3c7b3b25-d4b3-4451-9f5c-6eb369541175",
         "oracleId": "93596258-bb44-4aa3-833d-9a0ab16b5ec1",
