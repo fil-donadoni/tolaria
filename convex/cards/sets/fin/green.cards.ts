@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
-import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 
 // Town Greeter — {1}{G} Creature — Human Citizen 1/1 (FIN, common).
 // "When this creature enters, mill four cards. You may put a land card from
@@ -32,12 +31,12 @@ export const townGreeter = defineCard(() => ({
     subtypes: ["Human", "Citizen"],
     power: 1,
     toughness: 1,
-    triggeredAbilities: [
-        enteredTrigger({
+    triggerDescriptors: [
+        {
             id: "town-greeter-etb-mill",
             oracleText:
                 "When this creature enters, mill four cards. You may put a land card from among them into your hand. If you put a Town card into your hand this way, you gain 2 life.",
-            scope: "self",
+            head: { kind: "entered", scope: "self" },
             effects: [
                 {
                     op: "mill",
@@ -74,6 +73,6 @@ export const townGreeter = defineCard(() => ({
                     then: [{ op: "gainLife", player: "controller", amount: 2 }],
                 },
             ],
-        }),
+        },
     ],
 }));
