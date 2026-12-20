@@ -240,7 +240,10 @@ export function parseDependencies(body: string, self: number): number[] {
             const trimmed = line.trim();
             if (trimmed === "") continue;
             if (!/^[-*]\s+/.test(trimmed)) break;
-            for (const m of trimmed.matchAll(/#(\d+)/g))
+            // `PR #N` names the change that landed a blocker, not a blocker
+            // (issue #13719: twenty slices cited `(PR #11549)` and read as
+            // blocked by it, red on dependency parity for good).
+            for (const m of trimmed.matchAll(/(?<!\bPR\s?)#(\d+)/gi))
                 found.add(Number(m[1]));
         }
     }
@@ -355,7 +358,11 @@ export function unlinkedCardNames(
     const bare = (name: string) =>
         /\s/.test(name.trim()) &&
         prose.includes(name) &&
-        new RegExp(`(?<![\\w'’-])${escapeRegExp(name)}(?![\\w-])`).test(prose);
+        [
+            ...prose.matchAll(
+                new RegExp(`(?<![\\w'’-])${escapeRegExp(name)}(?![\\w-])`, "g")
+            ),
+        ].some((m) => !isEpithetTail(prose.slice(0, m.index)));
     for (const name of cardNames) {
         if (bare(name)) {
             found.add(name);
@@ -367,6 +374,17 @@ export function unlinkedCardNames(
         if (front !== name && bare(front)) found.add(front);
     }
     return [...found].sort();
+}
+
+/**
+ * Is a card name standing right after `The Title, ` — the tail of a longer
+ * `The Title, Name` card (`The Theorist, Jace Beleren`) the index may not yet
+ * know? Then it is not the shorter card (issue #13719: the linker turned it
+ * into a link to `Jace Beleren`). Narrow on purpose: a list of cards
+ * (`Lightning Bolt, Serra Angel`) never starts with `The`.
+ */
+export function isEpithetTail(before: string): boolean {
+    return /\bThe(?: [A-Z][\w'’-]*){1,3}, $/.test(before);
 }
 
 /** How many names a finding lists before it summarises the rest. */

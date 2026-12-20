@@ -14,6 +14,7 @@ import {
 } from "../lib/queue-lint";
 import type { BoardPriority } from "../lib/queue-plan";
 import { parseTargetFiles } from "../lib/queue-plan";
+import { parseDependencies } from "../lib/queue-lint";
 
 /**
  * Queue lint — well-formedness of an issue before it is worked (issue #2188).
@@ -764,5 +765,26 @@ describe("queue lint — blocker band (issue #6709)", () => {
                 })
             )
         ).toBe(false);
+    });
+});
+
+describe("dependencies — a PR reference is not a blocker (issue #13719)", () => {
+    it("reads the issue on a Blocked by line and skips the PR that landed it", () => {
+        const body =
+            "## Blocked by\n\n- #11545 — the Pioneer Format lands first (PR #11549)\n- #3366 — the unlock action\n";
+        expect(parseDependencies(body, 1)).toEqual([3366, 11545]);
+    });
+});
+
+describe("unlinked card names — the tail of an epithet name (issue #13719)", () => {
+    it("does not flag `Jace Beleren` inside `The Theorist, Jace Beleren`", () => {
+        expect(
+            unlinkedCardNames("Run `/new-card The Theorist, Jace Beleren`.", [
+                "Jace Beleren",
+            ])
+        ).toEqual([]);
+        expect(
+            unlinkedCardNames("Then Jace Beleren draws.", ["Jace Beleren"])
+        ).toEqual(["Jace Beleren"]);
     });
 });
