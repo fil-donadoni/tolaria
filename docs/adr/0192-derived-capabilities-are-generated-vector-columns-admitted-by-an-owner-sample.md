@@ -26,7 +26,8 @@ have samples drawn (seed 14), not yet judged; so has the hate role of
 drawn again after the owner's reading (issue #13733). `direct-damage` has
 rules and both samples drawn (seed 14), not yet judged (issue #13548);
 `mass-removal` has its enabler and hate rules and both samples drawn (seed
-14), not yet judged (issue #13547); so has `aggro` (issue #13549).
+14), not yet judged (issue #13547), the enabler's read once and drawn again
+(issue #13731); so has `aggro` (issue #13549).
 
 **Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
 enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
@@ -304,7 +305,14 @@ the samples are `docs/research/capability-direct-damage.md`.
 a sweep, every creature or every permanent of a kind an opponent controls
 taken at once. It has one role, as `removal` has, and a hate role. Its
 enabler reads the sweep `removal` and `go-wide` hate read, shared
-(`sweepReachOf`), and an overloaded spell (CR 702.96a). Its hate reads
+(`sweepReachOf`), and an overloaded spell (CR 702.96a). The owner's
+reading of its sample (issue #13731) added four shapes: a static −N/−N on
+creatures an opponent may control, read by probing the static's closure
+with an opponent's creature; a triggered ability granted to such creatures
+that takes the creature it is granted to; a sacrifice an opponent or each
+player makes of a number that is not fixed, or of all but what they keep;
+and an opponent's permanents divided into piles, one of the piles taken.
+An edict of a fixed number stays `removal`'s. Its hate reads
 indestructible or protection given to its controller's creatures as a
 group; the same keywords granted by a static effect are named unread. The
 counts and the samples are `docs/research/capability-mass-removal.md`.
