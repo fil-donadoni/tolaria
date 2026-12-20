@@ -160,3 +160,51 @@ export const thoughtShucker = defineCard(() => ({
         },
     ],
 }));
+
+// Waterspout Warden — {2}{U} Creature — Frog Soldier, 3/2. "Whenever this
+// creature attacks, if another creature entered the battlefield under your
+// control this turn, this creature gains flying until end of turn."
+//
+// The intervening-if (CR 603.4) is the `controls` condition over the entry
+// stamp (`enteredThisTurn`, CR 400.7) with `excludeSource` for "another": it
+// is checked as the attack trigger would trigger and again as it resolves.
+// It reads creatures still on the battlefield, so one that entered and then
+// left does not count (the engine keeps no per-turn entry tally).
+// hand-tail: Whenever this creature attacks, if another creature entered the battlefield under your control this turn, this creature gains flying until end of turn. (#13479)
+export const waterspoutWarden = defineCard(() => ({
+    id: "35898b39-98e2-405b-8f18-0e054bd2c29e",
+    name: "Waterspout Warden",
+    rarity: "common",
+    oracleText:
+        "Whenever this creature attacks, if another creature entered the battlefield under your control this turn, this creature gains flying until end of turn.",
+    manaCost: { X: 2, U: 1 },
+    types: ["Creature"],
+    subtypes: ["Frog", "Soldier"],
+    power: 3,
+    toughness: 2,
+    triggerDescriptors: [
+        {
+            id: "waterspout-warden-attack",
+            oracleText:
+                "Whenever this creature attacks, if another creature entered the battlefield under your control this turn, this creature gains flying until end of turn.",
+            head: { kind: "attacks", scope: "self" },
+            condition: {
+                kind: "controls",
+                filter: {
+                    types: ["Creature"],
+                    enteredThisTurn: true,
+                    excludeSource: true,
+                },
+                atLeast: 1,
+            },
+            effects: [
+                {
+                    op: "grantAbility",
+                    ability: "flying",
+                    target: { ref: "$source" },
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
+        },
+    ],
+}));
