@@ -11,17 +11,13 @@ it and aborts again (issue #4752, issue #5564).
 
 1. **Missing prerequisite — WIRED, never suggested.** When the session names
    work that must land first, link the existing issue — or file it
-   (`/create-ticket`, then `filing.md` for its band) — and wire this issue
+   (`/create-ticket`, then `filing.md`) — and wire this issue
    `blocked-by` it in BOTH stores: the native edge
    (`gh issue edit N --add-blocked-by <M>`, read back) AND a `- #M — why`
    line under `## Blocked by` in the body. `bun run queue:lint N` must come
-   back clean (its `dependency-parity` rule compares the two). **#M's board
-   band is never lower than this issue's** (`triage-labels.md` § A blocker
-   never sits in a lower band than what it blocks): read both, and if #M is
-   lower, detach it from the lower-band parent and run
-   `bun run issue:inherit-band N M`. `queue:plan` lifts a blocker at pick time
-   too, but that is the fallback; the board is the record. `queue:lint`'s
-   `blocker-band` rule flags a lower blocker.
+   back clean (its `dependency-parity` rule compares the two). No Priority is
+   written on #M: `queue:plan` lifts a blocker into the band of what it
+   blocks at pick time.
 2. **Owner work — handed back as `ready-for-human`.** When no agent can land
    the issue at all — a machine-local persistent install the classifier
    denies, a host this machine cannot reach, a product decision only the

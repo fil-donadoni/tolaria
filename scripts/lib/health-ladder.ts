@@ -802,10 +802,6 @@ export function escalationBody(input: {
         "",
         "Repair by hand (`bun run health:fix` from a terminal), or revert the culprit yourself. Close this issue once health reads GREEN.",
         ...(input.runUrl ? ["", `Run: ${input.runUrl}`] : []),
-        "",
-        "## Band",
-        "",
-        "P0 — base tip RED",
     ].join("\n");
 }
 
@@ -891,10 +887,6 @@ export function revertIssueBody(input: {
         input.evidence ?? "_none published_",
         "",
         ...renderTargetFilesSection(input.targetFiles ?? null),
-        "",
-        "## Band",
-        "",
-        "P0 — base tip RED",
     ].join("\n");
 }
 
@@ -1250,9 +1242,7 @@ export function noCulpritIssueTitle(firstRed: string): string {
     return `Contained RED with no culprit, since ${short(firstRed)}`;
 }
 
-/** Its body. No `## Band`: a filer never writes `P0`, and `backlog:triage`
- *  refuses the line; the `bug` + `area:workflow` labels raise it on the board
- *  (`issue-band.yml`, ADR 0143 Amendment VII), as they do the stop's issue. */
+/** Its body. Its board Priority is the owner's to set (issue #13737). */
 export function noCulpritIssueBody(input: {
     red: string;
     evidence: string;

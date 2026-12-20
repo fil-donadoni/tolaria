@@ -424,8 +424,8 @@ function findIssue(root: string, title: string): number | null {
     );
 }
 
-/** Files the episode's P0: `bug` + `area:workflow` raise it on the board
- *  (`issue-band.yml`), `ready-for-agent` hands it to the dispatcher. */
+/** Files the episode's issue: `ready-for-agent` hands it to the dispatcher;
+ *  its board Priority is the owner's to set (issue #13737). */
 function fileContainedIssue(
     root: string,
     title: string,

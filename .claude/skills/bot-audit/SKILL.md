@@ -244,13 +244,13 @@ reads**, or when the reviewer's word asks for one — never from the code walk
 (ADR 0149 §3, ADR 0148). Satisfied = not a gap = no ticket.
 
 **Engine door** (a Rules row the reviewer keeps): one engine issue per defect,
-outside the umbrella, band by the reviewer's word; the pair rides in it as
+outside the umbrella, no Priority (owner's); the pair rides in it as
 its reproducer and enters no registry (`doors.md` § Engine door).
 
 **Issues** — one per diagnosed CAUSE, never per pair (ADR 0102, ADR 0146):
 `gh issue create` with `--label bug --label area:game-bot`, `--parent 4920`
 (the umbrella; read the edge back with `gh issue view <new> --json parent`),
-no `## Band` (the umbrella lends P1), `model:*` by exception only — the stamp
+no Priority (mirrored from the umbrella), `model:*` by exception only — the stamp
 rule is `docs/agents/triage-labels.md` § Every new issue is stamped at filing.
 Body: the cause in the words of its suspect and measurement, a
 `## Test Positions` block naming every entry label it owes, and the mechanical

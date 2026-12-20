@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * `bun run housekeeping` — the GitHub-bound post-merge steps `land` used to
- * run inside the mutex (ADR 0154 §5, issue #5457), as an hourly job of
- * `post-merge.yml` on ANY lane runner (issue #5873).
+ * run inside the mutex (ADR 0154 §5), as an hourly job of
+ * `post-merge.yml` on ANY lane runner.
  *
  * Nobody in a session waits for them, and a GitHub 502 inside `land` cost the
  * session a landing that looked failed on a PR that had merged. Here a 502
@@ -10,7 +10,7 @@
  * landing record, the primary fast-forward, the scenario seed, telemetry
  * ingest, the health detach and the teardown.
  *
- * NOTHING HERE IS MACHINE-LOCAL (issue #5873). The run used to fast-forward
+ * NOTHING HERE IS MACHINE-LOCAL. The run used to fast-forward
  * the primary checkout and work in it, with its watermark in a file beside
  * it — so the job was pinned to one host, a diverged primary failed every
  * run, and no other machine could resume the batch. Now:
@@ -28,7 +28,7 @@
  *     merged lockfile and allowlist from that tree and pushes its allowlist
  *     commit from it. A push that loses a race with a merge is rebuilt once
  *     on the fetched tip; one that loses twice, or misses its deadline, is a
- *     failed sync (`gaps:sync` exits 1 on it, issues #5871, #5933): the batch
+ *     failed sync (`gaps:sync` exits 1 on it): the batch
  *     is retried, the owner told, the worktree goes and the next run reclaims
  *     by title. The
  *     primary checkout's branch, divergence or dirt never enters the
@@ -46,19 +46,18 @@
  *   1. the workspace: `git fetch` into the primary's object store, the
  *      throwaway worktree at `origin/<base>`, `worktree:init` there;
  *   2. `gaps:sync` ONCE for the batch — it reconciles the whole allowlist, so
- *      a run per PR would file nothing more. Never `--band`: a gap's parent
- *      is its computed Target umbrella, whatever band the PRs of the batch
- *      closed (issue #5871 retired issue #4158's origin band, which filed a
- *      whole batch's gaps under P0 for one P0 PR). A failure here — a lost
+ *      a run per PR would file nothing more. Never `--band` (every band is
+ *      retired): a gap files under its kind's umbrella and
+ *      mirrors its hand-set Priority. A failure here — a lost
  *      allowlist write-back included, `gaps:sync` exits 1 on it — does not
  *      stop the per-PR steps; it marks every PR of the batch for retry;
- *   3. per PR, oldest merge first: `grammar:residue` (issue #5222), the
- *      `in-progress` claim release (issue #3130), `umbrella:detach <issue>`
- *      (issue #4235) — for a branch naming an issue; none otherwise;
- *   4. `umbrella:detach --sweep` once (issue #5081).
+ *   3. per PR, oldest merge first: `grammar:residue`, the
+ *      `in-progress` claim release, `umbrella:detach <issue>`
+ *      — for a branch naming an issue; none otherwise;
+ *   4. `umbrella:detach --sweep` once.
  *
  * Before any of them, EVERY run — merged PRs or none — releases the claim
- * labels left on closed issues (`claims:sweep-closed`, issue #5572): an issue
+ * labels left on closed issues (`claims:sweep-closed`): an issue
  * closed outside step 3's path kept `in-progress` / `pr-open` for good, and
  * this run is a fresh process, so it applies the current release whatever
  * code the long-lived land-runner holds.

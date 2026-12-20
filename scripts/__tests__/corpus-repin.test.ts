@@ -217,7 +217,7 @@ describe("the bodies", () => {
         expect(body).toContain("| set-apc | Phyrexian Arena | `grammar` `k` |");
         expect(body).toMatch(/## Cards\n\n- Phyrexian Arena\n/);
         expect(body).not.toContain("A-Deal Gone Bad");
-        expect(body).toMatch(/## Band\n\nP1 — /);
+        expect(body).not.toContain("## Band");
     });
 
     it("the PR body carries the sections `land` reads", () => {

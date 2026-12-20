@@ -1,4 +1,4 @@
-// Detach a landed issue from its band umbrella (issue #4235). The decision is
+// Detach a landed issue from its kind umbrella (issue #4235). The decision is
 // pure over an injected edge reader/remover, so every branch runs without `gh`.
 
 import { describe, expect, it } from "vitest";
@@ -14,7 +14,7 @@ import {
     type SweepDeps,
 } from "../lib/umbrella-detach";
 
-const P0_GRAMMAR = 4091;
+const GRAMMAR = 4094;
 
 /** A fake tracker: one issue whose edge the removal really mutates. */
 function tracker(initial: IssueEdge, opts: { removeIsNoop?: boolean } = {}) {
@@ -30,21 +30,16 @@ function tracker(initial: IssueEdge, opts: { removeIsNoop?: boolean } = {}) {
     return { deps, removed };
 }
 
-describe("censusedUmbrellas — the live partition", () => {
-    it("holds every band umbrella and every kind fallback, nothing else", () => {
+describe("censusedUmbrellas — one umbrella per kind (issue #13737)", () => {
+    it("holds every kind umbrella, nothing else", () => {
         const census = censusedUmbrellas();
-        for (const n of [
-            4091, 4094, 4095, 4098, 4099, 4102, 4241, 4242, 4243, 4244, 8441,
-            8442, 8443, 8444, 4111, 4112,
-        ])
-            expect(census.has(n)).toBe(true);
-        // Retired umbrellas are being emptied by `gaps:sync`, not by this step.
-        expect(census.has(3972)).toBe(false);
-        expect(census.has(3820)).toBe(false);
-        expect(census.has(4113)).toBe(false);
-        // Four families of five umbrellas (P0 + four Targets), plus the two
-        // kinds with no family.
-        expect(census.size).toBe(20 + 2);
+        expect([...census].sort()).toEqual(
+            [4094, 4098, 4102, 4111, 4112, 4244].sort()
+        );
+        // Retired umbrellas are being emptied by `gaps:sync`, not by this step,
+        // and the closed band umbrellas are no longer censused.
+        for (const n of [3972, 3820, 4113, 4091, 4092, 4241, 8441])
+            expect(census.has(n)).toBe(false);
     });
 });
 
@@ -53,24 +48,24 @@ describe("detachFromUmbrella (issue #4235)", () => {
         const { deps, removed } = tracker({
             id: 5506,
             state: "closed",
-            parent: P0_GRAMMAR,
+            parent: GRAMMAR,
         });
         expect(detachFromUmbrella(4140, deps)).toEqual({
             kind: "detached",
-            parent: P0_GRAMMAR,
+            parent: GRAMMAR,
         });
-        expect(removed).toEqual([[P0_GRAMMAR, 5506]]);
+        expect(removed).toEqual([[GRAMMAR, 5506]]);
     });
 
     it("never detaches an OPEN issue — a failed `Closes` keyword must not drop live work", () => {
         const { deps, removed } = tracker({
             id: 1,
             state: "open",
-            parent: P0_GRAMMAR,
+            parent: GRAMMAR,
         });
         expect(detachFromUmbrella(4140, deps)).toEqual({
             kind: "open",
-            parent: P0_GRAMMAR,
+            parent: GRAMMAR,
         });
         expect(removed).toEqual([]);
     });
@@ -102,7 +97,7 @@ describe("detachFromUmbrella (issue #4235)", () => {
         const { deps, removed } = tracker({
             id: 9,
             state: "closed",
-            parent: P0_GRAMMAR,
+            parent: GRAMMAR,
         });
         detachFromUmbrella(4140, deps);
         expect(detachFromUmbrella(4140, deps)).toEqual({ kind: "no-parent" });
@@ -111,12 +106,12 @@ describe("detachFromUmbrella (issue #4235)", () => {
 
     it("reads the edge back: a removal that changed nothing is a failure, not a success", () => {
         const { deps } = tracker(
-            { id: 9, state: "closed", parent: P0_GRAMMAR },
+            { id: 9, state: "closed", parent: GRAMMAR },
             { removeIsNoop: true }
         );
         const outcome = detachFromUmbrella(4140, deps);
         expect(outcome.kind).toBe("failed");
-        expect(describeOutcome(4140, outcome)).toMatch(/still under #4091/);
+        expect(describeOutcome(4140, outcome)).toMatch(/still under #4094/);
     });
 
     it("is non-gating: a throwing read or write is an outcome, never a throw", () => {
@@ -128,7 +123,7 @@ describe("detachFromUmbrella (issue #4235)", () => {
         };
         expect(detachFromUmbrella(4140, reads).kind).toBe("failed");
         const writes: DetachDeps = {
-            readIssue: () => ({ id: 1, state: "closed", parent: P0_GRAMMAR }),
+            readIssue: () => ({ id: 1, state: "closed", parent: GRAMMAR }),
             removeSubIssue: () => {
                 throw new Error("HTTP 403");
             },
@@ -140,7 +135,7 @@ describe("detachFromUmbrella (issue #4235)", () => {
 
     it("names the command to re-run for an issue still open", () => {
         expect(
-            describeOutcome(4140, { kind: "open", parent: P0_GRAMMAR })
+            describeOutcome(4140, { kind: "open", parent: GRAMMAR })
         ).toContain("bun run umbrella:detach 4140");
     });
 });

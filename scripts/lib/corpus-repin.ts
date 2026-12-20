@@ -304,10 +304,6 @@ export function rollupIssueBody(facts: RepinFacts): string {
         "- `convex/oracle/**`",
         "- `data/grammar-gaps.json`",
         "",
-        "## Band",
-        "",
-        "P1 — cards that were playable left the compiled pool",
-        "",
     ].join("\n");
 }
 

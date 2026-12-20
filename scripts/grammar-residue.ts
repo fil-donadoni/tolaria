@@ -18,8 +18,8 @@
  *   --before <ref>  override "before" (replay)
  *   --dry-run       no `gaps:sync`, no comment: print the ledger only
  *
- * No `--band`: the `gaps:sync` re-run files under the computed Target band
- * (issue #5871 retired issue #4158's origin band).
+ * No `--band`: the `gaps:sync` re-run files under each kind's umbrella
+ * (issues #5871, #13737 retired every band).
  *
  * Not a Grammar Cluster (no `## Grammar Gaps` table in the issue) → exit 0.
  */
@@ -253,7 +253,7 @@ function main(): void {
                 report.holes
                     .map((h) => `  ${h.key}  (${h.cards.join(", ")})`)
                     .join("\n") +
-                "\n\nFile each with /create-ticket (area:cards, `## Band` inherited via issue:inherit-band) " +
+                "\n\nFile each with /create-ticket (area:cards) " +
                 "and add its claim to data/grammar-gaps.json — a card must never stay incomplete untracked.\n"
         );
         process.exit(HOLES_EXIT);

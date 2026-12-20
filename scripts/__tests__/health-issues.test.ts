@@ -94,7 +94,7 @@ function kinds(actions: readonly HealthAction[]): string[] {
 }
 
 describe("health:report plans tracker actions from a run (issue #12428)", () => {
-    it("a new family is created as a bug, ready-for-agent, stamped with its area, at P0", () => {
+    it("a new family is created as a bug, ready-for-agent, stamped with its area, no board Priority (issue #13737)", () => {
         const plan = planHealthReport({
             ctx: ctx("bbbbbbbbbbbb", "2026-12-13T09:00:00Z", "aaaaaaaaaaaa"),
             failures: failuresOf([A]),
@@ -110,7 +110,6 @@ describe("health:report plans tracker actions from a run (issue #12428)", () => 
             "health-red",
             "area:mechanics",
         ]);
-        expect(a.band).toBe("P0");
         expect(a.body).toContain(`\`${A}\``);
         expect(a.body).toContain("AssertionError: expected 1 to be 2");
         expect(a.body).toContain(
@@ -465,7 +464,7 @@ describe("health:report reads a recorded health log (issue #12428)", () => {
             "=== would CREATE: Health red: dreadnought-stifle.bot.test.ts: 1 red"
         );
         expect(r.stdout).toContain(
-            "labels: bug, ready-for-agent, health-red, area:game-bot · band: P0"
+            "labels: bug, ready-for-agent, health-red, area:game-bot"
         );
         expect(r.stdout).toContain(
             "AssertionError: expected 5.736943500000042 to be greater than 229.51305649999995"

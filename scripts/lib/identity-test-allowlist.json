@@ -660,19 +660,9 @@
         "reason": "Ordering census over four independently defined bundle bounds (warning, documented, hard bound, enforced ceiling)."
     },
     {
-        "file": "scripts/__tests__/gap-issues.test.ts",
-        "test": "BAND_UMBRELLAS is keyed by Target, not by band letter (issue #4211) > no umbrella number appears twice, and the Hand Tail family is the four issues #4209 created",
-        "reason": "Checks no umbrella number repeats across all families, not just the hand-tail literal"
-    },
-    {
         "file": "scripts/__tests__/gaps-sync.test.ts",
         "test": "GAP_LABELS carries the filing stamp (issue #4457) > %s: exactly one type and exactly one area:*",
         "reason": "Every gap kind has exactly one type and one area label, none model:*"
-    },
-    {
-        "file": "scripts/__tests__/gaps-sync.test.ts",
-        "test": "umbrellas partition by band — the triage's cards source picks the parent (issue #4056) > every kind's fallback is its LOWEST-ranked Target's umbrella — never a PRD",
-        "reason": "Cross-checks KIND_FALLBACK against GRAMMAR/OPS/BOTS/BAND_UMBRELLAS and RETIRED_UMBRELLAS"
     },
     {
         "file": "scripts/__tests__/generated-artifact-merge.test.ts",

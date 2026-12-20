@@ -165,7 +165,7 @@ differently reds it. Adjudicate — do not relax:
 - the hand-written side is wrong (the corpus agrees with the compiler) → fix
   the card in this PR, or file it (`bug` + `area:cards`, the filing stamp of
   `docs/agents/triage-labels.md` § Every new issue is stamped at filing, with
-  its `## Band` line — it has no umbrella) and keep the rule refusing that form;
+  no Priority — it has no umbrella) and keep the rule refusing that form;
 - the rule is wrong → fix the rule;
 - genuinely two encodings of one behaviour → a `KNOWN_DIVERGENCES` row with its
   argument written out in full, as every existing row has.
@@ -250,14 +250,10 @@ rows — `frozen` is quarantined `bot-unreachable` (named in step 7),
 merge. Only `harness-error` owes the manual three-seam walk of
 `.claude/rules/gre-development.md` § Bot reachability.
 
-**The gaps this ticket's landing files take their Target's band, never this
-ticket's.** The hourly `housekeeping` cron runs `gaps:sync` after the merge
-(issue #5457) and every gap it creates files under the umbrella of the
-Target its cards serve — a Grammar Rule under a P0 umbrella files the
-Grammar, Bot and mechanic gaps it uncovers under the P1 (or lower) their
-Targets compute, not under P0 (issue #5871 retired issue #4158's origin
-band). Nothing to pass or fix by hand after the landing; `gaps:sync --band`
-is refused.
+**The gaps this ticket's landing files go under their kind's umbrella, with
+that umbrella's Priority via the mirror.** The hourly `housekeeping` cron runs
+`gaps:sync` after the merge (issue #5457). Nothing to pass or fix by hand after
+the landing.
 
 **Never run `bun run gaps:sync` from the worktree.** It commits the allowlist
 and pushes `HEAD:<base>` from its cwd — from a feature branch that pushes the

@@ -269,9 +269,9 @@ One question per turn, recommended answer stated each time. Drive it to:
 - **Target priority.** Whether this set gets a `priority` in `data/targets.json`
   (it then ranks `gaps:sync`'s filings ahead of unprioritised Targets) — the
   maintainer's call, default unset.
-- **Priority band.** The umbrella goes on the "Tolaria Backlog" board with
-  `Priority` **P1** unless the user names another band; children inherit the
-  band from the parent (issue #3212) and are not prioritised individually.
+- **Priority.** The umbrella goes on the "Tolaria Backlog" board with no
+  `Priority` — the owner sets it by hand; children take it via the mirror and
+  are not prioritised individually.
 - **The long tail: grammar before hand.** A below-floor gap a cluster of this
   rollout can read (a subtype list, a compound head) goes INTO that cluster:
   its claim row keeps the card `gap-pending`, out of the Hand Tail. What no
@@ -336,8 +336,8 @@ Invoke **`to-tickets`** with the umbrella issue number, and tell it the same
 card-link rule as `to-prd` above (`docs/agents/issue-tracker.md` § Card names are Scryfall links). Three ticket shapes, plus T0. Every ticket carries the filing stamp
 (`docs/agents/triage-labels.md` § Every new issue is stamped at filing): a type
 (`enhancement` on every shape below — each is a missing capability) plus the
-`area:*` each shape names, and no `## Band` — wired under the umbrella, it
-takes the umbrella's band.
+`area:*` each shape names, and no Priority — wired under the umbrella, it
+takes the umbrella's via the mirror.
 
 **T0 — register the Target, claim the cut, enforce**: the `data/targets.json`
 row (if Phase 0.2 found none) + the committed MTGJSON blob, the `claims` rows of
@@ -357,7 +357,7 @@ paid per PR; the golden fixture is paid per form anyway — so a ticket per gap
 pays the fixed cost N times for no extra evidence. Cluster the ranked list
 before cutting — rank it with `bun run oracle:report --set <code> --families`
 (**Clause Family**, ADR 0152 § 1; `GLOSSARY.md`), not `--gaps`: the Target
-chooses WHICH family is cut and its band, the cut is sized across the corpus
+chooses WHICH family is cut, the cut is sized across the corpus
 (forms ordered by corpus cards, up to the cap), and a family-wide Cluster
 Signature is legitimate (ADR 0152 § 2–4). Open grammar issues are never
 re-cut (ADR 0152 § 6). The family-boundary and long-tail rules ("one family, never a

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Move issues through the triage roles. Tracker: GitHub Issues via `gh`
 (`docs/agents/issue-tracker.md`). Label strings, queue exclusivity, area/type
-stamp, band and model routing: `docs/agents/triage-labels.md` — the single
+stamp and model routing: `docs/agents/triage-labels.md` — the single
 authority; this skill restates none of it.
 
 Qualify every reference in output: `issue #NNN` / `PR #NNN`.
@@ -83,8 +83,7 @@ straight into the next section.
 5. **Apply the outcome** (read the worktree rule first — `.out-of-scope/` and
    ADR files are authored files, never written in the shared checkout):
     - `ready-for-agent` — post an agent brief comment (AGENT-BRIEF.md). Apply the
-      stamp from `triage-labels.md` (`area:*`, type, `## Band` only if no
-      prioritised parent, `model:*` only by its exception rule). Remove
+      stamp from `triage-labels.md` (`area:*`, type, `model:*` only by its exception rule). Remove
       `needs-triage`.
       The brief ends with `## Target files` (scheduling metadata for the
       queue's file-disjoint batching: module/glob granularity, `- *` for

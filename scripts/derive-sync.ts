@@ -99,7 +99,7 @@
  *     built there; a second Bot-hash move in the meantime simply leaves a
  *     mismatch for the next run;
  *   - a card left `ready` → nothing committed; one `bug` issue
- *     (`area:game-bot`, `## Band`) names the cards, their verdicts and the
+ *     (`area:game-bot`) names the cards, their verdicts and the
  *     commit range that moved the hash. The same Bot is not swept again
  *     while that issue is open.
  *

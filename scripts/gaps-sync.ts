@@ -8,7 +8,7 @@
  *   grammar    a missing Grammar Rule — the derived Op census `ops` rows
  *   mechanic   a quarantine class the engine owes a mechanic
  *   scenario   a card-dependent smoke-skip class (ADR 0105 § 7.1)
- *   bot        a Bot Gap key a ranked card carries (issue #4061)
+ *   bot        a Bot Gap key a ranked card carries
  *   hand-tail  a ranked Target card whose residual gaps ALL sit below the floor
  *   migration  graduates, clustered by the rule that unlocked them
  *
@@ -18,26 +18,28 @@
  * contract, the scope and the umbrella, and `lib/gap-kinds.ts`'s for the two
  * measures and the rank.
  *
- * It CLOSES the claim issues whose work is done (issue #4516) — so no claim
+ * It CLOSES the claim issues whose work is done — so no claim
  * waits on a human to close it: a `hand-tail` claim its card's marker settles
  * or whose card now compiles `ready`, and a `grammar` / `mechanic` /
  * `scenario` / `bot` claim whose key this run no longer computes
  * ({@link planClaimClosures}). Nothing else is ever closed, and the claim row
  * stays.
  *
- * It parents three kinds by BAND (issue #4056): `grammar` under the Grammar
- * Rules umbrellas, `mechanic` under the Ops umbrellas, `bot` under the Bot
- * Gaps umbrellas, one per band — the band being `backlog:triage`'s cards
- * source over the cards the gap reaches (`lib/gap-issues.ts` § Parent). An
- * open issue whose band is recomputed is MOVED; residue is listed and keeps
- * its parent.
+ * It parents every kind under ONE umbrella per kind (`KIND_UMBRELLA`) — the
+ * band partition is retired. A homeless open issue (no parent,
+ * or a retired one) is MOVED there; any other parent is kept.
+ *
+ * It MIRRORS board `Priority` down the tree (issue #13737): the owner sets
+ * the Priority of top-level issues by hand, and every open descendant of an
+ * open top-level issue takes that value — cleared when the root has none
+ * (`lib/priority-mirror.ts`). Nothing else writes a Priority.
  *
  * It also wires the ONE dependency a gap can have that is not computed from the
  * corpus: an engine issue declares, in a `## Unlocks` section of its own body,
  * the gap keys it unblocks, and this writes both halves of that edge — the
  * native `blocked by` relationship the board draws, and the `## Blocked by`
- * body section `queue:plan` defers a pick on (issue #4052,
- * `lib/gap-issues.ts` § `## Unlocks`). A declared key matching no filed gap is
+ * body section `queue:plan` defers a pick on (`lib/gap-issues.ts`
+ * § `## Unlocks`). A declared key matching no filed gap is
  * reported as residue, never dropped.
  *
  * An open `area:cards` issue naming only cards no registered Target requires
@@ -46,10 +48,8 @@
  *
  * `--dry-run` prints the plan and performs no write of any kind.
  *
- * `--band` is REFUSED (exit 2): the origin band of issue #4158 — the band of
- * the work that triggered the run, overriding a gap's computed Target band —
- * is retired by issue #5871. A gap's parent is its computed Target umbrella,
- * whatever the triggering PR's band (`lib/gap-issues.ts` § No ORIGIN band).
+ * `--band` is REFUSED (exit 2): the origin band and every computed band are
+ * retired.
  *
  * The `housekeeping` cron runs this post-merge from the PRIMARY checkout —
  * like this command run by hand. It commits + pushes the allowlist update
@@ -59,8 +59,8 @@
  * queue, never fills it… these issues come from a computed gate… never a
  * subagent's judgement"). **A write-back that does not reach the base branch
  * fails the run** (exit 1, after every other pass has run): the issues exist
- * and the allowlist does not say so, and a silent pass here was how issue
- * #5871's duplicates were filed four times. The next run RECLAIMS them by
+ * and the allowlist does not say so, and a silent pass here once filed the
+ * same duplicates four times. The next run RECLAIMS them by
  * title (`lib/gap-issues.ts` § Reclaim) — so the failure is loud, and the
  * retry is idempotent.
  *
@@ -98,21 +98,17 @@ import {
     setIssueParent,
     subIssueCount as sharedSubIssueCount,
 } from "./lib/gh";
-import {
-    cardBandIndex,
-    gapCardBand,
-    openCardIssueIndex,
-} from "./lib/backlog-triage";
+import { openCardIssueIndex } from "./lib/declared-cards";
+import { mirrorPriorities } from "./lib/priority-mirror";
 import {
     applyUpdatedCuts,
     applyUpdatedIssues,
-    bandUmbrellaOf,
     buildGrammarGapFilings,
     CLUSTER_CUT_TITLE_PREFIX,
     GAP_TITLE_PREFIX,
     OP_KEY_PREFIX,
-    PARTITIONED_KINDS,
-    partitionCardIndex,
+    gapReachIndex,
+    KIND_UMBRELLA,
     PRD_ISSUE,
     RETIRED_UMBRELLAS,
     planUnlockEdges,
@@ -129,10 +125,8 @@ import {
     setFileColour,
     syncGaps,
     syncUnlockEdges,
-    withPartitionBands,
     withUnlockBlockers,
     planLiveUnfiledMoves,
-    strongestLiveUmbrella,
     type LiveUnfiledClaim,
     type ClusterIssueState,
     type GapFiling,
@@ -146,7 +140,6 @@ import {
     cardModules,
     compilerGapCards,
     handTailMarkerIssues,
-    handWrittenOracleIds,
     opUserOracleIds,
 } from "./lib/coverage-context";
 import {
@@ -189,7 +182,6 @@ import {
     parseCutRows,
     readTargetRegistry,
     resolveContext,
-    resolveTarget,
     splitClaimId,
     type CardMatch,
     type GapKind,
@@ -888,16 +880,15 @@ export const WRITE_BACK_FAILED_EXIT = 1;
 /**
  * Flags this script no longer takes, and REFUSES rather than ignores: a flag
  * read as nothing would silently do the opposite of what its caller meant.
- * `--band` (issue #4158's origin band) is retired by issue #5871 — a gap's
- * band is its Target's, never the triggering work's. Returns the message to
- * print before exiting 2, or null.
+ * `--band` (the origin band, then every computed band) is retired (issue
+ * #13737). Returns the message to print before exiting 2, or null.
  */
 export function retiredFlagError(argv: readonly string[]): string | null {
     const hit = argv.find((a) => a === "--band" || a.startsWith("--band="));
     if (hit === undefined) return null;
     return (
-        `gaps:sync: \`${hit}\` is retired (issue #5871) — a gap files under its computed Target umbrella, ` +
-        "never under the band of the work that triggered the run; drop the flag"
+        `gaps:sync: \`${hit}\` is retired (issues #5871, #13737) — a gap files under its kind's umbrella, ` +
+        "whose hand-set Priority it mirrors; drop the flag"
     );
 }
 
@@ -1011,31 +1002,13 @@ export function buildAllFilings(
         ...gapIndex(lock),
     };
     const handTail = buildHandTailFilings(inputs);
-    // The band partition (issue #4056): the triage's own cards source, over
-    // EVERY registered Target — the same index `backlog:triage` builds.
-    const index = cardBandIndex(
-        registry.targets.map((row) => ({
-            id: row.id,
-            ids: resolveTarget(row, ctx).cards.map((c) => c.oracleId),
-        }))
-    );
-    const reached = partitionCardIndex(
+    const reached = gapReachIndex(
         lock,
         opUserOracleIds(ctx.byName),
         inputs.gapKeys
     );
-    // A grammar gap's hand-written cards are served and lend no band
-    // (issue #8945): it falls to the lowest-ranked Target.
-    const playable = handWrittenOracleIds();
-    const strongest = (filing: GapFiling) =>
-        gapCardBand(
-            filing.kind,
-            reached.get(claimId(filing.kind, filing.key)) ?? [],
-            index,
-            playable
-        );
     // A `never-chosen` card a `must` Test Position covers carries no Bot Gap
-    // (ADR 0143, issue #4825): it lends neither its name nor its band.
+    // (ADR 0143, issue #4825): it reaches no Bot Gap.
     const covered =
         mustCovered === undefined
             ? new Map<string, string>()
@@ -1043,7 +1016,7 @@ export function buildAllFilings(
     pruneCoveredReached(reached, covered);
     const nameOf = new Map(lock.cards.map((c) => [c.oracleId, c.name]));
     // Findings-only cards (hand-written, no lockfile row) reach their Bot Gap
-    // and lend its band exactly like a lockfile card (issue #4180).
+    // exactly like a lockfile card (issue #4180).
     const lockIds = new Set(lock.cards.map((c) => c.oracleId));
     for (const [oracleId, verdict] of botFindings ?? []) {
         if (lockIds.has(oracleId) || verdict.outcome === "played") continue;
@@ -1055,21 +1028,18 @@ export function buildAllFilings(
         set.add(oracleId);
         reached.set(id, set);
     }
-    const filings = withPartitionBands(
-        [
-            ...buildGrammarGapFilings(allowlist),
-            ...buildFragmentGapFilings(inputs),
-            ...buildQuarantineFilings(inputs, "mechanic"),
-            ...buildQuarantineFilings(inputs, "scenario"),
-            ...buildBotGapFilings(inputs),
-            ...handTail.filings,
-            ...buildMigrationFilings(inputs, buildGraduates(root, ctx)),
-        ],
-        (filing) => strongest(filing)?.target ?? null
-    ).map((filing): GapFiling => {
+    const filings = [
+        ...buildGrammarGapFilings(allowlist),
+        ...buildFragmentGapFilings(inputs),
+        ...buildQuarantineFilings(inputs, "mechanic"),
+        ...buildQuarantineFilings(inputs, "scenario"),
+        ...buildBotGapFilings(inputs),
+        ...handTail.filings,
+        ...buildMigrationFilings(inputs, buildGraduates(root, ctx)),
+    ].map((filing): GapFiling => {
         // What a Cluster Signature matches and a managed block lists
-        // (ADR 0146): the cards the gap reaches, the band they lend, and —
-        // for Hand Tail — the set file the card would be written in.
+        // (ADR 0146): the cards the gap reaches and — for Hand Tail — the
+        // set file the card would be written in.
         const card =
             filing.kind === "hand-tail" ? setFiles.get(filing.key) : undefined;
         return {
@@ -1077,7 +1047,6 @@ export function buildAllFilings(
             cards: [...(reached.get(claimId(filing.kind, filing.key)) ?? [])]
                 .map((id) => nameOf.get(id) ?? id)
                 .sort(),
-            band: strongest(filing)?.band ?? null,
             ...(card === undefined ? {} : { card }),
         };
     });
@@ -1087,16 +1056,10 @@ export function buildAllFilings(
         filed,
         settledHandTail: settledHandTailOf(lock, markerIssues, inputs.gapKeys),
         // A claim no filing references (issue #13238): the cards its key
-        // reaches and the Target lending it a band, for the stale report and
-        // the re-parent plan.
-        reachOf: (kind: GapKind, key: string): ClaimReach => {
-            const cards = reached.get(claimId(kind, key)) ?? [];
-            return {
-                cards: [...cards].length,
-                target:
-                    gapCardBand(kind, cards, index, playable)?.target ?? null,
-            };
-        },
+        // reaches, for the stale report.
+        reachOf: (kind: GapKind, key: string): ClaimReach => ({
+            cards: [...(reached.get(claimId(kind, key)) ?? [])].length,
+        }),
     };
 }
 
@@ -1142,7 +1105,6 @@ export function settledHandTailOf(
 /** What a claim key reaches this run (issue #13238). */
 export interface ClaimReach {
     readonly cards: number;
-    readonly target: string | null;
 }
 
 /** One row of the stale-claims report. */
@@ -1600,31 +1562,12 @@ async function main(): Promise<void> {
         );
     }
 
-    // Residue of the Target partition: no ranked Target among the cards it
-    // reaches. Listed, never swept into an umbrella — it keeps its parent.
-    const bandResidue = filings.filter(
-        (f) =>
-            PARTITIONED_KINDS[f.kind] !== undefined &&
-            bandUmbrellaOf(f) === null
-    );
-    for (const f of bandResidue) {
-        const at =
-            f.currentIssue === null ? "unfiled" : `issue #${f.currentIssue}`;
-        const why =
-            f.target === undefined || f.target === null
-                ? "no ranked Target among the cards it reaches"
-                : `its Target \`${f.target}\` has no umbrella in BAND_UMBRELLAS — add the family's row (docs/agents/issue-tracker.md)`;
-        console.log(
-            `residue    ${f.kind} \`${f.key}\` (${at}) — ${why}; no Target umbrella: it keeps its parent (none, or a retired one: it moves to its family's lowest-ranked Target umbrella)`
-        );
-    }
-
     // Parsed fail-closed BEFORE any write: a malformed signature is a row
     // that would silently adopt nothing, or the wrong thing (ADR 0146).
     const signatureRows = parseClusterRows(allowlist, ALLOWLIST_PATH);
 
     // Claim holders no filing reconciles (issue #13238): the live-unfiled
-    // `grammar` rows, banded from the cards they reach.
+    // `grammar` rows.
     const liveUnfiled = (
         parents: (issue: number) => number | null,
         isOpen: (issue: number) => boolean = () => true
@@ -1642,31 +1585,21 @@ async function main(): Promise<void> {
                     kind: r.kind,
                     key: r.key,
                     issue: r.issue,
-                    target: reachOf(r.kind, r.key).target,
                     parent: parents(r.issue),
                 })
             );
 
     if (dryRun) {
         // No network on a dry run: the parent is unread, so the preview names
-        // the umbrella each holder would be reconciled under.
-        const byHolder = new Map<number, LiveUnfiledClaim[]>();
-        for (const c of liveUnfiled(() => null))
-            byHolder.set(c.issue, [...(byHolder.get(c.issue) ?? []), c]);
-        const holders = new Map<number, string>();
-        for (const [issue, rows] of byHolder) {
-            const best = strongestLiveUmbrella(rows);
-            holders.set(
-                issue,
-                best === null
-                    ? `residue (no ranked Target among the cards it reaches): keeps its parent`
-                    : `would reconcile under umbrella #${best.umbrella} [${best.row.target}] (moves only if its parent differs)`
+        // the umbrella each holder would move to were it homeless.
+        const holders = new Set<number>();
+        for (const c of liveUnfiled(() => null)) {
+            if (holders.has(c.issue)) continue;
+            holders.add(c.issue);
+            console.log(
+                `unfiled    live ${c.kind} claim holder issue #${c.issue} — keeps its parent (none or a retired one: moves to #${KIND_UMBRELLA[c.kind]})`
             );
         }
-        for (const [issue, what] of holders)
-            console.log(
-                `unfiled    live grammar claim holder issue #${issue} — ${what}`
-            );
         const clusters = clusterIssues(allowlist);
         for (const filing of filings) {
             // No network on a dry run, so a signature match is previewed
@@ -1713,21 +1646,19 @@ async function main(): Promise<void> {
                         : clusters.has(filing.currentIssue)
                           ? `would leave Grammar Cluster issue #${filing.currentIssue} alone`
                           : `would reconcile issue #${filing.currentIssue}`;
-            const umbrella = bandUmbrellaOf(filing);
-            const band =
-                umbrella === null ? "" : ` [${filing.target} -> #${umbrella}]`;
             const shown =
                 holdCreates.has(filing.kind) &&
                 filing.currentIssue === null &&
                 !isAdoptedFiling(filing)
                     ? `would HOLD (${NO_FILE_BOT_FLAG})`
                     : at;
-            console.log(
-                `${filing.kind.padEnd(10)} ${shown}${band}: ${filing.title}`
-            );
+            console.log(`${filing.kind.padEnd(10)} ${shown}: ${filing.title}`);
         }
         console.log(
             "unlocks    skipped — reading the `## Unlocks` declarations is a network call, and --dry-run makes none"
+        );
+        console.log(
+            "priority   skipped — the mirror reads the board, and --dry-run makes no network call (preview: bun run priority:mirror --dry-run)"
         );
         console.log(
             `gaps:sync --dry-run: ${filings.length} filing(s), 0 writes`
@@ -1812,7 +1743,7 @@ async function main(): Promise<void> {
     }
     console.log(
         `gaps:sync: ${[...counts].map(([k, n]) => `${n} ${k}`).join(", ") || "no gaps"}; ` +
-            `${result.moves.length} re-parented (${result.moves.filter((m) => m.from !== null && RETIRED_UMBRELLAS.has(m.from)).length} out of a retired umbrella), ${bandResidue.length} partition residue`
+            `${result.moves.length} re-parented (${result.moves.filter((m) => m.from !== null && RETIRED_UMBRELLAS.has(m.from)).length} out of a retired umbrella)`
     );
 
     // The write-back comes FIRST, before any further network step: `syncGaps`
@@ -1838,8 +1769,7 @@ async function main(): Promise<void> {
     // The live-unfiled claim holders (issue #13238): no filing carries them,
     // so `syncGaps` never moved them. After the write-back and in its own
     // try/catch: it records nothing, so a failure is re-tried next run. A
-    // holder a filing names is `syncGaps`'s (a cluster's band only rises,
-    // issue #4680), and a closed one is left alone.
+    // holder a filing names is `syncGaps`'s, and a closed one is left alone.
     try {
         const owned = new Set(filings.map((f) => f.currentIssue));
         const open = new Map<number, ReturnType<typeof tracker.getIssue>>();
@@ -2047,6 +1977,18 @@ async function main(): Promise<void> {
     } catch (err) {
         console.error(
             `gaps:sync: the orphan-card pass failed (${(err as Error).message}) — every filing above is already recorded`
+        );
+    }
+
+    // The Priority mirror (issue #13737), after every create and move above:
+    // a gap filed this run takes its umbrella's hand-set Priority now, not
+    // one batch later. Its own try/catch — it records nothing, and a failed
+    // read writes nothing (`lib/priority-mirror.ts` § FAIL CLOSED).
+    try {
+        mirrorPriorities({ dryRun: false, log: (line) => console.log(line) });
+    } catch (err) {
+        console.error(
+            `gaps:sync: the Priority mirror failed (${(err as Error).message}) — re-tried next run`
         );
     }
 

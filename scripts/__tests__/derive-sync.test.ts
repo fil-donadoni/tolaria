@@ -198,7 +198,7 @@ describe("derive:sync --replay-bot — the one Bot-play replay per Bot change (i
         expect(body).toContain("bea399bb4 Bot: value sacrifice (#6447)");
         expect(body).toContain("`sha256:22a30b`");
         expect(body).toContain("`sha256:271c7a`");
-        expect(body).toMatch(/\n## Band\n\nP1 — /);
+        expect(body).not.toContain("## Band");
         expect(body).toContain("Nothing was committed");
     });
 
@@ -817,8 +817,7 @@ describe("--settled — a late Bot state is reported on a GREEN verdict, never p
         expect(body).toContain("https://x/runs/1");
         expect(body).toContain("no answer within 120s (4 attempts)");
         expect(body).toContain("bot-replay-lockfile");
-        expect(body).toContain("## Band");
-        expect(body).toContain("nothing is blocked");
+        expect(body).not.toContain("## Band");
         const drift = renderDerivedLateIssue({
             sha: "abcdef0123456789",
             kind: "drift",

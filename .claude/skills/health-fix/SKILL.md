@@ -105,9 +105,9 @@ is a Scryfall link from `bun run card:link "<Card Name>"` (`docs/agents/issue-tr
 
 It carries the filing stamp (`docs/agents/triage-labels.md` § Every new issue
 is stamped at filing): `bug` + exactly one `area:*` — `area:workflow` when
-the failure is the gate itself, else the area of the code that broke. A
-repair parented to the health PRD takes its band from it; a parentless one
-carries `## Band` / `P1 — base tip RED` (a RED tip blocks every landing).
+the failure is the gate itself, else the area of the code that broke. No Priority:
+a repair parented to the health PRD takes its through the mirror; a parentless
+one is the owner's to set.
 
 ```bash
 gh issue create --title '…' --body '…' --label bug --label area:<area>

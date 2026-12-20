@@ -40,7 +40,6 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { setBoardPriority } from "./lib/board-priority";
 import { gh } from "./lib/gh";
 import {
     HEALTH_LABEL,
@@ -57,8 +56,6 @@ import {
     UI_WALK_STEP,
 } from "./lib/health-issues";
 
-const PROJECT_OWNER = process.env.TOLARIA_PROJECT_OWNER ?? "fil-donadoni";
-const PROJECT_NUMBER = process.env.TOLARIA_PROJECT_NUMBER ?? "2";
 export const PROJECT_REPO =
     process.env.TOLARIA_PROJECT_REPO ?? "fil-donadoni/tolaria";
 
@@ -192,20 +189,7 @@ export function apply(a: HealthAction): string {
         const n = Number(/\/issues\/(\d+)/.exec(url)?.[1]);
         if (!Number.isInteger(n))
             throw new Error(`gh issue create printed no issue url: ${url}`);
-        try {
-            setBoardPriority(n, a.band, {
-                owner: PROJECT_OWNER,
-                projectNumber: PROJECT_NUMBER,
-                repo: PROJECT_REPO,
-            });
-        } catch (err) {
-            // A later run finds the issue by its marker and never sets the
-            // band again: name the issue so a human sets it.
-            throw new Error(
-                `created issue #${n} but could not set its board band ${a.band} — set it by hand: ${(err as Error).message.split("\n")[0]}`
-            );
-        }
-        return `created issue #${n} (${a.band}) — ${a.title}`;
+        return `created issue #${n} — ${a.title}`;
     }
     if (a.kind === "comment") {
         withBodyFile(a.comment, (path) =>
@@ -249,7 +233,7 @@ export function apply(a: HealthAction): string {
 export function printDry(a: HealthAction): void {
     if (a.kind === "create") {
         console.log(`\n=== would CREATE: ${a.title}`);
-        console.log(`labels: ${a.labels.join(", ")} · band: ${a.band}`);
+        console.log(`labels: ${a.labels.join(", ")}`);
         console.log(a.body);
     } else if (a.kind === "comment") {
         console.log(

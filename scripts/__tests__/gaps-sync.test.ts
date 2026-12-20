@@ -14,24 +14,17 @@ import type { OrphanPrCandidate } from "../lib/orphan-prs";
 import { buildBotFindingsPayload } from "../lib/bot-findings-seed";
 import { parseTargetFiles } from "../lib/queue-plan";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import {
-    cardBandIndex,
-    openCardIssueIndex,
-    strongestCardBand,
-    type Band,
-} from "../lib/backlog-triage";
+import { openCardIssueIndex } from "../lib/declared-cards";
 import {
     GAP_LABELS,
     applyUpdatedIssues,
-    BAND_UMBRELLAS,
-    KIND_FALLBACK,
+    KIND_UMBRELLA,
     buildGrammarGapFilings,
-    partitionCardIndex,
+    gapReachIndex,
     PRD_ISSUE,
     planUnlockEdges,
     RETIRED_UMBRELLAS,
     SUB_ISSUE_CAP,
-    withPartitionBands,
     syncGaps,
     syncUnlockEdges,
     withUnlockBlockers,
@@ -543,7 +536,7 @@ describe("the bot kind — one issue per Bot Gap key, scoped to the ranked Targe
             "enhancement",
             "area:game-bot",
         ]);
-        expect(filing.fallbackParent).toBe(KIND_FALLBACK.bot);
+        expect(filing.fallbackParent).toBe(KIND_UMBRELLA.bot);
         const body = filing.body(7001);
         expect(body.split("\n")[0]).toBe(
             "Rank 1 of 2 in kind `bot` — lexicographic on the priority Targets, corpus as tie-break (issue #3869)."
@@ -1555,16 +1548,14 @@ describe("the grammar kind files fragment gaps of enforced Targets, and the clai
         ]);
     });
 
-    it("the gap reaches the unparsed cards that carry it, so the triage can band it", () => {
+    it("the gap reaches the unparsed cards that carry it", () => {
         const { gapKeys } = gapIndex(lock);
-        const reached = partitionCardIndex(lock, new Map(), gapKeys);
+        const reached = gapReachIndex(lock, new Map(), gapKeys);
         expect(
             [...(reached.get(claimId("grammar", WIDE_GAP)) ?? [])].sort()
         ).toEqual(["w-1", "w-2", "w-3"]);
         expect(
-            partitionCardIndex(lock, new Map()).has(
-                claimId("grammar", WIDE_GAP)
-            )
+            gapReachIndex(lock, new Map()).has(claimId("grammar", WIDE_GAP))
         ).toBe(false);
     });
 });
@@ -1968,272 +1959,61 @@ describe("closeClaims — the thin shell over the plan (issue #4516)", () => {
     });
 });
 
-// ── umbrellas partitioned by band (issue #4056) ─────────────────────────
+// ── one umbrella per kind (issue #13737) ────────────────────────────────
 
-describe("umbrellas partition by band — the triage's cards source picks the parent (issue #4056)", () => {
-    /** One card per ranked Target, plus one no ranked Target holds. */
-    const INDEX = cardBandIndex(
-        [
-            { id: "premodern-metagame", ids: ["c-p1"] },
-            { id: "vintage-cube", ids: ["c-p2"] },
-            { id: "format-premodern", ids: ["c-p3"] },
-        ],
-        (id) =>
-            (({
-                "premodern-metagame": "P1",
-                "vintage-cube": "P2",
-                "format-premodern": "P3",
-            })[id] as Band | undefined) ?? null
-    );
-    const GRAMMAR = BAND_UMBRELLAS["grammar-rules"];
-    const OPS = BAND_UMBRELLAS.ops;
-    const BOTS = BAND_UMBRELLAS["bot-gaps"];
-    /** The Target umbrella of a family — the umbrella that Target's band held
-     *  under the band-letter keying this replaced. */
-    const [METAGAME, CUBE, POOL] = [
-        "premodern-metagame",
-        "vintage-cube",
-        "format-premodern",
-    ] as const;
+describe("one umbrella per kind — no band partition (issue #13737)", () => {
+    const GRAMMAR = KIND_UMBRELLA.grammar;
 
-    /** `gaps-sync.ts`'s composition, over synthetic inputs. */
-    function banded(
-        filings: readonly GapFiling[],
-        lock: Pick<Lockfile, "cards">,
-        opUsers: ReadonlyMap<string, ReadonlySet<string>> = new Map()
-    ): GapFiling[] {
-        const reached = partitionCardIndex(lock, opUsers);
-        return withPartitionBands(
-            filings,
-            (f) =>
-                strongestCardBand(
-                    reached.get(claimId(f.kind, f.key)) ?? [],
-                    INDEX
-                )?.target ?? null
-        );
-    }
-
-    /** Three Op-census rows: one reached by a P1 card, one only by a P3
-     *  card, one by no ranked card at all (residue). */
-    const OPS_ALLOWLIST = {
-        ops: [
-            { key: "(op) › drain", op: "drain", issue: PRD_ISSUE },
-            { key: "(op) › flicker", op: "flicker", issue: PRD_ISSUE },
-            { key: "(op) › oddity", op: "oddity", issue: PRD_ISSUE },
-        ],
-    };
-    const OP_USERS = new Map([
-        ["drain", new Set(["c-p1", "c-p3"])],
-        ["flicker", new Set(["c-p3"])],
-        ["oddity", new Set(["c-unranked"])],
-    ]);
-
-    it("files a grammar gap under the Grammar Rules umbrella of its band — P1 and P3 — and residue under the family's P3", () => {
-        const filings = banded(
-            buildGrammarGapFilings(OPS_ALLOWLIST),
-            { cards: [] },
-            OP_USERS
-        );
-        expect(filings.map((f) => [f.key, f.target])).toEqual([
-            ["(op) › drain", METAGAME],
-            ["(op) › flicker", POOL],
-            ["(op) › oddity", null],
-        ]);
-        const tracker = new StubTracker();
-        syncGaps(filings, tracker);
-        expect(tracker.created.map((c) => [c.title, c.parent])).toEqual([
-            ["Grammar Gap: (op) › drain", GRAMMAR[METAGAME]],
-            ["Grammar Gap: (op) › flicker", GRAMMAR[POOL]],
-            ["Grammar Gap: (op) › oddity", GRAMMAR[POOL]],
-        ]);
-    });
-
-    it("a residue gap already filed keeps its current parent — it is never swept into a band", () => {
-        const tracker = new StubTracker();
-        tracker.issues.set(4500, { state: "OPEN", body: "x" });
-        tracker.parents.set(4500, 3838);
-        const [residue] = banded(
-            buildGrammarGapFilings({
-                ops: [{ key: "(op) › oddity", op: "oddity", issue: 4500 }],
-            }),
-            { cards: [] },
-            OP_USERS
-        );
-        const result = syncGaps([residue!], tracker);
-        expect(result.moves).toEqual([]);
-        expect(tracker.parents.get(4500)).toBe(3838);
-    });
-
-    it("a band recomputed to a stronger value moves the issue once — a second run moves nothing", () => {
-        const tracker = new StubTracker();
-        tracker.issues.set(4501, { state: "OPEN", body: "x" });
-        // Filed under P3 when only the set card used the Op; a tier1 card now
-        // uses it too, so the band is P1.
-        tracker.parents.set(4501, GRAMMAR[POOL]);
-        const filings = banded(
-            buildGrammarGapFilings({
-                ops: [{ key: "(op) › drain", op: "drain", issue: 4501 }],
-            }),
-            { cards: [] },
-            OP_USERS
-        ).map((f) => ({ ...f, body: () => "x" }));
-        const first = syncGaps(filings, tracker);
-        expect(first.moves).toEqual([
-            {
-                kind: "grammar",
-                key: "(op) › drain",
-                issue: 4501,
-                from: GRAMMAR[POOL],
-                to: GRAMMAR[METAGAME],
-            },
-        ]);
-        expect(tracker.parents.get(4501)).toBe(GRAMMAR[METAGAME]);
-        const second = syncGaps(filings, tracker);
-        expect(second.moves).toEqual([]);
-        expect(tracker.moves).toHaveLength(1);
-        expect(second.actions.map((a) => a.action)).toEqual(["noop"]);
-    });
-
-    it("never moves an issue out of its family's hand-set P0 umbrella", () => {
-        const tracker = new StubTracker();
-        tracker.issues.set(4502, { state: "OPEN", body: "x" });
-        tracker.parents.set(4502, GRAMMAR.P0);
-        const filings = banded(
-            buildGrammarGapFilings({
-                ops: [{ key: "(op) › flicker", op: "flicker", issue: 4502 }],
-            }),
-            { cards: [] },
-            OP_USERS
-        );
-        expect(syncGaps(filings, tracker).moves).toEqual([]);
-        expect(tracker.parents.get(4502)).toBe(GRAMMAR.P0);
-    });
-
-    it("empties a retired umbrella: a banded child moves to its band, a residue child to its family's P3", () => {
-        const [retired] = [...RETIRED_UMBRELLAS];
-        const tracker = new StubTracker();
-        for (const n of [4503, 4504]) {
-            tracker.issues.set(n, { state: "OPEN", body: "x" });
-            tracker.parents.set(n, retired!);
-        }
-        const filings = banded(
-            buildGrammarGapFilings({
-                ops: [
-                    { key: "(op) › flicker", op: "flicker", issue: 4503 },
-                    { key: "(op) › oddity", op: "oddity", issue: 4504 },
-                ],
-            }),
-            { cards: [] },
-            OP_USERS
-        );
-        syncGaps(filings, tracker);
-        expect(tracker.parents.get(4503)).toBe(GRAMMAR[POOL]);
-        expect(tracker.parents.get(4504)).toBe(GRAMMAR[POOL]);
-    });
-
-    it("the Ops umbrellas partition the mechanic kind the same way — a new Op and an existing mechanic alike", () => {
-        const PLANNED_OP = {
-            kind: "planned-op",
-            detail: 'Drain Card (aaaaaaaa-0000-4000-8000-000000000011): Op "drainEverything" is not in the Mechanics Registry',
-        };
+    it("a new gap of every built kind files under its kind's umbrella, whatever cards it reaches", () => {
         const lock = {
-            fragments: [],
-            cards: [
-                quarantined(
-                    "c-p2",
-                    "Cube Changeling",
-                    [CHANGELING],
-                    ["premodern"]
-                ),
-                quarantined("c-p3", "Leg Changeling", [CHANGELING]),
-                quarantined("c-p1", "Drain Card", [PLANNED_OP], ["premodern"]),
-                ...FILLER,
-            ],
-        };
-        const filings = banded(
-            buildQuarantineFilings(inputs(lock), "mechanic"),
-            lock
-        );
-        const tracker = new StubTracker();
-        syncGaps(filings, tracker);
-        expect(
-            tracker.created
-                .map((c) => [c.title.split(" › ")[0], c.parent])
-                .sort()
-        ).toEqual(
-            [
-                ["Quarantine (mechanic): planned-mechanic", OPS[CUBE]],
-                ["Quarantine (mechanic): planned-op", OPS[METAGAME]],
-            ].sort()
-        );
-    });
-
-    it("a Bot Gap's band is the highest Target among the cards carrying its key — a played row's stale key lends nothing", () => {
-        const KEY = "never-chosen › Enchantment › destroy";
-        const lock = {
-            fragments: [],
-            cards: [
-                botRow("c-p2", "Cube Aura", KEY, ["premodern"]),
-                botRow("c-p3", "Leg Aura", KEY),
-                // Its key is stale by contract: were it counted, the band
-                // would be P1.
-                {
-                    oracleId: "c-p1",
-                    name: "Played Aura",
-                    state: "ready" as const,
-                    opsUsed: [],
-                    botReach: "played" as const,
-                    botGap: KEY,
-                },
-                ...FILLER,
-            ],
-        };
-        const filings = banded(buildBotGapFilings(inputs(lock)), lock);
-        expect(filings.map((f) => [f.key, f.target])).toEqual([[KEY, CUBE]]);
-        const tracker = new StubTracker();
-        tracker.issues.set(4505, { state: "OPEN", body: "x" });
-        tracker.parents.set(4505, PRD_ISSUE);
-        syncGaps(
-            filings.map((f) => ({ ...f, currentIssue: 4505 })),
-            tracker
-        );
-        expect(tracker.parents.get(4505)).toBe(BOTS[CUBE]);
-    });
-
-    it("an unpartitioned kind files under its own P3 umbrella when no set umbrella claims it", () => {
-        const lock = {
-            fragments: [],
+            fragments: [fragment("a first line")],
             cards: [
                 quarantined("c-p1", "Onulet", [SMOKE], ["premodern"]),
+                unparsed("c-p2", "Tail Metagame", ["a first line"]),
                 ...FILLER,
             ],
         };
-        const filings = banded(
-            buildQuarantineFilings(inputs(lock), "scenario"),
-            lock
-        );
-        expect(filings[0]!.target).toBeUndefined();
+        const ids = new Set(["c-p2"]);
+        const filings = [
+            ...buildGrammarGapFilings({
+                ops: [{ key: "(op) › drain", op: "drain", issue: PRD_ISSUE }],
+            }),
+            ...buildQuarantineFilings(inputs(lock), "scenario"),
+            ...buildHandTailFilings(
+                inputs(lock, {
+                    handTailFiling: true,
+                    ranked: ids,
+                    enforced: ids,
+                })
+            ).filings,
+        ];
+        expect(filings.map((f) => f.kind)).toEqual([
+            "grammar",
+            "scenario",
+            "hand-tail",
+        ]);
         const tracker = new StubTracker();
         syncGaps(filings, tracker);
-        expect(tracker.created[0]!.parent).toBe(KIND_FALLBACK.scenario);
+        expect(tracker.created.map((c) => c.parent)).toEqual([
+            GRAMMAR,
+            KIND_UMBRELLA.scenario,
+            KIND_UMBRELLA["hand-tail"],
+        ]);
     });
 
     it("counts MOVES against the cap, and refuses before any write", () => {
         const tracker = new StubTracker();
         tracker.issues.set(4506, { state: "OPEN", body: "x" });
         tracker.parents.set(4506, [...RETIRED_UMBRELLAS][0]!);
-        tracker.childCounts.set(GRAMMAR[POOL], SUB_ISSUE_CAP);
-        const filings = banded(
-            buildGrammarGapFilings({
-                ops: [{ key: "(op) › flicker", op: "flicker", issue: 4506 }],
-            }),
-            { cards: [] },
-            OP_USERS
-        );
+        tracker.childCounts.set(GRAMMAR, SUB_ISSUE_CAP);
+        const filings = buildGrammarGapFilings({
+            ops: [{ key: "(op) › flicker", op: "flicker", issue: 4506 }],
+        });
         expect(() => syncGaps(filings, tracker)).toThrow(/cap of 100/);
         expect(tracker.moves).toEqual([]);
     });
-    it("moves every kind OFF PRD #3820 to its fallback — partitioned residue and unpartitioned kinds alike — once (issue #4110)", () => {
+
+    it("moves every kind OFF PRD #3820 to its umbrella — once (issue #4110)", () => {
         const lock = {
             fragments: [],
             cards: [
@@ -2241,37 +2021,28 @@ describe("umbrellas partition by band — the triage's cards source picks the pa
                 ...FILLER,
             ],
         };
-        const scenario = banded(
-            buildQuarantineFilings(inputs(lock), "scenario"),
-            lock
-        ).map((f) => ({ ...f, currentIssue: 4600, body: () => "x" }));
-        const [oddity] = banded(
-            buildGrammarGapFilings({
-                ops: [{ key: "(op) › oddity", op: "oddity", issue: 4601 }],
-            }),
-            { cards: [] },
-            OP_USERS
-        ).map((f) => ({ ...f, body: () => "x" }));
+        const scenario = buildQuarantineFilings(inputs(lock), "scenario").map(
+            (f) => ({ ...f, currentIssue: 4600, body: () => "x" })
+        );
+        const [oddity] = buildGrammarGapFilings({
+            ops: [{ key: "(op) › oddity", op: "oddity", issue: 4601 }],
+        }).map((f) => ({ ...f, body: () => "x" }));
         const tracker = new StubTracker();
         for (const n of [4600, 4601]) {
             tracker.issues.set(n, { state: "OPEN", body: "x" });
             tracker.parents.set(n, PRD_ISSUE);
         }
         syncGaps([...scenario, oddity!], tracker);
-        expect(tracker.parents.get(4600)).toBe(KIND_FALLBACK.scenario);
-        expect(tracker.parents.get(4601)).toBe(GRAMMAR[POOL]);
+        expect(tracker.parents.get(4600)).toBe(KIND_UMBRELLA.scenario);
+        expect(tracker.parents.get(4601)).toBe(GRAMMAR);
         expect(syncGaps([...scenario, oddity!], tracker).moves).toEqual([]);
         expect(tracker.moves).toHaveLength(2);
     });
 
-    it("an open gap with NO parent at all — a create whose parent write failed — moves to its fallback", () => {
-        const [oddity] = banded(
-            buildGrammarGapFilings({
-                ops: [{ key: "(op) › oddity", op: "oddity", issue: 4603 }],
-            }),
-            { cards: [] },
-            OP_USERS
-        ).map((f) => ({ ...f, body: () => "x" }));
+    it("an open gap with NO parent at all — a create whose parent write failed — moves to its umbrella", () => {
+        const [oddity] = buildGrammarGapFilings({
+            ops: [{ key: "(op) › oddity", op: "oddity", issue: 4603 }],
+        }).map((f) => ({ ...f, body: () => "x" }));
         const tracker = new StubTracker();
         tracker.issues.set(4603, { state: "OPEN", body: "x" });
         const result = syncGaps([oddity!], tracker);
@@ -2281,13 +2052,13 @@ describe("umbrellas partition by band — the triage's cards source picks the pa
                 key: "(op) › oddity",
                 issue: 4603,
                 from: null,
-                to: GRAMMAR[POOL],
+                to: GRAMMAR,
             },
         ]);
         expect(syncGaps([oddity!], tracker).moves).toEqual([]);
     });
 
-    it("an unpartitioned kind hand-placed under any other parent keeps it", () => {
+    it("a gap hand-placed under any other parent keeps it", () => {
         const lock = {
             fragments: [],
             cards: [
@@ -2295,10 +2066,9 @@ describe("umbrellas partition by band — the triage's cards source picks the pa
                 ...FILLER,
             ],
         };
-        const scenario = banded(
-            buildQuarantineFilings(inputs(lock), "scenario"),
-            lock
-        ).map((f) => ({ ...f, currentIssue: 4602, body: () => "x" }));
+        const scenario = buildQuarantineFilings(inputs(lock), "scenario").map(
+            (f) => ({ ...f, currentIssue: 4602, body: () => "x" })
+        );
         const tracker = new StubTracker();
         tracker.issues.set(4602, { state: "OPEN", body: "x" });
         tracker.parents.set(4602, 3838);
@@ -2306,70 +2076,8 @@ describe("umbrellas partition by band — the triage's cards source picks the pa
         expect(tracker.parents.get(4602)).toBe(3838);
     });
 
-    it("every kind's fallback is its LOWEST-ranked Target's umbrella — never a PRD", () => {
-        expect(KIND_FALLBACK.grammar).toBe(GRAMMAR[POOL]);
-        expect(KIND_FALLBACK.mechanic).toBe(OPS[POOL]);
-        expect(KIND_FALLBACK.bot).toBe(BOTS[POOL]);
-        expect(KIND_FALLBACK["hand-tail"]).toBe(
-            BAND_UMBRELLAS["hand-tail"][POOL]
-        );
-        for (const parent of Object.values(KIND_FALLBACK))
-            expect(RETIRED_UMBRELLAS.has(parent)).toBe(false);
-        expect(RETIRED_UMBRELLAS.has(PRD_ISSUE)).toBe(true);
-    });
-
-    it("a Hand Tail card files under the Hand Tail umbrella of the Target lending its band, and residue under the lowest-ranked one (ADR 0143)", () => {
-        // Three cards, each below the floor on its own gap: one in the
-        // metagame, one in the cube, one in no ranked Target (`c-x`).
-        const lock = {
-            fragments: [
-                fragment("a first line"),
-                fragment("a second line"),
-                fragment("a third line"),
-            ],
-            cards: [
-                unparsed("c-p1", "Tail Metagame", ["a first line"]),
-                unparsed("c-p2", "Tail Cube", ["a second line"]),
-                unparsed("c-x", "Tail Off Road", ["a third line"]),
-                ...FILLER,
-            ],
-        };
-        const ids = new Set(["c-p1", "c-p2", "c-x"]);
-        const filings = banded(
-            buildHandTailFilings(
-                inputs(lock, {
-                    handTailFiling: true,
-                    ranked: ids,
-                    enforced: ids,
-                })
-            ).filings,
-            lock
-        );
-        expect(
-            Object.fromEntries(filings.map((f) => [f.key, f.target]))
-        ).toEqual({
-            "Tail Metagame": METAGAME,
-            "Tail Cube": CUBE,
-            "Tail Off Road": null,
-        });
-        const tracker = new StubTracker();
-        syncGaps(filings, tracker);
-        expect(
-            Object.fromEntries(
-                tracker.created.map((c) => [
-                    c.title.replace("Hand Tail: ", ""),
-                    c.parent,
-                ])
-            )
-        ).toEqual({
-            "Tail Metagame": BAND_UMBRELLAS["hand-tail"][METAGAME],
-            "Tail Cube": BAND_UMBRELLAS["hand-tail"][CUBE],
-            "Tail Off Road": BAND_UMBRELLAS["hand-tail"][POOL],
-        });
-    });
-
-    it("only an UNPARSED row is a Hand Tail card the partition can reach", () => {
-        const reached = partitionCardIndex(
+    it("only an UNPARSED row is a Hand Tail card a gap can reach", () => {
+        const reached = gapReachIndex(
             {
                 cards: [
                     unparsed("h-1", "Tail One", ["a one-off line"]),
@@ -2390,23 +2098,14 @@ describe("umbrellas partition by band — the triage's cards source picks the pa
     });
 });
 
-// ── the computed band is the ONLY band (issue #5871 retired issue #4158) ──
+// ── reclaim (issue #5871) ───────────────────────────────────────────────
 
-describe("gaps:sync files under the computed Target band — no origin band (issue #5871)", () => {
-    const GRAMMAR = BAND_UMBRELLAS["grammar-rules"];
-    const OPS = BAND_UMBRELLAS.ops;
-    const BOTS = BAND_UMBRELLAS["bot-gaps"];
-    const [METAGAME, CUBE, POOL] = [
-        "premodern-metagame",
-        "vintage-cube",
-        "format-premodern",
-    ] as const;
+describe("gaps:sync reclaims a lost record by title (issue #5871)", () => {
+    const BOT = KIND_UMBRELLA.bot;
 
-    /** A filing of `kind` whose band is lent by `target`, unfiled unless
-     *  `currentIssue`. */
+    /** A bot filing, unfiled unless `currentIssue`. */
     function gap(
         kind: GapFiling["kind"],
-        target: GapFiling["target"],
         currentIssue: number | null = null
     ): GapFiling {
         return {
@@ -2416,78 +2115,18 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
             title: `${kind} gap`,
             labels: ["ready-for-agent"],
             parentSetCode: null,
-            fallbackParent: KIND_FALLBACK[kind],
-            ...(target === undefined ? {} : { target }),
+            fallbackParent: KIND_UMBRELLA[kind],
             body: () => "x",
         };
     }
 
-    const PARTITIONED = [
-        gap("grammar", METAGAME),
-        gap("mechanic", CUBE),
-        gap("bot", METAGAME),
-    ];
-
-    it("a created bot, grammar and mechanic gap each lands in its Target's umbrella — never a P0 one, whatever work triggered the run", () => {
-        const tracker = new StubTracker();
-        syncGaps(PARTITIONED, tracker);
-        expect(tracker.created.map((c) => [c.title, c.parent])).toEqual([
-            ["grammar gap", GRAMMAR[METAGAME]],
-            ["mechanic gap", OPS[CUBE]],
-            ["bot gap", BOTS[METAGAME]],
-        ]);
-        for (const c of tracker.created)
-            expect([GRAMMAR.P0, OPS.P0, BOTS.P0]).not.toContain(c.parent);
-    });
-
-    it("a residue gap (no computed band) files under the family's lowest-ranked Target umbrella, never P0", () => {
-        const tracker = new StubTracker();
-        syncGaps([gap("bot", null)], tracker);
-        expect(tracker.created[0]!.parent).toBe(BOTS[POOL]);
-    });
-
-    it("an issue the owner put in a P0 umbrella by hand stays there — nothing moves out of P0", () => {
-        const tracker = new StubTracker();
-        tracker.issues.set(4700, { state: "OPEN", body: "x" });
-        tracker.parents.set(4700, BOTS.P0);
-        const result = syncGaps([gap("bot", METAGAME, 4700)], tracker);
-        expect(result.moves).toEqual([]);
-        expect(tracker.parents.get(4700)).toBe(BOTS.P0);
-    });
-
-    it("a HOMELESS gap — no parent, or one under a retired umbrella — goes to its band's umbrella, or its fallback without a band", () => {
-        for (const parent of [undefined, PRD_ISSUE]) {
-            const banded = new StubTracker();
-            const residue = new StubTracker();
-            for (const t of [banded, residue]) {
-                t.issues.set(4701, { state: "OPEN", body: "x" });
-                if (parent !== undefined) t.parents.set(4701, parent);
-            }
-            syncGaps([gap("bot", METAGAME, 4701)], banded);
-            syncGaps([gap("bot", null, 4701)], residue);
-            expect(banded.parents.get(4701)).toBe(BOTS[METAGAME]);
-            expect(residue.parents.get(4701)).toBe(BOTS[POOL]);
-        }
-    });
+    const KINDS = [gap("grammar"), gap("mechanic"), gap("bot")];
 
     it("a create reports the umbrella it was filed under", () => {
         const tracker = new StubTracker();
-        const { actions } = syncGaps([gap("bot", METAGAME)], tracker);
-        expect(actions[0]).toMatchObject({
-            action: "create",
-            parent: BOTS[METAGAME],
-        });
+        const { actions } = syncGaps([gap("bot")], tracker);
+        expect(actions[0]).toMatchObject({ action: "create", parent: BOT });
     });
-
-    it("kinds outside the partition — scenario, migration — file under their own fallback", () => {
-        for (const kind of ["scenario", "migration"] as const) {
-            const tracker = new StubTracker();
-            syncGaps([gap(kind, undefined)], tracker);
-            expect(tracker.created[0]!.parent).toBe(KIND_FALLBACK[kind]);
-        }
-    });
-
-    // ── reclaim (issue #5871) ──────────────────────────────────────────
 
     it("reclaim: a gap that would be created, when an OPEN issue already carries its exact title, records that issue instead of filing a second one", () => {
         const tracker = new StubTracker();
@@ -2496,8 +2135,8 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
             title: "bot gap",
             body: "x",
         });
-        tracker.parents.set(4800, BOTS[METAGAME]);
-        const result = syncGaps([gap("bot", METAGAME)], tracker);
+        tracker.parents.set(4800, BOT);
+        const result = syncGaps([gap("bot")], tracker);
         expect(tracker.created).toEqual([]);
         expect(result.updatedRows.get(claimId("bot", "bot-key"))).toBe(4800);
         expect(result.actions).toEqual([
@@ -2508,7 +2147,7 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
         expect(tracker.updateCalls).toBe(0);
     });
 
-    it("reclaim: the row whose issue was DELETED is reclaimed too, and a reclaimed issue is moved to its Target umbrella and gets the computed body", () => {
+    it("reclaim: the row whose issue was DELETED is reclaimed too, and a reclaimed issue is moved to its kind's umbrella and gets the computed body", () => {
         const tracker = new StubTracker();
         tracker.issues.set(4801, {
             state: "OPEN",
@@ -2517,7 +2156,7 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
         });
         tracker.parents.set(4801, PRD_ISSUE);
         // 4444 is the recorded issue — gone from the tracker.
-        const result = syncGaps([gap("bot", METAGAME, 4444)], tracker);
+        const result = syncGaps([gap("bot", 4444)], tracker);
         expect(tracker.created).toEqual([]);
         expect(result.updatedRows.get(claimId("bot", "bot-key"))).toBe(4801);
         expect(result.moves).toEqual([
@@ -2526,7 +2165,7 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
                 key: "bot-key",
                 issue: 4801,
                 from: PRD_ISSUE,
-                to: BOTS[METAGAME],
+                to: BOT,
             },
         ]);
         expect(tracker.issues.get(4801)!.body).toBe("x");
@@ -2540,7 +2179,7 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
             title: "bot gap",
             body: "x",
         });
-        const result = syncGaps([gap("bot", METAGAME)], tracker);
+        const result = syncGaps([gap("bot")], tracker);
         expect(tracker.created).toHaveLength(1);
         expect(result.actions.map((a) => a.action)).toEqual(["create"]);
     });
@@ -2557,9 +2196,9 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
             title: "bot gap",
             body: "x",
         });
-        for (const n of [4805, 4810]) tracker.parents.set(n, BOTS[METAGAME]);
-        const other: GapFiling = { ...gap("bot", METAGAME), key: "other-key" };
-        const result = syncGaps([gap("bot", METAGAME, 4805), other], tracker);
+        for (const n of [4805, 4810]) tracker.parents.set(n, BOT);
+        const other: GapFiling = { ...gap("bot"), key: "other-key" };
+        const result = syncGaps([gap("bot", 4805), other], tracker);
         // 4805 is claimed by the first filing; the second reclaims 4810.
         expect(result.updatedRows.get(claimId("bot", "other-key"))).toBe(4810);
         expect(tracker.created).toEqual([]);
@@ -2567,8 +2206,8 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
         // the second finds it claimed and creates.
         const fresh = new StubTracker();
         fresh.issues.set(4820, { state: "OPEN", title: "bot gap", body: "x" });
-        fresh.parents.set(4820, BOTS[METAGAME]);
-        const twice = syncGaps([gap("bot", METAGAME), other], fresh);
+        fresh.parents.set(4820, BOT);
+        const twice = syncGaps([gap("bot"), other], fresh);
         expect(twice.updatedRows.get(claimId("bot", "bot-key"))).toBe(4820);
         expect(fresh.created).toHaveLength(1);
         expect(twice.actions.map((a) => a.action)).toEqual([
@@ -2579,14 +2218,14 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
 
     it("reclaim: the run after a lost write-back is idempotent — same issues, no create, rows recorded", () => {
         const tracker = new StubTracker();
-        const first = syncGaps(PARTITIONED, tracker);
+        const first = syncGaps(KINDS, tracker);
         expect(first.actions.map((a) => a.action)).toEqual([
             "create",
             "create",
             "create",
         ]);
         // The allowlist never recorded the rows: the same unfiled filings.
-        const second = syncGaps(PARTITIONED, tracker);
+        const second = syncGaps(KINDS, tracker);
         expect(tracker.created).toHaveLength(3);
         expect(second.actions.map((a) => a.action)).toEqual([
             "reclaim",
@@ -2608,7 +2247,7 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
             body: "x",
         });
         const r1 = syncGaps(
-            [gap("bot", METAGAME)],
+            [gap("bot")],
             recorded,
             new Set(),
             [],
@@ -2625,7 +2264,7 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
             title: "bot gap",
             body: "x",
         });
-        const r2 = syncGaps([gap("bot", METAGAME)], cluster, new Set([4831]));
+        const r2 = syncGaps([gap("bot")], cluster, new Set([4831]));
         expect(r2.actions.map((a) => a.action)).toEqual(["create"]);
         // A live key re-homed off a CLOSED Gap Cluster whose card an open
         // issue names (`## Cards`) records THAT issue — the adoption path —
@@ -2635,7 +2274,7 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
         adopts.issues.set(4833, { state: "OPEN", body: "## Cards\n\n- X" });
         adopts.issues.set(4840, { state: "CLOSED", body: "cluster" });
         const r3 = syncGaps(
-            [{ ...gap("bot", METAGAME, 4840), adopts: 4833 }],
+            [{ ...gap("bot", 4840), adopts: 4833 }],
             adopts,
             new Set([4840])
         );
@@ -2653,8 +2292,8 @@ describe("gaps:sync files under the computed Target band — no origin band (iss
 });
 
 describe("gaps-sync main hands the allowlist's Grammar Clusters, Cluster Signatures, tip and held kinds to syncGaps — and no band", () => {
-    // `main()` reads the network; pinned by SHAPE. No third `originBand` argument any more
-    // (issue #5871): the computed band is the only band.
+    // `main()` reads the network; pinned by SHAPE. No `originBand` argument
+    // (issue #5871), and no computed band either (issue #13737).
     it("passes the Grammar Clusters third, the Cluster Signatures fourth, the tip fifth, the held kinds sixth and every recorded issue seventh", () => {
         const source = readFileSync("scripts/gaps-sync.ts", "utf8");
         expect(source).toMatch(
@@ -2668,6 +2307,22 @@ describe("gaps-sync main hands the allowlist's Grammar Clusters, Cluster Signatu
 });
 
 // ── the allowlist write-back fails the run when it does not land (issue #5871) ──
+
+describe("gaps-sync main mirrors board Priority after every create and move (issue #13737)", () => {
+    // `main()` reads the network; pinned by SHAPE, like the call above.
+    it("runs the mirror for real after the orphan pass, and skips it on --dry-run", () => {
+        const source = readFileSync("scripts/gaps-sync.ts", "utf8");
+        const mirror = source.indexOf(
+            "mirrorPriorities({ dryRun: false, log: (line) => console.log(line) })"
+        );
+        expect(mirror).toBeGreaterThan(
+            source.indexOf("the orphan-card pass failed")
+        );
+        expect(source).toContain(
+            "priority   skipped — the mirror reads the board"
+        );
+    });
+});
 
 describe("commitAndPushAllowlist — false when the update does not reach the base branch", () => {
     const git = (cwd: string, args: string[]): string => {
@@ -2976,7 +2631,7 @@ describe("gaps-sync main writes the managed blocks only after the rows are recor
 describe("retiredFlagError — `--band` is refused, never ignored (issue #5871)", () => {
     it("names the flag and the issue for `--band P0` and `--band=P0`; null without it", () => {
         expect(retiredFlagError(["--band", "P0"])).toMatch(
-            /`--band` is retired \(issue #5871\)/
+            /`--band` is retired \(issues #5871, #13737\)/
         );
         expect(retiredFlagError(["--dry-run", "--band=P2"])).toMatch(
             /`--band=P2` is retired/
@@ -2997,8 +2652,8 @@ describe("retiredFlagError — `--band` is refused, never ignored (issue #5871)"
 
 describe("GAP_LABELS carries the filing stamp (issue #4457)", () => {
     // docs/agents/triage-labels.md § Every new issue is stamped at filing:
-    // one type and one area on every computed issue; the band comes from the
-    // umbrella every gap issue is parented to, so no kind carries one.
+    // one type and one area on every computed issue; the Priority comes from
+    // the umbrella every gap issue is parented to, mirrored (issue #13737).
     const TYPES = ["bug", "enhancement", "prd", "user-report"];
     it.each(GAP_KINDS)("%s: exactly one type and exactly one area:*", (k) => {
         const labels = GAP_LABELS[k];
@@ -3348,7 +3003,7 @@ describe("the bot kind — a `never-chosen` card a `must` Test Position covers c
         );
     });
 
-    it("a covered card leaves the reached index (a filing's cards and band), a face name counts, an uncovered card stays", () => {
+    it("a covered card leaves the reached index (a filing's cards), a face name counts, an uncovered card stays", () => {
         const faces = {
             fragments: [],
             cards: [

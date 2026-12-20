@@ -266,10 +266,8 @@ registry — none of the four `BeyondBudget` causes names a rules defect, and a
    target is not) — the issue then names the narrow class, not "blink is
    broken".
 3. File it standalone, never under the umbrella (it is no Bot cause):
-   `--label bug --label area:mechanics`, `model:*` by exception. The band is
-   the reviewer's word: `P0` is hand-set on the board's `Priority` field
-   (`gh project item-add` + `gh project item-edit`, read back); `P1`-`P3` go
-   in a `## Band` body section (`docs/agents/triage-labels.md`).
+   `--label bug --label area:mechanics`, `model:*` by exception. Priority:
+   none — a top-level issue is the owner's to set.
 4. Body: what the CR says vs what the engine did (the settled walk, with
    ids), the cause in code, what a fix must keep working, the pair's full
    `spec` + `setup` + `expect` under `## Test Positions` as its reproducer,
@@ -280,8 +278,8 @@ registry — none of the four `BeyondBudget` causes names a rules defect, and a
 ## Issue template — one per diagnosed CAUSE
 
 Rows sharing a cause share one issue. Stamp per `docs/agents/triage-labels.md`
-§ Every new issue is stamped at filing; the parent lends the band, so no
-`## Band`. Card names in the body are Scryfall links (`bun run card:link
+§ Every new issue is stamped at filing; the parent lends the Priority via the
+mirror. Card names in the body are Scryfall links (`bun run card:link
 "<Card Name>"`); labels in a fenced spec stay bare.
 
 ```bash

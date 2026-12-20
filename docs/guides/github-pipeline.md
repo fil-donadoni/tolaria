@@ -92,7 +92,7 @@ read only by jobs that run this repository's own code.
 | Secret                     | What it is                                                                                                                                               | Read by                                                                                                                                                                                                         | Missing                                                                                                                                                        |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VERDICT_STORE_READER_KEY` | the JSON of the Verdict Store's **read-only** service account key (`~/.config/tolaria/verdict-store-reader.json` on the owner's machines)                | `gate`'s `bot` job and `scheduled-health`'s `refit`: they pull the Verdict pack to refit the Bot's coefficients                                                                                                 | the weight fit is dropped with a printed notice (a fork PR, always): the pins are re-recorded over the committed weights and the reached Bot tests run on them |
-| `STAGING_PUSH_TOKEN`       | a **classic** personal access token of the admin account, scopes `repo` + `project` + `read:org` (a fine-grained one cannot write the board, which is a user project; without `read:org` `gh project item-add` fails `unknown owner type`, since it asks whether the owner is a user or an organization) | `post-merge` `housekeeping` (pushes the derived-state commit to the base, bypassing the ruleset as admin), `pr-refresh` (force-pushes rebased PRs), `scheduled-health` `report` and `ui-nightly` `ui:nightly-report` (file issues, set their band) | `housekeeping` and `pr-refresh` fail at checkout; `report` falls back to the job token and files issues without a board band                                   |
+| `STAGING_PUSH_TOKEN`       | a **classic** personal access token of the admin account, scopes `repo` + `project` + `read:org` (a fine-grained one cannot write the board, which is a user project; without `read:org` `gh project item-add` fails `unknown owner type`, since it asks whether the owner is a user or an organization) | `post-merge` `housekeeping` (pushes the derived-state commit to the base, bypassing the ruleset as admin), `pr-refresh` (force-pushes rebased PRs), `scheduled-health` `report` and `ui-nightly` `ui:nightly-report` (file issues) | `housekeeping` and `pr-refresh` fail at checkout; `report` falls back to the job token                                   |
 
 A push made with `GITHUB_TOKEN` does not start workflows; one made with the
 PAT does, which is what lets a refreshed PR's `gate` run again.
@@ -1204,12 +1204,9 @@ any PR `queue:held` holds.
 - **No culprit** (every probe ran, none reproduced it): the same grant, the
   headless fixer as today, and one issue
   `Contained RED with no culprit, since <first RED sha8>`, once per episode
-  (dedup on that title, any state; an unread answer files nothing). Its `bug` +
-  `area:workflow` labels raise it to `P0` through `issue-band.yml` (the rules
-  are one table, `scripts/lib/p0-label-rules.ts`; a `user-report` issue is a
-  rule of it too, ADR 0143 Amendment XII),
+  (dedup on that title, any state; an unread answer files nothing).
   `ready-for-agent` hands it to the dispatcher, and it is declared a repair of
-  the RED. Never a `## Band` line.
+  the RED. Its board `Priority` is the owner's (ADR 0143 Amendment XIII).
 - **Inheritance**: a new RED whose names are a subset of the standing Contained
   RED's takes the class when it is written (`inheritedClass`, `health-main`). New
   names, or a lineage an escalation made blocking, write no class: the RED blocks
@@ -1392,7 +1389,7 @@ that request.
 
 **A red result does not roll back.** A failed deploy or a failed check opens
 ONE issue, `Release <sha8> failed its post-deploy check` (`bug`,
-`ready-for-agent`, `area:workflow`, band P0), and exits non-zero; a re-run on
+`ready-for-agent`, `area:workflow`), and exits non-zero; a re-run on
 the same sha, while that issue is open, files no second. Repair forward.
 
 **The Sentry alert.** An alert rule named **`release: error rate (first
@@ -1994,7 +1991,7 @@ one issue per failing entry file, a `still red` comment while it persists, a
 close when the audit is green again; a part that died or was cut by the
 timeout leaves a red step, never green. `scripts/blade-robustness-plan.ts`
 (the PR-diff trigger) no longer feeds a workflow. No secret beyond
-`STAGING_PUSH_TOKEN` for the board band, read-only token (`issues: write` on
+`STAGING_PUSH_TOKEN`, read-only token (`issues: write` on
 `report` only), `persist-credentials: false`.
 
 ### bot-smoke

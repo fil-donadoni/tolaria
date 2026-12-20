@@ -139,7 +139,7 @@ export function closureOracleIds(
 /**
  * Op name → oracle ids of the catalogue cards whose hand-written definition
  * uses it — what an Op-census gap REACHES, since no compiled row emits the Op
- * by definition (issue #4056, `partitionCardIndex`). `collectOps` walks a
+ * by definition (issue #4056, `gapReachIndex`). `collectOps` walks a
  * definition as plain data, so a `resolve()` body contributes no Op; the
  * catalogue card the lockfile does not carry is skipped, like
  * {@link closureOracleIds}.

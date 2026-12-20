@@ -134,9 +134,9 @@ describe("robustnessOutcome", () => {
             "## What to build",
             "## Acceptance criteria",
             "## Target files",
-            "## Band",
         ])
             expect(pin!.body).toContain(section);
+        expect(pin!.body).not.toContain("## Band");
     });
 
     it("an entry failing its own seeds is RED, whatever else drifted", () => {

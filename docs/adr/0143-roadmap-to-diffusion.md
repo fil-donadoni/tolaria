@@ -47,6 +47,11 @@ no `grammar` claim — the list settles it as Hand Tail.
 **Amended 2026-11-09** (issue #9000, Amendment XI): a system-filed Bot fault
 (`bug` + `bot-fault`) is `P0` too, written by the same `issue:workflow-band`.
 
+**Amended 2026-12-20** (issue #13737, Amendment XIII): every computed band is
+retired — the owner sets `Priority` by hand on top-level issues, and
+`gaps:sync` mirrors it onto their descendants. Supersedes § Bands follow the
+Targets and Amendments IV, V, VII, X, XI, XII.
+
 ## Context
 
 Tolaria is deployed and played by a few friends. The owner asked for the road
@@ -549,6 +554,32 @@ from it and `issue-band.yml`'s `if:` is checked against it by
 never-lowers, read-back semantics; `backlog:triage`'s `P1` default for
 `user-report` is untouched and never overwrites a `P0`. (The issue named this
 "Amendment X"; X and XI were taken, so it is XII.)
+
+### The owner sets the band, the tree mirrors it — Amendment XIII (issue #13737, 2026-12-20)
+
+The owner's ruling (2026-12-20): "gestisco io manualmente la priorità di issue
+di primo livello". The board's `Priority` is a hand ruling on **top-level**
+issues only, and no rule computes one:
+
+- **Retired**: the registry-derived band (§ Bands follow the Targets,
+  `backlog:triage`, its `## Band` line and its residue), the inherited band of a
+  filed issue (Amendment IV, `issue:inherit-band`), the Target-keyed gap
+  umbrellas and their `P0` slot (Amendments V and X, the band-raise of a Gap
+  Cluster), and every `P0` writer — the label rules of Amendments VII, XI and
+  XII (`issue:workflow-band`, `issue-band.yml`), the health-red `P0` and the
+  release issue's `P0`.
+- **The mirror**: `gaps:sync` (and `bun run priority:mirror` by hand) copies
+  each open top-level issue's `Priority` onto every open descendant, at any
+  depth, and clears it where the root has none. It reads the whole board and
+  the whole open-issue tree first and writes nothing on a partial read: a
+  missing value read as "none" would clear real ones.
+- **One umbrella per gap kind**: grammar, Ops, Bot Gaps, Hand Tail, Scenario,
+  Migration — the umbrellas the partition had left open. The owner rules each
+  one's `Priority`.
+- **Unchanged**: `queue:plan` reads `Priority` as the pick's zeroth key, an
+  open parent governs its child at pick time (Amendment II), a blocker competes
+  in the band of what it blocks, a waiting `P0` reserves; `prd:copy` carries
+  the original PRD's value to the copy.
 
 ### Format Tiers
 

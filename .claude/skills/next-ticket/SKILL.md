@@ -24,9 +24,9 @@ this file and nothing else.
   `land-failed` (a red gate, a batch that isolated it, a conflict, a wrong
   base). Read it when: the pick is `repair`, `land:ready` refuses, or
   `gate:wait` exits 1.
-- → `filing.md` — the band-inheritance procedure for an issue you file by
+- → `filing.md` — the Priority rule for an issue you file by
   hand. Read it when: you are about to run `gh issue create`.
-- → `gap-holes.md` — each hole has an issue, parent, band. Read it when: a
+- → `gap-holes.md` — each hole has an issue and a parent. Read it when: a
   gap issue lands.
 - → `job.md` — a pass inside an `afk-pass` job: given issue, label claim,
   job worktree, early push, repair from the failed run's log. Read it when:
@@ -98,7 +98,7 @@ replace §§ 0–2's commands.
   never a hand-picked batch (non-umbrella or childless target → non-zero exit,
   no fallback to the whole queue).
 - Health holds nothing (ADR 0191 §3): a red base never refuses a pick. A
-  `health-red` issue is a pick like any other, at the top band.
+  `health-red` issue is a pick like any other.
 - Read the issue and its comments IN FULL. Its `Target files:` section (one
   path per line) is the blast radius: scope reading and the §4 review by it;
   fix a missing or comma-joined section in the issue. A `tolaria-playbook/`

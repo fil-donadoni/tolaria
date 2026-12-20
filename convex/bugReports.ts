@@ -89,10 +89,8 @@ const REPO = "fil-donadoni/tolaria";
 /**
  * `user-report` — provenance, a fact that never changes; `needs-triage` —
  * state, the owner has not read it yet (`queue:plan` never picks it while it
- * stands). Both stamped on every filed issue: without `user-report`, ADR
- * 0143's `labels` default never sees a player's report as anything stronger
- * than `bug`/`enhancement`, so it lands in the residue instead of the
- * critical (`P1`) track (issue #4409). GitHub's create-issue endpoint
+ * stands). Both stamped on every filed issue (issue #4409); its board
+ * Priority is the owner's to set by hand (issue #13737). GitHub's create-issue endpoint
  * auto-creates a label from this list if the repo doesn't have it yet, so
  * there is no separate label-creation call and no failure mode a missing
  * label could open.

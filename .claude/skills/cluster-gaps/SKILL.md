@@ -32,8 +32,7 @@ gh issue view <issue> --json body,title,state --jq '.body'
 Its `## Singles` section lists every open single of this kind that no open
 Cluster Signature currently absorbs and no Standalone Gap declares alone —
 `- \`<key>\` — issue #<n>` per line. Read every named single's own body too
-(`gh issue view <n> --json body,parent`) — its band (the umbrella it currently
-sits under) matters for §4's parent choice, and a `hand-tail` single's own
+(`gh issue view <n> --json body,parent`) — and a `hand-tail` single's own
 listed card is what gives its set and colour.
 
 **No standing ticket for this kind** (the `cuts` row is missing): stop and say
@@ -105,11 +104,8 @@ single's OWN existing issue number; nothing new is created for it.
   Any card name the body names follows the card-link convention
   (`docs/agents/issue-tracker.md` § Card names are Scryfall links;
   `bun run card:link`).
-- **Parent** — the strongest band umbrella among today's members (the same
-  `BAND_UMBRELLAS` / `bandUmbrellaOf` table every other gap files under,
-  `scripts/lib/gap-issues.ts`). Getting this exactly right is not load-bearing:
-  `gaps:sync`'s band-raise (issue #4680) moves a live cluster's parent up,
-  never down, as its membership shifts on later runs.
+- **Parent** — the kind's umbrella (`KIND_UMBRELLA`,
+  `scripts/lib/gap-issues.ts`), the one every gap of this kind files under.
 - **Body** — the family this cluster closes and why its members belong
   together, the member keys and issues known TODAY (a starting list —
   `gaps:sync` regenerates the authoritative `## Adopted gaps` block on its next

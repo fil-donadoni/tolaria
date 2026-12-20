@@ -52,8 +52,8 @@ export const botFaultValidator = v.object({
 
 export type BotFault = Infer<typeof botFaultValidator>;
 
-/** Labels stamped on every system-filed issue. `bug` + `bot-fault` is what
- *  `issue:workflow-band` raises to board Priority `P0`. */
+/** Labels stamped on every system-filed issue. Its board Priority is the
+ *  owner's to set by hand (issue #13737). */
 export const BOT_FAULT_LABELS = [
     "bug",
     "area:game-bot",
@@ -214,10 +214,6 @@ export function buildBotFaultIssueRequest(input: BotFaultIssueInput): {
         "## Target files",
         "",
         ...BOT_FAULT_TARGET_FILES.map((p) => `- \`${p}\``),
-        "",
-        "## Band",
-        "",
-        "P0 — a Bot fault is a blocking defect class (PRD issue #8998).",
         "",
         "_Filed by the system (Bot liveness)._",
     ];
