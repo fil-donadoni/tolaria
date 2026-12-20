@@ -1,8 +1,9 @@
 // The Brain's mulligan view carries each own-hand card's identity, colours,
 // mana cost, land flag and produced colours, plus play or draw (issue #12021),
 // filled from a REAL hand through the real wire projection and view builder —
-// and the keep / mulligan / bottoming decision is unchanged by the new fields
-// (ADR 0186 Decision 8: a missing quantity, not a preference).
+// and the keep / mulligan decision is unchanged by the new fields (ADR 0186
+// Decision 8: a missing quantity, not a preference). The bottoming reads them
+// (issue #13676): what the kept lands cannot cast goes first.
 //
 // CR 103.1 — the starting player takes the first turn (on the play).
 // CR 103.5 — the London mulligan: declare, then bottom one card per mulligan.
@@ -147,10 +148,10 @@ describe("mulligan view carries identity, colours, cost and play/draw (issue #12
     });
 });
 
-describe("the new fields change no mulligan decision (issue #12021, ADR 0186 Decision 8)", () => {
-    // A fixed set of hands: the decision on the full view equals the decision
-    // on the same view stripped back to the pre-#12021 shape (`id` + `isLand`,
-    // no play/draw), for the declaration and for the bottoming.
+describe("the new fields change no keep-or-mulligan decision (issue #12021, ADR 0186 Decision 8)", () => {
+    // A fixed set of hands: the declaration on the full view equals the
+    // declaration on the same view stripped back to the pre-#12021 shape
+    // (`id` + `isLand`, no play/draw).
     const HANDS: string[][] = [
         ["Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"],
         ["Lightning Bolt", "Lightning Bolt", "Counterspell", "Lightning Helix"],
@@ -189,31 +190,34 @@ describe("the new fields change no mulligan decision (issue #12021, ADR 0186 Dec
         }
     });
 
-    it("the bottoming is identical", () => {
-        for (const botCards of HANDS) {
-            for (let count = 1; count < botCards.length; count++) {
-                const view = viewOf(
-                    makeGame({
-                        botCards,
-                        botStarts: true,
-                        botMulligansTaken: count,
-                        bottomCount: count,
-                    })
-                );
-                expect(view.mulliganBottomCount).toBe(count);
-                expect(decideBotAction(view).kind).toBe("mulligan-bottom");
-                expect(decideBotAction(view)).toEqual(
-                    decideBotAction(stripped(view))
-                );
-                expect(
-                    chooseMulliganBottoms(view.mulliganHand ?? [], count)
-                ).toEqual(
-                    chooseMulliganBottoms(
-                        stripped(view).mulliganHand ?? [],
-                        count
-                    )
-                );
-            }
-        }
+    it("the bottoming reads the view's colours: the spell no kept land casts goes first (issue #13676)", () => {
+        const view = viewOf(
+            makeGame({
+                botCards: [
+                    "Forest",
+                    "Forest",
+                    "Forest",
+                    "Lightning Bolt",
+                    "Grizzly Bears",
+                    "Grizzly Bears",
+                    "Grizzly Bears",
+                ],
+                botStarts: true,
+                botMulligansTaken: 1,
+                bottomCount: 1,
+            })
+        );
+        // CR 103.5 — one card on the bottom; no Mountain for the Bolt.
+        expect(decideBotAction(view)).toEqual({
+            kind: "mulligan-bottom",
+            cardInstanceIds: ["bot-3"],
+        });
+        // Read without colours, the trailing spell would go instead.
+        const colourBlind = (view.mulliganHand ?? []).map((c) => ({
+            id: c.id,
+            isLand: c.isLand,
+            producedColors: [],
+        }));
+        expect(chooseMulliganBottoms(colourBlind, 1)).toEqual(["bot-6"]);
     });
 });

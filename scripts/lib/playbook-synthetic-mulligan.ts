@@ -19,8 +19,14 @@
 // THE BOT'S MOVE. A dealt hand was never played, so `botPickIndex` is the
 // move the present rule makes on it (`decidePriorityAction` at the
 // declaration, `chooseMulliganBottoms` at the bottoming), reading the hand
-// in the order the position writes it. The report compares the model's
-// answer with it, as it compares a game's with the Bot's.
+// in the order the position writes it and each card from its definition, as
+// the Bot's view does (`mulliganCardFieldsOf`). The report compares the
+// model's answer with it, as it compares a game's with the Bot's.
+//
+// THE BOTTOMING READING (`playbook:synthetic bottoming`, issue #13676). A
+// judged round read back: how often a bottoming rule names a candidate the
+// Verdict names, and how the rest differ from it (lands or spells, more or
+// fewer lands). Aggregates only: the positions stay in the run directory.
 //
 // A HOLE ROUND. No entry of the mulligan kinds exists before the first such
 // round, so it is aimed at them as a hole round is (ADR 0187 Amendment IV):
@@ -30,6 +36,7 @@ import { tryGetDefinition } from "../../convex/cards/registry";
 import { isLandDefinition } from "../../convex/gre/constants";
 import {
     mulliganCandidateKey,
+    mulliganCandidateOfKey,
     mulliganCandidates,
     mulliganPosition,
     mulliganVerdictCandidates,
@@ -43,6 +50,7 @@ import {
     type BotView,
     type MulliganHandCard,
 } from "../../src/lib/ai/brain";
+import { mulliganCardFieldsOf } from "../../src/lib/ai/mulligan-bottoms";
 import { seededStream } from "./playbook-synthetic";
 import type { SeatedDeck } from "./playbook-synthetic-decks";
 
@@ -64,17 +72,21 @@ export function dealtGameIdOf(
     return `dealt-${deckId}-${seed}-${deal}`;
 }
 
-/** The present rule's move on `spot`, as an index into its candidates. */
+/** What the present rule reads of a hand card, by name. */
+export type MulliganCardReader = (
+    name: string
+) => Omit<MulliganHandCard, "id" | "name">;
+
+/** The present rule's move on `spot`, as an index into its candidates,
+ *  reading each card through `cardOf`. */
 export function presentRulePickIndex(
     spot: MulliganSpot,
-    isLand: (name: string) => boolean
+    cardOf: MulliganCardReader
 ): number {
     const hand: MulliganHandCard[] = spot.hand.map((name, i) => ({
         id: `hand-${i}`,
         name,
-        isLand: isLand(name),
-        colors: [],
-        producedColors: [],
+        ...cardOf(name),
     }));
     const keys = mulliganCandidates(spot).map(mulliganCandidateKey);
     if (spot.bottomCount <= 0) {
@@ -97,16 +109,129 @@ export function presentRulePickIndex(
     );
 }
 
-/** Whether a card name is a land, read from its definition. */
-export function isLandByDefinition(
-    deck: SeatedDeck
-): (name: string) => boolean {
-    const byName = new Map(deck.cards.map((c) => [c.cardName, c.cardId]));
+/** Each card of `cards` read from its definition, as the Bot's view reads a
+ *  hand card (`mulliganCardFieldsOf`): the land flag, colours, mana cost and
+ *  produced colours. A name it does not hold reads as a colourless spell. */
+export function mulliganCardReaderOf(
+    cards: readonly { cardId: string; cardName: string }[]
+): MulliganCardReader {
+    const byName = new Map(cards.map((c) => [c.cardName, c.cardId]));
     return (name) => {
         const id = byName.get(name);
         const def = id ? tryGetDefinition(id) : undefined;
-        return def ? isLandDefinition(def) : false;
+        if (!def) return { isLand: false, colors: [], producedColors: [] };
+        const isLand = isLandDefinition(def);
+        return { isLand, ...mulliganCardFieldsOf(def, isLand) };
     };
+}
+
+/** `cardOf` with colours and costs left out: the bottoming then decides by
+ *  the land count and hand order alone. */
+export function colourBlindReader(
+    cardOf: MulliganCardReader
+): MulliganCardReader {
+    return (name) => ({
+        isLand: cardOf(name).isLand,
+        colors: [],
+        producedColors: [],
+    });
+}
+
+// ── The bottoming's agreement with a round's Verdicts ────────────────────────
+
+/** How a bottoming the Verdict does not name differs from it. */
+export const BOTTOMING_DISAGREEMENTS = [
+    "same land count, wrong spells",
+    "more lands bottomed",
+    "same land count, wrong lands",
+    "wrong lands and wrong spells",
+    "fewer lands bottomed",
+] as const;
+
+export type BottomingDisagreement = (typeof BOTTOMING_DISAGREEMENTS)[number];
+
+/** A rule's agreement with the bottoming Verdicts of a round. */
+export type BottomingReading = {
+    positions: number;
+    agree: number;
+    split: Record<BottomingDisagreement, number>;
+};
+
+/** The spot of a dealt bottoming position (a seven, one card on the bottom
+ *  per mulligan taken), or `null` for a declaration. */
+export function bottomingSpotOf(
+    position: Pick<SyntheticPosition, "spec" | "deckKnowledge">
+): MulliganSpot | null {
+    const mulligansTaken = position.spec.mulligansTaken?.me ?? 0;
+    if (mulligansTaken <= 0) return null;
+    return {
+        hand: position.spec.cards
+            .filter((c) => c.owner === "me" && c.zone === "hand")
+            .map((c) => c.name),
+        deck: position.deckKnowledge.find((k) => k.seat === "me")?.cards ?? [],
+        onThePlay: position.spec.activePlayer === "me",
+        bottomCount: mulligansTaken,
+        mulligansTaken,
+    };
+}
+
+/** How the bottoming `pick` differs from the bottoming `verdict`. */
+function bottomingDisagreement(
+    pick: string[],
+    verdict: string[],
+    isLand: (name: string) => boolean
+): BottomingDisagreement {
+    const lands = (cards: string[]) => cards.filter(isLand).sort();
+    const spells = (cards: string[]) => cards.filter((c) => !isLand(c)).sort();
+    const pickLands = lands(pick);
+    const verdictLands = lands(verdict);
+    if (pickLands.length > verdictLands.length) return "more lands bottomed";
+    if (pickLands.length < verdictLands.length) return "fewer lands bottomed";
+    const sameLands = pickLands.join("\n") === verdictLands.join("\n");
+    const sameSpells = spells(pick).join("\n") === spells(verdict).join("\n");
+    if (sameLands) return "same land count, wrong spells";
+    if (sameSpells) return "same land count, wrong lands";
+    return "wrong lands and wrong spells";
+}
+
+/** The agreement of a bottoming rule with a round's Verdicts: over every
+ *  judged bottoming position, the positions where `pick` names a candidate
+ *  the Verdict names, and the rest split by how the rule's bottoming differs
+ *  from the Verdict's first candidate. */
+export function bottomingReading(
+    rows: readonly {
+        position: SyntheticPosition;
+        answer?: { verdictIndexes: number[] };
+    }[],
+    pick: (spot: MulliganSpot, position: SyntheticPosition) => number,
+    isLand: (name: string) => boolean
+): BottomingReading {
+    const reading: BottomingReading = {
+        positions: 0,
+        agree: 0,
+        split: Object.fromEntries(
+            BOTTOMING_DISAGREEMENTS.map((k) => [k, 0])
+        ) as Record<BottomingDisagreement, number>,
+    };
+    for (const { position, answer } of rows) {
+        const spot = bottomingSpotOf(position);
+        const verdicts = answer?.verdictIndexes ?? [];
+        if (!spot || verdicts.length === 0) continue;
+        reading.positions++;
+        const index = pick(spot, position);
+        if (verdicts.includes(index)) {
+            reading.agree++;
+            continue;
+        }
+        const cardsOf = (i: number) => {
+            const c = mulliganCandidateOfKey(position.candidates[i]?.key ?? "");
+            return c?.kind === "mulligan-bottom" ? c.cards : [];
+        };
+        reading.split[
+            bottomingDisagreement(cardsOf(index), cardsOf(verdicts[0]), isLand)
+        ]++;
+    }
+    return reading;
 }
 
 /** One window of a round: a hand size, play or draw, and what it holds. */
@@ -150,7 +275,7 @@ export function planMulliganRound(
         handSizes: readonly number[];
         seed: number;
         /** The present rule's move (default: `presentRulePickIndex` reading
-         *  lands off the deck's card definitions). */
+         *  the deck's card definitions). */
         botPick?: (spot: MulliganSpot) => number;
     }
 ): MulliganRound {
@@ -168,9 +293,9 @@ export function planMulliganRound(
             );
         }
     }
-    const isLand = isLandByDefinition(deck);
+    const cardOf = mulliganCardReaderOf(deck.cards);
     const botPick =
-        options.botPick ?? ((spot) => presentRulePickIndex(spot, isLand));
+        options.botPick ?? ((spot) => presentRulePickIndex(spot, cardOf));
     const next = seededStream(options.seed);
     const positions: SyntheticPosition[] = [];
     const windows: MulliganWindowCount[] = [];

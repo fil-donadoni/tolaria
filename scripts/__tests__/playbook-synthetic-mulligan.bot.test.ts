@@ -22,7 +22,10 @@ import {
     mulliganGuidanceMap,
     planMulliganRound,
     presentRulePickIndex,
-    isLandByDefinition,
+    mulliganCardReaderOf,
+    colourBlindReader,
+    bottomingReading,
+    bottomingSpotOf,
 } from "../lib/playbook-synthetic-mulligan";
 import {
     assertMapCovers,
@@ -125,7 +128,7 @@ describe("an opening-hand round (issue #12023)", () => {
     });
 
     it("records the present rule's move as the Bot's", () => {
-        const isLand = isLandByDefinition(DECK);
+        const isLand = mulliganCardReaderOf(DECK.cards);
         const noLand = {
             hand: [
                 ...Array.from({ length: 4 }, () => "Grizzly Bears"),
@@ -170,7 +173,7 @@ describe("an opening-hand round (issue #12023)", () => {
                 isLand
             )
         ).toBe(0);
-        // Seven cards to five: the rule sheds the excess lands.
+        // Seven cards to five: the rule keeps three lands.
         const spot = { ...mixed, bottomCount: 2, mulligansTaken: 2 };
         const keys = mulliganCandidates(spot).map(mulliganCandidateKey);
         expect(keys[presentRulePickIndex(spot, isLand)]).toBe(
@@ -184,6 +187,69 @@ describe("an opening-hand round (issue #12023)", () => {
             expect(p.botPickIndex).toBeGreaterThanOrEqual(0);
             expect(p.botPickIndex).toBeLessThan(p.candidates.length);
         }
+    });
+
+    it("reads a judged round's bottoming agreement, and splits the rest (issue #13676)", () => {
+        const cardOf = mulliganCardReaderOf(DECK.cards);
+        const isLand = (name: string) => cardOf(name).isLand;
+        const { positions } = planMulliganRound(DECK, OPTIONS);
+        const bottoming = positions.filter((p) => bottomingSpotOf(p));
+        expect(bottoming).toHaveLength(24);
+        const keyIndex = (p: (typeof positions)[number], cards: string[]) =>
+            p.candidates.findIndex(
+                (c) =>
+                    c.key ===
+                    mulliganCandidateKey({ kind: "mulligan-bottom", cards })
+            );
+        // A spot whose seven holds three lands or more, and two spells: the
+        // Verdict bottoms spells only where the hand can, else lands.
+        const rows = bottoming.map((position) => {
+            const spot = bottomingSpotOf(position)!;
+            const spells = spot.hand.filter((n) => !isLand(n)).sort();
+            const lands = spot.hand.filter(isLand).sort();
+            const verdict =
+                spells.length >= spot.bottomCount
+                    ? spells.slice(0, spot.bottomCount)
+                    : lands.slice(0, spot.bottomCount);
+            return {
+                position,
+                answer: {
+                    verdictIndexes: [keyIndex(position, verdict.sort())],
+                },
+            };
+        });
+        const pickOf = (spot: Parameters<typeof presentRulePickIndex>[0]) =>
+            presentRulePickIndex(spot, cardOf);
+        const reading = bottomingReading(rows, pickOf, isLand);
+        expect(reading.positions).toBe(24);
+        const disagree = Object.values(reading.split).reduce(
+            (a, b) => a + b,
+            0
+        );
+        expect(reading.agree + disagree).toBe(24);
+        // A rule bottoming every Forest it can disagrees in the land count.
+        const allLands = bottomingReading(
+            rows,
+            (spot, p) =>
+                keyIndex(
+                    p,
+                    [
+                        ...spot.hand.filter(isLand),
+                        ...spot.hand.filter((n) => !isLand(n)),
+                    ]
+                        .slice(0, spot.bottomCount)
+                        .sort()
+                ),
+            isLand
+        );
+        expect(allLands.agree + allLands.split["more lands bottomed"]).toBe(24);
+        // The colour-blind reader reads lands alike, and no colours.
+        expect(colourBlindReader(cardOf)("Llanowar Elves")).toEqual({
+            isLand: false,
+            colors: [],
+            producedColors: [],
+        });
+        expect(cardOf("Llanowar Elves").manaCost).toEqual({ G: 1 });
     });
 
     it("refuses a deck too small to deal, and a hand size off the table", () => {

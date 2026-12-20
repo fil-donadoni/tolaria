@@ -2,6 +2,7 @@
 // decideBotAction directly. The pass-only bot keeps, declares nothing, passes.
 import { describe, expect, it } from "vitest";
 import {
+    chooseMulliganBottoms,
     chooseResolution,
     decideBotAction,
     LAND_LIGHT_LANDS_IN_PLAY,
@@ -13,6 +14,7 @@ import {
     type OwedChoice,
 } from "../brain";
 import type { ExpectedInputKind } from "@convex/gre/expectedInput";
+import type { Color, ManaCost } from "@convex/cards/types";
 
 const BOT = "u1-p2";
 const HUMAN = "u1-p1";
@@ -239,11 +241,9 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
         );
         expect(action.kind).toBe("mulligan-bottom");
         if (action.kind !== "mulligan-bottom") throw new Error("unreachable");
-        // Bottoms exactly N cards, all from the hand, no duplicates.
-        expect(action.cardInstanceIds).toHaveLength(2);
-        expect(new Set(action.cardInstanceIds).size).toBe(2);
-        // Sheds excess lands first (3 lands, keep target ~2 → bottom l3).
-        expect(action.cardInstanceIds).toContain("l3");
+        // Bottoms exactly N cards, all from the hand: three lands stay, so
+        // the two trailing spells go (issue #13676).
+        expect(action.cardInstanceIds).toEqual(["s3", "s4"]);
     });
 
     it("declares (no) attackers when active in DECLARE_ATTACKERS, unconfirmed", () => {
@@ -315,6 +315,104 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
 // Regression: the active player gets priority on entering each combat sub-step,
 // but the server rejects a `passPriority` until the step's turn-based action is
 // done. Passing there looped on the rejection and froze the app.
+// CR 103.5 — the London mulligan: the kept hand puts one card per mulligan on
+// the bottom. The Bot's rule (issue #13676, owner ruling 2026-12-20): three
+// lands stay when the seven holds three, more only when the spells run out;
+// among the rest, what the kept lands cannot cast goes first, and a land no
+// kept spell asks for goes before one that does.
+describe("chooseMulliganBottoms: land count, then castability (issue #13676)", () => {
+    const land = (id: string, producedColors: Color[]): MulliganHandCard => ({
+        ...handCard(id, true),
+        producedColors,
+    });
+    const spell = (id: string, manaCost: ManaCost): MulliganHandCard => ({
+        ...handCard(id, false),
+        manaCost,
+    });
+    const keptLands = (hand: MulliganHandCard[], count: number) => {
+        const bottoms = new Set(chooseMulliganBottoms(hand, count));
+        return hand.filter((c) => c.isLand && !bottoms.has(c.id)).length;
+    };
+
+    it("keeps three lands of a seven holding three, keeping five", () => {
+        const hand = [
+            handCard("l1", true),
+            handCard("l2", true),
+            handCard("l3", true),
+            handCard("s1", false),
+            handCard("s2", false),
+            handCard("s3", false),
+            handCard("s4", false),
+        ];
+        expect(keptLands(hand, 2)).toBe(3);
+    });
+
+    it("keeps four lands of a seven holding five, keeping six (the spells run out)", () => {
+        const hand = [
+            handCard("l1", true),
+            handCard("l2", true),
+            handCard("l3", true),
+            handCard("l4", true),
+            handCard("l5", true),
+            handCard("s1", false),
+            handCard("s2", false),
+        ];
+        expect(keptLands(hand, 1)).toBe(4);
+    });
+
+    it("bottoms a spell whose colour no kept land produces before a castable one", () => {
+        const hand = [
+            land("forest1", ["G"]),
+            land("forest2", ["G"]),
+            land("forest3", ["G"]),
+            spell("red", { R: 1 }),
+            spell("green1", { G: 1 }),
+            spell("green2", { G: 1 }),
+            spell("green3", { G: 1 }),
+        ];
+        expect(chooseMulliganBottoms(hand, 1)).toEqual(["red"]);
+    });
+
+    it("bottoms a spell above the kept land count before a castable one", () => {
+        const hand = [
+            land("forest1", ["G"]),
+            land("forest2", ["G"]),
+            land("forest3", ["G"]),
+            spell("four", { X: 3, G: 1 }),
+            spell("green1", { G: 1 }),
+            spell("green2", { G: 1 }),
+            spell("green3", { G: 1 }),
+        ];
+        expect(chooseMulliganBottoms(hand, 1)).toEqual(["four"]);
+    });
+
+    it("bottoms a land no kept spell needs before one producing a needed colour", () => {
+        const hand = [
+            land("island", ["U"]),
+            land("forest1", ["G"]),
+            land("forest2", ["G"]),
+            land("forest3", ["G"]),
+            spell("green1", { G: 1 }),
+            spell("green2", { G: 1 }),
+            spell("green3", { G: 1 }),
+        ];
+        expect(chooseMulliganBottoms(hand, 1)).toEqual(["island"]);
+    });
+
+    it("falls back to the trailing cards when the hand carries no colours", () => {
+        const hand = [
+            handCard("l1", true),
+            handCard("l2", true),
+            handCard("l3", true),
+            handCard("l4", true),
+            handCard("s1", false),
+            handCard("s2", false),
+            handCard("s3", false),
+        ];
+        expect(chooseMulliganBottoms(hand, 2)).toEqual(["l4", "s3"]);
+    });
+});
+
 describe("decideBotAction does not pass into a combat-step rejection", () => {
     it("waits (none) as the attacker while blocks are unconfirmed", () => {
         expect(

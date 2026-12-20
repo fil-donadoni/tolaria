@@ -80,10 +80,17 @@ import {
 import { claudeCliModel } from "./lib/verdict-judge-model";
 import { readGuidanceMap } from "./lib/verdict-judge";
 import {
+    BOTTOMING_DISAGREEMENTS,
     MULLIGAN_ROUND_KINDS,
+    bottomingReading,
+    colourBlindReader,
+    mulliganCardReaderOf,
     mulliganGuidanceMap,
     planMulliganRound,
+    presentRulePickIndex,
 } from "./lib/playbook-synthetic-mulligan";
+import type { MulliganSpot } from "../convex/gre/ai/playbook/mulliganCandidates";
+import type { SyntheticPosition } from "../convex/gre/ai/playbook/syntheticTypes";
 import {
     syntheticGameIdOf,
     type SyntheticKindTally,
@@ -616,6 +623,46 @@ function pairedReport(
     console.log(`\nowner's sample (private, never committed): ${samplePath}`);
 }
 
+/** `bottoming` (issue #13676): the bottoming rule's agreement with a judged
+ *  opening-hand round's Verdicts at three points — the rule the round
+ *  recorded (`botPickIndex`), today's rule reading lands only, and today's
+ *  rule reading colours and costs too — each with the split of the rest.
+ *  Prints aggregates only. */
+function bottomingReport(root: string, run: string): void {
+    const judged = readJsonLines<JudgedRow>(join(run, "judged.jsonl"));
+    const { decks } = syntheticPopulation(root);
+    const cardOf = mulliganCardReaderOf(decks.flatMap((d) => d.cards));
+    const isLand = (name: string) => cardOf(name).isLand;
+    const points: [
+        string,
+        (spot: MulliganSpot, p: SyntheticPosition) => number,
+    ][] = [
+        [
+            "recorded (the rule the round was planned with)",
+            (_s, p) => p.botPickIndex,
+        ],
+        [
+            "land count alone",
+            (spot) => presentRulePickIndex(spot, colourBlindReader(cardOf)),
+        ],
+        [
+            "land count + colour ordering",
+            (spot) => presentRulePickIndex(spot, cardOf),
+        ],
+    ];
+    for (const [label, pick] of points) {
+        const r = bottomingReading(judged, pick, isLand);
+        const pct =
+            r.positions > 0
+                ? ((100 * r.agree) / r.positions).toFixed(1)
+                : "0.0";
+        console.log(`${label}: ${r.agree} of ${r.positions} (${pct}%)`);
+        for (const kind of BOTTOMING_DISAGREEMENTS) {
+            console.log(`  ${kind}: ${r.split[kind]}`);
+        }
+    }
+}
+
 async function main(): Promise<void> {
     const root = process.cwd();
     const args = parsePlaybookSyntheticArgs(process.argv.slice(2));
@@ -634,6 +681,10 @@ async function main(): Promise<void> {
     }
     if (args.command === "paired-report") {
         pairedReport(run, args);
+        return;
+    }
+    if (args.command === "bottoming") {
+        bottomingReport(root, run);
         return;
     }
 
