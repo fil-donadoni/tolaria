@@ -741,15 +741,36 @@ export function botActionRealisation(
  *  (CR 103.5 hard-locks at a 0-card hand; this is the bot's softer cap). */
 export const MULLIGAN_FLOOR = 3;
 
-/** Land-count keep/mull heuristic (issue #145). Deterministic and pure. Mulls a
- *  hand with no lands or no spells; keeps everything else, and always keeps once
- *  the mulligan floor is reached. Curve / colour evaluation is out of scope. */
+/** The land-count band a seven keeps on (issue #13665, owner ruling
+ *  2026-12-20): 2 to 5 lands among the cards seen. Deliberately elementary —
+ *  the finer reasoning (a cheap deck keeping one land) is the Playbook's. */
+const MULLIGAN_KEEP_LANDS = { min: 2, max: 5 } as const;
+
+/** Mulligans taken from which the band relaxes to no-lands / no-spells only:
+ *  a hand that will keep five does not dig to four for a second land. */
+const MULLIGAN_BAND_RELAXES_AT = 2;
+
+/** Land-count keep/mull heuristic (issue #145, band issue #13665).
+ *  Deterministic and pure; it decides only when the Playbook does not
+ *  (`mulliganPlaybookAction`, ADR 0187). It reads the cards SEEN, before
+ *  bottoming (CR 103.5, London mulligan): a hand with no lands or no spells
+ *  mulligans; below {@link MULLIGAN_BAND_RELAXES_AT} mulligans a hand outside
+ *  {@link MULLIGAN_KEEP_LANDS} (1 or 6 lands in a seven) mulligans too;
+ *  everything else keeps, and once the mulligan floor is reached it always
+ *  keeps. Curve / colour evaluation is out of scope. */
 function decideMulligan(view: BotView): BotAction {
-    if ((view.mulligansTaken ?? 0) >= MULLIGAN_FLOOR) return { kind: "keep" };
+    const taken = view.mulligansTaken ?? 0;
+    if (taken >= MULLIGAN_FLOOR) return { kind: "keep" };
     const hand = view.mulliganHand ?? [];
     const lands = hand.filter((c) => c.isLand).length;
     const spells = hand.length - lands;
     if (lands === 0 || spells === 0) return { kind: "mull" };
+    if (
+        taken < MULLIGAN_BAND_RELAXES_AT &&
+        (lands < MULLIGAN_KEEP_LANDS.min || lands > MULLIGAN_KEEP_LANDS.max)
+    ) {
+        return { kind: "mull" };
+    }
     return { kind: "keep" };
 }
 

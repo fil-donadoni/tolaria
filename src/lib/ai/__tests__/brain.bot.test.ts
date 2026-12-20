@@ -80,7 +80,7 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
         });
     });
 
-    it("keeps a reasonable opening hand (>=1 land and >=1 spell)", () => {
+    it("keeps a reasonable opening hand (2 to 5 lands, >=1 spell)", () => {
         expect(
             decideBotAction(
                 view({
@@ -142,6 +142,51 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
                 })
             )
         ).toEqual({ kind: "keep" });
+    });
+
+    // Issue #13665 — the land-count band (owner ruling, 2026-12-20): among the
+    // seven cards seen (CR 103.5, London — the band reads the hand BEFORE
+    // bottoming), 2 to 5 lands keep; 1 or 6 lands mulligan; 0 and 7 lands stay
+    // a mulligan (no lands / no spells).
+    const seven = (lands: number): MulliganHandCard[] =>
+        Array.from({ length: 7 }, (_, i) =>
+            i < lands ? handCard(`l${i}`, true) : handCard(`s${i}`, false)
+        );
+    const declare = (lands: number, mulligansTaken: number) =>
+        decideBotAction(
+            view({
+                phase: "MULLIGAN",
+                mulliganDeclaringId: BOT,
+                mulligansTaken,
+                mulliganHand: seven(lands),
+            })
+        ).kind;
+    const BAND: [number, "keep" | "mull"][] = [
+        [0, "mull"],
+        [1, "mull"],
+        [2, "keep"],
+        [3, "keep"],
+        [4, "keep"],
+        [5, "keep"],
+        [6, "mull"],
+        [7, "mull"],
+    ];
+
+    for (const taken of [0, 1]) {
+        it(`keeps a seven on 2 to 5 lands, mulligans 0, 1, 6 or 7, after ${taken} mulligan(s)`, () => {
+            expect(
+                BAND.map(([lands]) => [lands, declare(lands, taken)])
+            ).toEqual(BAND);
+        });
+    }
+
+    it("relaxes the band to no-lands / no-spells when keeping five (two mulligans taken)", () => {
+        expect(BAND.map(([lands]) => [lands, declare(lands, 2)])).toEqual(
+            BAND.map(([lands]) => [
+                lands,
+                lands === 0 || lands === 7 ? "mull" : "keep",
+            ])
+        );
     });
 
     it("does not act on the human's mulligan declaration", () => {

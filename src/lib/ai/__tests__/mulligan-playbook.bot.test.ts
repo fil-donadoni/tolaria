@@ -156,6 +156,7 @@ const THREE_FOUR = [
     "Grizzly Bears",
     "Grizzly Bears",
 ];
+const ONE_SIX = ["Forest", ...Array.from({ length: 6 }, () => "Grizzly Bears")];
 const FOUR_THREE = [
     "Forest",
     "Forest",
@@ -169,6 +170,16 @@ const FOUR_THREE = [
 describe("the Brain follows a near Playbook entry at the opening hand (issue #12022)", () => {
     it("keeps a hand the present rule mulligans", () => {
         const state = liveWindow(SEVEN_LANDS);
+        const view = viewOf(state);
+        expect(decideBotAction(view)).toEqual({ kind: "mull" });
+        const reply = replyFor(state, [entryAt(state, KEEP)]);
+        expect(mulliganPlaybookAction(view, reply, STEER)).toEqual({
+            kind: "keep",
+        });
+    });
+
+    it("keeps a one-land seven the land-count band mulligans (issue #13665)", () => {
+        const state = liveWindow(ONE_SIX);
         const view = viewOf(state);
         expect(decideBotAction(view)).toEqual({ kind: "mull" });
         const reply = replyFor(state, [entryAt(state, KEEP)]);
