@@ -211,6 +211,12 @@ CLAUDE.md by the Lever 4 pass (`context-residency-audit.md`): it is the
 reasoning behind the rule, not the rule, and it was being re-read on every
 request of every agent.
 
+**Where it runs.** The gate runs no `cr:lint`: a missing ledger line is no
+Blocking Break (ADR 0191 §1). `land:ready` runs `cr:lint --mine` — only what
+the branch introduces — and refuses the hand-off; the full run is Scheduled
+Health's. Without the hand-off check the family went red on the base again and
+again (issue #13680).
+
 **Why the guard exists.** 44 of the 850 distinct CR ids cited in this repo
 resolved to nothing, and nearly all of them never existed in any revision.
 All 44 were corrected in #2429, and `cr:lint` joined `check:guards` so a new
