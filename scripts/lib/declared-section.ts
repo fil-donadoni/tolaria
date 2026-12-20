@@ -45,6 +45,42 @@ export function fencedLines(lines: readonly string[]): Set<number> {
     return fenced;
 }
 
+/**
+ * The indexes of the lines a script owns, never prose (issue #13719): those
+ * inside a multi-line `<!-- … -->` comment, and every line of a block a
+ * script regenerates between `<!-- name … -->` and `<!-- /name … -->`
+ * (`gaps:sync`'s adopted-gaps table). A one-line comment stays on its line;
+ * callers strip it with `HTML_COMMENT`.
+ */
+export function machineLines(lines: readonly string[]): Set<number> {
+    const owned = new Set<number>();
+    let inComment = false;
+    lines.forEach((line, i) => {
+        const rest = line.replace(HTML_COMMENT, "");
+        if (inComment) {
+            owned.add(i);
+            if (line.includes("-->")) inComment = false;
+            return;
+        }
+        if (rest.includes("<!--")) {
+            owned.add(i);
+            inComment = true;
+        }
+    });
+    lines.forEach((line, i) => {
+        const open = /<!--\s*([\w][\w:.-]*)/.exec(line);
+        if (open === null || open[1]!.startsWith("/")) return;
+        const close = `<!-- /${open[1]}`;
+        const end = lines.findIndex((l, j) => j > i && l.includes(close));
+        if (end === -1) return;
+        for (let j = i; j <= end; j++) owned.add(j);
+    });
+    return owned;
+}
+
+/** A one-line HTML comment: a marker, never prose. */
+export const HTML_COMMENT = /<!--[\s\S]*?-->/g;
+
 /** One declared line: `item` is the list item's text, `null` for prose. */
 export interface DeclaredLine {
     readonly raw: string;

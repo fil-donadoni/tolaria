@@ -60,6 +60,9 @@ const linkCache = new Map<string, string | null>();
 async function linkFor(name: string): Promise<string | null> {
     if (!linkCache.has(name)) {
         let link: string | null = null;
+        // Scryfall asks for 50–100 ms between requests; the cache makes this
+        // once per name per run.
+        await new Promise((r) => setTimeout(r, 100));
         try {
             const card = await resolveCard(name, sources, fetchScryfallCard);
             link = card === null ? null : formatCardLink(card);
@@ -122,11 +125,16 @@ async function planFor(issue: RestIssue): Promise<ConformPlan> {
     );
 }
 
-function apply(n: number, plan: ConformPlan): string[] {
+function apply(n: number, plan: ConformPlan, readBody: string): string[] {
     const did: string[] = [];
     const scratch = mkdtempSync(join(tmpdir(), "issue-conform-"));
     try {
-        if (plan.body !== null) {
+        // A body edited since it was read (a person typing, while Scryfall
+        // answered) is left alone: that edit fires its own event and run.
+        const current = plan.body === null ? null : (readIssue(n).body ?? "");
+        if (plan.body !== null && current !== readBody) {
+            did.push("body changed since read: left for the next run");
+        } else if (plan.body !== null) {
             const file = join(scratch, "body.md");
             writeFileSync(file, plan.body);
             if (!dryRun) gh(["issue", "edit", String(n), "--body-file", file]);
@@ -199,7 +207,7 @@ for (const issue of issues) {
     let did: string[];
     try {
         plan = await planFor(issue);
-        did = apply(issue.number, plan);
+        did = apply(issue.number, plan, issue.body ?? "");
     } catch (err) {
         // One issue's failure (a body past GitHub's size cap, a transient API
         // error) never stops a sweep: the next event on it retries.

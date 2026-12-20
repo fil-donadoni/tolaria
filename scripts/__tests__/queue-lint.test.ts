@@ -5,6 +5,7 @@ import * as path from "node:path";
 import {
     lintIssue,
     isBlocking,
+    parseDependencies,
     targetFilesSection,
     TARGET_FILES_FIX,
     TARGET_FILES_LABEL,
@@ -14,7 +15,6 @@ import {
 } from "../lib/queue-lint";
 import type { BoardPriority } from "../lib/queue-plan";
 import { parseTargetFiles } from "../lib/queue-plan";
-import { parseDependencies } from "../lib/queue-lint";
 
 /**
  * Queue lint — well-formedness of an issue before it is worked (issue #2188).
@@ -786,5 +786,16 @@ describe("unlinked card names — the tail of an epithet name (issue #13719)", (
         expect(
             unlinkedCardNames("Then Jace Beleren draws.", ["Jace Beleren"])
         ).toEqual(["Jace Beleren"]);
+    });
+});
+
+describe("unlinked card names — machine regions are not prose (issue #13719)", () => {
+    it("does not flag a name inside an HTML comment or a marker-delimited block", () => {
+        const body =
+            '<!-- gaps:sync adopted-gaps -->\n| Serra Angel |\n<!-- /gaps:sync adopted-gaps -->\n<!-- {"t":"Serra Angel"} -->\n';
+        expect(unlinkedCardNames(body, ["Serra Angel"])).toEqual([]);
+        expect(
+            unlinkedCardNames("Serra Angel attacks.", ["Serra Angel"])
+        ).toEqual(["Serra Angel"]);
     });
 });

@@ -19,7 +19,7 @@
 //   - a missing `area:*` or type label (triage-labels.md § Every new issue is
 //     stamped) sends an issue nobody has triaged yet to `needs-triage`.
 
-import { CARDS_HEADING, fencedLines } from "./declared-section";
+import { CARDS_HEADING, fencedLines, machineLines } from "./declared-section";
 import {
     declaresTargetFiles,
     isEpithetTail,
@@ -42,6 +42,9 @@ const STATUS_LABELS = [
 const QUEUE_LABEL = "ready-for-agent";
 const CLAIM_LABELS = ["in-progress", "pr-open"];
 const TRIAGE_LABEL = "needs-triage";
+/** Scheduled Health's repairs: a P0 base-red fix the planner runs solo when
+ *  its radius is unknown — never taken out of the queue. */
+const HEALTH_LABEL = "health-red";
 
 export type ConformIssue = { number: number; body: string; labels: string[] };
 
@@ -63,14 +66,18 @@ export type ConformPlan = {
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Markdown links, autolinks and URLs, and inline code: never rewritten,
- *  except an inline code span holding exactly one card name. */
+/** Never rewritten: HTML comments (a marker carries JSON a script parses
+ *  back), Markdown inline and reference links, autolinks and URLs, HTML tags,
+ *  and code spans — except a single-backtick span holding exactly one card
+ *  name. */
 const PROTECTED =
-    /!?\[(?:\\.|[^\]\\])*\]\([^)]*\)|<https?:[^>]*>|https?:\/\/\S+|`[^`\n]*`/g;
+    /<!--.*?-->|!?\[(?:\\.|[^\]\\])*\](?:\([^)]*\)|\[[^\]]*\])|<https?:[^>]*>|https?:\/\/\S+|<[a-zA-Z][^>]*>|``[^`]*``|`[^`\n]*`/g;
 
 /** The bare card names `unlinkedCardNames` finds, each replaced by its link
  *  wherever it stands bare: outside fences, outside the `## Cards`
- *  declaration, outside links and URLs. One pass per line, longest name
+ *  declaration, outside what a script owns (`machineLines`: HTML comments and
+ *  marker-delimited blocks it regenerates — rewriting one starts a tug of war
+ *  with its writer), outside links and URLs. One pass per line, longest name
  *  first, so a link just written is never scanned again. */
 export function linkCardNames(
     body: string,
@@ -89,10 +96,11 @@ export function linkCardNames(
         isEpithetTail(text.slice(0, at)) ? name : links.get(name)!;
     const lines = body.split("\n");
     const fenced = fencedLines(lines);
+    const owned = machineLines(lines);
     let inCards = false;
     return lines
         .map((line, i) => {
-            if (fenced.has(i)) return line;
+            if (fenced.has(i) || owned.has(i)) return line;
             if (/^#{1,6}\s+/.test(line.trim()))
                 inCards = CARDS_HEADING.test(line.trim());
             if (inCards) return line;
@@ -129,11 +137,16 @@ export function readableTargetFiles(body: string): string | null {
     const tokens = rest === "" ? [] : rest.split(/[,\s]+/).filter(Boolean);
     if (tokens.some((t) => !PATH_TOKEN.test(t))) return null;
     const items = tokens.map((t) => `- \`${PATH_TOKEN.exec(t)![1]}\``);
+    // Inline paths followed at once by more text: a blank line closes the
+    // section, so what follows is not read as target files.
+    const after = lines[at + 1];
+    const gap = items.length > 0 && after !== undefined && after.trim() !== "";
     const out = [
         ...lines.slice(0, at),
         "## Target files",
         "",
         ...items,
+        ...(gap ? [""] : []),
         ...lines.slice(at + 1),
     ].join("\n");
     return declaresTargetFiles(out) ? out : null;
@@ -173,13 +186,13 @@ export function conformIssue(
         owed.push(
             "a `## Target files` section listing the paths or globs the work touches (coarse is fine): without it the radius is unknown, the issue runs only with nothing in flight and a P0 holds every slot below it"
         );
-        if (!claimed) {
+        if (!claimed && !has(HEALTH_LABEL)) {
             removeLabels.push(QUEUE_LABEL);
             addLabels.push(TRIAGE_LABEL);
         }
     }
     const typeless = !TYPE_LABELS.some(has);
-    if (!issue.labels.some((l) => l.startsWith("area:")))
+    if (issue.labels.filter((l) => l.startsWith("area:")).length !== 1)
         owed.push("exactly one `area:*` label");
     // `needs-triage` IS the declaration "a human must type this"
     // (triage-labels.md § Every new issue is stamped): no type is owed then.
@@ -200,13 +213,11 @@ export function conformIssue(
     };
 }
 
-/** The ONE comment the script keeps on an issue: what it rewrote and what a
- *  human still owes. `null` when nothing is owed — the caller deletes a
- *  standing comment then, so a conforming issue carries none. */
-export function renderComment(p: {
-    fixed: readonly string[];
-    owed: readonly string[];
-}): string | null {
+/** The ONE comment the script keeps on an issue: what a human still owes —
+ *  nothing about what it rewrote, so a second run renders the same text and
+ *  edits nothing. `null` when nothing is owed — the caller deletes a standing
+ *  comment then, so a conforming issue carries none. */
+export function renderComment(p: { owed: readonly string[] }): string | null {
     if (p.owed.length === 0) return null;
     const lines = [
         CONFORM_MARKER,
@@ -215,11 +226,5 @@ export function renderComment(p: {
         "Still owed — edit the issue; this comment updates itself:",
         ...p.owed.map((o) => `- [ ] ${o}`),
     ];
-    if (p.fixed.length > 0)
-        lines.push(
-            "",
-            "Rewritten automatically:",
-            ...p.fixed.map((f) => `- ${f}`)
-        );
     return lines.join("\n");
 }

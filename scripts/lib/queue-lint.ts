@@ -20,7 +20,12 @@
 // that are already a contradiction in the data — block; everything else is
 // advisory and names the one-line fix. See the per-rule notes.
 
-import { CARDS_HEADING, fencedLines } from "./declared-section";
+import {
+    CARDS_HEADING,
+    HTML_COMMENT,
+    fencedLines,
+    machineLines,
+} from "./declared-section";
 import { priorityRank, type BoardPriority } from "./queue-plan";
 
 export interface LintableIssue {
@@ -316,21 +321,23 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * The body minus what is not prose an author wrote a card name into: fenced
  * code (a log, a spec, a quoted template — `fencedLines` owns the fence rules)
- * and the `## Cards` section, whose items are bare lockfile names BY CONTRACT
- * because `backlog:triage` reads them (issue #4086).
+ * the `## Cards` section, whose items are bare lockfile names BY CONTRACT
+ * because `backlog:triage` reads them (issue #4086), and what a script owns —
+ * HTML comments and marker-delimited blocks (`machineLines`, issue #13719).
  */
 function cardNameProse(body: string): string {
     const lines = body.split("\n");
     const fenced = fencedLines(lines);
+    const owned = machineLines(lines);
     const kept: string[] = [];
     let inCards = false;
     lines.forEach((line, i) => {
-        if (fenced.has(i)) return;
+        if (fenced.has(i) || owned.has(i)) return;
         const trimmed = line.trim();
         if (HEADING.test(trimmed)) inCards = CARDS_HEADING.test(trimmed);
         if (!inCards) kept.push(line);
     });
-    return kept.join("\n").replace(MARKDOWN_LINK, "");
+    return kept.join("\n").replace(HTML_COMMENT, "").replace(MARKDOWN_LINK, "");
 }
 
 /**
