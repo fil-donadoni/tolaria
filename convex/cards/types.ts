@@ -14843,6 +14843,11 @@ export interface TriggerStateView {
      *  `turnWindow` so the ability menu's sorcery window (CR 307.1) matches the
      *  server's `isSorceryTimingFor` (issue #10318). */
     priorityPlayerId?: string;
+    /** Current turn number (mirrors `GameState.turn`; the engine passes the raw
+     *  state). Read with a permanent's `enteredOnTurn` stamp by a `controls`
+     *  count over `enteredThisTurn` (CR 400.7). Absent on a client view, whose
+     *  battlefield rows carry `enteredThisTurn` already. */
+    turn?: number;
     players: ReadonlyArray<{
         id: string;
         life: number;
