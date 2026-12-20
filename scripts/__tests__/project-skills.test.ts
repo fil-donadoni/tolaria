@@ -42,6 +42,8 @@ const IN_REPO_SKILLS = [
     "triage",
     "bot-audit",
     "profile-census",
+    "afk",
+    "count-issues",
 ];
 
 function isTracked(relPath: string): boolean {
@@ -155,7 +157,13 @@ describe("Tolaria is project-skills-only (ADR 0150, issue #5098)", () => {
     const MACHINE_DIR = path.join(os.homedir(), ".claude", "skills");
 
     /** Slash commands of the harness itself — not skills, never hidden. */
-    const HARNESS_COMMANDS = new Set(["clear", "compact", "settings"]);
+    const HARNESS_COMMANDS = new Set([
+        "clear",
+        "compact",
+        "settings",
+        "rename",
+        "color",
+    ]);
 
     const settings = JSON.parse(
         fs.readFileSync(

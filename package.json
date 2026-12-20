@@ -7,6 +7,7 @@
         "node": ">=24.21.0 <25"
     },
     "scripts": {
+        "afk": "bun scripts/afk.ts",
         "afk:dispatch": "bun scripts/afk-dispatch.ts",
         "afk:pass": "bun scripts/afk-pass.ts",
         "afk:slots": "bun scripts/afk-slots.ts",
@@ -103,6 +104,7 @@
         "health:status": "bun scripts/health-main.ts --status",
         "issue:inherit-band": "bun scripts/issue-inherit-band.ts",
         "issue:workflow-band": "bun scripts/issue-workflow-band.ts",
+        "issues:count": "bun scripts/issues-count.ts",
         "issues:orphans": "bun scripts/issues-orphans.ts",
         "ladder": "bun scripts/ladder.ts",
         "smoke:tier1": "bun scripts/tier1-smoke.ts",

@@ -1616,6 +1616,11 @@ gh workflow disable afk-dispatch.yml   # no new pass starts; running passes fini
 gh workflow enable afk-dispatch.yml    # resume; the next trigger dispatches
 ```
 
+`bun run afk stop` / `bun run afk start` (the owner's `/afk`) flip the same
+switch, each a no-op when it already stands — `start` also dispatches one run,
+so passes start at once — and `bun run afk` alone reads it: ON/OFF, the live
+passes, the last dispatcher run's report lines.
+
 A pass already running is not touched; when it ends, the dispatch it sends
 is refused by GitHub (a disabled workflow cannot be dispatched) — so
 `afk-pass`'s final dispatch step must be `continue-on-error` (issue #5650),
