@@ -227,6 +227,14 @@ describe("an opening-hand round (issue #12023)", () => {
             0
         );
         expect(reading.agree + disagree).toBe(24);
+        // A rule judged against its own picks agrees everywhere.
+        const own = rows.map(({ position }) => ({
+            position,
+            answer: {
+                verdictIndexes: [pickOf(bottomingSpotOf(position)!)],
+            },
+        }));
+        expect(bottomingReading(own, pickOf, isLand).agree).toBe(24);
         // A rule bottoming every Forest it can disagrees in the land count.
         const allLands = bottomingReading(
             rows,
