@@ -17,8 +17,8 @@ admitted: it is derived and listed, and counted in no column.
 creature whose power exceeds its mana value. That tagged 401 creatures, about
 90 of them at mana value 5 or more (Force of Nature, Ghalta, Worldspine
 Wurm), which do not pressure early. Asked in the session, the owner set the
-bar at mana value 3 or less (`AGGRO_RATE_MANA_VALUE`): "cheap" is a 1- to
-3-drop. Blastoderm (mana value 4) falls out. Haste, an attack forced and an
+bar at mana value 3 or less (`AGGRO_RATE_MANA_VALUE`, since replaced by the
+attack score, below): "cheap" is a 1- to 3-drop. Blastoderm (mana value 4) falls out. Haste, an attack forced and an
 attack rewarded take no bar.
 
 ## What each role reads

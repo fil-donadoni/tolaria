@@ -46,8 +46,9 @@
 // (Fable of the Mirror-Breaker), is reported unread. A trigger on ANY
 // player's attack punishes it (Total War).
 //
-// A Vehicle is read as a creature (CR 301.7b): crewed, it attacks with its
-// printed power and keywords. Never a creature with defender, which cannot
+// A Vehicle (CR 301.7b) or a Spacecraft (CR 721.2) is read as a creature: crewed or stationed, it attacks with its printed
+// power and keywords. Haste a script grants the card itself (unearth) is a
+// point of its score, never a grant to others. Never a creature with defender, which cannot
 // attack (CR 702.3b).
 
 import {
@@ -67,6 +68,7 @@ import { childOpArrays } from "../../effectOpChildren";
 import type { CapabilityRule, FamilyMeetsReading, UnreadShape } from "../types";
 import { headlessOn, keywordTriggersOn, onOwnAttack } from "./cheats";
 import {
+    actsOnSource,
     fields,
     hasKeyword,
     hasType,
@@ -256,11 +258,48 @@ function tokenEntersAttacking(site: ScriptedSite): boolean {
     });
 }
 
-/** Whether a script grants haste or makes a hasty or attacking token. */
+/** The names the card itself goes by in a site's script: `$source`, and
+ *  what an Op acting on it binds (unearth's `moveZone` binds the card it
+ *  returns). */
+function selfRefs(site: ScriptedSite): ReadonlySet<string> {
+    const refs = new Set<string>([SOURCE]);
+    site.ops.forEach((op) => {
+        const bind = fields(op).bind;
+        if (typeof bind === "string" && actsOnSource(op)) refs.add(bind);
+    });
+    return refs;
+}
+
+/** Whether a site's script grants the card itself haste (CR 613.1f): an
+ *  unearthed creature (CR 702.84a), a self-haste activation. */
+function grantsOwnHaste(site: ScriptedSite): boolean {
+    const self = selfRefs(site);
+    return site.ops.some((op) => {
+        const f = fields(op);
+        const ref = refOf(f.target);
+        return (
+            f.op === "grantAbility" &&
+            f.ability === HASTE &&
+            ref !== null &&
+            self.has(ref)
+        );
+    });
+}
+
+/** Whether a script grants haste to something other than the card itself,
+ *  or makes a hasty or attacking token. */
 function scriptHastes(def: ExpandedCardDefinition): boolean {
     return effectSitesOf(def).some(
-        (site) => scriptGivesKeyword(site, HASTE) || tokenEntersAttacking(site)
+        (site) =>
+            (scriptGivesKeyword(site, HASTE) && !grantsOwnHaste(site)) ||
+            tokenEntersAttacking(site)
     );
+}
+
+/** Whether a script grants the creature itself haste: a point of its
+ *  score, as a printed haste is. */
+function scriptHastesItself(def: ExpandedCardDefinition): boolean {
+    return scriptedSitesOf(def).some(grantsOwnHaste);
 }
 
 /** Whether the card's creatures attack each combat if able (CR 508.1d). */
@@ -391,6 +430,7 @@ function attackScore(def: ExpandedCardDefinition): {
     });
     if (keywords.has("double strike")) score += power;
     if (keywords.has("riot")) score += 1;
+    if (!keywords.has(HASTE) && scriptHastesItself(def)) score += 1;
     if (forcesAttacks(def)) score += 1;
     score += attackRewardScore(def, def.power ?? 0);
     return { score, power };
@@ -480,11 +520,18 @@ function headlessTokenAttacks(def: ExpandedCardDefinition): UnreadShape[] {
     return [...sites].map((site) => ({ site, reason: HEADLESS_ATTACK }));
 }
 
-/** Whether the card attacks with a body of its own: a creature, or a
- *  Vehicle, which becomes one when crewed (CR 301.7b) and attacks with its
- *  printed power and keywords. */
+/** Whether the card attacks with a body of its own: a creature, a Vehicle,
+ *  which becomes one when crewed (CR 301.7b) and attacks with its printed
+ *  power and keywords, or a Spacecraft, one once stationed (CR 721.2): never
+ *  read by the clauses of a card that is no creature, which take no mana
+ *  value bar. */
 function attacksAsCreature(def: ExpandedCardDefinition): boolean {
-    return hasType(def, "Creature") || (def.subtypes ?? []).includes("Vehicle");
+    const subtypes = def.subtypes ?? [];
+    return (
+        hasType(def, "Creature") ||
+        subtypes.includes("Vehicle") ||
+        subtypes.includes("Spacecraft")
+    );
 }
 
 function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {

@@ -1217,6 +1217,11 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Force of Nature",
             "Craterhoof Behemoth",
             "Kroxa and Kunoros",
+            // Haste a script grants the card itself (unearth, CR 702.84a) is
+            // a point of its score, not a grant to others; a Spacecraft is
+            // read as the creature it becomes (CR 721.2), above the bar.
+            "Kederekt Leviathan",
+            "Specimen Freighter",
             "Battlesong Berserker",
             "Rafiq of the Many",
             "Thorncaster Sliver",
