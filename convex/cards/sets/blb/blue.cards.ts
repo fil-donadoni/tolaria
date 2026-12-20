@@ -108,7 +108,7 @@ export const azureBeastbinder = defineCard(() => ({
     ],
 }));
 
-// Thought Shucker — {1}{U} Creature — Rat Rogue, 1/1. "Threshold — {1}{U}: Put
+// Thought Shucker — {1}{U} Creature — Rat Rogue, 1/3. "Threshold — {1}{U}: Put
 // a +1/+1 counter on this creature and draw a card. Activate only if there are
 // seven or more cards in your graveyard and only once."
 //
@@ -129,7 +129,7 @@ export const thoughtShucker = defineCard(() => ({
     types: ["Creature"],
     subtypes: ["Rat", "Rogue"],
     power: 1,
-    toughness: 1,
+    toughness: 3,
     activatedAbilities: [
         {
             id: "thought-shucker-threshold",
