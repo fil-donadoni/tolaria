@@ -2243,7 +2243,7 @@ describe("the bisect grants Contained RED (ADR 0163 §§ 2-3)", () => {
             expect(log.writes).toEqual([]);
         });
 
-        it("no culprit files one P0: bug + area:workflow carry it, never a ## Band line", () => {
+        it("no culprit files one issue, never a ## Band line (issue #13737)", () => {
             const { fx, log } = world({ evidence: noCulpritEvidence() });
             expect(settleContainedGrant(RED, fx)).toBe(true);
             expect(log.filed).toHaveLength(1);
