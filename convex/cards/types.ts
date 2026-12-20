@@ -13702,6 +13702,14 @@ export interface SpellCastEvent {
      *  spellCastTrigger.ts`) reads it. Optional like the field above: a
      *  hand-built fixture without it reads as "no spell of any type yet". */
     casterSpellTypeCountsThisTurn?: Partial<Record<CardType, number>>;
+    /** CR 601.2i / 205.3 — the spells the caster had cast BEFORE this one this
+     *  turn, in order (`PlayerState.spellRecordsCastThisTurn` read prior to
+     *  this spell's record). `firstSpellOfSubtypeThisTurn` reads it. Optional
+     *  like the tallies above: a hand-built fixture reads as "no prior spell". */
+    casterPriorSpellsThisTurn?: ReadonlyArray<{
+        cardId: string;
+        subtypes: ReadonlyArray<string>;
+    }>;
     /** CR 601.2a — the zone the spell was cast from, off
      *  `StackItem.castFromZone`, for "whenever you cast a spell from exile".
      *  Optional like the tallies above: a hand-built fixture has no zone. */

@@ -395,6 +395,7 @@ export const PLAYER_SHAPE_RULES: {
     equipActivationsThisTurn: HASH,
     manaSpentOnSpellsThisTurn: HASH,
     spellColorsCastThisTurn: HASH,
+    spellRecordsCastThisTurn: HASH,
     keywordsUntilEndOfTurn: HASH,
     spellsCastThisGame: HASH,
     gameCounts: TELEMETRY,

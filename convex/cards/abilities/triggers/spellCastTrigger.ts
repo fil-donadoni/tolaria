@@ -195,6 +195,31 @@ export function nthSpellOfTypeThisTurn(
     };
 }
 
+/** "This is the first <subtype> spell [other than <this card>] you've cast this
+ *  turn" (CR 601.2i, CR 205.3) — true when the cast spell has `subtype` and the
+ *  caster had cast no earlier spell of that subtype this turn. With
+ *  `exceptSelf`, spells of the source's own card never count: the cast spell
+ *  itself must not be it, and an earlier cast of it is not an earlier Otter
+ *  ("the first Otter spell other than Alania"). Reads the event's pre-cast
+ *  record (`casterPriorSpellsThisTurn`), so it is the answer at the moment of
+ *  casting. Usable as `condition` and `interveningIf` (CR 603.4). */
+export function firstSpellOfSubtypeThisTurn(
+    subtype: string,
+    opts: { exceptSelf?: boolean } = {}
+): NonNullable<SpellCastTriggerArgs["condition"]> {
+    return (event, self) => {
+        const selfCardId = (self.card as { id?: string }).id;
+        const excluded = (cardId: string) =>
+            opts.exceptSelf === true && cardId === selfCardId;
+        if (!event.spellSubtypes.includes(subtype)) return false;
+        if (excluded(event.spellCardId)) return false;
+        return !(event.casterPriorSpellsThisTurn ?? []).some(
+            (prior) =>
+                prior.subtypes.includes(subtype) && !excluded(prior.cardId)
+        );
+    };
+}
+
 function castInScope(
     event: SpellCastEvent | SpellCopiedEvent,
     self: PermanentView,
