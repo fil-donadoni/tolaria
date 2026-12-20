@@ -89585,6 +89585,14 @@
         "firstPrintSet": "fem"
     },
     {
+        "name": "Season of Loss",
+        "scryfallId": "cc540652-916b-45c5-ae5a-0a0bc557cee1",
+        "oracleId": "31b5d0ad-3a4d-4f43-b0a9-c9f7a362680f",
+        "firstSet": "blb",
+        "firstPrintId": "cc540652-916b-45c5-ae5a-0a0bc557cee1",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Season of the Burrow",
         "scryfallId": "33bf9c60-4e58-48a4-8e53-abef7ab3b671",
         "oracleId": "8e013e51-1684-4f58-8fe1-3588b6fbb5b5",
