@@ -234,6 +234,22 @@ describe("milled picks the canned run cannot size keep their skips", () => {
         }
     );
 
+    it("a Town gate over a pick the canned run cannot seed keeps the if's card-dependent skip", () => {
+        const { plans } = planSmokeBranches([
+            { ...MILL, count: 2 } as EffectOp,
+            PICK,
+            MOVE,
+            TOWN_GATE,
+        ]);
+        expect(plans).toHaveLength(1);
+        const plan = plans[0]!;
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(
+            plan.skips.filter((s) => s.op?.op === "if").map((s) => s.code)
+        ).toContain("runtime-amount");
+    });
+
     it("a mill nothing picks from keeps its skip", () => {
         expect(opsSkipped([MILL])).toEqual([["mill", "op-own-tests"]]);
     });

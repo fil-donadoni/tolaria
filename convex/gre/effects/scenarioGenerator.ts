@@ -13490,9 +13490,13 @@ export function planSmokeBranches(
     const seenIfs = new Set<IfOp>();
 
     const pickSubtypes = new Set<string>();
+    let asksMilledPick = false;
     for (let i = 0; i < ifs.length; i++) {
-        const asked = askedPickRead(ifs[i]!.predicate, pickReads);
+        const predicate = ifs[i]!.predicate;
+        const asked = askedPickRead(predicate, pickReads);
         if (asked !== undefined) pickSubtypes.add(asked.subtype);
+        if (movedMilledSubtypeRead(predicate, pickReads.movedMilled))
+            asksMilledPick = true;
     }
     const worldList = branchWorlds(kickerIdsRead(ifs), seedings, [
         ...pickSubtypes,
@@ -13639,6 +13643,9 @@ export function planSmokeBranches(
     // branch runs, the script reports its per-Op skips, attributed to their
     // Ops, exactly as before the answer was modelled.
     if (run.size === 0 && answered.size > 0) return legacy();
+    // A milled pick the canned run cannot seed decides no branch: the `if`
+    // keeps the skip its runtime ref raised before the pick was modelled.
+    if (run.size === 0 && asksMilledPick) return legacy();
     if (run.size === 0) return { plans: [skipPlan(skipped)], skipped: [] };
     return { plans: [...run.values()], skipped };
 }
