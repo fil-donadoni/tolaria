@@ -75,12 +75,19 @@ export function gateSectionStatic(
     const applies = effect.applies as (
         target: PermanentView,
         source: PermanentView,
-        ctx: unknown
+        ctx: unknown,
+        state?: unknown
     ) => boolean;
     return {
         ...effect,
-        applies: (target: PermanentView, source: PermanentView, ctx: unknown) =>
-            inForce(source) && applies(target, source, ctx),
+        // `state` is the board a layer-6 target-side read may need (CR 301.5a
+        // "equipped creature"); dropping it would fail that read closed.
+        applies: (
+            target: PermanentView,
+            source: PermanentView,
+            ctx: unknown,
+            state?: unknown
+        ) => inForce(source) && applies(target, source, ctx, state),
     } as GateableStaticEffect;
 }
 

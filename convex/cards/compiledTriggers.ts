@@ -2551,10 +2551,11 @@ function resolveTriggerHead(
         );
     if (
         descriptor.additionalTargetRequirements !== undefined &&
-        head.kind !== "entered"
+        head.kind !== "entered" &&
+        head.kind !== "phase"
     )
         throw new Error(
-            `compiled trigger ${descriptor.id}: additionalTargetRequirements need an entered head`
+            `compiled trigger ${descriptor.id}: additionalTargetRequirements need an entered or phase head`
         );
     refuseUnplacedFields(descriptor);
     // CR 700.2b — the chosen mode carries the body, so the ability-level
@@ -3099,6 +3100,12 @@ function resolveTriggerHead(
                     : {}),
                 ...(descriptor.zone !== undefined
                     ? { zone: descriptor.zone }
+                    : {}),
+                ...(descriptor.additionalTargetRequirements !== undefined
+                    ? {
+                          additionalTargetRequirements:
+                              descriptor.additionalTargetRequirements.slice(),
+                      }
                     : {}),
                 phase: head.phase,
                 ...(head.phases !== undefined ? { phases: head.phases } : {}),
