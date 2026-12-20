@@ -61,10 +61,15 @@ import {
     mulliganCandidates,
 } from "@convex/gre/ai/playbook/mulliganCandidates";
 import type { PlaybookReply } from "@convex/gre/ai/playbook/remote";
+import { chooseMulliganBottoms } from "./mulligan-bottoms";
+
+export { chooseMulliganBottoms } from "./mulligan-bottoms";
 
 /** One card of the bot's OWN hand as the mulligan view carries it (issue
  *  #12021). Every field comes from the seat's own hand, which the bot's seat
- *  already sees — nothing of the opponent's. */
+ *  already sees — nothing of the opponent's. The keep-or-mulligan band reads
+ *  `isLand`; the bottoming (`chooseMulliganBottoms`) reads `isLand`,
+ *  `manaCost` and `producedColors` too. */
 export type MulliganHandCard = {
     /** The card INSTANCE id — what a `mulligan-bottom` submission selects. */
     id: string;
@@ -115,8 +120,9 @@ export type BotView = {
     mulliganBottoming?: boolean;
     /** The bot's opening hand while a mulligan decision (declaration or
      *  bottoming) is owed — one {@link MulliganHandCard} per card of the
-     *  bot's OWN hand (issue #12021). The land-count keep/mull heuristic and
-     *  the bottom-N selection read only `id` + `isLand`. */
+     *  bot's OWN hand (issue #12021). The land-count keep/mull heuristic
+     *  reads `isLand`; the bottom-N selection (`chooseMulliganBottoms`) reads
+     *  the land flag, the mana cost and the produced colours. */
     mulliganHand?: MulliganHandCard[];
     /** CR 103.1 — true when the bot is the starting player (on the play),
      *  false when on the draw. Set only in the mulligan window, beside
@@ -772,47 +778,6 @@ function decideMulligan(view: BotView): BotAction {
         return { kind: "mull" };
     }
     return { kind: "keep" };
-}
-
-/** Choose which `count` cards to put on the bottom after a mulligan keep
- *  (CR 103.5). Heuristic: shed excess lands first (aiming to keep ~40% lands in
- *  the final hand, at least one), then the trailing spells; deterministic by
- *  hand order. Returns exactly `count` ids (or all of them if `count` exceeds
- *  the hand). */
-export function chooseMulliganBottoms(
-    hand: { id: string; isLand: boolean }[],
-    count: number
-): string[] {
-    if (count <= 0) return [];
-    if (count >= hand.length) return hand.map((c) => c.id);
-
-    const lands = hand.filter((c) => c.isLand);
-    const spells = hand.filter((c) => !c.isLand);
-    const keep = hand.length - count;
-    const targetKeepLands = Math.min(
-        lands.length,
-        Math.max(keep > 0 ? 1 : 0, Math.round(keep * 0.4))
-    );
-    let landsToBottom = Math.min(
-        count,
-        Math.max(0, lands.length - targetKeepLands)
-    );
-
-    const bottoms: string[] = [];
-    // Excess lands, taken from the back of the hand for a stable order.
-    for (let i = lands.length - 1; i >= 0 && landsToBottom > 0; i--) {
-        bottoms.push(lands[i].id);
-        landsToBottom--;
-    }
-    // Fill the rest with trailing spells.
-    for (let i = spells.length - 1; i >= 0 && bottoms.length < count; i--) {
-        bottoms.push(spells[i].id);
-    }
-    // Fallback: if spells ran out, bottom remaining lands.
-    for (let i = 0; i < lands.length && bottoms.length < count; i++) {
-        if (!bottoms.includes(lands[i].id)) bottoms.push(lands[i].id);
-    }
-    return bottoms.slice(0, count);
 }
 
 /** The Playbook's answer at the opening hand (ADR 0187, issue #12022): the

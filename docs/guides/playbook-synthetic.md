@@ -278,8 +278,19 @@ bun run playbook:synthetic plan --run $RUN --deck <deck id> \
   seed and the deal number. That id is put on one side of the split like a
   game id, and a hand on the exam side is skipped: the next deal replaces it.
   Nobody played the hand, so the Bot's move recorded for it is the move the
-  present rule makes (`botPickIndex`). The report compares the model's answer
-  against that move.
+  present rule makes (`botPickIndex`). The present rule reads each card from
+  its definition (land, colours, mana cost, produced colours), the way the
+  Bot's view reads its hand. The report compares the model's answer against
+  that move.
+- **The bottoming against the Verdicts.** After `judge`,
+  `bun run playbook:synthetic bottoming --run $RUN` reads `judged.jsonl` and
+  prints how often a bottoming rule names a candidate the Verdict names, at
+  three points. The first point is the rule the round was planned with (the
+  recorded `botPickIndex`). The second is today's rule reading only which
+  cards are lands. The third is today's rule reading colours and costs too.
+  Each point splits the rest by how the rule differs from the Verdict: more
+  or fewer lands bottomed, or the same land count with the wrong lands, the
+  wrong spells, or both. It prints aggregates only.
 - **A hole round.** The store has no entry of the mulligan kinds yet, so
   `plan` writes `hole-kinds.json` with `mulligan` and `mulligan-bottom`, and
   `lower` admits answers by kind (ADR 0187 Amendment IV). Entries record

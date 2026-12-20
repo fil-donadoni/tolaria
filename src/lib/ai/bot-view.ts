@@ -54,11 +54,7 @@ import {
     canBeholdFrom,
 } from "@convex/gre/behold";
 import { hasControlledSinceTurnStart } from "@convex/gre/controlContinuity";
-import {
-    getCardColors,
-    getColorsFromCost,
-    getCardColorIdentity,
-} from "@convex/cards/colors";
+import { getColorsFromCost, getCardColorIdentity } from "@convex/cards/colors";
 // `@convex/cards` is the CLIENT entry (`convex/cards/client.ts` via the Vite
 // alias): the runtime registry only, never the catalogue. Both names below are
 // registry seams — see `nameCardDefaultFor` for why the fallback enumerates the
@@ -97,6 +93,7 @@ import type {
     MulliganHandCard,
     OwedChoice,
 } from "./brain";
+import { mulliganCardFieldsOf } from "./mulligan-bottoms";
 
 /** Whether the bot still owes a combat-damage confirmation this step. True only
  *  when a damage step is open (`damageConfirmed === false`), the bot is one of
@@ -135,12 +132,9 @@ function toMulliganHandCard(card: SlimCardInstance): MulliganHandCard {
         id: card.id,
         name: def?.name ?? card.card.id,
         isLand,
-        // CR 105.2 / 202.2 — printed colours: cost plus colour indicator.
-        colors: def ? getCardColors(def) : [],
-        ...(def?.manaCost ? { manaCost: { ...def.manaCost } } : {}),
-        // A land's produced colours: basic land types + declared mana
-        // abilities, the same reading `producibleColors` makes in play.
-        producedColors: isLand && def ? getCardColorIdentity(def) : [],
+        ...(def
+            ? mulliganCardFieldsOf(def, isLand)
+            : { colors: [], producedColors: [] }),
     };
 }
 
