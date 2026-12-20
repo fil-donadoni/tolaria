@@ -107557,6 +107557,14 @@
         "firstPrintSet": "dka"
     },
     {
+        "name": "Thought Shucker",
+        "scryfallId": "44b0d83b-cc41-4f82-892c-ef6d3293228a",
+        "oracleId": "33f4fcd5-4eea-4146-a564-da5511a8ee0a",
+        "firstSet": "blb",
+        "firstPrintId": "44b0d83b-cc41-4f82-892c-ef6d3293228a",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Thought Vessel",
         "scryfallId": "e0cd769e-1aaf-458c-849f-3b6ebc7fd8c5",
         "oracleId": "9965d9c5-2ebf-4a6c-930e-55c5890979be",
