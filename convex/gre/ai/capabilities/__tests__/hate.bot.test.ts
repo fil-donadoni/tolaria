@@ -83,8 +83,10 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Ruham Djinn",
             // Creatures of one chosen type (the owner's NO).
             "Engineered Plague",
-            // A sweep of enchantments; piles and keeps of lands only.
+            // A sweep of enchantments, of noncreature permanents; piles and
+            // keeps of lands only.
             "Tranquility",
+            "Filter Out",
             "Bend or Break",
             "Global Ruin",
             // An Aura's -2/-2 lowers the one creature it enchants.
