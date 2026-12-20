@@ -4,7 +4,8 @@
 // Four families, read off docs/agents/triage-labels.md:
 //   area   — every `area:*` label (derived from the labels present, so a new
 //            area shows up without an edit here);
-//   model  — every `model:*` label, plus the unlabelled default tier;
+//   model  — every `model:*` label (an unlabelled issue may still route by
+//            area, `tolaria.config.json` `modelRouting.areas`);
 //   type   — the filing types (`bug`, `enhancement`, `prd`, `user-report`)
 //            and the issue sources the queue treats as types;
 //   status — triage roles, claim labels and `needs-design`.
@@ -35,10 +36,10 @@ const STATUS_LABELS = [
     "wontfix",
 ] as const;
 
-/** The `none` row's label in each family. `model` names the default tier. */
+/** The `none` row's label in each family. */
 export const NONE_ROW: Record<IssueFamily, string> = {
     area: "(no area)",
-    model: "(no model label: default tier)",
+    model: "(no model:* label)",
     type: "(no type)",
     status: "(no status)",
 };

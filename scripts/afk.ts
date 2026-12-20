@@ -52,7 +52,10 @@ function runs(workflow: string, limit: number): RunRow[] {
 }
 
 function status(state: string): string {
-    const dispatches = runs(DISPATCH_WORKFLOW, 30);
+    // Every `issues: labeled` event starts a dispatcher run that skips unless
+    // the label is `ready-for-agent`: a busy half hour holds dozens of them
+    // above the last run that reported, so read deep.
+    const dispatches = runs(DISPATCH_WORKFLOW, 200);
     const last = lastReportingRun(dispatches);
     let lines: string[] = [];
     if (last !== null) {

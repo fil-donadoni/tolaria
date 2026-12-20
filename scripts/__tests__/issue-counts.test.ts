@@ -22,10 +22,10 @@ describe("issue counts by label family (issue #13707)", () => {
         ]);
     });
 
-    it("counts unlabelled issues as the default model tier", () => {
+    it("counts the issues wearing no model:* label", () => {
         expect(countFamily("model", ISSUES).rows).toEqual([
             { label: "model:fable", count: 1 },
-            { label: "(no model label: default tier)", count: 3 },
+            { label: "(no model:* label)", count: 3 },
         ]);
     });
 

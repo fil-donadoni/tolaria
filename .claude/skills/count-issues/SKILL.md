@@ -13,8 +13,8 @@ Run ONE command, the argument passed through:
 bun run issues:count $ARGUMENTS
 ```
 
-- no argument — every family: `area:*`, `model:*` (unlabelled = default
-  tier), type (`bug`, `enhancement`, `prd`, …), status (triage roles,
+- no argument — every family: `area:*`, `model:*` (routing by area still
+  applies to the unlabelled), type (`bug`, `enhancement`, `prd`, …), status (triage roles,
   `needs-triage`, `in-progress`, …); each family closes on the issues wearing
   none of its labels.
 - a family (`area`, `model`, `type`, `status`) — that family alone.
