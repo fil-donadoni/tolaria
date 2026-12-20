@@ -8,9 +8,10 @@
 
 import {
     defineCard,
-    type SpellMode,
     type Color,
+    type PermanentView,
     type SpellContext,
+    type StaticEffectContext,
 } from "../../types";
 import { pickDamageSource } from "../../abilities";
 
@@ -217,32 +218,34 @@ export const jihad = defineCard(() => ({
     // The opponent is chosen the same way and lands on `chosenPlayerId`, the
     // player the sacrifice trigger's count reads.
     entersWith: { asEnters: [{ kind: "mode" }, { kind: "opponent" }] },
-    modes: JIHAD_COLORS.map(
-        (color): SpellMode => ({
-            id: color,
-            label: JIHAD_COLOR_NAMES[color],
-            oracleText: `White creatures get +2/+1 as long as the chosen player controls a nontoken ${JIHAD_COLOR_NAMES[color]} permanent.`,
-            staticEffects: [
-                {
-                    kind: "pt-buff" as const,
-                    // CR 202.2 — the anthem always boosts WHITE creatures; only the
-                    // active-condition keys off the chosen colour.
-                    applies: (target, _source, ctx) =>
-                        ctx.isCreature(target) &&
-                        ctx.getColors(target).includes("W"),
-                    condition: (source, state, ctx) =>
-                        opponentControlsChosenColor(
-                            state.players.flatMap((p) => p.battlefield),
-                            source.controllerId,
-                            color,
-                            (c) => ctx.getColors(c)
-                        ),
-                    power: 2,
-                    toughness: 1,
-                },
-            ],
-        })
-    ),
+    modes: JIHAD_COLORS.map((color) => ({
+        id: color,
+        label: JIHAD_COLOR_NAMES[color],
+        oracleText: `White creatures get +2/+1 as long as the chosen player controls a nontoken ${JIHAD_COLOR_NAMES[color]} permanent.`,
+        staticEffects: [
+            {
+                kind: "pt-buff" as const,
+                // CR 202.2 — the anthem always boosts WHITE creatures; only the
+                // active-condition keys off the chosen colour.
+                applies: (
+                    target: PermanentView,
+                    _source: PermanentView,
+                    ctx: StaticEffectContext
+                ) =>
+                    ctx.isCreature(target) &&
+                    ctx.getColors(target).includes("W"),
+                condition: (source, state, ctx) =>
+                    opponentControlsChosenColor(
+                        state.players.flatMap((p) => p.battlefield),
+                        source.controllerId,
+                        color,
+                        (c) => ctx.getColors(c)
+                    ),
+                power: 2,
+                toughness: 1,
+            },
+        ],
+    })),
     triggerDescriptors: [
         {
             id: "jihad-sacrifice",

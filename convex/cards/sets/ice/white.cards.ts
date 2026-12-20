@@ -4,12 +4,12 @@
 // generic mana is encoded as `X: n` (e.g. {1}{G} → { X: 1, G: 1 }).
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 import type {
-    SpellMode,
     CardDefinition,
     Color,
     ManaCost,
     PermanentView,
     SpellContext,
+    StaticEffectContext,
 } from "../../types";
 import { isStrictlyMostCommonColor } from "../../colorPlurality";
 import { countSnowLands } from "../../snowReads";
@@ -456,40 +456,42 @@ export const callToArms = defineCard(() => ({
     // chokepoint on every entry path rather than at cast announcement. They
     // land on `chosenModeId` and `chosenPlayerId`.
     entersWith: { asEnters: [{ kind: "mode" }, { kind: "opponent" }] },
-    modes: CALL_TO_ARMS_COLORS.map(
-        (color): SpellMode => ({
-            id: color,
-            label: SCARAB_COLOR_NAMES[color],
-            oracleText: `White creatures get +1/+1 as long as ${SCARAB_COLOR_NAMES[color]} is the strict plurality colour among nontoken permanents the chosen player controls.`,
-            staticEffects: [
-                {
-                    kind: "pt-buff" as const,
-                    // CR 202.2 — the anthem always boosts WHITE creatures; only the
-                    // active-condition keys off the chosen colour's plurality.
-                    applies: (target, _source, ctx) =>
-                        ctx.isCreature(target) &&
-                        ctx.getColors(target).includes("W"),
-                    condition: (source, state, ctx) => {
-                        const theirs = state.players
-                            .find((p) => p.id === source.chosenPlayerId)
-                            ?.battlefield.filter((c) => !c.isToken);
-                        return (
-                            theirs !== undefined &&
-                            isStrictlyMostCommonColor(
-                                color,
-                                (tallied) =>
-                                    theirs.filter((c) =>
-                                        ctx.getColors(c).includes(tallied)
-                                    ).length
-                            )
-                        );
-                    },
-                    power: 1,
-                    toughness: 1,
+    modes: CALL_TO_ARMS_COLORS.map((color) => ({
+        id: color,
+        label: SCARAB_COLOR_NAMES[color],
+        oracleText: `White creatures get +1/+1 as long as ${SCARAB_COLOR_NAMES[color]} is the strict plurality colour among nontoken permanents the chosen player controls.`,
+        staticEffects: [
+            {
+                kind: "pt-buff" as const,
+                // CR 202.2 — the anthem always boosts WHITE creatures; only the
+                // active-condition keys off the chosen colour's plurality.
+                applies: (
+                    target: PermanentView,
+                    _source: PermanentView,
+                    ctx: StaticEffectContext
+                ) =>
+                    ctx.isCreature(target) &&
+                    ctx.getColors(target).includes("W"),
+                condition: (source, state, ctx) => {
+                    const theirs = state.players
+                        .find((p) => p.id === source.chosenPlayerId)
+                        ?.battlefield.filter((c) => !c.isToken);
+                    return (
+                        theirs !== undefined &&
+                        isStrictlyMostCommonColor(
+                            color,
+                            (tallied) =>
+                                theirs.filter((c) =>
+                                    ctx.getColors(c).includes(tallied)
+                                ).length
+                        )
+                    );
                 },
-            ],
-        })
-    ),
+                power: 1,
+                toughness: 1,
+            },
+        ],
+    })),
     triggerDescriptors: [
         {
             id: "call-to-arms-sacrifice",
