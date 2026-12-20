@@ -470,11 +470,15 @@ function layer6EffectsFor(
                 applies: (
                     t: PermanentView,
                     s: PermanentView,
-                    c: typeof STATIC_EFFECT_CTX
+                    c: typeof STATIC_EFFECT_CTX,
+                    st: LayerStateView
                 ) => boolean;
             }
         ).applies;
-        if (!applies(target, source, STATIC_EFFECT_CTX)) continue;
+        // The board rides along for a target-side read the target's view
+        // cannot answer — CR 301.5a "equipped creature" (`PermanentFilter
+        // .equipped`): the attachment is on the Equipment, not the target.
+        if (!applies(target, source, STATIC_EFFECT_CTX, state)) continue;
         const id = `ce6-src-${source.id}-${index}`;
         templates.set(id, { source, effect });
         entries.push({
@@ -785,11 +789,13 @@ function resolveLayer6Action(
                 applies: (
                     t: PermanentView,
                     s: PermanentView,
-                    c: typeof STATIC_EFFECT_CTX
+                    c: typeof STATIC_EFFECT_CTX,
+                    st: LayerStateView
                 ) => boolean;
             }
         ).applies;
-        if (!applies(target, source, STATIC_EFFECT_CTX)) return undefined;
+        if (!applies(target, source, STATIC_EFFECT_CTX, state))
+            return undefined;
         const condition = (
             effect as {
                 condition?: (

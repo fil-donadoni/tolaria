@@ -10441,11 +10441,19 @@ export type StaticPTSet = {
 export interface StaticKeywordGrant {
     kind: "keyword-grant";
     /** Predicate: does this grant apply to `target` given `source`? For
-     *  auras, use the exported `AURA_AFFECTS_HOST` constant. */
+     *  auras, use the exported `AURA_AFFECTS_HOST` constant.
+     *
+     *  `state` is the board the layer-6 derivation walks (`gre/layer6.ts`), for
+     *  a TARGET-side read the target's view cannot answer — "equipped
+     *  creatures you control" (CR 301.5a), where the attachment lives on the
+     *  Equipment, not on the creature (`PermanentFilter.equipped`). Optional:
+     *  a reader outside layer 6 passes none, and a board read then fails
+     *  closed. */
     applies: (
         target: PermanentView,
         source: PermanentView,
-        ctx: StaticEffectContext
+        ctx: StaticEffectContext,
+        state?: StaticEffectStateView
     ) => boolean;
     /** Optional source-level gate (CR 611.2c — "as long as ..."), mirroring
      *  `StaticPTBuff.condition` (issue #1095, generalize-don't-add). Evaluated

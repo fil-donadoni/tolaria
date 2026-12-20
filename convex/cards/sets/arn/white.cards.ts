@@ -6,7 +6,13 @@
 // identity of their mana cost (CR 202.2); lands and artifacts (no coloured
 // cost) live in colorless.ts.
 
-import { defineCard, type Color, type SpellContext } from "../../types";
+import {
+    defineCard,
+    type Color,
+    type PermanentView,
+    type SpellContext,
+    type StaticEffectContext,
+} from "../../types";
 import { pickDamageSource } from "../../abilities";
 
 export const armyOfAllah = defineCard(() => ({
@@ -221,7 +227,11 @@ export const jihad = defineCard(() => ({
                 kind: "pt-buff" as const,
                 // CR 202.2 — the anthem always boosts WHITE creatures; only the
                 // active-condition keys off the chosen colour.
-                applies: (target, _source, ctx) =>
+                applies: (
+                    target: PermanentView,
+                    _source: PermanentView,
+                    ctx: StaticEffectContext
+                ) =>
                     ctx.isCreature(target) &&
                     ctx.getColors(target).includes("W"),
                 condition: (source, state, ctx) =>

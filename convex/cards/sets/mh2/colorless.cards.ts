@@ -3,7 +3,7 @@
 // artifacts (no coloured cost) live here per the colour-split convention.
 
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import type { SpellContext } from "../../types";
+import type { SpellContext, StaticKeywordGrant } from "../../types";
 import { constructArtifactsYouControlToken } from "../../sharedTokens";
 import { equipAbility } from "../../abilities/equipment";
 import { MODULAR_TRIGGER_ID } from "../../abilities/modular";
@@ -398,14 +398,16 @@ export const scionOfDraco = defineCard(() => ({
             ["R", "first strike"],
             ["G", "trample"],
         ] as const
-    ).map(([color, keyword]) => ({
-        kind: "keyword-grant" as const,
-        applies: (target, source, ctx) =>
-            target.types.includes("Creature") &&
-            target.controllerId === source.controllerId &&
-            ctx.getColors(target).includes(color),
-        keyword,
-    })),
+    ).map(
+        ([color, keyword]): StaticKeywordGrant => ({
+            kind: "keyword-grant" as const,
+            applies: (target, source, ctx) =>
+                target.types.includes("Creature") &&
+                target.controllerId === source.controllerId &&
+                ctx.getColors(target).includes(color),
+            keyword,
+        })
+    ),
 }));
 
 // Zabaz, the Glimmerwasp — Modular 1 (CR 702.43a, the `"modular 1"` keyword

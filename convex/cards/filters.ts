@@ -206,6 +206,17 @@ export interface PermanentFilter {
      *  `EffectCardFilter.hasCounter`, which `toPermanentFilter` does not
      *  propagate. AND with every other field. */
     hasCounter?: { type: string };
+    /** CR 301.5a — "equipped creature": `true` keeps only permanents an
+     *  Equipment is attached to, `false` only those with none. Read off
+     *  `MatchablePermanent.equipped`, which only a caller holding the BOARD can
+     *  answer (the attachment lives on the Equipment's `attachedTo`, never on
+     *  the host) — `isEquippedOnBoard` below. **Fail-CLOSED both ways**: an
+     *  unpopulated field matches neither `true` nor `false`, so a reader with
+     *  no board can never widen the set. The one board-holding static reader
+     *  is the layer-6 derivation (`gre/layer6.ts`); a recomputed kind's
+     *  predicate (a layer-7 `pt-buff`) gets no board and matches nothing.
+     *  AND with every other field. */
+    equipped?: boolean;
     /** Inclusive lower bound on HOW MANY colors the permanent has (CR 105.2b,
      *  issue #3837) — the battlefield-side counterpart of
      *  `EffectCardFilter.colorCountAtLeast`, propagated 1:1 by
@@ -425,6 +436,10 @@ export interface MatchablePermanent {
      *  narrows what may be sacrificed). */
     controlledSinceTurnStart?: boolean;
     colors?: ReadonlyArray<Color>;
+    /** CR 301.5a — whether an Equipment is attached to this permanent, from
+     *  `isEquippedOnBoard`. Read by `PermanentFilter.equipped`; absent → that
+     *  filter fails closed. */
+    equipped?: boolean;
     /** Counters on the permanent by kind (CR 122.1). Read by
      *  `PermanentFilter.hasCounter`; absent → that filter fails closed. */
     counters?: Readonly<Record<string, number>>;
@@ -508,6 +523,45 @@ export function permanentFilterReadsSupertypes(
         filter.excludeSupertypes !== undefined ||
         (filter.any?.some(permanentFilterReadsSupertypes) ?? false)
     );
+}
+
+/** Whether `filter` asks `equipped` anywhere, its `any` clauses included — so
+ *  a caller pays the board scan `isEquippedOnBoard` costs only when it does. */
+export function permanentFilterReadsEquipped(filter: PermanentFilter): boolean {
+    return (
+        filter.equipped !== undefined ||
+        (filter.any?.some(permanentFilterReadsEquipped) ?? false)
+    );
+}
+
+/** CR 301.5a — whether an Equipment on `board` is attached to `permanentId`.
+ *  The attachment is recorded on the Equipment (`attachedTo`), so the answer
+ *  is a board read; the Equipment subtype is the live one (CR 301.5c — an
+ *  Equipment that loses the subtype can't equip), and an Aura is not one. */
+export function isEquippedOnBoard(
+    board: {
+        readonly players: ReadonlyArray<{
+            readonly battlefield: ReadonlyArray<{
+                readonly attachedTo?: string;
+                readonly subtypes: ReadonlyArray<string>;
+            }>;
+        }>;
+    },
+    permanentId: string
+): boolean {
+    const players = board.players;
+    for (let i = 0; i < players.length; i++) {
+        const battlefield = players[i].battlefield;
+        for (let j = 0; j < battlefield.length; j++) {
+            const permanent = battlefield[j];
+            if (
+                permanent.attachedTo === permanentId &&
+                permanent.subtypes.includes("Equipment")
+            )
+                return true;
+        }
+    }
+    return false;
 }
 
 /** Returns true if every constraint in `filter` is satisfied by `card`.
@@ -651,6 +705,11 @@ export function matchesPermanentFilter(
         const chosen = ctx?.selfChosenName;
         if (chosen === undefined || ctx?.hasName?.(card, chosen) !== true)
             return false;
+    }
+    // CR 301.5a — an Equipment attached. Strict equality: an unanswered read
+    // (`undefined`) matches neither `true` nor `false`, so it fails closed.
+    if (filter.equipped !== undefined && card.equipped !== filter.equipped) {
+        return false;
     }
     // CR 122.1 — a counter of the named kind on the permanent.
     if (filter.hasCounter !== undefined) {
