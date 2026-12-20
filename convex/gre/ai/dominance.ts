@@ -1906,6 +1906,8 @@ export const IGNORED_MOVER_PLAYER_KEYS = [
     "spellTypesCastThisTurn",
     // …and its per-spell colour record.
     "spellColorsCastThisTurn",
+    // …and its per-spell card/subtype record.
+    "spellRecordsCastThisTurn",
     "qualifyingActionThisTurn",
 ] as const;
 

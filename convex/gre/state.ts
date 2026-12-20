@@ -10229,6 +10229,17 @@ export function emitSpellCastEvent(
             caster.spellColorsCastThisTurn ?? []
         ).concat([colors.slice()]);
     }
+    // CR 601.2i / 205.3 — the per-spell record (card id + subtypes), read
+    // before this spell is appended, for "the first <subtype> spell other
+    // than <card> you've cast this turn".
+    const casterPriorSpellsThisTurn = (
+        caster?.spellRecordsCastThisTurn ?? []
+    ).map((r) => ({ cardId: r.cardId, subtypes: r.subtypes.slice() }));
+    if (caster) {
+        caster.spellRecordsCastThisTurn = (
+            caster.spellRecordsCastThisTurn ?? []
+        ).concat([{ cardId, subtypes: item.subtypes.slice() }]);
+    }
     // Lifetime per-player tally (issue #790) — same choke point, never reset.
     // Powers "the caster's first spell of the GAME" (Once Upon a Time), which
     // the per-turn counter above can't answer since it resets every turn.
@@ -10278,6 +10289,7 @@ export function emitSpellCastEvent(
         priorSpellCount,
         casterSpellCountThisTurn,
         casterSpellTypeCountsThisTurn,
+        casterPriorSpellsThisTurn,
         ...(manaSpentToCast !== undefined ? { manaSpentToCast } : {}),
         // CR 202.3e — the spell's mana value on the stack, X included.
         ...(def

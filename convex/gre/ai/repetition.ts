@@ -134,6 +134,7 @@ const TALLY_PLAYER_KEYS = [
     "spellsWarpedThisTurn",
     "equipActivationsThisTurn",
     "spellColorsCastThisTurn",
+    "spellRecordsCastThisTurn",
     "drawnThisTurn",
     "leftGraveyardThisTurn",
     "nontokenCreaturesToGraveyardThisTurn",

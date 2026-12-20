@@ -2365,6 +2365,16 @@ export type PlayerState = {
      *  turn (`advanceTurn`). Read by the `spellsCastThisTurn` Effect Value
      *  ("if an opponent has cast a blue or black spell this turn"). */
     spellColorsCastThisTurn?: Color[][];
+    /** CR 601.2i / 205.3 — one record per spell THIS PLAYER has cast during
+     *  the current turn, in cast order: the card's definition id and the
+     *  subtypes it had as it became cast. Lets a cast trigger ask "the first
+     *  Otter spell other than <this card> you've cast this turn", which a
+     *  count cannot answer (the exclusion is by card, the quality by subtype).
+     *  Recorded at the cast choke point (`emitSpellCastEvent`), so a copy
+     *  (never cast, CR 707.10) is absent; reset at the start of each turn
+     *  (`advanceTurn`). Snapshotted before the cast onto
+     *  `SpellCastEvent.casterPriorSpellsThisTurn`. */
+    spellRecordsCastThisTurn?: { cardId: string; subtypes: string[] }[];
     /** CR 611.2a / 514.2 — keyword abilities THIS PLAYER has gained "until end
      *  of turn" from a resolved spell or ability ("You gain hexproof from blue
      *  and from black until end of turn", "You gain shroud until end of
