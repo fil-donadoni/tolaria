@@ -42,7 +42,8 @@ const CAPABILITY_OPTIONS = CAPABILITY_REGISTRY.map((row) => ({
 /** Search plus the tab's MultiCombobox filters — OR within one, AND across
  *  (`filterCards`). Status on both tabs; Archetype on the Archetypes tab;
  *  Enabler, Payoff and the Capability Sample queue on the Capabilities
- *  tab: a chosen sample lists its drawn cards in place of the cube's. */
+ *  tab: a chosen sample lists its drawn cards in place of the cube's, and
+ *  adds the Derivator YES/NO filter (precision / recall half). */
 export default function CardProfilesFilters({
     tab,
     filters,

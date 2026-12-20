@@ -5,8 +5,8 @@ import { describe, it, expect } from "vitest";
 import {
     buildScopeCardProfiles,
     EMPTY_PROFILE_LAYERS,
+    listCardsByIds,
 } from "@convex/limited/cardProfilesCore";
-import { listCardsByIds } from "@convex/limited/cardProfilesCore";
 import { CUBE_SOURCE_KEY } from "@convex/limited/cube";
 import { tryGetCardByName } from "@convex/cards";
 import type { CapabilitySampleFile } from "@convex/gre/ai/capabilities/sample";
