@@ -9,6 +9,7 @@ import type {
     ManaCost,
     PermanentView,
     SpellContext,
+    StaticEffectContext,
 } from "../../types";
 import { isStrictlyMostCommonColor } from "../../colorPlurality";
 import { countSnowLands } from "../../snowReads";
@@ -464,7 +465,11 @@ export const callToArms = defineCard(() => ({
                 kind: "pt-buff" as const,
                 // CR 202.2 — the anthem always boosts WHITE creatures; only the
                 // active-condition keys off the chosen colour's plurality.
-                applies: (target, _source, ctx) =>
+                applies: (
+                    target: PermanentView,
+                    _source: PermanentView,
+                    ctx: StaticEffectContext
+                ) =>
                     ctx.isCreature(target) &&
                     ctx.getColors(target).includes("W"),
                 condition: (source, state, ctx) => {

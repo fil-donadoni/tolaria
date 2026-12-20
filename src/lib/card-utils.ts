@@ -4896,6 +4896,12 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     // trigger-condition count alone; no shipped may-pay, board-highlight or
     // cost filter carries it, and an unpopulated reader fails closed.
     hasCounter: "intentionally-absent",
+    // CR 301.5a — "equipped" is a BOARD read (the attachment lives on the
+    // Equipment's `attachedTo`), answered only where the layer-6 derivation
+    // hands the compiled-static scope its board; no shipped may-pay,
+    // board-highlight or cost filter carries it, and an unanswered read fails
+    // closed.
+    equipped: "intentionally-absent",
     // Was "intentionally-absent" until `toMatchablePermanent` gained its
     // optional `turnState` parameter (the `currentTurn` parameter that note
     // asked for, added alongside `controlledSinceTurnStart` below since both
@@ -5019,6 +5025,12 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     // trigger-condition count alone; no shipped may-pay, board-highlight or
     // cost filter carries it, and an unpopulated reader fails closed.
     hasCounter: "intentionally-absent",
+    // CR 301.5a — "equipped" is a BOARD read (the attachment lives on the
+    // Equipment's `attachedTo`), answered only where the layer-6 derivation
+    // hands the compiled-static scope its board; no shipped may-pay,
+    // board-highlight or cost filter carries it, and an unanswered read fails
+    // closed.
+    equipped: "intentionally-absent",
 };
 
 /** Count of a chooser's battlefield permanents that satisfy a `may-pay` cost's
