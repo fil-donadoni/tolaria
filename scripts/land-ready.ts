@@ -24,6 +24,7 @@
  *   - the PR's body/diff refusals still owed (`LAND_CHECK_NAMES`,
  *     `pr-checks.ts`) and the `review:` line of a code PR. No escape: a
  *     refusal is the PR's;
+ *   - no CR citation left open by the branch (`cr:lint --mine`);
  *   - `tsc` green locally: `bun run batch:gate --job=types`, the gate's own
  *     job (derived state rebuilt in the tree, the product type-check, the
  *     admitted guards). Red → exit 1, no label; the announced, logged escape
@@ -138,6 +139,21 @@ import {
 export const PREQUEUE_ESCAPE_ENV = "TOLARIA_PREQUEUE_RED_OK";
 /** The one job of the Batch Gate a session runs before the hand-off. */
 const LOCAL_GATE_JOB: GateJob = "types";
+
+/**
+ * What a session owes locally before the hand-off (ADR 0191 §5): the gate's own
+ * `types` job, and no CR citation left open by the branch (issue #13680) — the
+ * gate runs no `cr:lint`, so nothing else sees one before the merge.
+ */
+export const LOCAL_CHECKS: readonly string[] = [
+    `bun run batch:gate --job=${LOCAL_GATE_JOB}`,
+    "bun run cr:lint --mine",
+];
+
+/** Runs every check, so one run names every red; returns the red commands. */
+export function runLocalChecks(exec: (command: string) => boolean): string[] {
+    return LOCAL_CHECKS.filter((command) => !exec(command));
+}
 
 export interface PreQueueDeps {
     /** Run one command in the worktree; its output goes to the terminal. */
@@ -724,31 +740,26 @@ function preQueueGate(pr: number, headOid: string, prBody: string): void {
         );
         process.exit(1);
     }
-    // What a session owes locally (ADR 0191 §5): `tsc` green on product
-    // code, the gate's own `types` job — derived state rebuilt in the tree,
-    // the type-check, the admitted guards — and nothing else. The tests are
-    // the PR-head gate's (`bun run gate:wait`).
+    // What a session owes locally: see `LOCAL_CHECKS`. The tests are the
+    // PR-head gate's (`bun run gate:wait`).
     const t0 = Date.now();
-    const types = execLight(
-        `bun run batch:gate --job=${LOCAL_GATE_JOB}`,
-        cwd,
-        "draft"
+    const red = runLocalChecks(
+        (command) => execLight(command, cwd, "draft").ok
     );
     const seconds = Math.round((Date.now() - t0) / 1000);
-    if (types.ok) {
-        console.log(
-            `land:ready: batch:gate --job=${LOCAL_GATE_JOB} green in ${seconds}s`
-        );
+    if (red.length === 0) {
+        console.log(`land:ready: local checks green in ${seconds}s`);
         return;
     }
+    const names = red.map((c) => `\`${c}\``).join(", ");
     if (process.env[PREQUEUE_ESCAPE_ENV] === "1") {
-        const note = `land:ready: batch:gate --job=${LOCAL_GATE_JOB} OVERRIDDEN (${PREQUEUE_ESCAPE_ENV}=1) — red and queued anyway`;
+        const note = `land:ready: ${names} OVERRIDDEN (${PREQUEUE_ESCAPE_ENV}=1) — red and queued anyway`;
         console.error(note);
         gh(["pr", "comment", String(pr), "--body", note]);
         return;
     }
     console.error(
-        `✗ land:ready: \`bun run batch:gate --job=${LOCAL_GATE_JOB}\` is red after ${seconds}s — PR #${pr} NOT queued.\n` +
+        `✗ land:ready: ${names} red after ${seconds}s — PR #${pr} NOT queued.\n` +
             `  Fix it in this session, commit, push, re-run. Only a red you KNOW is base's: ${PREQUEUE_ESCAPE_ENV}=1 bun run land:ready ${pr} (announced, commented on the PR).`
     );
     process.exit(1);

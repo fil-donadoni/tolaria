@@ -12,7 +12,7 @@ git add -A && git commit               # 3. commit
 git push -u origin feat/issue-<N>      # 4. push
 bun run pr:body-check --body-file /abs/body.md   # 5. every owed body line, in seconds
 gh pr create --body-file /abs/body.md  #    base = the base branch (GitHub default), no --base
-bun run land:ready <PR#>               # 6. hand off: derived state back, tsc, ready-to-land
+bun run land:ready <PR#>               # 6. hand off: derived state back, tsc, cr:lint --mine, ready-to-land
 bun run gate:wait <PR#>                # 7. the gate on your head: 0 green, 1 red, 75 still running
 ```
 

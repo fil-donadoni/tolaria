@@ -143,6 +143,9 @@ A session owes: the test written first and seen failing, a mutation run on each
 new test (`bun run proof`, used as a tool), the targeted tests green, `tsc`
 green locally, and a short PR. It waits for the gate on its PR head.
 
+_Amended (issue #13680):_ `land:ready` also runs `cr:lint --mine` and refuses
+a branch that leaves a CR citation open. The gate still runs no `cr:lint`.
+
 It no longer owes a UI walk, a verified receipt of any kind, or a preset
 scenario. `seed:scenario` stays as a manual command.
 
