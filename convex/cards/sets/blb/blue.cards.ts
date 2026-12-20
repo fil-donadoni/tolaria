@@ -30,6 +30,7 @@ import { defineCard, type SpellContext } from "../../types";
 // "Until your next turn" maps to the `{ phase: "untap", player: "controller" }`
 // DurationSpec (precedent: Orcish Farmer's "until its controller's next untap
 // step").
+// hand-tail: Whenever this creature attacks, up to one target artifact, creature, or planeswalker an opponent controls loses all abilities until your next turn. If it's a creature, it also has base power and toughness 2/2 until your next turn. (#13481)
 export const azureBeastbinder = defineCard(() => ({
     id: "211af1bf-910b-41a5-b928-f378188d1871",
     name: "Azure Beastbinder",
