@@ -65503,6 +65503,7 @@
         {"id":"106.6","line":"* the fungible pool (CR 106.6). Spending restricted mana first is a settlement","sites":1,"status":"baseline"},
         {"id":"611.3a","line":"// target is untapped after the source has left. Under CR 611.3a the","sites":1,"status":"confirmed","ruleHash":"987b63118f7f6cd6"},
         {"id":"701.26b","line":"// artifact/creature/land target (CR 701.26b), then the next-upkeep cantrip","sites":1,"status":"baseline"},
+        {"id":"401.1","line":"// CR 401.1 — the deck the game began with is the library; with no","sites":1,"status":"confirmed","ruleHash":"e2ad80e5d988de5c"},
         {"id":"603.8","line":"* CR 603.8 — \"when this creature's power is N or greater\": a STATE trigger,","sites":1,"status":"confirmed","ruleHash":"13828235f0a8ee87"},
         {"id":"712.8a","line":"// transformed (CR 712.8a — the same primitive flips either","sites":1,"status":"baseline"},
         {"id":"702.16g","line":"'a protection list is \"A\", \"A and from B\" or \"A, from B, and from C\" (CR 702.16g)',","sites":1,"status":"confirmed","ruleHash":"8016382e5916a313"},
