@@ -446,6 +446,7 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | [`corpus-repin`](#corpus-repin)                                                                                        | Sunday 22:00 UTC, dispatch (`dry_run`)                                                    | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                               |
 | [`bot-costs-refresh`](#bot-costs-refresh)                                                                              | daily 04:30 UTC, dispatch                                                                 | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                  |
 | [`prints-sync`](#prints-sync)                                                                                          | daily 03:17 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                     |
+| [`issue-conform`](#issue-conform) | issue `opened`, `edited`, `labeled` | GitHub-hosted `ubuntu-24.04` | every issue meets the conventions: readable `Target files`, Scryfall card links, area and type — or `needs-triage` and one comment saying what is owed |
 | [`blade-census`](#blade-census)                                                                                        | Sunday 02:30 UTC, dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`) | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines; the Sunday run files an issue on a red `must` entry (issue #12439) |
 | [`arm-census`](#arm-census) | dispatch only (`ref`, `population_seed`, `seatings`, `iterations`, `only`, `games`) | GitHub-hosted `ubuntu-24.04`, 8 play + 16 shard jobs + merge | the Arm Census reading off the owner's machines; files nothing, no gate reads it (issue #11178) |
 | [`blade-robustness`](#blade-robustness)                                                                                | daily 01:40 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`, 8 parts + report                      | the robustness audit of the base tip; a red files an issue (issue #12439), no PR trigger                                   |
@@ -1902,6 +1903,21 @@ bot:costs:refresh`, on the MacBook's `maint` runner — health writes its
 per-file walls to the primary checkout of the machine it gates on. It stops,
 green, when a `chore/bot-costs-refresh-*` PR is open or no row changed;
 otherwise it commits the table, opens the PR and runs `land:ready`.
+
+### issue-conform
+
+`.github/workflows/issue-conform.yml` (issue #13719): on every issue
+`opened`, `edited` and `labeled`, `bun run issue:conform <N>` brings the issue
+to the conventions, whatever path filed it — a skill, a script, the web UI, an
+MCP tool, a label added later. The rules are
+[docs/agents/issue-tracker.md § Issue conformance](../agents/issue-tracker.md#issue-conformance-issue-13719);
+the client-side guard (`deny-guard` § 8) stays as early feedback.
+GitHub-hosted (`opened` is an outsider's event), job token with
+`issues: write`; its own writes start no workflow, and one issue's burst of
+events collapses into the last run (`concurrency`). Advisory: nothing waits on
+it, and a failed run retries at the issue's next event.
+
+`bun run issue:conform --open [--dry-run]` sweeps every open issue by hand.
 
 ### prints-sync
 

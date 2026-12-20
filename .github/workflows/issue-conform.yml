@@ -1,0 +1,53 @@
+# issue-conform — every issue meets the conventions, whatever path filed it
+# (issue #13719). On each issue event `bun run issue:conform <N>` rewrites
+# what is mechanical (a plain `Target files:` line into the section the
+# planner reads, bare card names into Scryfall links) and, for what needs a
+# human, moves a queued issue with no radius to `needs-triage` and keeps ONE
+# comment saying what is owed (docs/agents/issue-tracker.md § Issue
+# conformance). The client-side guard (`deny-guard` § 8) is early feedback;
+# this job is the authority, so the web UI, an MCP tool or a label added later
+# are covered too.
+#
+# GitHub-hosted on purpose: `opened` and `edited` are outsider-triggerable
+# events, and no such job reaches the owner's machines (the structure guard).
+# The job runs the default branch's script, never code from the issue, with
+# the job token only (`issues: write`). Writes made with that token start no
+# workflow, so a rewrite never re-triggers this one. Advisory: nothing waits
+# on it, a failure retries at the issue's next event.
+name: issue-conform
+run-name: "issue-conform #${{ github.event.issue.number }}"
+
+on:
+    issues:
+        types: [opened, edited, labeled]
+
+permissions:
+    contents: read
+
+# One issue filed with three labels fires four events in a second: the last
+# run reads the final state, so an older pending run is superseded.
+concurrency:
+    group: issue-conform-${{ github.event.issue.number }}
+    cancel-in-progress: true
+
+jobs:
+    conform:
+        name: issue:conform
+        if: ${{ !github.event.issue.pull_request }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            issues: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/job-setup
+              with:
+                  bootstrap: toolchain
+            - name: issue:conform
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  ISSUE: ${{ github.event.issue.number }}
+              run: bun run issue:conform "$ISSUE"
