@@ -803,12 +803,10 @@ const GENERATORS: Readonly<
             [
                 objects(w, { id: "instanceId", ctrl: "controllerId" }),
                 values("types", [["Enchantment"], ["Creature"]]),
+                // the pair moves together: previousLevel < level always
+                [{ level: 3, previousLevel: 2 }],
             ],
-            [
-                values("level", [3]),
-                values("previousLevel", [2]),
-                values("subtypes", SUBTYPES),
-            ]
+            [values("subtypes", SUBTYPES)]
         ),
     BECAME_TARGET: (w) =>
         grid(
