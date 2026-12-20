@@ -1147,6 +1147,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Stronghold Taskmaster",
             "Illness in the Ranks",
             "Engineered Plague",
+            // The same, its creatures a hand-written closure.
+            "Urborg Shambler",
             // Every creature granted an upkeep trigger that takes it
             // (CR 613.1f).
             "Magus of the Tabernacle",
@@ -1164,7 +1166,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
         // One target, or X chosen ones; its controller's own permanents; an
         // overload that pumps its controller's creatures; -N/-0 to each; the
-        // one creature an Aura shrinks; an edict of a fixed number.
+        // one creature an Aura shrinks; an edict of a fixed number; a static
+        // pump; a static -N/-N or a sacrifice of a number not fixed, of its
+        // controller's own.
         not: [
             "Swords to Plowshares",
             "Lightning Bolt",
@@ -1178,6 +1182,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Diabolic Edict",
             "Innocent Blood",
             "Barter in Blood",
+            "Crusade",
+            "Heartless Summoning",
+            "Scapeshift",
         ],
     },
     // aggro: winning early by attacking (the owner's rulings of 2026-12-19,

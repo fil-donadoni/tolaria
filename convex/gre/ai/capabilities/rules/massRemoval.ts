@@ -23,8 +23,8 @@
 //   (CR 613.1f) whose reach no compiled filter says — a hand-written closure
 //   (The Tabernacle at Pendrell Vale, Vile Consumption) or a chosen creature
 //   type (Engineered Plague) — read by probing its `applies` closure with a
-//   creature of an opponent's: of each colour or none, a token or not, of
-//   the type its source chose. The probe is attached to nothing: an Aura's
+//   creature of an opponent's: of each colour or none, of the type its
+//   source chose. The probe is attached to nothing: an Aura's
 //   or an Equipment's static, which reaches only what it is attached to, is
 //   never read.
 //
@@ -125,26 +125,21 @@ function probeSource(def: ExpandedCardDefinition): PermanentView {
     } as unknown as PermanentView;
 }
 
-/** Creatures an opponent controls: of each colour and colourless, a token
- *  or not, of the chosen type. No card identity: the colours come from the
- *  cost. */
-const PROBE_VICTIMS: readonly PermanentView[] = PROBE_COSTS.flatMap(
+/** Creatures an opponent controls: of each colour and colourless, of the
+ *  chosen type. No card identity: the colours come from the cost. */
+const PROBE_VICTIMS: readonly PermanentView[] = PROBE_COSTS.map(
     (manaCost) =>
-        [false, true].map(
-            (isToken) =>
-                ({
-                    id: "mass-removal-probe-victim",
-                    controllerId: PROBE_OPPONENT,
-                    ownerId: PROBE_OPPONENT,
-                    types: ["Creature"],
-                    subtypes: [PROBE_CHOSEN_SUBTYPE],
-                    power: 1,
-                    toughness: 1,
-                    isTapped: false,
-                    isToken,
-                    card: { manaCost },
-                }) as unknown as PermanentView
-        )
+        ({
+            id: "mass-removal-probe-victim",
+            controllerId: PROBE_OPPONENT,
+            ownerId: PROBE_OPPONENT,
+            types: ["Creature"],
+            subtypes: [PROBE_CHOSEN_SUBTYPE],
+            power: 1,
+            toughness: 1,
+            isTapped: false,
+            card: { manaCost },
+        }) as unknown as PermanentView
 );
 
 /** Whether a static effect reaches a creature an opponent may control. An
