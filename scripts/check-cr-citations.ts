@@ -17,6 +17,7 @@
  *   bun run cr:lint            # report unresolvable citations, exit 1 if any
  *   bun run cr:lint --files    # also list every file/line for each bad id
  *   bun run cr:lint --all-prose  # report only: every CR id in docs/**, any diff
+ *   bun run cr:lint --mine     # only what THIS branch introduces (`land:ready`)
  *
  * Wired into `check:guards` (issue #2429) once the 44 standing violations were
  * corrected. `scripts/__tests__/cr-citations.test.ts` is the regression guard —
@@ -80,6 +81,7 @@ import { baseArtifact, gitRunner } from "./lib/base-artifact.ts";
 import { ORIGIN_BASE } from "./lib/branches.ts";
 import {
     baselineSites,
+    entryKey,
     formatReport,
     LEDGER_PATH,
     ledgerReport,
@@ -92,6 +94,7 @@ import {
     type LedgerReport,
     type Widening,
 } from "./lib/cr-ledger.ts";
+import { scopeToDiff, type BranchDiff } from "./lib/cr-diff-scope.ts";
 import { formatProseSweep, proseSweep } from "./lib/cr-prose-sweep.ts";
 import { loadRules } from "./lib/cr-rules.ts";
 import { citationLines, lineAt, MAY_CITE } from "./lib/cr-lines.ts";
@@ -553,6 +556,73 @@ function proseMain(showFiles: boolean): number {
     return 0;
 }
 
+/** What the branch changes against the merge-base, working tree included. */
+function branchDiff(): BranchDiff {
+    const git = gitRunner(ROOT);
+    const run = (args: string[]): string => {
+        const r = git(args);
+        if (!r.ok) throw new Error(`git ${args.join(" ")} — ${r.error}`);
+        return r.out;
+    };
+    const mergeBase = run(["merge-base", "HEAD", ORIGIN_BASE]).trim();
+    const changed = run(["diff", "--name-only", "--no-renames", mergeBase]);
+    const removedLines = run([
+        "diff",
+        "--unified=0",
+        "--no-renames",
+        mergeBase,
+        "--",
+        ".",
+        `:(exclude)${LEDGER_PATH}`,
+    ])
+        .split("\n")
+        .filter((l) => l.startsWith("-") && !l.startsWith("---"))
+        .map((l) => l.slice(1));
+    const base = baseLedger();
+    return {
+        changed: new Set(changed.split("\n").filter(Boolean)),
+        removedLines,
+        baseKeys: new Set(
+            base?.ledger.entries.map((e) => entryKey(e.id, e.line)) ?? []
+        ),
+    };
+}
+
+/**
+ * `--mine` (issue #13680): every scan of the full run, reduced to what this
+ * branch introduces — the check `land:ready` refuses on.
+ */
+function mineMain(): number {
+    const sources = readSources();
+    const { bad, citations } = scanCitations(sources, knownRuleIds());
+    const index = keywordIndex();
+    const mine = scopeToDiff(
+        {
+            unresolved: bad,
+            keyword: scanKeywordCitations(sources, index).hits,
+            lifePayment: scanLifePaymentMiscitations(sources),
+            subrule: scanSubruleMiscitations(sources),
+            ledger: ledgerReportForRepo(citations),
+        },
+        branchDiff()
+    );
+    const lines: string[] = [];
+    for (const [id, hits] of mine.unresolved)
+        for (const h of hits)
+            lines.push(`  ${h.file}:${h.line}  CR ${id} resolves to nothing`);
+    for (const h of mine.keyword) lines.push(formatHit(h, index));
+    for (const h of mine.lifePayment) lines.push(formatLifePaymentHit(h));
+    for (const h of mine.subrule) lines.push(formatSubruleHit(h));
+    if (!reportIsClean(mine.ledger))
+        lines.push(formatReport(mine.ledger, true));
+    if (!lines.length) {
+        console.log("cr:lint --mine: this branch opens no citation");
+        return 0;
+    }
+    console.log(lines.join("\n"));
+    return 1;
+}
+
 function main(): number {
     const showFiles = process.argv.includes("--files");
     if (process.argv.includes("--all-prose")) return proseMain(showFiles);
@@ -625,7 +695,10 @@ export function crLintInputs(): GuardInputs {
 // imports the exported scan functions; without this gate the import would tear
 // the test runner down with `process.exit`.
 if (import.meta.main) {
-    if (!process.argv.includes("--all-prose"))
+    // `--mine` is narrower than the full run: it must neither reuse nor record
+    // the full run's green.
+    const mine = process.argv.includes("--mine");
+    if (!mine && !process.argv.includes("--all-prose"))
         enterGuardCache(crLintInputs(), ROOT);
-    process.exit(main());
+    process.exit(mine ? mineMain() : main());
 }
