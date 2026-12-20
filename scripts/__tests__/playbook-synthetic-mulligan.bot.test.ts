@@ -397,6 +397,10 @@ describe("an opening-hand round over several decks (issue #13542)", () => {
         );
     });
 
+    it("refuses a --deck that names no deck", () => {
+        expect(() => openingHandDecks(DECKS, " , ")).toThrow(/names no deck/);
+    });
+
     it("deals each deck its own round, as that deck alone would be dealt", () => {
         const round = planMulliganRounds(DECKS, OPTIONS);
         for (const deck of DECKS) {

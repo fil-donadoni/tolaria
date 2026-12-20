@@ -359,7 +359,8 @@ export function planMulliganRound(
 }
 
 /** The decks `--deck <spec>` names, sorted by id: one id, a comma list, or
- *  `all` of `decks` (the population). An id outside it is refused by name. */
+ *  `all` of `decks` (the population). An id outside it is refused by name,
+ *  and so is a spec that names none. */
 export function openingHandDecks(
     decks: readonly SeatedDeck[],
     spec: string
@@ -372,6 +373,9 @@ export function openingHandDecks(
             .map((id) => id.trim())
             .filter(Boolean)
     );
+    if (ids.size === 0) {
+        throw new Error(`--deck "${spec}" names no deck`);
+    }
     for (const id of ids) {
         if (!decks.some((d) => d.id === id)) {
             throw new Error(

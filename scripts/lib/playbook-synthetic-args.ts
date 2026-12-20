@@ -118,7 +118,7 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
   plan    --deck <deck id>[,…]|all [--hands 20] [--hand-sizes 7,6,5] [--seed ${SYNTHETIC_SEED}]
           the same with no Deck Primer, over those decks: the hands read the mulligan Guideline alone
   render
-  judge   --guidance <tolaria-playbook checkout> (optional for an opening-hand round) [--model claude-opus-5-5] [--effort high] [--concurrency 4]
+  judge   --guidance <tolaria-playbook checkout> (optional for an opening-hand round with a Deck Primer) [--model claude-opus-5-5] [--effort high] [--concurrency 4]
   lower
   report  [--sample 30] [--seed ${SYNTHETIC_SEED}]
   paired  --focus <deck id> --store <entries.jsonl> [--calibration <file>] --primer <Deck Primer file>
