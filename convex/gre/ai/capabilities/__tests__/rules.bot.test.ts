@@ -1193,6 +1193,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A lord or an anthem at mana value 3 or less (CR 613.4c).
             "Goblin King",
             "Glorious Anthem",
+            "Crusade",
             // Haste granted to others (CR 613.1f), by a static or a script.
             "Fires of Yavimaya",
             "Lightning Greaves",

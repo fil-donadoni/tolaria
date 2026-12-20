@@ -166,7 +166,7 @@ function raisesOwnPower(
 const PROBE_PLAYER = "aggro-probe-controller";
 
 /** The card as a permanent, and another creature of its controller's that
- *  shares its subtypes and is attacking: what a static ability reaching the
+ *  shares its subtypes and colours and is attacking: what a static ability reaching the
  *  controller's team applies to (a lord names its own creature type). */
 function probeViews(def: ExpandedCardDefinition): {
     source: PermanentView;
@@ -177,7 +177,9 @@ function probeViews(def: ExpandedCardDefinition): {
         ownerId: PROBE_PLAYER,
         subtypes: [...(def.subtypes ?? [])],
         isTapped: false,
-        card: {},
+        // The card's own mana cost, and no identity: a colour anthem
+        // (Crusade, Bad Moon) reads the probe's colours from it (CR 202.2).
+        card: { manaCost: def.manaCost },
     };
     return {
         source: {
