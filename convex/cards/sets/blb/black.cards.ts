@@ -1,6 +1,7 @@
 // blb — black cards (ADR 0043 colour split).
 
 import { defineCard } from "../../types";
+import { giftCost, giftSpellOps } from "../../abilities/gift";
 
 // Moonstone Harbinger — {2}{B} Creature — Bat Warrior, 1/3. Flying, deathtouch.
 //
@@ -182,6 +183,67 @@ export const thornplateIntimidator = defineCard(() => ({
                             ],
                         },
                     ],
+                },
+            ],
+        },
+    ],
+}));
+
+// Cruelclaw's Heist — {B}{B} Sorcery. Gift a card.
+//
+// The gift ops open the script (CR 702.174j: a gift effect happens before the
+// spell's other abilities). Then the Thoughtseize template (`lrw/black.cards.ts`:
+// CR 701.20a reveal, controller picks from the target's hand), a `moveZone` to
+// exile, and the cast permission only when the gift was promised: a
+// `grantCastFromExile` for as long as the card stays exiled, with
+// `manaSubstitution: "any-type"` riding that one card.
+//
+// hand-tail: Target opponent reveals their hand. You choose a nonland card from it. Exile that card. If the gift was promised, you may cast that card for as long as it remains exiled, and mana of any type can be spent to cast it. (#13487)
+export const cruelclawsHeist = defineCard(() => ({
+    id: "cab4539a-0157-4cbe-b50f-6e2575df74e9",
+    name: "Cruelclaw's Heist",
+    rarity: "rare",
+    manaCost: { B: 2 },
+    types: ["Sorcery"],
+    oracleText:
+        "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nTarget opponent reveals their hand. You choose a nonland card from it. Exile that card. If the gift was promised, you may cast that card for as long as it remains exiled, and mana of any type can be spent to cast it.",
+    kickers: [giftCost("card")],
+    targetRequirement: { type: "player", count: 1, controller: "opponent" },
+    effects: [
+        ...giftSpellOps("card"),
+        { op: "reveal", player: { target: 0 }, zone: "hand" },
+        {
+            op: "choice",
+            kind: "choose-hand-card",
+            player: "controller",
+            zoneOwnerId: { target: 0 },
+            zone: "hand",
+            filter: { excludeType: "Land" },
+            count: 1,
+            prompt: "Choose a nonland card from that player's hand.",
+            bind: "$picked",
+        },
+        {
+            op: "moveZone",
+            cards: { ref: "$picked" },
+            player: { target: 0 },
+            from: "hand",
+            to: "exile",
+        },
+        {
+            op: "if",
+            predicate: {
+                left: { additionalCostPaid: "gift" },
+                op: "ge",
+                right: 1,
+            },
+            then: [
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$picked" },
+                    player: "controller",
+                    window: "while-exiled",
+                    manaSubstitution: "any-type",
                 },
             ],
         },

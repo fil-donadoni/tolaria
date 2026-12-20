@@ -23,9 +23,14 @@ import {
     makePlayer,
     makeState,
     resolveTriggerOrder,
+    submitChoice,
 } from "../../../__tests__/setup.helper";
 import { getDefinition, preloadDefinitions } from "../../../registry";
-import { moonstoneHarbinger, thornplateIntimidator } from "../black.cards";
+import {
+    cruelclawsHeist,
+    moonstoneHarbinger,
+    thornplateIntimidator,
+} from "../black.cards";
 import { finalizeTargetSelection } from "../../../../game";
 import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
 
@@ -239,5 +244,91 @@ describe("Thornplate Intimidator (CR 118.12, CR 702.175)", () => {
         );
         expect(tokens).toHaveLength(1);
         expect(getEffectivePower(state, tokens[0]!)).toBe(1);
+    });
+});
+
+// Cruelclaw's Heist — gift a card, reveal, exile a nonland card, and the cast
+// permission only when the gift was promised (CR 702.174k, CR 609.4b).
+describe("Cruelclaw's Heist (CR 702.174, CR 609.4b)", () => {
+    preloadDefinitions([cruelclawsHeist()]);
+    const heist = getDefinition("cab4539a-0157-4cbe-b50f-6e2575df74e9");
+
+    function resolveHeist(promised: boolean): GameState {
+        const spell = makeInstance(heist.id, {
+            id: "heist",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "hand",
+        });
+        const oppHand = ["keep", "take"].map((id) =>
+            makeInstance(grizzlyBears.id, {
+                id,
+                controllerId: "p2",
+                ownerId: "p2",
+                zone: "hand",
+            })
+        );
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [spell],
+                    manaPool: { W: 0, U: 0, B: 2, R: 0, G: 0, C: 0 },
+                }),
+                makePlayer("p2", {
+                    hand: oppHand,
+                    library: [
+                        makeInstance(grizzlyBears.id, {
+                            id: "gifted",
+                            controllerId: "p2",
+                            ownerId: "p2",
+                            zone: "library",
+                        }),
+                    ],
+                }),
+            ],
+        });
+        finalizeTargetSelection(
+            state,
+            {
+                playerId: "p1",
+                cardInstanceId: "heist",
+                targetType: "player",
+                count: 1,
+                selected: [{ type: "player", id: "p2" }],
+                ...(promised ? { kickerPayments: { gift: 1 } } : {}),
+            },
+            "p1"
+        );
+        resolveTopOfStack(state);
+        submitChoice(state, ["take"]);
+        return state;
+    }
+
+    it("promised: the opponent draws, the chosen card is exiled and p1 may cast it with any mana type", () => {
+        const state = resolveHeist(true);
+        const taken = getPlayer(state, "p2").exile.find(
+            (c) => c.id === "take"
+        )!;
+        expect(taken).toBeDefined();
+        expect(taken.castableFromExileBy).toBe("p1");
+        expect(taken.castFromExileManaSubstitution).toBe("any-type");
+        expect(taken.castableFromExileUntilTurn).toBeUndefined();
+        // The gift resolved first (CR 702.174j): the drawn card is in hand.
+        expect(getPlayer(state, "p2").hand.map((c) => c.id)).toContain(
+            "gifted"
+        );
+    });
+
+    it("not promised: the card is exiled with no cast permission", () => {
+        const state = resolveHeist(false);
+        const taken = getPlayer(state, "p2").exile.find(
+            (c) => c.id === "take"
+        )!;
+        expect(taken).toBeDefined();
+        expect(taken.castableFromExileBy).toBeUndefined();
+        expect(getPlayer(state, "p2").hand.map((c) => c.id)).toEqual(["keep"]);
+        expect(getPlayer(state, "p2").library.map((c) => c.id)).toEqual([
+            "gifted",
+        ]);
     });
 });

@@ -98,6 +98,13 @@ const DRAW_PRIMITIVE_ALLOWLIST: readonly AllowlistEntry[] = [
         issue: 1283,
     },
     {
+        file: "blb/multicolor.cards.ts",
+        count: 1,
+        cards: "Alania, Divergent Storm",
+        reason: "protocol card: the copied spell is the TRIGGERING spell, named by the cast event, which no Effect Script ref reaches (copySpell takes an announced target slot, and slot 0 is the opponent) -- no missing Op.",
+        classification: "protocol",
+    },
+    {
         file: "lea/black.cards.ts",
         count: 1,
         cards: "Lich",
