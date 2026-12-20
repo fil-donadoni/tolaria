@@ -22,7 +22,8 @@ unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Cap
 more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
 `ramp` and the hate role have rules (issue #13075); `removal` and `ramp`
 have samples drawn (seed 14), not yet judged; so has the hate role of
-`in-graveyard`, `ramp` and `go-wide` (issue #13447). `direct-damage` has
+`in-graveyard`, `ramp` and `go-wide` (issue #13447), the `go-wide` one
+drawn again after the owner's reading (issue #13733). `direct-damage` has
 rules and both samples drawn (seed 14), not yet judged (issue #13548);
 `mass-removal` has its enabler and hate rules and both samples drawn (seed
 14), not yet judged (issue #13547); so has `aggro` (issue #13549).
