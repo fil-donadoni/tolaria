@@ -111,7 +111,9 @@ cards require, derived from card structure, and priced inside the
    - precision — 30 cards the derivator tagged (all of them when fewer): the
      row passes with at least 27 right;
    - recall — up to 30 cards it did not tag, nominated by disagreement with the
-     layer and by a model: the row passes when it missed at most 6.
+     layer, by a model, and by the Scryfall Tagger project's tags where a row
+     maps the sample to them (issue #13670; Tagger nominates, never answers):
+     the row passes when it missed at most 6.
 
    The thresholds are fixed here, before any reading. A row that misses stays
    out of the vector with its reason written, and is sampled again after its
@@ -133,7 +135,7 @@ cards require, derived from card structure, and priced inside the
    asks the family's `hateQuestion`, which states the goal denied whole, not
    only the shapes the rule reads. Its yes is the question's own
    (`affirmed` `<family>.hate`): the layer stores no hate, so only the model
-   nominates its recall half.
+   and Tagger nominate its recall half.
 
    By the owner's ruling (2026-12-15, issue #12945), `land-enters` provides
    means a land entry BEYOND the turn's land drop: a land is no provider for

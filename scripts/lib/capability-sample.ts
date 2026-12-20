@@ -7,7 +7,10 @@
 // of them when fewer), the recall half up to 30 cards it did not tag,
 // nominated by the Card Capabilities layer (it carries, on that side, the
 // registry row the goal is stored as: `layerCarries`) and by a model reading Oracle text (a file of
-// card ids the drawing is handed). A half larger than 30 is cut by a seeded
+// card ids the drawing is handed). For a sample with a row in
+// `TAGGER_ROWS`, the Scryfall Tagger project nominates too: the cards it tags
+// with the goal (`tagger-nominations.ts`); the file records that bulk file's
+// date beside the seed. A half larger than 30 is cut by a seeded
 // shuffle of its id-sorted population: the same seed over the same
 // population draws the same cards.
 //
@@ -17,7 +20,7 @@
 //
 // A hate sample (`--relation hate`, ADR 0192 Amendment I, point 5) draws the
 // cards the family's hate rule tags, from every variant at once; the layer
-// stores no hate, so only the model nominates its recall half.
+// stores no hate, so only the model and Tagger nominate its recall half.
 //
 // READ. A judged card is one whose Card Capabilities row lists the sample's
 // question as `judged`; its answer is whether the row carries the goal's
@@ -44,6 +47,7 @@ import {
     CAPABILITY_SAMPLE_SIZE,
     PRECISION_MAX_WRONG_OF_30,
     RECALL_MAX_MISSED_OF_30,
+    RECALL_NOMINATORS,
     type CapabilityRecallCard,
     type CapabilitySampleCard,
     type CapabilitySampleFile,
@@ -89,6 +93,11 @@ export interface DrawCapabilitySampleInput {
     readonly layer: readonly CapabilityLayerRow[];
     /** Card ids a model nominated, reading Oracle text. */
     readonly modelNominations: readonly string[];
+    /** Card ids the Scryfall Tagger project tags with the goal; an id the
+     *  catalogue lacks is skipped (Tagger lists every card ever printed). */
+    readonly taggerNominations?: readonly string[];
+    /** The date of the Tagger file those came from. */
+    readonly taggerUpdatedAt?: string;
     /** A playable card's name, `null` for an id the catalogue lacks. */
     readonly nameOf: (cardId: string) => string | null;
 }
@@ -149,11 +158,14 @@ export function drawCapabilitySample(
         }
         nominate(cardId, "model");
     }
+    for (const cardId of input.taggerNominations ?? []) {
+        nominate(cardId, "tagger");
+    }
     const recallPool: CapabilityRecallCard[] = [...nominees].map(
         ([cardId, { name, by }]) => ({
             cardId,
             name,
-            nominatedBy: (["layer", "model"] as const).filter((n) => by.has(n)),
+            nominatedBy: RECALL_NOMINATORS.filter((n) => by.has(n)),
         })
     );
 
@@ -162,6 +174,9 @@ export function drawCapabilitySample(
         relation,
         seed,
         fires: tagged.length,
+        ...(input.taggerUpdatedAt === undefined
+            ? {}
+            : { taggerUpdatedAt: input.taggerUpdatedAt }),
         precision: seededPick(tagged, CAPABILITY_SAMPLE_SIZE, seed).sort(
             byName
         ),
@@ -187,6 +202,11 @@ export function serializeCapabilitySample(
         `    "relation": ${JSON.stringify(sample.relation)},`,
         `    "seed": ${sample.seed},`,
         `    "fires": ${sample.fires},`,
+        ...(sample.taggerUpdatedAt === undefined
+            ? []
+            : [
+                  `    "taggerUpdatedAt": ${JSON.stringify(sample.taggerUpdatedAt)},`,
+              ]),
         `    "precision": ${block(sample.precision)},`,
         `    "recall": ${block(sample.recall)}`,
         "}",
@@ -344,7 +364,7 @@ export function formatSampleOutcome(outcome: SampleOutcome): string {
 }
 
 export const CAPABILITY_SAMPLE_USAGE = [
-    "usage: bun run capability:sample -- draw --capability <goal> --relation enabler|payoff|hate [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--profiles <capabilities.json>] [--out <file.json>]",
+    "usage: bun run capability:sample -- draw --capability <goal> --relation enabler|payoff|hate [--seed <n>] [--from <derived.json>] [--nominations <ids.json>] [--tagger auto|off|<oracle-tags.jsonl>] [--profiles <capabilities.json>] [--out <file.json>]",
     "       bun run capability:sample -- read --sample <file.json> [--profiles <capabilities.json>]",
 ].join("\n");
 
@@ -356,6 +376,9 @@ export type CapabilitySampleArgs =
           seed: number;
           from?: string;
           nominations?: string;
+          /** `auto`: the day's Scryfall file when the sample has a Tagger row;
+           *  `off`: no Tagger nominee; else a local oracle-tags JSONL file. */
+          tagger: string;
           profiles?: string;
           out?: string;
       }
@@ -367,6 +390,7 @@ const DRAW_FLAGS = [
     "--seed",
     "--from",
     "--nominations",
+    "--tagger",
     "--profiles",
     "--out",
 ] as const;
@@ -428,6 +452,7 @@ export function parseCapabilitySampleArgs(
         seed,
         from: flags.get("--from"),
         nominations: flags.get("--nominations"),
+        tagger: flags.get("--tagger") ?? "auto",
         profiles: flags.get("--profiles"),
         out: flags.get("--out"),
     };

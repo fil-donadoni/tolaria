@@ -593,7 +593,8 @@ Bot needs no table. `bun run capabilities:derive` writes the review file:
 every tagged card, each rule's firing count, every unread shape. A row is
 trusted only after the owner judges its Capability Sample: `bun run
 capability:sample -- draw` writes 30 tagged and up to 30 nominated untagged
-cards to `data/capability-samples/`, the Card Profiles tool's **Capability
+cards (nominated by the layer, a model and, where `TAGGER_ROWS` maps the
+sample, the Scryfall Tagger tags) to `data/capability-samples/`, the Card Profiles tool's **Capability
 Sample** filter walks them, and `capability:sample -- read` prints pass or
 miss. Every judged card is a reviewed Card Capabilities row the derivator must
 keep agreeing with (`reviewedRows.bot.test.ts`; the disagreements a passing
