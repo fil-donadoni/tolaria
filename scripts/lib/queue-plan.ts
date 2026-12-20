@@ -1530,12 +1530,26 @@ export function planBatch(
             (f) => f.number !== issue.number
         );
         if (blastRadius === "unknown" && othersInFlight.length > 0) {
-            const reason = `no declared target files and none inferred — an unknown blast radius runs solo, and #${othersInFlight[0].number} is in flight`;
-            holdForP0(issue, reason);
+            // As in the overlap rule below (issue #9137): an entry that waits
+            // on the owner (`merge:manual`) is not cleared by draining, so a P0
+            // behind ONLY such entries is deferred without a hold — else one
+            // owner-wait PR idles every slot below P0 until the owner merges
+            // (issue #13719: PR #13405 held the queue behind P0 #13678).
+            const drainable = othersInFlight.find(
+                (f) => f.awaitsOwnerPr === undefined
+            );
+            const blocker = drainable ?? othersInFlight[0];
+            const reason = `no declared target files and none inferred — an unknown blast radius runs solo, and #${blocker.number} is in flight`;
+            if (drainable !== undefined) holdForP0(issue, reason);
+            else if (band(issue) === priorityRank("P0"))
+                ownerWaitP0 ??= {
+                    number: issue.number,
+                    pr: blocker.awaitsOwnerPr!,
+                };
             deferred.push({
                 number: issue.number,
                 reason,
-                conflictsWith: othersInFlight[0].number,
+                conflictsWith: blocker.number,
             });
             continue;
         }

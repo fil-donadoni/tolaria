@@ -48,8 +48,11 @@ const numbers = all
                   "open",
                   "--json",
                   "number",
+                  // The whole queue, never its first page (issue #13719: at
+                  // 100 the `--all` run read 100 of 191 and missed 13 issues
+                  // with no radius).
                   "--limit",
-                  "100",
+                  "1000",
               ])
           ) as { number: number }[]
       ).map((i) => i.number)

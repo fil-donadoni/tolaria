@@ -597,6 +597,32 @@ describe("planner — a waiting P0 holds every lower slot (issue #8920)", () => 
         expect(plan.batch).toEqual([]);
     });
 
+    it("a no-files P0 behind ONLY a merge:manual PR is deferred but takes no hold; a disjoint P2 is admitted (issue #13719)", () => {
+        const plan = planBatch(
+            [issue(2), issue(3)],
+            { ...CONFIG, inFlight: ownerWait },
+            queue({ 2: "P0", 3: "P2" }, { 3: "scripts/b.ts" }, { 2: NO_FILES })
+        );
+        expect(reason(plan, 2)).toMatch(/runs solo, and #1 is in flight/);
+        expect(plan.priorityHold).toBeUndefined();
+        expect(plan.ownerWaitP0).toEqual({ number: 2, pr: 77 });
+        expect(plan.batch.map((b) => b.number)).toEqual([3]);
+    });
+
+    it("a no-files P0 behind a merge:manual AND a drainable entry still holds (issue #13719)", () => {
+        const plan = planBatch(
+            [issue(2), issue(3)],
+            {
+                ...CONFIG,
+                inFlight: [...ownerWait, { number: 4, files: ["src/z.ts"] }],
+            },
+            queue({ 2: "P0", 3: "P2" }, { 3: "scripts/b.ts" }, { 2: NO_FILES })
+        );
+        expect(reason(plan, 2)).toMatch(/runs solo, and #4 is in flight/);
+        expect(plan.priorityHold).toMatchObject({ number: 2 });
+        expect(plan.batch).toEqual([]);
+    });
+
     it("a P0 overlapping both a merge:manual and a drainable entry still holds (issue #9137)", () => {
         const plan = planBatch(
             [issue(2), issue(3)],

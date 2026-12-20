@@ -253,10 +253,12 @@ export function parseDependencies(body: string, self: number): number[] {
  * The `Acceptance criteria` section label, in BOTH forms the queue contains
  * (issue #5381). The heading is canonical — every issue-authoring template
  * writes it — but the Agent Brief template used to emit a bold label, and 104
- * open issues carry it; they are read, not rewritten.
+ * open issues carry it; they are read, not rewritten. Sessions also head the
+ * section `## Acceptance`, `## Definition of done` or `## Done when` (issue
+ * #13719: 15 of the 127 flagged on 2026-12-20): the heading alone, read too.
  */
 export const ACCEPTANCE_LABEL =
-    /^(?:#{1,6}\s+.*acceptance criteria|\*\*\s*acceptance criteria\s*:?\s*\*\*\s*:?\s*)/i;
+    /^(?:#{1,6}\s+.*acceptance criteria|#{1,6}\s+(?:acceptance|definition of done|done when)\s*:?\s*$|\*\*\s*acceptance criteria\s*:?\s*\*\*\s*:?\s*)/i;
 const ACCEPTANCE = ACCEPTANCE_LABEL;
 const PARENT = /^#{1,6}\s+parent/i;
 

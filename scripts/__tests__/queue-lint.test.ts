@@ -460,6 +460,24 @@ describe("acceptance criteria — heading canonical, bold label read (issue #538
         expect(rules(issue({ body }))).not.toContain("no-acceptance-criteria");
     });
 
+    it("reads the synonym headings sessions write: Acceptance, Definition of done, Done when (issue #13719)", () => {
+        for (const heading of [
+            "## Acceptance",
+            "## Definition of done",
+            "### Done when",
+        ]) {
+            const body = withAcceptance(`${heading}\n\n- [ ] it works\n\n`);
+            expect(rules(issue({ body })), heading).not.toContain(
+                "no-acceptance-criteria"
+            );
+        }
+        // A heading that merely contains the word is not one of them.
+        const body = withAcceptance(
+            "## Acceptance tests to write later\n\n- x\n\n"
+        );
+        expect(rules(issue({ body }))).toContain("no-acceptance-criteria");
+    });
+
     it("still flags a body with neither form", () => {
         const body = withAcceptance("**Out of scope:**\n\n- x\n\n");
         expect(rules(issue({ body }))).toContain("no-acceptance-criteria");
