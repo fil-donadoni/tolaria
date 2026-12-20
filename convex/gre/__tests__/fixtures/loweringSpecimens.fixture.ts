@@ -85,6 +85,7 @@ const TURN_LEDGERS: ScenarioSpec = {
             spellTypesCastThisTurn: { Instant: 1, Artifact: 1 },
             manaSpentOnSpellsThisTurn: 4,
             nontokenCreaturesToGraveyardThisTurn: 1,
+            creaturesDiedUnderControlThisTurn: 1,
             equipActivationsThisTurn: 1,
             spellsWarpedThisTurn: 1,
             hasDrawnFromEmpty: true,

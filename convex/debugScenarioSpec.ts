@@ -2483,6 +2483,9 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     // CR 700.4 — nontoken creatures put into this seat's graveyard from the
     // battlefield this turn.
     nontokenCreaturesToGraveyardThisTurn: v.optional(v.number()),
+    // CR 700.4 + 603.10a — creatures (tokens included) that died under this
+    // seat's control this turn.
+    creaturesDiedUnderControlThisTurn: v.optional(v.number()),
     // CR 400.7 — cards that left this seat's graveyard this turn.
     leftGraveyardThisTurn: v.optional(v.number()),
     // CR 702.6a — Equip abilities this seat activated this turn.
@@ -4468,6 +4471,7 @@ export type ScenarioSeatTurnHistory = {
     spellTypesCastThisTurn?: Partial<Record<CardType, number>>;
     lifeLostThisTurn?: number;
     nontokenCreaturesToGraveyardThisTurn?: number;
+    creaturesDiedUnderControlThisTurn?: number;
     leftGraveyardThisTurn?: number;
     equipActivationsThisTurn?: number;
     spellsWarpedThisTurn?: number;
@@ -5102,6 +5106,7 @@ function normalizeSeatTurnHistory(
     for (const key of [
         "lifeLostThisTurn",
         "nontokenCreaturesToGraveyardThisTurn",
+        "creaturesDiedUnderControlThisTurn",
         "leftGraveyardThisTurn",
         "equipActivationsThisTurn",
         "spellsWarpedThisTurn",

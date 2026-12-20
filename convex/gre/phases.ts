@@ -4255,6 +4255,7 @@ function advanceTurn(state: GameState): void {
     for (let j = 0; j < pList10.length; j++) {
         const p = pList10[j];
         p.nontokenCreaturesToGraveyardThisTurn = undefined;
+        p.creaturesDiedUnderControlThisTurn = undefined;
     }
     // CR 614 — Aladdin's Lamp's draw replacement is "this turn"; any entry not
     // consumed by a draw expires when the next turn begins.

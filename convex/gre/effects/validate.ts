@@ -2028,6 +2028,24 @@ function isNontokenCreaturesToGraveyardThisTurnValue(value: unknown): boolean {
     return isPlayerRef(s.of);
 }
 
+/** `{ creaturesDiedUnderControlThisTurn: { of } }` — SHAPE of the per-turn
+ *  "creatures that died under a player's control" count (CR 700.4, 603.10a).
+ *  `of` is a PLAYER selector naming the controller, family-checked as a PLAYER
+ *  position by the ordered ref pass (the `keyHint === "creaturesDiedUnderControlThisTurn"`
+ *  case in `collectRefUses`). No other keys are permitted. */
+function isCreaturesDiedUnderControlThisTurnValue(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "creaturesDiedUnderControlThisTurn")
+        return false;
+    const spec = (value as { creaturesDiedUnderControlThisTurn: unknown })
+        .creaturesDiedUnderControlThisTurn;
+    if (typeof spec !== "object" || spec === null) return false;
+    const s = spec as Record<string, unknown>;
+    if (!Object.keys(s).every((k) => k === "of")) return false;
+    return isPlayerRef(s.of);
+}
+
 /** `{ opponentsAttackedThisCombat: { of } }` — SHAPE of the "opponents you attacked with a
  *  creature this combat" count (CR 702.121a). `of` is a PLAYER selector,
  *  family-checked as a PLAYER position by the ordered ref pass (the
@@ -2387,6 +2405,7 @@ function isEffectValue(value: unknown): boolean {
         isCardsDrawnThisTurnValue(value) ||
         isSpellsCastThisTurnValue(value) ||
         isNontokenCreaturesToGraveyardThisTurnValue(value) ||
+        isCreaturesDiedUnderControlThisTurnValue(value) ||
         isOpponentsAttackedThisCombatValue(value) ||
         isSpeedValue(value) ||
         isLifeTotalValue(value) ||
@@ -8738,6 +8757,16 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
     // position, routed before the generic recursion like `cardsDrawnThisTurn`.
     if (
         keyHint === "nontokenCreaturesToGraveyardThisTurn" &&
+        keys.length === 1 &&
+        keys[0] === "of"
+    ) {
+        collectRefUses(obj.of, "player", out);
+        return;
+    }
+    // creaturesDiedUnderControlThisTurn — { creaturesDiedUnderControlThisTurn: { of } } (CR 700.4): `of` is a PLAYER
+    // position, routed before the generic recursion like `cardsDrawnThisTurn`.
+    if (
+        keyHint === "creaturesDiedUnderControlThisTurn" &&
         keys.length === 1 &&
         keys[0] === "of"
     ) {

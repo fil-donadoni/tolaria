@@ -2430,6 +2430,12 @@ export type PlayerState = {
      *  (`removePermanentTo`) beside the global `deathsThisTurn`, reset at turn
      *  start. Read by the `{ nontokenCreaturesToGraveyardThisTurn: { of } }` EffectValue. */
     nontokenCreaturesToGraveyardThisTurn?: number;
+    /** Count of creatures that died (CR 700.4) while THIS player controlled
+     *  them this turn, tokens included (CR 603.10a / 109.4 — the controller as
+     *  it left the battlefield). Written in `removePermanentTo` beside
+     *  `deathsThisTurn`, reset at turn start. Read by the
+     *  `{ creaturesDiedUnderControlThisTurn: { of } }` EffectValue. */
+    creaturesDiedUnderControlThisTurn?: number;
     /** Count of turns this player has taken so far in the game (CR 500.1).
      *  Starting player begins at 1 once UNTAP begins; the non-starting player
      *  reaches 1 when their first turn starts. Extra turns (CR 500.7)

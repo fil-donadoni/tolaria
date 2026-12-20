@@ -1905,6 +1905,19 @@ function analyseValue(
         );
         return;
     }
+    // creaturesDiedUnderControlThisTurn (CR 700.4): the amount reads how many
+    // creatures died under a player's control this turn. The canned generator
+    // opens a fresh turn with no deaths, so it cannot size a declared outcome;
+    // skip-with-reason — the value member's own interpreter test is the
+    // behavioural guarantor (new-construct regime).
+    if ("creaturesDiedUnderControlThisTurn" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads creatures that died under a player's control this turn — the canned generator kills nothing before resolving`
+        );
+        return;
+    }
     // opponentsAttackedThisCombat (CR 702.121a): the amount reads the combat's declaration.
     // The canned generator declares no attackers, so it cannot size a declared
     // outcome; skip-with-reason — the value member's own test is the behavioural
@@ -10243,6 +10256,7 @@ function predictAmount(
     if ("cardsDrawnThisTurn" in value) return null; // skipped earlier
     if ("spellsCastThisTurn" in value) return null; // skipped earlier
     if ("nontokenCreaturesToGraveyardThisTurn" in value) return null; // skipped earlier
+    if ("creaturesDiedUnderControlThisTurn" in value) return null; // skipped earlier
     if ("opponentsAttackedThisCombat" in value) return null; // skipped earlier
     // Seeded on the caster; any other player skipped earlier.
     if ("speed" in value) return scenario.controllerSpeed ?? null;

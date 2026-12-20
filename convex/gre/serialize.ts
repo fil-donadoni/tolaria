@@ -812,6 +812,7 @@ type CompactPlayer = {
     drawnThisTurn?: string[];
     leftGraveyardThisTurn?: number;
     nontokenCreaturesToGraveyardThisTurn?: number;
+    creaturesDiedUnderControlThisTurn?: number;
     turnsTaken?: number;
     grantedAbilities?: PlayerState["grantedAbilities"];
     /** COUNT of pending skipped turns (CR 614.10a, issue #1957) — see
@@ -926,6 +927,10 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     if (player.nontokenCreaturesToGraveyardThisTurn) {
         out.nontokenCreaturesToGraveyardThisTurn =
             player.nontokenCreaturesToGraveyardThisTurn;
+    }
+    if (player.creaturesDiedUnderControlThisTurn) {
+        out.creaturesDiedUnderControlThisTurn =
+            player.creaturesDiedUnderControlThisTurn;
     }
     if (player.turnsTaken) out.turnsTaken = player.turnsTaken;
     if (player.grantedAbilities?.length) {
@@ -1071,6 +1076,10 @@ function expandPlayer(
     if (player.nontokenCreaturesToGraveyardThisTurn !== undefined) {
         result.nontokenCreaturesToGraveyardThisTurn =
             player.nontokenCreaturesToGraveyardThisTurn;
+    }
+    if (player.creaturesDiedUnderControlThisTurn !== undefined) {
+        result.creaturesDiedUnderControlThisTurn =
+            player.creaturesDiedUnderControlThisTurn;
     }
     if (player.turnsTaken !== undefined) {
         result.turnsTaken = player.turnsTaken;

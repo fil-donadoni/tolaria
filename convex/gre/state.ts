@@ -9517,6 +9517,16 @@ export function removePermanentTo(
             owner.nontokenCreaturesToGraveyardThisTurn =
                 (owner.nontokenCreaturesToGraveyardThisTurn ?? 0) + 1;
         }
+        // CR 700.4 + CR 603.10a / 109.4 — per-CONTROLLER tally of creatures
+        // that died, tokens included, charged to the controller it died under
+        // (last known information, `snapshotControllerId`).
+        const diedUnder = state.players.find(
+            (p) => p.id === snapshotControllerId
+        );
+        if (diedUnder) {
+            diedUnder.creaturesDiedUnderControlThisTurn =
+                (diedUnder.creaturesDiedUnderControlThisTurn ?? 0) + 1;
+        }
     }
     // CR 702.69a — Gravestorm's tally: any permanent, token or not. `toZone` is
     // the destination after every replacement above, so a redirected departure
@@ -17419,6 +17429,14 @@ export function buildSpellContext(
             return (
                 state.players.find((p) => p.id === playerId)
                     ?.nontokenCreaturesToGraveyardThisTurn ?? 0
+            );
+        },
+        // CR 700.4 + CR 603.10a — creatures (tokens included) that died under
+        // `playerId`'s control this turn; reads the per-controller tally.
+        getCreaturesDiedUnderControlThisTurn(playerId: string): number {
+            return (
+                state.players.find((p) => p.id === playerId)
+                    ?.creaturesDiedUnderControlThisTurn ?? 0
             );
         },
         // CR 702.121a — the opponents `playerId` attacked with a creature this

@@ -2323,6 +2323,8 @@ function forgiveSpentPermanent(
         // so drop the mover's copy on both sides. The opponent's copy is
         // untouched and still compared.
         delete mover.nontokenCreaturesToGraveyardThisTurn;
+        // Same for the per-controller tally (CR 700.4 + 603.10a).
+        delete mover.creaturesDiedUnderControlThisTurn;
     }
     return true;
 }
