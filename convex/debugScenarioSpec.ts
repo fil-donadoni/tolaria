@@ -4488,6 +4488,14 @@ export type ScenarioSpec = {
     cards: ScenarioCard[];
     phase?: string;
     landCount?: number;
+    /** Both seats' library is reset to this many filler basics (coloured by
+     *  the placed cards) BEFORE the `cards` placement, which then adds each
+     *  `zone: "library"` entry at its `position` in that pile. Unset:
+     *  the library is NOT rebuilt — whatever the base state's dealt deck
+     *  left after the opening hand stays, and `zone: "library"` entries are
+     *  spliced into it (the Blade base deck's Plains, a live game's real
+     *  deck). A spec wanting a library of named cards only sets
+     *  `libraryCount: 0`. */
     libraryCount?: number;
     /** CR 400.2 (issue #3452) — cards a seat holds whose IDENTITY is unknown,
      *  rebuilt as the opaque placeholders (`PLACEHOLDER_CARD_ID`) the Bot's
