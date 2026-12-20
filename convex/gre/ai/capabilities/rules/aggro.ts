@@ -27,9 +27,9 @@
 // - a 1-drop (mana value `AGGRO_ONE_DROP_MANA_VALUE` or less) with power 1
 //   or more, never a mana creature (CR 605.1a: Llanowar Elves ramps);
 // - a cheap creature (mana value `AGGRO_CHEAP_MANA_VALUE` or less) that
-//   grows: prowess (CR 702.108a), a power counted in play (CR 604.3), a
-//   trigger or an activated ability that raises its own power (a pump, a
-//   +1/+1 counter, a larger base power);
+//   grows: a power counted in play (CR 604.3), a trigger or an activated
+//   ability that raises its own power (a pump — prowess's, CR 702.108a —
+//   a +1/+1 counter, a larger base power);
 // - a lord, at the cheap bar: a static ability raising the power of OTHER
 //   creatures its controller controls (CR 613.4c), attacking ones included,
 //   or a trigger rewarding any of their attacks, its own or one it grants
@@ -401,11 +401,11 @@ function growsBySite(def: ExpandedCardDefinition): boolean {
     );
 }
 
-/** Whether the creature's power can rise once in play: prowess, a power
- *  counted there (CR 604.3), a script raising it. */
+/** Whether the creature's power can rise once in play: a power counted
+ *  there (CR 604.3), a script raising it — prowess among them, a trigger
+ *  that pumps the creature itself (CR 702.108a). */
 function grows(def: ExpandedCardDefinition): boolean {
     return (
-        hasKeyword(def, "prowess") ||
         (def.staticEffects ?? []).some(({ kind }) => kind === "pt-cda") ||
         growsBySite(def)
     );
