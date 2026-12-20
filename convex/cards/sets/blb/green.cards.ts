@@ -149,3 +149,42 @@ export const cacheGrab = defineCard(() => ({
         },
     ],
 }));
+
+// Clifftop Lookout — {2}{G} Creature — Frog Scout 1/2, Reach. The ETB is one
+// `revealUntilMatch` walk (CR 701.20a reveal): the first land is put onto the
+// battlefield tapped (CR 110.5b) and every other revealed card goes to the
+// bottom in a random order; a library with no land is revealed whole and put
+// back in a random order (CR 609.3).
+//
+// hand-tail: When this creature enters, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order. (#13472)
+export const clifftopLookout = defineCard(() => ({
+    id: "662d3bcc-65f3-4c69-8ea1-446870a1193d",
+    name: "Clifftop Lookout",
+    rarity: "uncommon",
+    oracleText:
+        "Reach\nWhen this creature enters, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.",
+    manaCost: { X: 2, G: 1 },
+    types: ["Creature"],
+    subtypes: ["Frog", "Scout"],
+    power: 1,
+    toughness: 2,
+    staticAbilities: ["reach"],
+    triggerDescriptors: [
+        {
+            id: "clifftop-lookout-etb-land",
+            oracleText:
+                "When this creature enters, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.",
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                {
+                    op: "revealUntilMatch",
+                    player: "controller",
+                    filter: { type: "Land" },
+                    match: "battlefield",
+                    tapped: true,
+                    rest: "libraryBottomRandom",
+                },
+            ],
+        },
+    ],
+}));
