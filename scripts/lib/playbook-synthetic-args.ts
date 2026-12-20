@@ -12,6 +12,7 @@ export const PLAYBOOK_SYNTHETIC_COMMANDS = [
     "report",
     "paired",
     "paired-report",
+    "bottoming",
 ] as const;
 
 export type PlaybookSyntheticCommand =
@@ -94,7 +95,7 @@ export const SYNTHETIC_SEED = 11346;
  *  games were sampled at {@link SYNTHETIC_SEED} and its top-ups. */
 export const PAIRED_SEED = 12396;
 
-export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <sample|plan|render|judge|lower|report> --run <dir outside the checkout>
+export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <sample|plan|render|judge|lower|report|paired|paired-report|bottoming> --run <dir outside the checkout>
   sample  [--focus <deck id> [--target-positions N]]   a vertical round: that deck against its whole pool, mirror included
           [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1800] [--seed ${SYNTHETIC_SEED}]
           [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
@@ -114,7 +115,8 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
           [--games 40] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1800] [--seed ${PAIRED_SEED}]
           the Playbook in real games: each game twice, the focus deck without and with the Playbook;
           writes the moved decisions as the selection (then render, judge as above)
-  paired-report [--sample 30] [--seed ${PAIRED_SEED}]   the aggregates, and the owner's reading file of moved decisions`;
+  paired-report [--sample 30] [--seed ${PAIRED_SEED}]   the aggregates, and the owner's reading file of moved decisions
+  bottoming   a judged opening-hand round: the bottoming rule's agreement with its Verdicts, and the split of the rest`;
 
 export function parsePlaybookSyntheticArgs(
     argv: readonly string[]
