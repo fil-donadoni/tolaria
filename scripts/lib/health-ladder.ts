@@ -1131,6 +1131,7 @@ export const PIPELINE_TOOLING_TESTS: readonly string[] = [
     "health-verdict",
     "health-verdict-store",
     "land-ready-dirty-tree",
+    "land-ready-local-checks",
     "land-requeue",
     "lane-sentinels",
     "lane-sources-injected",

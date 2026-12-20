@@ -20,7 +20,12 @@
 // that are already a contradiction in the data — block; everything else is
 // advisory and names the one-line fix. See the per-rule notes.
 
-import { CARDS_HEADING, fencedLines } from "./declared-section";
+import {
+    CARDS_HEADING,
+    HTML_COMMENT,
+    fencedLines,
+    machineLines,
+} from "./declared-section";
 import { priorityRank, type BoardPriority } from "./queue-plan";
 
 export interface LintableIssue {
@@ -240,7 +245,10 @@ export function parseDependencies(body: string, self: number): number[] {
             const trimmed = line.trim();
             if (trimmed === "") continue;
             if (!/^[-*]\s+/.test(trimmed)) break;
-            for (const m of trimmed.matchAll(/#(\d+)/g))
+            // `PR #N` names the change that landed a blocker, not a blocker
+            // (issue #13719: twenty slices cited `(PR #11549)` and read as
+            // blocked by it, red on dependency parity for good).
+            for (const m of trimmed.matchAll(/(?<!\bPR\s?)#(\d+)/gi))
                 found.add(Number(m[1]));
         }
     }
@@ -253,10 +261,12 @@ export function parseDependencies(body: string, self: number): number[] {
  * The `Acceptance criteria` section label, in BOTH forms the queue contains
  * (issue #5381). The heading is canonical — every issue-authoring template
  * writes it — but the Agent Brief template used to emit a bold label, and 104
- * open issues carry it; they are read, not rewritten.
+ * open issues carry it; they are read, not rewritten. Sessions also head the
+ * section `## Acceptance`, `## Definition of done` or `## Done when` (issue
+ * #13719: 15 of the 127 flagged on 2026-12-20): the heading alone, read too.
  */
 export const ACCEPTANCE_LABEL =
-    /^(?:#{1,6}\s+.*acceptance criteria|\*\*\s*acceptance criteria\s*:?\s*\*\*\s*:?\s*)/i;
+    /^(?:#{1,6}\s+.*acceptance criteria|#{1,6}\s+(?:acceptance|definition of done|done when)\s*:?\s*$|\*\*\s*acceptance criteria\s*:?\s*\*\*\s*:?\s*)/i;
 const ACCEPTANCE = ACCEPTANCE_LABEL;
 const PARENT = /^#{1,6}\s+parent/i;
 
@@ -311,21 +321,23 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * The body minus what is not prose an author wrote a card name into: fenced
  * code (a log, a spec, a quoted template — `fencedLines` owns the fence rules)
- * and the `## Cards` section, whose items are bare lockfile names BY CONTRACT
- * because `backlog:triage` reads them (issue #4086).
+ * the `## Cards` section, whose items are bare lockfile names BY CONTRACT
+ * because `backlog:triage` reads them (issue #4086), and what a script owns —
+ * HTML comments and marker-delimited blocks (`machineLines`, issue #13719).
  */
 function cardNameProse(body: string): string {
     const lines = body.split("\n");
     const fenced = fencedLines(lines);
+    const owned = machineLines(lines);
     const kept: string[] = [];
     let inCards = false;
     lines.forEach((line, i) => {
-        if (fenced.has(i)) return;
+        if (fenced.has(i) || owned.has(i)) return;
         const trimmed = line.trim();
         if (HEADING.test(trimmed)) inCards = CARDS_HEADING.test(trimmed);
         if (!inCards) kept.push(line);
     });
-    return kept.join("\n").replace(MARKDOWN_LINK, "");
+    return kept.join("\n").replace(HTML_COMMENT, "").replace(MARKDOWN_LINK, "");
 }
 
 /**
@@ -353,7 +365,11 @@ export function unlinkedCardNames(
     const bare = (name: string) =>
         /\s/.test(name.trim()) &&
         prose.includes(name) &&
-        new RegExp(`(?<![\\w'’-])${escapeRegExp(name)}(?![\\w-])`).test(prose);
+        [
+            ...prose.matchAll(
+                new RegExp(`(?<![\\w'’-])${escapeRegExp(name)}(?![\\w-])`, "g")
+            ),
+        ].some((m) => !isEpithetTail(prose.slice(0, m.index)));
     for (const name of cardNames) {
         if (bare(name)) {
             found.add(name);
@@ -365,6 +381,17 @@ export function unlinkedCardNames(
         if (front !== name && bare(front)) found.add(front);
     }
     return [...found].sort();
+}
+
+/**
+ * Is a card name standing right after `The Title, ` — the tail of a longer
+ * `The Title, Name` card (`The Theorist, Jace Beleren`) the index may not yet
+ * know? Then it is not the shorter card (issue #13719: the linker turned it
+ * into a link to `Jace Beleren`). Narrow on purpose: a list of cards
+ * (`Lightning Bolt, Serra Angel`) never starts with `The`.
+ */
+export function isEpithetTail(before: string): boolean {
+    return /\bThe(?: [A-Z][\w'’-]*){1,3}, $/.test(before);
 }
 
 /** How many names a finding lists before it summarises the rest. */
