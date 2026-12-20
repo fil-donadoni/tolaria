@@ -46,10 +46,9 @@
  *   1. the workspace: `git fetch` into the primary's object store, the
  *      throwaway worktree at `origin/<base>`, `worktree:init` there;
  *   2. `gaps:sync` ONCE for the batch — it reconciles the whole allowlist, so
- *      a run per PR would file nothing more. Never `--band`: a gap's parent
- *      is its computed Target umbrella, whatever band the PRs of the batch
- *      closed (issue #5871 retired issue #4158's origin band, which filed a
- *      whole batch's gaps under P0 for one P0 PR). A failure here — a lost
+ *      a run per PR would file nothing more. Never `--band` (issues #5871,
+ *      #13737 retired every band): a gap files under its kind's umbrella and
+ *      mirrors its hand-set Priority. A failure here — a lost
  *      allowlist write-back included, `gaps:sync` exits 1 on it — does not
  *      stop the per-PR steps; it marks every PR of the batch for retry;
  *   3. per PR, oldest merge first: `grammar:residue` (issue #5222), the

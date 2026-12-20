@@ -527,9 +527,8 @@ export const DERIVED_LATE_LABELS: readonly string[] = [
 ];
 
 /** Every late title starts with this — `--settled` closes the open ones
- *  by it once the Bot state is current again. Not `bug`: `bug` +
- *  `area:workflow` is board P0 by rule (`issue:workflow-band`, issue
- *  #6902), and a lateness that cures itself is no P0. */
+ *  by it once the Bot state is current again. Not `bug`: a lateness that
+ *  cures itself is no defect. */
 export const DERIVED_LATE_TITLE_PREFIX = "Derived state late:";
 
 /** The late issue's title — one per Bot hash for a late replay (the fix is
@@ -546,8 +545,7 @@ export function derivedLateTitle(kind: LateKind, treeBotHash: string): string {
  * The late issue's body (ADR 0159): what is late and since when, the commit
  * range that moved the Bot hash (`commits` are its Bot-source commits, `%h
  * %s` each, newest first), the latest `post-merge` runs (the replay's job
- * lives there), a push failure when the replay itself reported one, and the
- * filing stamp's `## Band` (standalone — no umbrella lends it one).
+ * lives there), and a push failure when the replay itself reported one.
  */
 export function renderDerivedLateIssue(input: {
     readonly sha: string;
@@ -597,10 +595,6 @@ export function renderDerivedLateIssue(input: {
         runs,
         "",
         "**Desired behavior:** the job's next run lands its commit on the base (`gh workflow run post-merge.yml --ref staging -f job=bot-replay` re-dispatches the replay by hand; `-f job=housekeeping` the drift sweep). Once the header's Bot hash is the tree's and no `ready` row lacks a verdict, `derive:sync --settled` prints no late line and closes this issue itself on its next run (by title prefix). A run that keeps failing names the cause in its log — fix the runner, the push or the sweep, never the predicate.",
-        "",
-        "## Band",
-        "",
-        "P2 — nothing is blocked (ADR 0159): the tree is gated on its own terms; the Bot pool the sessions read stays on the previous state until the job catches up.",
         "",
     ].join("\n");
 }
@@ -753,8 +747,7 @@ export const BOT_REGRESSION_LABELS: readonly string[] = [
 
 /**
  * The regression issue's body: the lost cards with their new verdicts, the
- * commit range that moved the Bot hash, and the filing stamp's `## Band`
- * (standalone — no umbrella lends it one). `commits` are the Bot-source
+ * commit range that moved the Bot hash. `commits` are the Bot-source
  * commits in `range`, `%h %s` each, newest first.
  */
 export function renderBotRegressionIssue(input: {
@@ -790,10 +783,6 @@ export function renderBotRegressionIssue(input: {
         commits,
         "",
         '**Desired behavior:** every card above plays again (`bun run oracle:compile --carry-bot --replay-card "<name>"` on the fix, a `must` blade entry per `/bot-change`) — the fix moves the Bot hash and the replay runs again on its own. A freeze ruled CORRECT is acknowledged in `data/oracle-state-regressions.json` (`bun run oracle:mark-regressions`, a human-written reason): the replay then commits without it. Closing this issue alone re-sweeps and re-files it.',
-        "",
-        "## Band",
-        "",
-        `P1 — ${input.lost.length} card(s) left \`ready\` under a Bot change: the pool shrank with no PR acknowledging it, and the lockfile header stays on the previous Bot until it is fixed.`,
         "",
     ].join("\n");
 }

@@ -712,10 +712,6 @@ export function flakyIssueBody(input: {
         "",
         "Find why it fails some of the time (order, timing, shared state, a timeout near its budget — `health:status` prints the headroom) and make it deterministic. Never silence it.",
         "",
-        "## Band",
-        "",
-        "None set — filed by the health workflow, for the owner to triage.",
-        "",
     ].join("\n");
 }
 

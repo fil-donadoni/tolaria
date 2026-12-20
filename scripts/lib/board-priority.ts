@@ -328,8 +328,9 @@ export interface BoardPriorityTarget {
  * it is idempotent and returns the existing item, and an issue the board
  * automation has not picked up yet would otherwise make `item-edit` fail on
  * a missing item. Throws on a failed `gh` call — the caller decides whether
- * that is fatal. The one board WRITE, shared by `prd:copy` (the copy keeps
- * the original's band) and `issue:inherit-band`.
+ * that is fatal. `prd:copy`'s write: the copy keeps the original's Priority.
+ * The mirror (`priority-mirror.ts`) writes, and clears, through its own
+ * `writeMirror`.
  */
 export function setBoardPriority(
     issue: number,

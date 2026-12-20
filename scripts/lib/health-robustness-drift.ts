@@ -199,12 +199,6 @@ function driftBody(
         "",
         ...(d.kind === "unlisted" ? [REGISTRY, BASELINE] : [BASELINE]),
         "",
-        "## Band",
-        "",
-        d.kind === "unlisted"
-            ? "P1 — a noise-pinned `must` entry flips at the next refit and reds the base tip"
-            : "P2 — a stale robustness baseline row; every Bot health batch re-finds it",
-        "",
     ].join("\n");
 }
 
@@ -235,10 +229,6 @@ function noVerdictIssue(
             "",
             "convex/gre/ai/blade/robustness.ts",
             "convex/gre/ai/blade/__tests__/robustnessShardRunner.helper.ts",
-            "",
-            "## Band",
-            "",
-            "P1 — the robustness audit is not running",
             "",
         ].join("\n"),
     };

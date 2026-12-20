@@ -299,7 +299,7 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * The body minus what is not prose an author wrote a card name into: fenced
  * code (a log, a spec, a quoted template — `fencedLines` owns the fence rules)
  * the `## Cards` section, whose items are bare lockfile names BY CONTRACT
- * because `backlog:triage` reads them (issue #4086), and what a script owns —
+ * because `gaps:sync` reads them (issue #4086), and what a script owns —
  * HTML comments and marker-delimited blocks (`machineLines`, issue #13719).
  */
 function cardNameProse(body: string): string {
