@@ -1466,8 +1466,9 @@ function recordMilledSet(
     op: Extract<EffectOp, { op: "mill" }>,
     req: Requirements
 ): boolean {
+    // `in` reads no field: the op/skip snapshot's bare stub stays a skip.
+    if (!req.sweepsRun || !("bindAll" in op)) return false;
     if (
-        !req.sweepsRun ||
         !holdsOnlyKeys(op, ["player", "count", "bindAll"]) ||
         op.player !== "controller" ||
         op.bindAll === undefined ||
@@ -13079,13 +13080,98 @@ function sacrificedSubtypeRead(
     return { pick, subtype };
 }
 
+/** CR 608.2c — the bindings of the milled picks (`isMilledPickChoice`'s
+ *  shape: a `choose-graveyard-card` choice whose candidates are the `bindAll`
+ *  of an earlier top-level `mill`) that a top-level `moveZone` then moves out
+ *  of the graveyard, each with the zone it put them in: where "if you put a
+ *  Town card into your hand this way" finds the pick. */
+function movedMilledPickZones(
+    effects: readonly EffectOp[]
+): ReadonlyMap<string, string> {
+    const milledSets = new Set<string>();
+    const picks = new Set<string>();
+    const found = new Map<string, string>();
+    for (let i = 0; i < effects.length; i++) {
+        const op = effects[i]!;
+        if (op.op === "mill" && op.bindAll !== undefined)
+            milledSets.add(op.bindAll);
+        if (
+            op.op === "choice" &&
+            op.kind === "choose-graveyard-card" &&
+            op.candidates !== undefined &&
+            op.candidates.length > 0 &&
+            op.candidates.every(
+                (candidate) =>
+                    "ref" in candidate && milledSets.has(candidate.ref)
+            )
+        )
+            picks.add(op.bind);
+        if (
+            op.op === "moveZone" &&
+            "cards" in op &&
+            "ref" in op.cards &&
+            picks.has(op.cards.ref) &&
+            op.from === "graveyard"
+        )
+            found.set(op.cards.ref, op.to);
+    }
+    return found;
+}
+
+/** What an `if` may ask of the script's own picks: the permanents a
+ *  `sacrifice` took (`sacrificedPickBindings`) and the milled picks a
+ *  `moveZone` moved (`movedMilledPickZones`). */
+interface PickReads {
+    readonly sacrificed: ReadonlyMap<string, string>;
+    readonly movedMilled: ReadonlyMap<string, string>;
+}
+
+function pickReadsOf(effects: readonly EffectOp[]): PickReads {
+    return {
+        sacrificed: sacrificedPickBindings(effects),
+        movedMilled: movedMilledPickZones(effects),
+    };
+}
+
+/** "If you put a Town card into your hand this way": the milled pick's
+ *  binding and the one literal subtype a `picksMatchFilter` asks of it, read
+ *  by the controller in the zone the pick was moved to; undefined for any
+ *  other predicate or filter. */
+function movedMilledSubtypeRead(
+    predicate: EffectPredicate,
+    movedMilled: ReadonlyMap<string, string>
+): { readonly pick: string; readonly subtype: string } | undefined {
+    if (!("picksMatchFilter" in predicate)) return undefined;
+    const pick = predicate.picksMatchFilter.ref;
+    const { subtype } = predicate.filter;
+    if (
+        movedMilled.get(pick) !== (predicate.zone ?? "graveyard") ||
+        predicate.player !== "controller" ||
+        typeof subtype !== "string" ||
+        !holdsOnlyKeys(predicate.filter, ["subtype"])
+    )
+        return undefined;
+    return { pick, subtype };
+}
+
+/** The pick and the subtype an `if` asks of it, for either pick read. */
+function askedPickRead(
+    predicate: EffectPredicate,
+    reads: PickReads
+): { readonly pick: string; readonly subtype: string } | undefined {
+    return (
+        sacrificedSubtypeRead(predicate, reads.sacrificed) ??
+        movedMilledSubtypeRead(predicate, reads.movedMilled)
+    );
+}
+
 function isBranchPredicate(
     predicate: EffectPredicate,
     answered: ReadonlySet<string>,
-    sacrificed: ReadonlyMap<string, string>
+    reads: PickReads
 ): boolean {
     if ("targetIsAnother" in predicate) return true;
-    if (sacrificedSubtypeRead(predicate, sacrificed) !== undefined) return true;
+    if (askedPickRead(predicate, reads) !== undefined) return true;
     const read = bindingRead(predicate);
     if (read !== undefined) return answered.has(read.binding);
     if ("left" in predicate && "right" in predicate)
@@ -13254,9 +13340,24 @@ function branchPredicateHolds(
     predicate: EffectPredicate,
     scenario: Scenario,
     world: Readonly<Record<string, number>>,
-    sacrificed: ReadonlyMap<string, string>
+    reads: PickReads
 ): boolean | null {
-    const asked = sacrificedSubtypeRead(predicate, sacrificed);
+    const moved = movedMilledSubtypeRead(predicate, reads.movedMilled);
+    if (moved !== undefined) {
+        // CR 608.2c — the move ran before the `if`: the predicate holds when
+        // a card the canned answer picks carries the subtype. Read here off
+        // the library the mill has not yet taken it from.
+        const answer = scenario.choiceAnswers?.[moved.pick];
+        if (answer === undefined) return null;
+        const library = findPlayer(scenario.state, answer.playerId).library;
+        const picked = answer.picks.map((id) =>
+            library.find((card) => card.id === id)
+        );
+        if (picked.length === 0 || picked.some((card) => card === undefined))
+            return null;
+        return picked.some((card) => card!.subtypes.includes(moved.subtype));
+    }
+    const asked = sacrificedSubtypeRead(predicate, reads.sacrificed);
     if (asked !== undefined) {
         // CR 608.2h — the snapshot is of the FIRST pick the canned answer
         // submits, read here off the board it is still on.
@@ -13340,11 +13441,9 @@ export function planSmokeBranches(
     const ifs = reachableIfs(effects);
     if (ifs.length === 0) return legacy();
     const answered = answeredMayPayBindings(effects);
-    const sacrificed = sacrificedPickBindings(effects);
+    const pickReads = pickReadsOf(effects);
     if (
-        !ifs.every((op) =>
-            isBranchPredicate(op.predicate, answered, sacrificed)
-        )
+        !ifs.every((op) => isBranchPredicate(op.predicate, answered, pickReads))
     )
         return legacy();
     // A count or a life total is read off the scenario as built, so an `if`
@@ -13392,7 +13491,7 @@ export function planSmokeBranches(
 
     const pickSubtypes = new Set<string>();
     for (let i = 0; i < ifs.length; i++) {
-        const asked = sacrificedSubtypeRead(ifs[i]!.predicate, sacrificed);
+        const asked = askedPickRead(ifs[i]!.predicate, pickReads);
         if (asked !== undefined) pickSubtypes.add(asked.subtype);
     }
     const worldList = branchWorlds(kickerIdsRead(ifs), seedings, [
@@ -13413,7 +13512,7 @@ export function planSmokeBranches(
                     op.predicate,
                     operandScenario,
                     world,
-                    sacrificed
+                    pickReads
                 ) ?? true,
             ])
         );
@@ -13474,7 +13573,7 @@ export function planSmokeBranches(
                     op.predicate,
                     plan.scenario,
                     world,
-                    sacrificed
+                    pickReads
                 );
                 if (holds === null) unreadable = true;
                 else next.set(op, holds);
