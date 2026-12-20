@@ -54,11 +54,12 @@ export function mulliganCardFieldsOf(
 const PIP_COLORS = ["W", "U", "B", "R", "G"] as const;
 
 /** Whether the lands producing `produced`, `landCount` of them, can cast a
- *  spell of `cost`: each coloured pip (CR 107.4b; a guild-hybrid pip by
+ *  spell of `cost`: each coloured pip (CR 107.4a; a guild-hybrid pip by
  *  either colour, CR 107.4e) produced, and the mana value (CR 202.3) no
  *  higher than the land count. A Phyrexian pip can be paid with life
  *  (CR 107.4f) and a monocolour hybrid pip with generic mana: neither asks
- *  for a colour here. */
+ *  for a colour here. A `{C}` pip is not checked: the rule reads colours
+ *  only, and stays elementary. */
 function castableBy(
     cost: ManaCost | undefined,
     produced: ReadonlySet<Color>,
@@ -76,7 +77,7 @@ function castableBy(
 }
 
 /** The colours `cost` asks for: its coloured pips, hybrid and Phyrexian
- *  included (CR 105.2 — each is a coloured mana symbol). */
+ *  included (CR 107.4e, 107.4f — each is a coloured mana symbol). */
 function colorsAskedBy(cost: ManaCost | undefined): Color[] {
     if (!cost) return [];
     const out = new Set<Color>();

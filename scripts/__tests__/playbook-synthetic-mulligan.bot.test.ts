@@ -195,6 +195,10 @@ describe("an opening-hand round (issue #12023)", () => {
         const { positions } = planMulliganRound(DECK, OPTIONS);
         const bottoming = positions.filter((p) => bottomingSpotOf(p));
         expect(bottoming).toHaveLength(24);
+        // A played game's position is never read as a dealt bottoming.
+        expect(
+            bottomingSpotOf({ ...bottoming[0], gameSource: "bot-vs-bot" })
+        ).toBeNull();
         const keyIndex = (p: (typeof positions)[number], cards: string[]) =>
             p.candidates.findIndex(
                 (c) =>

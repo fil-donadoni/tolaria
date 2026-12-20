@@ -158,10 +158,12 @@ export type BottomingReading = {
 };
 
 /** The spot of a dealt bottoming position (a seven, one card on the bottom
- *  per mulligan taken), or `null` for a declaration. */
+ *  per mulligan taken), or `null` for a declaration or a played game's
+ *  position. */
 export function bottomingSpotOf(
-    position: Pick<SyntheticPosition, "spec" | "deckKnowledge">
+    position: Pick<SyntheticPosition, "spec" | "deckKnowledge" | "gameSource">
 ): MulliganSpot | null {
+    if (position.gameSource !== "dealt") return null;
     const mulligansTaken = position.spec.mulligansTaken?.me ?? 0;
     if (mulligansTaken <= 0) return null;
     return {
