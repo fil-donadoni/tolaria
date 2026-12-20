@@ -1305,6 +1305,10 @@ interface Requirements {
      *  `moveZone` may read without a card-dependent skip
      *  (`isMilledPickMove`). */
     milledPickBindings: Set<string>;
+    /** The `mill`s a later pick from among the milled cards may run, by their
+     *  `bindAll` (`recordMilledSet`): held without a skip until a pick claims
+     *  one (`analyseMilledZonePick`), raised back at settlement otherwise. */
+    pendingMills: Map<string, PendingMill>;
     /** The `$event.<field>` subject an Op acts on, and the firing event built
      *  to name the seeded permanent there (`eventSubjectFor`). */
     eventSubject?: EventSubject;
@@ -1388,10 +1392,10 @@ function isMilledBinding(ref: string, req: Requirements): boolean {
 
 /** CR 701.17a — a `choose-graveyard-card` choice whose every candidate is the
  *  `bindAll` of a PRECEDING `mill` of the same script: "mill N cards. You may
- *  put a … card from among them into your hand". The canned run never runs the
- *  mill, so the milled set is empty and no pick exists to answer; the form is
- *  covered by the `mill` Op's interpreter tests. A candidate bound by any
- *  other Op stays walked, fail-closed. */
+ *  put a … card from among them into your hand". The canned run runs the one
+ *  shape it can seed (`analyseMilledZonePick`); every other one is covered by
+ *  the `mill` Op's interpreter tests. A candidate bound by any other Op stays
+ *  walked, fail-closed. */
 function isMilledPickChoice(op: EffectOp, req: Requirements): boolean {
     return (
         op.op === "choice" &&
@@ -1408,8 +1412,8 @@ function isMilledPickChoice(op: EffectOp, req: Requirements): boolean {
 }
 
 /** CR 400.7 — the `moveZone` of a milled-pick choice's picks
- *  (`isMilledPickChoice`), graveyard to hand or battlefield: the pick it moves is never made
- *  by the canned run. */
+ *  (`isMilledPickChoice`), graveyard to hand or battlefield: unless the
+ *  canned run answers the pick (`analyseZonePickMove`), it is never made. */
 function isMilledPickMove(op: EffectOp, req: Requirements): boolean {
     return (
         op.op === "moveZone" &&
@@ -1420,6 +1424,67 @@ function isMilledPickMove(op: EffectOp, req: Requirements): boolean {
         op.from === "graveyard" &&
         (op.to === "hand" || op.to === "battlefield")
     );
+}
+
+/** A `mill` held without its skip (`recordMilledSet`), by its `bindAll`. */
+interface PendingMill {
+    readonly op: Extract<EffectOp, { op: "mill" }>;
+    /** How many cards it mills: a literal count. */
+    readonly count: number;
+    /** Where its skip would sit in `Requirements.skips`. */
+    readonly skipAt: number;
+    /** Set once a pick from among the milled cards claims it. */
+    claimed: boolean;
+}
+
+/** The skips a milled pick raises when the canned run cannot answer it — the
+ *  ones the form raised before it was modelled. Spelled once, and never
+ *  reworded: `smokeSkipForm` hashes the reason. */
+const MILLED_PICK_CHOICE_SKIP: ScenarioSkipRow = {
+    code: "op-own-tests",
+    reason: `Op "choice" picks from the cards a preceding mill bound (CR 701.17a) — covered by the Op's interpreter tests`,
+};
+const MILLED_PICK_MOVE_SKIP: ScenarioSkipRow = {
+    code: "op-own-tests",
+    reason: `Op "moveZone" moves the pick made from the cards a preceding mill bound (CR 400.7) — covered by the Op's interpreter tests`,
+};
+
+/** The most cards a milled pick's `mill` may take: a literal count the seeded
+ *  library holds. */
+const MILLED_PICK_MAX_COUNT = 10;
+
+/**
+ * CR 701.17a — "mill N cards" by the controller, naming the milled cards
+ * (`bindAll`) for a later pick from among them: held WITHOUT the `mill` row's
+ * skip, so the real mill runs once `analyseMilledZonePick` claims it. A mill
+ * no pick claims raises that skip back at its own position at settlement
+ * (`settleZonePicks`). Only a top-level walk that settles holds one; any
+ * other shape — a computed count, another player, a `bind` or a repeat —
+ * returns false and keeps the row's skip.
+ */
+function recordMilledSet(
+    op: Extract<EffectOp, { op: "mill" }>,
+    req: Requirements
+): boolean {
+    if (
+        !req.sweepsRun ||
+        !holdsOnlyKeys(op, ["player", "count", "bindAll"]) ||
+        op.player !== "controller" ||
+        op.bindAll === undefined ||
+        req.pendingMills.has(op.bindAll) ||
+        typeof op.count !== "number" ||
+        !Number.isInteger(op.count) ||
+        op.count < 1 ||
+        op.count > MILLED_PICK_MAX_COUNT
+    )
+        return false;
+    req.pendingMills.set(op.bindAll, {
+        op,
+        count: op.count,
+        skipAt: req.skips.length,
+        claimed: false,
+    });
+    return true;
 }
 
 /** CR 305.1 — a `grantCastFromGraveyard { includesLand }` whose `card` is the
@@ -4121,15 +4186,15 @@ function analyseSelectAtRandom(op: SelectAtRandomOp, req: Requirements): void {
  *  out of the zone the host's requirement names (`isModelledSlotMove`). Every
  *  other form keeps the Op's skip. */
 function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
+    if (analyseZonePickMove(op, req)) return;
     if (isMilledPickMove(op, req)) {
         skipBecause(
             req,
-            "op-own-tests",
-            `Op "moveZone" moves the pick made from the cards a preceding mill bound (CR 400.7) — covered by the Op's interpreter tests`
+            MILLED_PICK_MOVE_SKIP.code,
+            MILLED_PICK_MOVE_SKIP.reason
         );
         return;
     }
-    if (analyseZonePickMove(op, req)) return;
     const pick =
         op.to === "hand" && "cards" in op && "ref" in op.cards
             ? req.randomPicks.get(op.cards.ref)
@@ -4361,6 +4426,12 @@ export interface SeededChoiceAnswer {
     /** True for a hand-discard pick: its picks leave the chooser's hand, which
      *  a `draw` by the same player must account for. */
     readonly discardsFromHand?: true;
+    /** True when the answer stands only if the engine offers exactly
+     *  `candidateIds`: a pick from among the milled cards
+     *  (`analyseMilledZonePick`), which a pick over the whole graveyard would
+     *  widen. Otherwise the choice stays pending, and the move's assertion
+     *  reads that. */
+    readonly exactCandidates?: true;
 }
 
 /**
@@ -4383,10 +4454,11 @@ function analyseChoice(op: ChoiceOp, req: Requirements): void {
     if (op.kind === "pick-source") req.pickSourceBindings.add(op.bind);
     if (isMilledPickChoice(op, req)) {
         req.milledPickBindings.add(op.bind);
+        if (analyseMilledZonePick(op, req)) return;
         skipBecause(
             req,
-            "op-own-tests",
-            `Op "choice" picks from the cards a preceding mill bound (CR 701.17a) — covered by the Op's interpreter tests`
+            MILLED_PICK_CHOICE_SKIP.code,
+            MILLED_PICK_CHOICE_SKIP.reason
         );
         return;
     }
@@ -4849,6 +4921,9 @@ interface ChoiceZonePick {
     /** The skips the mover and the shuffle would have raised, in the order
      *  the script reads them — two can share one insertion point. */
     readonly deferred: SmokeSkip[][];
+    /** The `mill` whose cards the pick is made from among
+     *  (`analyseMilledZonePick`). */
+    readonly milled?: PendingMill;
 }
 
 /** The seeded zone of an answered zone-card pick: the picks (the last
@@ -4864,6 +4939,19 @@ export interface SeededZonePick {
     readonly to: CardsMoveZoneOp["to"];
     /** Whether the searched library is shuffled after the search. */
     readonly shuffled: boolean;
+    /** A pick from among the cards a `mill` just put there
+     *  (`analyseMilledZonePick`): every card the mill takes, top first, and
+     *  the card the filter admits that sat in the graveyard before it. */
+    readonly milled?: SeededMilledSet;
+}
+
+/** The seeded library top a milled pick's `mill` takes, and the earlier
+ *  graveyard card the pick must not reach. */
+export interface SeededMilledSet {
+    /** The `mill`'s `bindAll`. */
+    readonly bindAll: string;
+    readonly ids: readonly string[];
+    readonly priorId: string;
 }
 
 /** A literal filter value: a string or a non-empty string list. */
@@ -5064,6 +5152,72 @@ function analyseZonePick(op: ChoiceOp, req: Requirements): boolean {
     return true;
 }
 
+/**
+ * CR 701.17a — "mill three cards. You may put a land card from among them
+ * into your hand": a `choose-graveyard-card` choice by the controller whose
+ * one candidate is the `bindAll` of a held `mill` (`recordMilledSet`), for a
+ * literal count, with a filter a seeded card can pass and — when it filters —
+ * a card can fail. The canned run seeds the library top the mill takes: cards
+ * the filter refuses, then `answerCount + 1` it admits; and one card it admits
+ * in the graveyard BEFORE the mill, the card a pick over the whole graveyard
+ * would reach. The answer is the last milled cards the filter admits, and the
+ * answerer submits it only when the engine offers exactly the milled cards
+ * the filter admits (`SeededChoiceAnswer.exactCandidates`). The pick then
+ * settles as any zone pick (`settleZonePicks`); if it fails, the mill's skip
+ * and its own come back at their positions.
+ *
+ * Every other shape returns false and keeps the form's op-covered skip: a
+ * mill too short to hold the answer, a card left over and a refused card;
+ * another key, filter or count; a second pick in the script.
+ */
+function analyseMilledZonePick(op: ChoiceOp, req: Requirements): boolean {
+    const only = op.candidates?.length === 1 ? op.candidates[0] : undefined;
+    const mill =
+        only !== undefined && "ref" in only
+            ? req.pendingMills.get(only.ref)
+            : undefined;
+    if (mill === undefined || mill.claimed) return false;
+    if (
+        op.zone !== "graveyard" ||
+        !holdsOnlyKeys(op, [
+            "kind",
+            "player",
+            "zone",
+            "candidates",
+            "filter",
+            "count",
+            "prompt",
+            "bind",
+        ]) ||
+        req.zonePicks.size > 0
+    )
+        return false;
+    const size = zonePickSize(op.count, req);
+    const filter = zonePickFilter(op.filter);
+    if (
+        size === null ||
+        filter === null ||
+        size.eventAmount !== undefined ||
+        size.sizedBy !== undefined
+    )
+        return false;
+    const refused = zonePickDecoySpec(filter) === undefined ? 0 : 1;
+    if (mill.count < size.answerCount + 1 + refused) return false;
+    mill.claimed = true;
+    req.zonePicks.set(op.bind, {
+        choice: op,
+        zone: "graveyard",
+        playerId: CASTER_ID,
+        answerCount: size.answerCount,
+        filter,
+        skipAt: req.skips.length,
+        reads: 0,
+        deferred: [],
+        milled: mill,
+    });
+    return true;
+}
+
 /** The destinations a zone pick's `moveZone` is read back in: the owner's
  *  hand, graveyard or exile, the top of their library, or the battlefield. */
 const ZONE_PICK_DESTINATIONS: ReadonlySet<string> = new Set([
@@ -5112,7 +5266,13 @@ function analyseZonePickMove(op: MoveZoneOp, req: Requirements): boolean {
     if (op.linkToSource !== undefined && op.to !== "exile") return false;
     if (op.to === "library-top" && pick.zone !== "library") return false;
     pick.movedBy = op;
-    deferZonePickSkip(pick, req, { ...MOVE_ZONE_SKIP, op });
+    deferZonePickSkip(
+        pick,
+        req,
+        pick.milled === undefined
+            ? { ...MOVE_ZONE_SKIP, op }
+            : { ...MILLED_PICK_MOVE_SKIP, op }
+    );
     return true;
 }
 
@@ -5336,9 +5496,11 @@ function zonePickTouchedElsewhere(
  *  moves, one another Op also reads, one whose zones another part of the
  *  script touches, or one capped by a permanent pick that failed to settle,
  *  raises the choice's skip (and its mover's and shuffle's) at the position
- *  it would have had. */
+ *  it would have had. A held mill (`recordMilledSet`) no settled pick claims
+ *  raises the `mill` row's skip at its own position, ahead of any skip raised
+ *  there. */
 function settleZonePicks(req: Requirements): void {
-    if (req.zonePicks.size === 0) return;
+    if (req.zonePicks.size === 0 && req.pendingMills.size === 0) return;
     const raised: SmokeSkip[][] = [];
     req.zonePicks.forEach((pick, bind) => {
         if (
@@ -5350,13 +5512,26 @@ function settleZonePicks(req: Requirements): void {
         )
             return;
         req.zonePicks.delete(bind);
+        if (pick.milled !== undefined) pick.milled.claimed = false;
+        const own =
+            pick.milled === undefined ? CHOICE_SKIP : MILLED_PICK_CHOICE_SKIP;
         raised[pick.skipAt] = (raised[pick.skipAt] ?? []).concat([
-            { ...CHOICE_SKIP, op: pick.choice },
+            { ...own, op: pick.choice },
         ]);
         pick.deferred.forEach((skips, at) => {
             raised[at] = (raised[at] ?? []).concat(skips);
         });
     });
+    const mills = [...req.pendingMills.values()].reverse();
+    for (let i = 0; i < mills.length; i++) {
+        const mill = mills[i]!;
+        if (mill.claimed) continue;
+        raised[mill.skipAt] = [
+            { ...SCENARIO_SKIPS.mill, op: mill.op },
+            ...(raised[mill.skipAt] ?? []),
+        ];
+    }
+    req.pendingMills.clear();
     // Later positions first, so an earlier insertion point stays valid.
     for (let at = raised.length - 1; at >= 0; at--)
         if (raised[at] !== undefined) req.skips.splice(at, 0, ...raised[at]!);
@@ -5472,6 +5647,22 @@ function seedZonePicks(
     const seeded: Record<string, SeededZonePick> = {};
     req.zonePicks.forEach((pick, bind) => {
         const prefix = `gen-zone-pick-${bind.replace(/^\$/, "")}`;
+        if (pick.milled !== undefined) {
+            const { zonePick, matchIds } = seedMilledPick(
+                req,
+                pick,
+                prefix,
+                zoneOf
+            );
+            seeded[bind] = zonePick;
+            choiceAnswers[bind] = {
+                playerId: pick.playerId,
+                candidateIds: matchIds,
+                picks: zonePick.picks,
+                exactCandidates: true,
+            };
+            return;
+        }
         const decoySpec = zonePickDecoySpec(pick.filter);
         const decoy =
             decoySpec === undefined
@@ -5513,6 +5704,119 @@ function seedZonePicks(
         };
     });
     return seeded;
+}
+
+/** The subtype a milled pick's admitted cards carry: the one an `if` of the
+ *  script asks of the pick in this branch world (`AskedPick`), when the
+ *  pick's own filter names no subtype it would then refuse. */
+function milledMatchSpecs(
+    filter: ZonePickFilter,
+    asked: AskedPick | undefined
+): ZonePickCardSpec[] {
+    const specs = zonePickMatchSpecs(filter);
+    const subtype = asked?.subtype;
+    if (
+        subtype === undefined ||
+        filter.subtype !== undefined ||
+        filter.any !== undefined
+    )
+        return specs;
+    return specs.map((spec) => ({ ...spec, subtype }));
+}
+
+/**
+ * CR 701.17a — seeds a milled pick (`analyseMilledZonePick`): the top of the
+ * chooser's library is the mill's count of cards — those the filter refuses
+ * first, then `answerCount + 1` it admits — and the graveyard holds one card
+ * the filter admits before the mill runs. The answer is the last
+ * `answerCount` milled cards the filter admits; every other card, the earlier
+ * one included, must stay in the graveyard. Returns the seeded pick and the
+ * milled cards the filter admits — exactly the candidates the engine owes.
+ */
+function seedMilledPick(
+    req: Requirements,
+    pick: ChoiceZonePick,
+    prefix: string,
+    zoneOf: (playerId: string, zone: ZonePickZone) => CardInstanceState[]
+): { zonePick: SeededZonePick; matchIds: string[] } {
+    const milled = pick.milled!;
+    const card = (spec: ZonePickCardSpec, id: string, zone: ZonePickZone) =>
+        makeInstance(zonePickCardId(spec), {
+            id,
+            controllerId: pick.playerId,
+            ownerId: pick.playerId,
+            zone,
+        });
+    const matchCount = pick.answerCount + 1;
+    const decoySpec = zonePickDecoySpec(pick.filter);
+    const specs = milledMatchSpecs(pick.filter, req.askedPick);
+    // An unfiltered pick admits every card: all of the milled cards match.
+    const admitted = decoySpec === undefined ? milled.count : matchCount;
+    const refused = Array.from({ length: milled.count - admitted }, (_, i) =>
+        card(decoySpec!, `${prefix}-milled-refused-${i}`, "library")
+    );
+    const matching = Array.from({ length: admitted }, (_, i) =>
+        card(specs[i % specs.length]!, `${prefix}-milled-match-${i}`, "library")
+    );
+    const prior = card(
+        zonePickMatchSpecs(pick.filter)[0]!,
+        `${prefix}-prior`,
+        "graveyard"
+    );
+    const top = refused.concat(matching);
+    zoneOf(pick.playerId, "library").unshift(...top);
+    zoneOf(pick.playerId, "graveyard").push(prior);
+    const matchIds = matching.map((c) => c.id);
+    const picks = matchIds.slice(-pick.answerCount);
+    const zonePick: SeededZonePick = {
+        playerId: pick.playerId,
+        zone: "graveyard",
+        picks,
+        leftoverIds: top
+            .map((c) => c.id)
+            .filter((id) => !picks.includes(id))
+            .concat([prior.id]),
+        to: pick.movedBy!.to,
+        shuffled: false,
+        milled: {
+            bindAll: milled.op.bindAll!,
+            ids: top.map((c) => c.id),
+            priorId: prior.id,
+        },
+    };
+    return { zonePick, matchIds };
+}
+
+/** CR 701.17a — the `mill` of a seeded milled pick: the library's top cards
+ *  all left it, and every one the pick did not take, with the card already
+ *  in the graveyard, is in the graveyard. Null for any other `mill`. */
+function milledPickMillAssertion(
+    op: EffectOp,
+    scenario: Scenario
+): Assertion | null {
+    if (op.op !== "mill" || op.bindAll === undefined) return null;
+    const pick = Object.values(scenario.zonePicks ?? {}).find(
+        (seeded) => seeded.milled?.bindAll === op.bindAll
+    );
+    if (pick?.milled === undefined) return null;
+    const { ids, priorId } = pick.milled;
+    const kept = ids.filter((id) => !pick.picks.includes(id));
+    return {
+        label: `mill ${ids.length} puts player ${pick.playerId}'s top ${ids.length} library cards into their graveyard`,
+        check: (post) => {
+            const owner = findPlayer(post, pick.playerId);
+            const library = new Set(owner.library.map((c) => c.id));
+            const graveyard = new Set(owner.graveyard.map((c) => c.id));
+            const left = ids.every((id) => !library.has(id));
+            const there = kept
+                .concat([priorId])
+                .every((id) => graveyard.has(id));
+            return {
+                ok: left && there,
+                detail: `milled card(s) ${left ? "left" : "still in"} the library; the cards not picked ${there ? "are" : "are not all"} in the graveyard`,
+            };
+        },
+    };
 }
 
 /** CR 400.7 — the picks of an answered zone-card choice arrived where the
@@ -6124,6 +6428,8 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         // grant may name (`isMilledCardGrant`). Recorded without reading a
         // field: the op/skip snapshot probes this branch with a bare stub.
         if (op.op === "mill") req.milledOps.push(op);
+        // A mill a pick from among its cards may claim holds its skip back.
+        if (op.op === "mill" && recordMilledSet(op, req)) return;
         const row: ScenarioSkipRow = SCENARIO_SKIPS[op.op];
         skipBecause(req, row.code, row.reason);
         return;
@@ -12286,6 +12592,13 @@ function planWith(
             built.zonePicks?.[op.cards.ref] !== undefined
         )
             continue;
+        // A held mill a seeded pick claimed (`recordMilledSet`) is the one
+        // table row that runs: its own assertion reads the library top.
+        const milledBy = milledPickMillAssertion(op, built);
+        if (milledBy !== null) {
+            assertions.push(milledBy);
+            continue;
+        }
         // A skipped Op never reaches here (`buildScenario` returned its skip);
         // the guard only narrows the key to the analysed Ops.
         const assertor = isScenarioSkipped(op)
@@ -12438,6 +12751,7 @@ function emptyRequirements(
         pickSourceBindings: new Set(),
         milledOps: [],
         milledPickBindings: new Set(),
+        pendingMills: new Map(),
         handCounts: [],
         slotBindings: new Map(),
     };
