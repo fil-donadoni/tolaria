@@ -25,7 +25,10 @@
 // a card in a graveyard (graveyard hate), damage to a player.
 
 import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
-import { compiledStaticOf } from "../../../../cards/compiledStatics";
+import {
+    compiledStaticOf,
+    type CompiledStaticEffect,
+} from "../../../../cards/compiledStatics";
 import type {
     EffectOp,
     ExpandedCardDefinition,
@@ -440,17 +443,12 @@ function reachOfKeep(op: EffectOp): SweepReach | null {
     return sweep.action === "sacrifice" ? { filter: sweep.filter } : null;
 }
 
-/** What a static effect sweeps by lowering toughness (CR 613.4c, 704.5f):
- *  a `pt-buff` rebuilt from a compiled descriptor whose filter reaches
- *  permanents not only its controller's — "White creatures get -1/-1",
- *  "Creatures your opponents control get -2/-2". Null for a hand-written
- *  effect, whose reach is a closure (`applies`), and for one scoped to the
- *  card itself, what it is attached to, or a chosen creature type. */
-export function staticShrinkReachOf(effect: StaticEffect): SweepReach | null {
-    const descriptor = compiledStaticOf(effect);
-    if (descriptor === undefined || descriptor.kind !== "pt-buff") return null;
+/** What a compiled static descriptor reaches as a group: its filter, when
+ *  it reaches permanents not only its controller's. Null for a descriptor
+ *  scoped to the card itself, what it is attached to, or a chosen creature
+ *  type (`appliesTo`, no filter). */
+function reachOfScope(descriptor: CompiledStaticEffect): SweepReach | null {
     const d = fields(descriptor);
-    if (typeof d.toughness !== "number" || d.toughness >= 0) return null;
     if (d.filter === undefined) return null;
     const filter = fields(d.filter);
     if (
@@ -460,6 +458,19 @@ export function staticShrinkReachOf(effect: StaticEffect): SweepReach | null {
         return null;
     }
     return { filter: { type: filter.types, excludeType: filter.excludeTypes } };
+}
+
+/** What a static effect sweeps by lowering toughness (CR 613.4c, 704.5f):
+ *  a `pt-buff` rebuilt from a compiled descriptor whose filter reaches
+ *  permanents not only its controller's (`reachOfScope`) — "White
+ *  creatures get -1/-1", "Creatures your opponents control get -2/-2".
+ *  Null for a hand-written effect, whose reach is a closure (`applies`). */
+function staticShrinkReachOf(effect: StaticEffect): SweepReach | null {
+    const descriptor = compiledStaticOf(effect);
+    if (descriptor === undefined || descriptor.kind !== "pt-buff") return null;
+    const toughness = fields(descriptor).toughness;
+    if (typeof toughness !== "number" || toughness >= 0) return null;
+    return reachOfScope(descriptor);
 }
 
 /** Whether a granted ability's script takes the permanent bearing it
@@ -497,24 +508,14 @@ export function bearerTakingGrantsOf(
 }
 
 /** What a grant sweeps: a grant rebuilt from a compiled descriptor whose
- *  filter reaches permanents not only its controller's, of an ability
- *  that takes the permanent bearing it (`bearerTakingGrantsOf`) — Magus of
- *  the Tabernacle's "All creatures have …". Null for a hand-written grant,
- *  whose reach is a closure (`applies`), and for an Aura's, which reaches
- *  the one permanent it enchants. */
+ *  filter reaches permanents not only its controller's (`reachOfScope`), of
+ *  an ability that takes the permanent bearing it (`bearerTakingGrantsOf`)
+ *  — Magus of the Tabernacle's "All creatures have …". Null for a
+ *  hand-written grant, whose reach is a closure (`applies`), and for an
+ *  Aura's, which reaches the one permanent it enchants. */
 function grantSweepReachOf(effect: StaticEffect): SweepReach | null {
     const descriptor = compiledStaticOf(effect);
-    if (descriptor === undefined) return null;
-    const d = fields(descriptor);
-    if (d.filter === undefined) return null;
-    const filter = fields(d.filter);
-    if (
-        filter.controllerRelation === "you" ||
-        filter.controllerRelation === "self"
-    ) {
-        return null;
-    }
-    return { filter: { type: filter.types, excludeType: filter.excludeTypes } };
+    return descriptor === undefined ? null : reachOfScope(descriptor);
 }
 
 /** Every sweep `def` makes, not only of its controller's permanents, at any

@@ -256,7 +256,7 @@ function attachesToOne(def: ExpandedCardDefinition): boolean {
  *  hand-written: a `pt-buff` whose creatures are a closure (`applies`), so
  *  it may be every creature, an opponent's, or the card itself, and is named
  *  unread, never tagged. One rebuilt from a compiled descriptor is read off
- *  its filter (`staticShrinkReachOf`). Never an Aura's or an Equipment's,
+ *  its filter (`sweepReachesOf`). Never an Aura's or an Equipment's,
  *  which lowers the one creature it is attached to (CR 303.4m, 301.5f). */
 function lowersToughnessStatically(
     def: ExpandedCardDefinition,
