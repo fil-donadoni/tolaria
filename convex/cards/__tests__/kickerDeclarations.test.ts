@@ -107,7 +107,13 @@ describe("Kicker declarations (CR 702.33 / 702.33e, ADR 0079)", () => {
                 expect(k.description.length).toBeGreaterThan(0);
                 // CR 702.33a — an additional cost with no legs costs nothing, so
                 // "kicking" it would be free: a declaration bug, never a card.
-                expect(legCount(k)).toBeGreaterThan(0);
+                // Gift is the one legless entry: CR 702.174a "you may choose an
+                // opponent" is a toggle with no payment (`giftCost`).
+                if (k.keyword !== "gift") {
+                    expect(legCount(k)).toBeGreaterThan(0);
+                } else {
+                    expect(legCount(k)).toBe(0);
+                }
                 // CR 122.1 — no cast-time energy payment step exists;
                 // `resolveKickerPayments` rejects it, so it must never ship.
                 expect(k.energy).toBeUndefined();
