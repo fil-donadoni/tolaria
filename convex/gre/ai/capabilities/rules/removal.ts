@@ -299,7 +299,7 @@ function choicesByBind(site: ScriptedSite): Map<string, Fields> {
 }
 
 /** Whether a `forEach` body takes or hurts each object it walks. */
-function takesEach(op: EffectOp): boolean {
+export function takesEach(op: EffectOp): boolean {
     const body: EffectOp[] = [];
     childOpArrays(op).forEach((ops) => flattenOps(ops, body));
     return body.some((inner) => refOf(victimOf(fields(inner))) === "$each");
