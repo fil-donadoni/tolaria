@@ -10,7 +10,7 @@ import {
     type ProfileTab,
 } from "./card-profiles-model";
 
-type FilterKey = "status" | "archetype" | "enabler" | "payoff";
+type FilterKey = "status" | "archetype" | "enabler" | "payoff" | "derivator";
 
 interface CardProfilesFiltersProps {
     tab: ProfileTab;
@@ -28,6 +28,11 @@ interface CardProfilesFiltersProps {
 const STATUS_OPTIONS = (Object.keys(STATUS_LABEL) as ProfileStatus[]).map(
     (value) => ({ value, label: STATUS_LABEL[value] })
 );
+
+const DERIVATOR_OPTIONS = [
+    { value: "YES", label: "YES" },
+    { value: "NO", label: "NO" },
+];
 
 const CAPABILITY_OPTIONS = CAPABILITY_REGISTRY.map((row) => ({
     value: row.id,
@@ -111,6 +116,17 @@ export default function CardProfilesFilters({
                         ]}
                         className="w-auto text-xs"
                     />
+                    {sample !== "" && (
+                        <MultiCombobox
+                            options={DERIVATOR_OPTIONS}
+                            selected={filters.derivator}
+                            onToggle={(value) => onToggle("derivator", value)}
+                            placeholder="Derivator"
+                            searchPlaceholder="Search answers…"
+                            emptyText="No such answer."
+                            labelClassName=""
+                        />
+                    )}
                 </>
             )}
         </div>
