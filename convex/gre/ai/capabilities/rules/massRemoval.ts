@@ -29,9 +29,9 @@
 // A removal of one target, or of a few chosen ones, is `removal`'s alone, as
 // is an edict of a fixed number (Diabolic Edict, Barter in Blood). A static
 // effect is read by probing its `applies` closure with a creature of an
-// opponent's, in each colour and as a token or not; an Aura's or an
-// Equipment's reaches the one creature it is attached to (CR 303.4, 301.5),
-// never read.
+// opponent's, in each colour, as a token or not, of the type its source
+// chose. The probe is attached to nothing: an Aura's or an Equipment's
+// static, which reaches only what it is attached to, is never read.
 
 import type {
     EffectOp,
@@ -141,7 +141,7 @@ const PROBE_OPPONENT = "mass-removal-probe-opponent";
 const PROBE_CHOSEN_SUBTYPE = "Human";
 /** A colourless cost, then one of each colour (CR 202.2). */
 const PROBE_COSTS: readonly Record<string, number>[] = [
-    { X: 2 },
+    { X: 1 },
     { W: 1 },
     { U: 1 },
     { B: 1 },
@@ -178,8 +178,8 @@ const PROBE_VICTIMS: readonly PermanentView[] = PROBE_COSTS.flatMap(
                     ownerId: PROBE_OPPONENT,
                     types: ["Creature"],
                     subtypes: [PROBE_CHOSEN_SUBTYPE],
-                    power: 2,
-                    toughness: 2,
+                    power: 1,
+                    toughness: 1,
                     isTapped: false,
                     isToken,
                     card: { manaCost },
@@ -188,16 +188,13 @@ const PROBE_VICTIMS: readonly PermanentView[] = PROBE_COSTS.flatMap(
 );
 
 /** Whether a static effect reaches a creature an opponent may control. An
- *  `applies` closure that cannot be evaluated off the board reaches none,
- *  nor does an Aura's or an Equipment's. */
+ *  `applies` closure that cannot be evaluated off the board reaches none;
+ *  an Aura's or an Equipment's reaches only what it is attached to, and the
+ *  probe's victim is attached to nothing. */
 function reachesOpponentCreature(
     def: ExpandedCardDefinition,
     effect: unknown
 ): boolean {
-    const subtypes = def.subtypes ?? [];
-    if (subtypes.includes("Aura") || subtypes.includes("Equipment")) {
-        return false;
-    }
     const applies = fields(effect).applies;
     if (typeof applies !== "function") return false;
     const source = probeSource(def);
@@ -232,29 +229,23 @@ function shrinksStatically(def: ExpandedCardDefinition): boolean {
 }
 
 /** A triggered ability granted (CR 613.1f) to creatures an opponent may
- *  control that takes the creature it is granted to: its script's victim is
- *  `$source`, the recipient. */
+ *  control that takes the creature it is granted to: a granted script whose
+ *  victim is `$source`, the recipient, beside a grant that reaches an
+ *  opponent's creature. Which grant carries which template is not read: no
+ *  card grants creatures two triggered abilities, one of them to its
+ *  controller's alone. */
 function grantsSelfRemoval(def: ExpandedCardDefinition): boolean {
-    const templates = def.triggeredGrantTemplates ?? [];
-    const sites = grantedSitesOf(def);
-    const takesRecipient = new Set(
-        templates
-            .filter((_, i) =>
-                sites[i].ops.some(
-                    (op) => refOf(victimOf(fields(op))) === "$source"
-                )
-            )
-            .map((template) => template.id)
+    const takesRecipient = grantedSitesOf(def).some((site) =>
+        site.ops.some((op) => refOf(victimOf(fields(op))) === "$source")
     );
-    if (takesRecipient.size === 0) return false;
-    return (def.staticEffects ?? []).some((effect) => {
-        const f = fields(effect);
-        return (
-            f.kind === "triggered-grant" &&
-            takesRecipient.has(f.abilityId as string) &&
-            reachesOpponentCreature(def, effect)
-        );
-    });
+    return (
+        takesRecipient &&
+        (def.staticEffects ?? []).some(
+            (effect) =>
+                fields(effect).kind === "triggered-grant" &&
+                reachesOpponentCreature(def, effect)
+        )
+    );
 }
 
 /** Whether `def` sweeps: a sweep at any of its sites, by a script or by a
