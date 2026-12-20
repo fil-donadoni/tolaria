@@ -176,9 +176,10 @@ bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
   for the Judge gate here, so the round's entries are used for a reading
   only after the owner has ruled on the sample.
 - **Supply.** A kind enters a round only where the sampled games ask it.
-  Bot-against-Bot games rarely ask `name-card` or `replacement-order`. A
-  trigger's `submit-target` lowers: the spec declares the pending announcement
-  (`triggerTargetAnnouncement`) and the trigger's kicker, mana and mode facts.
+  Bot-against-Bot games rarely ask `name-card`, and no sampled game has asked
+  `replacement-order` (below). A trigger's `submit-target` lowers: the spec
+  declares the pending announcement (`triggerTargetAnnouncement`) and the
+  trigger's kicker, mana and mode facts.
   A `name-card` asked under a flashback spell lowers too: the spec declares
   the spell's stack-departure records (its exile on leaving the stack). It is
   still refused when another fact on the stack has no spec field (an evoked
@@ -196,6 +197,16 @@ bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
   census says so. A kind with no supply stays a hole for this route, and the
   `must` tier is what covers it. The census names the cause: decks that never
   ask the kind, or a lowering that refuses it.
+- **`replacement-order` has no Bot-against-Bot route; the `must` tier is its
+  floor** (issue #12198). It was looked for where a real list could ask it: a
+  vertical round of `hardened-scales` (`sample --focus hardened-scales`) asked
+  it in none of its decided games
+  (`docs/research/playbook-replacement-order-supply.md`). The deck's Hardened
+  Scales and Zabaz, the Glimmerwasp each add one counter, so either order ends
+  the same and nobody is asked (`isOutcomeChoiceOwed`). Only its one Loading
+  Zone, which doubles, makes the order matter beside them. A later hole round
+  need not run this search again. A deck built only to ask the question stays
+  out, because it would teach positions no real game reaches.
 
 ## A vertical round
 
