@@ -2759,6 +2759,11 @@ function seedSeatTurnHistory(
     if (!history) return undefined;
     const positive = (n: number | undefined) =>
         n !== undefined && n > 0 ? n : undefined;
+    if (history.spellRecordsCastThisTurn) {
+        player.spellRecordsCastThisTurn = history.spellRecordsCastThisTurn.map(
+            (r) => ({ cardId: r.cardId, subtypes: [...r.subtypes] })
+        );
+    }
     if (history.spellColorsCastThisTurn) {
         player.spellColorsCastThisTurn = history.spellColorsCastThisTurn.map(
             (colors) => [...colors]
@@ -2806,6 +2811,11 @@ function lowerSeatTurnHistory(
     player: PlayerState
 ): ScenarioSeatTurnHistory | undefined {
     const seat: ScenarioSeatTurnHistory = {};
+    if (player.spellRecordsCastThisTurn?.length) {
+        seat.spellRecordsCastThisTurn = player.spellRecordsCastThisTurn.map(
+            (r) => ({ cardId: r.cardId, subtypes: [...r.subtypes] })
+        );
+    }
     if (player.spellColorsCastThisTurn?.length) {
         seat.spellColorsCastThisTurn = player.spellColorsCastThisTurn.map(
             (colors) => [...colors]
@@ -4748,11 +4758,13 @@ export function buildStateFromScenario(
             p1.spellsCastThisTurn = spec.spellsCastThisTurn.me;
             p1.spellTypesCastThisTurn = undefined;
             p1.spellColorsCastThisTurn = undefined;
+            p1.spellRecordsCastThisTurn = undefined;
         }
         if (spec.spellsCastThisTurn.opp !== undefined) {
             p2.spellsCastThisTurn = spec.spellsCastThisTurn.opp;
             p2.spellTypesCastThisTurn = undefined;
             p2.spellColorsCastThisTurn = undefined;
+            p2.spellRecordsCastThisTurn = undefined;
         }
     }
     if (spec.spellsCastThisGame) {

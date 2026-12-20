@@ -186,6 +186,7 @@ export const EVENT_FIELD_KINDS: {
         priorSpellCount: "scalar",
         casterSpellCountThisTurn: "scalar",
         casterSpellTypeCountsThisTurn: "scalar",
+        casterPriorSpellsThisTurn: "scalar",
         manaSpentToCast: "scalar",
         spellManaValue: "scalar",
     },

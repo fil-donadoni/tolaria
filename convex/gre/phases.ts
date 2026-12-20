@@ -4197,6 +4197,10 @@ function advanceTurn(state: GameState): void {
         const p = pList4[j];
         p.spellColorsCastThisTurn = undefined;
     }
+    // CR 601.2i — and the per-spell card/subtype record.
+    for (let j = 0; j < state.players.length; j++) {
+        state.players[j].spellRecordsCastThisTurn = undefined;
+    }
     // CR 702.185c (issue #1268) — "a spell was warped THIS TURN": the tally
     // resets with its cast sibling above and for the same reason.
     const pList5 = state.players;

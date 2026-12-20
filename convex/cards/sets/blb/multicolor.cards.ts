@@ -1,8 +1,94 @@
 // blb — multicolor cards (ADR 0043 colour split).
 
 import { defineCard } from "../../types";
+import type { SpellContext } from "../../types";
 import { RAL_CRACKLING_WIT_EMBLEM_ID } from "../../emblems";
 import { OTTER_TOKEN } from "../../sharedTokens";
+
+// Alania, Divergent Storm — {3}{U}{R} Legendary Creature — Otter Wizard 3/5.
+// "Whenever you cast a spell, if it's the first instant spell, the first
+//  sorcery spell, or the first Otter spell other than Alania you've cast this
+//  turn, you may have target opponent draw a card. If you do, copy that spell.
+//  You may choose new targets for the copy."
+//
+// CR 603.4 — "if it's the first …" is an intervening-if, checked as the spell
+// becomes cast and again on resolution against the caster's pre-cast record,
+// so a later spell cast in response does not undo it. The `any-of` over three
+// first-spell readings is the printed "or": the per-type tally answers the
+// instant and the sorcery (`nth-spell-of-type-this-turn`, CR 205.2b), the
+// per-spell record answers the Otter, leaving spells of this card out of both
+// sides (`exceptSelf`, CR 601.2i + 205.3).
+// CR 603.3d — the opponent is targeted as the trigger goes on the stack, even
+// if the controller later declines the draw. CR 603.5 — "you may" is a
+// cost-less yes/no, and "if you do" copies only after the opponent has drawn.
+// CR 707.10 — the copy is put on the stack under Alania's controller and is
+// not cast, so it triggers nothing; CR 707.10c — new targets are offered.
+// Skipped when the spell already left the stack (CR 608.2b).
+// protocol card: the copied spell is the TRIGGERING spell, named by the cast
+// event, and no Effect Script ref reaches it (`copySpell` takes an announced
+// target slot, and slot 0 here is the opponent); same primitives as Fork.
+// hand-tail: Whenever you cast a spell, if it's the first instant spell, the first sorcery spell, or the first Otter spell other than Alania you've cast this turn, you may have target opponent draw a card. If you do, copy that spell. You may choose new targets for the copy. (#13480)
+export const alaniaDivergentStorm = defineCard(() => ({
+    id: "436d6a84-4cea-4ca7-94aa-9d08280652af", // BLB 204
+    name: "Alania, Divergent Storm",
+    rarity: "rare",
+    oracleText:
+        "Whenever you cast a spell, if it's the first instant spell, the first sorcery spell, or the first Otter spell other than Alania you've cast this turn, you may have target opponent draw a card. If you do, copy that spell. You may choose new targets for the copy.",
+    manaCost: { X: 3, U: 1, R: 1 },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Otter", "Wizard"],
+    power: 3,
+    toughness: 5,
+    triggerDescriptors: [
+        {
+            id: "alania-cast-copy",
+            oracleText:
+                "Whenever you cast a spell, if it's the first instant spell, the first sorcery spell, or the first Otter spell other than Alania you've cast this turn, you may have target opponent draw a card. If you do, copy that spell. You may choose new targets for the copy.",
+            head: { kind: "spell-cast", scope: "you" },
+            condition: {
+                kind: "any-of",
+                conditions: [
+                    {
+                        kind: "nth-spell-of-type-this-turn",
+                        n: 1,
+                        type: "Instant",
+                    },
+                    {
+                        kind: "nth-spell-of-type-this-turn",
+                        n: 1,
+                        type: "Sorcery",
+                    },
+                    {
+                        kind: "first-spell-of-subtype-this-turn",
+                        subtype: "Otter",
+                        exceptSelf: true,
+                    },
+                ],
+            },
+            targetRequirement: {
+                type: "player",
+                count: 1,
+                controller: "opponent",
+            },
+            resolve: (ctx: SpellContext, event) => {
+                if (event.type !== "SPELL_CAST") return;
+                const opponent = ctx.targets[0];
+                if (!opponent || opponent.type !== "player") return;
+                const accepted = ctx.requestMayPay({
+                    playerId: ctx.controller,
+                    choiceId: "alania-draw-copy",
+                    prompt: "Have target opponent draw a card? If you do, copy that spell.",
+                });
+                if (accepted === undefined) return; // suspended on the decision
+                if (!accepted) return;
+                ctx.drawCards(opponent.id, 1);
+                const copyId = ctx.copyStackItem(event.spellInstanceId);
+                if (copyId) ctx.requestCopyRetarget(copyId);
+            },
+        },
+    ],
+}));
 
 // Ral, Crackling Wit — {2}{U}{R} Legendary Planeswalker — Ral, loyalty 4.
 // "Whenever you cast a noncreature spell, put a loyalty counter on Ral.

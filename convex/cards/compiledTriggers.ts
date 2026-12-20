@@ -149,6 +149,7 @@ import { exiledCardCounterCount } from "./exileCounters";
 import { stateTrigger } from "./abilities/triggers/stateTrigger";
 import { phaseTrigger } from "./abilities/triggers/phaseTrigger";
 import {
+    firstSpellOfSubtypeThisTurn,
     nthSpellOfTypeThisTurn,
     nthSpellThisTurn,
     spellCastTrigger,
@@ -272,6 +273,30 @@ export type TriggerCondition =
           readonly player: ControlsSubject;
           readonly filter: PermanentFilter;
           readonly atMost: number;
+      }
+    /**
+     * CR 603.4 — "if it's the first instant spell, the first sorcery spell, or
+     * the first Otter spell …": at least one of `conditions` holds at the same
+     * check — the "or" sibling of `all-of`. Each is read exactly as it is read
+     * alone; an empty list holds for nothing.
+     */
+    | {
+          readonly kind: "any-of";
+          readonly conditions: readonly TriggerCondition[];
+      }
+    /**
+     * CR 601.2i + CR 205.3 + CR 603.4 — "if it's the first Otter spell other
+     * than Alania you've cast this turn": the spell the cast event names has
+     * `subtype` and its caster had cast no earlier spell with it this turn,
+     * read off the per-spell record the event snapshotted as the spell became
+     * cast. `exceptSelf` leaves spells of the source's own card out of both
+     * sides ("other than Alania"). Checked as the trigger would trigger and
+     * again as it resolves. Any other event fails closed.
+     */
+    | {
+          readonly kind: "first-spell-of-subtype-this-turn";
+          readonly subtype: string;
+          readonly exceptSelf?: true;
       }
     /**
      * CR 603.4 + CR 402.1 — "… and have no cards in hand": the ability
@@ -1688,6 +1713,17 @@ function conditionHolds(
     if (condition.kind === "all-of")
         return condition.conditions.every((part) =>
             conditionHolds(part, event, self, state, abilityId)
+        );
+    if (condition.kind === "any-of")
+        return condition.conditions.some((part) =>
+            conditionHolds(part, event, self, state, abilityId)
+        );
+    if (condition.kind === "first-spell-of-subtype-this-turn")
+        return (
+            event?.type === "SPELL_CAST" &&
+            firstSpellOfSubtypeThisTurn(condition.subtype, {
+                exceptSelf: condition.exceptSelf === true,
+            })(event, self, state)
         );
     // A self-decided gate rides the factory's `conditionOnSelf` and never
     // reaches here; answering it keeps the union exhaustive and the answer

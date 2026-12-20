@@ -2446,6 +2446,11 @@ export const scenarioStackItemValidator = v.object({
  *  engine fields they lower (`PlayerState.*`, and `GameState.
  *  lifeLostThisTurn`'s entry for this seat). */
 export const scenarioSeatTurnHistoryValidator = v.object({
+    // CR 601.2i / 205.3 — the card and subtypes of each spell this seat cast
+    // this turn, in cast order.
+    spellRecordsCastThisTurn: v.optional(
+        v.array(v.object({ cardId: v.string(), subtypes: v.array(v.string()) }))
+    ),
     // CR 601.2i / 202.2 — the colours of each spell this seat cast this turn,
     // one entry per spell, `[]` for a colourless one. The `Color` union
     // spelled out, as `scenarioAnimationValidator` does.
@@ -4465,6 +4470,7 @@ export type ScenarioSpellRiderFlag =
  *  `scenarioSeatTurnHistoryValidator`. */
 export type ScenarioSeatTurnHistory = {
     spellColorsCastThisTurn?: Color[][];
+    spellRecordsCastThisTurn?: { cardId: string; subtypes: string[] }[];
     spellTypesCastThisTurn?: Partial<Record<CardType, number>>;
     lifeLostThisTurn?: number;
     nontokenCreaturesToGraveyardThisTurn?: number;
@@ -5076,6 +5082,19 @@ function normalizeSeatTurnHistory(
 ): ScenarioSeatTurnHistory | undefined {
     if (!isRecord(raw)) return undefined;
     const seat: ScenarioSeatTurnHistory = {};
+    if (Array.isArray(raw.spellRecordsCastThisTurn)) {
+        seat.spellRecordsCastThisTurn = raw.spellRecordsCastThisTurn
+            .filter(isRecord)
+            .filter(
+                (r) => typeof r.cardId === "string" && Array.isArray(r.subtypes)
+            )
+            .map((r) => ({
+                cardId: r.cardId as string,
+                subtypes: (r.subtypes as unknown[]).filter(
+                    (s): s is string => typeof s === "string"
+                ),
+            }));
+    }
     if (Array.isArray(raw.spellColorsCastThisTurn)) {
         const known = new Set<string>(MANA_COLORS);
         seat.spellColorsCastThisTurn = raw.spellColorsCastThisTurn

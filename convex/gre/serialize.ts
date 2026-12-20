@@ -802,6 +802,7 @@ type CompactPlayer = {
     equipActivationsThisTurn?: number;
     manaSpentOnSpellsThisTurn?: number;
     spellColorsCastThisTurn?: PlayerState["spellColorsCastThisTurn"];
+    spellRecordsCastThisTurn?: PlayerState["spellRecordsCastThisTurn"];
     keywordsUntilEndOfTurn?: string[];
     spellsCastThisGame?: number;
     /** `PlayerState.gameCounts`, one number per `GAME_COUNT_KEYS` entry
@@ -900,6 +901,11 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     if (player.spellColorsCastThisTurn?.length) {
         out.spellColorsCastThisTurn = player.spellColorsCastThisTurn.map(
             (colors) => colors.slice()
+        );
+    }
+    if (player.spellRecordsCastThisTurn?.length) {
+        out.spellRecordsCastThisTurn = player.spellRecordsCastThisTurn.map(
+            (r) => ({ cardId: r.cardId, subtypes: r.subtypes.slice() })
         );
     }
     if (player.keywordsUntilEndOfTurn?.length) {
@@ -1048,6 +1054,11 @@ function expandPlayer(
     if (player.spellColorsCastThisTurn !== undefined) {
         result.spellColorsCastThisTurn = player.spellColorsCastThisTurn.map(
             (colors) => colors.slice()
+        );
+    }
+    if (player.spellRecordsCastThisTurn !== undefined) {
+        result.spellRecordsCastThisTurn = player.spellRecordsCastThisTurn.map(
+            (r) => ({ cardId: r.cardId, subtypes: r.subtypes.slice() })
         );
     }
     if (player.keywordsUntilEndOfTurn !== undefined) {
