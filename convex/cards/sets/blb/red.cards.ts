@@ -244,7 +244,7 @@ export const blacksmithsTalent = defineCard(() => ({
 // creature may be chosen for both groups (no "other" in the text): 8 damage.
 // hand-tail: {self} deals 6 damage to target creature and 2 damage to up to one target creature token. (#13486)
 export const conductElectricity = defineCard(() => ({
-    id: "0369627e-3b83-4e5b-a8af-a99f944443b3", // BLB 130
+    id: "2f373dd6-2412-453c-85ba-10230dfe473a", // BLB 130
     rarity: "common",
     name: "Conduct Electricity",
     oracleText:
