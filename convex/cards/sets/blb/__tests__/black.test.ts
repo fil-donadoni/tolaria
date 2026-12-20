@@ -205,6 +205,8 @@ describe("Thornplate Intimidator (CR 118.12, CR 702.175)", () => {
             sacrificeIds: ["b0"],
         });
         settle(state);
+        // No discard offer is left pending: the sacrifice ended the clause.
+        expect(state.pendingChoices ?? []).toHaveLength(0);
         expect(life(state)).toBe(start);
         expect(getPlayer(state, "p2").battlefield).toHaveLength(0);
     });
