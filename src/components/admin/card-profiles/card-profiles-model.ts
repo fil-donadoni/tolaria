@@ -110,6 +110,9 @@ export interface ProfileFilters {
     archetype: string[];
     enabler: string[];
     payoff: string[];
+    /** "YES" / "NO": the Capability Sample's precision / recall half, by
+     *  `sampleVerdictText`'s answer. Meaningful only while a sample is chosen. */
+    derivator: string[];
 }
 
 export const EMPTY_FILTERS: ProfileFilters = {
@@ -118,13 +121,15 @@ export const EMPTY_FILTERS: ProfileFilters = {
     archetype: [],
     enabler: [],
     payoff: [],
+    derivator: [],
 };
 
 /** OR within a filter, AND across filters (and the name search). */
 export function filterCards(
     cards: readonly ScopeCardProfile[],
     filters: ProfileFilters,
-    tab: ProfileTab
+    tab: ProfileTab,
+    sample: CapabilitySampleFile | null = null
 ): ScopeCardProfile[] {
     const query = filters.search.trim().toLowerCase();
     return cards.filter((card) => {
@@ -134,7 +139,11 @@ export function filterCards(
             matchesAny(filters.status, [profileStatus(card, tab)]) &&
             matchesAny(filters.archetype, effective?.archetypes ?? []) &&
             matchesAny(filters.enabler, effective?.enabler ?? []) &&
-            matchesAny(filters.payoff, effective?.payoff ?? [])
+            matchesAny(filters.payoff, effective?.payoff ?? []) &&
+            (sample === null ||
+                matchesAny(filters.derivator, [
+                    sampleVerdictText(sample, card.cardId)?.answer ?? "",
+                ]))
         );
     });
 }
