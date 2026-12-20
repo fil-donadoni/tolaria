@@ -108,3 +108,48 @@ Skirge). A no on incidental life gain fails the half, and
 the rule then keeps `go-wide`'s reading alone, or a life gain with a bar the
 owner sets. The recall half will likely miss more than the 6 the bar allows
 if fogs and walls are yes. Both are shapes no rule reads yet.
+
+## Second reading: the attack score (issue #13718)
+
+> **Measured at `9f2d9a586` (2026-12-20)**, by `capabilities:derive` over
+> every catalogue definition against the base's derived file, and
+> `capability:sample -- draw` (seed 14).
+
+The owner judged both samples (export of 2026-12-20). The enabler failed both
+halves: 9 wrong of 30, nearly all creatures of mana value 4 or more with an
+attack trigger (Battlesong Berserker, Rafiq of the Many, Fire-Omen Crane),
+and 11 missed of 30 (riot, lords and anthems, prowess, landfall, Figure of
+Destiny, Mogg Fanatic, Blastoderm). The owner's ruling: mana value alone is
+not the point, it is mana value against power and combat abilities, up to
+mana value 5 (Glorybringer). The rule is now an attack score (`rules/aggro.ts`
+says how it is counted), with a 1-drop clause (a mana creature aside, the
+owner's call after seeing Llanowar Elves among the adds), a "cheap creature
+that grows" clause and lords at mana value 3 or less.
+
+Scored on the 60 judged cards, the new rule agrees with 55. Still wrong:
+Keldon Vandals (4/1 at 3). Still missed: Merfolk Skyscout and Wei Night
+Raiders (score 4 at mana value 4), Ghor-Clan Wrecker (riot and menace, 4 at
+4), Okoye (its counter goes on a target, not on itself).
+
+| `aggro.enabler`                  | Cards |
+| -------------------------------- | ----: |
+| tagged before                    |  1292 |
+| tagged now                       |  2226 |
+| added: creatures at 0-1          |   476 |
+| added: creatures at 2-3          |   573 |
+| added: creatures at 4-5          |   192 |
+| added: anthems (no creature)     |    14 |
+| added: Vehicles                  |    32 |
+| removed: creatures at 6 or more  |   101 |
+| removed: creatures at 4-5        |   168 |
+| removed: creatures at 2-3        |    79 |
+
+The removed creatures at 6 or more are haste on a late threat (Craterhoof
+Behemoth, Akroma, Angel of Wrath); at 4-5 and 2-3, an attack trigger on a
+body that scores no more than it costs (Abyssal Specter, Academy Raider). A
+creature whose size is X counters (Mistcutter Hydra, Shivan Devastator)
+scores no power and leaves.
+
+The sample drawn again (seed 14): 30 precision cards, none judged yet; the
+recall half keeps the 21 model nominees the rule still does not tag, judged:
+2 missed (Ghor-Clan Wrecker, Okoye), a pass.
