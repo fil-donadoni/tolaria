@@ -7136,6 +7136,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › Op \"createTokenCopy\" acts on $source — covered by the card's own per-card test",
+            "issue": 13679
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › Op \"delayedTrigger\" acts on $source — covered by the card's own per-card test",
             "issue": 6598
         },
