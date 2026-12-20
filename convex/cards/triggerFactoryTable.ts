@@ -633,6 +633,9 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             phases: { head: "phases" },
             zone: { descriptor: "zone" },
             targetRequirement: TARGET,
+            additionalTargetRequirements: {
+                descriptor: "additionalTargetRequirements",
+            },
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
             scope: { head: "scope" },
             condition: CONDITION,
