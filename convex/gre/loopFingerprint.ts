@@ -404,6 +404,7 @@ export const PLAYER_SHAPE_RULES: {
     drawnThisTurn: { kind: "proposer-axis", axis: "cards" },
     leftGraveyardThisTurn: HASH,
     nontokenCreaturesToGraveyardThisTurn: HASH,
+    creaturesDiedUnderControlThisTurn: HASH,
     turnsTaken: HASH,
     grantedAbilities: HASH,
     skipNextTurn: HASH,

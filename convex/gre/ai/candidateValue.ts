@@ -1147,6 +1147,14 @@ function resolveValueAgainstBoard(
                   ?.nontokenCreaturesToGraveyardThisTurn ?? 0)
             : CF_ASSUMED_REF_FALLBACK;
     }
+    // creaturesDiedUnderControlThisTurn (CR 700.4) — the controller's per-turn tally is a live board fact;
+    // any other selector needs an announcement that doesn't exist yet.
+    if ("creaturesDiedUnderControlThisTurn" in v) {
+        return v.creaturesDiedUnderControlThisTurn.of === "controller"
+            ? (state.players.find((p) => p.id === perspectivePlayerId)
+                  ?.creaturesDiedUnderControlThisTurn ?? 0)
+            : CF_ASSUMED_REF_FALLBACK;
+    }
     // opponentsAttackedThisCombat (CR 702.121a) — the controller's declaration is a live board
     // fact; any other selector needs an announcement that doesn't exist yet.
     if ("opponentsAttackedThisCombat" in v) {

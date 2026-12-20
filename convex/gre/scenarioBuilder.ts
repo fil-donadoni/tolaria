@@ -2785,6 +2785,9 @@ function seedSeatTurnHistory(
     player.nontokenCreaturesToGraveyardThisTurn = positive(
         history.nontokenCreaturesToGraveyardThisTurn
     );
+    player.creaturesDiedUnderControlThisTurn = positive(
+        history.creaturesDiedUnderControlThisTurn
+    );
     player.leftGraveyardThisTurn = positive(history.leftGraveyardThisTurn);
     player.equipActivationsThisTurn = positive(
         history.equipActivationsThisTurn
@@ -2830,6 +2833,10 @@ function lowerSeatTurnHistory(
     if (player.nontokenCreaturesToGraveyardThisTurn) {
         seat.nontokenCreaturesToGraveyardThisTurn =
             player.nontokenCreaturesToGraveyardThisTurn;
+    }
+    if (player.creaturesDiedUnderControlThisTurn) {
+        seat.creaturesDiedUnderControlThisTurn =
+            player.creaturesDiedUnderControlThisTurn;
     }
     if (player.leftGraveyardThisTurn) {
         seat.leftGraveyardThisTurn = player.leftGraveyardThisTurn;
@@ -3283,6 +3290,8 @@ export function buildStateFromScenario(
     p2.leftGraveyardThisTurn = undefined;
     p1.nontokenCreaturesToGraveyardThisTurn = undefined;
     p2.nontokenCreaturesToGraveyardThisTurn = undefined;
+    p1.creaturesDiedUnderControlThisTurn = undefined;
+    p2.creaturesDiedUnderControlThisTurn = undefined;
     // Issue #12463 — the rest of the per-seat turn-history ledgers, cleared
     // for the same reason and re-seeded from `spec.turnHistory` below. The
     // per-type and per-colour cast records are NOT cleared here: they split
