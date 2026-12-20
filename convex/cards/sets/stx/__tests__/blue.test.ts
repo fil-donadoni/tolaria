@@ -169,6 +169,19 @@ describe("Divide by Zero", () => {
         expect(targets.map((t) => t.id)).toEqual(["dbz-costed"]);
     });
 
+    it("refuses a spell with mana value 0 and offers one with mana value 1", () => {
+        const state = field();
+        const zero = pushSpell(state, free.id, "p2");
+        const one = pushSpell(state, costed.id, "p2");
+        const ids = getLegalTargets(
+            state,
+            divide.targetRequirement!,
+            NO_TARGETING_SOURCE
+        ).map((t) => t.id);
+        expect(ids).toContain(one.id);
+        expect(ids).not.toContain(zero.id);
+    });
+
     it("returns a target permanent to its owner's hand, then Learn offers the discard", () => {
         const state = field();
         const item = pushSpell(state, divide.id, "p1");
