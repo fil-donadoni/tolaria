@@ -682,6 +682,55 @@ describe("buildStateFromScenario — library placement + libraryCount", () => {
         expect(state.players[0].library).toHaveLength(5);
         expect(state.players[1].library).toHaveLength(5);
     });
+
+    it("splices a library card INTO the inherited deck when `libraryCount` is unset", () => {
+        // CR 401.1 — the deck the game began with is the library; with no
+        // `libraryCount` the spec does not replace it, so the inherited cards
+        // stay and the placed card lands at its requested depth among them.
+        const base = makeState();
+        base.players[0].library = ["d1", "d2", "d3"].map((id) =>
+            makeInstance(grizzlyBears().id, { id, zone: "library" })
+        );
+        const spec: ScenarioSpec = {
+            cards: [
+                {
+                    name: shivanDragon().name,
+                    owner: "me",
+                    zone: "library",
+                    position: 2,
+                },
+            ],
+        };
+
+        const library = buildStateFromScenario(base, spec).players[0].library;
+
+        expect(library.map((c) => c.id)).toEqual([
+            "d1",
+            library[1].id,
+            "d2",
+            "d3",
+        ]);
+        expect((library[1].card as { id: string }).id).toBe(shivanDragon().id);
+    });
+
+    it("`libraryCount: 0` replaces the inherited deck with the named library cards alone", () => {
+        const base = makeState();
+        base.players[0].library = ["d1", "d2"].map((id) =>
+            makeInstance(grizzlyBears().id, { id, zone: "library" })
+        );
+        const spec: ScenarioSpec = {
+            cards: [
+                { name: shivanDragon().name, owner: "me", zone: "library" },
+            ],
+            libraryCount: 0,
+        };
+
+        const library = buildStateFromScenario(base, spec).players[0].library;
+
+        expect(library.map((c) => (c.card as { id: string }).id)).toEqual([
+            shivanDragon().id,
+        ]);
+    });
 });
 
 // ---------------------------------------------------------------------------
