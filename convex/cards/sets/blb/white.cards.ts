@@ -5,7 +5,11 @@ import {
     type EffectComparisonPredicate,
     type EffectValue,
 } from "../../types";
-import { EFFECT_TREASURE_TOKEN, FISH_TOKEN } from "../../sharedTokens";
+import {
+    EFFECT_TREASURE_TOKEN,
+    FISH_TOKEN,
+    RABBIT_TOKEN,
+} from "../../sharedTokens";
 import { CLASS_SUBTYPE } from "../../abilities/classLevels";
 
 const BEZA_ETB_TEXT =
@@ -203,6 +207,57 @@ export const buildersTalent = defineCard(() => ({
                     ],
                 },
             ],
+        },
+    ],
+}));
+
+// Carrot Cake — {1}{W} Artifact — Food. ONE Oracle line over the source's own
+// entry and its own sacrifice (CR 603.6a + CR 701.21a; the
+// `enters-or-sacrificed` head), so ONE `triggerDescriptors[]` entry (CR 603.2,
+// ADR 0182). The effect is "create a 1/1 white Rabbit creature token" (CR
+// 111.3) and then "scry 1" (CR 701.22a) — the shared `RABBIT_TOKEN` and the
+// `scryReorder` Op with `destination: "library-bottom"`. The Food ability is
+// the predefined Food text (CR 111.10b) written on the card itself.
+// hand-tail: When this artifact enters and when you sacrifice it, create a 1/1 white Rabbit creature token and scry 1. (#13484)
+export const carrotCake = defineCard(() => ({
+    id: "eb03bb4f-8b4b-417e-bfc6-294cd2186b2e", // BLB 7
+    rarity: "common",
+    name: "Carrot Cake",
+    oracleText:
+        "When this artifact enters and when you sacrifice it, create a 1/1 white Rabbit creature token and scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{2}, {T}, Sacrifice this artifact: You gain 3 life.",
+    manaCost: { generic: 1, W: 1 },
+    types: ["Artifact"],
+    subtypes: ["Food"],
+    triggerDescriptors: [
+        {
+            id: "carrot-cake-rabbit-scry",
+            oracleText:
+                "When this artifact enters and when you sacrifice it, create a 1/1 white Rabbit creature token and scry 1.",
+            head: { kind: "enters-or-sacrificed" },
+            effects: [
+                {
+                    op: "createToken",
+                    token: RABBIT_TOKEN,
+                    controller: "controller",
+                    count: 1,
+                },
+                {
+                    op: "scryReorder",
+                    player: "controller",
+                    count: 1,
+                    destination: "library-bottom",
+                    prompt: "Scry 1 — keep the card on top or send it to the bottom.",
+                },
+            ],
+        },
+    ],
+    activatedAbilities: [
+        {
+            id: "carrot-cake-sacrifice-gain-life",
+            oracleText: "{2}, {T}, Sacrifice this artifact: You gain 3 life.",
+            cost: { mana: { generic: 2 }, tap: true, sacrifice: true },
+            useStack: true,
+            effects: [{ op: "gainLife", player: "controller", amount: 3 }],
         },
     ],
 }));
