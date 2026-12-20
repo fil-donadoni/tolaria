@@ -192,7 +192,10 @@ owner, order hidden). For the OPPONENT there are two worlds:
   deciding seat's wire viewpoint; the game continues on the base arm's move.
   The reading (`src/lib/ai/selfplay/armCensusReading.ts`) turns its records
   into flip rates, the signal, the dose capture and the exit-rule verdict,
-  with intervals resampled over games.
+  with intervals resampled over games. Run it with `bun run arm-census`
+  (locally on a small slice, or sharded by position on the hand-dispatched
+  [`arm-census`](github-pipeline.md#arm-census) workflow): [Arm
+  Census](arm-census.md).
 
 PRD issue #2787 (opponent model) is CLOSED: it delivered the informed seat
 above (issues #2789, #2791). Nothing replaces the placeholders; the owner's

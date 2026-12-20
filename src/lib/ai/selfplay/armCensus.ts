@@ -25,7 +25,7 @@
 // A measuring instrument, never a way the Bot plays: no arm is ever the
 // default, and no weight, preference or root rule is read from here (ADR 0186).
 
-import { type GameState, type Move, type SearchBudget } from "@convex/gre";
+import { type GameState, type SearchBudget } from "@convex/gre";
 import { projectPublicState } from "@convex/gameProjections";
 import { projectedToGameState } from "@convex/gre/ai/stateAdapter";
 import { searchWithTrace, type SearchResult } from "@convex/gre/search";
@@ -219,48 +219,100 @@ export function censusFlips(
     return { flips, n };
 }
 
-/** The census's per-decision search, to hand `runHeadlessGame`. It keeps the
- *  searching seats' repetition histories itself, on the wire roots they
- *  searched, as the live client does; the full-state history the runner
- *  passes is not read. */
-export function armCensusSearch(options: ArmCensusOptions): SearchFn {
-    assertCensusArms(options.arms);
-    const { arms, deckKnowledge, onRecord } = options;
-    const searchArm = options.searchArm ?? searchWithTrace;
-    const histories = new Map<string, RepetitionHistory>();
+/** The arms, the Deck Knowledge and the search a census measures with. */
+type MeasureOptions = Pick<ArmCensusOptions, "arms" | "deckKnowledge"> & {
+    searchArm: ArmSearchFn;
+};
 
+/** One arm's search of `root`: its variant installed, its seed mask XORed
+ *  into the decision seed, its root-decision record caught. The base arm's
+ *  (`variant` null) is the game's own: a sink installed around the census
+ *  still receives it; an arm's never leaves. */
+function runArm(
+    searchArm: ArmSearchFn,
+    root: GameState,
+    playerId: string,
+    budget: SearchBudget,
+    seed: number,
+    deckKnowledge: DeckKnowledgeBySeat,
+    repetition: RepetitionHistory | undefined,
+    variant: SearchVariant | null
+): { result: SearchResult; rootDecision: RootDecisionRecord | null } {
+    const prevVariant = getSearchVariant();
+    const prevSink = getRootDecisionSink();
+    let rootDecision: RootDecisionRecord | null = null;
+    setSearchVariant(variant);
+    setRootDecisionSink((record) => {
+        rootDecision = record;
+        if (variant === null) prevSink?.(record);
+    });
+    try {
+        const mask = variant?.searchSeedMask;
+        const result = searchArm(
+            root,
+            playerId,
+            budget,
+            mask === undefined ? seed : (seed ^ mask) >>> 0,
+            deckKnowledge,
+            repetition
+        );
+        return { result, rootDecision };
+    } finally {
+        setSearchVariant(prevVariant);
+        setRootDecisionSink(prevSink);
+    }
+}
+
+/** A real root decision of the base game, as the census measures it: the
+ *  full state (for the true Hands), the deciding seat, its budget, seed and
+ *  repetition history, and the base arm's pick. Everything an arm's search
+ *  reads, so a position saved mid-game and re-searched later reads the same
+ *  (`armCensusPositions.ts`). */
+export type CensusRoot = {
+    full: GameState;
+    playerId: string;
+    budget: SearchBudget;
+    seed: number;
+    /** The seat's repetition history BEFORE this decision. */
+    repetition: RepetitionHistory | undefined;
+    /** Canonical key of the base arm's pick; `null` = no move. */
+    baseKey: string | null;
+    baseRootDecision: RootDecisionRecord | null;
+};
+
+/** The base arm's decision on the deciding seat's wire root. `measured` is
+ *  false for a forced decision (no trace: one legal move, or a window the
+ *  search does not weigh): no arm measures it. */
+type BaseDecision = {
+    root: GameState;
+    censusRoot: CensusRoot;
+    measured: boolean;
+};
+
+/** A per-decision search that keeps the searching seats' repetition
+ *  histories itself, on the wire roots they searched, as the live client
+ *  does (the full-state history the runner passes is not read), and hands
+ *  every base decision to `onDecision`; the game continues with the base
+ *  arm's move. */
+function baseArmSearch(
+    deckKnowledge: DeckKnowledgeBySeat,
+    searchArm: ArmSearchFn,
+    onDecision: (decision: BaseDecision) => void
+): SearchFn {
+    const histories = new Map<string, RepetitionHistory>();
     return (full, playerId, budget, seed) => {
         const root = wireRoot(full, playerId, deckKnowledge);
         const repetition = histories.get(playerId);
-        const runArm = (variant: SearchVariant | null) => {
-            const prevVariant = getSearchVariant();
-            const prevSink = getRootDecisionSink();
-            let rootDecision: RootDecisionRecord | null = null;
-            setSearchVariant(variant);
-            // The base arm's decision is the game's own: a sink installed
-            // around the census still receives it. An arm's never leaves.
-            setRootDecisionSink((record) => {
-                rootDecision = record;
-                if (variant === null) prevSink?.(record);
-            });
-            try {
-                const mask = variant?.searchSeedMask;
-                const result = searchArm(
-                    root,
-                    playerId,
-                    budget,
-                    mask === undefined ? seed : (seed ^ mask) >>> 0,
-                    deckKnowledge,
-                    repetition
-                );
-                return { result, rootDecision };
-            } finally {
-                setSearchVariant(prevVariant);
-                setRootDecisionSink(prevSink);
-            }
-        };
-
-        const base = runArm(null);
+        const base = runArm(
+            searchArm,
+            root,
+            playerId,
+            budget,
+            seed,
+            deckKnowledge,
+            repetition,
+            null
+        );
         const move = base.result.move;
         if (move) {
             histories.set(
@@ -268,50 +320,134 @@ export function armCensusSearch(options: ArmCensusOptions): SearchFn {
                 recordRepetition(repetition, root, playerId, move)
             );
         }
-        if (base.result.trace === null) return move;
-
-        const hands = trueHands(full, playerId);
-        const keyOf = canonicalMoveKeyer(root, playerId);
-        const keyOrNull = (m: Move | null) => (m ? keyOf(m) : null);
-        const baseKey = keyOrNull(move);
-        const picks: [string, Move | null, RootDecisionRecord | null][] = [
-            [BASE_ARM, move, base.rootDecision],
-        ];
-        for (let i = 0; i < arms.length; i++) {
-            const arm = runArm(bindHands(arms[i], hands));
-            picks.push([arms[i].name, arm.result.move, arm.rootDecision]);
-        }
-        const judge = runArm(bindHands(CENSUS_JUDGE, hands)).result.trace;
-        let judgeMeans: Record<string, number> | null = null;
-        if (judge) {
-            judgeMeans = {};
-            for (let i = 0; i < judge.candidates.length; i++) {
-                const c = judge.candidates[i];
-                if (c.visits > 0) judgeMeans[keyOf(c.move)] = c.meanReward;
-            }
-        }
-
-        const readings: Record<string, ArmReading> = {};
-        for (let i = 0; i < picks.length; i++) {
-            const [name, pick, rootDecision] = picks[i];
-            const moveKey = keyOrNull(pick);
-            readings[name] = {
-                moveKey,
-                rootDecision,
-                flipped: name !== BASE_ARM && moveKey !== baseKey,
-                regret: armRegret(judgeMeans, moveKey),
-            };
-        }
-        onRecord({
-            seat: playerId,
-            turn: full.turn,
-            phase: full.phase,
-            seed,
-            arms: readings,
-            judgeMeans,
+        const measured = base.result.trace !== null;
+        const baseKey =
+            measured && move ? canonicalMoveKeyer(root, playerId)(move) : null;
+        onDecision({
+            root,
+            measured,
+            censusRoot: {
+                full,
+                playerId,
+                budget,
+                seed,
+                repetition,
+                baseKey,
+                baseRootDecision: base.rootDecision,
+            },
         });
         return move;
     };
+}
+
+/** Measure one root under every arm and the judge. `root` is the deciding
+ *  seat's wire viewpoint of `position.full`, built once by the caller and
+ *  handed to every arm unchanged. */
+function measureRoot(
+    position: CensusRoot,
+    root: GameState,
+    options: MeasureOptions
+): ArmCensusRecord {
+    const { full, playerId, budget, seed, repetition, baseKey } = position;
+    const { arms, deckKnowledge, searchArm } = options;
+    const run = (variant: SearchVariant) =>
+        runArm(
+            searchArm,
+            root,
+            playerId,
+            budget,
+            seed,
+            deckKnowledge,
+            repetition,
+            variant
+        );
+    const hands = trueHands(full, playerId);
+    const keyOf = canonicalMoveKeyer(root, playerId);
+    const picks: [string, string | null, RootDecisionRecord | null][] = [
+        [BASE_ARM, baseKey, position.baseRootDecision],
+    ];
+    for (let i = 0; i < arms.length; i++) {
+        const arm = run(bindHands(arms[i], hands));
+        const pick = arm.result.move;
+        picks.push([arms[i].name, pick ? keyOf(pick) : null, arm.rootDecision]);
+    }
+    const judge = run(bindHands(CENSUS_JUDGE, hands)).result.trace;
+    let judgeMeans: Record<string, number> | null = null;
+    if (judge) {
+        judgeMeans = {};
+        for (let i = 0; i < judge.candidates.length; i++) {
+            const c = judge.candidates[i];
+            if (c.visits > 0) judgeMeans[keyOf(c.move)] = c.meanReward;
+        }
+    }
+
+    const readings: Record<string, ArmReading> = {};
+    for (let i = 0; i < picks.length; i++) {
+        const [name, moveKey, rootDecision] = picks[i];
+        readings[name] = {
+            moveKey,
+            rootDecision,
+            flipped: name !== BASE_ARM && moveKey !== baseKey,
+            regret: armRegret(judgeMeans, moveKey),
+        };
+    }
+    return {
+        seat: playerId,
+        turn: full.turn,
+        phase: full.phase,
+        seed,
+        arms: readings,
+        judgeMeans,
+    };
+}
+
+/** Measure a saved root position under every arm: the record the in-game
+ *  census writes for it (same seed, same budget). */
+export function measureCensusRoot(
+    position: CensusRoot,
+    options: Pick<ArmCensusOptions, "arms" | "deckKnowledge" | "searchArm">
+): ArmCensusRecord {
+    assertCensusArms(options.arms);
+    return measureRoot(
+        position,
+        wireRoot(position.full, position.playerId, options.deckKnowledge),
+        { ...options, searchArm: options.searchArm ?? searchWithTrace }
+    );
+}
+
+/** The census's per-decision search, to hand `runHeadlessGame`: the base
+ *  arm decides, every arm re-searches the same wire root, one record goes
+ *  out per measured decision. */
+export function armCensusSearch(options: ArmCensusOptions): SearchFn {
+    assertCensusArms(options.arms);
+    const measure: MeasureOptions = {
+        arms: options.arms,
+        deckKnowledge: options.deckKnowledge,
+        searchArm: options.searchArm ?? searchWithTrace,
+    };
+    return baseArmSearch(measure.deckKnowledge, measure.searchArm, (d) => {
+        if (d.measured) {
+            options.onRecord(measureRoot(d.censusRoot, d.root, measure));
+        }
+    });
+}
+
+/** The base game alone: the base arm decides every root, and each root a
+ *  census would measure goes to `onRoot` unmeasured — the positions a
+ *  sharded census saves and re-searches later. The full state handed over
+ *  is the live game's: serialize it before returning. */
+export function armCensusBaseSearch(options: {
+    deckKnowledge: DeckKnowledgeBySeat;
+    onRoot: (root: CensusRoot) => void;
+    searchArm?: ArmSearchFn;
+}): SearchFn {
+    return baseArmSearch(
+        options.deckKnowledge,
+        options.searchArm ?? searchWithTrace,
+        (d) => {
+            if (d.measured) options.onRoot(d.censusRoot);
+        }
+    );
 }
 
 /** Play one game under the census: `runHeadlessGame` with the census's
