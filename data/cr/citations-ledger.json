@@ -14015,6 +14015,7 @@
         {"id":"514.2","line":"describe(\"phase ordering (CR 514.1 before 514.2)\", () => {","sites":1,"status":"baseline"},
         {"id":"611.1","line":"// Staff of Zegon (CR 611.1 temporary -2/-0)","sites":1,"status":"baseline"},
         {"id":"305.1","line":"// CR 305.1 / 101.2 / 514.2 (issue #2145) — Turf Wound's per-player \"can't","sites":1,"status":"confirmed","ruleHash":"7b1530f942edf44a"},
+        {"id":"707.10","line":"// stands in as one card of the controller's own (CR 707.10: it","sites":1,"status":"confirmed","ruleHash":"93f552bc236a7cd2"},
         {"id":"303.4","line":"// (untap), 303.4 (an Aura's effect applies to its host).","sites":1,"status":"confirmed","ruleHash":"c7c7a88b02935fef"},
         {"id":"606.3","line":"/** Continuous static effect that widens CR 606.3's per-permanent loyalty","sites":1,"status":"confirmed","ruleHash":"6a42f010cbbce206"},
         {"id":"613.4","line":"// CR 613.4 — EFFECTIVE P/T, not the instance's base values. Counters","sites":1,"status":"confirmed","ruleHash":"061be38993a1205d"},
