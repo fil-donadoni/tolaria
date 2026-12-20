@@ -481,26 +481,19 @@ function takesBearer(site: ScriptedSite): boolean {
 
 /** The grants of `def` whose ability takes the permanent bearing it, each
  *  with the static effect that grants it (CR 613.1f) — The Tabernacle at
- *  Pendrell Vale's upkeep destroy, Magus of the Tabernacle's sacrifice. */
+ *  Pendrell Vale's upkeep destroy, Magus of the Tabernacle's sacrifice. A
+ *  grant is paired with the abilities of its kind, triggered or activated,
+ *  never by the ability's id: a rule reads structure only. */
 export function bearerTakingGrantsOf(
     def: ExpandedCardDefinition
 ): { readonly index: number; readonly effect: StaticEffect }[] {
-    const ids = new Set<unknown>();
-    const triggered = def.triggeredGrantTemplates ?? [];
-    grantedSitesOf(def).forEach((site, i) => {
-        if (takesBearer(site)) ids.add(triggered[i].id);
-    });
-    const activated = def.grantTemplates ?? [];
-    grantedAbilitySitesOf(def).forEach((site, i) => {
-        if (takesBearer(site)) ids.add(activated[i].id);
-    });
+    const takes: Readonly<Record<string, boolean>> = {
+        "triggered-grant": grantedSitesOf(def).some(takesBearer),
+        "activated-grant": grantedAbilitySitesOf(def).some(takesBearer),
+    };
     const out: { index: number; effect: StaticEffect }[] = [];
     (def.staticEffects ?? []).forEach((effect, index) => {
-        const f = fields(effect);
-        if (
-            (f.kind === "triggered-grant" || f.kind === "activated-grant") &&
-            ids.has(f.abilityId)
-        ) {
+        if (takes[fields(effect).kind as string] === true) {
             out.push({ index, effect });
         }
     });
