@@ -177,7 +177,7 @@ function probeViews(def: ExpandedCardDefinition): {
         ownerId: PROBE_PLAYER,
         subtypes: [...(def.subtypes ?? [])],
         isTapped: false,
-        card: { id: def.id },
+        card: {},
     };
     return {
         source: {
