@@ -2186,6 +2186,14 @@
         "source": "compiled"
     },
     {
+        "name": "Alania, Divergent Storm",
+        "scryfallId": "436d6a84-4cea-4ca7-94aa-9d08280652af",
+        "oracleId": "63d50d5e-56de-44c4-b906-b2a21a56e3f3",
+        "firstSet": "blb",
+        "firstPrintId": "436d6a84-4cea-4ca7-94aa-9d08280652af",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Alania's Pathmaker",
         "scryfallId": "d3871fe6-e26e-4ab4-bd81-7e3c7b8135c1",
         "oracleId": "ce36a450-68a6-4519-a9f0-0e3b772054eb",
@@ -9762,6 +9770,14 @@
         "source": "compiled"
     },
     {
+        "name": "Blacksmith's Talent",
+        "scryfallId": "4bb318fa-481d-40a7-978e-f01b49101ae0",
+        "oracleId": "9fdad42a-9db5-4d91-9e80-9d5ce19038b8",
+        "firstSet": "blb",
+        "firstPrintId": "4bb318fa-481d-40a7-978e-f01b49101ae0",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Blade Banish",
         "scryfallId": "35a30091-7f68-4a67-b47e-f44318fc93b2",
         "oracleId": "d8838e16-96ca-4f73-ad61-7e98a76c4baf",
@@ -13712,6 +13728,14 @@
         "source": "compiled"
     },
     {
+        "name": "Builder's Talent",
+        "scryfallId": "15fa581a-724e-4196-a9a3-ff84c54bdb7d",
+        "oracleId": "0b19082c-8f80-448b-9e1b-0f324a159409",
+        "firstSet": "blb",
+        "firstPrintId": "15fa581a-724e-4196-a9a3-ff84c54bdb7d",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Bull Aurochs",
         "scryfallId": "2d59bd4a-006b-4dd8-ab33-d931196f3a8a",
         "oracleId": "edd5b228-f19f-4b27-8b92-75545389da14",
@@ -14344,6 +14368,14 @@
         "firstPrintSet": "snc",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Cache Grab",
+        "scryfallId": "dfd977dc-a7c3-4d0a-aca7-b25bd154e963",
+        "oracleId": "06ccec61-27d2-4079-80b5-29ebd3a980ee",
+        "firstSet": "blb",
+        "firstPrintId": "dfd977dc-a7c3-4d0a-aca7-b25bd154e963",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Cache Raiders",
@@ -18162,6 +18194,14 @@
         "firstPrintSet": "bfz",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Clifftop Lookout",
+        "scryfallId": "662d3bcc-65f3-4c69-8ea1-446870a1193d",
+        "oracleId": "446db5a4-21b0-44c1-b12b-d365313dd67a",
+        "firstSet": "blb",
+        "firstPrintId": "662d3bcc-65f3-4c69-8ea1-446870a1193d",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Clinging Anemones",
@@ -67221,6 +67261,14 @@
         "firstPrintSet": "neo",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Moonstone Harbinger",
+        "scryfallId": "59e4aa8d-1d06-48db-b205-aa2f1392bbcb",
+        "oracleId": "fcae4f9d-8f81-42f9-93a3-82a482851bdd",
+        "firstSet": "blb",
+        "firstPrintId": "59e4aa8d-1d06-48db-b205-aa2f1392bbcb",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Moonwing Moth",
@@ -118773,6 +118821,14 @@
         "firstPrintSet": "pls",
         "source": "compiled",
         "rarity": "rare"
+    },
+    {
+        "name": "Waterspout Warden",
+        "scryfallId": "35898b39-98e2-405b-8f18-0e054bd2c29e",
+        "oracleId": "5e11386f-4667-47f7-b280-eabd927e4a46",
+        "firstSet": "blb",
+        "firstPrintId": "35898b39-98e2-405b-8f18-0e054bd2c29e",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Waterwhirl",

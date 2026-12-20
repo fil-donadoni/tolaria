@@ -19,7 +19,7 @@ import { OTTER_TOKEN } from "../../sharedTokens";
 // per-spell record answers the Otter, leaving spells of this card out of both
 // sides (`exceptSelf`, CR 601.2i + 205.3).
 // CR 603.3d — the opponent is targeted as the trigger goes on the stack, even
-// if the controller later declines the draw. CR 117.3a — "you may" is a
+// if the controller later declines the draw. CR 603.5 — "you may" is a
 // cost-less yes/no, and "if you do" copies only after the opponent has drawn.
 // CR 707.10 — the copy is put on the stack under Alania's controller and is
 // not cast, so it triggers nothing; CR 707.10c — new targets are offered.

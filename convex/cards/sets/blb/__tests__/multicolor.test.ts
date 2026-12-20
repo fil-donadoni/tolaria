@@ -106,7 +106,7 @@ describe("Alania, Divergent Storm — first instant / sorcery / Otter spell (CR 
     });
 });
 
-describe("Alania, Divergent Storm — resolution (CR 707.10, CR 117.3a)", () => {
+describe("Alania, Divergent Storm — resolution (CR 707.10, CR 603.5)", () => {
     it("accepting: the opponent draws, then the cast spell is copied under Alania's controller", () => {
         const state = board();
         const { spellId } = cast(state, LIGHTNING_BOLT);
