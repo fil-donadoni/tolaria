@@ -58038,6 +58038,7 @@
         {"id":"709.4a","line":"// CR 709.4a (ADR 0121) — \"if an effect instructs a player to choose a card","sites":1,"status":"baseline"},
         {"id":"118.9","line":"/** The chooser's VISIBLE hand cards (CR 701.9 / 118.9, issue #899).","sites":1,"status":"baseline"},
         {"id":"715.3b","line":"* The price is then the Adventure's own: CR 715.3b, \"while on the stack as an","sites":1,"status":"confirmed","ruleHash":"90932da97719f102"},
+        {"id":"702.174j","line":"// The gift resolved first (CR 702.174j): the drawn card is in hand.","sites":1,"status":"confirmed","ruleHash":"41136785bd4058a3"},
         {"id":"514.3a","line":"// CR 514.3a (issue #2472) — CLEANUP is a no-priority step (CR 514.3)","sites":1,"status":"baseline"},
         {"id":"509.1c","line":"* (CR 509.1c — Lure, Blaze of Glory mustBlockAll, the attacker-named","sites":1,"status":"confirmed","ruleHash":"36a28d5929fb0980"},
         {"id":"614","line":"/** CR 614 (Worms of the Earth) — a land may NOT enter the battlefield while the","sites":1,"status":"baseline"},
