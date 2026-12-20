@@ -46,7 +46,9 @@
 // (Fable of the Mirror-Breaker), is reported unread. A trigger on ANY
 // player's attack punishes it (Total War).
 //
-// Never a creature with defender, which cannot attack (CR 702.3b).
+// A Vehicle is read as a creature (CR 301.7b): crewed, it attacks with its
+// printed power and keywords. Never a creature with defender, which cannot
+// attack (CR 702.3b).
 
 import {
     AGGRO_CHEAP_MANA_VALUE,
@@ -476,12 +478,19 @@ function headlessTokenAttacks(def: ExpandedCardDefinition): UnreadShape[] {
     return [...sites].map((site) => ({ site, reason: HEADLESS_ATTACK }));
 }
 
+/** Whether the card attacks with a body of its own: a creature, or a
+ *  Vehicle, which becomes one when crewed (CR 301.7b) and attacks with its
+ *  printed power and keywords. */
+function attacksAsCreature(def: ExpandedCardDefinition): boolean {
+    return hasType(def, "Creature") || (def.subtypes ?? []).includes("Vehicle");
+}
+
 function readMeets(def: ExpandedCardDefinition): FamilyMeetsReading {
     const unread: UnreadShape[] = [
         ...headlessOn(def, "ATTACKERS_DECLARED", HEADLESS_ATTACK),
         ...headlessTokenAttacks(def),
     ];
-    const creature = hasType(def, "Creature");
+    const creature = attacksAsCreature(def);
     if (creature && hasKeyword(def, "defender")) {
         return { variants: [], unread };
     }

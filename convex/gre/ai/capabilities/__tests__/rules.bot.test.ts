@@ -1169,6 +1169,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Glorybringer",
             "Juggernaut",
             "Hypnotic Specter",
+            // A Vehicle, crewed (CR 301.7b).
+            "Ovalchase Dragster",
             // Riot, haste or a counter (CR 702.136a).
             "Zhur-Taa Goblin",
             // A 1-drop with power, whatever its score.
