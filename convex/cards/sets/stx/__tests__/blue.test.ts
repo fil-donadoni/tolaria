@@ -11,7 +11,8 @@ import {
 import { preloadDefinitions } from "../../../index";
 import { resolveTopOfStack } from "../../../../gre/state";
 import { registerTokenDefinition } from "../../../index";
-import { testOfTalents } from "../blue.cards";
+import { testOfTalents, divideByZero } from "../blue.cards";
+import { getLegalTargets, NO_TARGETING_SOURCE } from "../../../../gre/rules";
 
 // Filler library cards whose name differs from the spell's.
 registerTokenDefinition({
@@ -115,5 +116,92 @@ describe("Test of Talents", () => {
 
         expect(state.players[1].exile).toHaveLength(0);
         expect(state.players[1].hand.map((c) => c.id)).toEqual(["tt-keep"]);
+    });
+});
+
+// Divide by Zero (CR 115.1 spell-or-permanent target, CR 202.3 mana value 1 or
+// greater, CR 608.2b bounce of either kind, CR 701.48a Learn after the return).
+describe("Divide by Zero", () => {
+    const divide = divideByZero();
+    const costed = {
+        id: "test-stx-dbz-costed",
+        name: "test-stx-dbz-costed",
+        rarity: "common" as const,
+        types: ["Creature" as const],
+        manaCost: { generic: 1 },
+    };
+    const free = {
+        id: "test-stx-dbz-free",
+        name: "test-stx-dbz-free",
+        rarity: "common" as const,
+        types: ["Artifact" as const],
+    };
+    registerTokenDefinition(costed);
+    registerTokenDefinition(free);
+    preloadDefinitions([divide]);
+
+    const field = () => {
+        const a = makeInstance(costed.id, {
+            id: "dbz-costed",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const b = makeInstance(free.id, {
+            id: "dbz-free",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        return makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", { battlefield: [a, b] }),
+            ],
+        });
+    };
+
+    it("offers only permanents with mana value 1 or greater", () => {
+        const state = field();
+        const targets = getLegalTargets(
+            state,
+            divide.targetRequirement!,
+            NO_TARGETING_SOURCE
+        );
+        expect(targets.map((t) => t.id)).toEqual(["dbz-costed"]);
+    });
+
+    it("refuses a spell with mana value 0 and offers one with mana value 1", () => {
+        const state = field();
+        const zero = pushSpell(state, free.id, "p2");
+        const one = pushSpell(state, costed.id, "p2");
+        const ids = getLegalTargets(
+            state,
+            divide.targetRequirement!,
+            NO_TARGETING_SOURCE
+        ).map((t) => t.id);
+        expect(ids).toContain(one.id);
+        expect(ids).not.toContain(zero.id);
+    });
+
+    it("returns a target permanent to its owner's hand, then Learn offers the discard", () => {
+        const state = field();
+        const item = pushSpell(state, divide.id, "p1");
+        item.targets = [{ type: "permanent", id: "dbz-costed" }];
+        resolveTopOfStack(state);
+        expect(state.players[1].battlefield.map((c) => c.id)).toEqual([
+            "dbz-free",
+        ]);
+        expect(state.players[1].hand.map((c) => c.id)).toEqual(["dbz-costed"]);
+        expect(state.pendingChoices?.length ?? 0).toBeGreaterThan(0);
+    });
+
+    it("returns a target spell to its owner's hand", () => {
+        const state = field();
+        const victim = pushSpell(state, costed.id, "p2");
+        const item = pushSpell(state, divide.id, "p1");
+        item.targets = [{ type: "spell", id: victim.id }];
+        resolveTopOfStack(state);
+        expect(state.stack.some((s) => s.id === victim.id)).toBe(false);
+        expect(state.players[1].graveyard).toHaveLength(0);
+        expect(state.players[1].hand).toHaveLength(1);
     });
 });
