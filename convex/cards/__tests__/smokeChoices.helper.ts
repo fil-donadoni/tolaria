@@ -13,6 +13,18 @@ import {
 } from "../../gre/effects/scenarioGenerator";
 import { unscopedBindingName } from "../../gre/effects/interpreter";
 
+/** Whether the engine offers exactly `ids` — no more, no fewer — as the
+ *  pending pick's candidates. */
+function offersExactly(
+    head: { readonly candidateIds?: readonly string[] },
+    ids: readonly string[]
+): boolean {
+    const offered = head.candidateIds ?? [];
+    return (
+        offered.length === ids.length && ids.every((id) => offered.includes(id))
+    );
+}
+
 /** Resolves the top of the stack with the scenario's chooser answering: each
  *  time the resolution suspends on a pick the scenario answers
  *  (`scenario.choiceAnswers`) or on a costless "you may"
@@ -20,8 +32,10 @@ import { unscopedBindingName } from "../../gre/effects/interpreter";
  *  which re-validates it and resumes the resolution (CR 608.2d). A pick in a
  *  players `forEach` body asks under an iteration-scoped id, so its answer is
  *  read under the authored binding and the asking seat
- *  (`eachPlayerAnswerKey`). A choice it does not answer stays pending, and
- *  the assertions read that state. */
+ *  (`eachPlayerAnswerKey`). An answer bound to its candidates
+ *  (`exactCandidates`) stands only when the engine offers exactly those. A
+ *  choice it does not answer stays pending, and the assertions read that
+ *  state. */
 export function resolveAnsweringChoices(
     state: GameState,
     scenario: Scenario
@@ -47,6 +61,8 @@ export function resolveAnsweringChoices(
                 )
             ];
         if (answer === undefined) return;
+        if (answer.exactCandidates && !offersExactly(head, answer.candidateIds))
+            return;
         answered.add(head.choiceId);
         applyPendingChoiceSubmit(state, {
             playerId: head.playerId,
