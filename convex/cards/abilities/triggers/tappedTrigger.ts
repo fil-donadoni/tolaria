@@ -25,6 +25,7 @@ import type {
     TapManaBonusForPotential,
     ManaCost,
     CardType,
+    TargetRequirement,
 } from "../../types";
 import { matchesPermanentFilter, type PermanentFilter } from "../../filters";
 import {
@@ -59,6 +60,13 @@ export interface TappedTriggerArgs {
      *  `TriggeredAbility.manaBonusForPotential`. Omit for a restricted-mana
      *  bonus (Snowfall) — it must stay invisible to spell affordability. */
     manaBonusForPotential?: TapManaBonusForPotential;
+    /** CR 603.3d — targets this tap trigger announces as it is PUT ON THE
+     *  STACK, the way a spell announces them ("whenever this creature becomes
+     *  tapped, it deals 1 damage to any target"). Passed through verbatim to
+     *  the built ability, where `raiseTriggerTargetSelection` (`gre/rules.ts`)
+     *  drives the choice; the script reads the announced slot as
+     *  `{ target: 0 }`. */
+    targetRequirement?: TargetRequirement;
     /** CR 603.4 check-time predicate. Runs after scope+filter+forMana pass. */
     condition?: (
         event: PermanentTappedEvent,
@@ -167,6 +175,9 @@ export function tappedTrigger(args: TappedTriggerArgs): TriggeredAbility {
         id: args.id,
         oracleText: args.oracleText,
         event: "PERMANENT_TAPPED",
+        ...(args.targetRequirement
+            ? { targetRequirement: args.targetRequirement }
+            : {}),
         // CR 605.1b / 605.4 — a mana-adding tap trigger resolves immediately
         // without using the stack; the engine reads this flag in
         // `processPendingActionTriggers`.
