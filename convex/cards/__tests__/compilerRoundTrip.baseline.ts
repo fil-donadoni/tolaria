@@ -158,7 +158,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Aspect of Wolf",
     "Aurochs",
     "Aurora Griffin",
-    "Azure Beastbinder",
     "Backfire",
     "Backlash",
     "Badgermole Cub",
