@@ -12,6 +12,7 @@ import {
     formatSampleOutcome,
     parseCapabilitySampleArgs,
     readCapabilitySample,
+    serializeCapabilitySample,
 } from "../lib/capability-sample";
 
 const id = (prefix: string, i: number) =>
@@ -555,5 +556,56 @@ describe("capability:sample — flags", () => {
         expect(() => parseCapabilitySampleArgs(["judge"])).toThrow(
             /unknown command judge/
         );
+    });
+});
+
+describe("capability:sample — Tagger nominates the recall half (issue #13670)", () => {
+    it("a Tagger nominee joins the recall half beside the layer's and the model's", () => {
+        const sample = draw({
+            layer: [
+                {
+                    cardId: "plain-01",
+                    enabler: ["land-enters"],
+                    payoff: [],
+                    reviewed: false,
+                },
+            ],
+            modelNominations: ["plain-02"],
+            // prov-00 is tagged already; "elsewhere" is no catalogue card.
+            taggerNominations: ["plain-01", "plain-03", "prov-00", "elsewhere"],
+            taggerUpdatedAt: "2026-12-20T10:00:32.812+00:00",
+        });
+        expect(sample.recall.map((c) => [c.cardId, c.nominatedBy])).toEqual([
+            ["plain-01", ["layer", "tagger"]],
+            ["plain-02", ["model"]],
+            ["plain-03", ["tagger"]],
+        ]);
+        expect(sample.taggerUpdatedAt).toBe("2026-12-20T10:00:32.812+00:00");
+    });
+
+    it("the file records the Tagger file's date, and only when Tagger drew", () => {
+        const withTagger = serializeCapabilitySample(
+            draw({
+                taggerNominations: ["plain-03"],
+                taggerUpdatedAt: "2026-12-20T10:00:32.812+00:00",
+            })
+        );
+        expect(withTagger).toContain(
+            `"taggerUpdatedAt": "2026-12-20T10:00:32.812+00:00",`
+        );
+        expect(serializeCapabilitySample(draw())).not.toContain("tagger");
+    });
+
+    it("--tagger takes off or a local bulk file; auto is the default", () => {
+        const base = ["draw", "--capability", "ramp", "--relation", "enabler"];
+        expect(parseCapabilitySampleArgs(base)).toMatchObject({
+            tagger: "auto",
+        });
+        expect(
+            parseCapabilitySampleArgs([...base, "--tagger", "off"])
+        ).toMatchObject({ tagger: "off" });
+        expect(
+            parseCapabilitySampleArgs([...base, "--tagger", "tags.jsonl"])
+        ).toMatchObject({ tagger: "tags.jsonl" });
     });
 });
