@@ -108,3 +108,95 @@ export const ralCracklingWit = defineCard(() => ({
         },
     ],
 }));
+
+// Starseer Mentor — {3}{W}{B} Creature — Bat Warlock 3/5.
+// "Flying, vigilance
+//  At the beginning of your end step, if you gained or lost life this turn,
+//  target opponent loses 3 life unless they sacrifice a nonland permanent of
+//  their choice or discard a card."
+//
+// CR 603.4 — the intervening-if reads both per-turn life tallies (`combine:
+// "any"`: gained OR lost). CR 118.12 — "unless they [do X] or [do Y]" is two
+// sequential `mayPay` offers to the targeted opponent (sacrifice first, then
+// discard only if the sacrifice was declined), the same either/or shape as
+// Thrull Wizard's {B} or {3}: paying either saves them, so it is
+// outcome-identical to one three-way prompt. Declining both loses 3 life
+// (CR 119.3). A leg the opponent cannot afford (no nonland permanent, empty
+// hand) is never offered, so they lose the life.
+// hand-tail: At the beginning of your end step, if you gained or lost life this turn, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card. (#13475)
+export const starseerMentor = defineCard(() => ({
+    id: "6b2f6dc5-9fe8-49c1-b24c-1d99ce1da619", // BLB 233
+    name: "Starseer Mentor",
+    rarity: "uncommon",
+    oracleText:
+        "Flying, vigilance\nAt the beginning of your end step, if you gained or lost life this turn, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card.",
+    manaCost: { X: 3, W: 1, B: 1 },
+    types: ["Creature"],
+    subtypes: ["Bat", "Warlock"],
+    power: 3,
+    toughness: 5,
+    staticAbilities: ["flying", "vigilance"],
+    triggerDescriptors: [
+        {
+            id: "starseer-mentor-end-step",
+            oracleText:
+                "At the beginning of your end step, if you gained or lost life this turn, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card.",
+            head: { kind: "phase", phase: "END_STEP", scope: "your" },
+            condition: {
+                kind: "life-changed-this-turn",
+                player: "you",
+                directions: ["gained", "lost"],
+                combine: "any",
+            },
+            targetRequirement: {
+                type: "player",
+                count: 1,
+                controller: "opponent",
+            },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: { target: 0 },
+                    cost: {
+                        permanent: {
+                            action: "sacrifice",
+                            filter: { excludeTypes: "Land" },
+                            count: 1,
+                        },
+                    },
+                    prompt: "Sacrifice a nonland permanent (or discard a card next) to avoid losing 3 life (Starseer Mentor)?",
+                    bind: "$sacrificed",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$sacrificed" } },
+                    then: [
+                        {
+                            op: "mayPay",
+                            player: { target: 0 },
+                            cost: {
+                                hand: {
+                                    action: "discard",
+                                    requirements: [{ filter: {}, count: 1 }],
+                                },
+                            },
+                            prompt: "Discard a card to avoid losing 3 life (Starseer Mentor)?",
+                            bind: "$discarded",
+                        },
+                        {
+                            op: "if",
+                            predicate: { not: { binding: "$discarded" } },
+                            then: [
+                                {
+                                    op: "loseLife",
+                                    player: { target: 0 },
+                                    amount: 3,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));

@@ -99979,6 +99979,14 @@
         "source": "compiled"
     },
     {
+        "name": "Starseer Mentor",
+        "scryfallId": "6b2f6dc5-9fe8-49c1-b24c-1d99ce1da619",
+        "oracleId": "12a165c4-229b-458b-8fc7-c1b7cba35a8e",
+        "firstSet": "blb",
+        "firstPrintId": "6b2f6dc5-9fe8-49c1-b24c-1d99ce1da619",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Starship Enterprise",
         "scryfallId": "66fa6995-4857-466d-8068-508f2904805b",
         "oracleId": "9b627fa4-af4c-482b-b1cf-2ad15938602c",
