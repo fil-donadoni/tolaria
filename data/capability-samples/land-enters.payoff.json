@@ -3,6 +3,7 @@
     "relation": "payoff",
     "seed": 7,
     "fires": 98,
+    "taggerUpdatedAt": "2026-12-20T10:00:32.812+00:00",
     "precision": [
         {"cardId":"81263d5d-e402-4813-9458-161112da27ab","name":"Attercop"},
         {"cardId":"a5b5b7d2-acb8-4aca-b9e7-67e59aeb384b","name":"Belligerent Whiptail"},
@@ -36,7 +37,9 @@
         {"cardId":"aaba62c1-760b-491b-8047-869bb1d3f67e","name":"Weather Maker"}
     ],
     "recall": [
-        {"cardId":"f594b7aa-d44e-47c4-989b-565f881e25f1","name":"Ankh of Mishra","nominatedBy":["model"]},
-        {"cardId":"0476cc6b-ecc6-44d6-9f44-a90d4ee85daa","name":"Tectonic Instability","nominatedBy":["model"]}
+        {"cardId":"f594b7aa-d44e-47c4-989b-565f881e25f1","name":"Ankh of Mishra","nominatedBy":["model","tagger"]},
+        {"cardId":"0476cc6b-ecc6-44d6-9f44-a90d4ee85daa","name":"Tectonic Instability","nominatedBy":["model","tagger"]},
+        {"cardId":"9d970195-0a09-4cb4-a2c0-c16fcab5c859","name":"Thelon's Chant","nominatedBy":["tagger"]},
+        {"cardId":"06883fd2-eccd-47c6-8c34-10d95e923685","name":"Tourach's Chant","nominatedBy":["tagger"]}
     ]
 }

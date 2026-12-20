@@ -3,6 +3,7 @@
     "relation": "enabler",
     "seed": 13,
     "fires": 2133,
+    "taggerUpdatedAt": "2026-12-20T10:00:32.812+00:00",
     "precision": [
         {"cardId":"894556d8-6d5c-431b-a45d-26cd37c5f456","name":"Accursed Centaur","goals":["in-graveyard.any","in-graveyard.creature"]},
         {"cardId":"c3710c68-3f71-4d76-8bd2-001f0e8036f5","name":"Akroma's Blessing","goals":["in-graveyard.any"]},
@@ -38,17 +39,23 @@
     "recall": [
         {"cardId":"18787a2d-6688-47e9-94bc-ccf229df823f","name":"All Hallow's Eve","nominatedBy":["model"]},
         {"cardId":"1be9d9a4-d7ee-4854-abc2-85cabf993ec9","name":"Archon of Cruelty","nominatedBy":["model"]},
+        {"cardId":"76b039c5-e0a1-410a-954b-52f304e31f7f","name":"Deep Space 9","nominatedBy":["tagger"]},
         {"cardId":"ded8b992-a1c2-4e43-ad0a-ea3995a3c8b8","name":"Dodecapod","nominatedBy":["model"]},
+        {"cardId":"be77edac-9a8b-4b7f-a859-27df76b10aa6","name":"Enduring Renewal","nominatedBy":["tagger"]},
         {"cardId":"0e62aa7e-d9f9-42d4-9eed-5f51f88047c6","name":"Flint Golem","nominatedBy":["model"]},
+        {"cardId":"522aa72b-2b8c-484c-872b-f082101cee35","name":"Get Lost","nominatedBy":["tagger"]},
         {"cardId":"03250752-bd85-485a-b19a-fa344c4ffd50","name":"Glimmer Bairn","nominatedBy":["model"]},
         {"cardId":"eb9273ea-9a41-42e3-8c9c-0d50b127a818","name":"Hymn to Tourach","nominatedBy":["model"]},
         {"cardId":"a6522f01-ae7a-467e-9a05-530a5ccd304d","name":"Inevitable End","nominatedBy":["model"]},
         {"cardId":"aec6b2b7-625a-451d-bc0b-4456f5bf2719","name":"Juri, Master of the Revue","nominatedBy":["model"]},
+        {"cardId":"924a24e7-91b8-4ceb-a136-7a765d98c994","name":"Mystic Forge","nominatedBy":["tagger"]},
         {"cardId":"54d7a0c1-efb4-4a8d-ad92-a96d43835052","name":"Necropotence","nominatedBy":["model"]},
         {"cardId":"105176cc-26b0-42a8-8913-5540f54656f7","name":"Nemesis of Reason","nominatedBy":["model"]},
         {"cardId":"5b742d75-860d-4b90-89cb-4292f18aed39","name":"Reef Pirates","nominatedBy":["model"]},
         {"cardId":"27bb371f-d49f-41bd-bbe0-d5e1e2067e36","name":"Sorin, Lord of Innistrad","nominatedBy":["model"]},
         {"cardId":"ee8e9928-d9b2-4570-adb8-44b34115decd","name":"Tireless Tracker","nominatedBy":["model"]},
-        {"cardId":"a80582b1-09db-45f8-b362-0e5207a5a8e6","name":"Volcanic Eruption","nominatedBy":["model"]}
+        {"cardId":"0c9ea118-6a19-4e1b-aa5a-9b2729efc096","name":"Vexing Arcanix","nominatedBy":["tagger"]},
+        {"cardId":"a80582b1-09db-45f8-b362-0e5207a5a8e6","name":"Volcanic Eruption","nominatedBy":["model"]},
+        {"cardId":"e1f8531f-19ca-48a2-baf2-c5dc6f18d79c","name":"Zur's Weirding","nominatedBy":["tagger"]}
     ]
 }
