@@ -249,3 +249,99 @@ export const cruelclawsHeist = defineCard(() => ({
         },
     ],
 }));
+
+// Season of Loss — {3}{B}{B} Sorcery.
+//
+// "Choose up to five {P} worth of modes. You may choose the same mode more
+// than once.
+// {P} — Each player sacrifices a creature of their choice.
+// {P}{P} — Draw a card for each creature that died under your control this
+// turn.
+// {P}{P}{P} — Each opponent loses X life, where X is the number of creature
+// cards in your graveyard."
+//
+// CR 700.2i: a five-{P} budget over 1/2/3-{P} modes. CR 700.2d: a mode chosen
+// twice appears twice in sequence. CR 608.2c: the modes resolve in the order
+// written, so a creature sacrificed by the first mode is counted by the
+// second (CR 700.4, "dies") and read by the third from the graveyard. CR
+// 101.4: the sacrifice picks are made in APNAP order, then happen
+// simultaneously.
+//
+// hand-tail: Choose up to five {P} worth of modes. You may choose the same mode more than once. {P} — Each player sacrifices a creature of their choice. {P}{P} — Draw a card for each creature that died under your control this turn. {P}{P}{P} — Each opponent loses X life, where X is the number of creature cards in your graveyard. (#13474)
+export const seasonOfLoss = defineCard(() => ({
+    id: "cc540652-916b-45c5-ae5a-0a0bc557cee1",
+    name: "Season of Loss",
+    rarity: "mythic",
+    manaCost: { X: 3, B: 2 },
+    types: ["Sorcery"],
+    oracleText:
+        "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Each player sacrifices a creature of their choice.\n{P}{P} — Draw a card for each creature that died under your control this turn.\n{P}{P}{P} — Each opponent loses X life, where X is the number of creature cards in your graveyard.",
+    modeSelection: { min: 1, max: 5, repeats: true, pawprintBudget: 5 },
+    modes: [
+        {
+            id: "season-of-loss-mode-1",
+            label: "Each player sacrifices a creature of their choice",
+            oracleText: "Each player sacrifices a creature of their choice.",
+            pawprints: 1,
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    simultaneous: true,
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "sacrifice-permanents",
+                            player: { ref: "$each" },
+                            zone: "battlefield",
+                            filter: { type: "Creature" },
+                            count: 1,
+                            prompt: "Sacrifice a creature.",
+                            bind: "$sacrifice1",
+                        },
+                        {
+                            op: "sacrifice",
+                            permanents: { ref: "$sacrifice1" },
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: "season-of-loss-mode-2",
+            label: "Draw a card for each creature that died under your control this turn",
+            oracleText:
+                "Draw a card for each creature that died under your control this turn.",
+            pawprints: 2,
+            effects: [
+                {
+                    op: "draw",
+                    player: "controller",
+                    count: {
+                        creaturesDiedUnderControlThisTurn: { of: "controller" },
+                    },
+                },
+            ],
+        },
+        {
+            id: "season-of-loss-mode-3",
+            label: "Each opponent loses X life (creature cards in your graveyard)",
+            oracleText:
+                "Each opponent loses X life, where X is the number of creature cards in your graveyard.",
+            pawprints: 3,
+            effects: [
+                {
+                    op: "loseLife",
+                    player: "opponent",
+                    amount: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            filter: { type: "Creature" },
+                        },
+                    },
+                },
+            ],
+        },
+    ],
+}));
