@@ -84,7 +84,8 @@ and its repair is an ordinary pick at the top band.
 **What a session owes** (ADR 0191 §5): the test first and seen failing; a
 mutation run on each new test (`bun run proof`, as a tool — its receipt is
 read by nothing); the targeted tests green; `tsc` green locally (`land:ready`
-runs `batch:gate --job=types`); a short PR; the wait for `gate` on its head
+runs `batch:gate --job=types`); no CR citation left open by the branch
+(`land:ready` runs `cr:lint --mine`, issue #13680); a short PR; the wait for `gate` on its head
 (`bun run gate:wait`). Gone: the `check:ui` walk and its receipt, the
 `proof-receipt` lines, the `## Preset scenario` block, `check:lane`'s plan
 as the arbiter of the debt, the `ui-owed` label (deleted with the scoper and

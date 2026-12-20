@@ -14,7 +14,7 @@ flowchart TD
     I["3 · Implement in this context<br/>the test first, seen failing · <code>bun run proof</code> on each new test<br/><code>bunx vitest run &lt;path&gt;</code> · commit · <code>base:drift --rebase</code>"]
     R["4 · Review — one round, the session waits<br/>opus for any code, none for docs<br/>blocking findings → fix here → targeted tests"]
     PR["5 · Push + a short PR<br/>body: <code>review:</code>, <code>Docs:</code>, <code>Convex I/O:</code> / <code>Lowering:</code> when owed"]
-    HO["<code>land:ready</code> — derived state put back, <code>tsc</code>, then <code>ready-to-land</code>"]
+    HO["<code>land:ready</code> — derived state put back, <code>tsc</code>, <code>cr:lint --mine</code>, then <code>ready-to-land</code>"]
     GW["<code>gate:wait</code> — the gate on the PR's head, minutes<br/>green → the session reports and STOPS"]
     subgraph Q["The Mergify queue (no session)"]
         direction TB
