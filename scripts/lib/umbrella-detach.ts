@@ -1,22 +1,19 @@
-// Detach a landed issue from its band umbrella once it is closed (issue #4235).
+// Detach a landed issue from its kind umbrella once it is closed (issue #4235).
 //
-// A band umbrella (`BAND_UMBRELLAS`, `KIND_FALLBACK` in `lib/gap-issues.ts`) is
-// "a bounded, ordered slice of the backlog" (issue #4056): it should list the
-// OPEN work of its band. A child that landed and closed only clutters it, and
-// the umbrella's board `Priority` governs every open child's queue band (issue
-// #3212, demotions included since issue #4371), so a closed child is a row
-// that no longer means anything. Until this step the
-// closed children were removed by hand.
+// A kind umbrella (`KIND_UMBRELLA` in `lib/gap-issues.ts`) should list the
+// OPEN work of its kind. A child that landed and closed only clutters it, and
+// GitHub caps an umbrella at 100 sub-issues, closed ones included. Until this
+// step the closed children were removed by hand.
 //
 // The rule is a fact about the edge, not about the branch: the parent must be
 // a CENSUSED umbrella and the child must be CLOSED. Both are read from GitHub
 // at the moment the step runs, so the order `land` runs it in is what makes it
-// right — after `gaps:sync` (which reads the parent edge for its band) and
+// right — after `gaps:sync` (which reads the parent edge) and
 // after the merge has had the chance to close the issue.
 //
 // An issue still OPEN is NEVER detached: the `Closes #N` keyword can fail to
 // close (`feedback_closes_issue_keyword_needs_bare_ref`), and detaching an
-// open issue would silently drop live work out of the queue's band. The
+// open issue would silently drop live work out of its umbrella. The
 // outcome says so, and names the command to re-run once it is closed by hand.
 //
 // The SWEEP (issue #5081) applies the same rule to every child of every
@@ -31,14 +28,11 @@
 // failure is an outcome the caller prints, never a throw.
 
 import { gh } from "./gh";
-import { BAND_UMBRELLAS, KIND_FALLBACK } from "./gap-issues";
+import { KIND_UMBRELLA } from "./gap-issues";
 
-/** Every umbrella a landed child is detached from — the live partition. */
+/** Every umbrella a landed child is detached from — one per kind. */
 export function censusedUmbrellas(): ReadonlySet<number> {
-    const census = new Set<number>(Object.values(KIND_FALLBACK));
-    for (const bands of Object.values(BAND_UMBRELLAS))
-        for (const umbrella of Object.values(bands)) census.add(umbrella);
-    return census;
+    return new Set<number>(Object.values(KIND_UMBRELLA));
 }
 
 export interface IssueEdge {
@@ -168,7 +162,7 @@ export function describeOutcome(issue: number, outcome: DetachOutcome): string {
         case "no-parent":
             return `umbrella:detach: issue #${issue} has no parent — nothing to do`;
         case "not-censused":
-            return `umbrella:detach: issue #${issue}'s parent #${outcome.parent} is not a band umbrella — left alone`;
+            return `umbrella:detach: issue #${issue}'s parent #${outcome.parent} is not a kind umbrella — left alone`;
         case "open":
             return `umbrella:detach: issue #${issue} is still OPEN under umbrella #${outcome.parent} — not detached; close it, then run \`bun run umbrella:detach ${issue}\``;
         case "failed":

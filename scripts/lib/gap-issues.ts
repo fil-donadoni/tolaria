@@ -30,33 +30,19 @@
  * and the native `blocked by` edge this writes from it (issue #4052) — is the
  * last section of this file, with its own header.
  *
- * ── Parent: umbrellas partition by TARGET (issue #4056, ADR 0143) ──────
+ * ── Parent: ONE umbrella per kind (issue #13737) ────────────────────────
  *
- * Four kinds are partitioned — `grammar` under the Grammar Rules umbrellas,
- * `mechanic` under the Ops umbrellas (new and existing Ops alike), `bot` under
- * the Bot Gaps umbrellas, `hand-tail` under the Hand Tail umbrellas — one
- * umbrella per (family, Target), `BAND_UMBRELLAS`, plus the family's hand-set
- * `P0`. The Target is the one `backlog:triage` computes the band from: the
- * strongest ranked Target among the cards the gap reaches
- * (`strongestCardBand`, whose ranking is `targetBand()`'s), so the umbrella is
- * chosen by the same rule that computes the band and the partition cannot
- * drift from the axis it partitions (issue #3851 decision 7). An umbrella
- * names its Target, not a band letter, so a band shift (a Target completing)
- * re-parents nothing; an open issue moves only when the Target that lends its
- * band changes — up or down, the board follows the Target List — except out of
- * a `P0` umbrella, which nothing moves an issue OUT of: a `P0` umbrella is the
- * owner's, filled by hand only.
+ * Every kind files under its own umbrella, `KIND_UMBRELLA` — or, for a kind
+ * whose filing names a set, that set's umbrella when one is live. No band is
+ * computed: the owner sets the board `Priority` of the umbrella by hand, and
+ * `gaps:sync`'s Priority mirror (`lib/priority-mirror.ts`) copies it onto
+ * every open child. An existing open gap keeps its parent, unless it has none
+ * or sits under one of `RETIRED_UMBRELLAS` (issue #3972, the Op-gap pile,
+ * PRD #3820, the old fallback, and #4113, the old Hand Tail pile): then it
+ * moves to its kind's umbrella.
  *
- * ── No ORIGIN band (issue #5871 retired issue #4158) ──────────────────
- *
- * A gap's band is the band of the Target its cards serve — the computed one,
- * always. The `--band P0` override (the band of the WORK that triggered the
- * run, issue #4158) filed every gap of a batch holding one P0 PR under the
- * family's P0 umbrella, long-tail grammar gaps included, and `planMove` —
- * which never moves an issue out of P0, then as now: P0 stays the owner's —
- * kept them there. The override is gone: `gaps:sync --band` is refused, and
- * no caller computes it. An issue the override filed under P0 before this is
- * the owner's to move, like any hand-placed one.
+ * GitHub caps a parent at 100 sub-issues; `syncGaps` refuses up front, before
+ * any write, a run whose creates and moves would push ANY parent past it.
  *
  * ── Reclaim (issue #5871) ───────────────────────────────────────────────
  *
@@ -66,21 +52,6 @@
  * never reached the base branch — and the row adopts it (`reclaim`) instead
  * of filing the same gap again. Creating before recording is otherwise not
  * idempotent, and the four waves of issue #5871 were the cost.
- *
- * A partitioned gap with NO ranked Target among its cards is residue: filed
- * under its family's LOWEST-ranked Target umbrella (`KIND_FALLBACK`, issue
- * #4110), never a computed one, and an existing one keeps its current parent —
- * `gaps-sync.ts` lists it. The exception is a parent in `RETIRED_UMBRELLAS`
- * (issue #3972, the Op-gap pile this replaced, PRD #3820, the old fallback,
- * and #4113, the single Hand Tail pile the family replaced): a gap there moves
- * to its fallback, so none holds computed gaps any more.
- *
- * The other kinds parent under their Target's set umbrella when there is one,
- * else their own P3 umbrella (`KIND_FALLBACK`). GitHub caps a parent at 100
- * sub-issues; an umbrella holds a bounded slice of the backlog, which is what
- * keeps the cap unreachable, and
- * `syncGaps` still refuses up front, before any write, a run whose creates and
- * moves would push ANY parent past it.
  *
  * ── Idempotency ────────────────────────────────────────────────────────
  *
@@ -121,102 +92,24 @@ import {
 /** The placeholder every allowlist row was seeded with: "not filed yet". */
 export const PRD_ISSUE = 3820;
 
-/** The umbrella families the partition knows (issue #4056). */
-export type UmbrellaFamily = "grammar-rules" | "ops" | "bot-gaps" | "hand-tail";
-
-/** The kinds parented by band, and the family each one files under. A kind
- *  missing here keeps the set-umbrella / PRD parent. */
-export const PARTITIONED_KINDS: Readonly<
-    Partial<Record<GapKind, UmbrellaFamily>>
-> = {
-    grammar: "grammar-rules",
-    mechanic: "ops",
-    bot: "bot-gaps",
-    "hand-tail": "hand-tail",
-};
-
-/** A family's umbrellas: one per Target it partitions by, plus `P0`. */
-export type FamilyUmbrellas = Readonly<Record<string, number>> & {
-    readonly P0: number;
-};
-
 /**
- * One umbrella per (family, Target id) — ADR 0143 § Bands follow the Targets:
- * an umbrella is named after its Target, so a band shift re-parents nothing.
- * The keys are the Targets that hold a band TODAY (`data/targets.json`,
- * `targetBand()`); a Target that starts lending a band with no row here files
- * as residue until one is added, and `gap-issues.test.ts` reds on that drift.
- *
- * `P0` is the one slot no Target keys: those umbrellas are the owner's — no
- * COMPUTED Target files into one, and no run does either (issue #5871 retired
- * the origin band of issue #4158) — and nothing is ever moved out of one. An
- * umbrella's board
- * `Priority` follows its Target — `backlog:triage --write` keeps it current
- * (issue #4212) and its children inherit it (issue #3212).
+ * The ONE umbrella each kind files under (issue #13737): the band partition
+ * (one umbrella per Target, plus a hand-set P0 one) is retired, and these are
+ * the umbrellas it had left open. The owner sets each one's board `Priority`
+ * by hand; `gaps:sync` mirrors it onto every open child.
  */
-export const BAND_UMBRELLAS: Readonly<Record<UmbrellaFamily, FamilyUmbrellas>> =
-    {
-        "grammar-rules": {
-            P0: 4091,
-            "premodern-metagame": 4092,
-            "vintage-cube": 4093,
-            "modern-metagame": 8441,
-            "format-premodern": 4094,
-        },
-        ops: {
-            P0: 4095,
-            "premodern-metagame": 4096,
-            "vintage-cube": 4097,
-            "modern-metagame": 8442,
-            "format-premodern": 4098,
-        },
-        "bot-gaps": {
-            P0: 4099,
-            "premodern-metagame": 4100,
-            "vintage-cube": 4101,
-            "modern-metagame": 8443,
-            "format-premodern": 4102,
-        },
-        "hand-tail": {
-            P0: 4241,
-            "premodern-metagame": 4242,
-            "vintage-cube": 4243,
-            "modern-metagame": 8444,
-            "format-premodern": 4244,
-        },
-    };
-
-/**
- * The lowest-ranked Target that lends a band (`targetBand()`'s third): the one
- * whose umbrellas are every partitioned kind's fallback. A CONSTANT, not the
- * ranking's live answer — residue is deliberately-later work and must not move
- * with the roster (issue #4110); `gap-issues.test.ts` reds when it stops being
- * the last ranked Target.
- */
-export const LOWEST_RANKED_TARGET = "format-premodern";
-
-/**
- * The fallback parent of each kind — the umbrella of the LOWEST-ranked Target
- * (issue #4110): a gap the rule cannot band is deliberately-later work, never
- * the parent PRD's band. A partitioned kind falls back to its family's
- * umbrella of that Target; a kind with no family yet has one P3 umbrella of its
- * own.
- */
-export const KIND_FALLBACK: Readonly<Record<GapKind, number>> = {
-    grammar: BAND_UMBRELLAS["grammar-rules"][LOWEST_RANKED_TARGET]!,
-    mechanic: BAND_UMBRELLAS.ops[LOWEST_RANKED_TARGET]!,
-    bot: BAND_UMBRELLAS["bot-gaps"][LOWEST_RANKED_TARGET]!,
+export const KIND_UMBRELLA: Readonly<Record<GapKind, number>> = {
+    grammar: 4094,
+    mechanic: 4098,
+    bot: 4102,
     scenario: 4111,
     migration: 4112,
-    "hand-tail": BAND_UMBRELLAS["hand-tail"][LOWEST_RANKED_TARGET]!,
+    "hand-tail": 4244,
 };
 
 /**
- * Parents a gap is moved OFF, to its Target umbrella or its fallback: issue
- * #3972 (the Op-gap pile the partition replaced), PRD #3820, the old
- * fallback — it is closing, and a gap under it inherits its P0 band (issue
- * #3212), the opposite of what an unranked gap deserves (issue #4110) — and
- * #4113, the single Hand Tail pile the Hand Tail family replaced (ADR 0143).
+ * Parents a gap is moved OFF, to its kind's umbrella: issue #3972 (the Op-gap
+ * pile), PRD #3820, the old fallback, and #4113, the single Hand Tail pile.
  */
 export const RETIRED_UMBRELLAS: ReadonlySet<number> = new Set([
     3972,
@@ -224,26 +117,15 @@ export const RETIRED_UMBRELLAS: ReadonlySet<number> = new Set([
     4113,
 ]);
 
-/** The key `parent` stands for within `family` — `"P0"` or a Target id — or
- *  null when it is not one of that family's umbrellas. */
-export function umbrellaKey(
-    family: UmbrellaFamily,
-    parent: number | null
-): string | null {
-    if (parent === null) return null;
-    for (const [key, n] of Object.entries(BAND_UMBRELLAS[family]))
-        if (n === parent) return key;
-    return null;
-}
-
 /** GitHub's hard cap on sub-issues per parent. */
 export const SUB_ISSUE_CAP = 100;
 
 /** Labels per kind, the issue #3869 table — `ready-for-agent` on every one,
  *  because a computed gap is work an agent can pick up as filed. The filing
  *  stamp (`docs/agents/triage-labels.md` § Every new issue is stamped at
- *  filing, issue #4457): one type and one `area:*` per kind, no band — every
- *  gap issue is parented to its band's umbrella, which lends it. The type is
+ *  filing, issue #4457): one type and one `area:*` per kind, no Priority —
+ *  every gap issue is parented to its kind's umbrella, whose Priority
+ *  `gaps:sync` mirrors onto it (issue #13737). The type is
  *  `enhancement` for EVERY kind, decided once: each names a capability the
  *  engine, the grammar, the Bot or the catalogue does not have yet — a
  *  quarantined card is held back BEFORE it ships, so nothing a player had
@@ -293,12 +175,6 @@ export interface GapFiling {
     /** The parent to use when `parentSetCode` names no live umbrella. */
     readonly fallbackParent: number;
     /**
-     * The Target lending a partitioned kind its band (`withPartitionBands`):
-     * its umbrella wins over `parentSetCode` / `fallbackParent`. Absent or null
-     * = not partitioned, or residue (no ranked Target among its cards).
-     */
-    readonly target?: string | null;
-    /**
      * The OPEN issue already naming this card in its `## Cards` section (issue
      * #4515), for a card-keyed kind. While the claim is unrecorded the filing
      * is ADOPTED — the row records this issue, nothing is created; once
@@ -314,9 +190,6 @@ export interface GapFiling {
     readonly card?: CardMatch;
     /** The names of the cards the gap reaches — the managed block's column. */
     readonly cards?: readonly string[];
-    /** The band the gap's strongest ranked Target lends, or null (residue) —
-     *  the managed block's column. */
-    readonly band?: string | null;
     readonly body: (issue: number) => string;
 }
 
@@ -334,7 +207,7 @@ export function renderOpGapBody(op: string, key: string): string {
         "",
         `Closes when the rule lands: \`bun run check:gaps\` then forces the allowlist row (\`data/grammar-gaps.json\`, key \`${key}\`) out — the allowlist only shrinks.`,
         "",
-        "Parent: the Grammar Rules umbrella of this gap's computed band — `gaps:sync` moves it when the band is recomputed (issue #4056).",
+        "Parent: the Grammar Rules umbrella — `gaps:sync` mirrors its board Priority onto this issue (issue #13737).",
     ].join("\n");
 }
 
@@ -349,20 +222,20 @@ export function buildGrammarGapFilings(allowlist: Allowlist): GapFiling[] {
             title: grammarGapTitle(row.key),
             labels: GAP_LABELS.grammar,
             parentSetCode: null,
-            fallbackParent: KIND_FALLBACK.grammar,
+            fallbackParent: KIND_UMBRELLA.grammar,
             body: () => body,
         };
     });
 }
 
-// ── Band partition — the cards each partitioned gap reaches (issue #4056) ─
+// ── Reach — the cards each gap reaches (issue #4056) ─────────────────────
 
 /** The `grammar` key of an Op-census row names its Op after this prefix. */
 export const OP_KEY_PREFIX = "(op) › ";
 
 /**
- * `claimId` → the oracle ids a partitioned gap REACHES — what its band is
- * computed over:
+ * `claimId` → the oracle ids a gap REACHES — the managed block's Cards
+ * column and the stale report's count:
  *
  *   - `grammar` `(op) › <Op>` — the catalogue cards whose hand-written
  *     definition uses the Op (`opUsers`): the cards whose Oracle text needs the
@@ -377,11 +250,9 @@ export const OP_KEY_PREFIX = "(op) › ";
  *   - `hand-tail` — the card the key (its NAME) names: an unparsed row, the
  *     only kind `buildHandTailFilings` files.
  *
- * Every lockfile card, not only the ranked ones: the band asks which Target
- * the gap reaches at all, and `cardBandIndex` already ignores a card no
- * ranked Target holds.
+ * Every lockfile card, not only the ranked ones.
  */
-export function partitionCardIndex(
+export function gapReachIndex(
     lock: Pick<Lockfile, "cards">,
     opUsers: ReadonlyMap<string, ReadonlySet<string>>,
     gapKeys: (row: CardRow) => readonly string[] = () => []
@@ -400,7 +271,7 @@ export function partitionCardIndex(
         }
         // `botGapOf`'s pair check (`gap-kinds.ts`), re-stated rather than
         // imported — that module imports this one: a key with no verdict, or
-        // a `played` row's stale key, is never filed, so it lends no band.
+        // a `played` row's stale key, is never filed, so it reaches nothing.
         if (
             row.botGap !== undefined &&
             row.botReach !== undefined &&
@@ -417,23 +288,6 @@ export function partitionCardIndex(
         for (const id of ids)
             add(claimId("grammar", `${OP_KEY_PREFIX}${op}`), id);
     return out;
-}
-
-/**
- * Stamp each PARTITIONED filing with the Target lending its band — `targetOf`
- * is the triage's cards source over the filing's reached cards
- * (`strongestCardBand(...)?.target`). Every other filing is returned
- * unchanged.
- */
-export function withPartitionBands(
-    filings: readonly GapFiling[],
-    targetOf: (filing: GapFiling) => string | null
-): GapFiling[] {
-    return filings.map((filing) =>
-        PARTITIONED_KINDS[filing.kind] === undefined
-            ? filing
-            : { ...filing, target: targetOf(filing) }
-    );
 }
 
 // ── Tracker ──────────────────────────────────────────────────────────────
@@ -522,16 +376,12 @@ export type GapSyncAction = {
         | "adopt"
         | "absorb"
         | "re-home"
-        | "raise-band"
         | "reclaim";
     readonly kind: GapKind;
     readonly key: string;
     readonly issue: number;
-    /** The previous parent an action moved something OFF: the CLOSED Gap
-     *  Cluster a `re-home` moved the live key off (issue #4679), or a
-     *  `raise-band`'s previous umbrella — `kind`/`key` name the live key that
-     *  triggered it, `issue` the cluster (`raise-band`) or the new home
-     *  (`re-home`), this and `parent` the old and new umbrella. */
+    /** The CLOSED Gap Cluster a `re-home` moved the live key off (issue
+     *  #4679); `issue` is the new home. */
     readonly from?: number;
     /** An `adopt` into a Gap Cluster by its Cluster Signature (ADR 0146) —
      *  absent on the `## Cards` adoption of issue #4515. */
@@ -539,13 +389,12 @@ export type GapSyncAction = {
     /** The single an `absorb` closed (issue #4678); `issue` is the cluster
      *  its claim row now points at. */
     readonly single?: number;
-    /** The umbrella a `create` filed the issue under, or the umbrella a
-     *  `raise-band` moved the cluster TO — so a run says where each gap
-     *  landed. */
+    /** The umbrella a `create` filed the issue under — so a run says where
+     *  each gap landed. */
     readonly parent?: number;
 };
 
-/** One re-parent the partition performed (issue #4056). */
+/** One re-parent a run performed (issue #4056). */
 export interface GapMove {
     readonly kind: GapKind;
     readonly key: string;
@@ -612,9 +461,6 @@ export function closedStillListedLines(
 export interface ClusterCutSingle {
     readonly key: string;
     readonly issue: number;
-    /** The gap's own band (`GapFiling.band`), or null (residue) — the ticket's
-     *  `## Band` line is the strongest of these. */
-    readonly band: string | null;
 }
 
 /** One single an `absorb` re-pointed its claim row away from. */
@@ -627,27 +473,9 @@ export interface AbsorbedSingle {
     readonly body: string;
 }
 
-/** The Target umbrella `filing` belongs under, or null — not partitioned,
- *  residue, or a Target with no umbrella yet (a roster shift the
- *  `BAND_UMBRELLAS` table has not caught up with). */
-export function bandUmbrellaOf(filing: GapFiling): number | null {
-    const family = PARTITIONED_KINDS[filing.kind];
-    if (
-        family === undefined ||
-        filing.target === undefined ||
-        filing.target === null
-    )
-        return null;
-    return BAND_UMBRELLAS[family][filing.target] ?? null;
-}
-
-/** The parent to file `filing` under — its Target umbrella (the Target
- *  lending its band), else its Target's set umbrella, else the kind's own
- *  fallback (`KIND_FALLBACK`). Never a P0 umbrella: those are hand-filled
- *  (issue #5871). */
+/** The parent to file `filing` under — its set umbrella when it names a set
+ *  with a live one, else its kind's umbrella (`KIND_UMBRELLA`). */
 function parentOf(filing: GapFiling, tracker: GapTracker): number {
-    const umbrella = bandUmbrellaOf(filing);
-    if (umbrella !== null) return umbrella;
     if (filing.parentSetCode === null) return filing.fallbackParent;
     return (
         tracker.findSetUmbrella(filing.parentSetCode) ?? filing.fallbackParent
@@ -655,162 +483,56 @@ function parentOf(filing: GapFiling, tracker: GapTracker): number {
 }
 
 /**
- * Where an EXISTING open issue must move, or null (issue #4056):
- *
- *   - banded → its Target's umbrella, unless it is already there or sits in
- *     its family's hand-set `P0` umbrella;
- *   - residue (or an unpartitioned kind) → nowhere, unless it has no parent
- *     or its parent is a retired umbrella, in which case the kind's fallback
- *     (`KIND_FALLBACK`, its lowest-ranked Target).
+ * Where an EXISTING open issue must move, or null (issue #4056): nowhere,
+ * unless it has no parent or its parent is a retired umbrella — then its
+ * kind's umbrella (`fallbackParent`).
  */
 export function planMove(
     filing: GapFiling,
     parent: number | null
 ): number | null {
-    return planParentMove(
-        filing.kind,
-        bandUmbrellaOf(filing),
-        filing.fallbackParent,
-        parent
-    );
+    return homeless(parent) ? filing.fallbackParent : null;
 }
 
-/** {@link planMove}'s rule over its three inputs: the umbrella the band
- *  lends (null = residue), the kind's fallback, and the issue's parent. */
-function planParentMove(
-    kind: GapKind,
-    target: number | null,
-    fallbackParent: number,
-    parent: number | null
-): number | null {
-    const homeless = parent === null || RETIRED_UMBRELLAS.has(parent);
-    if (target === null) {
-        // No parent at all is a create whose parent write failed — as much a
-        // gap with nowhere to live as one under a retired umbrella.
-        // A fallback is never retired (`KIND_FALLBACK`'s test), so this can
-        // never move an issue onto the parent it already has.
-        return homeless ? fallbackParent : null;
-    }
-    if (parent === target) return null;
-    if (umbrellaKey(PARTITIONED_KINDS[kind]!, parent) === "P0") return null;
-    return target;
+/** No parent at all (a create whose parent write failed) or a retired one —
+ *  a gap with nowhere to live. A kind umbrella is never retired
+ *  (`KIND_UMBRELLA`'s test), so a move never lands where it started. */
+function homeless(parent: number | null): boolean {
+    return parent === null || RETIRED_UMBRELLAS.has(parent);
 }
 
 /** One claim row whose key is still computed but filed by no filing this
- *  run (issue #13238): its issue, where it sits, and the Target lending it a
- *  band (null = residue: no reached ranked card). */
+ *  run (issue #13238): its issue and where it sits. */
 export interface LiveUnfiledClaim {
     readonly kind: GapKind;
     readonly key: string;
     readonly issue: number;
-    readonly target: string | null;
     readonly parent: number | null;
-}
-
-/** The strongest umbrella any of one holder's live-unfiled keys lends, with
- *  the row lending it; null when none of them can be banded (residue). */
-export function strongestLiveUmbrella(
-    rows: readonly LiveUnfiledClaim[]
-): { umbrella: number; row: LiveUnfiledClaim } | null {
-    let best: { umbrella: number; rank: number; row: LiveUnfiledClaim } | null =
-        null;
-    for (const row of rows) {
-        const family = PARTITIONED_KINDS[row.kind];
-        const umbrella =
-            family === undefined || row.target === null
-                ? null
-                : (BAND_UMBRELLAS[family][row.target] ?? null);
-        if (family === undefined || umbrella === null) continue;
-        const rank = umbrellaBandRank(family, umbrella) ?? Infinity;
-        if (best === null || rank < best.rank) best = { umbrella, rank, row };
-    }
-    return best;
 }
 
 /**
  * The re-parents for claim holders no filing reconciles (issue #13238) —
- * `planMove`'s rule, applied per ISSUE: a holder carrying several live-unfiled
- * keys takes the strongest umbrella any of them lends (a Grammar Cluster's
- * band is its highest, issue #4680), and a holder no key can band is residue:
- * it keeps its parent, unless it has none or a retired one.
+ * `planMove`'s rule, applied once per ISSUE: a homeless holder moves to its
+ * kind's umbrella; every other one keeps its parent.
  */
 export function planLiveUnfiledMoves(
     claims: readonly LiveUnfiledClaim[]
 ): GapMove[] {
-    const byIssue = new Map<number, LiveUnfiledClaim[]>();
-    for (const claim of claims) {
-        if (PARTITIONED_KINDS[claim.kind] === undefined) continue;
-        byIssue.set(claim.issue, [...(byIssue.get(claim.issue) ?? []), claim]);
-    }
     const moves: GapMove[] = [];
-    for (const [issue, rows] of byIssue) {
-        const family = PARTITIONED_KINDS[rows[0]!.kind]!;
-        const best = strongestLiveUmbrella(rows);
-        const row = best?.row ?? rows[0]!;
-        // A hand-parented holder (no umbrella of the family) is left to its
-        // cutter, as `clusterIssues` leaves a cluster (issue #4680).
-        if (
-            row.parent !== null &&
-            !RETIRED_UMBRELLAS.has(row.parent) &&
-            umbrellaKey(family, row.parent) === null
-        )
-            continue;
-        const to = planParentMove(
-            row.kind,
-            best?.umbrella ?? null,
-            KIND_FALLBACK[row.kind],
-            row.parent
-        );
-        if (to !== null)
-            moves.push({
-                kind: row.kind,
-                key: row.key,
-                issue,
-                from: row.parent,
-                to,
-            });
+    const seen = new Set<number>();
+    for (const row of claims) {
+        if (seen.has(row.issue)) continue;
+        seen.add(row.issue);
+        if (!homeless(row.parent)) continue;
+        moves.push({
+            kind: row.kind,
+            key: row.key,
+            issue: row.issue,
+            from: row.parent,
+            to: KIND_UMBRELLA[row.kind],
+        });
     }
     return moves;
-}
-
-// ── Gap Cluster band raising (issue #4680) ───────────────────────────────
-//
-// A Gap Cluster's band is the highest band among its live keys, upward only:
-// P0 work is never buried under a lower-band umbrella, and closing the key
-// that earned a raise never pulls the cluster back down (stable queue order).
-
-/** `parent`'s strength within `family`'s band census — `BAND_UMBRELLAS`'s own
- *  declared order, `P0` first (issue #4680): LOWER is stronger. `null` when
- *  `parent` names none of the family's umbrellas — a hand-parented cluster
- *  (`clusterIssues`'s "left to the cutter") is never pulled toward the
- *  partition by this rank being treated as either the strongest or the
- *  weakest. */
-export function umbrellaBandRank(
-    family: UmbrellaFamily,
-    parent: number | null
-): number | null {
-    if (parent === null) return null;
-    const key = umbrellaKey(family, parent);
-    return key === null
-        ? null
-        : Object.keys(BAND_UMBRELLAS[family]).indexOf(key);
-}
-
-/** The comment a Gap Cluster gets when a live key raises its band (issue
- *  #4680): names the key, and the old and new parent, so the move is
- *  auditable from the issue alone. */
-export function raiseBandComment(
-    kind: GapKind,
-    key: string,
-    from: number,
-    to: number
-): string {
-    return (
-        `\`gaps:sync\` raised this Gap Cluster's band: the \`${kind}\` key ` +
-        `\`${key}\` now lends it a stronger band than its current parent, so ` +
-        `it moves from issue #${from} to issue #${to} (issue #4680). Upward ` +
-        "only — a live key closing later never moves it back."
-    );
 }
 
 // ── Gap Clusters — adoption by Cluster Signature (ADR 0146) ─────────────
@@ -821,8 +543,7 @@ export function raiseBandComment(
 // as a single. The cluster's body carries a managed `## Adopted gaps` block
 // between fixed markers, regenerated from the claim rows each run — outside
 // the markers the body is never written. `syncGaps` also absorbs old singles
-// (issue #4678) and re-homes live keys off a closed cluster (issue #4679);
-// raising a cluster's band is PRD #4673's later slice.
+// (issue #4678) and re-homes live keys off a closed cluster (issue #4679).
 
 /** The set-file colour of a card with `manaCost` (ADR 0043's split): one
  *  coloured symbol colour → that colour, two or more → `multicolor`, none →
@@ -962,7 +683,6 @@ export interface AdoptedEntry {
     readonly key: string;
     readonly live: boolean;
     readonly cards?: readonly string[];
-    readonly band?: string | null;
 }
 
 const BLOCK_CARD_CAP = 5;
@@ -990,15 +710,15 @@ export function renderAdoptedBlock(
         .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
         .map((e) => {
             const tick = e.key.includes("`") ? "``" : "`";
-            const cards =
-                !e.live || e.cards === undefined || e.cards.length === 0
-                    ? "—"
-                    : e.cards.slice(0, BLOCK_CARD_CAP).join(", ") +
-                      (e.cards.length > BLOCK_CARD_CAP
-                          ? ` (+${e.cards.length - BLOCK_CARD_CAP} more)`
-                          : "");
-            const band = !e.live ? "no live gap" : (e.band ?? "residue");
-            return `| ${tick}${cell(e.key)}${tick} | ${cell(cards)} | ${band} |`;
+            const cards = !e.live
+                ? "no live gap"
+                : e.cards === undefined || e.cards.length === 0
+                  ? "—"
+                  : e.cards.slice(0, BLOCK_CARD_CAP).join(", ") +
+                    (e.cards.length > BLOCK_CARD_CAP
+                        ? ` (+${e.cards.length - BLOCK_CARD_CAP} more)`
+                        : "");
+            return `| ${tick}${cell(e.key)}${tick} | ${cell(cards)} |`;
         });
     return [
         ADOPTED_BLOCK_START,
@@ -1008,7 +728,7 @@ export function renderAdoptedBlock(
         "",
         ...(rows.length === 0
             ? ["None yet."]
-            : ["| Gap | Cards | Band |", "| --- | --- | --- |", ...rows]),
+            : ["| Gap | Cards |", "| --- | --- |", ...rows]),
         ADOPTED_BLOCK_END,
     ].join("\n");
 }
@@ -1114,7 +834,7 @@ export function syncAdoptedBlocks(
             entries.push(
                 f === undefined
                     ? { key: splitClaimId(id).key, live: false }
-                    : { key: f.key, live: true, cards: f.cards, band: f.band }
+                    : { key: f.key, live: true, cards: f.cards }
             );
         }
         const next = withAdoptedBlock(state.body, entries, row.kind, row.issue);
@@ -1400,106 +1120,11 @@ export function syncGaps(
         if (match.via !== "single" || match.busy.length > 0) continue;
         const kind = filing.kind as ClusterKind;
         const list = unabsorbable.get(kind) ?? [];
-        list.push({
-            key: filing.key,
-            issue: filing.currentIssue!,
-            band: filing.band ?? null,
-        });
+        list.push({ key: filing.key, issue: filing.currentIssue! });
         unabsorbable.set(kind, list);
     }
     for (const list of unabsorbable.values())
         list.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-
-    // A Gap Cluster's band raise (issue #4680): the strongest umbrella any
-    // LIVE key voting for a cluster earns it — an adoption, an absorption, or
-    // an already-claimed member (a re-home: its own Target may have shifted).
-    // Only a rank STRONGER than the cluster's current parent moves it: a key
-    // that stops appearing this run (closed, fixed, held) casts no vote, so
-    // the cluster never drifts back down when the key that raised it goes
-    // quiet — upward only, the module header's rule.
-    interface BandVote {
-        readonly cluster: number;
-        readonly parent: number;
-        readonly rank: number;
-        readonly kind: GapKind;
-        readonly key: string;
-    }
-    const votes: BandVote[] = [];
-    const clusterParentSeen = new Map<number, number | null>();
-    for (const filing of filings) {
-        const id = claimId(filing.kind, filing.key);
-        // A key new to a cluster this run (an adoption, an absorption, or a
-        // re-home off a closed cluster) and an already-claimed member alike
-        // vote their own computed Target band (issue #5871 retired the
-        // origin band that once let a new key vote P0).
-        let cluster: number | undefined =
-            intoCluster.get(id)?.issue ?? absorbInto.get(id);
-        if (cluster === undefined && isCluster(filing)) {
-            const current = existing.get(id);
-            if (
-                current !== null &&
-                current !== undefined &&
-                current.state === "OPEN"
-            ) {
-                cluster = filing.currentIssue!;
-                clusterParentSeen.set(cluster, current.parent ?? null);
-            }
-        }
-        if (cluster === undefined) continue;
-        const family = PARTITIONED_KINDS[filing.kind];
-        if (family === undefined) continue;
-        const parent = bandUmbrellaOf(filing);
-        if (parent === null) continue; // residue — no vote
-        const rank = umbrellaBandRank(family, parent);
-        if (rank === null) continue;
-        votes.push({
-            cluster,
-            parent,
-            rank,
-            kind: filing.kind,
-            key: filing.key,
-        });
-    }
-    const bandRaises = new Map<
-        number,
-        {
-            readonly from: number;
-            readonly to: number;
-            readonly kind: GapKind;
-            readonly key: string;
-        }
-    >();
-    if (votes.length > 0) {
-        const bestByCluster = new Map<number, BandVote>();
-        for (const vote of votes) {
-            const held = bestByCluster.get(vote.cluster);
-            if (
-                held === undefined ||
-                vote.rank < held.rank ||
-                (vote.rank === held.rank &&
-                    (vote.kind < held.kind ||
-                        (vote.kind === held.kind && vote.key < held.key)))
-            )
-                bestByCluster.set(vote.cluster, vote);
-        }
-        for (const [cluster, vote] of bestByCluster) {
-            const currentParent = clusterParentSeen.has(cluster)
-                ? clusterParentSeen.get(cluster)!
-                : (tracker.getIssue(cluster)?.parent ?? null);
-            const family = PARTITIONED_KINDS[vote.kind]!;
-            const currentRank = umbrellaBandRank(family, currentParent);
-            // Unrecognized parent: a hand-parented cluster, left to its
-            // cutter (`clusterIssues`'s own rule) — never pulled in.
-            if (currentRank === null) continue;
-            if (vote.rank >= currentRank) continue; // never sideways or down
-            bandRaises.set(cluster, {
-                from: currentParent!,
-                to: vote.parent,
-                kind: vote.kind,
-                key: vote.key,
-            });
-        }
-    }
 
     // Resolve each create's parent ONCE — `findSetUmbrella` is a network call
     // and the cap check and the create itself must agree on the answer.
@@ -1523,10 +1148,6 @@ export function syncGaps(
         }
         incoming.set(parent, (incoming.get(parent) ?? 0) + 1);
     }
-    // A cluster raise-band re-parents the cluster itself — the SAME cap
-    // guards its destination, before any write (issue #4680).
-    for (const raise of bandRaises.values())
-        incoming.set(raise.to, (incoming.get(raise.to) ?? 0) + 1);
     for (const [parent, n] of incoming) {
         const children = tracker.subIssueCount(parent);
         if (children + n > SUB_ISSUE_CAP) {
@@ -1647,22 +1268,6 @@ export function syncGaps(
         actions.push({ action: "update", ...common, issue });
     }
 
-    for (const [cluster, raise] of bandRaises) {
-        tracker.setParent(cluster, raise.to);
-        tracker.comment(
-            cluster,
-            raiseBandComment(raise.kind, raise.key, raise.from, raise.to)
-        );
-        actions.push({
-            action: "raise-band",
-            kind: raise.kind,
-            key: raise.key,
-            issue: cluster,
-            from: raise.from,
-            parent: raise.to,
-        });
-    }
-
     return {
         actions,
         moves,
@@ -1762,25 +1367,10 @@ export function clusterCutTitle(kind: ClusterKind): string {
     return `${CLUSTER_CUT_TITLE_PREFIX} ${kind} singles`;
 }
 
-/** The strongest (lowest-lettered) band among `singles`, or null when every
- *  one is residue — `"P1"` < `"P2"` < `"P3"` sorts correctly as plain text. */
-function strongestSingleBand(
-    singles: readonly ClusterCutSingle[]
-): string | null {
-    let best: string | null = null;
-    for (const single of singles) {
-        if (single.band === null) continue;
-        if (best === null || single.band < best) best = single.band;
-    }
-    return best;
-}
-
 /**
  * A Cluster Cut ticket's body — a function of the CURRENT single list, so a
  * later run rewrites it only when the list actually changed, like every other
- * kind's body (module header § Idempotency). The `## Band` line (issue #4230
- * shape) is the strongest of the listed singles', omitted when every one is
- * residue.
+ * kind's body (module header § Idempotency).
  */
 export function clusterCutBody(
     kind: ClusterKind,
@@ -1797,14 +1387,6 @@ export function clusterCutBody(
             ? ["None."]
             : singles.map((s) => `- \`${s.key}\` — issue #${s.issue}`)),
     ];
-    const band = strongestSingleBand(singles);
-    if (band !== null)
-        lines.push(
-            "",
-            "## Band",
-            "",
-            `${band} — highest band among the listed singles`
-        );
     return lines.join("\n");
 }
 
@@ -1873,7 +1455,7 @@ export function syncClusterCutTickets(
             title: clusterCutTitle(kind),
             body: clusterCutBody(kind, singles),
             labels: ["ready-for-agent", "area:workflow"],
-            parent: KIND_FALLBACK[kind],
+            parent: KIND_UMBRELLA[kind],
         });
         updatedRows.set(kind, issue);
         actions.push({ kind, action: "create", issue });

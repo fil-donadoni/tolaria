@@ -14,7 +14,7 @@
 //      app's page answers.
 //
 // A red result never rolls back. A failure after the push opens ONE issue
-// naming the release sha (top band) and exits non-zero; a re-run on the same
+// naming the release sha and exits non-zero; a re-run on the same
 // sha finds that issue open and files no second one. A Sentry alert on the
 // error rate of the new release, for its first hour, is the other half
 // (docs/guides/github-pipeline.md § release).
@@ -29,7 +29,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BASE_BRANCH, ORIGIN_BASE, RELEASE_BRANCH } from "./lib/branches";
-import { setBoardPriority } from "./lib/board-priority";
 import { gh } from "./lib/gh";
 import {
     readCommitStatuses,
@@ -37,8 +36,6 @@ import {
     triggerDeployHook,
 } from "./lib/vercel-deploy";
 
-const PROJECT_OWNER = process.env.TOLARIA_PROJECT_OWNER ?? "fil-donadoni";
-const PROJECT_NUMBER = process.env.TOLARIA_PROJECT_NUMBER ?? "2";
 const PROJECT_REPO = process.env.TOLARIA_PROJECT_REPO ?? "fil-donadoni/tolaria";
 
 /** The labels a failed release's issue is filed with. */
@@ -174,8 +171,8 @@ function releaseIssueOpen(title: string): boolean {
 }
 
 /** Opens the release's one issue, unless it is already open. Returns the
- *  number, or null when one stood. Never throws on the board band: the
- *  issue exists, a human sets the band. */
+ *  number, or null when one stood. Its board Priority is the owner's to set
+ *  (issue #13737). */
 function openReleaseIssue(sha: string, reason: string): number | null {
     const title = releaseIssueTitle(sha);
     if (releaseIssueOpen(title)) {
@@ -202,17 +199,6 @@ function openReleaseIssue(sha: string, reason: string): number | null {
         const n = Number(/\/issues\/(\d+)/.exec(url)?.[1]);
         if (!Number.isInteger(n))
             throw new Error(`gh issue create printed no issue url: ${url}`);
-        try {
-            setBoardPriority(n, "P0", {
-                owner: PROJECT_OWNER,
-                projectNumber: PROJECT_NUMBER,
-                repo: PROJECT_REPO,
-            });
-        } catch (err) {
-            console.error(
-                `release: issue #${n} has no board band — set it P0 by hand (${(err as Error).message})`
-            );
-        }
         return n;
     } finally {
         rmSync(dir, { recursive: true, force: true });

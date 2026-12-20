@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `bun run umbrella:detach <issue#>` — remove a CLOSED issue from the band
+ * `bun run umbrella:detach <issue#>` — remove a CLOSED issue from the kind
  * umbrella it is a sub-issue of (issue #4235). Run it by hand for an issue
  * that was closed some other way (the merge keyword failed and the issue was
  * closed by hand, or it landed before this step existed).
@@ -11,7 +11,7 @@
  * `housekeeping` cron runs `<issue#>` for every merged PR, then `--sweep`
  * once (issue #5457; `land` ran it after every merge until then).
  *
- * Idempotent: an issue with no parent, or under a parent that is not a band
+ * Idempotent: an issue with no parent, or under a parent that is not a kind
  * umbrella, or still open, is left alone and says why. Always exits 0 on a
  * readable outcome — this is housekeeping, never a gate.
  */

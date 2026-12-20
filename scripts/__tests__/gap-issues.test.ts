@@ -9,35 +9,28 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Allowlist } from "../check-gaps";
-import { rankTargetBands } from "../lib/backlog-triage";
 import {
     CLUSTER_KINDS,
     parseClusterRows,
-    readTargetRegistry,
     type ClusterRow,
 } from "../lib/targets";
 import {
     applyUpdatedCuts,
     applyUpdatedIssues,
-    bandUmbrellaOf,
-    BAND_UMBRELLAS,
     closedStillListedLines,
     buildGrammarGapFilings,
     grammarGapTitle,
-    LOWEST_RANKED_TARGET,
     parseUnlocks,
-    PARTITIONED_KINDS,
     planLiveUnfiledMoves,
     planMove,
     planUnlockEdges,
     renderUnlockBlockedBy,
     RETIRED_UMBRELLAS,
     syncUnlockEdges,
-    umbrellaKey,
     withUnlockBlockers,
     clusterCutBody,
     clusterCutTitle,
-    KIND_FALLBACK,
+    KIND_UMBRELLA,
     PRD_ISSUE,
     renderOpGapBody,
     SUB_ISSUE_CAP,
@@ -52,10 +45,8 @@ import {
     ADOPTED_BLOCK_START,
     keyMatchesGlob,
     matchCluster,
-    raiseBandComment,
     renderAdoptedBlock,
     setFileColour,
-    umbrellaBandRank,
     withAdoptedBlock,
     reHomeComment,
     type ClusterCutSingle,
@@ -95,7 +86,7 @@ describe("buildGrammarGapFilings", () => {
             ["(op) › draw", 4001],
         ]);
         expect(filings[0]!.kind).toBe("grammar");
-        expect(filings[0]!.fallbackParent).toBe(KIND_FALLBACK.grammar);
+        expect(filings[0]!.fallbackParent).toBe(KIND_UMBRELLA.grammar);
         expect(filings[0]!.title).toBe(grammarGapTitle(ADD_MANA_KEY));
         expect(filings[0]!.body(0)).toBe(
             renderOpGapBody("addMana", ADD_MANA_KEY)
@@ -262,7 +253,7 @@ function filing(over: Partial<GapFiling> = {}): GapFiling {
         title: grammarGapTitle(ADD_MANA_KEY),
         labels: LABELS,
         parentSetCode: null,
-        fallbackParent: KIND_FALLBACK.grammar,
+        fallbackParent: KIND_UMBRELLA.grammar,
         body: () => "body v1",
         ...over,
     };
@@ -281,11 +272,11 @@ describe("syncGaps", () => {
                 kind: "grammar",
                 key: ADD_MANA_KEY,
                 issue: 5000,
-                parent: KIND_FALLBACK.grammar,
+                parent: KIND_UMBRELLA.grammar,
             },
         ]);
         expect(result.updatedRows.get(ADD_MANA_ROW)).toBe(5000);
-        expect(tracker.parents.get(5000)).toBe(KIND_FALLBACK.grammar);
+        expect(tracker.parents.get(5000)).toBe(KIND_UMBRELLA.grammar);
     });
 
     it("a second run against the tracker it just wrote is a no-op — idempotent", () => {
@@ -304,7 +295,7 @@ describe("syncGaps", () => {
     it("rewrites an open issue whose body changed, keeping its number", () => {
         const tracker = new StubTracker();
         tracker.issues.set(4001, { state: "OPEN", body: "stale" });
-        tracker.parents.set(4001, KIND_FALLBACK.grammar);
+        tracker.parents.set(4001, KIND_UMBRELLA.grammar);
         const result = syncGaps(
             [filing({ currentIssue: 4001, body: () => "fresh" })],
             tracker
@@ -452,7 +443,7 @@ describe("syncGaps", () => {
         tracker.children = SUB_ISSUE_CAP;
         tracker.issues.set(4001, { state: "OPEN", body: "body v1" });
         // Already home — an issue with no parent would be MOVED, which asks.
-        tracker.parents.set(4001, KIND_FALLBACK.grammar);
+        tracker.parents.set(4001, KIND_UMBRELLA.grammar);
         const result = syncGaps([filing({ currentIssue: 4001 })], tracker);
         expect(result.actions[0]!.action).toBe("noop");
     });
@@ -862,146 +853,69 @@ describe("the unlocked body is idempotent under syncGaps", () => {
     });
 });
 
-// ── Target-keyed umbrellas (issue #4211, ADR 0143) ───────────────────────
+// ── One umbrella per kind (issue #13737) ────────────────────────────────
 
-describe("BAND_UMBRELLAS is keyed by Target, not by band letter (issue #4211)", () => {
-    const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-    /** The Targets that lend a band today, in rank order. */
-    const RANKED = [
-        ...rankTargetBands(
-            readTargetRegistry(REPO_ROOT).targets,
-            new Set()
-        ).keys(),
-    ];
-    const PARTITIONED = ["grammar", "mechanic", "bot", "hand-tail"] as const;
-    const FAMILIES = Object.keys(BAND_UMBRELLAS) as Array<
-        keyof typeof BAND_UMBRELLAS
+describe("KIND_UMBRELLA — one umbrella per kind, no band partition (issue #13737)", () => {
+    const KINDS = Object.keys(KIND_UMBRELLA) as Array<
+        keyof typeof KIND_UMBRELLA
     >;
 
-    /** A partitioned filing whose band is lent by `target` (null = residue). */
-    function partitioned(
-        kind: (typeof PARTITIONED)[number],
-        target: string | null,
+    function gapOfKind(
+        kind: (typeof KINDS)[number],
         over: Partial<GapFiling> = {}
     ): GapFiling {
         return filing({
             kind,
             key: `${kind}-key`,
             title: `${kind} gap`,
-            fallbackParent: KIND_FALLBACK[kind],
-            target,
+            fallbackParent: KIND_UMBRELLA[kind],
             ...over,
         });
     }
 
-    it("every family holds one umbrella per Target that lends a band today, plus P0, plus the completed metagame's (open children keep it) — and nothing else", () => {
-        expect(RANKED.length).toBeGreaterThan(0);
-        for (const family of FAMILIES)
-            expect(Object.keys(BAND_UMBRELLAS[family]).sort()).toEqual(
-                ["P0", "premodern-metagame", ...RANKED].sort()
-            );
-    });
-
-    it("the fallback Target is the LOWEST-ranked one — the roster shifting reds here, not in the tracker", () => {
-        expect(LOWEST_RANKED_TARGET).toBe(RANKED[RANKED.length - 1]);
-    });
-
-    it("no umbrella number appears twice, and the Hand Tail family is the four issues #4209 created", () => {
-        const all = FAMILIES.flatMap((family) =>
-            Object.values(BAND_UMBRELLAS[family])
-        );
+    it("every kind has its own umbrella, none shared and none retired", () => {
+        const all = Object.values(KIND_UMBRELLA);
         expect(new Set(all).size).toBe(all.length);
-        expect(BAND_UMBRELLAS["hand-tail"]).toEqual({
-            P0: 4241,
-            "premodern-metagame": 4242,
-            "vintage-cube": 4243,
-            "modern-metagame": 8444,
-            "format-premodern": 4244,
+        for (const parent of all)
+            expect(RETIRED_UMBRELLAS.has(parent)).toBe(false);
+        expect(KIND_UMBRELLA).toEqual({
+            grammar: 4094,
+            mechanic: 4098,
+            bot: 4102,
+            scenario: 4111,
+            migration: 4112,
+            "hand-tail": 4244,
         });
     });
 
-    it("a hand-tail gap resolves to the umbrella of the Target lending its band", () => {
-        for (const target of RANKED) {
-            const gap = partitioned("hand-tail", target);
-            expect(bandUmbrellaOf(gap)).toBe(
-                BAND_UMBRELLAS["hand-tail"][target]
-            );
+    it("a new gap of every kind files under its kind's umbrella", () => {
+        for (const kind of KINDS) {
             const tracker = new StubTracker();
-            syncGaps([gap], tracker);
-            expect(tracker.parents.get(5000)).toBe(
-                BAND_UMBRELLAS["hand-tail"][target]
-            );
+            syncGaps([gapOfKind(kind)], tracker);
+            expect(tracker.parents.get(5000)).toBe(KIND_UMBRELLA[kind]);
         }
     });
 
-    it("residue of every partitioned kind files under the lowest-ranked Target's umbrella — never a computed one", () => {
-        for (const kind of PARTITIONED) {
-            const family = PARTITIONED_KINDS[kind]!;
-            const fallback = BAND_UMBRELLAS[family][LOWEST_RANKED_TARGET];
-            expect(KIND_FALLBACK[kind]).toBe(fallback);
-            const tracker = new StubTracker();
-            syncGaps([partitioned(kind, null)], tracker);
-            expect(tracker.parents.get(5000)).toBe(fallback);
-            // A gap the rule DID band to the strongest Target files elsewhere:
-            // the fallback is not just "the umbrella every gap ends up in".
-            expect(BAND_UMBRELLAS[family][RANKED[0]!]).not.toBe(fallback);
-        }
-    });
-
-    it("a Target with no umbrella yet is residue, not a crash and not someone else's umbrella", () => {
-        for (const kind of PARTITIONED) {
-            const gap = partitioned(kind, "set-not-in-the-table");
-            expect(bandUmbrellaOf(gap)).toBeNull();
-            const tracker = new StubTracker();
-            syncGaps([gap], tracker);
-            expect(tracker.parents.get(5000)).toBe(KIND_FALLBACK[kind]);
-        }
-    });
-
-    it("an umbrella number reads back as its key — P0 or a Target id — and anything else as null", () => {
-        expect(umbrellaKey("ops", BAND_UMBRELLAS.ops["vintage-cube"]!)).toBe(
-            "vintage-cube"
-        );
-        expect(umbrellaKey("hand-tail", BAND_UMBRELLAS["hand-tail"].P0)).toBe(
-            "P0"
-        );
-        expect(umbrellaKey("ops", BAND_UMBRELLAS["bot-gaps"].P0)).toBeNull();
-        expect(umbrellaKey("ops", null)).toBeNull();
-    });
-
-    it("nothing moves out of a hand-set P0 umbrella, Hand Tail's included", () => {
-        const gap = partitioned("hand-tail", "vintage-cube");
-        expect(planMove(gap, BAND_UMBRELLAS["hand-tail"].P0)).toBeNull();
-    });
-
-    it("a gap under a retired umbrella (#4113, #3972, PRD #3820) moves to its Target's umbrella, residue to its fallback", () => {
+    it("a gap under a retired umbrella (#4113, #3972, PRD #3820) or none moves to its kind's umbrella", () => {
         expect([...RETIRED_UMBRELLAS].sort((a, b) => a - b)).toEqual([
             PRD_ISSUE,
             3972,
             4113,
         ]);
-        for (const kind of PARTITIONED) {
-            const family = PARTITIONED_KINDS[kind]!;
-            for (const retired of RETIRED_UMBRELLAS) {
-                expect(
-                    planMove(partitioned(kind, "vintage-cube"), retired)
-                ).toBe(BAND_UMBRELLAS[family]["vintage-cube"]);
-                expect(planMove(partitioned(kind, null), retired)).toBe(
-                    KIND_FALLBACK[kind]
+        for (const kind of KINDS) {
+            for (const retired of RETIRED_UMBRELLAS)
+                expect(planMove(gapOfKind(kind), retired)).toBe(
+                    KIND_UMBRELLA[kind]
                 );
-            }
+            expect(planMove(gapOfKind(kind), null)).toBe(KIND_UMBRELLA[kind]);
         }
-        for (const parent of Object.values(KIND_FALLBACK))
-            expect(RETIRED_UMBRELLAS.has(parent)).toBe(false);
     });
 
     it("an open Hand Tail gap still filed under #4113 is emptied out of it once, then stays put", () => {
         const tracker = new StubTracker();
         tracker.issues.set(4900, { state: "OPEN", body: "body v1" });
         tracker.parents.set(4900, 4113);
-        const gap = partitioned("hand-tail", "premodern-metagame", {
-            currentIssue: 4900,
-        });
+        const gap = gapOfKind("hand-tail", { currentIssue: 4900 });
         const first = syncGaps([gap], tracker);
         expect(first.moves).toEqual([
             {
@@ -1009,23 +923,25 @@ describe("BAND_UMBRELLAS is keyed by Target, not by band letter (issue #4211)", 
                 key: "hand-tail-key",
                 issue: 4900,
                 from: 4113,
-                to: BAND_UMBRELLAS["hand-tail"]["premodern-metagame"],
+                to: KIND_UMBRELLA["hand-tail"],
             },
         ]);
         expect(syncGaps([gap], tracker).moves).toEqual([]);
     });
 
-    it("a residue gap hand-placed under any other parent keeps it — Target keying changes nothing there (issue #4110)", () => {
-        for (const kind of PARTITIONED) {
-            const tracker = new StubTracker();
-            tracker.issues.set(4901, { state: "OPEN", body: "body v1" });
-            tracker.parents.set(4901, 3838);
-            const result = syncGaps(
-                [partitioned(kind, null, { currentIssue: 4901 })],
-                tracker
-            );
-            expect(result.moves).toEqual([]);
-            expect(tracker.parents.get(4901)).toBe(3838);
+    it("a gap under any other parent keeps it — a closed band umbrella or a hand-picked one alike", () => {
+        for (const kind of KINDS) {
+            for (const parent of [3838, 4091, 8441]) {
+                const tracker = new StubTracker();
+                tracker.issues.set(4901, { state: "OPEN", body: "body v1" });
+                tracker.parents.set(4901, parent);
+                const result = syncGaps(
+                    [gapOfKind(kind, { currentIssue: 4901 })],
+                    tracker
+                );
+                expect(result.moves).toEqual([]);
+                expect(tracker.parents.get(4901)).toBe(parent);
+            }
         }
     });
 });
@@ -1366,12 +1282,11 @@ describe("matchCluster — which Gap Cluster adopts a new gap", () => {
 describe("withAdoptedBlock — the managed block of a Gap Cluster", () => {
     const HAND = "## Scope\n\nThe cutter's design notes.\n";
     const entries = [
-        { key: "b › y", live: true, cards: ["Card B"], band: "P1" },
+        { key: "b › y", live: true, cards: ["Card B"] },
         {
             key: "a › x",
             live: true,
             cards: ["C1", "C2", "C3", "C4", "C5", "C6"],
-            band: null,
         },
         { key: "c | z", live: false },
     ];
@@ -1400,13 +1315,12 @@ describe("withAdoptedBlock — the managed block of a Gap Cluster", () => {
         );
     });
 
-    it("lists key, cards (capped) and band; a closed key says so", () => {
+    it("lists key and cards (capped), no band column; a closed key says so", () => {
         const block = renderAdoptedBlock(entries, "bot");
-        expect(block).toContain(
-            "| `a › x` | C1, C2, C3, C4, C5 (+1 more) | residue |"
-        );
-        expect(block).toContain("| `b › y` | Card B | P1 |");
-        expect(block).toContain("| `c \\| z` | — | no live gap |");
+        expect(block).toContain("| Gap | Cards |\n| --- | --- |");
+        expect(block).toContain("| `a › x` | C1, C2, C3, C4, C5 (+1 more) |");
+        expect(block).toContain("| `b › y` | Card B |");
+        expect(block).toContain("| `c \\| z` | no live gap |");
         expect(block.indexOf("a › x")).toBeLessThan(block.indexOf("b › y"));
     });
 
@@ -1458,7 +1372,6 @@ describe("syncGaps adopts a new gap into the matching Gap Cluster (ADR 0146)", (
             key: BOT,
             title: `Bot Gap: ${BOT}`,
             cards: ["Card A"],
-            band: "P1",
             ...over,
         });
     const HAND = "## Scope\n\nHand-cut.";
@@ -1688,9 +1601,9 @@ describe("syncGaps adopts a new gap into the matching Gap Cluster (ADR 0146)", (
             ).toEqual([CLUSTER]);
             const body = tracker.issues.get(CLUSTER)!.body;
             expect(body.startsWith(HAND)).toBe(true);
-            expect(body).toContain(`| \`${BOT}\` | Card A | P1 |`);
+            expect(body).toContain(`| \`${BOT}\` | Card A |`);
             expect(body).toContain(
-                "| `never-chosen › instant › forEach` | — | no live gap |"
+                "| `never-chosen › instant › forEach` | no live gap |"
             );
             expect(body).not.toContain("elsewhere");
         });
@@ -1902,216 +1815,6 @@ describe("syncGaps absorbs its own open singles into the matching Gap Cluster (i
     });
 });
 
-describe("umbrellaBandRank — a family's band census, P0 first (issue #4680)", () => {
-    it("P0 is the strongest rank, 0", () => {
-        expect(
-            umbrellaBandRank("bot-gaps", BAND_UMBRELLAS["bot-gaps"].P0)
-        ).toBe(0);
-    });
-
-    it("ranks each Target umbrella by its declared position, weaker as it ranks lower", () => {
-        const ranks = (
-            [
-                "premodern-metagame",
-                "vintage-cube",
-                "modern-metagame",
-                "format-premodern",
-            ] as const
-        ).map((t) =>
-            umbrellaBandRank("bot-gaps", BAND_UMBRELLAS["bot-gaps"][t])
-        );
-        expect(ranks).toEqual([1, 2, 3, 4]);
-    });
-
-    it("null for a parent naming none of the family's umbrellas, or no parent at all — a hand-parented cluster, left to its cutter", () => {
-        expect(umbrellaBandRank("bot-gaps", 1)).toBeNull();
-        expect(umbrellaBandRank("bot-gaps", null)).toBeNull();
-    });
-});
-
-describe("syncGaps raises a Gap Cluster's band to its highest live key, upward only (issue #4680)", () => {
-    const BOT = "never-chosen › sorcery › draw+forEach";
-    const CLUSTER = 900;
-    const signature: ClusterRow = {
-        issue: CLUSTER,
-        kind: "bot",
-        match: ["never-chosen › * › *forEach*"],
-    };
-    const botFiling = (over: Partial<GapFiling> = {}) =>
-        filing({ kind: "bot", key: BOT, title: `Bot Gap: ${BOT}`, ...over });
-    const HAND = "## Scope\n\nHand-cut.";
-    const trackerAt = (parent: number): StubTracker => {
-        const t = new StubTracker();
-        t.issues.set(CLUSTER, { state: "OPEN", body: HAND });
-        t.parents.set(CLUSTER, parent);
-        return t;
-    };
-    const P0 = BAND_UMBRELLAS["bot-gaps"].P0;
-    const P1 = BAND_UMBRELLAS["bot-gaps"]["premodern-metagame"];
-    const P2 = BAND_UMBRELLAS["bot-gaps"]["vintage-cube"];
-
-    it("a key whose Target lends P1, adopted into a band-P2 cluster, moves it under the P1 umbrella of its kind", () => {
-        const tracker = trackerAt(P2);
-        const result = syncGaps(
-            [botFiling({ target: "premodern-metagame" })],
-            tracker,
-            new Set([CLUSTER]),
-            [signature]
-        );
-        expect(result.actions).toContainEqual({
-            action: "raise-band",
-            kind: "bot",
-            key: BOT,
-            issue: CLUSTER,
-            from: P2,
-            parent: P1,
-        });
-        expect(tracker.parents.get(CLUSTER)).toBe(P1);
-        const comment = tracker.comments.find((c) =>
-            c.body.startsWith("`gaps:sync` raised")
-        )!;
-        expect(comment.issue).toBe(CLUSTER);
-        expect(comment.body).toContain(`#${P2}`);
-        expect(comment.body).toContain(`#${P1}`);
-        expect(comment.body).toContain(BOT);
-    });
-
-    it("no key ever raises a cluster to P0 — the owner's umbrella is hand-filled (issue #5871)", () => {
-        const tracker = trackerAt(P1);
-        const result = syncGaps(
-            [botFiling({ target: "premodern-metagame" })],
-            tracker,
-            new Set([CLUSTER]),
-            [signature]
-        );
-        expect(result.actions.map((a) => a.action)).not.toContain("raise-band");
-        expect(tracker.parents.get(CLUSTER)).toBe(P1);
-    });
-
-    it("a member's own re-home — its Target now lends a stronger band — raises the cluster too", () => {
-        const tracker = trackerAt(P2);
-        const result = syncGaps(
-            [
-                botFiling({
-                    currentIssue: CLUSTER,
-                    target: "premodern-metagame",
-                }),
-            ],
-            tracker,
-            new Set([CLUSTER]),
-            [signature]
-        );
-        expect(result.actions).toContainEqual({
-            action: "raise-band",
-            kind: "bot",
-            key: BOT,
-            issue: CLUSTER,
-            from: P2,
-            parent: P1,
-        });
-        expect(tracker.parents.get(CLUSTER)).toBe(P1);
-    });
-
-    it("never raises a cluster already at, or above, the band a key would lend", () => {
-        const tracker = trackerAt(P0);
-        const result = syncGaps(
-            [botFiling({ target: "premodern-metagame" })],
-            tracker,
-            new Set([CLUSTER]),
-            [signature]
-        );
-        expect(result.actions.map((a) => a.action)).not.toContain("raise-band");
-        expect(tracker.parents.get(CLUSTER)).toBe(P0);
-    });
-
-    it("a hand-set P0 cluster never moves back — a weaker live key stays under it", () => {
-        const tracker = trackerAt(P0);
-        const result = syncGaps(
-            // The owner put the cluster under P0; only a weaker live member
-            // remains.
-            [botFiling({ currentIssue: CLUSTER, target: "vintage-cube" })],
-            tracker,
-            new Set([CLUSTER]),
-            [signature]
-        );
-        expect(result.actions.map((a) => a.action)).toEqual(["cluster"]);
-        expect(result.actions).not.toContainEqual(
-            expect.objectContaining({ action: "raise-band" })
-        );
-        expect(tracker.parents.get(CLUSTER)).toBe(P0);
-    });
-
-    it("never raises a hand-parented cluster — its parent names none of the family's umbrellas, left to its cutter", () => {
-        const tracker = new StubTracker();
-        tracker.issues.set(CLUSTER, { state: "OPEN", body: HAND });
-        tracker.parents.set(CLUSTER, 4001);
-        const result = syncGaps(
-            [botFiling({ target: "premodern-metagame" })],
-            tracker,
-            new Set([CLUSTER]),
-            [signature]
-        );
-        expect(result.actions.map((a) => a.action)).not.toContain("raise-band");
-        expect(tracker.parents.get(CLUSTER)).toBe(4001);
-    });
-
-    it("an absorbed single's key raises the destination cluster's band too", () => {
-        const SINGLE = 4200;
-        const tracker = trackerAt(P2);
-        tracker.issues.set(SINGLE, {
-            state: "OPEN",
-            title: `Bot Gap: ${BOT}`,
-            body: "## Gap\n\nFiled by `gaps:sync`.",
-        });
-        const result = syncGaps(
-            [botFiling({ currentIssue: SINGLE, target: "premodern-metagame" })],
-            tracker,
-            new Set([CLUSTER]),
-            [signature]
-        );
-        expect(result.actions).toContainEqual(
-            expect.objectContaining({
-                action: "absorb",
-                issue: CLUSTER,
-                single: SINGLE,
-            })
-        );
-        expect(result.actions).toContainEqual({
-            action: "raise-band",
-            kind: "bot",
-            key: BOT,
-            issue: CLUSTER,
-            from: P2,
-            parent: P1,
-        });
-        expect(tracker.parents.get(CLUSTER)).toBe(P1);
-    });
-
-    it("a raise-band's destination is folded into the sub-issue cap check, before any write", () => {
-        const tracker = trackerAt(P2);
-        tracker.children = SUB_ISSUE_CAP;
-        expect(() =>
-            syncGaps(
-                [botFiling({ target: "premodern-metagame" })],
-                tracker,
-                new Set([CLUSTER]),
-                [signature]
-            )
-        ).toThrow(/sub-issues/);
-        expect(tracker.parents.get(CLUSTER)).toBe(P2);
-    });
-});
-
-describe("raiseBandComment — names the old and new parent and the raising key", () => {
-    it("mentions both issue numbers and the kind/key", () => {
-        const body = raiseBandComment("bot", "some › key", 4101, 4099);
-        expect(body).toContain("#4101");
-        expect(body).toContain("#4099");
-        expect(body).toContain("`bot`");
-        expect(body).toContain("some › key");
-    });
-});
-
 describe("issuesWorkedByPrs — which clusters have an open PR", () => {
     it("reads the `…issue-N` branch and closing keywords, nothing else", () => {
         expect(
@@ -2170,13 +1873,12 @@ describe("syncGaps computes the unabsorbable singles a Cluster Cut ticket counts
     const A_ISSUE = 5001;
     const B_ISSUE = 5002;
     const CLUSTER = 900;
-    const bot = (key: string, issue: number, band: string | null = "P2") =>
+    const bot = (key: string, issue: number) =>
         filing({
             kind: "bot",
             key,
             title: `Bot Gap: ${key}`,
             currentIssue: issue,
-            band,
             body: () => "body",
         });
     const tracker = () => {
@@ -2200,8 +1902,8 @@ describe("syncGaps computes the unabsorbable singles a Cluster Cut ticket counts
             tracker()
         );
         expect(result.unabsorbable.get("bot")).toEqual([
-            { key: BOT_B, issue: B_ISSUE, band: "P2" },
-            { key: BOT_A, issue: A_ISSUE, band: "P2" },
+            { key: BOT_B, issue: B_ISSUE },
+            { key: BOT_A, issue: A_ISSUE },
         ]);
     });
 
@@ -2220,7 +1922,7 @@ describe("syncGaps computes the unabsorbable singles a Cluster Cut ticket counts
             [signature]
         );
         expect(result.unabsorbable.get("bot")).toEqual([
-            { key: BOT_B, issue: B_ISSUE, band: "P2" },
+            { key: BOT_B, issue: B_ISSUE },
         ]);
     });
 
@@ -2240,7 +1942,7 @@ describe("syncGaps computes the unabsorbable singles a Cluster Cut ticket counts
             [signature]
         );
         expect(result.unabsorbable.get("bot")).toEqual([
-            { key: BOT_B, issue: B_ISSUE, band: "P2" },
+            { key: BOT_B, issue: B_ISSUE },
         ]);
     });
 
@@ -2260,7 +1962,7 @@ describe("syncGaps computes the unabsorbable singles a Cluster Cut ticket counts
             [standalone]
         );
         expect(result.unabsorbable.get("bot")).toEqual([
-            { key: BOT_B, issue: B_ISSUE, band: "P2" },
+            { key: BOT_B, issue: B_ISSUE },
         ]);
     });
 
@@ -2273,7 +1975,7 @@ describe("syncGaps computes the unabsorbable singles a Cluster Cut ticket counts
         });
         const result = syncGaps([bot(BOT_A, A_ISSUE), bot(BOT_B, B_ISSUE)], t);
         expect(result.unabsorbable.get("bot")).toEqual([
-            { key: BOT_A, issue: A_ISSUE, band: "P2" },
+            { key: BOT_A, issue: A_ISSUE },
         ]);
     });
 
@@ -2308,22 +2010,13 @@ describe("clusterCutTitle / clusterCutBody — a Cluster Cut ticket's shape (iss
         );
     });
 
-    it("lists every single and the strongest band", () => {
+    it("lists every single, and never a `## Band` (issue #13737)", () => {
         const body = clusterCutBody("bot", [
-            { key: "b", issue: 2, band: "P2" },
-            { key: "a", issue: 1, band: "P1" },
+            { key: "b", issue: 2 },
+            { key: "a", issue: 1 },
         ]);
         expect(body).toContain("- `b` — issue #2");
         expect(body).toContain("- `a` — issue #1");
-        expect(body).toMatch(
-            /## Band\n\nP1 — highest band among the listed singles/
-        );
-    });
-
-    it("omits `## Band` when every single is residue", () => {
-        const body = clusterCutBody("bot", [
-            { key: "a", issue: 1, band: null },
-        ]);
         expect(body).not.toContain("## Band");
     });
 
@@ -2337,7 +2030,6 @@ describe("syncClusterCutTickets — the threshold decision (ADR 0146 § Decision
         Array.from({ length: n }, (_, i) => ({
             key: `k${i}`,
             issue: 100 + i,
-            band: "P2",
         }));
 
     it("below threshold, no standing ticket — nothing", () => {
@@ -2369,7 +2061,7 @@ describe("syncClusterCutTickets — the threshold decision (ADR 0146 § Decision
         expect(action.action).toBe("create");
         const issue = action.issue!;
         expect(t.issues.get(issue)!.body).toContain("## Singles");
-        expect(t.parents.get(issue)).toBe(KIND_FALLBACK.bot);
+        expect(t.parents.get(issue)).toBe(KIND_UMBRELLA.bot);
         expect(result.updatedRows.get("bot")).toBe(issue);
     });
 
@@ -2499,59 +2191,40 @@ describe("applyUpdatedCuts — the `cuts` write-back (issue #4681)", () => {
 });
 
 describe("planLiveUnfiledMoves — a live claim no filing reconciles still moves (issue #13238)", () => {
-    const G = BAND_UMBRELLAS["grammar-rules"];
+    const G = KIND_UMBRELLA.grammar;
     const claim = (
         issue: number,
-        target: string | null,
         parent: number | null,
         key = `k${issue}`
-    ) => ({ kind: "grammar" as const, key, issue, target, parent });
+    ) => ({
+        kind: "grammar" as const,
+        key,
+        issue,
+        parent,
+    });
 
-    it("moves a cluster banded at the lowest-ranked Target off a stronger umbrella", () => {
-        expect(
-            planLiveUnfiledMoves([
-                claim(8493, LOWEST_RANKED_TARGET, G["vintage-cube"]!),
-            ])
-        ).toEqual([
-            {
-                kind: "grammar",
-                key: "k8493",
-                issue: 8493,
-                from: G["vintage-cube"],
-                to: G[LOWEST_RANKED_TARGET],
-            },
+    it("moves a homeless holder — no parent, or a retired one — to its kind's umbrella", () => {
+        expect(planLiveUnfiledMoves([claim(4, null), claim(5, 3972)])).toEqual([
+            { kind: "grammar", key: "k4", issue: 4, from: null, to: G },
+            { kind: "grammar", key: "k5", issue: 5, from: 3972, to: G },
         ]);
     });
 
-    it("leaves a holder already under its umbrella, or a P0 one, alone", () => {
+    it("leaves every other parent alone — its umbrella, a closed band umbrella, a hand-picked one", () => {
         expect(
             planLiveUnfiledMoves([
-                claim(1, LOWEST_RANKED_TARGET, G[LOWEST_RANKED_TARGET]!),
-                claim(2, LOWEST_RANKED_TARGET, G.P0!),
+                claim(1, G),
+                claim(2, 4092),
+                claim(9, 123456),
             ])
         ).toEqual([]);
     });
 
-    it("takes the strongest umbrella among a holder's keys", () => {
+    it("moves a holder carrying several keys once", () => {
         const moves = planLiveUnfiledMoves([
-            claim(7, LOWEST_RANKED_TARGET, G["modern-metagame"]!, "a"),
-            claim(7, "premodern-metagame", G["modern-metagame"]!, "b"),
+            claim(7, null, "a"),
+            claim(7, null, "b"),
         ]);
-        expect(moves.map((m) => m.to)).toEqual([G["premodern-metagame"]]);
-    });
-
-    it("leaves a hand-parented holder to its cutter", () => {
-        expect(
-            planLiveUnfiledMoves([claim(9, LOWEST_RANKED_TARGET, 123456)])
-        ).toEqual([]);
-    });
-
-    it("lists residue as no move, unless the holder has no parent", () => {
-        expect(
-            planLiveUnfiledMoves([claim(3, null, G["vintage-cube"]!)])
-        ).toEqual([]);
-        expect(planLiveUnfiledMoves([claim(4, null, null)])[0]?.to).toBe(
-            G[LOWEST_RANKED_TARGET]
-        );
+        expect(moves.map((m) => [m.issue, m.key])).toEqual([[7, "a"]]);
     });
 });

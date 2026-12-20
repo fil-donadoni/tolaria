@@ -26,7 +26,6 @@
  */
 
 import { createHash } from "node:crypto";
-import type { BoardPriority } from "./board-priority";
 import { BOT_GLOBS, globToRegExp } from "./bot-globs";
 import {
     CRASH_LINE,
@@ -45,9 +44,6 @@ export const HEALTH_ISSUE_LABELS: readonly string[] = [
     "ready-for-agent",
     HEALTH_LABEL,
 ];
-
-/** The band a new health issue is hand-set to on the board (ADR 0191 §3). */
-export const HEALTH_BAND: BoardPriority = "P0";
 
 /** The full-suite Bot-against-Bot smoke's step (ADR 0191 §3). */
 export const BOT_SMOKE_STEP = "smoke:tier1";
@@ -600,7 +596,6 @@ export type HealthAction =
           title: string;
           body: string;
           labels: string[];
-          band: BoardPriority;
       }
     | {
           kind: "comment";
@@ -702,7 +697,6 @@ export function planHealthReport(input: {
                 title: issueTitle(f),
                 body: issueBody(f, ctx),
                 labels: [...HEALTH_ISSUE_LABELS, familyArea(f)],
-                band: HEALTH_BAND,
             });
             since.push({ at: ctx.at, issue: null });
             continue;
