@@ -1036,9 +1036,8 @@ export function classifyLane(
  * can meet newer neighbours that changed a signature they use, and `tsc`
  * sees that in seconds) and the diff's format, lint and `cr:lint` (today's
  * config and ledger, which may have moved since). Whether the revert REPAIRS the RED is the
- * `repair-proof` check's (`pr-checks.ts`, a `pr-check` job on the PR: the
- * RED's failing tests, re-run), and its tip's GREEN is health's (ADR 0156
- * Amendment V). Anything a newer neighbour breaks at run time is the batch
+ * `repair-proof` check's (deleted with the old pipeline, issue #12440).
+ * Anything a newer neighbour breaks at run time is the batch
  * gate's, bisected from the last full GREEN.
  *
  * One hand edit on the branch — on a culprit path or any other — and the
@@ -1077,7 +1076,7 @@ function revertPlan(
         skip: [
             {
                 id: "repair-proof",
-                reason: "pr-check's `repair-proof` job on the PR re-runs the standing RED's failing tests (issue #5639); a red one is a land refusal (`.mergify.yml`)",
+                reason: "a revert's repair proof belonged to the old pipeline (deleted, issue #12440)",
             },
             {
                 id: "tests+guards",
@@ -1457,7 +1456,7 @@ function plannedSentinels(
             skip: [
                 {
                     id: SENTINEL_STEP,
-                    reason: `no ${SENTINELS_PATH} in the tree (\`bun run lane:sentinels\`)`,
+                    reason: `no ${SENTINELS_PATH} in the tree (frozen since issue #12440)`,
                 },
             ],
             files: new Set(),

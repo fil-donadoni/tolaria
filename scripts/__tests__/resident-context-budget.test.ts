@@ -125,7 +125,6 @@ const SKILL_MANIFEST_CEILING_BYTES: Record<string, number> = {
     "grammar-rule": 17_934,
     "gre-test": 4_372,
     grill: 4_330,
-    "health-fix": 13_199,
     "rules-check": 4_280,
     "new-card": 20_850, // +6 B: the Lowering step (ADR 0189, issue #12485)
     "new-op": 15_090, // +17 B: the Lowering step (ADR 0189, issue #12485)
