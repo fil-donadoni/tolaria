@@ -304,15 +304,12 @@ the samples are `docs/research/capability-direct-damage.md`.
 `mass-removal` is a family the owner ruled on 2026-12-19 (issue #13547):
 a sweep, every creature or every permanent of a kind an opponent controls
 taken at once. It has one role, as `removal` has, and a hate role. Its
-enabler reads the sweep `removal` and `go-wide` hate read, shared
-(`sweepReachOf`), and an overloaded spell (CR 702.96a). The owner's
-reading of its sample (issue #13731) added four shapes: a static −N/−N on
-creatures an opponent may control, read by probing the static's closure
-with an opponent's creature; a triggered ability granted to such creatures
-that takes the creature it is granted to; a sacrifice an opponent or each
-player makes of a number that is not fixed, or of all but what they keep;
-and an opponent's permanents divided into piles, one of the piles taken.
-An edict of a fixed number stays `removal`'s. Its hate reads
+enabler reads every sweep `go-wide` hate reads (`sweepReachesOf`), and,
+after the owner's reading of its sample (issue #13731), two shapes more: a
+sacrifice an opponent or each player makes of a number that is not fixed
+(an edict of a fixed number stays `removal`'s), and a static −N/−N or a
+granted ability that takes its bearer whose reach no compiled filter says,
+read by probing the static's closure with an opponent's creature. Its hate reads
 indestructible or protection given to its controller's creatures as a
 group; the same keywords granted by a static effect are named unread. The
 counts and the samples are `docs/research/capability-mass-removal.md`.

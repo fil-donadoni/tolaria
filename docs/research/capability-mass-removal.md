@@ -84,39 +84,38 @@ to data, as for `go-wide`'s Moat.
 
 ## Second reading: the enabler sample read (issue #13731)
 
-> **Measured at `60ff49f4d` (2026-12-21)** by a pass of the rules over every
-> catalogue definition, against base `5ada9a52f`, and by
+> **Measured at `096062ec7` (2026-12-21)** by a pass of the rules over every
+> catalogue definition, against base `77a8c680d`, and by
 > `capability:sample -- draw` (seed 14, the model nominees already drawn,
 > Tagger oracle tags of 2026-12-20T22:00:31Z).
 
 The owner read the enabler sample: precision had no wrongs; recall missed
-19 of 30 (the bar allows 6). The rule now reads four more shapes, all in
-`rules/massRemoval.ts`. `sweepReachOf` is unchanged, so `go-wide` and
-`aggro` hate keep their tags:
+19 of 30 (the bar allows 6). The rule now reads more shapes:
 
-- a static −N/−N on creatures an opponent may control. The static's
-  `applies` closure is probed with an opponent's creature, colourless or of
-  each colour, a token or not, of the type the source chose. Examples:
-  Elesh Norn, Kaervek, Dread of Night, Illness in the Ranks, Engineered
-  Plague. An Aura's or an Equipment's static reaches only what it is
-  attached to, so the probe never reaches it (Dead Weight);
-- a triggered ability granted to such creatures that takes the creature it
-  is granted to: Magus of the Tabernacle, The Tabernacle at Pendrell Vale,
-  Vile Consumption;
+- every sweep `go-wide` hate reads (`sweepReachesOf`, issue #13733): beside
+  the sweep Op and the overload, the piles (Do or Die, Bend or Break,
+  Liliana of the Veil's −6), the keeps (Global Ruin, Cataclysm), and a
+  static −N/−N or a granted ability that takes its bearer, read off a
+  compiled filter (Elesh Norn, Kaervek, Magus of the Tabernacle);
 - a sacrifice an opponent or each player makes of a number that is not
-  fixed (Tectonic Break, Balance's `aiEffects`), or of all but what they
-  keep (Global Ruin, Cataclysm). An edict of a fixed number stays
-  `removal`'s (Diabolic Edict, Barter in Blood);
-- an opponent's permanents divided into piles, one of the piles taken: Do or
-  Die, Bend or Break, Liliana of the Veil's −6.
+  fixed (Tectonic Break, Balance's `aiEffects`). An edict of a fixed
+  number stays `removal`'s (Diabolic Edict, Barter in Blood);
+- a static −N/−N or a granted ability that takes its bearer whose reach no
+  compiled filter says: a hand-written closure (The Tabernacle at Pendrell
+  Vale, Vile Consumption) or a chosen creature type (Engineered Plague).
+  The static's `applies` closure is probed with an opponent's creature:
+  colourless or of each colour, a token or not, of the type the source
+  chose. An Aura's or an Equipment's static reaches only what it is
+  attached to, so the probe never reaches it (Dead Weight).
 
 | Rule                   | Base | Now | Added | Removed |
 | ---------------------- | ---: | --: | ----: | ------: |
-| `mass-removal.enabler` |  257 | 281 |    24 |       0 |
+| `mass-removal.enabler` |  257 | 282 |    25 |       0 |
 
-No tag of any other rule moved. The 24 added are the 16 judged misses above
-it reads, and 8 of the same shapes: Breath of Dreams (a granted cumulative
-upkeep), Sulfur Elemental, Urborg Shambler, Virulent Plague, Pendrell
+No tag of any other rule moved. The 25 added are the 16 judged misses above
+that it now reads, and 9 of the same shapes: Breath of Dreams (a granted
+cumulative upkeep), Kataki, War's Wage (the same upkeep sacrifice, on
+artifacts), Sulfur Elemental, Urborg Shambler, Virulent Plague, Pendrell
 Mists, Pox, Cataclysm, and Ajani, Nacatl Pariah's back face (−4). Ajani
 was judged NO in the recall half. Its −4 is Global Ruin's shape, which was
 judged YES, so the rule does not follow that judgment.
