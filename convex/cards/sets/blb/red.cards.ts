@@ -233,3 +233,30 @@ export const blacksmithsTalent = defineCard(() => ({
         },
     ],
 }));
+
+// Conduct Electricity — {4}{R} Instant. "Conduct Electricity deals 6 damage to
+// target creature and 2 damage to up to one target creature token."
+// Two independent target groups (the Suffocating Blast precedent), CR 601.2c:
+// the first a creature, the second "up to one" creature TOKEN (`count 0..1`,
+// `isToken: true`, CR 111.1). Each `dealDamage` is its own clause with the
+// spell as source, CR 120.2b. A clause whose target became illegal or was
+// never chosen is skipped while the other resolves, CR 608.2b. The same
+// creature may be chosen for both groups (no "other" in the text): 8 damage.
+// hand-tail: {self} deals 6 damage to target creature and 2 damage to up to one target creature token. (#13486)
+export const conductElectricity = defineCard(() => ({
+    id: "0369627e-3b83-4e5b-a8af-a99f944443b3", // BLB 130
+    rarity: "common",
+    name: "Conduct Electricity",
+    oracleText:
+        "Conduct Electricity deals 6 damage to target creature and 2 damage to up to one target creature token.",
+    manaCost: { X: 4, R: 1 },
+    types: ["Instant"],
+    targetRequirement: { type: "Creature", count: 1 },
+    additionalTargetRequirements: [
+        { type: "Creature", count: { min: 0, max: 1 }, isToken: true },
+    ],
+    effects: [
+        { op: "dealDamage", amount: 6, to: { target: 0 } },
+        { op: "dealDamage", amount: 2, to: { target: 1 } },
+    ],
+}));
