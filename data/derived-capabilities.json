@@ -11644,7 +11644,6 @@
     {"id":"06673800-22a7-4ee3-92fa-7c7cd4865d30","name":"Aerathi Berserker","site":"triggeredAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"f3f26060-0c24-496c-b8e2-4dac7ea6166b","name":"Aggression","site":"triggeredAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"8fecc5d2-5298-4d47-b085-f160603f220e","name":"Aladdin's Lamp","site":"activatedAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
-    {"id":"436d6a84-4cea-4ca7-94aa-9d08280652af","name":"Alania, Divergent Storm","site":"triggeredAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"75d5b014-8675-4d91-a539-ac5c31d44b35","name":"Altar of Bone","site":"spell","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"9e142435-6930-4596-bc3b-60abde1229df","name":"Arcum's Weathervane","site":"activatedAbilities[0]","reason":"an imperative body with no Effect Script: what it does is a closure"},
     {"id":"9e142435-6930-4596-bc3b-60abde1229df","name":"Arcum's Weathervane","site":"activatedAbilities[1]","reason":"an imperative body with no Effect Script: what it does is a closure"},
