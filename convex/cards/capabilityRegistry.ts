@@ -619,12 +619,23 @@ export interface CapabilityFamily {
  *  mana value. How far above the bar a card has to be is the magnitude's. */
 export const RAMP_PAYOFF_MANA_VALUE = 4;
 
-/** The highest mana value at which a creature whose power exceeds its mana
- *  value is an enabler of `aggro` by that rate alone: a cheap creature that
- *  hits hard. The owner's ruling of 2026-12-19 (issue #13549): "cheap" is a
- *  1- to 3-drop; above it the rate is a big creature's, no early pressure
- *  (Force of Nature). Haste, an attack forced or rewarded, take no bar. */
-export const AGGRO_RATE_MANA_VALUE = 3;
+/** The highest mana value at which a creature is an enabler of `aggro` by its
+ *  attack score: its power and combat keywords against its mana value. The
+ *  owner's ruling of 2026-12-20 (issue #13718): mana value alone is not the
+ *  point, it is mana value against power and combat abilities, and the bar
+ *  reaches 5 (Glorybringer). Above it a creature is a late threat, however
+ *  hard it hits (Force of Nature). */
+export const AGGRO_SCORE_MANA_VALUE = 5;
+
+/** The highest mana value of a "cheap" `aggro` card, a 1- to 3-drop (the
+ *  owner's ruling of 2026-12-19, issue #13549): the bar for a lord or an
+ *  anthem and for a creature that grows (prowess, a self-pump). */
+export const AGGRO_CHEAP_MANA_VALUE = 3;
+
+/** The mana value of a 1-drop: a creature with power at this cost is an
+ *  `aggro` enabler whatever its score (the owner's ruling of 2026-12-20,
+ *  issue #13718: Mogg Fanatic). */
+export const AGGRO_ONE_DROP_MANA_VALUE = 1;
 
 /** The vanilla body a card has to beat, once in play, to be worth cheating in
  *  (Hill Giant), and the unit of the `strength` magnitude. The owner's ruling
@@ -917,7 +928,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         },
         question: {
             enabler: {
-                text: "Pressures early through attacks: a creature cheap for how hard it hits (Jackal Pup, Ball Lightning, mana value 3 or less with power above it), a creature with haste or a card that grants it (Goblin Guide, Fires of Yavimaya), a creature that attacks each combat (Juggernaut), or an attack rewarded: a trigger on attacking or on combat damage to a player (Goblin Rabblemaster, Adeline, Ragavan, Umezawa's Jitte). NO: a creature that cannot attack (defender), a large creature whose power only matches its cost or tops it above mana value 3 (Force of Nature), a trigger that punishes any player's attack (Total War).",
+                text: "Pressures early through attacks: a creature that hits hard for its cost, its power and combat abilities (haste, evasion, trample, first or double strike, deathtouch, an attack rewarded or forced) above its mana value, up to mana value 5 (Jackal Pup, Ball Lightning, Glorybringer, Goblin Rabblemaster); any 1-drop with power (Mogg Fanatic); a cheap creature that grows (Monastery Swiftspear, Steppe Lynx, Figure of Destiny); a lord or an anthem at mana value 3 or less (Goblin King, Glorious Anthem); a card that grants haste, forces attacks or rewards one (Fires of Yavimaya, Umezawa's Jitte). NO: a creature that cannot attack (defender), one whose power and abilities only match its cost (Grizzly Bears) or that costs more than 5 (Force of Nature), a trigger that punishes any player's attack (Total War).",
                 example: "Goblin Guide",
             },
             payoff: null,
