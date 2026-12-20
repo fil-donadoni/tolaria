@@ -16,9 +16,15 @@
 //   read  — the sample against the layer's reviewed rows (`--profiles`, an
 //           editor export or the checked-in seed): pass, miss or incomplete
 //           per half, against the thresholds ADR 0192 fixed.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    renameSync,
+    writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { catalogueDefinitions, tryGetDefinition } from "../convex/cards";
 import type { CapabilitySampleRelation } from "../convex/cards/capabilityRegistry";
 import type { CapabilitySampleFile } from "../convex/gre/ai/capabilities/sample";
@@ -65,7 +71,7 @@ async function fetchOk(url: string): Promise<Response> {
 async function oracleTagsOf(tagger: string): Promise<OracleTagsSource> {
     if (tagger !== "auto") {
         const jsonl = readFileSync(resolve(tagger), "utf-8");
-        return { updatedAt: `file:${tagger}`, jsonl };
+        return { updatedAt: `file:${basename(tagger)}`, jsonl };
     }
     return loadOracleTags({
         cacheDir: TAGGER_CACHE,
@@ -74,9 +80,12 @@ async function oracleTagsOf(tagger: string): Promise<OracleTagsSource> {
             new Uint8Array(await (await fetchOk(url)).arrayBuffer()),
         readCache: (path) =>
             existsSync(path) ? readFileSync(path, "utf-8") : null,
+        // Written beside and renamed: an interrupted write leaves no
+        // truncated file for the rest of the day.
         writeCache: (path, text) => {
             mkdirSync(dirname(path), { recursive: true });
-            writeFileSync(path, text);
+            writeFileSync(`${path}.part`, text);
+            renameSync(`${path}.part`, path);
         },
     });
 }
@@ -89,6 +98,11 @@ async function taggerInput(
     tagger: string
 ): Promise<{ taggerNominations?: string[]; taggerUpdatedAt?: string }> {
     const row = taggerRowOf(capability, relation);
+    if (row === null && tagger !== "off" && tagger !== "auto") {
+        console.warn(
+            `capability:sample: ${capability}.${relation} has no Tagger row — ${tagger} is not read`
+        );
+    }
     if (tagger === "off" || row === null) return {};
     const source = await oracleTagsOf(tagger);
     const cardsOf = oracleToCardIds(

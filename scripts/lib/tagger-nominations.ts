@@ -214,15 +214,48 @@ interface BulkEntry {
     download_uri?: unknown;
 }
 
+/** The pointer to the last file cached, for a draw with no network. */
+function latestPath(cacheDir: string): string {
+    return `${cacheDir}/latest.json`;
+}
+
+/** The last cached file, or null when none is (or its pointer is stale). */
+function lastCached(deps: TaggerFetchDeps): OracleTagsSource | null {
+    const pointer = deps.readCache(latestPath(deps.cacheDir));
+    if (pointer === null) return null;
+    const { updatedAt, path } = JSON.parse(pointer) as {
+        updatedAt: string;
+        path: string;
+    };
+    const jsonl = deps.readCache(path);
+    return jsonl === null ? null : { updatedAt, jsonl };
+}
+
+async function bulkIndex(
+    deps: TaggerFetchDeps
+): Promise<{ data?: BulkEntry[] } | null> {
+    try {
+        return (await deps.getJson(BULK_DATA_INDEX)) as { data?: BulkEntry[] };
+    } catch {
+        return null;
+    }
+}
+
 /** The day's oracle tags: the bulk index names the file and its date; a
  *  file already cached for that date is read from disk, else downloaded,
- *  unzipped and cached, so a second draw the same day is offline. */
+ *  unzipped and cached. With no network the last cached file is read; with
+ *  none either, the error names `--tagger off`. */
 export async function loadOracleTags(
     deps: TaggerFetchDeps
 ): Promise<OracleTagsSource> {
-    const index = (await deps.getJson(BULK_DATA_INDEX)) as {
-        data?: BulkEntry[];
-    };
+    const index = await bulkIndex(deps);
+    if (index === null) {
+        const fallback = lastCached(deps);
+        if (fallback !== null) return fallback;
+        throw new Error(
+            `cannot reach ${BULK_DATA_INDEX} and no Tagger file is cached in ${deps.cacheDir} — draw with --tagger off, or pass a local oracle-tags file`
+        );
+    }
     const entry = (index.data ?? []).find((e) => e.type === "oracle_tags");
     const uri = entry?.jsonl_download_uri ?? entry?.download_uri;
     if (
@@ -237,11 +270,18 @@ export async function loadOracleTags(
     const updatedAt = entry.updated_at;
     const path = `${deps.cacheDir}/oracle-tags-${updatedAt.replace(/[^0-9A-Za-z]/g, "")}.jsonl`;
     const cached = deps.readCache(path);
-    if (cached !== null) return { updatedAt, jsonl: cached };
+    const jsonl = cached ?? (await download(deps, uri));
+    if (cached === null) deps.writeCache(path, jsonl);
+    deps.writeCache(
+        latestPath(deps.cacheDir),
+        JSON.stringify({ updatedAt, path })
+    );
+    return { updatedAt, jsonl };
+}
+
+async function download(deps: TaggerFetchDeps, uri: string): Promise<string> {
     const bytes = await deps.getBytes(uri);
-    const jsonl = uri.endsWith(".gz")
+    return uri.endsWith(".gz")
         ? gunzipSync(bytes).toString("utf-8")
         : Buffer.from(bytes).toString("utf-8");
-    deps.writeCache(path, jsonl);
-    return { updatedAt, jsonl };
 }

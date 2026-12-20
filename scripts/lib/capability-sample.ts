@@ -20,7 +20,7 @@
 //
 // A hate sample (`--relation hate`, ADR 0192 Amendment I, point 5) draws the
 // cards the family's hate rule tags, from every variant at once; the layer
-// stores no hate, so only the model nominates its recall half.
+// stores no hate, so only the model and Tagger nominate its recall half.
 //
 // READ. A judged card is one whose Card Capabilities row lists the sample's
 // question as `judged`; its answer is whether the row carries the goal's

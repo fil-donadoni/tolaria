@@ -189,6 +189,27 @@ describe("loadOracleTags: the daily bulk file, cached by its date", () => {
         expect(again).toEqual(["https://api.scryfall.com/bulk-data"]);
     });
 
+    it("offline, it falls back to the last cached file, and says how to skip Tagger otherwise", async () => {
+        const cache = new Map<string, string>();
+        await loadOracleTags(deps(cache, []));
+        const offline: TaggerFetchDeps = {
+            ...deps(cache, []),
+            getJson: async () => {
+                throw new Error("fetch failed");
+            },
+        };
+        const fallback = await loadOracleTags(offline);
+        expect(fallback).toEqual({
+            updatedAt: "2026-12-20T10:00:32.812+00:00",
+            jsonl: FIXTURE,
+        });
+        const empty: TaggerFetchDeps = {
+            ...offline,
+            ...{ readCache: () => null },
+        };
+        await expect(loadOracleTags(empty)).rejects.toThrow(/--tagger off/);
+    });
+
     it("refuses an index with no oracle_tags entry", async () => {
         const fake: TaggerFetchDeps = {
             ...deps(new Map(), []),
