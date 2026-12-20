@@ -738,6 +738,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
                 derived:
                     "CR 605.4 — the fixed mana a host tapped-for-mana body adds",
             },
+            targetRequirement: TARGET,
             condition: CONDITION,
             interveningIf: CONDITION,
             effects: EFFECTS,
