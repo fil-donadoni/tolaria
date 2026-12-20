@@ -44,7 +44,11 @@ import { getCardsExiledWith } from "../gre/exileLinks";
 import { hasMaxSpeed, speedOf } from "../gre/speed";
 import { hasEnduringStory } from "../gre/enduringStory";
 import { opponentsCantCastDuringYourTurn } from "./tokenStaticEffects";
-import { matchesPermanentFilter } from "./filters";
+import {
+    isEquippedOnBoard,
+    matchesPermanentFilter,
+    permanentFilterReadsEquipped,
+} from "./filters";
 import type { PermanentFilter } from "./filters";
 import {
     AURA_AFFECTS_HOST,
@@ -783,7 +787,15 @@ function staticConditionHolds(
             for (let j = 0; j < permanentList.length; j++) {
                 const permanent = permanentList[j];
                 if (permanent.controllerId === source.controllerId) continue;
-                if (!filterMatches(condition.filter, permanent, source, ctx))
+                if (
+                    !filterMatches(
+                        condition.filter,
+                        permanent,
+                        source,
+                        ctx,
+                        state
+                    )
+                )
                     continue;
                 matched += 1;
                 if (matched >= condition.atLeast) return true;
@@ -813,7 +825,7 @@ export function controlsHolds(
             const permanent = permanentList[j];
             if (matched >= cap) break;
             if (permanent.controllerId !== source.controllerId) continue;
-            if (!filterMatches(condition.filter, permanent, source, ctx))
+            if (!filterMatches(condition.filter, permanent, source, ctx, state))
                 continue;
             matched += 1;
         }
@@ -827,10 +839,18 @@ function filterMatches(
     filter: PermanentFilter,
     target: PermanentView,
     source: PermanentView,
-    ctx: StaticEffectContext
+    ctx: StaticEffectContext,
+    /** The board, for the one field the target's view cannot answer:
+     *  `equipped` (CR 301.5a — the attachment lives on the Equipment). A
+     *  reader with no board leaves it unanswered, and the matcher fails
+     *  closed. */
+    state?: StaticEffectStateView
 ): boolean {
     return matchesPermanentFilter(
         {
+            ...(state !== undefined && permanentFilterReadsEquipped(filter)
+                ? { equipped: isEquippedOnBoard(state, target.id) }
+                : {}),
             id: target.id,
             types: target.types,
             subtypes: target.subtypes,
@@ -919,7 +939,7 @@ function countMatchingPermanents(
     for (let i = 0; i < players.length; i++) {
         const battlefield = players[i].battlefield;
         for (let j = 0; j < battlefield.length; j++)
-            if (filterMatches(filter, battlefield[j], source, ctx)) n++;
+            if (filterMatches(filter, battlefield[j], source, ctx, state)) n++;
     }
     return n;
 }
@@ -1047,7 +1067,8 @@ function scopePredicate(
                 : (target.kickerPayments?.[kickerId] ?? 0) >= 1);
     }
     const filter = scope.filter;
-    return (target, source, ctx) => filterMatches(filter, target, source, ctx);
+    return (target, source, ctx, state) =>
+        filterMatches(filter, target, source, ctx, state);
 }
 
 /**
