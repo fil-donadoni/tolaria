@@ -1150,47 +1150,84 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Ephemeral Shields",
         ],
     },
-    // aggro: winning early by attacking (the owner's ruling of 2026-12-19,
-    // issue #13549). One side only: no payoff was stated.
+    // aggro: winning early by attacking (the owner's rulings of 2026-12-19,
+    // issue #13549, and 2026-12-20, issue #13718). One side only: no payoff
+    // was stated.
     "aggro.enabler": {
         tags: [
-            // Power above its mana value, at mana value 3 or less: printed,
-            // or with a fixed bonus of its own (Kird Ape, Wild Nacatl).
+            // An attack score above its mana value, up to 5: power in play
+            // (Kird Ape's fixed bonus), +1 per combat keyword, double strike
+            // counting the power twice, a reward for its own attack (CR
+            // 508.3a) or its own combat damage to a player (CR 510.1b).
             "Jackal Pup",
             "Savannah Lions",
             "Ball Lightning",
             "Bonecrusher Giant",
-            "Kird Ape",
             "Wild Nacatl",
-            // Haste (CR 702.10), whatever the mana value; granted by a
-            // static ability (CR 613.1f).
-            "Monastery Swiftspear",
+            "Blastoderm",
+            "Charging Monstrosaur",
             "Glorybringer",
+            "Juggernaut",
+            "Hypnotic Specter",
+            // A Vehicle, crewed (CR 301.7b).
+            "Ovalchase Dragster",
+            // Riot, haste or a counter (CR 702.136a).
+            "Zhur-Taa Goblin",
+            // A 1-drop with power, whatever its score.
+            "Kird Ape",
+            "Mogg Fanatic",
+            "Soul-Scar Mage",
+            "Ragavan, Nimble Pilferer",
+            // A cheap creature that grows: prowess (CR 702.108a), a
+            // self-pump trigger or activated pump, an activated larger base
+            // power (CR 613.4b), a power counted in play (CR 604.3).
+            "Monastery Swiftspear",
+            "Seeker of the Way",
+            "Steppe Lynx",
+            "Frozen Shade",
+            "Figure of Destiny",
+            "Nethergoyf",
+            // A reward for the team's attacks at the cheap bar.
+            "Adeline, Resplendent Cathar",
+            "Boggart Prankster",
+            // A lord or an anthem at mana value 3 or less (CR 613.4c).
+            "Goblin King",
+            "Glorious Anthem",
+            "Crusade",
+            // Haste granted to others (CR 613.1f), by a static or a script.
             "Fires of Yavimaya",
             "Lightning Greaves",
-            // Attacks each combat if able (CR 508.1d).
-            "Juggernaut",
-            // A trigger on its own attack or on one of its controller's
-            // creatures attacking (CR 508.3a), on combat damage to a player
-            // (CR 510.1), on its host's combat damage.
-            "Adeline, Resplendent Cathar",
-            "Ragavan, Nimble Pilferer",
-            "Hypnotic Specter",
+            "Goblin Motivator",
+            // A card that is no creature rewarding an attack, its own or
+            // one it grants.
             "Umezawa's Jitte",
-            // The same trigger granted (CR 613.1f).
-            "Thorncaster Sliver",
             "Bear Umbra",
         ],
-        // Power above its mana value above 3 (the owner's bar); power equal
-        // to it; a defender, which cannot attack (CR 702.3b); a trigger on
-        // any player's attack (Total War punishes it); no attack at all.
+        // A score not above its mana value (Grizzly Bears; flanking scores
+        // nothing; riot on a 5-drop); a creature above mana value 5, haste
+        // or not; a reward for the team's attacks on a creature above the
+        // cheap bar; a mana creature at 1; a defender (CR 702.3b); a
+        // trigger on any player's attack (Total War punishes it); no attack
+        // at all.
         not: [
-            "Force of Nature",
-            "Blastoderm",
             "Grizzly Bears",
+            "Benalish Cavalry",
+            "Fire-Omen Crane",
+            "Rampaging Rendhorn",
+            "Force of Nature",
+            "Craterhoof Behemoth",
+            "Kroxa and Kunoros",
+            // Haste a script grants the card itself (unearth, CR 702.84a) is
+            // a point of its score, not a grant to others; a Spacecraft is
+            // read as the creature it becomes (CR 721.2b), above the bar.
+            "Kederekt Leviathan",
+            "Specimen Freighter",
+            "Battlesong Berserker",
+            "Rafiq of the Many",
+            "Thorncaster Sliver",
+            "Llanowar Elves",
             "Wall of Razors",
             "Total War",
-            "Llanowar Elves",
             "Lightning Bolt",
             "Sol Ring",
             "Counterspell",

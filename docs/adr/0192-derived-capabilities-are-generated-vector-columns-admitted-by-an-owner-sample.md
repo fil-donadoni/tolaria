@@ -311,11 +311,14 @@ counts and the samples are `docs/research/capability-mass-removal.md`.
 `aggro` is a family the owner ruled on 2026-12-19 (issue #13549): winning
 early by attacking, apart from `go-wide`, since many aggro decks attack with
 a few large creatures. It has one side, as `removal` has (no payoff stated),
-and a hate role. Its enabler reads a creature whose power exceeds its mana
-value at a mana value of 3 or less (`AGGRO_RATE_MANA_VALUE`, the owner's
-ruling of the same day: "cheap" is a 1- to 3-drop; the power read as the
-cheat strength reads the body), haste, an attack forced, and an attack
-rewarded by a trigger the card has or grants. Its hate is `go-wide`'s
+and a hate role. Its enabler reads a creature by its attack score, the
+owner's ruling of 2026-12-20 (issue #13718): its power in play (as the cheat
+strength reads the body) and its combat keywords and own attack rewards,
+above its mana value, up to mana value 5 (`AGGRO_SCORE_MANA_VALUE`); any
+1-drop with power, a mana creature aside; a creature of mana value 3 or less
+(`AGGRO_CHEAP_MANA_VALUE`: "cheap" is a 1- to 3-drop) that grows, a lord or
+a reward for the team's attacks; a grant of haste; and a card that is no
+creature granting haste, forcing an attack or rewarding one. Its hate is `go-wide`'s
 reading, shared in `hate.ts`, and life gain, the owner's tentative call that
 the sample decides. The counts and the samples are
 `docs/research/capability-aggro.md`.
