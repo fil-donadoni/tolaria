@@ -25,8 +25,10 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
 /** Skills only the owner or a driver pass prompt reaches. */
 const USER_INVOKED_ONLY = [
+    "afk",
     "audit-tracker",
     "bot-audit",
+    "count-issues",
     "explain",
     "health-fix",
     "new-set",
