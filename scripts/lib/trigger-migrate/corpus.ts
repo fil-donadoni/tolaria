@@ -794,6 +794,22 @@ const GENERATORS: Readonly<
             ],
             [values("count", [1, 3]), values("subtypes", SUBTYPES)]
         ),
+    // CR 716.2a — a Class gained a level (level / previousLevel transition).
+    LEVEL_GAINED: (w) =>
+        grid(
+            w,
+            "LEVEL_GAINED",
+            { level: 2, previousLevel: 1, subtypes: [] },
+            [
+                objects(w, { id: "instanceId", ctrl: "controllerId" }),
+                values("types", [["Enchantment"], ["Creature"]]),
+            ],
+            [
+                values("level", [3]),
+                values("previousLevel", [2]),
+                values("subtypes", SUBTYPES),
+            ]
+        ),
     BECAME_TARGET: (w) =>
         grid(
             w,
