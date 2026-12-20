@@ -79,6 +79,18 @@ describe("attach an announced Equipment to an announced creature (CR 701.3a)", (
         ).toContain("attach gen-tgt-0 to permanent gen-tgt-1");
         expect(labelsOf(effects, creatureHost)).toMatch(/^skip: /);
     });
+
+    it("seeds a real Equipment in the first slot, on the caster's board", () => {
+        const plan = planSmokeTest(effects, {
+            ...creatureHost,
+            announcesEquipmentThenCreature: true,
+        });
+        if (plan.kind !== "run") throw new Error("expected a run plan");
+        const equip = plan.scenario.state.players[0]!.battlefield.find(
+            (card) => card.id === "gen-tgt-0"
+        );
+        expect(equip?.subtypes).toContain("Equipment");
+    });
 });
 
 describe("per-member pump and keyword grant (CR 613.1f / 613.4c)", () => {
