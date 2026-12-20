@@ -95,6 +95,14 @@ export const SYNTHETIC_SEED = 11346;
  *  games were sampled at {@link SYNTHETIC_SEED} and its top-ups. */
 export const PAIRED_SEED = 12396;
 
+/** `plan --deck`'s value for every deck of the population (issue #13542). */
+export const ALL_DECKS = "all";
+
+/** Whether `--deck <spec>` names several decks: a comma list, or `all`. */
+export function namesSeveralDecks(spec: string): boolean {
+    return spec === ALL_DECKS || spec.includes(",");
+}
+
 export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <sample|plan|render|judge|lower|report|paired|paired-report|bottoming> --run <dir outside the checkout>
   sample  [--focus <deck id> [--target-positions N]]   a vertical round: that deck against its whole pool, mirror included
           [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1800] [--seed ${SYNTHETIC_SEED}]
@@ -107,6 +115,8 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
           [--focus <deck id> --primer <Deck Primer file>]   a vertical round: only that deck's positions, read with its Deck Primer
   plan    --deck <deck id> --primer <Deck Primer file> [--hands 20] [--hand-sizes 7,6,5] [--seed ${SYNTHETIC_SEED}]
           an opening-hand round: hands dealt from the deck, judged with its Deck Primer
+  plan    --deck <deck id>[,…]|all [--hands 20] [--hand-sizes 7,6,5] [--seed ${SYNTHETIC_SEED}]
+          the same with no Deck Primer, over those decks: the hands read the mulligan Guideline alone
   render
   judge   --guidance <tolaria-playbook checkout> (optional for an opening-hand round) [--model claude-opus-5-5] [--effort high] [--concurrency 4]
   lower
@@ -261,9 +271,13 @@ export function parsePlaybookSyntheticArgs(
             "--deck and --kind are two rounds: an opening-hand round aims at the mulligan kinds itself"
         );
     }
-    if (args.deck !== undefined && args.primer === undefined) {
+    if (
+        args.deck !== undefined &&
+        args.primer !== undefined &&
+        namesSeveralDecks(args.deck)
+    ) {
         throw new Error(
-            "--deck needs --primer: every hand of the round reads the deck's own Deck Primer"
+            "--primer with several decks: a Deck Primer is one deck's (leave it out and the hands read the mulligan Guideline alone)"
         );
     }
     if (paired && args.seed === SYNTHETIC_SEED) {

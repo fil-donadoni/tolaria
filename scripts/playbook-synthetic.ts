@@ -86,7 +86,8 @@ import {
     colourBlindReader,
     mulliganCardReaderOf,
     mulliganGuidanceMap,
-    planMulliganRound,
+    openingHandDecks,
+    planMulliganRounds,
     presentRulePickIndex,
 } from "./lib/playbook-synthetic-mulligan";
 import type { MulliganSpot } from "../convex/gre/ai/playbook/mulliganCandidates";
@@ -343,26 +344,23 @@ function focusPositions(
 /** `plan --deck`: an opening-hand round (issue #12023). Deals the hands,
  *  writes them as the selection, the Deck Primer as the guidance map, and the
  *  mulligan kinds as the round's hole kinds (`lower` admits by them); prints
- *  the count and the estimate. Never calls the model. */
+ *  the count and the estimate. Never calls the model. With no `--primer`
+ *  (issue #13542) the round has no guidance map — the hands read the
+ *  `mulligan` Guideline alone, through `judge --guidance` — and `--deck` may
+ *  name several decks, or `all`. */
 function planOpeningHands(
     root: string,
     run: string,
     args: ReturnType<typeof parsePlaybookSyntheticArgs>
 ): void {
-    const { decks } = syntheticPopulation(root);
-    const deck = decks.find((d) => d.id === args.deck);
-    if (!deck) {
-        throw new Error(
-            `--deck ${args.deck} is not a deck of the population (one of ${decks
-                .map((d) => d.id)
-                .sort()
-                .join(", ")})`
-        );
-    }
-    const primer = resolve(args.primer as string);
-    if (!existsSync(primer))
+    const dealt = openingHandDecks(
+        syntheticPopulation(root).decks,
+        args.deck as string
+    );
+    const primer = args.primer === undefined ? undefined : resolve(args.primer);
+    if (primer !== undefined && !existsSync(primer))
         throw new Error(`--primer ${primer}: no such file`);
-    const round = planMulliganRound(deck, {
+    const round = planMulliganRounds(dealt, {
         hands: args.hands,
         handSizes: args.handSizes,
         seed: args.seed,
@@ -373,24 +371,44 @@ function planOpeningHands(
             .map((position) => JSON.stringify({ position }))
             .join("\n") + "\n"
     );
-    writeFileSync(
-        join(run, GUIDANCE_MAP_FILE),
-        JSON.stringify(mulliganGuidanceMap(round.positions, primer), null, 2) +
-            "\n"
-    );
+    // A round with no Primer leaves no map behind: an earlier round's would
+    // hand these hands another deck's text.
+    const guidanceMapFile = join(run, GUIDANCE_MAP_FILE);
+    if (primer !== undefined) {
+        writeFileSync(
+            guidanceMapFile,
+            JSON.stringify(
+                mulliganGuidanceMap(round.positions, primer),
+                null,
+                2
+            ) + "\n"
+        );
+    } else if (existsSync(guidanceMapFile)) {
+        rmSync(guidanceMapFile);
+    }
     writeFileSync(
         join(run, HOLE_KINDS_FILE),
         JSON.stringify({ kinds: [...MULLIGAN_ROUND_KINDS] }, null, 2) + "\n"
     );
+    const [first] = dealt;
+    const asked = args.hands * dealt.length;
     const lines = [
-        `playbook:synthetic plan — opening hands of ${deck.id} (${deck.pool}, plan ${deck.plan}), seed ${args.seed}; Deck Primer ${primer}`,
+        dealt.length === 1
+            ? `playbook:synthetic plan — opening hands of ${first.id} (${first.pool}, plan ${first.plan}), seed ${args.seed}; ${primer === undefined ? "no Deck Primer: the mulligan Guideline alone" : `Deck Primer ${primer}`}`
+            : `playbook:synthetic plan — opening hands of ${dealt.length} decks, seed ${args.seed}; no Deck Primer: the mulligan Guideline alone`,
         `  admitted by kind: ${MULLIGAN_ROUND_KINDS.join(", ")} (ADR 0187 Amendment IV)`,
         "",
         "  hand size  side      positions",
         ...round.windows.map(
             (w) =>
-                `  ${String(w.handSize).padStart(9)}  ${(w.onThePlay ? "play" : "draw").padEnd(8)}  ${String(w.dealt).padStart(9)}${w.dealt < args.hands ? `  (of ${args.hands} asked: the deck deals no more distinct hands)` : ""}`
+                `  ${String(w.handSize).padStart(9)}  ${(w.onThePlay ? "play" : "draw").padEnd(8)}  ${String(w.dealt).padStart(9)}${w.dealt < asked ? `  (of ${asked} asked: ${dealt.length === 1 ? "the deck deals" : "a deck dealt"} no more distinct hands)` : ""}`
         ),
+        ...(dealt.length === 1
+            ? []
+            : [
+                  "",
+                  `  positions per deck: ${Math.min(...round.perDeck.map((d) => d.positions))} to ${Math.max(...round.perDeck.map((d) => d.positions))}`,
+              ]),
         "",
         `  ${round.positions.length} positions; ${round.examSkipped} deals on the exam side skipped`,
         `  usage: ~$${estimateSpendUsd(round.positions.length).toFixed(2)} list-price equivalent (one answer per position; through the claude CLI it draws on the subscription, it is not billed)`,
