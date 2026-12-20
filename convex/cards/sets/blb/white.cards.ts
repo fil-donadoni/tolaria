@@ -255,7 +255,7 @@ export const carrotCake = defineCard(() => ({
         {
             id: "carrot-cake-sacrifice-gain-life",
             oracleText: "{2}, {T}, Sacrifice this artifact: You gain 3 life.",
-            cost: { mana: { generic: 2 }, tap: true, sacrifice: true },
+            cost: { mana: { X: 2 }, tap: true, sacrifice: true },
             useStack: true,
             effects: [{ op: "gainLife", player: "controller", amount: 3 }],
         },
