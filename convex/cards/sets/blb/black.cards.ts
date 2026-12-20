@@ -9,7 +9,7 @@ import { defineCard } from "../../types";
 // once each turn."
 //
 // CR 119.3 + CR 603.2: the `life-gained-or-lost` head fires on either life
-// event, restricted to the controller's own turn. CR 603.2h: the "only once
+// event, restricted to the controller's own turn. CR 603.2: the "only once
 // each turn" cap is `maxTriggersPerTurn: 1`, a cap on TRIGGERING. The body is
 // the standard `forEach` team pump (CR 611.2c: the set is fixed when the
 // effect resolves), both effects lasting until end of turn (CR 514.2).

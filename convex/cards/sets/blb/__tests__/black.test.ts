@@ -63,7 +63,7 @@ function drain(state: GameState): void {
     while (state.stack.length > 0) resolveTopOfStack(state);
 }
 
-describe("Moonstone Harbinger (CR 119.3, CR 603.2h)", () => {
+describe("Moonstone Harbinger (CR 119.3, CR 603.2)", () => {
     it("gaining life on your turn pumps Bats you control, not other creatures", () => {
         const { state, bat, bears } = board("p1");
         gainLifeEmitting(state, "p1", 2);
