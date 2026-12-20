@@ -104,9 +104,9 @@ The owner read the enabler sample: precision had no wrongs; recall missed
   compiled filter says: a hand-written closure (The Tabernacle at Pendrell
   Vale, Vile Consumption) or a chosen creature type (Engineered Plague).
   The static's `applies` closure is probed with an opponent's creature:
-  colourless or of each colour, a token or not, of the type the source
-  chose. An Aura's or an Equipment's static reaches only what it is
-  attached to, so the probe never reaches it (Dead Weight).
+  colourless or of each colour, of the type the source chose. An Aura's
+  or an Equipment's static reaches only what it is attached to, so the
+  probe never reaches it (Dead Weight).
 
 | Rule                   | Base | Now | Added | Removed |
 | ---------------------- | ---: | --: | ----: | ------: |
