@@ -218,7 +218,7 @@ The Mergify queue lands the PR in a batch (a PR it refuses, `.github/` or
   `draft:audit:` lines (issue #8895). Nothing else: no
   proof receipt, no `check:ui` line, no `## Preset scenario`.
 - Hand off: `bun run land:ready <PR#>` — it puts the derived state back,
-  runs `tsc` (`batch:gate --job=types`) and `cr:lint --mine` locally, labels the PR
+  runs `tsc` and `cr:lint --mine`, labels the PR
   `ready-to-land`, claim `pr-open` (stands; released at merge).
   Refused → `land-failures.md`.
 - **Wait for the gate on your head**: `bun run gate:wait <PR#>`, the Bash

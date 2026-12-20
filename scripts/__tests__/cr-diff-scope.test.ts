@@ -9,7 +9,7 @@ import { entryKey, type LedgerEntry } from "../lib/cr-ledger";
 
 const open = (file: string) => ({
     id: "103.5",
-    line: "// CR 103.5 opening hand",
+    line: "// rule 103.5 opening hand",
     sites: [{ file, line: 1 }],
     reason: "unrecorded" as const,
     printed: "103.5. …",
@@ -67,26 +67,26 @@ describe("scopeToDiff", () => {
 
     it("keeps a stale entry the branch added (confirmed, then reformatted)", () => {
         const all = none();
-        all.ledger.stale = [entry("// CR 103.5 before prettier")];
+        all.ledger.stale = [entry("// rule 103.5 before prettier")];
         expect(scopeToDiff(all, diff()).ledger.stale).toHaveLength(1);
     });
 
     it("keeps a stale base entry whose citation line the branch removed", () => {
-        const e = entry("// CR 103.5 old wording");
+        const e = entry("// rule 103.5 old wording");
         const all = none();
         all.ledger.stale = [e];
         const mine = scopeToDiff(
             all,
             diff({
                 baseKeys: new Set([entryKey(e.id, e.line)]),
-                removedLines: ["    // CR 103.5 old wording"],
+                removedLines: ["    // rule 103.5 old wording"],
             })
         );
         expect(mine.ledger.stale).toEqual([e]);
     });
 
     it("drops a stale entry the base already carries and the branch never touched", () => {
-        const e = entry("// CR 103.5 someone else's");
+        const e = entry("// rule 103.5 someone else's");
         const all = none();
         all.ledger.stale = [e];
         const mine = scopeToDiff(
