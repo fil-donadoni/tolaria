@@ -15,11 +15,17 @@
 //
 // `go-wide` — a tax on each attacker (CR 508.1h, Ghostly Prison,
 // Propaganda), a cap on how many creatures attack, or a sweep that takes or
-// hurts every creature not only its controller's (Pyroclasm, Tectonic
-// Hazard). Unread: an attack restriction on every creature (Moat: which
-// creatures it stops is a closure), an attack paid for by a sacrifice, a
-// toughness lowered by a static effect (Night of Souls' Betrayal: which
-// creatures is a closure).
+// hurts creatures not only its controller's, by any site the card works at
+// (`sweepReachesOf`): Pyroclasm, Tectonic Hazard, an overload (CR 702.96a,
+// Mizzium Mortars), a pile taken whole (CR 700.3, Do or Die), a keep whose
+// rest is sacrificed (Cataclysm), an ability granted to a land (Noxious
+// Field), a static toughness loss read off its compiled filter (CR 613.4c,
+// Dread of Night), a granted trigger that takes each creature bearing it
+// (Magus of the Tabernacle). Unread: an attack restriction on every
+// creature (Moat: which creatures it stops is a closure), an attack paid
+// for by a sacrifice, a hand-written static toughness loss or grant that
+// takes its bearer (The Tabernacle at Pendrell Vale: whom it reaches is a
+// closure).
 //
 // `aggro` (issue #13549) — `go-wide`'s reading, shared, never copied: an
 // attack tax or cap, a creature sweep (Pyroclasm), the same shapes unread
@@ -45,10 +51,12 @@
 // Equipment's, which reach the one permanent they are attached to.
 
 import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
+import { compiledStaticOf } from "../../../../cards/compiledStatics";
 import {
     BASIC_LAND_SUBTYPES,
     type EffectOp,
     type ExpandedCardDefinition,
+    type StaticEffect,
 } from "../../../../cards/types";
 import type { FamilyHateReading, HateRule, UnreadShape } from "../types";
 import {
@@ -62,7 +70,13 @@ import {
     typeCanAnswer,
     type Fields,
 } from "./reads";
-import { reachesLand, removalOf, sweepReachOf } from "./removal";
+import {
+    bearerTakingGrantsOf,
+    reachesLand,
+    removalOf,
+    sweepReachesOf,
+    type RemovalReach,
+} from "./removal";
 import { childOpArrays } from "../../effectOpChildren";
 import {
     effectSitesOf,
@@ -238,18 +252,20 @@ function attachesToOne(def: ExpandedCardDefinition): boolean {
     );
 }
 
-/** Whether a static effect lowers toughness by a fixed amount: a `pt-buff`
- *  whose creatures are a closure (`applies`), so it may be every creature,
- *  an opponent's, or the card itself, and is named unread, never tagged.
- *  Never an Aura's or an Equipment's, which lowers the one creature it is
- *  attached to (CR 303.4m, 301.5f). */
+/** Whether a static effect lowers toughness by a fixed amount and is
+ *  hand-written: a `pt-buff` whose creatures are a closure (`applies`), so
+ *  it may be every creature, an opponent's, or the card itself, and is named
+ *  unread, never tagged. One rebuilt from a compiled descriptor is read off
+ *  its filter (`sweepReachesOf`). Never an Aura's or an Equipment's,
+ *  which lowers the one creature it is attached to (CR 303.4m, 301.5f). */
 function lowersToughnessStatically(
     def: ExpandedCardDefinition,
-    effect: unknown
+    effect: StaticEffect
 ): boolean {
     const f = fields(effect);
     return (
         !attachesToOne(def) &&
+        compiledStaticOf(effect) === undefined &&
         f.kind === "pt-buff" &&
         typeof f.toughness === "number" &&
         f.toughness < 0
@@ -264,20 +280,30 @@ const GO_WIDE_UNREAD: Readonly<Record<string, string>> = {
         "an attack paid for by a sacrifice: whose attackers it taxes is not read",
 };
 
-/** Whether a script sweeps creatures not only its controller's: a sweep
- *  (`sweepReachOf`, shared with `mass-removal`) whose filter lets creatures
- *  through. */
-function sweepsCreatures(def: ExpandedCardDefinition): boolean {
-    return scriptedSitesOf(def).some((site) =>
-        site.ops.some((op) => {
-            const reach = sweepReachOf(op);
-            if (reach === null) return false;
-            const types = asList(
-                fields(reach.filter).type as string | string[] | undefined
-            );
-            return types.length === 0 || types.includes("Creature");
-        })
+/** Whether a sweep can take a creature: a target that may be one (an
+ *  overload's), or a filter that lets creatures through. */
+function sweepsCreature(reach: RemovalReach): boolean {
+    if ("types" in reach) {
+        return (
+            !reach.excluded.includes("Creature") &&
+            (reach.types.includes("Creature") || reach.types.includes("any"))
+        );
+    }
+    const f = fields(reach.filter);
+    const types = asList(f.type as string | string[] | undefined);
+    const excluded = asList(f.excludeType as string | string[] | undefined);
+    return (
+        !excluded.includes("Creature") &&
+        (types.length === 0 || types.includes("Creature"))
     );
+}
+
+/** Whether `def` sweeps creatures not only its controller's: any sweep it
+ *  makes (`sweepReachesOf` — a sweep Op, piles, a keep, an overload, a
+ *  static toughness loss, a grant that takes each creature bearing it) that
+ *  can take a creature. */
+function sweepsCreatures(def: ExpandedCardDefinition): boolean {
+    return sweepReachesOf(def).some(sweepsCreature);
 }
 
 /** What denies the other deck its attacks, read once for the two families
@@ -300,6 +326,15 @@ function attackHate(def: ExpandedCardDefinition): {
             unread.push({ site: `staticEffects[${i}]`, reason });
         }
     });
+    if (!attachesToOne(def)) {
+        bearerTakingGrantsOf(def).forEach(({ index, effect }) => {
+            if (compiledStaticOf(effect) !== undefined) return;
+            unread.push({
+                site: `staticEffects[${index}]`,
+                reason: "a granted ability that takes the permanent bearing it: which permanents bear it is a closure",
+            });
+        });
+    }
     const denies = statics.some(limitsAttackers) || sweepsCreatures(def);
     return { denies, unread };
 }

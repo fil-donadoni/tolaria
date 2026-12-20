@@ -388,6 +388,65 @@ On the judged cards it stands at 0 wrong and 5 missed (Burnt Offering,
 Spoils of Evil, Priest of Yawgmoth, Burning-Tree Emissary, Vessel of
 Volatility): 37 cards are left to judge.
 
+## The owner's reading of the `go-wide` hate (issue #13733)
+
+> **Measured at `c56f9ce25` (2026-12-20)**, the owner's answers as issue
+> #13733 records them; the sample of issue #13447 (seed 14).
+
+As drawn, the sample misses on one half: precision 2 wrong of 30 (Dwarven
+Catapult, Martyr's Cry: inside the budget of 3), recall 9 missed of 30 (the
+budget is 6). The rule widened on the classes the misses share, never on the
+card. It now reads every sweep a card makes, at every site the card works
+at (`sweepReachesOf`, `removal.ts`):
+
+- **An overload** (CR 702.96a): Mizzium Mortars, Winds of Abandon, and with
+  them Damn, Electrickery, Cyclonic Rift.
+- **A static -1/-1 read off its compiled filter** (CR 613.4c), never the
+  `applies` closure: Dread of Night, Illness in the Ranks, Night of Souls'
+  Betrayal, Virulent Plague, Elesh Norn, Kaervek, Stronghold Taskmaster,
+  Sulfur Elemental. Out: its controller's own creatures (Flowstone Surge,
+  Heartless Summoning), the card itself (Ruham Djinn, hand-written, still
+  unread), and one chosen creature type (Engineered Plague, the owner's no).
+- **An ability granted to a land** that damages each creature: Noxious
+  Field.
+- **A granted trigger that takes the creature bearing it**, when the grant's
+  compiled filter reaches every creature: Magus of the Tabernacle, Pendrell
+  Mists. A hand-written grant is named unread (The Tabernacle at Pendrell
+  Vale, Breath of Dreams, Energy Flux, Vile Consumption): which permanents
+  bear it is a closure.
+- **Piles and keeps** (CR 700.3): Do or Die, Cataclysm, Ajani, Nacatl
+  Pariah's back face. Land piles and keeps stay out (Bend or Break, Global
+  Ruin).
+- **Out**: a sweep that spares creatures, as "noncreature" does (Filter Out,
+  until now tagged).
+
+| Rule           | Cards before | Cards now | Gained | Lost |
+| -------------- | -----------: | --------: | -----: | ---: |
+| `go-wide.hate` |          233 |       252 |     20 |    1 |
+| `aggro.hate`   |        1,133 |     1,152 |     20 |    1 |
+
+Counted over the whole catalogue; the sample counts playable cards only
+(226 → 245). `aggro` hate shares the reading (`attackHate`) and moves with
+it. `mass-removal` is unchanged on every card: it still reads `sweepReachOf`
+and overloads only, and issue #13731 re-reads its own sample.
+
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn (issue #13447)          |         2 of 30 |       9 of 30 |
+| the same answers, the rule today |         2 of 30 |       2 of 30 |
+
+Still missed: Volcanic Eruption (a closure with no `aiEffects`) and The
+Tabernacle (a hand-written grant, named unread). Liliana of the Veil (owner
+no) is now tagged by its −6 piles; the owner said yes to it in
+`mass-removal`, an inconsistency the issue leaves alone.
+
+**Drawn again** at seed 14 on the rule as it stands, with the Tagger file of
+2026-12-20T22:00Z and the twelve model nominees already drawn. The
+precision half keeps 6 judged cards and brings 24 new ones, one judged on
+the recall half (Winds of Abandon): 0 wrong. The recall half keeps 12 judged
+cards and brings 18 new ones: 1 missed (Volcanic Eruption). 41 cards are
+left to judge.
+
 ## The mana closures scripted (issue #13591)
 
 > **Measured on `2d8cc60f4` (2026-12-19)** plus the scripts of issue
