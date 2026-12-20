@@ -15444,6 +15444,14 @@
         "source": "compiled"
     },
     {
+        "name": "Carrot Cake",
+        "scryfallId": "eb03bb4f-8b4b-417e-bfc6-294cd2186b2e",
+        "oracleId": "5fe3aabd-3271-41bf-ae50-f6efaba7c4ae",
+        "firstSet": "blb",
+        "firstPrintId": "eb03bb4f-8b4b-417e-bfc6-294cd2186b2e",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Cartel Aristocrat",
         "scryfallId": "25bcfbc0-1401-4e5e-8145-c8936c4ff725",
         "oracleId": "9603e553-f72d-40bf-94ab-596afb7d6db3",
@@ -19562,6 +19570,14 @@
         "firstPrintSet": "5dn",
         "rarity": "common",
         "source": "compiled"
+    },
+    {
+        "name": "Conduct Electricity",
+        "scryfallId": "2f373dd6-2412-453c-85ba-10230dfe473a",
+        "oracleId": "0369627e-3b83-4e5b-a8af-a99f944443b3",
+        "firstSet": "blb",
+        "firstPrintId": "2f373dd6-2412-453c-85ba-10230dfe473a",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Conduit Goblin",
@@ -103045,6 +103061,14 @@
         "source": "compiled"
     },
     {
+        "name": "Sunshower Druid",
+        "scryfallId": "7740abc5-54e1-478d-966e-0fa64e727995",
+        "oracleId": "7a70faf5-cc04-402b-92e3-67746788f510",
+        "firstSet": "blb",
+        "firstPrintId": "7740abc5-54e1-478d-966e-0fa64e727995",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Sunspire Gatekeepers",
         "scryfallId": "0a3bc6b9-475b-4257-a3bc-1a0b70d45f79",
         "oracleId": "df2cc4ba-70b8-4875-8f84-9c268ab8d5f6",
@@ -107473,6 +107497,14 @@
         "firstPrintSet": "con",
         "rarity": "mythic",
         "source": "compiled"
+    },
+    {
+        "name": "Thornplate Intimidator",
+        "scryfallId": "42f66c4a-feaa-4ba6-aa56-955b43329a9e",
+        "oracleId": "33b6555e-035d-4241-a341-a9b9139ca6f0",
+        "firstSet": "blb",
+        "firstPrintId": "42f66c4a-feaa-4ba6-aa56-955b43329a9e",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Thornscape Apprentice",
