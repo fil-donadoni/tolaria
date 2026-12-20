@@ -4,34 +4,31 @@
 // One role only, as `removal`: the sweep meets the goal, on the enabler side,
 // and no card of its own deck needs it. Its hate is `hate.ts`'s.
 //
-// ENABLER — at any site the card works at (`effectSitesOf`, as `removal`
-// reads them), a sweep not only of its controller's permanents:
+// ENABLER — a sweep not only of its controller's permanents, at any site the
+// card works at (`effectSitesOf`, as `removal` reads them):
 //
-// - a `forEach` over the permanents that destroys, exiles, bounces, shrinks
-//   (CR 704.5f) or deals damage to each (Wrath of God, Toxic Deluge,
-//   Armageddon), or damage dealt to each creature (CR 120.3, Tectonic
-//   Hazard) — `sweepReachOf`, part of the wider reading `go-wide` hate
-//   makes (`sweepReachesOf`: piles, keeps, static shrinks, grants too);
-// - an overloaded spell, whose "target" becomes "each" (CR 702.96a,
-//   Cyclonic Rift) — `overloadReachesOf`;
+// - every sweep `go-wide` hate reads too (`sweepReachesOf`): a `forEach`
+//   over the permanents that destroys, exiles, bounces, shrinks (CR 704.5f)
+//   or deals damage to each (Wrath of God, Toxic Deluge, Armageddon), damage
+//   dealt to each creature (CR 120.3, Tectonic Hazard), an opponent's
+//   permanents divided into piles, one of them taken (CR 700.3, Do or Die),
+//   all but the ones a player keeps sacrificed (Global Ruin), an overloaded
+//   spell (CR 702.96a, Cyclonic Rift), and a static −N/−N or a granted
+//   ability that takes its bearer, read off a compiled filter;
 // - a sacrifice an opponent, or each player, makes of a number of
 //   permanents that is not fixed (CR 701.21a: Tectonic Break's X, Balance's
-//   difference), or of all but the ones they keep (Global Ruin);
-// - a division of an opponent's permanents into piles (CR 700.3), one of
-//   them taken (Do or Die, Liliana of the Veil's −6);
-// - a static −N/−N (CR 613.4c, 704.5f) on creatures an opponent may control:
-//   every creature, an opponent's, or every one of a colour, a kind or a
-//   chosen type (Elesh Norn, Kaervek, Dread of Night, Engineered Plague);
-// - a triggered ability granted to creatures an opponent may control
-//   (CR 613.1f) that takes the creature it is granted to (The Tabernacle at
-//   Pendrell Vale, Vile Consumption).
+//   difference) — an edict of a fixed number is `removal`'s alone (Diabolic
+//   Edict, Barter in Blood);
+// - a static −N/−N (CR 613.4c) or a granted ability that takes its bearer
+//   (CR 613.1f) whose reach no compiled filter says — a hand-written closure
+//   (The Tabernacle at Pendrell Vale, Vile Consumption) or a chosen creature
+//   type (Engineered Plague) — read by probing its `applies` closure with a
+//   creature of an opponent's: of each colour or none, a token or not, of
+//   the type its source chose. The probe is attached to nothing: an Aura's
+//   or an Equipment's static, which reaches only what it is attached to, is
+//   never read.
 //
-// A removal of one target, or of a few chosen ones, is `removal`'s alone, as
-// is an edict of a fixed number (Diabolic Edict, Barter in Blood). A static
-// effect is read by probing its `applies` closure with a creature of an
-// opponent's, in each colour, as a token or not, of the type its source
-// chose. The probe is attached to nothing: an Aura's or an Equipment's
-// static, which reaches only what it is attached to, is never read.
+// A removal of one target, or of a few chosen ones, is `removal`'s alone.
 
 import type {
     EffectOp,
@@ -42,17 +39,17 @@ import { STATIC_EFFECT_CTX } from "../../../layers";
 import type { CapabilityRule, FamilyMeetsReading } from "../types";
 import { fields, refOf, type Fields } from "./reads";
 import {
+    bearerTakingGrantsOf,
     namesOpponent,
-    overloadReachesOf,
-    sweepReachOf,
+    sweepReachesOf,
     takesEach,
     victimOf,
 } from "./removal";
-import { effectSitesOf, grantedSitesOf, type ScriptedSite } from "./sites";
+import { effectSitesOf, type ScriptedSite } from "./sites";
 
 const FAMILY = "mass-removal";
 
-// --- scripts: edicts, keeps and piles --------------------------------------
+// --- scripts: edicts of a number not fixed ---------------------------------
 
 /** Whether a player value may be an opponent of the site's controller: an
  *  opponent, a target player not only its controller, or each player in a
@@ -93,43 +90,6 @@ function variableEdict(site: ScriptedSite, op: EffectOp, f: Fields): boolean {
         typeof f.count !== "number" &&
         mayBeOpponent(site, op, f.player) &&
         takesBound(site, f.bind)
-    );
-}
-
-/** Each permanent an opponent may control taken but the ones they keep
- *  (Global Ruin, Cataclysm): a categorized pick on the battlefield with a
- *  sweep of the rest. */
-function sweepsAllButKept(
-    site: ScriptedSite,
-    op: EffectOp,
-    f: Fields
-): boolean {
-    return (
-        f.op === "chooseCategorized" &&
-        f.zone === "battlefield" &&
-        f.sweep !== undefined &&
-        mayBeOpponent(site, op, f.player)
-    );
-}
-
-/** An opponent's permanents divided into piles (CR 700.3), one of the piles
- *  taken (Do or Die, Bend or Break). */
-function takesPile(site: ScriptedSite, op: EffectOp, f: Fields): boolean {
-    if (f.op !== "divideIntoPiles") return false;
-    const objects = fields(f.objects);
-    if (objects.set !== "permanents") return false;
-    const owner = objects.controller;
-    if (owner !== undefined && !mayBeOpponent(site, op, owner)) return false;
-    return takesBound(site, f.chosenBind) || takesBound(site, f.otherBind);
-}
-
-/** Whether one Op of a site sweeps by a choice its players make. */
-function sweepsByChoice(site: ScriptedSite, op: EffectOp): boolean {
-    const f = fields(op);
-    return (
-        variableEdict(site, op, f) ||
-        sweepsAllButKept(site, op, f) ||
-        takesPile(site, op, f)
     );
 }
 
@@ -228,36 +188,23 @@ function shrinksStatically(def: ExpandedCardDefinition): boolean {
     });
 }
 
-/** A triggered ability granted (CR 613.1f) to creatures an opponent may
- *  control that takes the creature it is granted to: a granted script whose
- *  victim is `$source`, the recipient, beside a grant that reaches an
- *  opponent's creature. Which grant carries which template is not read: no
- *  card grants creatures two triggered abilities, one of them to its
- *  controller's alone. */
+/** An ability granted (CR 613.1f) to creatures an opponent may control
+ *  that takes the creature bearing it (`bearerTakingGrantsOf`). */
 function grantsSelfRemoval(def: ExpandedCardDefinition): boolean {
-    const takesRecipient = grantedSitesOf(def).some((site) =>
-        site.ops.some((op) => refOf(victimOf(fields(op))) === "$source")
-    );
-    return (
-        takesRecipient &&
-        (def.staticEffects ?? []).some(
-            (effect) =>
-                fields(effect).kind === "triggered-grant" &&
-                reachesOpponentCreature(def, effect)
-        )
+    return bearerTakingGrantsOf(def).some(({ effect }) =>
+        reachesOpponentCreature(def, effect)
     );
 }
 
-/** Whether `def` sweeps: a sweep at any of its sites, by a script or by a
- *  choice its players make, an overload, or a static effect. */
+/** Whether `def` sweeps: a sweep `go-wide` hate reads too, an edict of a
+ *  number not fixed, or a static effect the probe finds reaching an
+ *  opponent's creatures. */
 export function sweeps(def: ExpandedCardDefinition): boolean {
     return (
+        sweepReachesOf(def).length > 0 ||
         effectSitesOf(def).some((site) =>
-            site.ops.some(
-                (op) => sweepReachOf(op) !== null || sweepsByChoice(site, op)
-            )
+            site.ops.some((op) => variableEdict(site, op, fields(op)))
         ) ||
-        overloadReachesOf(def).length > 0 ||
         shrinksStatically(def) ||
         grantsSelfRemoval(def)
     );
