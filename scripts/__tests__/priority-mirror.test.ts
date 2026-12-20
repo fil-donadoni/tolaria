@@ -5,11 +5,14 @@
 
 import { describe, expect, it } from "vitest";
 import {
+    mirrorPriorities,
     OPEN_ISSUE_LIMIT,
     planPriorityMirror,
     readOpenTree,
     rootOf,
     writeMirror,
+    type MirrorDeps,
+    type MirrorWrite,
     type TreeIssue,
 } from "../lib/priority-mirror";
 
@@ -89,11 +92,12 @@ describe("planPriorityMirror — children take their root's Priority (issue #137
 });
 
 describe("writeMirror / readOpenTree — the gh calls", () => {
-    it("adds the item then sets the value, or clears it without adding", () => {
+    it("adds the item then sets the value, or edits an existing item without adding", () => {
         const calls: string[][] = [];
         const run = (args: string[]) => (calls.push(args), "");
         writeMirror({ issue: 5, root: 1, from: null, to: "P1" }, TARGET, run);
         writeMirror({ issue: 6, root: 1, from: "P2", to: null }, TARGET, run);
+        writeMirror({ issue: 7, root: 1, from: "P2", to: "P3" }, TARGET, run);
         expect(calls).toEqual([
             [
                 "project",
@@ -129,6 +133,20 @@ describe("writeMirror / readOpenTree — the gh calls", () => {
                 "Priority",
                 "--clear",
             ],
+            // A value already on the board has its item: no `item-add`.
+            [
+                "project",
+                "item-edit",
+                "2",
+                "--owner",
+                "o",
+                "--url",
+                "https://github.com/o/r/issues/7",
+                "--field",
+                "Priority",
+                "--value",
+                "P3",
+            ],
         ]);
     });
 
@@ -147,6 +165,68 @@ describe("writeMirror / readOpenTree — the gh calls", () => {
         }));
         expect(() => readOpenTree("o/r", () => JSON.stringify(full))).toThrow(
             /may be truncated/
+        );
+    });
+});
+
+describe("mirrorPriorities — the pass, fail-closed (issue #13737)", () => {
+    function deps(over: Partial<MirrorDeps> = {}) {
+        const written: MirrorWrite[] = [];
+        const d: MirrorDeps = {
+            readTree: () => TREE,
+            readBoard: () => ({ 10: "P1" }),
+            write: (w) => void written.push(w),
+            ...over,
+        };
+        return { d, written };
+    }
+
+    it("writes every planned value", () => {
+        const { d, written } = deps();
+        expect(
+            mirrorPriorities({ dryRun: false, log: () => {}, deps: d })
+        ).toBe(3);
+        expect(written.map((w) => w.issue)).toEqual([11, 12, 13]);
+    });
+
+    it("a failed board read writes nothing — never reads a partial board as empty", () => {
+        const { d, written } = deps({
+            readBoard: () => {
+                throw new Error(
+                    "the board read stopped after 100 of 700 items"
+                );
+            },
+        });
+        expect(() =>
+            mirrorPriorities({ dryRun: false, log: () => {}, deps: d })
+        ).toThrow(/stopped after/);
+        expect(written).toEqual([]);
+    });
+
+    it("a dry run writes nothing", () => {
+        const { d, written } = deps();
+        mirrorPriorities({ dryRun: true, log: () => {}, deps: d });
+        expect(written).toEqual([]);
+    });
+
+    it("one failed write is logged and skipped; the pass ends in a throw naming the count", () => {
+        const lines: string[] = [];
+        const { d, written } = deps({
+            write: (w) => {
+                if (w.issue === 12) throw new Error("issue was transferred");
+                written.push(w);
+            },
+        });
+        expect(() =>
+            mirrorPriorities({
+                dryRun: false,
+                log: (l) => lines.push(l),
+                deps: d,
+            })
+        ).toThrow(/1 Priority write\(s\) failed/);
+        expect(written.map((w) => w.issue)).toEqual([11, 13]);
+        expect(lines).toContain(
+            "priority   FAILED issue #12: issue was transferred"
         );
     });
 });

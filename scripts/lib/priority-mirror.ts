@@ -85,9 +85,11 @@ export function planPriorityMirror(
     return writes.sort((a, b) => a.issue - b.issue);
 }
 
-/** Write one planned value: `item-add` first (idempotent, and an issue the
- *  board automation has not picked up yet has no item to edit), then set or
- *  clear the field. Throws on a failed `gh` call. */
+/** Write one planned value: `item-add` first when the issue has no value on
+ *  the board yet (idempotent, and an issue the board automation has not
+ *  picked up has no item to edit), then set or clear the field. A clear, or
+ *  a set over an existing value, already has its item. Throws on a failed
+ *  `gh` call. */
 export function writeMirror(
     write: MirrorWrite,
     target: BoardPriorityTarget,
@@ -95,7 +97,7 @@ export function writeMirror(
 ): void {
     const url = `https://github.com/${target.repo}/issues/${write.issue}`;
     const item = ["--owner", target.owner, "--url", url];
-    if (write.to !== null)
+    if (write.to !== null && write.from === null)
         run(["project", "item-add", target.projectNumber, ...item]);
     run([
         "project",
@@ -168,27 +170,56 @@ export function describeWrite(w: MirrorWrite, dryRun: boolean): string {
     return `priority   ${verb} issue #${w.issue}: ${w.from ?? "none"} -> ${w.to ?? "none"} (root #${w.root})`;
 }
 
+/** The reads and the write `mirrorPriorities` runs — a seam for its test. */
+export interface MirrorDeps {
+    readTree: (target: BoardPriorityTarget) => TreeIssue[];
+    readBoard: (target: BoardPriorityTarget) => Record<number, BoardPriority>;
+    write: (write: MirrorWrite, target: BoardPriorityTarget) => void;
+}
+
+const LIVE_DEPS: MirrorDeps = {
+    readTree: (target) => readOpenTree(target.repo),
+    readBoard: readBoardStrict,
+    write: (w, target) => writeMirror(w, target),
+};
+
 /**
  * The whole pass: read the tree and the board, plan, write (unless
  * `dryRun`), logging each write as it lands. Throws on a failed read, before
- * any write. A failed WRITE stops the pass: the next run re-plans from the
- * board as it is then, so nothing is lost. Returns the writes planned.
+ * any write. A failed WRITE (an issue transferred or deleted meanwhile) is
+ * logged and skipped, and the pass throws at the end naming how many failed:
+ * the next run re-plans from the board as it is then. Returns the writes
+ * planned.
  */
 export function mirrorPriorities(opts: {
     dryRun: boolean;
     log: (line: string) => void;
     target?: BoardPriorityTarget;
+    deps?: MirrorDeps;
 }): number {
     const target = opts.target ?? boardTarget();
-    const open = readOpenTree(target.repo);
-    const board = readBoardStrict(target);
+    const deps = opts.deps ?? LIVE_DEPS;
+    const open = deps.readTree(target);
+    const board = deps.readBoard(target);
     const writes = planPriorityMirror(open, board);
+    let failed = 0;
     for (const w of writes) {
-        if (!opts.dryRun) writeMirror(w, target);
-        opts.log(describeWrite(w, opts.dryRun));
+        try {
+            if (!opts.dryRun) deps.write(w, target);
+            opts.log(describeWrite(w, opts.dryRun));
+        } catch (err) {
+            failed += 1;
+            opts.log(
+                `priority   FAILED issue #${w.issue}: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}`
+            );
+        }
     }
     opts.log(
-        `priority   ${writes.length} child Priority value(s) ${opts.dryRun ? "would be " : ""}mirrored from their top-level issue`
+        `priority   ${writes.length - failed} child Priority value(s) ${opts.dryRun ? "would be " : ""}mirrored from their top-level issue`
     );
+    if (failed > 0)
+        throw new Error(
+            `${failed} Priority write(s) failed — re-planned next run`
+        );
     return writes.length;
 }
