@@ -111,7 +111,7 @@ if fogs and walls are yes. Both are shapes no rule reads yet.
 
 ## Second reading: the attack score (issue #13718)
 
-> **Measured at `9f2d9a586` (2026-12-20)**, by `capabilities:derive` over
+> **Measured at `d0b978a31` (2026-12-20)**, by `capabilities:derive` over
 > every catalogue definition against the base's derived file, and
 > `capability:sample -- draw` (seed 14).
 
@@ -131,24 +131,27 @@ Keldon Vandals (4/1 at 3). Still missed: Merfolk Skyscout and Wei Night
 Raiders (score 4 at mana value 4), Ghor-Clan Wrecker (riot and menace, 4 at
 4), Okoye (its counter goes on a target, not on itself).
 
-| `aggro.enabler`                  | Cards |
-| -------------------------------- | ----: |
-| tagged before                    |  1292 |
-| tagged now                       |  2226 |
-| added: creatures at 0-1          |   476 |
-| added: creatures at 2-3          |   573 |
-| added: creatures at 4-5          |   192 |
-| added: anthems (no creature)     |    14 |
-| added: Vehicles                  |    32 |
-| removed: creatures at 6 or more  |   101 |
-| removed: creatures at 4-5        |   168 |
-| removed: creatures at 2-3        |    79 |
+| `aggro.enabler`                    | Cards |
+| ---------------------------------- | ----: |
+| tagged before                      |  1292 |
+| tagged now                         |  2196 |
+| added: creatures at 0-1            |   476 |
+| added: creatures at 2-3            |   573 |
+| added: creatures at 4-5            |   192 |
+| added: anthems (no creature)       |    14 |
+| added: Vehicles                    |    32 |
+| removed: creatures at 6 or more    |   107 |
+| removed: creatures at 4-5          |   181 |
+| removed: creatures at 2-3          |    84 |
+| removed: Vehicles and Spacecraft   |     8 |
 
 The removed creatures at 6 or more are haste on a late threat (Craterhoof
 Behemoth, Akroma, Angel of Wrath); at 4-5 and 2-3, an attack trigger on a
 body that scores no more than it costs (Abyssal Specter, Academy Raider). A
 creature whose size is X counters (Mistcutter Hydra, Shivan Devastator)
-scores no power and leaves.
+scores no power and leaves. Haste a script grants the card itself
+(unearth: Kederekt Leviathan) is a point of its score, not a grant to
+others, so it takes the mana value bar.
 
 The sample drawn again (seed 14): 30 precision cards, none judged yet; the
 recall half keeps the 21 model nominees the rule still does not tag, judged:
