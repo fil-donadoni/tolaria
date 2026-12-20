@@ -91,7 +91,7 @@ frequency, fan-out, expected shape.
 - Exception: the **Target files** section is scheduling metadata for the processing loop's file-disjoint batching — module/glob granularity, coarse is fine, staleness acceptable, the implementing agent is not bound by it. Always include it; a change that touches everything gets `- *` (schedules solo). Name a hot logic file explicitly, never via a glob (issue #5942). It is the one section written as a `## Target files` HEADING, not as a bold label: the planner reads a bold `**Target files:**` too (issue #3535), but the heading is canonical and is what the queue lint's fix hint names.
 - **`## Cards` only when the issue is ABOUT specific cards** (issue #4086) — a
   bug a card shows, an enhancement a card waits on: one lockfile card name per
-  list item, no prose. It is what `backlog:triage` bands the issue by
+  list item, no prose. It is what `gaps:sync` adopts the issue by
   (`docs/agents/issue-tracker.md` § `## Cards`), so a card cited as an EXAMPLE
   or a test case never goes here — omit the section when no card is the
   subject.
@@ -161,56 +161,19 @@ If after Step 2's clarification round the answer is still "an agent could not
 execute this without asking someone", it is `needs-triage`. Otherwise it is
 `ready-for-agent`. Never hedge by applying both.
 
-### Step 6b — Decide the band (P0/P1/P2, standalone only)
+### Step 6b — The filing stamp
 
 The filing stamp is `docs/agents/triage-labels.md` § Every new issue is
 stamped at filing: `area:*` (Step 5b) + a type (`bug` / `enhancement`, from
-Step 4's Category) always, a band only where no prioritised parent lends one.
-
-**A slice cut from a prioritised umbrella (Step 8b) gets NO band** — the
-umbrella's board `Priority` governs it, demotions included (ADR 0143
-Amendment II); skip this step. **A standalone issue** gets its band as a
-`## Band` section in the body, one line `P<n> — <reason>` — never as a
-hand-typed board value, because the board is the OUTPUT of
-`backlog:triage --write` and cannot tell a seed from a ruling (ADR 0143
-§ The write rule and the default). **`P0` is the one exception**: it is
-hand-set on the board and never written as a `## Band` line, which
-`backlog:triage` refuses (Step 8c).
-
-**`P3` is NOT seeded** (issue #4051). `P3` is a maintainer's ruling — "I
-looked at this and it goes last" — and a seed is by definition not one. Only
-an explicit `P3` in the user's own message (rule 1 below) is written.
-
-1. **Explicit wins.** If the user's own message names a priority — `P0`/`P1`/
-   `P2`/`P3` literally, or an unambiguous severity word (`critico`/`blocca tutto`/
-   `crash`/`urgente` → P0; `minore`/`cosmetico`/`nice to have` → P2) — use it
-   verbatim. Never override an explicit request with the heuristic below.
-2. **Otherwise, infer from the drafted Agent Brief:**
-    - **P0** — crashes or freezes a game, an uncaught server error, data
-      corruption, a security issue, or anything breaking the core play loop
-      for every user hitting the affected path (not just one card/one edge
-      case).
-    - **P1** — the default for a real, reproducible, scoped bug or
-      enhancement that does not halt the app. Most QA issues land here.
-    - **P2** — cosmetic/minor UX, a low-value enhancement, or an edge case
-      with an easy workaround.
-3. State the chosen priority and a one-line reason alongside the draft in
-   Step 7, so the user can correct it before creation — this is a proposal,
-   not a silent write.
-4. `P1`/`P2`/`P3` go into the body as the last section, before creation:
-
-    ```markdown
-    ## Band
-
-    P1 — <the one-line reason from 3>
-    ```
+Step 4's Category) always. Priority: none — a child takes its parent's via the
+mirror; a top-level issue is the owner's to set.
 
 ### Step 7 — Confirm with user
 
 Present the full draft (title, body, labels including the type, area, queue
-and model labels, and the Step 6b band + its one-line reason, or "none — slice
-of #N") and ask for
-approval. Accept edits — including a priority override. Do not create the
+and model labels; Priority: none — a child takes its parent's via the mirror,
+a top-level issue is the owner's to set) and ask for
+approval. Accept edits. Do not create the
 issue until the user confirms.
 
 ### Step 8 — Create the issue
@@ -301,24 +264,21 @@ matched the `## Blocked by` section only, so it reported parity on a body whose
 inline `depends on #N` the planner already read as a blocker; `queue:lint`
 compares against the planner's OWN parser.
 
-### Step 8c — Put the issue on the board (and a `P0` on its Priority)
+### Step 8c — Put the issue on the board
 
 Add the new issue to the board — `<owner>`/`<project>` default to
 `fil-donadoni`/`2` (override with `TOLARIA_PROJECT_OWNER`/
-`TOLARIA_PROJECT_NUMBER`, matching `scripts/queue-plan.ts`). Only a `P0`
-decided in Step 6b/7 is written to the `Priority` field by hand; `P1`-`P3`
-travel in the `## Band` section and `backlog:triage --write` puts them on the
-board:
+`TOLARIA_PROJECT_NUMBER`, matching `scripts/queue-plan.ts`). No Priority is written — the owner sets a
+top-level one by hand, the mirror gives a child its parent's:
 
 ```sh
 gh project item-add <project> --owner <owner> --url <issue-url>
-gh project item-edit <project> --owner <owner> --url <issue-url> --field Priority --value P0   # P0 only
 ```
 
 This is a convenience seed, not a gate: if either command fails (missing
 `project` scope, a transient API error), do NOT fail the issue creation over
 it — the issue already exists and is queued correctly by its labels
-regardless of Priority. Print the two commands above with the real URL/value
+regardless of Priority. Print the command above with the real URL/value
 filled in so the user (or a later session) can run them by hand, same
 degrade-with-an-escape-hatch shape as the board READ in
 `scripts/lib/board-priority.ts`. A missing `project` write scope is fixed with
@@ -335,10 +295,8 @@ degrade-with-an-escape-hatch shape as the board READ in
 - [ ] Model label decided — **none** unless escalating (`model:opus` / `model:fable`)
 - [ ] If `area:game-bot`: acceptance criteria include the `Blade:` line
 - [ ] Queue label decided — **exactly one** of `ready-for-agent` / `needs-triage`, never both
-- [ ] Band decided (explicit from the user, else severity heuristic) and shown for confirmation — or none, when a prioritised umbrella lends it
 - [ ] User confirmed before creation
 - [ ] Labels applied: type + exactly one `area:*` + exactly one queue label (+ `model:*` only if escalated)
-- [ ] Standalone `P1`-`P3`: a `## Band` section in the body
 - [ ] If cut from a `prd` umbrella: `--parent` wired and `subIssuesSummary.total` verified
 - [ ] Every dependency (explicit or implied) wired natively AND as a `## Blocked by` body line, parity read-back shows no `DRIFT`
-- [ ] On the board (`item-add`, + `item-edit` for a `P0`), or the fallback commands printed if it failed
+- [ ] On the board (`item-add`), or the fallback commands printed if it failed

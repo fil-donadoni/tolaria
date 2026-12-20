@@ -232,9 +232,9 @@ unlocks, and writing it by hand buys one card and leaves the other N-1.
    → open the issue by hand, titled
    `Grammar Gap: <key>`, labelled `enhancement` + `ready-for-agent` +
    `area:mechanics` — the filing stamp, `docs/agents/triage-labels.md`
-   § Every new issue is stamped at filing; no `## Band`, the umbrella lends it —
-   parented on the Grammar Rules umbrella of its band
-   (`docs/agents/issue-tracker.md` § Umbrellas partition by band). Give it a `## Target files` section — the queue planner runs an
+   § Every new issue is stamped at filing; no Priority, the umbrella lends it —
+   parented on the Grammar Rules umbrella
+   (`docs/agents/issue-tracker.md` § Umbrellas file by kind). Give it a `## Target files` section — the queue planner runs an
    issue without one SOLO. Every card name in its body is a Scryfall link
    from `bun run card:link "<Card Name>"` (`docs/agents/issue-tracker.md` § Card names are Scryfall links).
 3. **Hand the card to `/grammar-rule`** on that issue. The card graduates as

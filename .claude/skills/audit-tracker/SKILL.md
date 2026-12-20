@@ -175,8 +175,7 @@ self-contained, because the tracker is about to be closed:
 - **The filing stamp** (`docs/agents/triage-labels.md` § Every new issue is
   stamped at filing) — a type (`enhancement` for a missing capability, `bug`
   for shipped behaviour that is wrong) and exactly one `area:*` on every
-  ticket; a `## Band` line only on a ticket that is NOT wired under a
-  prioritised umbrella:
+  ticket; no Priority (a child takes its parent's via the mirror):
   `gh issue create --title "…" --body-file "$SCRATCHPAD/ticket-<n>.md" --label enhancement --label area:mechanics --label ready-for-agent`
   — the body declares `## Target files` (`deny-guard.sh` § 8, issue #8937).
 

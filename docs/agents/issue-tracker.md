@@ -62,13 +62,11 @@ mistyped key becomes visible.
 ## `## Cards` — the cards an issue is about (issue #4086)
 
 An issue may carry a `## Cards` section naming the cards it is ABOUT — the
-cards it ships, or the cards the engine work waits on. `bun run backlog:triage`
-bands the issue by them, exactly as it bands by the cards a claim unlocks or a
-title names: a card some ranked Target requires lends that Target's band
-(the Targets carrying a `priority` in `data/targets.json`, not yet
-`completed`, in `priority` order → P1, P2, P3; a Target with none lends no band). **A card cited as an example or a test case never goes
-here** — the section is a declaration, and reading a body's free text instead
-would band a framework issue by the card it happens to test on.
+cards it ships, or the cards the engine work waits on. `gaps:sync` reads it
+when it adopts an issue (`scripts/lib/declared-cards.ts`). **A card cited as an
+example or a test case never goes here** — the section is a declaration, and
+reading a body's free text instead would adopt a framework issue by the card it
+happens to test on.
 
 One card per list item, the lockfile's name (exact, or the front face), no
 prose — one `` ` `` or `**` wrapper is tolerated:
@@ -81,85 +79,49 @@ prose — one `` ` `` or `**` wrapper is tolerated:
 ```
 
 `None.` declares nothing. The contract is per LINE: a name the lockfile cannot
-resolve does not silence the others — they still band the issue, and the
-unresolvable line is printed under `## Cards residue` in the triage report,
-the only place a misspelt name becomes visible. A section shown inside a code
-fence (like the one above) is an example and is not read.
-`backlog:triage --suggest-cards` proposes a block for each residue issue from
-its `` `Name` `` / `**Name**` spans — a proposal only: confirm against the
-body, then paste.
+resolve does not silence the others — they still count, and the
+unresolvable line is printed by `gaps:sync`, the only place a misspelt name
+becomes visible. A section shown inside a code fence (like the one above) is an
+example and is not read.
 
-## Umbrellas partition by Target (issue #4056, ADR 0143)
+## Umbrellas file by kind (issue #13737)
 
-**Open an umbrella per TARGET, never per type** (issue #3851 decision 7). A
-type umbrella is a pile: issue #3972 held 87 Op gaps in no order, and exists
-only because GitHub caps a parent at 100 sub-issues. A Target umbrella is a
-bounded, ordered slice of the backlog, so the cap stops being reachable. It is
-named after its Target, not a band letter (ADR 0143 § Bands follow the
-Targets), so a Target completing re-parents nothing. The board `Priority` of an
-umbrella is hand-set by the owner (`lib/backlog-triage.ts`, decision 7), again
-whenever the roster shifts, and children inherit it (issue #3212).
+**One umbrella per KIND**, never per Target and never per Priority: the
+Target-band umbrellas and the P0 slot are retired with the band logic. The
+board `Priority` of an umbrella is the owner's, hand-set like any top-level
+issue; `gaps:sync` (or `bun run priority:mirror [--dry-run]`) copies every
+open top-level issue's Priority onto ALL its open descendants, recursively —
+a root with no Priority CLEARS its children's (`scripts/lib/priority-mirror.ts`).
 
-| Family        | Holds                                                                   | P0    | premodern-metagame | vintage-cube | format-premodern |
-| ------------- | ----------------------------------------------------------------------- | ----- | ------------------ | ------------ | ---------------- |
-| Grammar Rules | `Grammar Gap:` (`gaps:sync` kind `grammar`), `[Grammar]` rule tickets   | #4091 | #4092              | #4093        | #4094            |
-| Ops           | `Quarantine (mechanic):` (kind `mechanic`) — new and existing Ops alike | #4095 | #4096              | #4097        | #4098            |
-| Bot Gaps      | `Bot Gap:` (kind `bot`)                                                 | #4099 | #4100              | #4101        | #4102            |
-| Hand Tail     | `Hand Tail:` (kind `hand-tail`)                                         | #4241 | #4242              | #4243        | #4244            |
+| Kind (`gaps:sync`)            | Holds                                                                   | Umbrella |
+| ----------------------------- | ----------------------------------------------------------------------- | -------- |
+| `grammar`                     | `Grammar Gap:`, `[Grammar]` rule tickets                                | #4094    |
+| `mechanic` (Ops)              | `Quarantine (mechanic):` — new and existing Ops alike                   | #4098    |
+| `bot`                         | `Bot Gap:`                                                              | #4102    |
+| `scenario`                    | Scenario Gaps                                                           | #4111    |
+| `migration`                   | Migrations                                                              | #4112    |
+| `hand-tail`                   | `Hand Tail:`                                                            | #4244    |
 
-- **The Target is COMPUTED, and the parent follows it.** It is
-  `backlog:triage`'s cards source — the strongest registered Target among the
-  cards the gap reaches (`strongestCardBand`, ranked by `targetBand()`): the
-  hand-written cards using the Op for an Op gap, the quarantined cards for a
-  mechanic class, the cards carrying the key as `botGap` for a Bot Gap, the
-  card itself for a Hand Tail card. `gaps:sync` files under that Target's
-  umbrella and MOVES an open issue when the Target lending its band changes;
-  the table lives in code as `BAND_UMBRELLAS` (`scripts/lib/gap-issues.ts`),
-  keyed by Target id — plus `P0`. A Target that starts lending a band with no
-  row there files as residue, and `gap-issues.test.ts` reds on that drift:
-  open the family's umbrella and add the row.
-- **P0 is never COMPUTED — it is hand-set only.** No rule derives it from a
-  Target, so `gaps:sync` never files into a P0 umbrella and nothing moves an
-  issue out of one; the owner places work there by hand. **A gap's band is
-  the band of the Target its cards serve, whatever work triggered the run**
-  (issue #5871): the ORIGIN band of issue #4158 — `gaps:sync --band P0`,
-  passed by `housekeeping` when any PR of its batch closed P0 work — is
-  retired, because one P0 PR in an hour filed the whole batch's long-tail
-  gaps under P0 for good. `gaps:sync --band` is refused (exit 2); no cron
-  step derives a band.
+The table lives in code as `KIND_UMBRELLA` (`scripts/lib/gap-issues.ts`).
+
 - **A gap is filed once.** Before creating, `gaps:sync` looks the exact title
   up among the OPEN issues it already prefetched and RECLAIMS a hit into the
   allowlist row (action `reclaim`, issue #5871) — an issue it filed whose
   allowlist write-back never reached the base branch. A write-back that does
   not land fails the run (exit 1, after every other pass), so `housekeeping`
   retries the batch instead of reporting it done.
-- **Residue** — no ranked Target among its cards — files under its family's
-  umbrella of the **lowest-ranked** Target (`format-premodern`,
-  `LOWEST_RANKED_TARGET`) unless a set umbrella claims it at create: an
-  unranked gap is deliberately-later work (issue #4110), and the fallback is a
-  constant, never a computed umbrella. An
-  existing one keeps a parent placed by hand; `gaps:sync` lists it.
-- **Kinds with no family yet** fall back to a P3 umbrella of their own:
-  Scenario Gaps #4111, Migrations #4112 (a set umbrella still wins at create).
-  The table is `KIND_FALLBACK`.
-- **PRD #3820 is not a parent of computed gaps** — it is closing, and a child
-  inherits its P0 band (issue #3212). Like issue #3972 and #4113 (the single
-  Hand Tail pile the Hand Tail family replaced) it is in
-  `RETIRED_UMBRELLAS`: a gap under any of them — or under no parent at all, a
-  create whose parent write failed — moves to its Target umbrella or its
-  fallback.
-- **Each umbrella's board `Priority` is its Target's band**, kept by
-  `backlog:triage --write` (issue #4212) — a Target completing shifts it with
-  no owner edit, the `P0` slot excepted (hand-set, never written by it); its
-  children inherit it (issue #3212).
+- **PRD #3820 is not a parent of computed gaps** — it is closing. Like issue
+  #3972 and #4113 (the single Hand Tail pile the Hand Tail family replaced) it
+  is in `RETIRED_UMBRELLAS`: a gap under any of them — or under no parent at
+  all, a create whose parent write failed — moves to its kind's umbrella.
 - **A landed issue leaves its umbrella** (issue #4235). `land` runs
   `bun run umbrella:detach <issue>` for the issue the branch names, after
-  `gaps:sync` (which reads the parent edge): a CLOSED child of a band umbrella
-  or a kind fallback (`BAND_UMBRELLAS` + `KIND_FALLBACK`) is removed from it,
-  so an umbrella lists the open work of its band. An issue still OPEN is never
-  detached — a merge whose `Closes` keyword failed leaves it open, and it
-  stays listed until it is closed and the command is re-run by hand. Retired
-  umbrellas are not in the census; `gaps:sync` empties those.
+  `gaps:sync` (which reads the parent edge): a CLOSED child of a kind umbrella
+  (`KIND_UMBRELLA`) is removed from it, so an umbrella lists the open work of
+  its kind. An issue still OPEN is never detached — a merge whose `Closes`
+  keyword failed leaves it open, and it stays listed until it is closed and
+  the command is re-run by hand. Retired umbrellas are not in the census;
+  `gaps:sync` empties those.
 - **`gaps:sync` closes a claim whose work is done** (issue #4516), so no
   claim waits on a human: a Hand Tail claim its card's `hand-tail:` marker
   settles or whose card now compiles `ready`, and a Grammar Gap / mechanic /
@@ -170,18 +132,16 @@ whenever the roster shifts, and children inherit it (issue #3212).
   Hand Tail claim settled by ANOTHER issue's marker (printed as `settled`, a
   human reconciles it), and a Gap Cluster while any of its rows is live.
 - **A hand-filed ticket whose fix needs a missing Op** goes under the **Ops**
-  umbrella of its Target, not the Grammar Rules one: Ops are upstream, the
+  umbrella, not the Grammar Rules one: Ops are upstream, the
   grammar cascades from them, and an issue that lands both is placed by the Op.
-- **A hand-filed `[Grammar]` ticket** (no Op needed) goes under the Grammar Rules umbrella of
-  the Target its cards compute — `gaps:sync` does not file those. It is a
+- **A hand-filed `[Grammar]` ticket** (no Op needed) goes under the Grammar Rules umbrella —
+  `gaps:sync` does not file those. It is a
   **Grammar Cluster** (`/new-set` Phase 3): it claims several gap keys. A
   multi-claimed issue with no `clusters` signature row is left alone; one WITH
   a row is a **Gap Cluster** and `gaps:sync` writes only its managed
-  `## Adopted gaps` block and moves its parent upward, never down (ADR 0146,
-  which retires "never rewrites a cluster's body or moves its parent").
+  `## Adopted gaps` block (ADR 0146).
 
-A new family gets one umbrella per ranked Target plus a `P0`, a
-`BAND_UMBRELLAS` row and a row here — never one umbrella by type.
+A new kind gets one umbrella, a `KIND_UMBRELLA` row and a row here.
 
 ## Card names are Scryfall links (issue #3666)
 
@@ -261,7 +221,7 @@ Run `gh issue view <number> --comments`.
 
 **The planner computes this — you do not.** `scripts/lib/queue-plan.ts` owns the sort, the two-stage fetch, the dependency scan, and the disjointness walk; `bun run queue:plan` prints the result (`/next-ticket` consumes it with `--cap 1`). What follows is the _rationale_, so a future reader does not "simplify" a key that looks arbitrary. It is not instructions to re-derive the query by hand.
 
-**Why the board field is the ZEROTH key, and why it is not a label.** Every key below it — `bug`, lineage, number — is a _default_: a reasonable guess for issues nobody has ruled on, which is nearly all of them. What the defaults cannot express is the criterion of the moment ("this week, the deckbuilder"), because that criterion changes faster than the queue drains. Writing it onto the issues is the trap: a per-issue priority label means every change of mind is an edit to hundreds of issues, so in practice it is set once and rots. The board's `Priority` field is read at PICK time instead — the maintainer flags the few that matter now, the planner applies it, and next week's re-think costs a few clicks, not a migration. Since ADR 0143's amendment (issue #4228) that reading holds on a residue row — an issue no card bands — where `Priority` is a classic hand priority over all four values, while on a card-bearing row it is the milestone band, so board-wide `P1` reads _critical track or the owner says now_ (`docs/adr/0143-roadmap-to-diffusion.md` § Bands follow the Targets). The field offers FOUR values — `P0`, `P1`, `P2`, `P3` — and they rank in that order, with "no value set" strictly BELOW all four: `P0 < P1 < P2 < P3 < unprioritized`. `P3` is a ruling ("somebody looked at this and put it last") and an empty field is the absence of one ("nobody has looked yet"); collapsing them onto one rank is the bug the sentinel guards against, which is why `UNPRIORITIZED` is defined as one past the last named band and moves whenever a band is added (issue #4051). That is also why `P2` beats an unprioritized `bug`: the ordering below the line is a heuristic, and an explicit human judgment outranks a heuristic every time. It is not a label for the same reason it is not a score — an axis with 265 values that a human maintains by hand is an axis that stops being true.
+**Why the board field is the ZEROTH key, and why it is not a label.** Every key below it — `bug`, lineage, number — is a _default_: a reasonable guess for issues nobody has ruled on, which is nearly all of them. What the defaults cannot express is the criterion of the moment ("this week, the deckbuilder"), because that criterion changes faster than the queue drains. Writing it onto the issues is the trap: a per-issue priority label means every change of mind is an edit to hundreds of issues, so in practice it is set once and rots. The board's `Priority` field is read at PICK time instead — the maintainer flags the few that matter now, the planner applies it, and next week's re-think costs a few clicks, not a migration. Since ADR 0143 Amendment XIII (issue #13737) it is a hand priority on top-level issues only, mirrored onto their descendants by `gaps:sync`; no rule computes it. The field offers FOUR values — `P0`, `P1`, `P2`, `P3` — and they rank in that order, with "no value set" strictly BELOW all four: `P0 < P1 < P2 < P3 < unprioritized`. `P3` is a ruling ("somebody looked at this and put it last") and an empty field is the absence of one ("nobody has looked yet"); collapsing them onto one rank is the bug the sentinel guards against, which is why `UNPRIORITIZED` is defined as one past the last named band and moves whenever a band is added (issue #4051). That is also why `P2` beats an unprioritized `bug`: the ordering below the line is a heuristic, and an explicit human judgment outranks a heuristic every time. It is not a label for the same reason it is not a score — an axis with 265 values that a human maintains by hand is an axis that stops being true.
 
 **Why a PRD's children inherit its band (issue #3212), and why the PRD GOVERNS it (issue #4371).** A P0 umbrella is P0 because it must CLOSE soon, and an umbrella closes only when its last child does — so the board's strongest statement buys nothing if its slices compete as their own `P1`s. The zeroth key is therefore the BAND: the parent PRD's `Priority` when the parent carries one, else the issue's own. Measured on the live queue the day inheritance shipped: 39 of 221 ready-for-agent issues rose into the P0 band, 20 of them P1 slices that would otherwise have interleaved with unrelated standalone P1 work.
 

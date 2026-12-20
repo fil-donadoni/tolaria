@@ -14,10 +14,7 @@ now (`filing.md`), never left for the cron to discover. Never run
 1. an open issue exists for it (`gh issue list --search "<key or card>"`, or
    its row in `data/grammar-gaps.json`);
 2. `gh issue view N --json parent` names the parent umbrella;
-3. the band is the parent's board `Priority` (the child's own field stays
-   empty, issue #4371) — read it with
-   `gh project item-list 2 --owner fil-donadoni --limit 2000 --format json`.
+3. the Priority is the parent's, copied by the mirror (`gaps:sync`).
 
-Name the new issue numbers and the band in the §6 report as `#new (band)`.
-A hole with no issue, no parent or the wrong band is fixed first
-(`issue:inherit-band`). History: issue #4554 reported "re-homed" unchecked.
+Name the new issue numbers in the §6 report as `#new`.
+A hole with no issue or no parent is fixed first. History: issue #4554 reported "re-homed" unchecked.

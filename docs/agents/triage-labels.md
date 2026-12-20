@@ -47,7 +47,7 @@ every queue reader keys "claimed" on. The PR itself carries `ready-to-land` /
 session typing `gh issue create` by hand. An unstamped issue is a residue row
 a human must come back to: the residue batch of issue #4202 drove 196 rows to
 5 and watched 15 new ones appear within a day, each from a filing surface that
-did not write what the band rule reads. Nothing below is new policy: it is
+did not write what the planner reads. Nothing below is new policy: it is
 ADR 0143 and this file applied at the moment of creation instead of
 retroactively.
 
@@ -55,57 +55,29 @@ retroactively.
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `area:*`  | **Always** — exactly one of `area:admin`, `area:cards`, `area:docs`, `area:game-bot`, `area:infra`, `area:limited-bot`, `area:mechanics`, `area:monitoring`, `area:ui-ux`, `area:workflow`. |
 | type      | **Always** — one of `bug` / `enhancement` / `prd` / `user-report`. A filer who cannot decide applies `needs-triage` instead, which is itself the declaration "a human must type this".      |
-| band      | **Only where no prioritised parent lends one** — see below.                                                                                                                                 |
+| Priority  | **Never from the filer** — see below.                                                                                                                                                       |
 | `model:*` | **By exception only**, per § Model-routing labels escalate by exception. There is no `model:sonnet` label and none is ever created: absence IS the default.                                 |
 
-**The band and the parent** (ADR 0143 Amendment II, issue #4371). A slice
-wired under a prioritised umbrella takes its band from the umbrella, demotions
-included; a `## Band` line on it orders it INSIDE the umbrella's turn and moves
-the band not at all, so a slice needs none. A standalone issue — no parent, or
-a parent with no board `Priority` — carries a `## Band` section in its body:
+**Priority is the owner's, on top-level issues only** (issue #13737). The
+owner sets the board `Priority` (P0–P3) by hand on an issue with no parent;
+`gaps:sync` (or `bun run priority:mirror [--dry-run]`) copies it onto ALL its
+open descendants, recursively, and a root with no Priority CLEARS its
+children's. A filer therefore writes none: a child of a PRD or umbrella gets
+its parent's via the mirror, a top-level issue waits for the owner, and no issue
+body carries a band section. A filer who may not rule the issue applies
+`needs-triage` instead. `queue:plan` still reads the board `Priority` first, lets
+an open parent's govern a child at pick time, and lifts a blocker into the band
+of what it blocks.
 
-```markdown
-## Band
-
-P2 — <one-line reason>
-```
-
-`P1`-`P3` or `none — <reason>` (ruled off the road); never `P0`, which is
-hand-set on the board and never written by a filer — with TWO exceptions. One: an
-issue a `/next-ticket` session files while working another inherits that issue's band, `P0` included,
-copied by `bun run issue:inherit-band <worked> <new>` (ADR 0143 Amendment IV,
-issue #4928). Scheduled Health's issues are the other: `bun run health:report`
-sets each failure family it files to board `P0` itself (ADR 0191 §3,
-issue #12428). A filer who may not rule the band applies `needs-triage`
-instead. With neither, `backlog:triage`
-computes the coarse label default (ADR 0143 § The write rule and the default)
-and the issue is residue until a human rules it.
-
-**A blocker never sits in a lower band than what it blocks** (owner rule,
-2026-10-24; `queue:plan` already competes a blocker in the band of what it
-blocks, issue #4752 — this makes the board say the same). Wiring a
-`blocked-by` edge, by hand or at abort, includes reading the blocker's board
-`Priority`: when it is lower than the blocked issue's, the blocker takes the
-blocked issue's band. A blocker under a lower-band parent is first detached
-from it (the parent's band governs a child, so the field cannot be written
-while the parent stands), then `bun run issue:inherit-band <blocked> <blocker>`
-copies the band. A blocker that blocks issues of several bands takes the
-strongest. The lift in `queue:plan` stays as the fallback for an edge wired
-without this step; it is not a reason to leave the board lower.
-
-`bun run queue:lint` checks it: the advisory rule `blocker-band` names every
-open blocker whose effective band is weaker than the blocked issue's, with the
-`issue:inherit-band` fix (issue #6709).
-
-The stamp is two `--label` flags and, for a standalone, one body section:
+The stamp is two `--label` flags:
 
 ```sh
 gh issue create --title "…" --body "…" --label enhancement --label area:workflow --label ready-for-agent
 ```
 
 Scripts stamp from their own table: `GAP_LABELS` in `scripts/lib/gap-issues.ts`
-carries `enhancement` + an area on every Gap kind, and no band (every Gap
-issue is parented to its band's umbrella). A script that COPIES an issue
+carries `enhancement` + an area on every Gap kind, and no Priority (every Gap
+issue is parented to its kind's umbrella). A script that COPIES an issue
 (`prd:copy`) carries the original's labels through and adds none.
 
 ## Model-routing labels escalate by exception

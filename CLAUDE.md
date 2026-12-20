@@ -336,8 +336,8 @@ its line, then confirm. `cr:check` / `cr:sync` track a newer document, outside
   it). `bun run findings`; format `docs/findings/README.md`.
 - **Triage labels**: five canonical roles + model-routing labels
   (`docs/agents/triage-labels.md`).
-- **Every issue you file is stamped**: `area:*` + a type always, `## Band`
-  only with no prioritised parent (`triage-labels.md` § Every new issue).
+- **Every new issue you file is stamped**: `area:*` + a type always; never a
+  Priority — the owner sets top-level ones, `gaps:sync` mirrors them down.
 - **Domain docs**: `GLOSSARY.md` + `docs/adr/`. ADRs not auto-loaded:
   `docs/adr/README.md` is the index; **every new ADR MUST add its index row** in
   the same change.
