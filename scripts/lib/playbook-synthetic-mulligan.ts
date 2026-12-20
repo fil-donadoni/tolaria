@@ -3,6 +3,11 @@
 // list, each written as a mulligan position (`mulliganPosition`) with its
 // candidates, for the model to rule with that deck's Deck Primer.
 //
+// WITHOUT A PRIMER, OVER SEVERAL DECKS (issue #13542). `--primer` left out,
+// the hands read the approved `mulligan` Guideline alone (`judge
+// --guidance`); `--deck a,b` or `--deck all` deals every named deck its own
+// round. A Deck Primer is one deck's, so it is refused over several.
+//
 // THE DEAL. A hand is always seven cards (CR 103.5, the London mulligan: a
 // player who mulligans draws a new seven). A hand SIZE below seven is the
 // bottoming after `7 − size` mulligans: the seven dealt, `7 − size` of them
@@ -52,6 +57,7 @@ import {
 } from "../../src/lib/ai/brain";
 import { mulliganCardFieldsOf } from "../../src/lib/ai/mulligan-bottoms";
 import { seededStream } from "./playbook-synthetic";
+import { ALL_DECKS } from "./playbook-synthetic-args";
 import type { SeatedDeck } from "./playbook-synthetic-decks";
 
 /** CR 103.5 — the hand every deal draws. */
@@ -350,6 +356,70 @@ export function planMulliganRound(
         }
     }
     return { positions, windows, examSkipped };
+}
+
+/** The decks `--deck <spec>` names, sorted by id: one id, a comma list, or
+ *  `all` of `decks` (the population). An id outside it is refused by name,
+ *  and so is a spec that names none. */
+export function openingHandDecks(
+    decks: readonly SeatedDeck[],
+    spec: string
+): SeatedDeck[] {
+    const sorted = [...decks].sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (spec === ALL_DECKS) return sorted;
+    const ids = new Set(
+        spec
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean)
+    );
+    if (ids.size === 0) {
+        throw new Error(`--deck "${spec}" names no deck`);
+    }
+    for (const id of ids) {
+        if (!decks.some((d) => d.id === id)) {
+            throw new Error(
+                `--deck ${id} is not a deck of the population (one of ${sorted
+                    .map((d) => d.id)
+                    .join(", ")})`
+            );
+        }
+    }
+    return sorted.filter((d) => ids.has(d.id));
+}
+
+/** A round over several decks, and what each deck gave it. */
+export type MulliganRounds = MulliganRound & {
+    perDeck: { deck: string; positions: number }[];
+};
+
+/** An opening-hand round over `decks` (issue #13542): each deck dealt as it
+ *  would be alone ({@link planMulliganRound}, the same seed — a hand's id
+ *  names its deck, so no two decks share one), the windows summed. */
+export function planMulliganRounds(
+    decks: readonly SeatedDeck[],
+    options: Parameters<typeof planMulliganRound>[1]
+): MulliganRounds {
+    const out: MulliganRounds = {
+        positions: [],
+        windows: [],
+        examSkipped: 0,
+        perDeck: [],
+    };
+    for (const deck of [...decks].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+        const round = planMulliganRound(deck, options);
+        out.positions.push(...round.positions);
+        out.examSkipped += round.examSkipped;
+        out.perDeck.push({ deck: deck.id, positions: round.positions.length });
+        for (const w of round.windows) {
+            const row = out.windows.find(
+                (x) => x.handSize === w.handSize && x.onThePlay === w.onThePlay
+            );
+            if (row) row.dealt += w.dealt;
+            else out.windows.push({ ...w });
+        }
+    }
+    return out;
 }
 
 /** The guidance map of a round (`verdicts:judge --guidance-map`'s format):

@@ -20,7 +20,9 @@ import {
     MULLIGAN_ROUND_KINDS,
     OPENING_HAND_SIZE,
     mulliganGuidanceMap,
+    openingHandDecks,
     planMulliganRound,
+    planMulliganRounds,
     presentRulePickIndex,
     mulliganCardReaderOf,
     colourBlindReader,
@@ -300,7 +302,7 @@ describe("an opening-hand round (issue #12023)", () => {
         expect(MULLIGAN_ROUND_KINDS).toEqual(["mulligan", "mulligan-bottom"]);
     });
 
-    it("plan --deck needs its Primer, and is not a hole round of other kinds", () => {
+    it("plan --deck takes one Primer for one deck, and is not a hole round of other kinds", () => {
         expect(
             parsePlaybookSyntheticArgs([
                 "plan",
@@ -321,9 +323,31 @@ describe("an opening-hand round (issue #12023)", () => {
             hands: 10,
             handSizes: [7, 6],
         });
-        expect(() =>
-            parsePlaybookSyntheticArgs(["plan", "--run", "/x", "--deck", "a"])
-        ).toThrow(/--primer/);
+        // A round with no Deck Primer (issue #13542): the hands read the
+        // Guidelines alone, so --primer is optional…
+        const bare = parsePlaybookSyntheticArgs([
+            "plan",
+            "--run",
+            "/x",
+            "--deck",
+            "a",
+        ]);
+        expect(bare.deck).toBe("a");
+        expect(bare.primer).toBeUndefined();
+        // …and refused over several decks: a Deck Primer is one deck's.
+        for (const several of ["a,b", "all"]) {
+            expect(() =>
+                parsePlaybookSyntheticArgs([
+                    "plan",
+                    "--run",
+                    "/x",
+                    "--deck",
+                    several,
+                    "--primer",
+                    "p",
+                ])
+            ).toThrow(/one deck's/);
+        }
         expect(() =>
             parsePlaybookSyntheticArgs([
                 "plan",
@@ -346,5 +370,64 @@ describe("an opening-hand round (issue #12023)", () => {
                 "8",
             ])
         ).toThrow(/hand sizes 1 to 7/);
+    });
+});
+
+describe("an opening-hand round over several decks (issue #13542)", () => {
+    const OTHER: SeatedDeck = {
+        ...DECK,
+        id: "mono-green-elves",
+        name: "Mono-Green Elves",
+        cards: [...card("Forest", 20), ...card("Llanowar Elves", 20)],
+    };
+    const DECKS = [OTHER, DECK];
+
+    it("names its decks: a list, or all of the population, by id", () => {
+        expect(openingHandDecks(DECKS, "all").map((d) => d.id)).toEqual([
+            "mono-green-elves",
+            "mono-green-stompy",
+        ]);
+        expect(
+            openingHandDecks(DECKS, "mono-green-stompy,mono-green-elves").map(
+                (d) => d.id
+            )
+        ).toEqual(["mono-green-elves", "mono-green-stompy"]);
+        expect(() => openingHandDecks(DECKS, "mono-green-stompy,nope")).toThrow(
+            /nope is not a deck of the population/
+        );
+    });
+
+    it("refuses a --deck that names no deck", () => {
+        expect(() => openingHandDecks(DECKS, " , ")).toThrow(/names no deck/);
+    });
+
+    it("deals each deck its own round, as that deck alone would be dealt", () => {
+        const round = planMulliganRounds(DECKS, OPTIONS);
+        for (const deck of DECKS) {
+            const alone = planMulliganRound(deck, OPTIONS);
+            expect(round.positions.filter((p) => p.deck === deck.id)).toEqual(
+                alone.positions
+            );
+        }
+        expect(new Set(round.positions.map((p) => p.positionId)).size).toBe(
+            round.positions.length
+        );
+        // One row per window, the decks' deals summed.
+        expect(round.windows).toHaveLength(6);
+        expect(round.windows.reduce((s, w) => s + w.dealt, 0)).toBe(
+            round.positions.length
+        );
+        expect(round.examSkipped).toBe(
+            DECKS.reduce(
+                (s, d) => s + planMulliganRound(d, OPTIONS).examSkipped,
+                0
+            )
+        );
+        expect(round.perDeck).toEqual(
+            DECKS.map((d) => ({
+                deck: d.id,
+                positions: planMulliganRound(d, OPTIONS).positions.length,
+            })).sort((a, b) => (a.deck < b.deck ? -1 : 1))
+        );
     });
 });
