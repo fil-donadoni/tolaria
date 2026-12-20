@@ -371,8 +371,8 @@ describe("applyDiagnosticsConsent (bug-report disclosure)", () => {
 });
 
 // A filed report carries `user-report` (provenance) and `needs-triage` (state)
-// (issue #4409): the two live reports of 2026-09-20 (issue #4217, issue #4218)
-// were filed with `needs-triage` alone.
+// (issue #4409): two live reports of 2026-09-20 were filed with
+// `needs-triage` alone.
 describe("REPORT_LABELS / buildIssueRequest (issue #4409)", () => {
     it("buildIssueRequest — the request payload the mutation actually POSTs — carries both labels alongside the title/body", () => {
         const request = buildIssueRequest({

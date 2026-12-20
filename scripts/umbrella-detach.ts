@@ -6,10 +6,10 @@
  * closed by hand, or it landed before this step existed).
  *
  * `bun run umbrella:detach --sweep` — the same rule over every child of every
- * censused umbrella (issue #5081): `gaps:sync` closures, cluster absorption
+ * censused umbrella: `gaps:sync` closures, cluster absorption
  * and hand closes never pass through a single-issue run. The hourly
  * `housekeeping` cron runs `<issue#>` for every merged PR, then `--sweep`
- * once (issue #5457; `land` ran it after every merge until then).
+ * once.
  *
  * Idempotent: an issue with no parent, or under a parent that is not a kind
  * umbrella, or still open, is left alone and says why. Always exits 0 on a

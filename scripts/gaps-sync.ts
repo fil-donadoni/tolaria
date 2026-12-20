@@ -8,7 +8,7 @@
  *   grammar    a missing Grammar Rule — the derived Op census `ops` rows
  *   mechanic   a quarantine class the engine owes a mechanic
  *   scenario   a card-dependent smoke-skip class (ADR 0105 § 7.1)
- *   bot        a Bot Gap key a ranked card carries (issue #4061)
+ *   bot        a Bot Gap key a ranked card carries
  *   hand-tail  a ranked Target card whose residual gaps ALL sit below the floor
  *   migration  graduates, clustered by the rule that unlocked them
  *
@@ -18,15 +18,15 @@
  * contract, the scope and the umbrella, and `lib/gap-kinds.ts`'s for the two
  * measures and the rank.
  *
- * It CLOSES the claim issues whose work is done (issue #4516) — so no claim
+ * It CLOSES the claim issues whose work is done — so no claim
  * waits on a human to close it: a `hand-tail` claim its card's marker settles
  * or whose card now compiles `ready`, and a `grammar` / `mechanic` /
  * `scenario` / `bot` claim whose key this run no longer computes
  * ({@link planClaimClosures}). Nothing else is ever closed, and the claim row
  * stays.
  *
- * It parents every kind under ONE umbrella per kind (`KIND_UMBRELLA`, issue
- * #13737) — the band partition is retired. A homeless open issue (no parent,
+ * It parents every kind under ONE umbrella per kind (`KIND_UMBRELLA`) — the
+ * band partition is retired. A homeless open issue (no parent,
  * or a retired one) is MOVED there; any other parent is kept.
  *
  * It MIRRORS board `Priority` down the tree (issue #13737): the owner sets
@@ -38,8 +38,8 @@
  * corpus: an engine issue declares, in a `## Unlocks` section of its own body,
  * the gap keys it unblocks, and this writes both halves of that edge — the
  * native `blocked by` relationship the board draws, and the `## Blocked by`
- * body section `queue:plan` defers a pick on (issue #4052,
- * `lib/gap-issues.ts` § `## Unlocks`). A declared key matching no filed gap is
+ * body section `queue:plan` defers a pick on (`lib/gap-issues.ts`
+ * § `## Unlocks`). A declared key matching no filed gap is
  * reported as residue, never dropped.
  *
  * An open `area:cards` issue naming only cards no registered Target requires
@@ -48,8 +48,8 @@
  *
  * `--dry-run` prints the plan and performs no write of any kind.
  *
- * `--band` is REFUSED (exit 2): the origin band of issue #4158 is retired
- * (issue #5871), and so is every computed band (issue #13737).
+ * `--band` is REFUSED (exit 2): the origin band and every computed band are
+ * retired.
  *
  * The `housekeeping` cron runs this post-merge from the PRIMARY checkout —
  * like this command run by hand. It commits + pushes the allowlist update
@@ -59,8 +59,8 @@
  * queue, never fills it… these issues come from a computed gate… never a
  * subagent's judgement"). **A write-back that does not reach the base branch
  * fails the run** (exit 1, after every other pass has run): the issues exist
- * and the allowlist does not say so, and a silent pass here was how issue
- * #5871's duplicates were filed four times. The next run RECLAIMS them by
+ * and the allowlist does not say so, and a silent pass here once filed the
+ * same duplicates four times. The next run RECLAIMS them by
  * title (`lib/gap-issues.ts` § Reclaim) — so the failure is loud, and the
  * retry is idempotent.
  *
@@ -880,9 +880,8 @@ export const WRITE_BACK_FAILED_EXIT = 1;
 /**
  * Flags this script no longer takes, and REFUSES rather than ignores: a flag
  * read as nothing would silently do the opposite of what its caller meant.
- * `--band` (issue #4158's origin band) is retired by issue #5871, and every
- * computed band by issue #13737. Returns the message to print before exiting
- * 2, or null.
+ * `--band` (the origin band, then every computed band) is retired (issue
+ * #13737). Returns the message to print before exiting 2, or null.
  */
 export function retiredFlagError(argv: readonly string[]): string | null {
     const hit = argv.find((a) => a === "--band" || a.startsWith("--band="));

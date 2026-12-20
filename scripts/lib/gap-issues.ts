@@ -1,6 +1,5 @@
 /**
- * `gaps:sync` — the ONE filer of every computed Gap (ADR 0137, PRD issue
- * #3820, issues #3829, #3974 and #3869). PURE planning: `gaps-sync.ts` does
+ * `gaps:sync` — the ONE filer of every computed Gap (ADR 0137). PURE planning: `gaps-sync.ts` does
  * the I/O (the `gh`-backed tracker, the write-back).
  *
  * This module holds the SHAPE of a filing, the tracker seam and the sync
@@ -19,7 +18,7 @@
  * shared with `rankGrammarGaps` (`opGapKey`), but the compiler attributes a
  * refused line to the slot that got furthest — never to an Op — so no
  * Fragment ever lands on an `(op) › …` key (0 of ~34k in the lockfile the day
- * this was measured, issue #3974). The first version read those counts anyway
+ * this was measured). The first version read those counts anyway
  * and filed 87 bodies all saying "0 cards, no Target"; the body says what the
  * gap is instead of printing a number that is zero by construction. **The
  * other five kinds are counted per Target for real** — their keys come from
@@ -27,7 +26,7 @@
  * every Target card's own lockfile row carries.
  *
  * The `## Unlocks` pass — an engine issue declaring the gap keys it unblocks,
- * and the native `blocked by` edge this writes from it (issue #4052) — is the
+ * and the native `blocked by` edge this writes from it — is the
  * last section of this file, with its own header.
  *
  * ── Parent: ONE umbrella per kind (issue #13737) ────────────────────────
@@ -37,21 +36,21 @@
  * computed: the owner sets the board `Priority` of the umbrella by hand, and
  * `gaps:sync`'s Priority mirror (`lib/priority-mirror.ts`) copies it onto
  * every open child. An existing open gap keeps its parent, unless it has none
- * or sits under one of `RETIRED_UMBRELLAS` (issue #3972, the Op-gap pile,
- * PRD #3820, the old fallback, and #4113, the old Hand Tail pile): then it
+ * or sits under one of `RETIRED_UMBRELLAS` (the old Op-gap pile, the seeding
+ * PRD, the old Hand Tail pile): then it
  * moves to its kind's umbrella.
  *
  * GitHub caps a parent at 100 sub-issues; `syncGaps` refuses up front, before
  * any write, a run whose creates and moves would push ANY parent past it.
  *
- * ── Reclaim (issue #5871) ───────────────────────────────────────────────
+ * ── Reclaim ───────────────────────────────────────────────
  *
  * A gap that would be CREATED is first looked up by its exact title among the
  * OPEN issues the tracker prefetched (`findOpenByTitle`): a hit is an issue
  * this script filed whose allowlist record was lost — a write-back whose push
  * never reached the base branch — and the row adopts it (`reclaim`) instead
  * of filing the same gap again. Creating before recording is otherwise not
- * idempotent, and the four waves of issue #5871 were the cost.
+ * idempotent, and four waves of duplicates were the cost.
  *
  * ── Idempotency ────────────────────────────────────────────────────────
  *
@@ -120,10 +119,10 @@ export const RETIRED_UMBRELLAS: ReadonlySet<number> = new Set([
 /** GitHub's hard cap on sub-issues per parent. */
 export const SUB_ISSUE_CAP = 100;
 
-/** Labels per kind, the issue #3869 table — `ready-for-agent` on every one,
+/** Labels per kind — `ready-for-agent` on every one,
  *  because a computed gap is work an agent can pick up as filed. The filing
  *  stamp (`docs/agents/triage-labels.md` § Every new issue is stamped at
- *  filing, issue #4457): one type and one `area:*` per kind, no Priority —
+ *  filing): one type and one `area:*` per kind, no Priority —
  *  every gap issue is parented to its kind's umbrella, whose Priority
  *  `gaps:sync` mirrors onto it (issue #13737). The type is
  *  `enhancement` for EVERY kind, decided once: each names a capability the
