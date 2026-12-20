@@ -2,7 +2,8 @@
 
 import { countCardTypesExiledWith } from "../../../gre/exileLinks";
 import type { PermanentView, StaticEffectStateView } from "../../types";
-import { defineCard, EFFECT_AFFECTS_SELF } from "../../types";
+import { defineCard, EFFECT_AFFECTS_SELF, PERMANENT_TYPES } from "../../types";
+import { FOOD_TOKEN } from "../../sharedTokens";
 
 // "Four or more card types among cards exiled with this creature" — the ONE
 // source-level gate (CR 611.3a) both layer effects read, so the +4/+4 (layer
@@ -56,6 +57,93 @@ export const keenEyedCurator = defineCard(() => ({
                     target: { target: 0 },
                     to: "exile",
                     linkToSource: true,
+                },
+            ],
+        },
+    ],
+}));
+
+// Cache Grab — {1}{G} Instant. Mill four, optionally take a permanent card
+// from among the cards milled this way (CR 701.17a: the mill's `bindAll` scopes
+// the pick to exactly those four, never an older graveyard card), then a Food
+// token (CR 111.10b) if you control a Squirrel (CR 205.3m) or the card you
+// returned is one. The pick is made first and the permanent check runs after,
+// both in the order written (CR 608.2c); a card now in hand is not on the
+// battlefield, so the two halves of the "or" cannot double-count — the `else`
+// makes the single token explicit.
+//
+// hand-tail: Mill four cards. You may put a permanent card from among the cards milled this way into your hand. If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token. (#13471)
+export const cacheGrab = defineCard(() => ({
+    id: "dfd977dc-a7c3-4d0a-aca7-b25bd154e963",
+    name: "Cache Grab",
+    rarity: "common",
+    oracleText:
+        'Mill four cards. You may put a permanent card from among the cards milled this way into your hand. If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token. (To mill four cards, put the top four cards of your library into your graveyard. A Food token is an artifact with "{2}, {T}, Sacrifice this artifact: You gain 3 life.")',
+    manaCost: { X: 1, G: 1 },
+    types: ["Instant"],
+    effects: [
+        {
+            op: "mill",
+            player: "controller",
+            count: 4,
+            bindAll: "$milled",
+        },
+        {
+            op: "choice",
+            kind: "choose-graveyard-card",
+            player: "controller",
+            zone: "graveyard",
+            candidates: [{ ref: "$milled" }],
+            filter: {
+                type: [...PERMANENT_TYPES],
+            },
+            count: { min: 0, max: 1 },
+            prompt: "You may put a permanent card from among the milled cards into your hand.",
+            bind: "$picked",
+        },
+        {
+            op: "moveZone",
+            cards: { ref: "$picked" },
+            player: "controller",
+            from: "graveyard",
+            to: "hand",
+        },
+        {
+            op: "if",
+            predicate: {
+                left: {
+                    count: {
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { subtype: "Squirrel" },
+                    },
+                },
+                op: "ge",
+                right: 1,
+            },
+            then: [
+                {
+                    op: "createToken",
+                    token: FOOD_TOKEN,
+                    controller: "controller",
+                },
+            ],
+            else: [
+                {
+                    op: "if",
+                    predicate: {
+                        picksMatchFilter: { ref: "$picked" },
+                        player: "controller",
+                        zone: "hand",
+                        filter: { subtype: "Squirrel" },
+                    },
+                    then: [
+                        {
+                            op: "createToken",
+                            token: FOOD_TOKEN,
+                            controller: "controller",
+                        },
+                    ],
                 },
             ],
         },
