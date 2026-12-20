@@ -408,19 +408,19 @@ describe("scanRepoMarkers — resolves tracked-by: independent of Guard B's MARK
 
         it("every `TODO(issue #NNN)` comment left in tracked, non-test source sits in stub context — none reach scanRepoMarkers as a live ref, because the three that used to (dsk/red.cards.ts x2, mh3/colorless.cards.ts) were converted to canonical `tracked-by:` by this issue's own fix. Asserts the PROPERTY (every raw hit is stub context), not a whole-repo count: a future commented-out card stub added or removed elsewhere in the catalogue shifts the count without touching this guard's actual concern, and a fixed number would red the gate for unrelated work", () => {
             const sources = readSources();
-            let rawHits = 0;
+            // Zero raw hits is a valid state (the last stub may be gone); the
+            // vacuity guard is that the scan actually read the repo.
+            expect(sources.length).toBeGreaterThan(0);
             for (const { file, text } of sources) {
                 const lines = text.split("\n");
                 lines.forEach((line, i) => {
                     if (!TODO_ISSUE_LINE.test(line)) return;
-                    rawHits++;
                     expect(
                         isStubContext(lines, i),
                         `${file}:${i + 1} — TODO(issue #N) outside stub context should have been repointed to tracked-by:`
                     ).toBe(true);
                 });
             }
-            expect(rawHits).toBeGreaterThan(0);
 
             const liveHitsUsingThisSyntax = scanRepoMarkers(sources).filter(
                 (m) => TODO_ISSUE_LINE.test(m.text)
