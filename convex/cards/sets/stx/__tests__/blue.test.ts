@@ -119,7 +119,7 @@ describe("Test of Talents", () => {
     });
 });
 
-// Divide by Zero (CR 114 spell-or-permanent target, CR 202.3 mana value 1 or
+// Divide by Zero (CR 115.1 spell-or-permanent target, CR 202.3 mana value 1 or
 // greater, CR 608.2b bounce of either kind, CR 701.48a Learn after the return).
 describe("Divide by Zero", () => {
     const divide = divideByZero();

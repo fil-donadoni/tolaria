@@ -105,7 +105,7 @@ export const testOfTalents = defineCard(() => ({
 // Divide by Zero — {2}{U} Instant — Lesson. "Return target spell or permanent
 // with mana value 1 or greater to its owner's hand. Learn."
 //
-// CR 114 — one announced target is either a spell or a permanent
+// CR 115.1 — one announced target is either a spell or a permanent
 // (`spell-or-permanent`), either controller's (no `controller` key). CR 202.3 —
 // the "mana value 1 or greater" clause is the cross-kind `mvFilter: { min: 1 }`,
 // so a land or a token (mana value 0) is never a legal target. The return is

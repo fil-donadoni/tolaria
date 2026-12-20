@@ -27138,6 +27138,14 @@
         "source": "compiled"
     },
     {
+        "name": "Divide by Zero",
+        "scryfallId": "1958d96e-ec44-48ab-80b1-5b01a24ac7b8",
+        "oracleId": "7b1c1a0c-f443-4eb5-a430-9eea886361ca",
+        "firstSet": "stx",
+        "firstPrintId": "1958d96e-ec44-48ab-80b1-5b01a24ac7b8",
+        "firstPrintSet": "stx"
+    },
+    {
         "name": "Divination",
         "scryfallId": "3102cec9-1cdc-4946-a2dd-caf04eaa8b97",
         "oracleId": "273b339c-964b-4a18-8eb5-ceb8abcdfd9e",
