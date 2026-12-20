@@ -1187,6 +1187,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Nethergoyf",
             // A reward for the team's attacks at the cheap bar.
             "Adeline, Resplendent Cathar",
+            "Boggart Prankster",
             // A lord or an anthem at mana value 3 or less (CR 613.4c).
             "Goblin King",
             "Glorious Anthem",
