@@ -8,7 +8,7 @@
 
 import {
     defineCard,
-    type AbilityMode,
+    type SpellMode,
     type Color,
     type SpellContext,
 } from "../../types";
@@ -218,7 +218,7 @@ export const jihad = defineCard(() => ({
     // player the sacrifice trigger's count reads.
     entersWith: { asEnters: [{ kind: "mode" }, { kind: "opponent" }] },
     modes: JIHAD_COLORS.map(
-        (color): AbilityMode => ({
+        (color): SpellMode => ({
             id: color,
             label: JIHAD_COLOR_NAMES[color],
             oracleText: `White creatures get +2/+1 as long as the chosen player controls a nontoken ${JIHAD_COLOR_NAMES[color]} permanent.`,

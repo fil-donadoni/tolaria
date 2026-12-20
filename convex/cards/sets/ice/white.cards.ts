@@ -4,7 +4,7 @@
 // generic mana is encoded as `X: n` (e.g. {1}{G} → { X: 1, G: 1 }).
 // Cards are classified by the colour identity of their mana cost (CR 202.2).
 import type {
-    AbilityMode,
+    SpellMode,
     CardDefinition,
     Color,
     ManaCost,
@@ -457,7 +457,7 @@ export const callToArms = defineCard(() => ({
     // land on `chosenModeId` and `chosenPlayerId`.
     entersWith: { asEnters: [{ kind: "mode" }, { kind: "opponent" }] },
     modes: CALL_TO_ARMS_COLORS.map(
-        (color): AbilityMode => ({
+        (color): SpellMode => ({
             id: color,
             label: SCARAB_COLOR_NAMES[color],
             oracleText: `White creatures get +1/+1 as long as ${SCARAB_COLOR_NAMES[color]} is the strict plurality colour among nontoken permanents the chosen player controls.`,
