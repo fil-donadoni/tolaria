@@ -188,3 +188,46 @@ export const clifftopLookout = defineCard(() => ({
         },
     ],
 }));
+
+// Sunshower Druid — one entry trigger, one Oracle line, so ONE descriptor
+// (CR 603.2). The counter goes on a target creature of any controller
+// (CR 115.1d, no controller clause); "and you gain 1 life" is a second op of
+// the same resolution. If the lone target is illegal on resolution the whole
+// ability is removed from the stack, so no life is gained (CR 608.2b).
+//
+// hand-tail: When this creature enters, put a +1/+1 counter on target creature and you gain 1 life. (#13476)
+export const sunshowerDruid = defineCard(() => ({
+    id: "7740abc5-54e1-478d-966e-0fa64e727995",
+    name: "Sunshower Druid",
+    rarity: "common",
+    oracleText:
+        "When this creature enters, put a +1/+1 counter on target creature and you gain 1 life.",
+    manaCost: { G: 1 },
+    types: ["Creature"],
+    subtypes: ["Frog", "Druid"],
+    power: 0,
+    toughness: 2,
+    triggerDescriptors: [
+        {
+            id: "sunshower-druid-etb-counter-life",
+            oracleText:
+                "When this creature enters, put a +1/+1 counter on target creature and you gain 1 life.",
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "any",
+            },
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "+1/+1",
+                    target: { target: 0 },
+                    count: 1,
+                },
+                { op: "gainLife", player: "controller", amount: 1 },
+            ],
+        },
+    ],
+}));
