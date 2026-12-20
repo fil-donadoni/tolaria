@@ -18,7 +18,7 @@ blade entry in the same PR" — currently cannot be satisfied: any PR that obeys
 it reddens `bun run test:blade` and therefore `bun run land`.
 
 **Evidence.** Reproduced deterministically in a worktree at `9af13333a`
-(`health:status` reports main GREEN at that commit):
+(the old health status reports main GREEN at that commit):
 
 | tree                                                                                                       | result                                 |
 | ---------------------------------------------------------------------------------------------------------- | -------------------------------------- |

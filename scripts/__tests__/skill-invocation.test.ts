@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import { claudeArgs } from "../health-fix";
 import { passPrompt } from "../lib/afk-pass";
 import {
     parseSkillFrontmatter,
@@ -30,7 +29,6 @@ const USER_INVOKED_ONLY = [
     "bot-audit",
     "count-issues",
     "explain",
-    "health-fix",
     "new-set",
     "next-ticket",
     "profile-census",
@@ -119,7 +117,6 @@ describe("skill invocation follows who reaches the skill (issue #5101)", () => {
             /^\/([\w-]+)/.exec(
                 passPrompt({ issue: 1, model: "sonnet", resume: false })
             )?.[1],
-            /^\/([\w-]+)/.exec(claudeArgs("abc")[0])?.[1],
         ];
         expect(prompts.every(Boolean), "a pass prompt names a skill").toBe(
             true

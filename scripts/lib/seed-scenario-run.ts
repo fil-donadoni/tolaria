@@ -59,7 +59,7 @@ export interface SeedOutcome {
  *   - `--typecheck disable` — the queue's draft has already run the lane gate
  *     over this exact tree (tree landed = tree gated, issue #5643).
  *   - `--codegen disable` — `convex/_generated` is committed and `check:ts`
- *     inside `check:lane` is what keeps it fresh pre-merge. Codegen emits
+ *     inside the gate is what keeps it fresh pre-merge. Codegen emits
  *     TypeScript declarations and boilerplate, not the runtime bundle, so
  *     skipping it cannot push stale code; running it would only dirty the
  *     primary checkout the seed is standing in.

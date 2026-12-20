@@ -45,8 +45,8 @@
  *
  * Offline and ~1s: the committed lockfile, the registry, the Target Lists and
  * the card set sources, no network, no corpus. Under the ≤ 10 s lane budget,
- * so it runs in `check:lane` on any diff that can move it (`CHEAP_GUARDS`,
- * issue #4963) and in `health` (`scripts/lib/health-step.ts`), and is never
+ * so `CHEAP_GUARDS` admits it on any diff that can move it (issue #4963) and
+ * Scheduled Health runs it (`HEALTH_GUARD_STEPS`, `scripts/lib/health-step.ts`), and is never
  * composed into `check:all` or `check:pr`, which every diff pays whole
  * (asserted by `check-gaps.test.ts`).
  *

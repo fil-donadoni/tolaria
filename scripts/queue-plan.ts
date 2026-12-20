@@ -72,20 +72,12 @@ import {
     type OpenPrFact,
     isStaleClaim,
     type BoardPriority,
-    type HealthMarker,
     type IssueDetail,
     type PlanConfig,
     type QueueIssue,
     type QueuePort,
 } from "./lib/queue-plan";
 import { CONFIG_PATH, ORIGIN_BASE } from "./lib/branches";
-import type { InfraRecord } from "./lib/health-verdict";
-import {
-    lineageBlocks,
-    readVerdictLineage,
-    verdictStore,
-    type VerdictStore,
-} from "./lib/health-verdict-store";
 import { claimClassifications, fetchOpenPrRows } from "./lib/claim-verdict";
 import { orphanWorktrees } from "./lib/orphan-worktree";
 import { FAILED_LABEL } from "./lib/land-labels";
@@ -792,66 +784,6 @@ function writePlanArtefact(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Admission (ADR 0136 §6-7, issue #3775) — the two reads behind `admitPick`.
-//
-// Both records are written by OTHER processes (a shell hook, a health run in
-// its own worktree), so both reads are total: an unreadable, missing or torn
-// record reads as "nothing to refuse on" rather than throwing. The decisions
-// themselves are pure and live in `lib/queue-plan.ts`; what is here is the
-// I/O and the two root resolutions, which differ on purpose.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * The release-health verdict, read through the verdict store (issue #5462) —
- * the `RED` marker under the PRIMARY checkout on the file backend, the
- * base branch's `health` commit statuses on the github one, so a RED found on
- * the other machine refuses here too. `null` means "no RED stands", which is
- * the only thing the decision needs; the verdict only supplies the sha and
- * the failed step the MESSAGE names, so a torn record still refuses, just
- * with less to say. An AMBER lineage (a proved repair landed) is not RED.
- *
- * Total: a store that cannot be read refuses nothing — a GitHub 502 must not
- * stop every pick — and says so on stderr.
- *
- * Exported for direct testing; `store` is injectable for the same reason.
- */
-export function readHealthMarker(
-    root: string,
-    store: () => VerdictStore = () => verdictStore(root)
-): HealthMarker | null {
-    const lineage = readVerdictLineage(store);
-    if (lineage.error)
-        console.error(
-            `queue:plan: the health verdict store could not be read (${lineage.error}) — no RED refuses this pick`
-        );
-    if (!lineageBlocks(lineage.kind)) return null;
-    const v = lineage.verdict;
-    return { sha: v?.sha, failedStep: v?.step, log: v?.log };
-}
-
-/**
- * The last health run's INFRA record (issue #4943), or null when the newest
- * verdict is anything else. Not a refusal — an infra tip is unproven, not
- * red — only the reason the planner prints, so a session (or the AFK loop)
- * that sees a stale verdict knows the machine, not the tree, is what to fix.
- * Total like `readHealthMarker`: a torn record reads as null.
- *
- * Exported for direct testing.
- */
-export function readHealthInfra(
-    root: string,
-    store: () => VerdictStore = () => verdictStore(root)
-): InfraRecord | null {
-    try {
-        const v = store().latest();
-        if (v?.status !== "infra") return null;
-        return { sha: v.sha, failedStep: v.step, reason: v.reason };
-    } catch {
-        return null;
-    }
-}
-
 /** The whole open `ready-for-agent` queue, Stage-1 fields (`readWholeQueue`).
  *  Exported for the AFK dispatcher (issue #5649): one read, two callers. */
 export function readReadyQueue(limit: number = DEFAULTS.limit): QueueIssue[] {
@@ -945,9 +877,8 @@ export function liveQueuePort(): QueuePort {
 }
 
 function main(): void {
-    // No RED hold (ADR 0191 §3, issue #12433): Scheduled Health files issues
-    // and holds nothing, so a red base never refuses a pick. `redRefusal`
-    // and the marker readers below stay until issue #12440 deletes them.
+    // No RED hold (ADR 0191 §3): Scheduled Health files issues and holds
+    // nothing, so a red base never refuses a pick.
 
     // Parsed before the first round-trip too: a malformed `--lineage` is a
     // typo, and paying a queue read and a board read to be told so is two

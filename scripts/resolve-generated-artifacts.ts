@@ -4,7 +4,7 @@
  * (issue #3069) — the second half of "a generated artifact is regenerated,
  * not merged".
  *
- * Runs INSIDE `land`'s locked command, between the rebase and `check:lane`, so
+ * Runs INSIDE `land`'s locked command, between the rebase and the gate, so
  * the tree the lane gate sees is the tree a fresh regeneration produces. Safe
  * and near-free on every ordinary landing: with no marker it exits 0 without
  * touching anything.
@@ -50,7 +50,7 @@ const root = git(["rev-parse", "--show-toplevel"]);
 // is built in — `git rev-parse --git-path` returns an ABSOLUTE path into
 // `<primary>/.git/worktrees/<name>/`, and `join(root, "/abs")` concatenates it
 // into a path that does not exist. The resolver then finds no marker, exits 0,
-// and the side-taken artifact sails past `check:lane` — the exact outcome this
+// and the side-taken artifact sails past the gate — the exact outcome this
 // script exists to prevent (review of issue #3069).
 const markerPath = resolve(
     root,

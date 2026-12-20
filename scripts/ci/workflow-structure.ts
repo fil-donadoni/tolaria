@@ -32,25 +32,18 @@
  *   - `concurrency-group` — a `concurrency` key on a self-hosted job or on a
  *     workflow holding one: a group keeps one pending job and CANCELS the
  *     older pending one; heavy work is serialised by runner labels. The
- *     exceptions are the `SERIALISED_DISPATCHERS`, `SERIALISED_JOBS` and
- *     `SUPERSEDED_JOBS` below.
+ *     exceptions are the `SERIALISED_DISPATCHERS` and `SERIALISED_JOBS`
+ *     below.
  *   - `dispatcher-serialised` — a job of a `SERIALISED_DISPATCHERS` workflow,
  *     or a `SERIALISED_JOBS` job, without a JOB-level
  *     `concurrency: { group, cancel-in-progress: false }`. The dispatcher
  *     claims issues: two runs at once could claim one issue twice; a shared
- *     post-merge duty (`housekeeping`, `nightly`) runs on any machine and two
+ *     post-merge duty (`housekeeping`) runs on any machine and two
  *     at once would move one watermark twice. A dropped pending run loses nothing in either case — the next
  *     run re-reads every fact — so the group's cancel is harmless there; job
  *     level, so a run whose job is skipped (a label event that is not
- *     `ready-for-agent`, a push that fires no nightly) never displaces a
+ *     `ready-for-agent`) never displaces a
  *     pending one.
- *   - `queue-superseded` — a `SUPERSEDED_JOBS` job without exactly
- *     `concurrency: { group: SUPERSEDED_GROUP, cancel-in-progress: true }`.
- *     Mergify re-creates a PR's draft on a new branch and
- *     deletes the old one; without the group the old draft's lane keeps a
- *     `lane` runner the live draft waits for. The group is keyed by the PR
- *     the draft checks (its head commit, `Merge of #N`, batch size 1), the
- *     sha its fallback so a missing message never groups two PRs.
  *   - `host-pinned` — a self-hosted job whose `runs-on` names ONE machine by
  *     a literal `host:<name>` label: that machine offline or
  *     broken holds the job for 24 h, then fails it. A per-machine duty is a
@@ -77,26 +70,17 @@
  *     own head, `trusted-author` and the exclusion of `.github/` and
  *     `.mergify.yml` (ADR 0156 §8 barriers 3–4); one that still requires a
  *     marker label such as `merge:manual` (the queue admits by status, not by
- *     label); or an advisory lane job that runs on the queue's drafts.
+ *     label).
  *   - `queue-merge` — a queue rule whose merge conditions are anything but
  *     the Batch Gate alone (`check-success=gate`, ADR 0191 §2), or one that
  *     carries `allow_inplace_checks`, which Mergify retired: it now checks a
  *     PR without a draft only when the merge conditions are empty or
  *     identical to the entry's. This rule and `queue-entry` keep them
  *     different, so the browser smoke, which runs on drafts only, always runs.
- *   - `lane-role` — a self-hosted job outside `LANE_JOBS` whose `runs-on`
- *     carries the `lane` role (or a whole-label expression that could
- *     resolve to it): the `lane` runner serves the gates a merge or a verdict
- *     waits on, and a maintenance job there holds the queue (ADR 0160).
- *     Maintenance runs on `maint`.
- *   - `derive-slot` — a self-hosted job in `DERIVE_JOBS` (the derive commit
- *     that keeps the base's tip fresh, the stalled-repair alert, `pr-refresh`,
- *     `pr-fixup`) whose
- *     `runs-on` is not the `derive` role alone, or a job in `LONG_JOBS`
- *     (Bot-play replay, `health:nightly`) that reaches the `derive` role: a
- *     runner takes one job at a time, so a duty sharing the slot with an
- *     hour-long job queues behind it until the tip is derived-stale past the
- *     grace and health reds the base.
+ *   - `lane-role` — a self-hosted job whose `runs-on` carries the `lane`
+ *     role (or a whole-label expression that could resolve to it): the
+ *     `lane` runner served the gates of the pipeline before ADR 0191, and no
+ *     job runs there now (ADR 0160). Maintenance runs on `maint`.
  *   - `queue-dequeue` — no `pull_request_rules` entry relabelling a PR the
  *     queue dequeued on `checks-failed`/`checks-timeout` from `ready-to-land`
  *     to `land-failed` with a comment carrying a link: the label is the
@@ -105,12 +89,6 @@
  *     bar `trusted-author`, owes a rule labelling a `ready-to-land` PR with
  *     that check red `land-failed`: a red entry check keeps the PR out of
  *     the queue, so no dequeue ever names it.
- *   - `derived-role` — a `check:lane` run in a job that tests a PR merged
- *     with the base (the job posting the advisory lane, a `DRAFT_LANE_JOBS`
- *     job) without `--regenerate-derived`. ADR 0157 keeps the lockfile
- *     header and the catalogue at the merge-base, so such a tree judged in
- *     the `base` role reds every PR touching a lockfile input on header
- *     drift (issue #6338).
  *   - `draft-body-read` — a job reading `github.event.pull_request.body`
  *     that runs on the queue's drafts: there the body is Mergify's batch
  *     description, not the queued PR's, so a check judging it reds falsely.
@@ -120,12 +98,6 @@
  *     workflow or a `HOSTED_PIPELINE_JOBS` job: every pipeline job runs on a
  *     GitHub-hosted runner, the owner's machines run agent passes only
  *     (ADR 0191 §2).
- *   - `advisory-lane-token` — the hosted lane reads a Contained RED's names
- *     off a snapshot. The step holding the token must be inline
- *     `gh`, fail open to "nothing tolerated", and precede every line of PR
- *     code; the lane step must hold no token; the query must be the store's;
- *     and no self-hosted workflow may name the snapshot, because a lane that
- *     gates reads the pivot itself.
  *   - `health-blade-split` — Scheduled Health runs the blade config under
  *     vitest's `--shard` (cost-blind: the heavy shard files land on a few
  *     runners), or no job asks `scripts/ci/health-blade-files.ts` for its
@@ -135,15 +107,9 @@
  */
 import { parse } from "yaml";
 import { passRunIssue } from "../lib/afk-dispatch";
-import { CONTAINED_SNAPSHOT_ENV } from "../lib/contained-tolerance";
 import { RUNNER_ROLES, type RunnerRole } from "../lib/github-runner";
 import { FAILED_LABEL, READY_LABEL, MANUAL_LABEL } from "../lib/land-labels";
 import { HEALTH_BLADE_JOBS } from "../lib/health-blade-split";
-import {
-    HEALTH_CONTEXT,
-    HISTORY_DEPTH,
-    historyQuery,
-} from "../lib/health-verdict-store";
 
 export interface SourceFile {
     path: string;
@@ -173,19 +139,14 @@ export type RuleId =
     | "queue-entry"
     | "queue-merge"
     | "queue-dequeue"
-    | "derived-role"
     | "draft-body-read"
     | "dispatcher-serialised"
-    | "queue-superseded"
     | "host-pinned"
     | "lane-role"
-    | "derive-slot"
     | "pass-run-name"
     | "pass-setup-record"
     | "owner-merge-trigger"
-    | "health-verdict-contained"
     | "pipeline-hosted"
-    | "advisory-lane-token"
     | "health-blade-split"
     | "local-action-unscanned"
     | "unparseable";
@@ -204,9 +165,6 @@ export const JOB_SETUP = "./.github/actions/job-setup";
  *  concurrency group (rule `dispatcher-serialised`, issue #5649). */
 export const SERIALISED_DISPATCHERS: ReadonlySet<string> = new Set([
     ".github/workflows/afk-dispatch.yml",
-    // The RED ladder (issue #5646): two runs at once would both read "no
-    // attempt yet" and spawn two fixers, or file the stop's issue twice.
-    ".github/workflows/health-fix.yml",
 ]);
 
 /** Jobs that must run one at a time, cross-machine, by a job-level
@@ -216,14 +174,6 @@ export const SERIALISED_DISPATCHERS: ReadonlySet<string> = new Set([
  *  watermark twice. */
 export const SERIALISED_JOBS: ReadonlySet<string> = new Set([
     ".github/workflows/post-merge.yml#housekeeping",
-    ".github/workflows/post-merge.yml#nightly",
-    // The batch gate is dispatched by event as well as by the clock (ADR
-    // 0159 § 4): two dispatches in flight would gate one tip twice on two
-    // runners; a dropped pending run re-reads the tip next time.
-    ".github/workflows/health.yml#gate",
-    // Two replays at once would sweep the same Bot twice and race one push
-    // (issue #6463); a dropped pending run re-reads the two hashes next time.
-    ".github/workflows/post-merge.yml#bot-replay",
     // Two refreshes at once would rebase and force-push one PR twice (issue
     // #6651); a dropped pending run re-reads the PR list and every conflict
     // from git next time, so the newest base tip's run is the one that goes.
@@ -237,24 +187,13 @@ export const SERIALISED_JOBS: ReadonlySet<string> = new Set([
  *  time (ADR 0159, issue #6990). `<workflow path>#<job id>` → the reason. */
 export const HOST_PINNED_JOBS: ReadonlyMap<string, string> = new Map([
     [
-        ".github/workflows/post-merge.yml#bot-replay",
-        "the Bot-play replay is 15 min on the MacBook and 75 on the Huawei; a late replay is an issue, never a RED or a hold (ADR 0159)",
-    ],
-    [
         ".github/workflows/bot-costs-refresh.yml#refresh",
         "the cost table is derived from health's per-file walls, which only the `lane` runner's host (the MacBook, ADR 0160) holds in its primary checkout; a late refresh holds nothing, the committed table stands (issue #6999)",
     ],
 ]);
 
-/** The jobs that MAY run on a `lane` runner (rule `lane-role`, ADR 0160):
- *  the gates a merge or a verdict waits on. `<workflow path>#<job id>` → what
- *  waits on it. Everything else self-hosted is `maint` (or `pass`, `seed`). */
-export const LANE_JOBS: ReadonlyMap<string, string> = new Map([
-    [".github/workflows/queue-lane.yml#queue-lane", "every merge"],
-    [".github/workflows/health.yml#gate", "the base's GREEN/RED verdict"],
-]);
-
-/** The runner role a gate holds (ADR 0160). */
+/** The runner role the gates of the pipeline before ADR 0191 held (ADR
+ *  0160); no job may reach it now (rule `lane-role`). */
 export const LANE_ROLE: RunnerRole = "lane";
 
 /** Whether `runs-on` may land on a `lane` runner. A runner carries ONE role
@@ -276,20 +215,6 @@ export function mayHoldLane(runsOn: unknown): boolean {
     );
 }
 
-/** The jobs that MUST run on the `derive` role (rule `derive-slot`, issue
- *  #7855): short duties something waits on, so they never queue behind a long
- *  job on a one-slot machine. `<workflow path>#<job id>` → what waits on it. */
-export const DERIVE_JOBS: ReadonlyMap<string, string> = new Map([
-    [
-        ".github/workflows/post-merge.yml#repair-watch",
-        "the owner's notice of a stalled repair",
-    ],
-    [
-        ".github/workflows/pr-fixup.yml#fixup",
-        "a queue PR red on a stale generated artefact",
-    ],
-]);
-
 /** The pipeline of ADR 0191 §2 (rule `pipeline-hosted`, issue #12433): the
  *  gate, Scheduled Health, the nightly UI walk (§ 6, issue #12435), the
  *  refresh of queued PRs and the release wholly, and the one commit that
@@ -310,44 +235,11 @@ export const HOSTED_PIPELINE_JOBS: ReadonlySet<string> = new Set([
  *  the checkout (`gate.yml`). */
 export const RED_TESTS_STEP = "Tests red on the base";
 
-/** The jobs that hold a runner for an hour or more and may never share the
- *  `derive` role (rule `derive-slot`). */
-export const LONG_JOBS: ReadonlySet<string> = new Set([
-    ".github/workflows/post-merge.yml#bot-replay",
-    ".github/workflows/post-merge.yml#nightly",
-]);
-
-export const DERIVE_ROLE: RunnerRole = "derive";
-
 /** The role labels a `runs-on` names literally. Pure. */
 export function literalRoles(runsOn: unknown): RunnerRole[] {
     const labels = isObj(runsOn) ? asArray(runsOn.labels) : asArray(runsOn);
     return RUNNER_ROLES.filter((r) => labels.includes(r));
 }
-
-/** Jobs whose newer run makes the older one worthless, RUNNING included
- *  (rule `queue-superseded`, issue #6020): `<workflow path>#<job id>`. */
-export const SUPERSEDED_JOBS: ReadonlySet<string> = new Set([
-    ".github/workflows/queue-lane.yml#queue-lane",
-]);
-
-/** Jobs that run `check:lane` on the queue's draft (rule `derived-role`,
- *  issue #6338): `<workflow path>#<job id>`. The advisory lane is found by
- *  its check name, `ADVISORY_LANE_CHECK`. */
-export const DRAFT_LANE_JOBS: ReadonlySet<string> = new Set([
-    ".github/workflows/queue-lane.yml#queue-lane",
-]);
-
-/** The flag that judges a tree in the queue's `draft` role (ADR 0157). */
-export const REGENERATE_DERIVED_FLAG = "--regenerate-derived";
-const CHECK_LANE_CALL = /\bcheck:lane(?![\w:-])/;
-const LANE_REGENERATES =
-    /\bcheck:lane(?![\w:-])[^#]*\s--regenerate-derived(?![\w-])/;
-
-/** The one group a `SUPERSEDED_JOBS` job may declare: the PR behind the
- *  queue's draft, never a branch (each draft is a new one). */
-export const SUPERSEDED_GROUP =
-    "queue-lane-${{ github.event.head_commit.message || github.sha }}";
 
 /** A `runs-on` label that names one machine: `host:<name>` spelled out. An
  *  expression (`host:${{ matrix.host }}`) is a matrix or an input, not a
@@ -370,15 +262,6 @@ function isSerialisingGroup(c: unknown): boolean {
         typeof c.group === "string" &&
         c.group.trim() !== "" &&
         c["cancel-in-progress"] === false
-    );
-}
-/** `{ group: SUPERSEDED_GROUP, cancel-in-progress: true }` — the newer
- *  draft of one PR cancels the older one's run, running or pending. */
-function isSupersedingGroup(c: unknown): boolean {
-    return (
-        isObj(c) &&
-        c.group === SUPERSEDED_GROUP &&
-        c["cancel-in-progress"] === true
     );
 }
 export const JOB_SETUP_FILE = ".github/actions/job-setup/action.yml";
@@ -522,20 +405,8 @@ function checkJob(
         v("no-timeout", "no positive `timeout-minutes`");
     const mustSerialise = wf.dispatcher || SERIALISED_JOBS.has(`${file}#${id}`);
     const serialised = mustSerialise && isSerialisingGroup(job.concurrency);
-    const mustSupersede = SUPERSEDED_JOBS.has(`${file}#${id}`);
-    const supersedes = mustSupersede && isSupersedingGroup(job.concurrency);
-    if (
-        selfHosted &&
-        job.concurrency !== undefined &&
-        !serialised &&
-        !supersedes
-    )
+    if (selfHosted && job.concurrency !== undefined && !serialised)
         v("concurrency-group", "self-hosted job declares `concurrency`");
-    if (mustSupersede && !supersedes)
-        v(
-            "queue-superseded",
-            `the queue's lane must declare \`concurrency: { group: "${SUPERSEDED_GROUP}", cancel-in-progress: true }\` — a superseded draft's run holds a \`lane\` runner the live draft waits for (issue #6020)`
-        );
     if (mustSerialise && !serialised)
         v(
             "dispatcher-serialised",
@@ -549,14 +420,10 @@ function checkJob(
             "host-pinned",
             `\`runs-on\` pins the job to \`${host}\` — that machine offline holds it for 24 h; use a matrix or an input, or no host (issue #5873)`
         );
-    if (
-        selfHosted &&
-        mayHoldLane(job["runs-on"]) &&
-        !LANE_JOBS.has(`${file}#${id}`)
-    )
+    if (selfHosted && mayHoldLane(job["runs-on"]))
         v(
             "lane-role",
-            `\`runs-on\` reaches a \`${LANE_ROLE}\` runner — only the gates a merge or a verdict waits on run there; maintenance runs on \`maint\` (ADR 0160, issue #6653)`
+            `\`runs-on\` reaches a \`${LANE_ROLE}\` runner — no job runs there since ADR 0191; maintenance runs on \`maint\` (ADR 0160, issue #6653)`
         );
 
     if (
@@ -569,35 +436,11 @@ function checkJob(
             "a pipeline job must run on a GitHub-hosted runner — the owner's machines run agent passes only (ADR 0191 §2)"
         );
 
-    if (selfHosted) {
-        const roles = literalRoles(job["runs-on"]);
-        const key = `${file}#${id}`;
-        if (
-            DERIVE_JOBS.has(key) &&
-            !(roles.length === 1 && roles[0] === DERIVE_ROLE)
-        )
-            v(
-                "derive-slot",
-                `\`runs-on\` must carry the \`${DERIVE_ROLE}\` role alone — ${DERIVE_JOBS.get(key)} waits on this job, and on a shared slot it queues behind the replay or the nightly (issue #7855)`
-            );
-        if (LONG_JOBS.has(key) && roles.includes(DERIVE_ROLE))
-            v(
-                "derive-slot",
-                `a long job must not run on the \`${DERIVE_ROLE}\` role — it would hold the slot the derive commit needs (issue #7855)`
-            );
-    }
-
     const steps = asArray(job.steps);
     // Only a self-hosted job's first and last steps (the job worktree) may
     // run before the toolchain exists.
     const worktreeStep = (i: number) =>
         selfHosted && (i === 0 || i === steps.length - 1);
-    // So may the advisory lane's snapshot: it must precede the first PR code,
-    // and `advisory-lane-token` pins what it may do.
-    const snapshotStep = (s: unknown) =>
-        job.name === ADVISORY_LANE_CHECK &&
-        isObj(s) &&
-        s.name === CONTAINED_SNAPSHOT_STEP;
     // And the Batch Gate's read of the tests red on the base: it holds the
     // job's token, so it runs before the checkout — inline `gh`, never a
     // script of the PR's tree.
@@ -609,7 +452,6 @@ function checkJob(
         (s, i) =>
             stepRun(s) !== null &&
             !worktreeStep(i) &&
-            !snapshotStep(s) &&
             !redTestsStep(s)
     );
     const setupIdx = steps.findIndex((s) => stepUses(s) === JOB_SETUP);
@@ -821,10 +663,6 @@ function checkAction(f: SourceFile, out: Violation[]): void {
     );
 }
 
-/** The check run `pr-check`'s lane job posts on a PR's head. */
-export const ADVISORY_LANE_CHECK = "check:lane (advisory)";
-/** The step that reads a Contained RED's pivot for that job's lane. */
-export const CONTAINED_SNAPSHOT_STEP = "Contained RED snapshot";
 /** The branch prefix of the Mergify queue's drafts. */
 const QUEUE_DRAFT_PREFIX = "mergify/merge-queue/";
 /** An `if:` that skips the queue's drafts — negated, so a positive
@@ -1178,52 +1016,6 @@ function checkOwnerMergeTrigger(
     }
 }
 
-export const HEALTH_WORKFLOW_FILE = ".github/workflows/health.yml";
-
-/** A Contained RED sends no email (ADR 0163 § 5, issue #8077): every `Verdict`
- *  step of health.yml — the run's failed-run email — asks `health:fix verdict`,
- *  which exits 0 for a contained lineage, instead of failing unconditionally;
- *  and the dry-run dispatch lists `escalate`, the rung of a transition to
- *  blocking owed on an idle ladder. */
-function checkHealthVerdictContained(
-    workflows: SourceFile[],
-    out: Violation[]
-): void {
-    const f = workflows.find((w) => w.path === HEALTH_WORKFLOW_FILE);
-    if (!f) return;
-    let doc: unknown;
-    try {
-        doc = parse(f.text);
-    } catch {
-        return; // reported by checkWorkflow
-    }
-    const jobs = isObj(doc) && isObj(doc.jobs) ? Object.entries(doc.jobs) : [];
-    for (const [id, job] of jobs) {
-        if (!isObj(job)) continue;
-        const fail = (message: string): void => {
-            out.push({
-                file: f.path,
-                job: id,
-                rule: "health-verdict-contained",
-                message,
-            });
-        };
-        const steps = asArray(job.steps).filter(isObj);
-        const verdict = steps.find((s) => s.name === "Verdict");
-        if (!verdict)
-            fail("no `Verdict` step — a RED left standing sends no email");
-        else if (!/\bhealth:fix verdict\b/.test(stepRun(verdict) ?? ""))
-            fail(
-                "the `Verdict` step must run `health:fix verdict`: failing unconditionally emails the owner for a Contained RED, which sends none (ADR 0163 § 5)"
-            );
-        const dispatch = steps.find((s) => s.name === "Dispatch health-fix");
-        if (dispatch && !/"escalate"/.test(String(dispatch.if ?? "")))
-            fail(
-                "the `Dispatch health-fix` condition must list `escalate`: a Contained RED that becomes blocking on the landing cap has an idle ladder rung, and no run would carry the transition"
-            );
-    }
-}
-
 export function checkStructure(input: StructureInput): Violation[] {
     const out: Violation[] = [];
     const localActions = new Set(
@@ -1234,13 +1026,9 @@ export function checkStructure(input: StructureInput): Violation[] {
     checkPassRunName(input.workflows, out);
     checkPassSetupRecord(input.workflows, out);
     checkOwnerMergeTrigger(input.workflows, out);
-    checkHealthVerdictContained(input.workflows, out);
-    checkDraftLanesRegenerateDerived(input.workflows, out);
-    checkAdvisoryLaneToken(input.workflows, out);
     checkHealthBladeSplit(input.workflows, out);
     if (input.mergify) {
         checkMergify(input.mergify, out);
-        checkAdvisoryLaneSkipsDrafts(input.workflows, out);
         checkBodyReadersSkipDrafts(input.workflows, out);
     }
     return out;
@@ -1249,100 +1037,6 @@ export function checkStructure(input: StructureInput): Violation[] {
 /** Anything in a token-holding step that could run code from the checkout. */
 const RUNS_CHECKOUT_CODE =
     /\b(bun|bunx|node|npm|npx|pnpm|yarn|python3?|sh|bash|zsh|source|eval)\b|(^|[\s"'=(])\.{0,2}\/[\w.]|\bscripts\//m;
-/** How a step's env or run can hold a token. */
-const HOLDS_TOKEN = /\bGH_TOKEN\b|\bGITHUB_TOKEN\b|github\.token|secrets\./;
-
-/** The violations of one advisory lane job; see `advisory-lane-token`. */
-function advisoryLaneTokenFaults(job: Record<string, unknown>): string[] {
-    const steps = asArray(job.steps);
-    const snapshotIdx = steps.findIndex(
-        (s) => isObj(s) && s.name === CONTAINED_SNAPSHOT_STEP
-    );
-    const snapshot = steps[snapshotIdx];
-    if (snapshotIdx === -1 || !isObj(snapshot))
-        return [
-            `no \`${CONTAINED_SNAPSHOT_STEP}\` step: the lane cannot read a Contained RED's names`,
-        ];
-    const faults: string[] = [];
-    const firstPrCode = steps.findIndex(
-        (s) => stepRun(s) !== null || !isCheckout(stepUses(s))
-    );
-    if (firstPrCode !== snapshotIdx)
-        faults.push(
-            "the snapshot must be the first step after the checkout: it holds a token, and anything earlier can run PR code"
-        );
-    if (stepUses(snapshot) !== null)
-        faults.push("the snapshot must be an inline `run:`, never an action");
-    const run = stepRun(snapshot) ?? "";
-    if (RUNS_CHECKOUT_CODE.test(run))
-        faults.push(
-            "the snapshot holds a token, so it may run only `gh` and `jq`: it names an interpreter or a path"
-        );
-    if (snapshot["continue-on-error"] !== true)
-        faults.push(
-            "the snapshot needs `continue-on-error: true`: an outage means nothing tolerated, not a failed lane"
-        );
-    const env = isObj(snapshot.env) ? snapshot.env : {};
-    if (env.HISTORY_QUERY !== historyQuery(HEALTH_CONTEXT))
-        faults.push(
-            "the snapshot's `HISTORY_QUERY` is not the verdict store's `historyQuery`"
-        );
-    if (!run.includes(`-F n=${HISTORY_DEPTH} `))
-        faults.push(`the snapshot must read \`-F n=${HISTORY_DEPTH}\` commits`);
-    const permissions = isObj(job.permissions) ? job.permissions : {};
-    if (permissions.statuses !== "read")
-        faults.push("the job needs `statuses: read` to read the pivot");
-    const laneIdx = steps.findIndex((s) =>
-        (stepRun(s) ?? "").includes("check:lane")
-    );
-    const lane = steps[laneIdx];
-    if (!isObj(lane) || laneIdx < snapshotIdx)
-        return [...faults, "no `check:lane` step after the snapshot"];
-    const laneEnv = isObj(lane.env) ? lane.env : {};
-    if (!String(laneEnv[CONTAINED_SNAPSHOT_ENV] ?? "").length)
-        faults.push(`the lane step must set ${CONTAINED_SNAPSHOT_ENV}`);
-    if (HOLDS_TOKEN.test(JSON.stringify(lane)))
-        faults.push(
-            "the lane step runs the PR's tests, so it must hold no token (ADR 0156 §8)"
-        );
-    return faults;
-}
-
-function checkAdvisoryLaneToken(
-    workflows: SourceFile[],
-    out: Violation[]
-): void {
-    const rule = "advisory-lane-token";
-    for (const f of workflows) {
-        let doc: unknown;
-        try {
-            doc = parse(f.text);
-        } catch {
-            continue; // reported by checkWorkflow
-        }
-        const jobs = isObj(doc) && isObj(doc.jobs) ? doc.jobs : {};
-        // A job-level `uses:` has its own rule (`reusable-call`).
-        const selfHosted = Object.values(jobs).some(
-            (j) =>
-                isObj(j) &&
-                typeof j.uses !== "string" &&
-                isSelfHosted(j["runs-on"])
-        );
-        if (selfHosted && f.text.includes(CONTAINED_SNAPSHOT_ENV))
-            out.push({
-                file: f.path,
-                job: null,
-                rule,
-                message: `${CONTAINED_SNAPSHOT_ENV} in a workflow with a self-hosted job: a lane that gates reads the pivot itself`,
-            });
-        for (const [id, job] of Object.entries(jobs)) {
-            if (!isObj(job) || job.name !== ADVISORY_LANE_CHECK) continue;
-            for (const message of advisoryLaneTokenFaults(job))
-                out.push({ file: f.path, job: id, rule, message });
-        }
-    }
-}
-
 /** The expression a job reads the PR body through. */
 const PR_BODY_EXPR = /\bgithub\.event\.pull_request\.body\b/;
 
@@ -1379,77 +1073,6 @@ function checkBodyReadersSkipDrafts(
                     rule: "draft-body-read",
                     message: `a job reading \`github.event.pull_request.body\` must skip the queue's drafts (an \`if:\` on \`${QUEUE_DRAFT_PREFIX}\`): there the body is Mergify's, not the queued PR's`,
                 });
-        }
-    }
-}
-
-/** The queue's entry reads the advisory lane, and Mergify re-reads entry
- *  conditions on its draft: a lane run on a draft that goes red dequeues the
- *  PR on a failed condition, with no `land-failed` (issue #5978's stranding).
- *  So the job posting that check must skip the queue's drafts (issue #5643). */
-function checkAdvisoryLaneSkipsDrafts(
-    workflows: SourceFile[],
-    out: Violation[]
-): void {
-    for (const f of workflows) {
-        let doc: unknown;
-        try {
-            doc = parse(f.text);
-        } catch {
-            continue; // reported by checkWorkflow
-        }
-        const jobs = isObj(doc) && isObj(doc.jobs) ? doc.jobs : {};
-        for (const [id, job] of Object.entries(jobs)) {
-            if (!isObj(job) || job.name !== ADVISORY_LANE_CHECK) continue;
-            if (!SKIPS_QUEUE_DRAFTS.test(String(job.if ?? "")))
-                out.push({
-                    file: f.path,
-                    job: id,
-                    rule: "queue-entry",
-                    message: `the job posting \`${ADVISORY_LANE_CHECK}\` must skip the queue's drafts (an \`if:\` on \`${QUEUE_DRAFT_PREFIX}\`): the queue's entry reads that check`,
-                });
-        }
-    }
-}
-
-/** A lane run on a PR merged with the base — the advisory lane on the merge
- *  ref, the queue's lane on its draft — judges a tree whose lockfile header
- *  is the merge-base's (ADR 0157): only `--regenerate-derived` makes
- *  `check:oracle` compare it per row, in the `draft` role (issue #6338). */
-function checkDraftLanesRegenerateDerived(
-    workflows: SourceFile[],
-    out: Violation[]
-): void {
-    for (const f of workflows) {
-        let doc: unknown;
-        try {
-            doc = parse(f.text);
-        } catch {
-            continue; // reported by checkWorkflow
-        }
-        const jobs = isObj(doc) && isObj(doc.jobs) ? doc.jobs : {};
-        for (const [id, job] of Object.entries(jobs)) {
-            if (!isObj(job)) continue;
-            const draftLane =
-                job.name === ADVISORY_LANE_CHECK ||
-                DRAFT_LANE_JOBS.has(`${f.path}#${id}`);
-            if (!draftLane || !Array.isArray(job.steps)) continue;
-            for (const step of job.steps) {
-                const run = stepRun(step);
-                if (run === null) continue;
-                // Each `check:lane` command line (never `check:lane-timing`)
-                // carries the flag before any comment.
-                const lanes = run
-                    .split("\n")
-                    .filter((l) => CHECK_LANE_CALL.test(l));
-                if (lanes.every((l) => LANE_REGENERATES.test(l))) continue;
-                out.push({
-                    file: f.path,
-                    job: id,
-                    rule: "derived-role",
-                    message: `\`check:lane\` here tests a PR merged with the base: it must pass \`${REGENERATE_DERIVED_FLAG}\`, or every PR touching a lockfile input reds on header drift (ADR 0157)`,
-                });
-            }
         }
     }
 }

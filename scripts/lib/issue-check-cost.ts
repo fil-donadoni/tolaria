@@ -3,7 +3,7 @@
 // claiming; the admission is a sibling ticket.
 //
 // The estimate reads what the issue declares — its `## Target files` — and
-// classifies each path with the SAME classifier `check:lane` runs on a real
+// classifies each path with the SAME classifier the lane runner used on a real
 // diff (`classifyPath`), never a second copy. Without readable Target files
 // the `area:*` label is the fallback hypothesis.
 

@@ -494,8 +494,7 @@ export function verdictCurrency(input: {
     return { current: true };
 }
 
-/** The line `--fresh` / `--settled` print on a stale tree — the one
- *  `derivePredicateAnswer` (`lib/health-step.ts`) reads the reason from. */
+/** The line `--fresh` / `--settled` print on a stale tree. */
 export function derivedStaleLine(why: string): string {
     return `derive:sync: this tree is derived-stale — ${why}`;
 }
@@ -508,13 +507,11 @@ export function refitStaleReason(failed: readonly string[]): string {
     return `the Bot refit artefacts lag the tree (\`bot:refit --check\` red: ${failed.length > 0 ? failed.join(", ") : "no step named"}) — derive:sync refits them after the merge`;
 }
 
-/** The mark `--settled`'s late line carries — what `derivePredicateAnswer`
- *  finds it by on a fresh (exit 0) answer. */
+/** The mark `--settled`'s late line carries. */
 export const DERIVED_LATE_MARK = "derived state is late";
 
 /** The line `--settled` prints, exit 0, when a maintenance job is late with
- *  the tip's Bot state (ADR 0159): since when, then the reason. Health
- *  carries everything after the dash onto its GREEN record. */
+ *  the tip's Bot state (ADR 0159): since when, then the reason. */
 export function derivedLateLine(why: string, sinceIso: string): string {
     return `derive:sync: this tree's ${DERIVED_LATE_MARK} — stale since ${sinceIso}: ${why}`;
 }

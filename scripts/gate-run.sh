@@ -58,9 +58,9 @@
 # prints the live runs.
 #
 # Usage:
-#   sh scripts/gate-run.sh [--replace] <bun-script> [args...]   # e.g. check:lane
+#   sh scripts/gate-run.sh [--replace] <bun-script> [args...]   # e.g. test:app
 #   sh scripts/gate-run.sh --list           # reap, then list live detached runs
-#   bun run gate:run check:lane
+#   bun run gate:run test:app
 #
 # Env:
 #   TOLARIA_GATE_RUN_WAIT_SECS  seconds this call may block (default 480)
@@ -478,11 +478,11 @@ if [ "$attached" -eq 0 ] && [ "$finished" -eq 0 ]; then
     : >"$LOG"
     date +%s >"$STARTF"
     git_head >"$HEAD_F"
-    # (head, base, end-head, command, green) is the record `land` reads to skip
-    # a lane it would pay a second time on the same tree (ADR 0136 §2): the
-    # rebased tip equal to `head`, the base tip equal to `base`, `end-head`
-    # equal to `head` (issue #4379 — the tree did not move under the gate),
-    # `command` exactly `check:lane`, and `green` present. `green` is removed
+    # (head, base, end-head, command, green) is the run's record (ADR 0136
+    # §2): a reader skips a gate it would pay a second time on the same tree
+    # when the rebased tip equals `head`, the base tip `base`, `end-head`
+    # equals `head` (issue #4379 — the tree did not move under the gate), the
+    # command is the one it asks about, and `green` is present. `green` is removed
     # above BEFORE `head`/`base` are rewritten, so a half-written record never
     # reads as a green run of the new tree.
     git_base >"$BASE_F"
@@ -514,8 +514,8 @@ if [ "$attached" -eq 0 ] && [ "$finished" -eq 0 ]; then
         # `green` outlives the `rc` file on purpose: `rc` is cleared the moment
         # a caller reads the verdict, `green` stays until the next run of the
         # same command in the same place starts — it is what `land` reads.
-        # The tree the gate FINISHED on (issue #4379, finding 2727). `land`
-        # refuses a green `check:lane` record whose end head differs from the
+        # The tree the gate FINISHED on (issue #4379, finding 2727). A reader
+        # refuses a green record whose end head differs from the
         # `head` written above: a lint-staged stash or a concurrent commit
         # moved the tree under the gate, so the verdict describes a tree
         # nobody had. Written BEFORE `green`, the same ordering as the rest

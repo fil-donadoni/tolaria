@@ -9,7 +9,7 @@
  * ambiguous allow-list entry. The verdict itself is `lib/test-hygiene.ts`.
  *
  * A lane step AND a `health` step (issue #4963): measured at 2–3 s in
- * `health`, it is under the ≤ 10 s lane budget, so `check:lane` runs it on
+ * `health`, it is under the ≤ 10 s lane budget, so the old per-PR lane ran it on
  * any diff carrying a test file, `__tests__/` support, the registry or its
  * allow-list (`CHEAP_GUARDS` in `check-lane.ts`). It was `health`-only by
  * issue #4490's "no new guard joins a PR-phase gate", and the price was that

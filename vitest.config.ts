@@ -40,8 +40,8 @@ const baseExclude = [
 // So they get their OWN project, selected by the `*.perf.test.ts` filename
 // suffix and excluded from every other project. `bun run test:perf` runs them
 // on demand, solo, when someone actually wants the number. NO gate runs them:
-// `bun run test` is still test:app → test:bot → test:blade, and `check:lane`
-// never names this project.
+// `bun run test` is still test:app → test:bot → test:blade, and no gate
+// plan names this project.
 //
 // The convention is enforced by `scripts/__tests__/perf-test-boundary.test.ts`,
 // which fails when a non-perf test file asserts on a clock delta — and also

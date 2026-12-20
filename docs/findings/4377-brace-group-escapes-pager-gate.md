@@ -14,7 +14,7 @@ exit code becomes `tail`'s: the precise failure § 3 exists to prevent, past the
 `bun run <script>` clause and the bare-gate clause alike.
 
 **Evidence.** Verified against `origin/staging` (before issue #4377's anchoring
-work) and against the fix branch: `{ sh scripts/gate-run.sh check:lane; } |
+work) and against the fix branch: `{ sh scripts/gate-run.sh test:app; } |
 tail` exits 0, ALLOWED, in both. The segmenting is deliberate and has its own
 test — `scripts/__tests__/hook-policy.test.ts`: "`;` must not join a gate into
 a pager segment" — so this is not a regression; it is a hole that the `;` rule

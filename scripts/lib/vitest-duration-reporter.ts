@@ -2,7 +2,7 @@
  * The vitest reporter behind health's test timeout headroom (issue #5484,
  * `lib/test-headroom.ts`). It sits BESIDE the default reporter, and only when
  * `TOLARIA_TEST_DURATIONS_DIR` names a directory — which only
- * `health-main.ts` sets — so no other run sees it.
+ * the test-headroom measurement run sets — so no other run sees it.
  *
  * At the end of each vitest invocation it writes one `DurationFile`: every
  * test that ran, its project, its duration and the timeout it ran under (its

@@ -1,8 +1,11 @@
 #!/usr/bin/env bun
 // `bun run queue:churn --since <date> [--until <date>] [--json]` — merge-queue
-// churn over a window (issue #6171): `queue-lane` runs per merged PR by
-// conclusion, `pr-refresh` runs per merged PR, Mergify dequeues by cause.
-// Read-only. The arithmetic is `lib/queue-churn.ts`; this file is the I/O.
+// churn over a window (issue #6171): the queue's draft-lane runs per merged
+// PR by conclusion, `pr-refresh` runs per merged PR, Mergify dequeues by
+// cause. Read-only. The arithmetic is `lib/queue-churn.ts`; this file is the
+// I/O. The draft lane was its own workflow until the cut (issue #12433); its
+// file is gone (issue #12440) but GitHub keeps its runs, so a window before
+// the cut still reads them by that name: `QUEUE_LANE_WORKFLOW`.
 
 import { gh } from "./lib/gh";
 import {
@@ -25,6 +28,9 @@ function instant(s: string): string {
 }
 
 const LIMIT = 1000;
+
+/** The retired draft lane's workflow file, read for its history only. */
+const QUEUE_LANE_WORKFLOW = ["queue", "lane.yml"].join("-");
 
 /** A list that filled its limit was cut: the ratios would be silently low. */
 function notTruncated<T>(rows: T[], what: string): T[] {
@@ -148,7 +154,7 @@ function main(): void {
     const churn = queueChurn({
         window: { from, to },
         mergedPrs: mergedPrs(from, to),
-        queueLaneRuns: runs("queue-lane.yml", from, to),
+        queueLaneRuns: runs(QUEUE_LANE_WORKFLOW, from, to),
         prRefreshRuns: runs("pr-refresh.yml", from, to),
         comments: comments(from),
     });

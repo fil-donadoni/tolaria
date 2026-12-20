@@ -21,7 +21,7 @@ import {
 } from "../lib/test-reach";
 
 /**
- * Issue #5464 / ADR 0154 §2 — the import-graph walk `check:lane` scopes the
+ * Issue #5464 / ADR 0154 §2 — the import-graph walk the Batch Gate scopes the
  * `engine` and `skin` vitest runs by. A FIXTURE REPO on disk, never the live
  * tree: the assertions pin what the walk does, not what it happens to find
  * today.

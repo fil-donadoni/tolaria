@@ -1,15 +1,8 @@
 /**
  * The decisions of `scripts/post-merge.ts` (issue #5644): which PRs a push to
- * the base merged, which worktree each leaves behind, and what the machine
- * that owns the Convex deployment seeds. Pure — the git, `gh` and spawn I/O
+ * the base merged and which worktree each leaves behind. Pure — the git, `gh` and spawn I/O
  * is the script's.
  */
-import {
-    CARD_INDEX_PATH,
-    DERIVE_SYNC_COMMIT_SUBJECT,
-    DERIVE_SYNC_PATHS,
-    LOCKFILE_PATH,
-} from "./derive-sync";
 import { issueOfBranch, issueWorktree } from "./issue-worktree";
 
 /** What `git` reports as the `before` of a push that created the branch. */
@@ -44,42 +37,6 @@ export function mergedPrNumbers(subjects: readonly string[]): number[] {
     return out;
 }
 
-/** Did the push change a card set — the diff that obliges a preset reseed? */
-export function cardSetsChanged(files: readonly string[]): boolean {
-    return files.some((f) => f.startsWith("convex/cards/sets/"));
-}
-
-/**
- * The paths whose change can move a Preset Deck list across its 75/75 gate
- * (issue #8453) beside a card set: the compiled lockfile — the card states
- * the gate counts, which a Grammar Rule or a lifted quarantine moves with no
- * card-set diff at all, in `derive:sync`'s commit — the card index (a
- * hand-written card's pool membership), the canonical lists themselves, and
- * the legality the payload must pass (pool maps, Format rules, banlist seeds).
- */
-const PRESET_GATE_PATHS: readonly string[] = [
-    "data/oracle-compiled.json",
-    "data/card-index.json",
-    "data/premodern-metagame-decks.json",
-    "data/modern-metagame-decks.json",
-    "data/modern-preset-decks.json",
-    "data/pioneer-metagame-decks.json",
-    // The legality the payload is checked against: the generated pool maps
-    // and the Formats' rules and banlist seeds.
-    "data/oracle-legality.json",
-    "convex/formats.ts",
-];
-
-/** Did the push change anything that can publish a Preset Deck list — a
- *  card set, or a path the 75/75 gate reads? Read over the range up to the
- *  tree the seed runs on (the derive commit, when the tip was stale). */
-export function presetGateMoved(files: readonly string[]): boolean {
-    return (
-        cardSetsChanged(files) ||
-        files.some((f) => PRESET_GATE_PATHS.includes(f))
-    );
-}
-
 /**
  * The worktree a merged PR's session left standing, from the PR's own head
  * branch and by the rule `wt:new` created it with. null when the branch names
@@ -98,61 +55,6 @@ export function mergedWorktree(
               issue,
               head.startsWith("fix/") ? "fix" : "feat"
           ).worktree;
-}
-
-export interface SeedPlan {
-    /** PRs whose `## Preset scenario` is registered, oldest first. */
-    scenarios: number[];
-    /** `seed:preset --all`: a card set or a 75/75 gate input changed, so every
-     *  preset list reseeds — and a list that just reached 75/75 publishes. */
-    presets: boolean;
-}
-
-/**
- * What the `seed` machine registers after the fast-forward. Nothing when the
- * fast-forward did not land: the seed resolves card names server-side against
- * the bundle pushed from the primary checkout's DISK (issue #3253), so seeding
- * a stale tree can never resolve the PR's own new card.
- */
-export function seedPlan(
-    fastForwarded: boolean,
-    prs: readonly number[],
-    changedFiles: readonly string[]
-): SeedPlan {
-    if (!fastForwarded) return { scenarios: [], presets: false };
-    return { scenarios: [...prs], presets: presetGateMoved(changedFiles) };
-}
-
-/** One commit the base gained after the pushed tip, oldest first. */
-export interface BaseCommit {
-    readonly sha: string;
-    readonly subject: string;
-    readonly files: readonly string[];
-}
-
-/**
- * The derive commit the seed waits for (ADR 0157, issue #6248): the first
- * commit after the pushed tip that is `derive:sync`'s — its subject, and
- * only its paths among its files (the derived paths, and the card index its
- * drift sweep may write beside the lockfile, never alone — issue #6687), at
- * least one. Fresh by construction:
- * the base's writer regenerated the whole tree it sits on, so the primary
- * may be fast-forwarded to it and the seed resolve names against its disk.
- * Null when the base holds none yet. A later commit under the subject with
- * a foreign file is not it (`land`'s `VERIFY_MERGED_TIP` reads it the same).
- */
-export function deriveCommitAmong(
-    commits: readonly BaseCommit[]
-): string | null {
-    const found = commits.find(
-        (c) =>
-            c.subject === DERIVE_SYNC_COMMIT_SUBJECT &&
-            c.files.length > 0 &&
-            c.files.every((f) => DERIVE_SYNC_PATHS.includes(f)) &&
-            (!c.files.includes(CARD_INDEX_PATH) ||
-                c.files.includes(LOCKFILE_PATH))
-    );
-    return found?.sha ?? null;
 }
 
 /**

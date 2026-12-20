@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * `bun run batch:gate` — the Batch Gate of ADR 0191 §2 (issue #12427): plans
- * what the diff owes (`lib/gate-plan.ts`) and runs it. It sits BESIDE
- * `check:lane`, switched off at the cut (issue #12433); `gate.yml` calls it,
+ * what the diff owes (`lib/gate-plan.ts`) and runs it. It replaced
+ * the per-PR lane, deleted in issue #12440; `gate.yml` calls it,
  * one `--job` per runner.
  *
  * Usage:
@@ -20,7 +20,7 @@
  *        # one of the gate workflow's parallel jobs (`jobSteps`); without it,
  *        # the whole plan in one process
  *
- * Refuses a dirty tree, like `check:lane`: the derived-state step rewrites
+ * Refuses a dirty tree, like the lane runner did: the derived-state step rewrites
  * files, and they are put back to HEAD when the run ends — the gate commits
  * nothing (ADR 0191 §2).
  */

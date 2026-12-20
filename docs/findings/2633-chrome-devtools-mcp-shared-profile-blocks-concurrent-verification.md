@@ -31,7 +31,7 @@ which `bun run check:ui` does not cover (confirmed: no `telemetry`/`dashboard`
 surface in `scripts/ui-gate/surfaces.ts`). The dashboard change shipped
 without that receipt — stated explicitly in the PR body rather than silently
 skipped — solely because of this contention, not because the work was
-untested (`check:lane` is green, and a new `history-filters.test.ts` exercises
+untested (the old per-PR lane is green, and a new `history-filters.test.ts` exercises
 the actual glossary-sourced rendering through happy-dom).
 
 **Why it may not deserve its own issue yet.** This is infra/tooling, not

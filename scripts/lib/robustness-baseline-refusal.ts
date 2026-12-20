@@ -16,10 +16,10 @@
 // row (the entry is robust now), or re-point it to the issue that owns it next.
 //
 // What this does NOT catch, by design: a pin created or cleared by a weight or
-// search change whose PR closes no owner. That is the audit's accepted
-// health-only blind spot (the post-verdict audit, `lib/health-robustness-audit.ts`). Nor an owner
+// search change whose PR closes no owner — the scheduled `blade-robustness`
+// run sees that one (issue #12439). Nor an owner
 // closed outside the PR body (a sidebar link, a commit message): the body's
-// closing keywords are the same reading the RED gate makes (`closingIssueRefs`).
+// closing keywords are GitHub's own (`closingIssueRefs`).
 //
 // The baseline read is the PR's tree BEFORE `land` rebases: a row the base
 // already deleted or re-pointed still refuses a stale branch — rebase it first.

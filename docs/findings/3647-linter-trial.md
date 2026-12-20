@@ -19,7 +19,7 @@ recorded in the rule-gap section for comparison only.
 - **Baseline:** `bunx eslint .` — eslint 9.39.4, typescript-eslint 8.59.4,
   eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.2, the
   checked-in `eslint.config.js`. This is exactly `bun run lint`, the step
-  `check:all:inner` runs over the whole tree. `check:lane` already scopes eslint
+  `check:all:inner` runs over the whole tree. the old per-PR lane already scopes eslint
   to the diff's paths, so the full-tree figure matters only for `check:all`,
   `check:pr` (the `full` lane) and `release`.
 - **Effective ruleset:** `eslint --print-config` on one `.ts` and one `.tsx`
@@ -66,7 +66,7 @@ recorded in the rule-gap section for comparison only.
   barely load-sensitive at this range; oxlint used all 8 threads.
 - **oxlint exits 1** on every whole-tree run because of the 19 findings below;
   the times include reporting them.
-- **The one-file row** is what `check:lane` pays per lintable path today:
+- **The one-file row** is what the old per-PR lane pays per lintable path today:
   0.54 s against 0.07 s.
 - **eslint `--cache`** (cache file in the session scratchpad) costs 3 s more
   cold and 1.4 s warm. Every enabled rule is single-file and none is type-aware,
@@ -130,7 +130,7 @@ green", in either direction.
 **Do not adopt oxlint now. If the full-tree lint is worth shortening, take
 `eslint --cache` first.**
 
-1. **The cost is narrower than 43 s suggests.** The per-PR path (`check:lane`)
+1. **The cost is narrower than 43 s suggests.** The per-PR path (the old per-PR lane)
    lints only the diff's files, at about 0.5 s a file. The full 43 s is paid by
    `check:all` / `check:pr` (the `full` lane, which `land` also runs for a mixed
    diff) and by `release`. This trial did not measure lint's share of

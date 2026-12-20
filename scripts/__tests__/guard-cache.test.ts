@@ -19,7 +19,6 @@ import {
     STUB_COVERAGE_GUARD_INPUTS,
     type GuardInputs,
 } from "../lib/guard-cache";
-import { healthGateEnv } from "../lib/health-step";
 import { crLintInputs } from "../check-cr-citations";
 import { oracleGuardInputs } from "../check-oracle-lockfile";
 
@@ -128,16 +127,6 @@ describe("guard cache — when it runs (issue #3646)", () => {
         );
         expect(moved).toMatchObject({ kind: "run", reason: "miss" });
         expect(moved.hash).not.toBe(hash);
-    });
-
-    it("release runs regardless: the health gate's env bypasses a recorded PASS", () => {
-        recordGreen();
-        const env = healthGateEnv({ TOLARIA_GATE_HELD: "1" });
-        expect(env[GUARD_CACHE_BYPASS_ENV]).toBe("off");
-        expect(decide(INPUTS, { root, cacheDir, env })).toMatchObject({
-            kind: "run",
-            reason: "bypassed",
-        });
     });
 
     it("outside a git work tree → runs, never skips", () => {

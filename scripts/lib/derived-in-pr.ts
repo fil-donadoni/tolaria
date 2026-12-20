@@ -7,7 +7,7 @@
  * generators still write the derived bytes locally — a worktree's tests need
  * fresh ones — so at hand-off `land:ready` restores them to the merge-base
  * (`restoreHeaderHashes`, the catalogue files checked out whole), and
- * `check:lane`'s `check:derived-in-diff` guard reds a diff that still moves
+ * the `check:derived-in-diff` guard (a diff guard) reds a diff that still moves
  * them (`derivedCarried` → `derivedInDiffProblems`).
  *
  * The lockfile is split: its ROWS are the PR's, its four header hashes are

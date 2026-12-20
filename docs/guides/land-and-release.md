@@ -21,10 +21,9 @@ A session ends at step 7, on the gate's green (ADR 0191 §5,
 the PR into a batch, runs the same gate on the batch's draft and merges. A red
 gate relabels the PR `land-failed`; `queue:plan` makes it a repair pick.
 
-> **Since the cut (ADR 0191, issue #12433)** the sections below "The
-> `housekeeping` cron" — the batch health gate, the RED path, the glossary's
-> lane and health gates — are the record of what the queue and `release` used
-> to run: Scheduled Health reports and never holds
+> **Since the cut (ADR 0191, issue #12433)** the full suite is not a
+> landing's or a release's business: Scheduled Health runs it every three
+> hours, files `health-red` issues and never holds
 > ([github-pipeline.md](github-pipeline.md#scheduled-health)), and `release`
 > is a fast-forward, a deploy and one check (issue #12434, [Releasing the
 > base branch](#releasing-the-base-branch-to-production)).
@@ -78,8 +77,7 @@ Nothing runs between the commit and the PR. `bun run batch:gate --plan`
 prints what the gate will run for the diff (`tsc`, the admitted guards, the
 tests one import hop away, the Bot job when owed) and runs nothing;
 `--job=types` runs the compile share locally, which `land:ready` does for
-you. `bun run gate:run check:lane` is still a runnable command, and no merge
-waits on it. Formatting is never a gate: Prettier formats code and CSS at
+you. Formatting is never a gate: Prettier formats code and CSS at
 commit (lint-staged), and nothing checks it (ADR 0191 §7).
 
 No PR owes a browser walk: `bun run check:ui --surface=<ids>` is a tool for
@@ -167,32 +165,6 @@ runner, on every push to the base and hourly
 Until a PR's steps have run, its issue may still carry `in-progress`: that is
 harmless, since the session cap counts OPEN claimed issues only.
 
-### The batch health gate — a schedule, not a cadence
-
-> **Replaced at the cut** by [Scheduled Health](github-pipeline.md#scheduled-health): `health.yml` runs on dispatch only, and no verdict holds a pick or the queue. The text below is the record; `release` still runs this gate on the tip (issue #12434).
-
-The full offline gate is not a landing's business, but it is not a release's
-either: between releases the base tip could stand red for the 1–2 days
-observed. It runs per BATCH (ADR 0136 §6) — and since issue #5655 the batch is
-a clock: `.github/workflows/health.yml` runs `bun run health --scheduled
---retry-infra` (ADR 0156 §4). A landing records nothing and detaches no
-decision; the 20-landing / 8 h counter, its ledger and the health runner that
-read it were deleted.
-
-- **Dedup.** By sha: a tip already GREEN is not gated again, and a tip health
-  has already been started for is not started twice (that stamp expires after
-  90 min, so a run killed before it wrote a verdict costs one window).
-- **Verdict.** The commit status `context=health` on the gated sha is the only
-  store; a RED stands there until a GREEN, or a proved repair's AMBER, answers
-  it. `queue:plan` refuses the next PICK, the queue holds every PR but a
-  declared repair (`pr-gate`'s `base-health`), and the repair starts with
-  `bun run health:fix`.
-- **Repair.** `bun run health:fix repair-issue --issue=<N>` records the repair
-  issue on the pivot; the queue admits the PR that closes it. On its merge,
-  `health-early`'s `amber` job runs `bun run health:fix amber --sha=<tip>`: every
-  failing test the RED names green on the merged tip turns the lineage AMBER and
-  reopens the queue (issue #7990).
-
 ## Releasing the base branch to production
 
 `bun run release` — the `release` workflow's dispatch, or by hand with
@@ -261,17 +233,13 @@ hash of `printId` (`cardId` for `definitionTokenPrints`), compares each
 bucket's content digest with the one stored in `printsSyncBuckets`, and
 upserts only the buckets that differ, recording a bucket's digest after its
 batch lands (an interrupted run resumes the rest). An empty table, no stored
-digests or an edited rarity override owe every bucket. Four places run it, all
+digests or an edited rarity override owe every bucket. Three places run it, all
 through `bun scripts/prints-sync.ts`:
 
 - **Local deployment, at start**: `bun run dev` runs `bun run prints:ensure`
   (`--if-stale --warn-only`) after `catalogue:ensure`. A stale or empty
   deployment downloads the Scryfall bulk and syncs; a fresh one costs one
   query. A failure prints `prints-sync: FAILED` and `dev` continues.
-- **Local deployment, after a landing**: `post-merge`'s seed leg runs
-  `prints-sync --if-stale --warn-only` after fast-forwarding the primary,
-  before seeding preset scenarios, so a new card's scenario opens with its
-  token art.
 - **Production**: the [`prints-sync`](github-pipeline.md#prints-sync)
   workflow, daily at 03:17 UTC and on a dispatch, on a GitHub-hosted runner
   (issue #12432, ADR 0191 § 4). It checks out the release branch and runs
@@ -289,72 +257,12 @@ through `bun scripts/prints-sync.ts`:
   also ignores the stored bucket digests and upserts every row.
 - `--dry-run` builds the rows and writes nothing.
 
-### The RED path: the fix loop
-
-A RED verdict starts a repair rather than ending the run (ADR 0118). One round
-is one health gate plus at most one fix:
-
-1. `release` hands the red tip to `bun run health:fix`, which spawns an
-   **interactive** Claude session on the `/health-fix` skill. That session
-   reproduces the failing step in a detached worktree at the tip, fixes it
-   forward with a test closing the CLASS of the failure, opens an issue and a
-   PR, and hands it off with `bun run land:ready` like any other change. It
-   never reverts, and it never calls `release` itself.
-2. The session's last act is a **verdict file**,
-   `.claude/telemetry/health/fix-verdict.json` — an interactive `claude` exits
-   0 whatever happened inside it, so the exit status carries no answer.
-   `handed-off` (naming the PR, labelled `ready-to-land`) or `stuck`, and nothing
-   else.
-3. Parsing is **fail-closed**: no file, unparsable JSON, an unknown outcome or
-   a verdict about another sha all read as `stuck`, which ends the loop and
-   leaves the RED standing.
-4. On `handed-off`, `release` waits for the queue, up to **2 h**
-   (`repairQueueStep`). Merged: the base tip is re-read from the remote and the
-   next round gates the fixed tree. Closed, `land-failed` or past the bound:
-   the handover.
-
-Bounds and switches:
-
-| Flag                   | Effect                                                                 |
-| ---------------------- | ---------------------------------------------------------------------- |
-| (none)                 | up to **three** rounds, then the handover                              |
-| `--max-fix-attempts=N` | moves the bound; refuses `N < 2` (a bound of 1 never re-gates the fix) |
-| `--no-fix`             | the pre-ADR-0118 behaviour: refuse on RED, spawn nothing               |
-| `--dry-run`            | unchanged — prints the tips, gates nothing, spawns nothing             |
-
-Three rather than one because the health gate stops at its FIRST failing step
-and `bun run test` runs its three suites in series: a tip red at `test:app`
-and then at `test:bot` is two legitimate reds, not an oscillating fixer.
-
-**No terminal, no spawn.** `health:fix` refuses when stdin is not a TTY and
-prints the command to type by hand — the fixer grills on ambiguity, and a
-question asked into a pipe hangs the run. So `release` inside another Claude
-session, or under `nohup`, behaves exactly as it did before ADR 0118.
-The `release` job passes `--no-fix` for the same reason: it **fails** on RED
-rather than spawning a fixer nobody authorised, and [the RED ladder](github-pipeline.md#g-red-ladder) takes it.
-
-`bun run health:fix` on its own is the manual entry point — same skill, same
-verdict, no release. It is how a standing RED blocking the AFK loop
-gets cleared. It refuses, each with its reason: no standing `RED` (exit 0), a
-RED with no health record behind it, a record about another sha, a record
-that is `running` or `green`, and no TTY.
-
 ### When release refuses
 
-- **RED, and the [fix loop](#g-fix-loop) gave up.** The handover names what every round
-  attempted, then the refusal verbatim; the RED stands and holds the queue until
-  it is gone. A `stuck` verdict means the fixer would not
-  defend its own repair — read its issue, fix forward on the base branch like
-  any PR (never stack unrelated work on a blocking RED, never silence a test), then
-  `release` again. Attribution over a batch of N landings costs at most
-  ⌈log₂ N⌉ health runs.
 - **Non-fast-forward.** The release branch has a commit the base branch lacks
   (someone pushed to it directly). In a detached worktree at `origin/<base>`:
   `git merge origin/<release>`, `git push origin HEAD:refs/heads/<base>`, then
   `release`. Do not rebase or force anything.
-- **"health record is about X, not the base tip".** Another health run wrote
-  the record for a different sha between your fetch and the read — the base
-  branch moved. Run `release` again.
 
 ## Glossary
 
@@ -367,47 +275,13 @@ releases; never deployed.
 ### <a id="g-release-branch"></a>Release branch
 
 The production branch — `branches.release`, `main` today. Moves only by a
-fast-forward from a health-proven base tip, only through `release`. The
+fast-forward from the base tip, only through `release`. The
 primary checkout keeps it checked out.
-
-### <a id="g-lane-gate"></a>Lane gate
-
-`bun run check:lane`: the checks a diff owes, chosen by which paths it
-touches, degrading to the whole `check:pr` on anything it cannot place. The
-gate every landing pays ONCE, under the lock on the rebased tree, and skips
-when that (tip, base) was already gated green (ADR 0136 §1–2).
-
-### <a id="g-health-gate"></a>Health gate
-
-`scripts/health-main.ts`: the full gate (`check:all`, the derived Op census
-`check:gaps`, all three test suites, and last — at `release` only
-(`--release`) — the browser step `smoke:browser`, never RED on the environment, issue #4962; a batch run owes none
-and records it `skipped` (issue #5378); no run walks `check:ui --all`, a
-command run by hand (ADR 0131, issue #6143) — `HEALTH_SCRIPTS` in
-`scripts/lib/health-step.ts`) on one
-branch tip, leaving a durable verdict under
-`.claude/telemetry/health/`. Runs at release, per batch of landings, or by hand
-— never per landing (ADR 0116; the per-landing version cost ~213 minutes of
-the machine a day and produced 1.4 contention false-REDs a day).
-
-### <a id="g-batch-health"></a>Batch health gate
-
-The scheduled run of the [health gate](#g-health-gate):
-`.github/workflows/health.yml`, `bun run health --scheduled --retry-infra`
-(ADR 0156 §4, issue #5655). It replaced a landing-count cadence, deduplicated
-by sha, that `land` once detached.
-
-### <a id="g-fix-loop"></a>Fix loop
-
-`release`'s bounded repair of a RED base tip (ADR 0118): up to three rounds of
-[health gate](#g-health-gate) → `bun run health:fix` → an interactive
-`/health-fix` session → a fail-closed verdict file. Never spawns without a
-TTY; `--no-fix` disables it, as the `release` job does.
 
 ### <a id="g-heavy-tier"></a>Heavy tier
 
 What `scripts/gate.ts` wraps the full suites and `land`'s one command in: the
 `min(ncpu - 1, 4)` worker cap and the issue-worktree guard. The light tier
-(`check:lane` by itself, targeted vitest) keeps 2 workers. It holds no lock: the
-machine-wide mutex it once took was retired by PR #7519; one
-[`lane` runner](github-pipeline.md#g-lane) now serialises the gates.
+(`check:pr`, `batch:gate`, targeted vitest) keeps 2 workers. It holds no lock: the
+machine-wide mutex it once took was retired by PR #7519, and since the cut
+(ADR 0191) every gate runs on GitHub-hosted runners.

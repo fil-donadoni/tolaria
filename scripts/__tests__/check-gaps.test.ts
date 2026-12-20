@@ -78,15 +78,6 @@ describe("check:gaps runs in health and in the lane, composed by no package scri
         );
     });
 
-    it("health-main reads the list rather than keeping its own copy", () => {
-        const src = fs.readFileSync(
-            path.join(ROOT, "scripts/health-main.ts"),
-            "utf8"
-        );
-        expect(src).toContain("splitHealthGates(HEALTH_SCRIPTS)");
-        expect(src).not.toMatch(/"check:gaps"/);
-    });
-
     // The census is offline and costs <1 s, so it runs in the lane, admitted
     // by a diff that can move it (issue #4963) — never composed into
     // `check:all`/`check:pr`, which every diff pays whole.

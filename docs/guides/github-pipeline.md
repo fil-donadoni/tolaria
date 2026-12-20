@@ -14,7 +14,6 @@ operating manual of that stack, and what it says is what runs.
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [gate](#gate), [scheduled-health](#scheduled-health), [The merge queue](#the-merge-queue)                         | what a merge waits on, what finds the rest, how a batch lands             |
 | [Secrets](#secrets), [Repository settings](#repository-settings-checklist)                                        | what GitHub must be configured with                                       |
-| [Rolling the cut back](#rolling-the-cut-back)                                                                     | the steps that restore the pipeline of before the cut                     |
 | [Workflows](#workflows)                                                                                           | one section per workflow: its trigger, runner, and what it does           |
 | [The runners on a machine](#the-runners-on-a-machine), [Install](#install), [Pause and resume](#pause-and-resume) | set up, stop or restart a machine (agent passes)                          |
 | [Jobs](#jobs)                                                                                                     | the shape every job shares, and the [structure guard](#g-structure-guard) |
@@ -36,51 +35,12 @@ the full suite on the tip and files what it finds. A PR the queue refuses
 retroactively, so a PR already `ready-to-land` waits forever and `gate:wait`
 answers 75. One push, or close and reopen, starts it.
 
-**Switched off at the cut, not deleted** (issue #12440 deletes them after a
-week): [`queue-lane`](#queue-lane), [`pr-check`](#pr-check),
-[`health`](#health) and `health-early`, [`health-fix`](#health-fix),
-and `post-merge`'s `seed`, `bot-replay`, `nightly` and `repair-watch` jobs.
-`ui-batch` is deleted outright: the walk is [`ui-nightly`](#ui-nightly)
-(issue #12435). Each keeps only a manual trigger; its section below
-is the record of what it did, and [Rolling the cut back](#rolling-the-cut-back)
-is how it returns. A change edits the section it concerns and leaves the rest
-alone (issue #5942).
-
-## Rolling the cut back
-
-The cut is one squashed commit on the base plus two settings the owner
-changed by hand. To go back to the pipeline of before it, in this order:
-
-1. **Ruleset first** (Settings → Rules → the base branch's ruleset): the
-   required status checks go back to what they were before the cut
-   (`trusted-author` only; `gate` removed). The revert deletes `gate.yml`,
-   so no `gate` check can ever appear on the revert's own head.
-2. **Revert the commit**: `git revert <the cut's sha>` on a branch, PR, merged
-   by the owner by hand with the hatch (`TOLARIA_ALLOW_MANUAL_MERGE=1 gh pr
-merge <PR#> --squash --admin`; `merge:manual` refuses a head with no
-   `gate` run, and the queue never takes a `.github/` PR). That one revert
-   restores everything in the repository: the `on:` triggers of
-   `queue-lane.yml`, `pr-check.yml`, `health.yml`, `health-early.yml` and
-   of `post-merge.yml`'s `seed`, `bot-replay`, `nightly` and `repair-watch`
-   jobs (not the UI batch walk: issue #12435 deleted it with the scoper and
-   the receipts it read, so a rollback keeps the nightly walk); the self-hosted `derive` runner of `housekeeping`
-   and `pr-refresh`; the old `.mergify.yml` (one PR per draft, `queue-lane`
-   the merge condition, the RED ladder's priorities and holds); the RED hold
-   in `queue:plan` and the dispatcher; the old `land:ready`, `pr:body-check`,
-   skill and docs.
-3. **A partial rollback, without the revert** — re-enable one old workflow:
-   restore its `on:` block from `git show <the cut's sha>^:.github/workflows/<file>`;
-   the queue alone: `git checkout <the cut's sha>^ -- .mergify.yml`. Either
-   is a `.github/`/`.mergify.yml` PR the owner merges by hand.
-4. **Runners**: `bun run runner status` on both machines must list the `lane`
-   and `derive` runners online before the reverted workflows fire; they were
-   never uninstalled by the cut.
-5. **Health**: dispatch `health` once (`gh workflow run health.yml -f
-job=gate`) so a verdict exists on the tip — `base-health` reads it.
-6. **Open PRs** get the old checks at their next push.
-
-The secrets of [§ Secrets](#secrets) can stay: nothing of the old pipeline
-reads them.
+**The pipeline of before the cut is gone.** It was switched off at the cut
+and deleted a week later, with no rollback used (issue #12440, ADR 0191 §9):
+the per-PR lane, the health verdict and its RED ladder, the bisect and the
+auto-revert, the queue's fixup and the post-merge seed, Bot replay and nightly
+jobs. The cut's commit and this file's history are its record. The UI walk is
+[`ui-nightly`](#ui-nightly) (issue #12435).
 
 ## Secrets
 
@@ -105,10 +65,10 @@ A machine declares how many [runners](#g-runner) of each
 | [Label](#g-label)   | MacBook | Huawei | What it runs                                                                                  |
 | ------------------- | ------- | ------ | --------------------------------------------------------------------------------------------- |
 | [`pass`](#g-pass)   | 2       | 2      | one Claude Code session (`/next-ticket`) per job                                              |
-| [`lane`](#g-lane)   | 1       | 0      | the gates a merge or a verdict waits on: queue checks, health, release                        |
-| [`maint`](#g-maint) | 1       | 1      | every other duty: post-merge sync, the Bot-play replay, nightly, reports                      |
-| [`seed`](#g-seed)   | 1       | 0      | jobs that need the owner's Convex deployment (scenario seeds) — the MacBook's                 |
-| `derive`            | 1       | 1      | the short duties something waits on: `housekeeping`, `repair-watch`, `pr-refresh`, `pr-fixup` |
+| [`lane`](#g-lane)   | 1       | 0      | nothing since the cut: the gates of the pipeline before ADR 0191 ran here (rule `lane-role`)  |
+| [`maint`](#g-maint) | 1       | 1      | the machine duties: post-merge `sync` / `sweep`, `corpus-repin`, `bot-costs-refresh`          |
+| [`seed`](#g-seed)   | 1       | 0      | nothing since `issue-band` went (issue #13737): it held the owner's Convex deployment's jobs  |
+| `derive`            | 1       | 1      | nothing since the cut: its short duties moved to GitHub-hosted runners or were deleted        |
 | `host:<name>`       | all     | all    | pins a job to one machine when it must                                                        |
 
 GitHub adds `self-hosted`, the OS and the architecture to every runner by
@@ -259,16 +219,14 @@ Check one: `systemctl --user status tolaria-gh-runner@<name>.service`,
 ### Heartbeat — the fallback clock
 
 **GitHub's `schedule` is best-effort** (issue #7445): measured, `afk-dispatch`'s
-`*/30` fired 3–6 times a day with gaps of 3–6 h (one of 44 h), `health`'s
-two-hourly 3–5 times. The schedules stay, but the clock is the heartbeat (ADR
+`*/30` fired 3–6 times a day with gaps of 3–6 h (one of 44 h), the pre-cut
+health's two-hourly 3–5 times. The schedules stay, but the clock is the heartbeat (ADR
 0156 Amendment IV): every ten minutes `bun run heartbeat`
 (`scripts/heartbeat.ts`, decisions in `scripts/lib/heartbeat.ts`) dispatches
 `afk-dispatch.yml` when its newest run, of any event, is older than 30 min and
-none is queued or running. It dispatches no health run (issue #12645): it used
-to dispatch `health.yml` `job=gate` on a tip with no verdict, which after the
-cut kept the old self-hosted health — and its `health-fix` chain — running on
-the owner's machine. [Scheduled Health](#scheduled-health) is GitHub's
-schedule and holds nothing.
+none is queued or running. It dispatches nothing else (issue #12645):
+[Scheduled Health](#scheduled-health) runs on GitHub's schedule and holds
+nothing.
 
 A disabled workflow (the kill switch) is never dispatched; an unreadable
 fact dispatches nothing (the next tick is ten minutes away). Both machines
@@ -280,14 +238,13 @@ The tick also **flags**, dispatching nothing (issue #9065): a `pr-gate` or
 URL is named), and a `ready-to-land` PR or `mergify/merge-queue/` draft whose
 head has had no `trusted-author` status for 20 min (the PR is named). A flag
 prints under `queue gate` in `runner status` and exits the tick 1. Cost: 3 `gh`
-calls plus one status read per queued PR. No owner notification: none exists
-for health REDs either.
+calls plus one status read per queued PR. No owner notification.
 
 The tick also **publishes this host's Host Load Report** (issue #12058, ADR
 0156 Amendment X): a `HOST_LOAD_<HOST>` repository Actions variable (`<HOST>` = the
 `machine.json` host the runners are labelled with, the OS hostname when none is
-installed), one per host, overwritten in place (a status per tick would crowd the health verdict
-off the tip's first status page), so the dispatcher can read each machine's load. Fields: `memFreePct`,
+installed), one per host, overwritten in place (a status per tick would crowd the tip's status
+page), so the dispatcher can read each machine's load. Fields: `memFreePct`,
 `swapUsedPct`, `pressure` (macOS `kern.memorystatus_vm_pressure_level`; Linux
 PSI `some avg60`), `load1`, `ncpu`, `sampledAt`; `manualSessions` (`claude`
 processes not below a runner's `Runner.Worker`, an owner's hand-run session),
@@ -412,20 +369,17 @@ why no outsider-triggerable job may reach a self-hosted runner at all.
 
 ### Serialising heavy work
 
-By [runner labels](#g-label), never by a `concurrency` group: a group keeps
-ONE pending job and cancels the older pending one, which would silently drop
-a queue check or a health run. One [`lane`](#g-lane) runner (the MacBook's,
-ADR 0160) runs one gate at a time, one [`maint`](#g-maint) runner per
-machine one duty at a time. A hosted-only workflow may use a group
-with `cancel-in-progress` to drop a superseded run (`pr-check` does). The
-self-hosted exceptions are the jobs that MUST run one at a time across
-machines and lose nothing when a pending run is dropped: the
-[dispatcher](#g-dispatcher) ([§ afk-dispatch](#afk-dispatch)) and the shared
-post-merge duties `housekeeping` and `nightly` ([§ post-merge](#post-merge)),
-listed in `SERIALISED_DISPATCHERS` / `SERIALISED_JOBS` of the
-[structure guard](#g-structure-guard). One self-hosted job cancels instead:
-[`queue-lane`](#queue-lane), whose older run is worthless once its PR has a
-newer draft (`SUPERSEDED_JOBS`, issue #6020).
+On a self-hosted runner, by [runner labels](#g-label), never by a
+`concurrency` group: a group keeps ONE pending job and cancels the older
+pending one, which would silently drop a duty. One [`maint`](#g-maint)
+runner per machine runs one duty at a time. A hosted-only workflow may use a
+group with `cancel-in-progress` to drop a superseded run (`gate` does). The
+exceptions are the jobs that MUST run one at a time across machines and lose
+nothing when a pending run is dropped: the [dispatcher](#g-dispatcher)
+([§ afk-dispatch](#afk-dispatch)), the post-merge duty `housekeeping`
+([§ post-merge](#post-merge)) and [`pr-refresh`](#pr-refresh), listed in
+`SERIALISED_DISPATCHERS` / `SERIALISED_JOBS` of the
+[structure guard](#g-structure-guard).
 
 ## Workflows
 
@@ -437,21 +391,18 @@ newer draft (`SUPERSEDED_JOBS`, issue #6020).
 | [`post-merge`](#post-merge)                                                                                            | push to the base branch, hourly, dispatch                                                 | `housekeeping`: GitHub-hosted; `sync`, `sweep`: `maint` per machine | the derived-state commit after each batch; the machines' own checkouts and worktrees                                       |
 | [`pr-refresh`](#pr-refresh)                                                                                            | push to the base branch; every 30 min                                                     | GitHub-hosted `ubuntu-24.04`                                        | rebases the queued PRs the push conflicts with or touches                                                                  |
 | [`release`](#release)                                                                                                  | dispatch (`dry_run`, `deploy_only`)                                                       | GitHub-hosted `ubuntu-24.04`                                        | a fast-forward of the release branch, the Vercel deploy, one request to production                                         |
-| [`lane-timing`](#lane-timing)                                                                                          | dispatch (`host`), push of a `lane-timing/**` branch                                      | `[self-hosted, maint, host:<machine>]`                              | the same lane on an owner's machine, to compare timings (phase 0)                                                          |
 | [`afk-dispatch`](#afk-dispatch)                                                                                        | `ready-for-agent` label, every 30 min, dispatch                                           | `[self-hosted, pass]`, one at a time                                | picks, claims and dispatches AFK passes, or holds                                                                          |
 | [`afk-pass`](#afk-pass)                                                                                                | dispatch (`issue`, `model`, `resume`, `host`) — from the dispatcher                       | `[self-hosted, pass]` (+ `host:` for a resume)                      | one `/next-ticket` pass, its WIP push and its record                                                                       |
 | [`pr-gate`](#pr-gate)                                                                                                  | `pull_request_target`, every 15 min, dispatch                                             | GitHub-hosted `ubuntu-24.04`                                        | the [`trusted-author`](#g-trusted-author) status                                                                           |
 | [`owner-merge`](#owner-merge)                                                                                          | `pull_request_target`, `labeled` (`ready-to-land` only)                                   | GitHub-hosted `ubuntu-24.04`                                        | fails on purpose for a PR the queue refuses: the failed-run email is the owner's cue                                       |
-| [`pr-fixup`](#pr-fixup)                                                                                                | dispatch (`pr`, `fixes`) — from `pr-check` or by hand                                     | `[self-hosted, derive]`                                             | regenerates a stale generated artefact and pushes it                                                                       |
 | [`corpus-repin`](#corpus-repin)                                                                                        | Sunday 22:00 UTC, dispatch (`dry_run`)                                                    | `[self-hosted, maint]`                                              | re-pins the Card Corpus, regenerates what follows, settles the merge blockers, queues the PR                               |
-| [`bot-costs-refresh`](#bot-costs-refresh)                                                                              | daily 04:30 UTC, dispatch                                                                 | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from health's walls; a data PR only when a row changed                                  |
+| [`bot-costs-refresh`](#bot-costs-refresh)                                                                              | daily 04:30 UTC, dispatch                                                                 | `[self-hosted, maint, host:macbook]`                                | re-derives the bot test cost table from the pre-cut health's walls; a data PR only when a row changed                                 |
 | [`prints-sync`](#prints-sync)                                                                                          | daily 03:17 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`                                        | production's Card Prints tables match the release branch's definition set and Scryfall                                     |
 | [`issue-conform`](#issue-conform) | issue `opened`, `edited`, `labeled` | GitHub-hosted `ubuntu-24.04` | every issue meets the conventions: readable `Target files`, Scryfall card links, area and type — or `needs-triage` and one comment saying what is owed |
 | [`blade-census`](#blade-census)                                                                                        | Sunday 02:30 UTC, dispatch (`ref`, `variant`, `tier`, `match`, `iterations`, `fail_fast`) | GitHub-hosted `ubuntu-24.04`, 16 slices                             | one arm of a Bot flip census, off the owner's machines; the Sunday run files an issue on a red `must` entry (issue #12439) |
 | [`arm-census`](#arm-census) | dispatch only (`ref`, `population_seed`, `seatings`, `iterations`, `only`, `games`) | GitHub-hosted `ubuntu-24.04`, 8 play + 16 shard jobs + merge | the Arm Census reading off the owner's machines; files nothing, no gate reads it (issue #11178) |
 | [`blade-robustness`](#blade-robustness)                                                                                | daily 01:40 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`, 8 parts + report                      | the robustness audit of the base tip; a red files an issue (issue #12439), no PR trigger                                   |
 | [`bot-smoke`](#bot-smoke)                                                                                              | daily 04:10 UTC, dispatch                                                                 | GitHub-hosted `ubuntu-24.04`, smoke + report                        | the fifteen-game Bot-against-Bot smoke; a freeze files an issue (issue #12439)                                             |
-| [`queue-lane`](#queue-lane), [`pr-check`](#pr-check), [`health`](#health), `health-early`, [`health-fix`](#health-fix) | dispatch only — **switched off at the cut**                                               | as before                                                           | nothing, unless dispatched by hand ([Rolling the cut back](#rolling-the-cut-back))                                         |
 
 ### gate
 
@@ -542,128 +493,52 @@ touches no issue. Procedure and thresholds:
 gh workflow run ui-nightly.yml    # one walk now (needs the file on the default branch)
 ```
 
-### pr-check
-
-> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
-
-`.github/workflows/pr-check.yml`: on every PR open and push, the full
-`check:lane` on a free GitHub-hosted runner, on the merge ref (the PR merged
-into the current base — what would land). **Advisory**: no ruleset requires
-it, and [`queue-lane`](#queue-lane) still runs the lane that gates the merge;
-a red `pr-check` is a defect found before the queue, and since the cut-over
-(issue #5643) a red `check:lane (advisory)` keeps the PR out of it
-(`-check-failure` in `queue_conditions`). The lane job skips the queue's
-drafts (`mergify/merge-queue/**`): Mergify re-reads entry conditions there,
-and a red on a draft would dequeue the PR with no `land-failed` (issue
-#5978's stranding; the structure guard's `queue-entry` row pins the skip). A fork's PR runs it only after
-the owner approves (see the checklist below); it gets no secret and a
-read-only token either way. A newer push cancels the older run.
-
-**A Contained RED's names, with no token on the lane (issue #8120, the owner's
-option 1).** The lane step runs the PR's tests, so it gets no `GH_TOKEN` (ADR
-0156 §8). The `Contained RED snapshot` step runs before `job-setup`, the first
-PR code: inline `gh api` and `jq` with the job token, writing the base's status
-history and the pivot's commit comments to `$RUNNER_TEMP/contained`. The lane
-finds it through `TOLARIA_CONTAINED_SNAPSHOT` and decodes it as the verdict store
-decodes `gh`. Any failure in that step leaves no `history.json`: nothing is
-tolerated, and the lane says so. A PR could forge the file only for its own
-advisory check; `queue-lane` reads the pivot itself and decides the merge. The
-structure guard's `advisory-lane-token` row pins the order, the commands and the
-token's absence.
-
-**No recorded exclusion (issue #12431, ADR 0191 §3).** The bot tests that
-read the LOCKED verdict corpus, and the `TOLARIA_HOSTED_NO_VERDICT_CORPUS`
-switch that skipped them on the hosted lane, are deleted: a test run needs no
-Verdict Store key. The refit (`bot:refit`) is the pack's only reader. What
-still degrades on a hosted runner (no pack, no oracle corpus: `bot:refit
---derive` drops the fit, a corpus-less draft skips the per-row diff, `repair-proof`
-does not run a test resting on the fitted weights) is keyed on the runner's own
-markers (`scripts/lib/hosted-runner.ts`), never on a variable anyone sets.
-
-Measured on the same commit (PR #5674, full lane): **hosted `ubuntu-24.04`
-491 s** (red only on the two corpus tests above) vs **MacBook `lane` runner
-794 s** (on a machine also carrying Claude sessions).
-
 ### Required checks
 
 **Since the cut** the base branch's ruleset requires two contexts: **`gate`**
 ([§ gate](#gate)) and **`trusted-author`** ([`pr-gate`](#pr-gate)). The
-refusals still owed before a hand-off — `retired-rows`, `robustness-baseline`,
-`draft-audit` — are run by `land:ready` (`LAND_CHECK_NAMES`,
-`scripts/pr-checks.ts`) and are not statuses. `scenario` and `repair-proof`
-are retired with the debt they checked (ADR 0191 §5); `ui-receipt` is deleted
-with the receipt parser (issue #12435). The rest of this section records the
-`refusals` matrix of the switched-off `pr-check`.
-
-The same `pr-check` workflow also holds `refusals`, a matrix of five jobs —
-one per refusal `land` applies before a merge, each `bun run pr:checks <name>`
-(`scripts/pr-checks.ts`). A check calls the SAME pure function `land` calls,
-on the same facts (the PR body from `PR_BODY`, passed through `env:`; the diff
-`origin/<base>...HEAD`, which on the merge ref is what would land), and prints
-the same refusal. Those functions keep their tests; the wiring is pinned by
-`scripts/__tests__/pr-checks.test.ts`. Run one by hand with
-`bun run pr:checks <name|all> [--pr <N>]`.
+refusals still owed before a hand-off are not statuses and no workflow runs
+them: `scripts/pr-checks.ts` is a library (`PR_CHECK_NAMES`, `runPrCheck`) that
+`land:ready` runs before it queues a PR (`LAND_CHECK_NAMES`, issue #12436) and
+`bun run pr:body-check` runs on a body file. Each calls the pure function it
+names, on the PR body and the diff `origin/<base>...HEAD` of the working tree.
+`scenario` and `repair-proof` are retired with the debt they checked (ADR
+0191 §5); `ui-receipt` is deleted with the receipt parser (issue #12435).
 
 | Check                 | Refuses when                                                                                                                                                                        | Function reused                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `scenario`            | a `convex/{cards/sets,gre}/**` diff has no `## Preset scenario` block (ADR 0044)                                                                                                    | `safeScenarioRefusal` (`lib/scenario-block.ts`)        |
-| `retired-rows`        | retired rows of `data/oracle-compiled.json` change and no `## Retired rows` line names them (ADR 0114 §1)                                                                           | `safeRetirementRefusal` (`lib/retirement-ack.ts`)      |
+| `retired-rows`        | retired rows of `data/oracle-compiled.json` change and no `## Retired rows` line names them (ADR 0114 §1)                                                                           | `safeRetirementRefusal` (`lib/pr-refusals.ts`)         |
 | `robustness-baseline` | the body closes the owner issue of a `ROBUSTNESS_BASELINE` row the tree still lists                                                                                                 | `robustnessBaselineRefusal`                            |
-| `repair-proof`        | the PR repairs the standing RED and every failing test file of the verdict still fails on it (issue #7448)                                                                          | `repairProofOf`, as `land`'s `repairProofStep`         |
-| `draft-audit`         | the diff touches the drafter, Auto-Build, Card Profiles, Archetype Catalogue or Capability registry and the body lacks a matching green `draft:audit:` line per scope (issue #8895) | `safeDraftAuditRefusal` (`lib/draft-audit-receipt.ts`) |
+| `draft-audit`         | the diff touches the drafter, Auto-Build, Card Profiles, Archetype Catalogue or Capability registry and the body lacks a matching green `draft:audit:` line per scope (issue #8895) | `safeDraftAuditRefusal` (`lib/pr-refusals.ts`)         |
 
-`repair-proof` reads the health lineage through the verdict store (the commit status
-needs only the job's `GH_TOKEN`). It passes with a printed `NOTE`
-when the store cannot be read, or when every failing test the verdict names
-was moved or deleted by the repair — it cannot decide, and `land` stays the
-authority until the migration retires it. It reads commit statuses, so the workflow token carries `statuses: read`. A `land --repair` PR with no ledger issue gets no proof here (the flag is `land`'s), and the check never reproduces the RED refusal of a non-repair PR: both stay `land`'s. A PR that is not a declared repair
-(closing none of the ledger's `/health-fix` issues) owes nothing to it.
-
-The five are not queue conditions: Mergify judges those on the queue's
-draft, whose body is Mergify's, so the four that read the PR body would be
-red there and dequeue every PR ([the merge queue](#the-merge-queue), issue
-#5978). They hold at two points instead. `land:ready` runs them before the
-hand-off (issue #5956). After it, a refusal red on a `ready-to-land` PR (its
-body edited, a push) labels it `land-failed` through `.mergify.yml`'s own
-`pull_request_rules` entry, the same repair pick as a dequeue, and
-`-label=land-failed` takes it out of the queue (issue #5960). Their contexts
-are the bare job names `scenario`, `retired-rows`, `robustness-baseline`,
-`repair-proof` and `draft-audit`; four read the PR body, so
-`pr-check` also runs on `edited`. The refusals judge the PR's merge ref at its last
-push or edit, never the queue's rebased draft — their job skips
-`mergify/merge-queue/**` heads as the lane job does, since on a draft it
-would judge Mergify's body and red falsely (issue #6404; the structure
-guard's `draft-body-read` row pins the skip). Against a base that moved
-since, `repair-proof` and `robustness-baseline` can be stale, which the
-migration accepts.
+They are not queue conditions: Mergify judges those on the queue's draft,
+whose body is Mergify's, so a check reading the PR body would be red there
+and dequeue every PR ([the merge queue](#the-merge-queue), issue #5978). A
+body edited after `land:ready` is not re-judged.
 
 ### pr-refresh
 
-**Since the cut** this job runs on a GitHub-hosted runner: it checks the
+`.github/workflows/pr-refresh.yml`, on a GitHub-hosted runner: it checks the
 repository out with `STAGING_PUSH_TOKEN` ([§ Secrets](#secrets)), commits as
 `tolaria-pipeline`, and its force-push starts the refreshed PR's `gate` again.
-Where the text below says "a `derive` runner", read "the hosted job".
-
-`.github/workflows/pr-refresh.yml`: GitHub and Mergify do not run our merge
-drivers, and 37 % of PRs touch a driven file, so a queued PR conflicts on a
-generated artefact the moment the base moves. On every push to the base, and every 30 minutes as a
-backstop (no range there: by conflict alone), a `derive` runner (never `maint`,
-issue #10721) runs `bun run pr-refresh -- --before <old tip> --after <new tip>`
+GitHub and Mergify do not run our merge drivers, and 37 % of PRs touch a
+driven file, so a queued PR conflicts on a generated artefact the moment the
+base moves. On every push to the base, and every 30 minutes as a backstop (no
+range there: by conflict alone), it runs
+`bun run pr-refresh -- --before <old tip> --after <new tip>`
 (`scripts/pr-refresh.ts`). It lists the open `ready-to-land` PRs of this
 repository (never a fork) and refreshes each one that GitHub reports
 `CONFLICTING`, or whose files the push touched (`git diff --name-only
-<before> <after>`). A queue PR (one without `merge:manual`) only when `CONFLICTING` (issue
-#5983): a push to it dequeues it ("manually updated"), and the queue's draft
-already tests it on the moved base, where a generated artefact a clean merge
-left stale reds `queue-lane`'s drift guards and [`pr-fixup`](#pr-fixup)
-regenerates it. A PR Mergify holds `queued` (its draft running or green) is
-never pushed unless `CONFLICTING`, and a `queue:held` PR is refreshed on every
-push only while the base lineage is RED ([a hold](#a-red-dequeue-is-a-hold),
-issue #6957) — or, off RED, once when its advisory lane is still the RED's
-red (issue #7843). Per PR:
+<before> <after>`). A queue PR (one without `merge:manual`) only when
+`CONFLICTING` (issue #5983): a push to it dequeues it ("manually updated"),
+and the queue's draft already tests it on the moved base, where the `gate`'s
+`types` job regenerates derived state in its own tree. A PR Mergify holds
+`queued` (its draft running or green) is never pushed unless `CONFLICTING`.
+Per PR:
 
 1. rebase its head onto the base in a throwaway worktree of the
-   [primary checkout](#g-primary-checkout), with **the same step `land` runs**
+   [primary checkout](#g-primary-checkout) (on the hosted runner, of its
+   checkout), with **the shared rebase step**
    (`scripts/lib/rebase-resolve.ts`: `rebaseStep` — the `regenerated` and
    `cr-ledger` merge drivers fire here — then `resolve-generated-artifacts.ts`,
    which re-derives every `REGENERATED_ARTIFACTS` path a driver took a side
@@ -694,171 +569,36 @@ or a resolver refusal (no Card Corpus cache on this machine) leaves the PR
 queued. `--dry-run` does everything but push and label; `--pr N` restricts it
 to one PR.
 
-**It pushes with the owner's identity.** The runner runs as the owner, so
-`git push` uses the owner's credentials and `GITHUB_TOKEN` is stripped from
-the script's children (as in `land`): a push made with the workflow token does
-not trigger other workflows, so the PR's checks would never re-run on the
-refreshed head. The workflow's `permissions` stay `contents: read`.
+**It pushes with the owner's credentials** (`STAGING_PUSH_TOKEN`), never the
+workflow token: a push made with `GITHUB_TOKEN` does not trigger other
+workflows, so the PR's `gate` would never re-run on the refreshed head. The
+workflow's `permissions` stay `contents: read`.
 
 `branches: [staging]` in the workflow names the base by literal — a workflow
 cannot read `tolaria.config.json`. Renaming the base (ADR 0116) means editing
 that line too.
 
-### queue-lane
-
-> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
-
-`.github/workflows/queue-lane.yml`: the check Mergify's queue runs — `check:lane`
-on the queue's draft branch (the PR rebased onto the tip), on a
-[`lane`](#g-lane) runner. Its trigger is a push to `mergify/merge-queue/**`, a
-branch only an account with write access can create, so no outsider reaches the
-runner. The job is named `queue-lane`: that is the status context the queue
-rule requires ([the merge queue](#the-merge-queue)).
-
-It runs `bun run check:lane --json --retry-flaky`. **One flaky re-run**
-(`--retry-flaky`, `planLaneRetry` in `scripts/lib/health-retry.ts`, the same
-refusals as health's retry of issue #5461): a failed `bunx vitest run` step is
-re-run once, narrowed to the failed projects and the failing test **files**.
-
-- **Green on the re-run** → the step passes, the check is green, and the flake
-  is recorded: in the lane JSON (`outcomes[].flake` = `projects`, `files`,
-  `cause` — `timeout` when every failed test timed out, `assertion` otherwise;
-  a timeout that passes is a near-miss on the test's budget, not noise) and in
-  the job summary (`bun run pr:fixup flakes`). Names and counts only: a public
-  repository's logs and summaries are public.
-- **Red on the re-run**, or a failure the re-run cannot cover → red at once: a
-  FAIL line with no project tag, an unhandled error or rejection, a process
-  killed by a signal, and every step that is not vitest (`tsc`, oxlint, the
-  guards are deterministic — a green second run would hide a real red).
-
-The hosted [`pr-check`](#pr-check) lane runs the same flags, so its summary
-records flakes too. Locally: `bun run check:lane --retry-flaky`.
-
-**A Contained RED's names are tolerated** (ADR 0163 §4,
-`scripts/lib/contained-tolerance.ts`). A failed plain `bunx vitest run` step
-passes if a Contained RED stands and every failure is a test name, file and
-name together, in the evidence published on that RED's commit. The lane JSON
-records them (`outcomes[].tolerated`), the receipt and the job summary print
-`tolerated: <name>`, and such a run is never stored as the tree's lane verdict.
-`land:ready`'s pre-queue check applies the same function.
-
-Nothing is tolerated on an unreadable lineage or evidence, a name missing from
-the evidence (the same file included), a file that cannot load, a run with an
-unhandled error or no summary, a summary counting more failures than the FAIL
-lines name, or a chain such as `check:pr`: it stops at its first red, so passing
-it would pass the steps it never reached. A no-flag local run captures no output
-and tolerates nothing.
-
-**A PR's newer draft cancels its older draft's run** (issue #6020). Mergify
-re-creates a PR's draft on a new branch and deletes the old one; the old run,
-running or pending, would keep a [`lane`](#g-lane) runner the live draft waits
-for. The job-level group `queue-lane-${{ github.event.head_commit.message ||
-github.sha }}` with `cancel-in-progress: true` is keyed by the PR — the draft's
-head commit is `Merge of #N`, batch size 1 — never by the branch, which is new
-on every draft; the sha is the fallback, so a missing message never groups two
-PRs. Drafts of different PRs run side by side. The structure guard pins the
-group exactly (rule `queue-superseded`).
-
-**A red draft costs no pass when nothing in the PR is wrong** (issue #5955).
-On failure the job runs `bun run pr:fixup classify --lane lane.json --draft
-<branch>`: the draft's PR title (`merge queue: checking #N on <base>`) names
-the queued PR, and when the lane's only failed steps are
-[`pr-fixup`](#pr-fixup) rows, `pr-fixup` is dispatched for that PR. Mergify
-dequeues the PR as `land-failed` meanwhile; the fixup's push hands it back
-(`ready-to-land`), and the queue re-checks it. Any other red stays a repair
-pick.
-
-A lane that REFUSES (a dirty or moved tree) exits before its JSON. The step
-tees its stderr to `lane.log`, and `classify --log lane.log` prints the
-refusal and dispatches nothing (issue #6003).
-
-### pr-fixup
-
-`.github/workflows/pr-fixup.yml` + `scripts/pr-fixup.ts` (`bun run pr:fixup`):
-a red lane whose **only** failing step is a stale generated artefact is fixed
-by regenerating it — no session, no tokens.
-
-| Fix key       | The red it cures                                                                                                                            | Regenerated by                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `oracle`      | lane step `check:oracle` — a stale `data/oracle-compiled.json` lockfile                                                                     | the resolver's own row (`REGENERATED_ARTIFACTS`): `oracle:compile --carry-bot` |
-| `blade-index` | lane step `blade-index`, or `check:pr` (a `full` lane) whose only failed test file is the drift test — a stale `data/blade-card-index.json` | `bun run blade:card-index`                                                     |
-| `format`      | lane step `format(diff)` — formatting drift                                                                                                 | `bun run format`                                                               |
-
-**Detection.** After a red lane, `pr-check` runs
-`bun run pr:fixup classify --lane lane.json --pr N`: it prints the fix keys and
-dispatches `pr-fixup` only when EVERY failed step has a row. Any other failing
-step — a type error, a real test, a vitest red naming another file — makes it
-print `not regenerable` and exit 1: the PR is **untouched**. The lane is
-fail-fast, so its first red is its only red; a second stale artefact shows up
-on the re-run the push triggers. Same-repository PRs only (a fork's token
-cannot dispatch).
-
-**The job** (`pr:fixup run --pr N --fixes k,k`, on a [`lane`](#g-lane)
-runner): checks out the PR's head in the [job worktree](#g-job-worktree), runs
-the named generators, and — only if the tree changed — commits
-`Regenerate stale generated artefacts` and pushes to the PR's branch. The push
-re-fires `pr-check`; the queue lane then checks the result. `fixes` only
-**selects rows** of the table above; it never carries a command. It refuses
-(prints `untouched — <reason>`, exits 0) when the PR is not open, is a fork's,
-has an author outside `TRUSTED_AUTHORS` (the Actions variable; unset = refuse),
-touches `.github/` or `.mergify.yml` (ADR 0156 §8.4), or already ends in two
-fixup commits (the loop guard: the regeneration did not cure it).
-
-It regenerates on the PR **rebased onto the base tip** (issue #5955): the
-staleness the queue finds appears only there — a whole-tree artefact
-regenerated on the old head reproduces the committed file and nothing is
-pushed. The push is `--force-with-lease` on the exact head sha the run started
-from (the head it fetched, or `--lease` by hand), never on a shared tracking
-ref: a session's
-push that crossed the run is refused, not clobbered. A rebase that stops leaves
-the PR untouched. With `--requeue` — set only by the `queue-lane` dispatch — a
-PR the queue had rejected on this red is handed back after the push:
-`land-failed` → `ready-to-land`, the labels re-read then. A `pr-check` dispatch
-never moves a label (a `land-failed` there may be a real red a pass is on).
-
-**Its limits.** A hand-written conflict on the rebase is `pr-refresh`'s (issue
-#5638, issue #5942). `oracle:compile` needs the gitignored Card Corpus cache,
-which the owner's machines hold; the job's worktree is cut from the primary
-checkout, so it finds it where `land`'s resolver does.
-
-**One decision for every red** (`classifyRed`, issue #5955), called by
-`queue-lane`:
-
-| Class         | When                                                                                                                                                                                                                                                   | Then                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `regenerable` | the lane went red and every failed step has a row above (`classifyLane`, never re-derived), and the head does not already end in two fixup commits                                                                                                     | fixed up by the job, which hands the PR back to the queue                             |
-| `infra`       | the lane did NOT go red (green, skipped, never reached), the rebase did not stop (`CONFLICT_LINE` wins: git echoes commit subjects) and a line of `land`'s own output — never the lane's, a test's stderr quotes outages — names the network or GitHub | `pr:fixup` dispatches nothing and exits 1: the PR takes the queue's ordinary red path |
-| `needs-pass`  | everything else: a real test, a type error, a conflict, a regenerable red past the fixup bound                                                                                                                                                         | `land-failed`, the comment naming the class — a repair pick                           |
-
-`queue-lane` reads the lane's JSON from a sidecar
-(`TOLARIA_LANE_JSON_OUT`, written by `check:lane` beside its human receipt, each
-failed step carrying the test files its captured output named), so the
-decision sees the same `outcomes` the queue's lane does.
-
 ### post-merge
 
-**Since the cut**: `housekeeping` runs on a GitHub-hosted runner with
+`.github/workflows/post-merge.yml` (ADR 0191 §2): what a merge to the base
+obliges. `housekeeping` runs on a GitHub-hosted runner with
 `STAGING_PUSH_TOKEN` ([§ Secrets](#secrets)) and is the ONE commit that
-regenerates derived state on the base after each batch (ADR 0157 as amended by
-ADR 0191), hourly as a backstop. `sync` and `sweep` stay on each machine's
+regenerates derived state on the base after each batch (ADR 0157 as amended
+by ADR 0191), hourly as a backstop. `sync` and `sweep` stay on each machine's
 `maint` runner — they tidy that machine's own checkout and worktrees, which
-is not pipeline work. `seed` (preset scenarios are no longer owed),
-`bot-replay`, `nightly` (issue #12439) and `repair-watch` (no RED to watch)
-run on dispatch only: `gh workflow run post-merge.yml -f job=<name>`. The
-table below is the record of the jobs as they were.
+is not pipeline work. Three jobs:
 
-`.github/workflows/post-merge.yml`: what a merge to the base obliges, now that
-`land` is losing it (issue #5644; `land` is frozen and still runs its own copy of the fast-forward, seed and teardown, all idempotent, until PRD #5620 retires it). Seven jobs:
+| Job            | When                    | Runner                                    | Does                                                                                                                                                                                                                                          |
+| -------------- | ----------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sync`         | every push to the base  | `[self-hosted, maint, host:<m>]`, amatrix | `bun run post-merge sync`: fast-forward the [primary checkout](#g-primary-checkout) to the pushed tip when it is derived-fresh, remove the merged PR's worktree                                                                                |
+| `sweep`        | hourly at `:17`         | `[self-hosted, maint, host:<m>]`, amatrix | `bun run post-merge sweep`: remove the issue worktrees no merge cleans up ([§ Worktree removal](#worktree-removal)), then `convex:blob-gc --auto` (issue #9105: the local deployment's orphaned blobs, at most weekly by its stamp, never red) |
+| `housekeeping` | a push; hourly at `:17` | GitHub-hosted `ubuntu-24.04`, one at time | `bun run housekeeping`: `gaps:sync` with its direct push, `derive:sync` (the base regenerates its derived state and pushes once), grammar residue, claim release, umbrella detach — in a worktree of its own                                  |
 
-| Job            | When                    | Runner                                                 | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------- | ----------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sync`         | every push to the base  | `[self-hosted, maint, host:<m>]`, amatrix              | `bun run post-merge sync`: fast-forward the [primary checkout](#g-primary-checkout) to the pushed tip when it is derived-fresh, remove the merged PR's worktree                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `sweep`        | hourly at `:17`         | `[self-hosted, maint, host:<m>]`, amatrix              | `bun run post-merge sweep`: remove the issue worktrees no merge cleans up ([§ Worktree removal](#worktree-removal)), then `convex:blob-gc --auto` (issue #9105: the local deployment's orphaned blobs, at most weekly by its stamp, never red)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `seed`         | after `sync`, on a push | `[self-hosted, seed]`                                  | `bun run post-merge seed`: fast-forward to the pushed tip, or — stale — to `derive:sync`'s commit on top of it (waited for), then each merged PR's `## Preset scenario`; `seed:preset --all` when the push (up to that commit) changed `convex/cards/sets/**`, the compiled lockfile, the card index or a metagame list — a Premodern, Modern or Pioneer list reaching 75/75 publishes                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `housekeeping` | a push; hourly at `:17` | `[self-hosted, derive]`, one run at time               | `bun run housekeeping`: `gaps:sync` with its direct push, `derive:sync` (the base regenerates its derived state and pushes once), grammar residue, claim release, umbrella detach — in a worktree of its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `nightly`      | 03:40 UTC               | `[self-hosted, maint]`, one run at time                | `bun run health:nightly`: Bot Findings refresh when the Bot moved, the weekly robustness audit when due                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `bot-replay`   | a push; 03:40 UTC       | `[self-hosted, maint, host:macbook], one run at a time | `bun run derive:sync --replay-bot` (issue #6463): lockfile header Bot hash vs tree's — equal, seconds and no push; else ONE whole Bot-play sweep on the tip, pushed as one commit when no card left `ready` (the push retries a transient refusal three times with backoff, a still-failing sweep is the run's `bot-replay-lockfile` artifact and a late issue, ADR 0159 § 3), filed as a `bug` (`area:game-bot`) when one did. Pinned to the fast host (ADR 0159 § 2, `HOST_PINNED_JOBS`): 15 min there against 75 on the Huawei, and nothing waits on it. The sweep keeps a cadence and runs below the `lane` runner's priority (ADR 0156 Amendment VII); one that does not land leaves its verdicts in `~/.cache/tolaria/bot-replay/`: the same Bot hash resumes at the next push, another one waits the interval (issue #10737) |
-| `repair-watch` | every 15 min (`:05`)    | `[self-hosted, derive]`                                | `bun run repair:watch` (issue #7142): a RED standing past `repairWatch.stallMinutes` with none of its declared repairs merged notifies the owner once per state — the RED sha and age, each repair issue's PR and queue state (`queued` / `held` / `dequeued` / `land-failed` / no PR), the `lane` runner online / busy / offline, or a line saying no repair is declared at all; a GREEN or AMBER clears the dedupe. Any `derive` runner, no host pin, so the alert outlives either machine offline (issue #7855)                                                                                                                                                                                                                                                                                                                  |
+The pre-cut `seed`, `nightly`, `bot-replay` and `repair-watch` jobs are
+deleted (issue #12440): preset scenarios are no longer owed, the Bot's long
+scheduled work moved to GitHub-hosted workflows (issue #12439), and there is
+no RED to watch. The Bot-play replay, `bun run derive:sync --replay-bot`
+(issue #6463), survives as a by-hand command with no schedule.
 
 The `host` matrix of `sync` lists the machines by their `host:<name>` label
 (`macbook`, `huawei`); a third machine is a third entry. On the MacBook the
@@ -867,56 +607,20 @@ serves the deployment from the primary checkout. The merged PRs are read off
 the pushed commits' subjects (a squash merge ends in ` (#N)`), the worktree
 from each PR's head branch by the rule `wt:new` created it with.
 
-**No job requires one host (issue #5873).** `housekeeping` and `nightly` run
-on whichever [`maint`](#g-maint) runner is free: their state — the housekeeping watermark
-and retry list, the nightly's last measured tip and audit time, the blade
-robustness audit's record that `health:status` shows (`robustness`, issue
-#9294) — is
-[shared state](#g-shared-state), one git ref per key on origin
-(`refs/tolaria/state/<key>`, `scripts/lib/shared-state.ts`) read at the start
-of a run and written back with a compare-and-swap, so a run on one machine
-resumes exactly where a run on the other stopped. `housekeeping` does its work in a throwaway worktree of
-`origin/<base>` beside the primary checkout (`<primary>-housekeeping-<pid>`,
-removed when the run ends): `gaps:sync` reads the merged tree there and
-pushes its allowlist commit from there, never from a long-lived checkout; a
-push that loses a race is a failed sync (`gaps:sync` exits 1 on it, issue
-#5871) — the batch is retried, the owner told. `nightly` files its Bot Gaps the same way,
-from a worktree at the measured tip, and follows the verdict store, not a
-machine's `last.json`. A job-level concurrency group keeps
-each to one run across machines without cancelling a run in progress; the
-structure guard's `host-pinned` rule refuses a literal `host:<name>` on any
-job, and `dispatcher-serialised` requires the group on these two. A machine
-that is offline or broken therefore costs exactly its own `sync` leg. The
-one exception is `bot-replay` (ADR 0159 § 2, issue #6990): pinned to the
-fast host by `HOST_PINNED_JOBS`, because health never waits on it — a late
-replay is a line on the GREEN verdict and an issue past the grace, never a
-RED or a hold — and its sweep is 15 min there against 75 on the Huawei.
-
-A sweep that lost more than 8 cards to its own worker pool
-(`SWEEP_POOL_LOSS_TOLERANCE`, issue #8718) exits 1 and pushes nothing: the
-header's Bot hash stays late and the next run sweeps again. The pool replaces a
-dead worker and replays the cards it held one by one, so such a loss means no
-worker could answer at all: it says the machine was down, not that the Bot lost.
-
-**The derive slot (issue #7855).** A runner takes one job at a time, and a
-machine has ONE [`maint`](#g-maint) runner that the Bot-play replay (up to an
-hour or more) and `health:nightly` (38 min and more) hold. `housekeeping`
-— the job that commits `derive:sync` — therefore runs on its own `derive`
-role, one runner per machine, together with `repair-watch`: with only the
-MacBook online and a replay running, a push's derive commit starts at once,
-and the stalled-repair alert is not pinned to a host that may be the one
-offline. The structure guard's `derive-slot` rule refuses `housekeeping` /
-`repair-watch` off the `derive` role alone, and `bot-replay` / `nightly` on
-it. Declare the runner on each machine with `bun run runner install` (a
-`machine.json` written before the role gets one `derive` runner by default).
-When a stale tip is past the grace and a `housekeeping` job is still `queued`,
-health's RED at `derive:sync` says `housekeeping queued N min, no runner`
-instead of only naming the step.
-
-`pr-refresh` and `pr-fixup` joined the role with issue #10721: on 2026-11-25 the
-replay held the only online `maint` runner for hours, and PR #10700, dequeued on
-a CR ledger conflict, kept `ready-to-land` with its refresh still queued.
-`derive-slot` guards them too.
+**No job requires one host (issue #5873).** `housekeeping`'s state — the
+watermark and retry list — is [shared state](#g-shared-state), one git ref
+per key on origin (`refs/tolaria/state/<key>`, `scripts/lib/shared-state.ts`)
+read at the start of a run and written back with a compare-and-swap, so a run
+resumes exactly where the last one stopped. It does its work in a throwaway
+worktree of `origin/<base>` (`<primary>-housekeeping-<pid>`, removed when the
+run ends): `gaps:sync` reads the merged tree there and pushes its allowlist
+commit from there; a push that loses a race is a failed sync (`gaps:sync`
+exits 1 on it, issue #5871) — the batch is retried, the owner told. A
+job-level concurrency group keeps it to one run at a time without cancelling
+a run in progress (`dispatcher-serialised`). The structure guard's
+`host-pinned` rule refuses a literal `host:<name>` on any self-hosted job, so
+a machine that is offline or broken costs exactly its own `sync` and `sweep`
+legs.
 
 **The base writes its own derived state (ADR 0157 § Option 1b, issue
 #6247).** The Oracle lockfile's header hashes and the four `data/catalogue/*`
@@ -926,13 +630,12 @@ and two queued PRs collided on them textually. `housekeeping` runs
 `oracle:prune-regressions` so it builds on their commits: the **drift sweep**
 (ADR 0158 § 2b, issue #6687) — the tip's `ready` rows whose Bot verdict was
 not played on the definition the tip compiles (`staleVerdicts`), counted with
-no lock; none → `oracle:compile --carry-bot` as before, else
+no lock; none → `oracle:compile --carry-bot`, else
 `oracle:compile --play-misses` plays exactly them — the drift rows a
 session's bare compile carried `botStale` (issue #6688) included — in place
 up to `LOCK_FREE_MISSES`, the `job` tier past it, `oracle:index` for a card it brought into `ready`, the
 miss count, played count and wall in the job summary — then `catalogue:pack`
-on the tip in its worktree (the corpus cache is copied from the primary
-checkout when the worktree lacks it), the five paths (plus the card index)
+on the tip in its worktree, the five paths (plus the card index)
 compared blob by blob with the tip's, and ONE commit with exactly the changed
 paths — none when the bytes agree — built on a scratch index
 (`lib/commit-tree.ts`, the `gaps:sync` mechanics) and pushed once. A push
@@ -940,24 +643,15 @@ the base outran is **coalesced**: not rebuilt on the fetched tip, not
 retried — the newer tip's own post-merge run regenerates from scratch, and
 the hourly run is the backstop; a push refused with the base unmoved is the
 run's red. The queue does not reset on the commit
-(`merge_queue.reset_on_external_merge: never`, issue #6245), and `land`'s
-`VERIFY_MERGED_TIP` tolerates it by its subject and its files. `sync` then
+(`merge_queue.reset_on_external_merge: never`, issue #6245). `sync` then
 fast-forwards the primary checkout only to a **derived-fresh** tip — judged
 on the job worktree by `derive:sync --fresh` (the header-hash tier of
 `check:oracle` plus `catalogue:check`'s byte comparison, offline, about a
 second) and always to the PUSHED tip, never the latest — so the deployment
 never serves a catalogue that disagrees with its source; a stale tip is
 logged and held, not a red, and the derive commit's own push brings the
-fresh tip. `seed` resolves card names against the primary's disk, and every
-card PR's merge is a stale tip for a minute or two (below), so on a stale
-tip it WAITS for `derive:sync`'s commit on top of the pushed tip — a
-descendant under its subject touching derived paths only, fresh by
-construction (`awaitDeriveCommit`, up to 15 min, the job's own `GITHUB_SHA`
-could never become fresh) — and fast-forwards to THAT, never to the latest
-base; past the wait it is red and the seed is run by hand
-(`bun run seed:scenario <PR>`). Measured (MacBook, load 6):
-`derive:sync --fresh` 0.8 s; the write path with the corpus cache 4.6 s plus
-one push.
+fresh tip. Measured (MacBook, load 6): `derive:sync --fresh` 0.8 s; the write
+path with the corpus cache 4.6 s plus one push.
 
 **The PR never carries derived state (ADR 0157 § Option 1b, issue #6248).**
 The generators still write the five derived paths locally — a worktree's
@@ -966,41 +660,24 @@ to the merge-base before its pre-queue check: the four `data/catalogue/*`
 files checked out whole, the lockfile's four header hashes rewritten over
 the PR's rows (`lib/derived-in-pr.ts`), one commit under
 `land:ready — derived state restored to the merge-base (ADR 0157)`, pushed —
-nothing carried, no commit, and the pre-queue steps judge the tree as before.
-After a restore they judge it as a draft (`TOLARIA_TREE_ROLE=draft`): rows
-per row, with the corpus cache copied from the primary checkout when the
-worktree lacks it, the header the base's.
-`check:lane`'s `check:derived-in-diff` (`CHEAP_GUARDS`, `diffOnly`, ~0.3 s:
-`git diff --name-only` plus two `git show`s of the header) reds a diff that
-still moves a catalogue file or a header hash, the base's own `derive:sync`
-commits exempt by subject. The artefact resolver (`lib/rebase-resolve.ts`,
-`land` and `pr-refresh`) takes a marked catalogue file from the base instead
-of regenerating it, and puts the base's header back over a regenerated
-lockfile. So a card or grammar PR's diff is rows, sources and tests, GitHub
-merges it without our drivers, and every merge is a derived-stale tip until
-`derive:sync`'s commit lands: `health-early` and `health` judge such a tip
-`pending` — `derive:sync --settled` after the worktree's bootstrap, before
-any gate (`--fresh`'s question: the header's compiler, registry and pool
-hashes, the catalogue bytes); nothing gated, no verdict stored, exit 0 — for
-one housekeeping period
-(`DERIVED_GRACE_MS`, an hour), and RED at step `derive:sync` past it;
-`release` asks the same and is `pending` or RED at `derive:sync` alike
-(ADR 0157 Amendment I, issue #7144) — only GREEN promotes. The tip's Bot-play
-state (a stale `ready` row, the drift sweep's; the header's Bot hash not the
-tree's, the replay's — unless that Bot's regression issue is open; ~18 s
-with the corpus, ADR 0158 § 2b) is NOT a freshness (ADR 0159, issue #6990):
-`--settled` prints a `derived state is late — stale since <t>: <why>` line
-and exits 0, health gates the tip and carries the line onto its GREEN record
-(`last.json`'s `derivedLate`), and past the same grace `--settled` files an
-`area:workflow` issue once (by title) naming the Bot-hash commit range and
-the latest `post-merge` runs. Health judges the tree; the lockfile's Bot
-state says whether a maintenance job caught up.
+nothing carried, no commit. After a restore the pre-queue steps judge the
+tree as a draft (`TOLARIA_TREE_ROLE=draft`): rows per row, the header the
+base's. `bun run check:derived-in-diff` (~0.3 s: `git diff --name-only` plus
+two `git show`s of the header) reds a diff that still moves a catalogue file
+or a header hash, the base's own `derive:sync` commits exempt by subject.
+The artefact resolver (`lib/rebase-resolve.ts`, `pr-refresh`) takes a marked
+catalogue file from the base instead of regenerating it, and puts the base's
+header back over a regenerated lockfile. So a card or grammar PR's diff is
+rows, sources and tests, GitHub merges it without our drivers, and every
+merge is a derived-stale tip until `derive:sync`'s commit lands; the
+[`gate`](#gate)'s `types` job regenerates derived state in its own tree, so
+nothing it judges depends on that commit.
 
 **A red leg is heard.** `sync` heals a primary whose only divergence is
 stranded `gaps:sync` allowlist commits (dropped with `reset --keep`; the next
 sync re-derives them). Any other red `sync` leg, and a red `housekeeping`
 (a PR left to retry, one given up on, a state it could not read or write),
-notifies the owner through the channel a RED uses (`lib/notify-owner.ts`:
+notifies the owner (`lib/notify-owner.ts`:
 `TOLARIA_NOTIFY_CMD`, else the desktop notifier) — once per distinct notice,
 so a failure that repeats every push or every hour is one message, and a
 green run makes the same failure news again. A diverged primary that is the
@@ -1044,325 +721,26 @@ abandoned PR's work stays recoverable.
 
 Orders that hold:
 
-- **fast-forward before seed.** The seed resolves card names server-side
-  against the bundle pushed from the primary checkout's disk (issue #3253). The
-  `seed` job fast-forwards again itself and seeds nothing if that fails — so a
-  red `sync` on the Huawei does not hold the MacBook's seed, and a stale tree is
-  never seeded. A primary checkout on another branch than the base is left as
-  it was (the job goes red; pull it by hand).
-- **Every step runs, the job goes red if one failed.** `land` hid these
-  failures behind `; true` because a merge cannot be undone; a job can be
-  re-run (`Re-run failed jobs`), and every step is idempotent.
-- **Schedules fire from the default branch.** The hourly and nightly jobs
-  start only once a release carries `post-merge.yml` to it. The hourly run is
+- **Every step runs, the job goes red if one failed.** A job can be re-run
+  (`Re-run failed jobs`), and every step is idempotent.
+- **Schedules fire from the default branch.** The hourly jobs start only once
+  a release carries `post-merge.yml` to it. The hourly run is
   `housekeeping`'s retry for a PR whose steps failed (its state keeps them).
-- **A worktree in use is left alone.** `land` still runs inside the PR's
-  worktree when the push fires; `sync` skips a worktree any process has as its
-  cwd (`lsof`) and `land`'s own teardown removes it.
+- **A worktree in use is left alone.** `sync` skips a worktree any process has
+  as its cwd (`lsof`).
 - **Schedules and dispatch run the release branch's scripts.** A schedule's
   `GITHUB_SHA` is the default branch tip, so a fix to `housekeeping` landed on
   the base is live only after the next release. `workflow_dispatch` takes a
-  `job` input (`housekeeping` or `nightly`).
+  `job` input (`housekeeping` or `sweep`).
 - **Serialised by the runner, and by a group where the duty is shared.** One
-  `maint` runner per machine is an invariant here: a second one would
-  let a machine's `sync` legs race on its primary checkout. `housekeeping` and
-  `nightly` carry a job-level `concurrency: { group, cancel-in-progress: false }`
-  because they run on any machine; a pending run the group drops loses
-  nothing (the next re-reads every fact from shared state). `seed` has no
-  `needs: sync`, which would wait for the slower machine's leg.
-- **The first shared run inherits the machine's file.** A `state.json` /
-  `nightly.json` left under `.claude/telemetry/` by a run from before issue
-  #5873 is read as the first shared state when the ref holds none; after that
-  the files are dead. The machine that holds the live retry list (the
-  Huawei, before issue #5873) should run `bun run housekeeping` once by hand
-  before the first job runs elsewhere, so its list seeds the ref.
+  `maint` runner per machine is an invariant here: a second one would let a
+  machine's `sync` legs race on its primary checkout. `housekeeping` carries a
+  job-level `concurrency: { group, cancel-in-progress: false }`; a pending run
+  the group drops loses nothing (the next re-reads every fact from shared
+  state).
 
 `branches: [staging]` names the base by literal, as in
 [`pr-refresh`](#pr-refresh).
-
-### health
-
-> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
-
-Batch health runs as two workflows (issue #5645; the Huawei's health runner
-was deleted by issue #5655). Both run `health-main` — kept whole: one re-run of a failed vitest
-project (issue #5461), the [INFRA](#g-infra) classification, the evidence on
-the pivot — and write the verdict where it always went: the `health` commit
-status on the gated sha (the only verdict store), which
-[`base-health`](#g-base-health) reads.
-
-| Job                        | When                                           | Runner                       | Runs                                                                                                  |
-| -------------------------- | ---------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `health.yml` `gate`        | every 2 h at `:50`, dispatch (`job: gate`)     | `[self-hosted, lane]`        | `bun run health --scheduled --retry-infra`, then the [RED ladder](#g-red-ladder) when it is not GREEN |
-| `health.yml` `ladder`      | dispatch (`job: ladder`, `sha`) — from `early` | `[self-hosted, pass]`        | `bun run health:bisect ladder --sha <sha>`                                                            |
-| `health-early.yml` `early` | a push to the base, one run at a time          | GitHub-hosted `ubuntu-24.04` | `bun run health --early`: the [early run](#g-early-run); a RED dispatches `ladder`                    |
-
-**The schedule is best-effort**: GitHub drops most of its runs. The clock
-that gates an unverdicted tip when no event did is the
-[heartbeat](#heartbeat--the-fallback-clock) (issue #7445).
-
-**The scheduled run** gates `origin/staging`'s tip from the job's
-[worktree](#g-job-worktree) — the one linked worktree `health-main` accepts;
-its records still go to the [primary checkout](#g-primary-checkout)'s
-`.claude/telemetry/health/`. Unattended, it re-gates an INFRA tip
-(`--retry-infra`) unless that INFRA came after the offline gates passed (issue
-#8752), but never one the store holds a RED for: that tip is the
-ladder's, and a repair moves it. No browser walk (a batch owes none, issue
-#5378; `release` walks). A tip already GREEN on the store is skipped in
-seconds.
-
-**A declared repair's tip** (issue #7657, ADR 0156 Amendment V) is
-proven by the RED's own evidence, not the full gate: a first-parent commit
-since the standing RED whose PR closes one of the run's repair issues
-(`health-fix`, closed ones included) makes `health-main` run the RED's
-failing files (then, passing alone, their shared-worker project whole —
-issue #7584), then every step the RED's run never reached (`test`'s later
-suites, the steps after the failed one; a hosted RED adds the corpus tests it
-skipped), and write GREEN with `repair: failing files + N unreached steps
-green` as its step. A RED naming no failing file (a step failure), one a
-proof itself wrote, or one whose file list was cut with no evidence to read
-owes the full gate. The lineage reads it as GREEN; the next batch gate and
-`release` do not read it as the full gate and gate the tip whole (`bun run
-health --full` does so by hand), and a later RED is bisected from the last
-full GREEN, the proof tip inside the range. `scripts/lib/health-repair-proof.ts`.
-
-**The early run** fills the two hours between: after a merge batch a free
-hosted runner runs the same offline gate on the new tip, so fewer PRs
-separate the last GREEN from a RED. A hosted runner holds no corpus reader
-key and no test reads the private pack (issue #12431); a run that
-skipped tests proves no GREEN. **Only its RED reaches the store**; its GREEN and INFRA stay in the
-VM's record. The batch is a concurrency group without `cancel-in-progress`:
-one run at a time, and the pushes that land meanwhile collapse into one
-pending run of the newest tip (allowed because the workflow is hosted-only —
-[§ Serialising heavy work](#serialising-heavy-work)).
-
-**The [RED ladder](#g-red-ladder)** (`scripts/health-bisect.ts`, decisions
-in `scripts/lib/health-bisect.ts`) runs on a `pass` runner (issue #6553):
-
-A scheduled run's RED is **held** off the store until this rung settles
-it (`defersRed`, `red-deferred.json` beside `last.json`, issue #6986): the
-store takes one verdict per run — the GREEN when the fresh run does not
-reproduce it, else the held RED, written before the bisect — so a flake
-never dequeues the queue. A held RED its ladder never settled (a killed
-job) is written by the next health run before it gates.
-
-1. **[Flake check](#g-flake-check).** The RED's failing test files — read
-   from its evidence, which always has room for them — re-run once, fresh,
-   at the RED sha in a throwaway worktree (`worktree:init`, then
-   `bunx vitest run <files>`; the blade's specs under
-   `vitest.blade.config.ts`). A RED naming no file re-runs its failed step
-   (`bun run check:all`, …). Health stops at its first failed step (and
-   `test`'s chain at its first red tier — except the hosted early run,
-   whose `test` step runs every suite without bail so its RED names every
-   failing file, issue #7656), so when that part passes the
-   ladder runs **every gate the RED's run never reached** in the same
-   worktree (`remainingGates`: after a `test:app` file, `test:bot` and
-   `test:blade`; after `check:all`, the guards and `test`). **Not
-   reproduced** — all of it green: the RED closes as GREEN on the same sha
-   (`flake: <step> passed on a fresh run` — last writer wins) and each flaky
-   file is filed as `Flaky test: <file>` (`bug`, `area:workflow`,
-   `needs-triage`; an open issue of that title gets a comment instead — the
-   search index can lag, so two ladders at once may file it twice). A gate
-   the RED's run never reached failing instead keeps the RED standing, not
-   bisected.
-2. **[Bisect](#g-bisect)** when it reproduced: the base's first-parent
-   commits after the last GREEN (the newest ancestor the store holds a GREEN
-   for, at most 60 back), binary-searched on the failing files — a commit
-   without a file yet counts green, so a test the culprit added names the
-   culprit. The first red commit's PR (` (#N)` in a squash subject) is added
-   to the RED's published evidence as a `- **culprit:**` line, which
-   `bun run health:status --evidence` prints. A probe that could not run ends
-   the search with no culprit rather than a guess. Each probe runs as the
-   queue draft (`derive:regenerate`, `draft` role, issue #7417): a PR commit
-   carries no catalogue or header of its own (ADR 0157), so probed as
-   committed it would read green and the base's `derive:sync` after it red.
-   A base-maintenance commit (`derive:sync — …`, `bot-replay — …`) is never
-   the culprit: a first red probe on one names the one PR commit since the
-   previous one (several: none named, the candidates listed — a guess is
-   worse than none), and `health:revert` refuses one (exit 2).
-
-Every RED the ladder confirms gets that `- **culprit:**` line, named or not
-— the mark that it was climbed: a later ladder on the same RED stops at once
-and exits 0, so a standing RED emails once. With no `--sha` the ladder takes
-the RED standing on the store's lineage, whoever found it — so the gate
-job, which runs the ladder every time, climbs an early RED whose `ladder`
-dispatch was lost — else this machine's last run, when the store never took
-its RED. Probe worktrees (`tolaria-bisect-<pid>-<n>`) a killed job left are
-removed at the next ladder's start.
-
-**The bisect grants the Contained RED** (ADR 0163 §§ 2-3, `containedGrant` in
-`scripts/lib/health-ladder.ts`). A RED is written with no class and blocks. Right
-after the bisect publishes its lines, the ladder rewrites it as contained only if
-ALL hold: step `test`; kind `assertion`; every failing file names its tests in
-the evidence; none in `PIPELINE_TOOLING_TESTS`; no generated commit behind the
-culprit; not `second-red`. A bisect that died, was never run or wrote no line
-grants nothing, and neither does a write that fails. It is one pass per climb:
-the ladder never re-reads a RED it already climbed, so an escalation stays. The
-job's `Verdict` step then sends no email and its `Re-gate the queue` step releases
-any PR `queue:held` holds.
-
-- **No culprit** (every probe ran, none reproduced it): the same grant, the
-  headless fixer as today, and one issue
-  `Contained RED with no culprit, since <first RED sha8>`, once per episode
-  (dedup on that title, any state; an unread answer files nothing).
-  `ready-for-agent` hands it to the dispatcher, and it is declared a repair of
-  the RED. Its board `Priority` is the owner's (ADR 0143 Amendment XIII).
-- **Inheritance**: a new RED whose names are a subset of the standing Contained
-  RED's takes the class when it is written (`inheritedClass`, `health-main`). New
-  names, or a lineage an escalation made blocking, write no class: the RED blocks
-  until its own bisect.
-
-Its next rungs — the fixer, the revert of the culprit, the stop — are
-[`health-fix`](#health-fix)'s. Each `health` job ends by asking
-`bun run health:fix ladder --dry-run` whether one is owed (`rung=fix`,
-`revert` or `stop`) and, when it is, dispatches `health-fix.yml` to its own
-machine (`host` = its runner's `host:` label, `bun run health:fix host`):
-the machine that reproduced the RED. Asked on every run, so a lost dispatch
-is re-sent by the next one; a rung already in flight reads `wait`.
-
-**What the owner sees.** A RED is a red `health` status on the tip and holds
-the queue: each job re-dispatches [`pr-gate`](#pr-gate) when it ends (the
-hosted run's status is written with the job's token, which fires no
-`status` event), and `base-health` goes red on every queued PR that closes
-no declared repair. A RED the ladder leaves standing fails the job, so
-GitHub's failed-run email reaches the owner; a flake the ladder closed
-leaves a green job and a filed issue. An early RED's own job stays green —
-its ladder job is the one that fails.
-
-By hand, on a machine with the owner's `gh` login:
-
-```bash
-bun run health:bisect ladder --sha <sha> --dry-run   # the fresh run, no write
-bun run health:bisect bisect --sha <sha> [--good <sha>] [--files a,b] --dry-run
-```
-
-Each run's log: `.claude/telemetry/health/<sha12>.ladder.log` in the
-primary checkout.
-
-Orders that hold:
-
-- **Schedules and dispatch need the default branch.** The two-hourly run,
-  and the `ladder` dispatch `health-early` sends, start once a release
-  carries `health.yml` to it; until then the early run's RED holds the queue
-  with no ladder behind it. The
-  early job dispatches `pr-gate` first, so a failed `ladder` dispatch never
-  costs the hold.
-- **`--ref staging`** names the base by literal, as `post-merge`'s
-  `branches:` does.
-
-### health-fix
-
-> **Switched off at the cut** (ADR 0191, issue #12433): this workflow keeps only its manual trigger and is deleted by issue #12440. What follows is the record of what it did; [Rolling the cut back](#rolling-the-cut-back) restores it.
-
-`.github/workflows/health-fix.yml` is the RED ladder's last three rungs
-(ADR 0156 Amendment I, issue #5646). Each run takes ONE rung, decided by
-`ladderRung` (`scripts/lib/health-ladder.ts`, a pure function with its
-tests in `scripts/__tests__/health-ladder.test.ts`) from facts read off the
-pivot: the standing RED (`lineageRedStands`), its evidence, the
-`health-fix-attempt` records of every RED since the last GREEN (the
-**episode**), the revert PR's state, and an open escalation issue. The job
-runs `bun run health:fix ladder` on a [`pass`](#g-pass) runner of the
-machine `health` named (`host` input; empty = any `pass` runner).
-
-| Rung     | When                                                                                                                                                                                                               | Does                                                                                                                                                            |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `none`   | no RED stands                                                                                                                                                                                                      | nothing — but on a GREEN lineage it closes every open `RED ladder stopped @ <sha8>` issue whose RED the GREEN tip contains, `--dry-run` included (issue #11375) |
-| `wait`   | a fact is unreadable; the tip has no verdict yet, and the RED is not its lineage verdict; no flake check/bisect yet; an attempt is in flight; the fixer's repair PR is in the queue, or merged and awaiting health | nothing — a later dispatch decides                                                                                                                              |
-| `fix`    | fewer than **2** fixer attempts used in the episode (a hand-off the queue refused, closed or held past **8 h** counts as used, its PR withdrawn, issue #7990)                                                      | `/health-fix <sha> --headless`, killed after **3 h**; it ends at `land:ready`, its PR the RED's declared repair                                                 |
-| `revert` | both attempts stuck, or a second RED after a repair landed (or after an AMBER), and a culprit named                                                                                                                | `scripts/health-revert.ts`: a revert PR of the culprit's commit, queued as the repair; the culprit's issue reopens                                              |
-| `stop`   | the revert cannot land or needs more than **3** commits reverted together, the RED outlives the merged revert, or no culprit is named                                                                              | one `ready-for-human` issue `RED ladder stopped @ <sha8>`, the run fails                                                                                        |
-| `hold`   | that issue is open, or the stop's marker stands                                                                                                                                                                    | nothing, quietly                                                                                                                                                |
-
-**Lineage verdict** (issue #6766). A RED whose bisect named a culprit
-stands on every later tip that still contains it: the tip descends from
-the RED, and no commit since is a declared repair (a PR closing one of the
-RED's repair issues, or one a ladder record names) or names the culprit (a
-revert of it). The ladder then acts on the RED at once, without waiting for
-health to gate a tip whose only novelty is commits landed after the RED;
-anything else waits for the tip's own verdict.
-
-**Bounds.** Two fixer attempts per RED episode, three hours each (the
-job's `timeout-minutes` is 210); an `attempting` record older than 3 h 30
-was killed with its job, and a `landed` one that has not moved the tip in
-8 h, count as used attempts. One revert per episode: a RED that survives
-it, or a revert the queue dequeues (`land-failed`), someone closes, or that
-waits in the queue past 12 h, stops the ladder — never a second revert. A
-revert try that failed for any reason but the revert itself (an API error,
-a refused push) is retried up to three times, reusing its issue and PR. A
-rung that ended without settling the RED (a stuck attempt, a failed try)
-dispatches the next run itself (`Next rung`, `hop` + 1, at most 8 runs per
-chain); a rung that could not even record itself dispatches nothing — the
-next `health` run asks again. A repair in the queue or merged waits for
-health's next verdict, and health's dispatch. Runs are serialised across
-both machines (`concurrency: health-fix`, the structure guard's
-`dispatcher-serialised`), so two never read "no attempt yet" at once. Exit 1
-is the stop alone: a run that fails before its rung (a fetch, an unreadable
-store) logs it and exits 0 — an outage never emails.
-
-**The fixer** is `health:fix --headless`'s session (issue #5589), with the
-ladder's rung and attempt on its pivot record (`fix 2`). An attempt that
-ends stuck closes every open PR closing one of the RED's declared repair
-issues, so the next rung never lands beside a half-done repair. Its transcript goes
-to `~/.cache/tolaria/jobs/<run id>-<attempt>/health-fix-<n>.log` on the
-machine — never the public log ([§ Public logs](#public-logs)). Its flags
-are the repository variable `HEALTH_FIX_CLAUDE_ARGS` (default
-`--dangerously-skip-permissions`). Its repair issue is
-recorded on the pivot (`health:fix repair-issue --issue=<N>`), so its PR is the one
-PR [`base-health`](#g-base-health) admits, and `repair-proof` proves it.
-
-**The revert** (owner's decision 2026-10-14; first rung since ADR 0158 § 3:
-once the bisect names a culprit the ladder reverts it before any fixer, and
-fix-forward is the reopened issue's ordinary pass; the fixer above runs only
-when the revert conflicts or no culprit is named) reads the culprit off the
-RED's `- **culprit:**` evidence lines. A bisect that named several
-culprits — one per failing-file group, by first red probe — gets **one
-revert PR per culprit**, each with its own repair issue and so its own
-declared repair of the RED (issue #7656): a culprit whose revert conflicts
-with a later culprit shares that culprit's PR (`revertGroups`); every PR is
-on the record (`PR #A,#B`), any that cannot land stops the ladder, all
-landed with the RED standing stops it. A culprit a revert in flight already
-covers — a later RED of the episode naming it again — is never reverted
-twice; only the culprits it adds are. In order: the `revert` rung is
-recorded `attempting`; `git revert` of the culprit off
-the base tip, in a throwaway detached worktree — a conflict (a later PR depends on
-the culprit) pulls in the oldest later commit touching a conflicting path,
-one at a time until every revert applies, and the set is reverted together,
-newest first, in one PR (`scripts/lib/health-revert-set.ts`, issue #6766;
-one `check:ui: revert of <sha>` line per reverted commit, each DOM path
-checked against the parent of the oldest one touching it); a set past **3** commits
-records it `stuck` with a `cap:` note naming every commit, and the next run
-stops on it; a conflict no later commit explains records it `stuck` and
-exits 3, and the next run hands the RED to the fixer (a second RED after it stops); a
-repair issue is filed and recorded on the pivot; the branch `fix/issue-<repair issue>` is pushed (a
-`land-failed` revert is then a repair pick, issue #6071), the PR opened
-(`Closes #<repair issue>`, `## Preset scenario` none owed, the
-`check:ui: revert of <sha> restores its parent on every DOM path` line) and labelled `ready-to-land`; every reverted PR's
-closing issues reopen with the evidence and `ready-for-agent` (the claim's
-`in-progress`/`pr-open` removed), natively **blocked by** the repair issue
-the revert PR closes — a revert that never lands never sends the culprit's
-issue to a pass. A failed `blocked_by`, reopen or label edit is named in the
-log. `land` accepts that line only when every DOM-reachable changed path equals
-the culprit's parent (ADR 0156 Amendment II); one that does not owes a
-receipt, and its `land-failed` PR goes to a pass.
-
-**The stop** is the one email: the run that stops writes a `stop` marker
-on the RED's `health-fix-attempt` record, files the escalation issue, and
-fails; every later run finds the marker (or the open issue) and holds — a
-filing that failed still emails once. The RED itself keeps the
-queue held ([`base-health`](#g-base-health)) and the
-[dispatcher](#afk-dispatch) idle (`red`). The issue carries the reason and
-the evidence; close it once health reads GREEN.
-
-By hand, on a machine with the owner's `gh` login:
-
-```bash
-bun run health:fix ladder --dry-run   # the rung the next run would take, nothing acted on
-bun run health:revert --sha <red> --culprit <sha> --dry-run   # does the revert apply?
-```
-
-Orders that hold: the dispatch needs `health-fix.yml` on the default
-branch, like `health`'s schedule; until a release carries it, `health`'s
-dispatch fails (`continue-on-error`) and the ladder ends at the bisect.
 
 ### release
 
@@ -1418,20 +796,6 @@ Orders that hold:
   release carries it there.
 - **The tip is the script's, not the job's.** `GITHUB_SHA` only names the
   job's scripts; the script fetches the base and pushes what it finds.
-
-### lane-timing
-
-`.github/workflows/lane-timing.yml`: the same `check:lane` on one machine's
-[`maint`](#g-maint) runner (ADR 0160: a timing run never holds the queue's). Time a PR's lane there by pushing its head to a
-`lane-timing/` branch, or dispatch it from the Actions tab (input `host`):
-
-```bash
-git push origin <pr-head-sha>:refs/heads/lane-timing/pr-<N>
-git push origin --delete lane-timing/pr-<N>          # afterwards
-```
-
-It exists for ADR 0156 §10's measurement (hosted vs local lane); it is also
-the reference shape of a self-hosted job.
 
 ### afk-dispatch
 
@@ -1565,8 +929,6 @@ summary, and exits 0 ("nothing to do"); the next trigger re-checks. In order:
 | `disabled`         | `afk-dispatch.yml` itself is disabled (a run queued before the kill switch)                                                                                                                                                                                                                                                                          | the workflow is enabled again                                                   |
 | `no-pass-workflow` | `afk-pass.yml` is absent or disabled on the default branch (before issue #5650 landed, the dispatcher was inert)                                                                                                                                                                                                                                     | `afk-pass.yml` is on the default branch and enabled                             |
 | `failure-streak`   | no healthy pass host is left: every online `pass` host has its own three consecutive failed `afk-pass` runs (`failure`, `timed_out`, `startup_failure`; a `cancelled` run, or a run lost with its runner, is passed over: it neither counts nor breaks the streak, issue #8315), or three failures sit on runners that cannot be read (issue #10632) | the owner acknowledges: `gh workflow run afk-dispatch.yml -f ack_failures=true` |
-| `unknown-health`   | the health verdict store cannot be read — unattended, an unknown base holds                                                                                                                                                                                                                                                                          | the store answers again                                                         |
-| `red`              | the base's health verdict is RED (the `health` commit status, ADR 0116)                                                                                                                                                                                                                                                                              | health reads GREEN or AMBER                                                     |
 | `records-unknown`  | a pass that finished (success or failure) in the window has no readable `afk-pass-record` — its tokens and reset time would be missing                                                                                                                                                                                                               | the artifact reads, or the run leaves the window                                |
 | `usage-limit`      | a pass's record names a usage-limit reset time still in the future                                                                                                                                                                                                                                                                                   | that time passes                                                                |
 | `no-budget`        | the repository variable `AFK_TOKEN_BUDGET` is unset or 0 — the dispatcher never runs unbudgeted (ADR 0109)                                                                                                                                                                                                                                           | the owner sets it                                                               |
@@ -1588,9 +950,9 @@ new quarantine or the hold exits 1 — after its dispatches, under a quarantine 
 so GitHub sends ONE failure email; later runs see that failed run and stay
 quiet. Read the failed passes, then
 acknowledge — the `ack_failures` dispatch carries `failures acknowledged` in
-its run name, and only pass runs completed after it count. The **RED** hold
-never blocks the fixer: the fixer is `health-fix.yml`'s (issue #5646), not a
-dispatched pass.
+its run name, and only pass runs completed after it count. There is no hold
+on the base's health (issue #12440): a red pile only narrows fresh picks
+(the `health-red` row of the admission table above).
 
 **Repository variables** (Actions → Variables; admin-only):
 
@@ -1803,14 +1165,11 @@ through the API, never its tree. A 15-minute `schedule` sweeps every
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`trusted-author`](#g-trusted-author) | the author is in [`TRUSTED_AUTHORS`](#g-trusted-authors); Mergify's own queue PRs (`mergify[bot]`, `mergify/merge-queue/…`, same repository) always | the author is not, or the PR touches `.github/`, `.mergify/` or `.mergify.yml` (a rename counts both names), or its file list is truncated (over 3000 files) |
 
-**Since the cut it holds nothing** (ADR 0191 §3, issue #12645). It used to post
-`base-health` from the pre-cut health lineage, hold the queue under a RED
-(`queue:held`, `@mergifyio requeue`), label a PR's own red `land-failed` and
-post `declared-repair`; `.mergify.yml` reads none of that since the cut, and
-the lineage it read was written only by the old `health.yml` the heartbeat
-kept dispatching. Now it posts no `base-health`, and removes a leftover
-`queue:held` (`gatePlan`). The pure helpers that decided the rest stay in
-`scripts/lib/pr-gate.ts` until the old pipeline is deleted (issue #12440).
+**Since the cut it holds nothing** (ADR 0191 §3, issue #12645):
+`trusted-author` is the only status it posts. The pre-cut base-health status,
+the RED hold and the declared-repair status were deleted with the old
+pipeline (issue #12440); a `queue:held` label that hold left on a PR is
+removed at the next re-gate (`gatePlan`).
 
 A PR touching `.github/` — this workflow's own PRs included — is never
 queueable: the owner merges it by hand. By hand: Actions → pr-gate → Run
@@ -1841,8 +1200,8 @@ workflow, so no job may add `ready-to-land` that way.
 
 **The email.** Subject: `merge by hand: PR #N` (the run's name). The job
 summary carries the PR link and title, why the queue refuses it (the
-`trusted-author` description) and the checklist: `check:lane (advisory)` and
-`base-health` green on the PR, then merge. One email per hand-off — no
+`trusted-author` description) and the checklist: `gate` green on the PR, then
+merge it by hand (`bun run merge:manual`). One email per hand-off — no
 `synchronize`, `edited`, `status` or `schedule` trigger; re-running
 `land:ready` after a repair re-adds the label and sends one more.
 
@@ -1896,10 +1255,12 @@ recompiled from an old cache by `derive:sync`.
 
 `.github/workflows/bot-costs-refresh.yml` (issue #6999, ADR 0154 §13): the
 daily refresh of `data/bot-test-costs.json`. One job, `bun run
-bot:costs:refresh`, on the MacBook's `maint` runner — health writes its
-per-file walls to the primary checkout of the machine it gates on. It stops,
-green, when a `chore/bot-costs-refresh-*` PR is open or no row changed;
-otherwise it commits the table, opens the PR and runs `land:ready`.
+bot:costs:refresh`, on the MacBook's `maint` runner — it reads the per-file
+walls the pre-cut health wrote to that machine's primary checkout
+(`.claude/telemetry/health/durations/`). It stops, green, when a
+`chore/bot-costs-refresh-*` PR is open or no row changed; otherwise it
+commits the table, opens the PR and runs `land:ready`. Since issue #12440
+nothing writes new walls there, so the committed table stands.
 
 ### issue-conform
 
@@ -2017,7 +1378,11 @@ files one). No PR or push trigger; nothing a merge waits on.
 measures the merge queue's restarts over a window, read-only. A bare date is
 UTC midnight; `--until` defaults to now. It prints, per merged PR:
 
-- [`queue-lane`](#queue-lane) runs, by conclusion (`running` = no conclusion yet);
+- the queue's draft-lane runs, by conclusion (`running` = no conclusion yet).
+  The draft lane was its own workflow until the cut (issue #12433); its file is
+  deleted (issue #12440) but GitHub keeps its runs, so a window before the cut
+  still reads them by name (`QUEUE_LANE_WORKFLOW`), and a window after it
+  reads none;
 - [`pr-refresh`](#pr-refresh) runs (one per push to the base);
 - Mergify dequeues, by cause read off the comment's Mergify Payload
   (`dequeue_reason.code`; for `PR_DEQUEUED`, the unchecked queue conditions):
@@ -2026,7 +1391,7 @@ UTC midnight; `--until` defaults to now. It prints, per merged PR:
   (before 2026-10-22) is read off its `## Reason` text.
 
 Every slice of issue #6164 reports before/after against it. Baseline,
-`--since 2026-10-20 --until 2026-10-20T15:00:00Z`: 14 merges, 30 `queue-lane`
+`--since 2026-10-20 --until 2026-10-20T15:00:00Z`: 14 merges, 30 draft-lane
 runs (11 cancelled, 4 failure) = 2.14 per merge, 15 `pr-refresh` runs.
 
 ## The merge queue
@@ -2053,11 +1418,9 @@ the owner merges it by hand.
 | A red batch                | Mergify splits it and re-checks the halves until the culprit is alone; the others merge. The culprit is dequeued: `ready-to-land` → `land-failed`, plus a comment linking the `gate` runs — a repair pick |
 | Red on its own head        | a red `gate` keeps a PR out of the queue, so no dequeue names it: a `pull_request_rules` entry labels the `ready-to-land` PR `land-failed`                                                                |
 
-**Nothing holds the queue.** There is no `base-health` condition, no
-`queue:held`, no RED ladder priority, no hold of non-repairs: a red base is
-Scheduled Health's to report (ADR 0191 §3). `pr-gate` still posts
-`base-health` beside `trusted-author` until issue #12440 removes it; nothing
-reads it.
+**Nothing holds the queue.** There is no base-health condition, no hold
+label, no priority for repairs, no hold of non-repairs: a red base is
+Scheduled Health's to report (ADR 0191 §3).
 
 **If batches are refused by the plan.** Batching on Mergify's Open Source
 plan is the one part of the cut not provable before it runs. Should a queue
@@ -2065,96 +1428,27 @@ of several PRs keep landing one draft at a time, or Mergify report the
 feature unavailable, set `batch_size: 1` (a `.mergify.yml` PR, merged by
 hand): everything else — the gate, health, the debt — stands unchanged.
 
-The text below is the record of the queue before the cut.
-
 **Why `never` covers hand merges too** (issue #7068). Mergify offers
 `always` or `never`, nothing conditional on what the external commit
 touched. With `merge_method: squash` a PR lands on its own head, onto the
 base as it is at merge time. So a commit that lands while a draft is being
-checked produces a combination no lane ran: the draft was cut from the tip
+checked produces a combination no gate ran: the draft was cut from the tip
 before that commit. The commits that land outside the queue are
 `derive:sync`, `gaps:sync` and `oracle:prune-regressions`, which write
-only data files that a lane re-derives or reconciles (the lockfile header,
+only data files that the gate re-derives or reconciles (the lockfile header,
 `data/catalogue/*`, the gap allowlist, the regression acknowledgements),
 pushed by housekeeping on every merge batch, and `derive:sync` hourly too. The other source is a hand merge
 (`merge:manual`, a `.github/` or `.mergify.yml` PR), which can touch
 `scripts/`. `always` would bring back issue #6245 for every derived push
-in order to cover the rare hand merge. With `batch_size: 1` and
-`max_parallel_checks: 1`, the exposure is one draft's check window. A
-textual conflict still refuses the squash. A semantic one is batch
-health's to catch: health gates every base tip, and a RED is reverted
-first (ADR 0158). `release` re-proves the exact tip.
+in order to cover the rare hand merge. With `max_parallel_checks: 1`, the
+exposure is one batch draft's check window. A textual conflict still refuses
+the squash. A semantic one is [Scheduled Health](#scheduled-health)'s to
+find on the next tip, and is repaired forward (ADR 0191 §3).
 
 `land-failed` is the repair pick's trigger (`afk-dispatch` re-fires the PR's
 issue), and `-label=land-failed` keeps the PR out of the queue until the
 repair's `land:ready` swaps the labels back. Mergify's default `dequeued`
 label is off (`dequeued_label: null`).
-
-### A RED dequeue is a hold
-
-A RED on the base is not the PR's red (issue #6110). When one arrives with PRs
-queued, [`pr-gate`](#pr-gate)'s re-gate posts `base-health` red on each, and
-Mergify may dequeue them with `checks-failed`. `pr-gate` labels each queue PR
-`queue:held` BEFORE it posts that failure (`holdsBeforeRed`, issue #6986): the
-status alone is read when Mergify's rule runs, not when the dequeue happened,
-and a RED that cleared in between left 21 PRs `land-failed`. The repair-pick
-rule carries `-check-failure=base-health` and `-label=queue:held`, so it does
-not fire; a second rule (`a dequeue under a RED is a hold`) puts `queue:held`
-on a PR the label missed, because the dequeue reason outlives the RED and the
-first condition alone would match again once the GREEN lands. The PR keeps
-`ready-to-land`, has no `land-failed`, and no pass is spent on it. The GREEN or
-AMBER that follows re-gates the same PRs, and `pr-gate` releases each
-`queue:held` PR in two steps, keyed on the label, never on a `base-health`
-transition (issue #6957: a PR already green when the RED cleared never
-transitions, and its stale label kept it held): first `@mergifyio requeue`,
-once per hold, with the label kept (it is `ready-to-land`, not
-`land-failed`, `trusted-author` green, no `queued` label); then, once it is
-`queued` again or that requeue did not take within 10 minutes
-(`REQUEUE_GRACE_MS`), the label comes off. A PR whose `trusted-author` is not
-green keeps the label: an entry gate is not the PR's red. Removing it
-first would let the sticky dequeue reason fire the repair-pick rule. A PR the
-RED held without the label gets the requeue alone on its red → green edge.
-`.mergify.yml`'s `commands_restrictions` admits `github-actions[bot]` for
-`requeue`: under the default `sender-permission>=write` Mergify refused the
-job token's comment. Nothing needs a human or a pass. A `queue-lane` red
-leaves `base-health` green: it stays a repair pick. The structure guard's
-`queue-dequeue` row pins the exemption.
-
-A RED also reds every PR's own `check:lane (advisory)`: the lane tests the PR
-merged with the base, so the base's red is in it (issue #6256). The
-land-refusal rule carries the same two exemptions, and a third rule
-(`a red advisory lane under a RED is a hold`) puts `queue:held` on the PR. A
-re-run of that lane would not help: it is pinned to the merge commit built on
-the broken base. So, while the RED stands, [`pr-refresh`](#pr-refresh) rebases
-every `queue:held` PR on each push to the base (reason `held`). The PR is out
-of the queue, so the push dequeues nothing, and the lane runs again on the
-moved base. Off RED the label is stale and `pr-refresh` skips it (`held label
-stale, skipped`): rebasing ~30 held PRs on every push after a GREEN dequeued
-the green drafts of the queued ones and livelocked the queue (issue #6957). A
-PR Mergify holds `queued` is never pushed unless `CONFLICTING`. The repair's
-push does this before the GREEN only for a held PR whose files it touched
-(issue #6651); every other held PR reaches the GREEN with the RED's lane red,
-which the queue's `-check-failure=check:lane (advisory)` refuses — on
-2026-11-02 that stranded twelve PRs (issue #7843). So off RED a held PR whose
-newest lane run failed, having STARTED before the GREEN or AMBER was written
-(`laneRedPredatesRelease`, `scripts/lib/pr-gate.ts`) is the exception both
-ways: `pr-refresh` rebases it on the next base push whatever the push
-touched, and `pr-gate` neither requeues nor releases it until that push's
-lane has run (a release would let the refusal rule label the base's red
-`land-failed`). A held PR with a green or pending lane is still skipped. If the
-lane goes red once the hold is lifted, the red is the PR's own, and the
-refusal rule labels it `land-failed`.
-The structure guard's `queue-refusal-hold` row pins both rules: no rule may
-add `land-failed` without the hold exemption.
-
-Not verified live yet: that the `commands_restrictions` entry makes Mergify
-honour `@mergifyio requeue` from the `github-actions` token. If a held PR is not
-requeued at GREEN, comment it by hand.
-
-Race: if Mergify dequeues before the RED's re-gate has posted `base-health`
-red on the PR's head, the repair-pick rule can still fire once. Mergify does
-not undo a label; a PR labelled `land-failed` this way is swapped back by hand
-(`land:ready`).
 
 **Where Mergify judges the entry conditions.** While a PR is queued, Mergify
 re-checks the check conditions of `queue_conditions` on the queue's **draft**,
@@ -2162,14 +1456,11 @@ not on the PR (the draft's body lists them as "Required conditions to stay in
 the queue"), and a PR dequeued because one stopped holding is not requeued by
 itself: Mergify's lifecycle says it "must be fixed and requeued". So a check
 in `queue_conditions` must be an entry gate a draft passes by construction:
-`pr-gate` posts both of its statuses green on a queue PR (issue #5978). A RED
-holds a PR at entry, on its own head. A PR already in the queue is not
-stopped by it: it finishes, unless its own head's re-gate dequeues it first —
-which of the two happens to a PR not yet drafted (third or later) is not
-observed yet. A check that reads the PR's body (the `land` refusals) can
-never be one: `land:ready` runs those before the hand-off. A PR stranded
-anyway — `ready-to-land`, no `land-failed`, both gates
-green, no `queued` label (Mergify's own), its "Mergify Merge Queue" check
+`pr-gate` posts `trusted-author` green on a queue PR (issue #5978), and the
+draft runs its own `gate`. A check that reads the PR's body (the
+[pre-hand-off refusals](#required-checks)) can never be one: `land:ready`
+runs those before the hand-off. A PR stranded anyway — `ready-to-land`, no
+`land-failed`, `gate` and `trusted-author` green, no `queued` label (Mergify's own), its "Mergify Merge Queue" check
 stuck on "conditions under evaluation" — re-enters with a comment:
 
 ```bash
@@ -2184,9 +1475,9 @@ that is not truncated, no path under `.github/` or `.mergify/` and no
 `ready-to-land` (removing any `merge:manual`) and the queue lands the PR.
 Otherwise it adds `merge:manual` and names the owner as the merger: since the cut-over the
 land-runner no longer runs, and such a PR is merged by hand with
-`bun run merge:manual <PR#>` (issue #6238). It refuses until the PR's
-`check:lane (advisory)` has concluded `success` on its current head and that
-head contains the base tip, since that run is the only lane such a PR's tree
+`bun run merge:manual <PR#>` (issue #6238). It refuses until the latest
+`gate` run on the PR's current head has concluded `success` and that head
+contains the base tip, since that run is the only gate such a PR's tree
 gets. The web UI's merge button skips the check. A repair goes to the queue too, a PR the runner failed included
 (issue #5986). The command's last line names the merger. It also makes
 sure GitHub links the PR as closing the issue its branch names (a bare
@@ -2199,42 +1490,28 @@ two-week fallback window closed and its code was deleted (issue #5654).
 So a PR has exactly one merger. Nothing is owed after a hand merge:
 GitHub closes the issue through the closing ref `land:ready`
 ensured, and [`post-merge`](#post-merge) does the rest for every merge,
-whoever merged (`housekeeping` releases the claim, `seed` seeds the preset
-scenario). So `merge:manual` / a hand `pr-merge` leaves the owner nothing to
+whoever merged (`housekeeping` releases the claim). So `merge:manual` / a hand `pr-merge` leaves the owner nothing to
 run: its last lines name `post-merge.yml` as the owner of those steps and
 never send the merge to `land` (issue #6473).
 
 The [structure guard](#the-structure-guard) pins the entry, merge,
-parallel-check, batch and dequeue rows (`queue-entry`, `queue-merge`,
-`queue-shape`, `queue-dequeue`); auto-queue, the merge method,
+and dequeue rows (`queue-entry`, `queue-merge`, `queue-dequeue`);
+auto-queue, the batch and parallel-check sizes, the merge method,
 `dequeued_label` and `status_comments` are not pinned.
 A PR touching `.mergify.yml` never enters the queue itself — the owner
 merges it by hand, as for `.github/` (ADR 0156 §8.4).
 
-### The cut-over
+### The ruleset on the base branch
 
-Issue #5643, after 26 shadow merges (the shadow log is in that issue). Three
-acts, in this order:
-
-1. **The config.** `.mergify.yml` drops the shadow label from the auto-queue,
-   the entry and the refusal rule, and gains
-   `-check-failure=check:lane (advisory)`; [`pr-check`](#pr-check)'s lane
-   skips the queue's drafts. The PR touches both files, so the owner merges
-   it by hand.
-2. **The land-runner retired.** On the MacBook:
-   `launchctl bootout gui/$(id -u)/com.tolaria.land-runner`. Its code stayed
-   in the tree two weeks as the fallback, then was deleted (issue #5654);
-   `land` stays only as `/health-fix`'s repair path.
-3. **The ruleset on the base branch** (`staging: merges through the queue`):
-   no deletion, no force-push, a pull request required (no review, squash
-   only), the [`trusted-author`](#g-trusted-author) status required. Bypass:
-   the repository admin role — the owner, for `gaps:sync`, `release` and the
-   hand merges of `.github/` PRs. `Mergify Merge Queue` is not required: it
-   turns green only after Mergify's merge. A direct push from any other
-   identity is refused.
-
-**Rollback**: none since issue #5654 deleted the land-runner. Should the
-queue stall, the owner merges by hand with `bun run merge:manual <PR#>`.
+`staging: merges through the queue`: no deletion, no force-push, a pull
+request required (no review, squash only), the [`gate`](#gate) and
+[`trusted-author`](#g-trusted-author) statuses required. Bypass: the
+repository admin role — the owner, for `gaps:sync`, `housekeeping`'s pushes,
+`release` and the hand merges of `.github/` PRs. `Mergify Merge Queue` is not
+required: it turns green only after Mergify's merge. A direct push from any
+other identity is refused. The land-runner that merged before Mergify
+(issue #5643) is deleted (issue #5654); should the queue stall, the owner
+merges by hand with `bun run merge:manual <PR#>`.
 
 ## A pass inside a job
 
@@ -2304,9 +1581,9 @@ Force-pushing the base stays denied by § 2 whatever the hatch says.
 
 `scripts/__tests__/workflow-structure.test.ts` runs the pure check in
 `scripts/ci/workflow-structure.ts` over `.github/workflows/*`,
-`.github/actions/*/action.yml` and `.mergify.yml` (when present). It runs in
-the lane of any diff under `scripts/` and costs ~0.1 s of tests (≤ 10 s ⇒ the
-lane, issue #4963). Each line it prints names a rule:
+`.github/actions/*/action.yml` and `.mergify.yml` (when present). The
+[`gate`](#gate) runs it for a diff that reaches it, at ~0.1 s of tests. Each
+line it prints names a rule:
 
 | Rule                           | Fails when                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2315,23 +1592,26 @@ lane, issue #4963). Each line it prints names a rule:
 | `unpinned-uses`                | a `uses:` is not pinned to a full commit SHA (local `./` excepted; `docker://` refused)                                                                                                                                                                                                                                                                                                                           |
 | `reusable-call`                | a job calls a reusable workflow (the guard cannot see the callee's runner)                                                                                                                                                                                                                                                                                                                                        |
 | `local-action-unscanned`       | a `uses: ./…` is not a `.github/actions/<name>/action.y[a]ml` the guard reads                                                                                                                                                                                                                                                                                                                                     |
+| `unparseable`                  | a workflow, action or `.mergify.yml` does not parse as YAML, or a workflow has no `jobs:` mapping |
 | `no-timeout`                   | a job has no positive `timeout-minutes`                                                                                                                                                                                                                                                                                                                                                                           |
 | `no-toolchain`                 | a `run:` step comes before `uses: ./.github/actions/job-setup`                                                                                                                                                                                                                                                                                                                                                    |
-| `concurrency-group`            | a self-hosted job, or a workflow holding one, declares `concurrency` — except the job-level group of a job `dispatcher-serialised` or `queue-superseded` requires                                                                                                                                                                                                                                                 |
-| `queue-superseded`             | `queue-lane.yml`'s `queue-lane` (`SUPERSEDED_JOBS`) lacks exactly the job-level `concurrency: { group: SUPERSEDED_GROUP, cancel-in-progress: true }` — a superseded draft's run holds a `lane` runner the live draft waits for (issue #6020)                                                                                                                                                                      |
-| `dispatcher-serialised`        | a job of `afk-dispatch.yml` or `health-fix.yml`, or `post-merge.yml`'s `housekeeping` / `nightly` / `bot-replay` or `health.yml`'s `gate` (`SERIALISED_JOBS`), lacks a job-level `concurrency: { group, cancel-in-progress: false }` — two runs at once could claim one issue twice, spawn two fixers, move one watermark twice, or gate one tip twice                                                            |
-| `host-pinned`                  | a self-hosted job's `runs-on` names one machine by a literal `host:<name>` (issue #5873) — that machine offline holds the job for 24 h; a per-machine duty is a matrix (`host:${{ matrix.host }}`) or an input, a shared duty names no host; `HOST_PINNED_JOBS` waives it for a job nothing waits on (`bot-replay`, ADR 0159)                                                                                     |
-| `derive-slot`                  | `housekeeping`, `repair-watch`, `pr-refresh` or `pr-fixup` (`DERIVE_JOBS`) whose `runs-on` is not the `derive` role alone, or `bot-replay` / `nightly` (`LONG_JOBS`) reaching it — a duty sharing a runner with an hour-long job queues behind it until the tip is derived-stale and health reds the base (issue #7855)                                                                                           |
-| `lane-role`                    | a self-hosted job outside `LANE_JOBS` (`queue-lane`, `health`'s `gate`, `release`) whose `runs-on` may reach a [`lane`](#g-lane) runner: names the role, a runner group or a whole-label expression, and no literal other role (ADR 0160, issue #6653) — maintenance runs on [`maint`](#g-maint)                                                                                                                  |
+| `concurrency-group`            | a self-hosted job, or a workflow holding one, declares `concurrency` — except the job-level group `dispatcher-serialised` requires |
+| `dispatcher-serialised`        | a job of `afk-dispatch.yml` (`SERIALISED_DISPATCHERS`), or `post-merge.yml`'s `housekeeping` or `pr-refresh.yml`'s `refresh` (`SERIALISED_JOBS`), lacks a job-level `concurrency: { group, cancel-in-progress: false }` — two runs at once could claim one issue twice, move one watermark twice, or rebase and force-push one PR twice |
+| `host-pinned`                  | a self-hosted job's `runs-on` names one machine by a literal `host:<name>` (issue #5873) — that machine offline holds the job for 24 h; a per-machine duty is a matrix (`host:${{ matrix.host }}`) or an input, a shared duty names no host; `HOST_PINNED_JOBS` waives it for a job nothing waits on (`bot-costs-refresh.yml`'s `refresh`, ADR 0159) |
+| `lane-role`                    | any self-hosted job whose `runs-on` may reach a [`lane`](#g-lane) runner: names the role, a runner group or a whole-label expression, and no literal other role — no job runs there since ADR 0191 (ADR 0160, issue #6653); maintenance runs on [`maint`](#g-maint) |
 | `self-hosted-clone`            | a self-hosted job uses `actions/checkout`                                                                                                                                                                                                                                                                                                                                                                         |
 | `job-worktree`                 | a self-hosted job does not create the [job worktree](#g-job-worktree) first and remove it last `if: always()`, both under `shell: bash`                                                                                                                                                                                                                                                                           |
 | `claude-raw-output`            | a `run:` line calls `claude` (or `claude-code`) and is not one `scripts/ci/run-quiet.sh` call; a `claude-code` action is refused as `unpinned-uses`                                                                                                                                                                                                                                                               |
 | `job-setup-contract`           | the [job setup](#g-job-setup) lost its token mask, `setup-node.sh`, `setup-bun.sh` or `worktree:init`, or nests an action                                                                                                                                                                                                                                                                                         |
-| `queue-entry`                  | a `.mergify.yml` queue rule's `queue_conditions` lack `label=ready-to-land`, `-label=land-failed`, `-check-failure=check:lane (advisory)`, `trusted-author` and `base-health` green, `-files~=^\.github/` or `-files=.mergify.yml`; still require a marker label (`label=merge:manual`); or the job posting `check:lane (advisory)` runs on the queue's drafts                                                    |
+| `queue-entry`                  | a `.mergify.yml` queue rule's `queue_conditions` lack `label=ready-to-land`, `-label=land-failed`, `check-success=gate` (the Batch Gate on the PR's own head), `trusted-author` green, `-files~=^\.github/` or `-files=.mergify.yml`; or still require a marker label (`label=merge:manual`) |
 | `queue-merge`                  | a queue rule's `merge_conditions` are anything but `check-success=gate` alone, or it carries `allow_inplace_checks`, which Mergify retired                                                                                                                                                                                                                                                                        |
-| `queue-shape`                  | `merge_queue.max_parallel_checks` is not 1, or a queue rule's `batch_size` is not 1                                                                                                                                                                                                                                                                                                                               |
-| `queue-dequeue`                | no `pull_request_rules` entry turns a `checks-failed`/`checks-timeout` dequeue into `land-failed` (removing `ready-to-land`) with a comment carrying a link, or lacks the top-level `-check-failure=base-health` ([a hold](#a-red-dequeue-is-a-hold)); or a check the queue entry reads (bar `base-health`, `trusted-author`) has no rule labelling a `ready-to-land` PR with it red `land-failed` (issue #10633) |
+| `queue-dequeue`                | no `pull_request_rules` entry turns a `checks-failed`/`checks-timeout` dequeue into `land-failed` (removing `ready-to-land`) with a comment carrying a link; or a check the queue entry reads (bar `trusted-author`) has no rule labelling a `ready-to-land` PR with it red `land-failed` (issue #10633) |
+| `draft-body-read`              | a job reading `github.event.pull_request.body` runs on the queue's drafts, where the body is Mergify's batch description — unless the read is guarded in its own expression (`!startsWith(github.head_ref, 'mergify/merge-queue/') && …body`) |
 | `owner-merge-trigger`          | `owner-merge.yml` fires on anything but `pull_request_target` `labeled`, its job lacks `if: github.event.label.name == 'ready-to-land'`, or checks out nothing ([`owner-merge`](#owner-merge))                                                                                                                                                                                                                    |
+| `pass-run-name`                | `afk-pass.yml`'s `run-name` does not render to the string the dispatcher identifies a pass run by (`passRunIssue`) — an unquoted ` #` reads as a YAML comment (issue #6194) |
+| `pass-setup-record`            | `afk-pass.yml`'s `Record a failed setup` step does not run from `runner.temp` and recreate the workspace — a pass run with no record holds the dispatcher (`records-unknown`, issue #6781) |
+| `pipeline-hosted`              | a self-hosted job in a `HOSTED_PIPELINE_WORKFLOWS` workflow (`gate`, `scheduled-health`, `ui-nightly`, `pr-refresh`, `release`) or a `HOSTED_PIPELINE_JOBS` job (`post-merge.yml`'s `housekeeping`) — every pipeline job runs on a GitHub-hosted runner (ADR 0191 §2) |
+| `health-blade-split`            | Scheduled Health runs the blade config under vitest's `--shard`, or no job asks `scripts/ci/health-blade-files.ts` for its files by `${{ matrix.index }}`, or that job's matrix is not exactly `index: 1..HEALTH_BLADE_JOBS` (issue #12635) |
 
 Every rule fails closed: only ONE spelled-out hosted image (`ubuntu-24.04`,
 `macos-15`, …) counts as GitHub-hosted. Anything else — an expression, a
@@ -2339,7 +1619,7 @@ group, a list, and `Linux`, `macOS`, `X64`, `ARM64`, which every self-hosted
 runner also carries and GitHub matches case-insensitively — is self-hosted.
 `CENSUS_TESTS` (`scripts/lib/census-tests.ts`) admits `.github/`,
 `.mergify.yml` and `scripts/ci/`, so a diff touching only a workflow file
-still runs the guard in its lane.
+still runs the guard in its gate.
 
 ## Repository settings checklist
 
@@ -2387,91 +1667,52 @@ in the repository's Settings; a slice that needs a new one adds its row here.
 
 ## Where the flow fails
 
-Review of 12–18 October 2026: 151 merged PRs, 52 of them (34 %) with at least
-one `land-failed`. The 113 failure comments are 77 **episodes**, an episode
-being one PR head failing for one reason, however many attempts it took. Every
-fix below **removes a duplicate authority or feeds a mechanism that already
-exists**; none adds a system. Read this before adding a check.
+Review of 12–18 October 2026, under the pipeline before the cut: 151 merged
+PRs, 52 of them (34 %) with at least one `land-failed`. The 113 failure
+comments are 77 **episodes**, an episode being one PR head failing for one
+reason, however many attempts it took. The classes still apply to the flow of
+today; read this before adding a check.
 
 ### The flow, one owner per step
 
-1. The session implements and runs targeted tests. It hands off with
-   `ready-to-land` and never merges.
-2. [`pr-check`](#pr-check) runs the full lane on the merge ref at PR open.
-3. The queue admits the PR only when its entry statuses
-   ([`trusted-author`](#g-trusted-author), [`base-health`](#g-base-health))
-   are green.
-4. [`queue-lane`](#queue-lane) runs the lane on the rebased draft, with one
-   flaky re-run.
-5. [`pr-fixup`](#pr-fixup) regenerates a stale generated artefact instead of
-   failing the PR.
-6. [`post-merge`](#post-merge) does what a merge obliges on each machine.
-7. [`health`](#health) gates the base tip, and the
-   [RED ladder](#g-red-ladder) handles a RED.
-
-Since [the cut-over](#the-cut-over) (issue #5643) every step is a job.
+1. The session implements and runs targeted tests
+   (`bunx vitest run <paths>`). It hands off with `bun run land:ready <PR#>`
+   — the [pre-hand-off refusals](#required-checks), the derived-state restore,
+   `ready-to-land` — and never merges.
+2. [`gate`](#gate) runs on the PR head; `bun run gate:wait <PR#>` reads it. A
+   red labels the PR `land-failed`, a repair pick.
+3. The queue admits the PR only when its entry checks
+   ([`gate`](#gate), [`trusted-author`](#g-trusted-author)) are green.
+4. [Mergify](#the-merge-queue) batches it; the same `gate`, plus the browser
+   smoke, runs on the batch draft. A red batch is split until the culprit is
+   alone and dequeued `land-failed`.
+5. [`pr-refresh`](#pr-refresh) rebases a queued PR the base push conflicts
+   with, regenerating generated artefacts instead of failing it.
+6. [`post-merge`](#post-merge) `housekeeping` writes the derived-state commit;
+   `sync` and `sweep` tidy each machine.
+7. [`scheduled-health`](#scheduled-health) runs the full suite on the tip
+   every three hours and files one `health-red` issue per failure family —
+   repaired forward, never a hold.
 
 ### Failure classes
 
-| Class                             | Episodes | Should be caught by                       | The gap                                                                                                                                     | Fix                                                                                                             |
-| --------------------------------- | -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Rebase conflict                   | 21       | the picker's `## Target files` overlap    | append-only lists (blade registry, grammar fixtures, round-trip pins) and this guide, which every slice edits                               | issue #5942 (owner's pick, no new driver)                                                                       |
-| The PR's own defect               | ~15      | the session's targeted runs, then step 2  | the land-runner lands a PR whose `pr-check` is already red                                                                                  | closed: `-check-failure=check:lane (advisory)` in `queue_conditions` (issue #5643)                              |
-| Tree moved under the lane         | 8        | —                                         | the guard compared the stash list, shared by every worktree: another session's lint-staged commit reds the lane                             | issue #5993: only HEAD and status count as a move                                                               |
-| Load-sensitive tooling test       | ~7       | —                                         | tests asserting on wall-clock time or machine load                                                                                          | issue #5874; the loop driver and gate mutex tests go with issue #5656                                           |
-| Defect inherited from the base    | ~6       | the culprit's own lane                    | a whole-tree guard the culprit's lane never runs: the blade-index drift test (`bot-node`), a CR ledger stale entry its merge driver revives | issue #5940 (an admitted cheap guard, 1.9 s, which also makes `pr-fixup`'s `blade-index` row live); issue #5677 |
-| RED base written as `land-failed` | 5        | the land-runner's hold                    | the land-runner process ran 3-day-old code                                                                                                  | restarted on 2026-10-18; issue #5941 makes it restart itself                                                    |
-| Environment                       | ~3       | the [job setup](#g-job-setup)'s toolchain | `node` missing from a service's `PATH`                                                                                                      | closed (the pinned toolchain)                                                                                   |
-
-Two defects distort the numbers above rather than add to them:
-
-- **Double attempt.** 34 of the 77 episodes ran twice. The land-runner's
-  queue read goes through GitHub's search index, which still lists a PR it has
-  just relabelled. Its notification then calls one PR "same cause on 2 PRs —
-  likely infra". Fix: issue #5941.
-- **False RED from load.** On 2026-10-18 health went RED at `8442d0b4` on
-  timeouts alone. `duplicate-test-blocks` took 146 s on the Huawei against
-  15 s on a calm MacBook. Health reads the machine only at a step's start and
-  end, so the load during the 21-minute `test` step was never seen and the run
-  was not classified [INFRA](#g-infra). It was the lineage's second RED: the
-  line stopped, and the bisect, run under the same load, blamed a PR already
-  reverted. Fix: issue #5939, which samples on the liveness ticks and
-  names why a retry was refused.
-
-A hold is no failure, but one stranded a PR. On 2026-10-18 PR #5854 sat
-14 h with no merger: the RED reddened `base-health` on its queue draft,
-Mergify dequeued it, and no GREEN requeued it (`@mergifyio requeue` did).
-Fix: issue #5978 for the stranding; issue #6110 for the label: on 2026-10-20 a
-RED (a lint error in PR #6105) dequeued PR #6070 and PR #6034 with
-`CHECKS_FAILED` and the repair-pick rule labelled both `land-failed`, though
-neither had a defect. A dequeue under a red `base-health` is now
-[a hold](#a-red-dequeue-is-a-hold): no `land-failed`, and the GREEN requeues.
-
-The [shadow](#g-shadow) comparison that decides the cut-over (issue #5643)
-counts episodes, not attempts, and leaves out holds.
-
-### The machines
-
-Each machine runs one [`maint`](#g-maint) and two [`pass`](#g-pass) runners; the
-MacBook also runs the one [`lane`](#g-lane) and [`seed`](#g-seed) (ADR 0160).
-A health run therefore shares its machine with up to two passes. ADR 0156
-accepted a fixed runner count in place of RAM-aware admission; the answer to a
-load-induced timeout is to classify it [INFRA](#g-infra) (excused once, then
-the tree's), not to bring admission back. Working on the MacBook while the
-queue runs: [pause](#pause-and-resume) its runners.
-
-No long-lived process runs repository code any more, so nothing has to restart
-when that code changes: each job runs the code of its own sha.
+| Class                          | Episodes | Should be caught by                       | The gap                                                                                                                                     | Fix                                                                       |
+| ------------------------------ | -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Rebase conflict                | 21       | the picker's `## Target files` overlap    | append-only lists (blade registry, grammar fixtures, round-trip pins) and this guide, which every slice edits                               | issue #5942 (owner's pick, no new driver)                                 |
+| The PR's own defect            | ~15      | the session's targeted runs, then step 2  | a PR merged with its own check red                                                                                                          | closed: `check-success=gate` in `queue_conditions`                        |
+| Tree moved under the check     | 8        | —                                         | the guard compared the stash list, shared by every worktree: another session's lint-staged commit reds the check                            | issue #5993: only HEAD and status count as a move                         |
+| Load-sensitive tooling test    | ~7       | —                                         | tests asserting on wall-clock time or machine load                                                                                          | issue #5874; wall-clock asserts live in `*.perf.test.ts`, never gated     |
+| Defect inherited from the base | ~6       | the culprit's own gate                    | a whole-tree guard the culprit's diff never reaches: the blade-index drift test, a CR ledger stale entry its merge driver revives           | issue #5940, issue #5677; today Scheduled Health files it                 |
+| Environment                    | ~3       | the [job setup](#g-job-setup)'s toolchain | `node` missing from a service's `PATH`                                                                                                      | closed (the pinned toolchain)                                             |
 
 ### The rule for the next gap
 
 1. Name the class and the step that should have caught it.
 2. Close it with the cheapest of: delete a duplicate authority; add a row to a
-   table that already exists (`CHEAP_GUARDS`, `FIXES`, `queue_conditions`,
+   table that already exists (`GUARD_TABLE`, `queue_conditions`,
    `REGENERATED_ARTIFACTS`); feed an existing classification. Only then a new
-   check, stating its measured cost (≤ 10 s goes in the lane,
-   `docs/agents/quality-gates.md`).
-3. Count episodes, not attempts, and a hold is never a failure.
+   check, stating its measured cost (`docs/agents/quality-gates.md`).
+3. Count episodes, not attempts.
 
 ## Troubleshooting
 
@@ -2487,13 +1728,8 @@ when that code changes: each job runs the code of its own sha.
 | `refusing workspace …`                         | `job-worktree.sh` ran outside a runner's `_work/<repo>/<repo>` directory — never point it at a checkout by hand                                                                       |
 | a `sync` leg red: `could not fast-forward …`   | that machine's primary checkout diverged by the owner's own commits (the notice names them); `gaps:sync` strandings heal themselves. Pull it by hand                                  |
 | `housekeeping` red: `shared state … moved`     | two runs raced (a hand run beside the job — the group keeps jobs apart): the loser dropped its watermark; the next hourly run re-reads. `git ls-remote origin 'refs/tolaria/state/*'` |
-| `pr-check` red, the lane green locally         | the receipt in the run's log; a dirty-tree refusal there = `worktree:init` changed a tracked file (e.g. `bun.lock`)                                                                   |
 | `trusted-author` red on the owner's PR         | it touches `.github/` or `.mergify.yml`: the owner merges it by hand — the [`owner-merge`](#owner-merge) email says so; otherwise `TRUSTED_AUTHORS` is unset or misspelt              |
-| a shadow PR sits unqueued, its gates green     | Mergify dropped it when a queue condition failed on its draft or its own head: `@mergifyio requeue` ([the merge queue](#the-merge-queue))                                             |
-| `base-health` red with the base green          | the re-gate did not run: Actions → pr-gate → Run workflow (or `--pr <N>`)                                                                                                             |
-| `health` red, `health:status` names a flake    | the ladder could not write the GREEN (store unreachable): re-run the job, or `bun run health:bisect ladder --sha <sha>`                                                               |
-| an early RED, no `ladder` run                  | `health.yml` is not on the default branch yet (a dispatch needs it there): run the ladder by hand                                                                                     |
-| `health` INFRA `deployment-skew`               | the primary checkout serves `convex dev`: off base, dirty or behind. Switch it to base, ff it, wait for the push, re-run (issues #6132, #6133)                                        |
+| a PR sits unqueued, its gates green | Mergify dropped it when a queue condition failed on its draft or its own head: `@mergifyio requeue` ([the merge queue](#the-merge-queue)) |
 | jobs fail when the MacBook lid closes          | [`caffeinate`](#g-caffeinate) cannot stop a clamshell sleep on battery: keep it on power, or [pause](#g-pause) before closing                                                         |
 
 ## Glossary
@@ -2508,8 +1744,9 @@ directory, one registration, one service each.
 
 A tag a [runner](#g-runner) registers with; a job's `runs-on` names the
 labels it needs and goes to the first free runner carrying all of them.
-Tolaria's role labels are [`pass`](#g-pass), [`lane`](#g-lane),
-[`seed`](#g-seed), plus `host:<name>`.
+Tolaria's role labels are [`pass`](#g-pass), [`maint`](#g-maint),
+[`seed`](#g-seed), the idle [`lane`](#g-lane) and `derive`, plus
+`host:<name>`.
 
 ### <a id="g-pass"></a>`pass`
 
@@ -2518,23 +1755,23 @@ session per job. Their count is the machine's concurrency cap.
 
 ### <a id="g-lane"></a>`lane`
 
-The [label](#g-label) of a [runner](#g-runner) for the gates a merge or a
-verdict waits on: queue checks, batch health, release — `LANE_JOBS` of the
-[structure guard](#g-structure-guard), rule `lane-role`. One, on the MacBook
-(ADR 0160): the Huawei's, 4–5× slower, set the queue's pace.
+The [label](#g-label) of the [runner](#g-runner) that served the gates of the
+pipeline before ADR 0191 — queue checks, batch health, release — one, on the
+MacBook (ADR 0160). No job runs there now: the
+[structure guard](#g-structure-guard)'s rule `lane-role` refuses any job whose
+`runs-on` may reach it.
 
 ### <a id="g-maint"></a>`maint`
 
-The [label](#g-label) of a [runner](#g-runner) for every other self-hosted
-duty — post-merge's `sync`, `sweep`, `nightly` and the
-Bot-play replay, the corpus
-re-pin, `lane-timing` — so maintenance never holds the runner the queue needs
-(ADR 0160, issue #6653). One per machine.
+The [label](#g-label) of a [runner](#g-runner) for the self-hosted machine
+duties — post-merge's `sync` and `sweep`, the corpus re-pin, the bot test
+cost refresh (ADR 0160, issue #6653). One per machine.
 
 ### <a id="g-seed"></a>`seed`
 
 The [label](#g-label) of the [runner](#g-runner) on the machine holding the
-owner's Convex deployment (the MacBook): scenario seeding runs there.
+owner's Convex deployment (the MacBook). No job runs there since `issue-band`
+was deleted (issue #13737).
 
 ### <a id="g-pause"></a>Pause
 
@@ -2601,8 +1838,8 @@ picks, claims, dispatches, or holds; one run at a time
 
 ### <a id="g-hold"></a>Hold
 
-A reason the [dispatcher](#g-dispatcher) starts no pass this time (RED,
-usage limit, budget, failure streak, no pass workflow, no free runner). A
+A reason the [dispatcher](#g-dispatcher) starts no pass this time (usage
+limit, budget, failure streak, no pass workflow, no free runner). A
 hold is a run that exits 0 with "nothing to do", never a waiting process.
 
 ### <a id="g-budget-reading"></a>Budget reading
@@ -2614,8 +1851,8 @@ machine are not in it: set the budget with that headroom.
 
 ### <a id="g-shadow"></a>Shadow
 
-Phase 1 of the queue (ADR 0156 § Migration), ended by [the
-cut-over](#the-cut-over) (issue #5643): Mergify landed only the PRs carrying a
+Phase 1 of the queue (ADR 0156 § Migration), ended by the cut-over of
+issue #5643: Mergify landed only the PRs carrying a
 shadow label and the land-runner the rest, so the two ran side by side on real
 PRs. Issue #6213 inverted and renamed that label to **`merge:manual`**: it
 marks the exception (a PR the queue refuses, merged by the owner), and a
@@ -2632,51 +1869,16 @@ The commit status [`pr-gate`](#pr-gate) posts: green for a PR by a
 [trusted author](#g-trusted-authors) that leaves `.github/` and
 `.mergify.yml` alone, or for a Mergify queue PR.
 
-### <a id="g-base-health"></a>`base-health`
-
-The commit status [`pr-gate`](#pr-gate) posts: green unless a blocking RED
-stands on the base branch's health lineage and the PR closes none of that RED's
-declared repair issues; always green for a Mergify queue PR. A Contained RED
-(ADR 0163) blocks nothing here: it stops the release, not the queue.
-
 ### <a id="g-infra"></a>INFRA
 
-A health verdict the tree is not responsible for — the machine slept, was
-saturated, or the deployment was down (`scripts/lib/health-verdict.ts`). It
-proves nothing, so it never replaces a GREEN or a RED on the store, and the
-next run re-gates the tip.
-
-### <a id="g-early-run"></a>Early run
-
-`health-main --early` on a GitHub-hosted runner after a merge batch
-([`health-early`](#health)): the offline gate minus the committed-corpus
-tests. Only its RED reaches the store.
-
-### <a id="g-red-ladder"></a>RED ladder
-
-What a RED goes through before it reaches the owner (PRD #5620 story 57):
-the [flake check](#g-flake-check), the [bisect](#g-bisect), at most two
-fixer attempts, the revert of the culprit, then one email and one
-`ready-for-human` issue. `scripts/health-bisect.ts` is its first two rungs,
-[`health-fix`](#health-fix) the rest.
-
-### <a id="g-flake-check"></a>Flake check
-
-The ladder's first rung: the RED's failing files re-run fresh at the same
-sha. Not reproduced, the RED closes as GREEN and the flaky test is filed.
-
-### <a id="g-bisect"></a>Bisect
-
-The ladder's second rung: a binary search of the base's commits after the
-last GREEN on the RED's failing files; the first red commit's PR is the
-culprit, named in the RED's evidence.
+A gate that could not run at all — a failed dependency install, nothing ran
+(`scripts/lib/infra-exit.ts`): exit 77, never a red. Re-issue the command.
 
 ### <a id="g-shared-state"></a>Shared state
 
 Pipeline state every runner reads and writes (issue #5873): one git ref per
-duty on origin, `refs/tolaria/state/<key>` (`housekeeping`, `nightly`), each
+duty on origin, `refs/tolaria/state/<key>` (`housekeeping`), each
 a parentless commit holding that key's `<key>.json`. Read with `ls-remote` +
 `cat-file`, written with `push --force-with-lease` — the compare-and-swap
 that keeps two machines from moving one watermark twice; one ref per key so
-the keys never spoil each other's lease. Distinct from the verdict store (a
-commit status, keyed by sha).
+the keys never spoil each other's lease.

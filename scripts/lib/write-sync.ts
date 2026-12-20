@@ -4,8 +4,8 @@ import { writeSync } from "node:fs";
  * Write `text` to `fd` synchronously and whole (issue #8180).
  *
  * `process.stderr.write` on a pipe is asynchronous, and `process.exit` drops
- * whatever it has not yet handed to the pipe: a red `check:lane` replays a
- * vitest step's entire output on stderr (piped into `tee` by `pr-check.yml`)
+ * whatever it has not yet handed to the pipe: a red gate run replays a
+ * vitest step's entire output on stderr (once piped into `tee` by a workflow)
  * and the failing test names were cut mid-line. A synchronous write has
  * nothing left to lose. EAGAIN (a non-blocking pipe that is full) is retried
  * until the reader drains it.

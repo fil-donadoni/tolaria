@@ -26,8 +26,6 @@
 # The Bot job reads the private Verdict pack through `VERDICT_STORE_READER_KEY`,
 # a read-only secret GitHub withholds from a fork's PR: there the refit
 # records the pins over the committed weights (`fitUnreadable`).
-#
-# Rollback: docs/guides/github-pipeline.md § Rolling the cut back.
 name: gate
 
 on:

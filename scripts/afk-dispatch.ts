@@ -89,7 +89,6 @@ import {
     quarantinedHosts,
     quarantineLine,
     quarantineToNotify,
-    holdAdmitsRepairs,
     holdFor,
     type HoldInput,
     holdReleases,
@@ -108,7 +107,6 @@ import {
     parseTrustedAuthors,
     passSlots,
     planDispatch,
-    planRepairsUnderHold,
     dispatchAdmission,
     redPile,
     redPileLine,
@@ -126,7 +124,6 @@ import {
     type PassRecord,
     type RepairPick,
     type RunnerRow,
-    type DispatchPlan,
     type WorkflowRun,
     type HostLoadInput,
     type HostLoadReading,
@@ -593,69 +590,6 @@ function dispatchPass(d: Dispatch): void {
     ]);
 }
 
-/** Dispatches the `land-failed` repairs while a hold that admits them stands
- *  (`holdAdmitsRepairs`). Returns true when an act failed. Unreadable lists
- *  or slots cost the repairs this run, never the hold's own reporting. */
-function repairsUnderHold(
-    slug: string,
-    passRuns: readonly WorkflowRun[],
-    now: number,
-    quarantined: readonly string[]
-): boolean {
-    let plan: DispatchPlan;
-    try {
-        const slots = passSlots(
-            runners(slug),
-            process.env.RUNNER_NAME ?? null,
-            passRuns,
-            quarantined,
-            hostCaps()
-        );
-        if (slots.free.length === 0) {
-            say("repairs under hold: no free pass runner");
-            return false;
-        }
-        const config: PlanConfig = {
-            batchCap: slots.free.length,
-            staleClaimHours: DEFAULTS.staleClaimHours,
-            defaultImplModel: DEFAULTS.defaultImplModel,
-            areaModels: parseAreaModels(
-                JSON.parse(readFileSync(CONFIG_PATH, "utf8"))
-            ),
-            now: new Date(now).toISOString(),
-            excludeHitl: true,
-        };
-        plan = planRepairsUnderHold(
-            slots,
-            repairDispatchables(slug, passRuns, config, true)
-        );
-    } catch (err) {
-        say(
-            `repairs under hold unreadable (${(err as Error).message.split("\n")[0]}) — none this run`
-        );
-        return false;
-    }
-    const lines: string[] = [];
-    let failed = false;
-    for (const d of plan.dispatch) {
-        try {
-            dispatchPass(d);
-            lines.push(
-                `dispatched #${d.issue} (${d.model}, repair PR #${d.pr})`
-            );
-        } catch (err) {
-            failed = true;
-            lines.push(
-                `dispatch #${d.issue} failed: ${(err as Error).message.split("\n")[0]}`
-            );
-        }
-    }
-    const shown = lines.length ? lines : ["no repair to dispatch"];
-    for (const l of shown) say(`repairs under hold: ${l}`);
-    summary(["", ...shown.map((l) => `- repairs under hold: ${l}`)]);
-    return failed;
-}
-
 async function main(): Promise<void> {
     const slug = repo();
     const owner = process.env.GITHUB_REPOSITORY_OWNER ?? slug.split("/")[0];
@@ -731,10 +665,6 @@ async function main(): Promise<void> {
         : {};
     const quarantined = quarantinedHosts(streaks);
     const quarantine = quarantineLine(streaks);
-    // No RED hold (ADR 0191 §3, issue #12433): the old health verdict is no
-    // longer read, so neither a RED nor an unreadable store holds a pass.
-    // `holdFor` keeps both kinds until issue #12440 deletes them.
-    const red = null;
     const local = active
         ? (await readUsageWindow(DEFAULT_PROJECTS_DIR, sinceMs)).models
         : {};
@@ -748,11 +678,9 @@ async function main(): Promise<void> {
     const holdInput: HoldInput = {
         dispatcherActive,
         passWorkflowActive: active,
-        healthError: null,
         missingRecords: missing,
         streaks,
         onlineHosts,
-        red,
         usageLimitResetAt: usageLimitResetAt(records, now),
         budget,
         reading,
@@ -813,10 +741,6 @@ async function main(): Promise<void> {
                 );
         }
         for (const l of released) say(l);
-        const repairsAdmitted = holdAdmitsRepairs(
-            hold,
-            holdFor({ ...holdInput, red: null })
-        );
         const aged = agedRepairNotice(hold, repairs, dispatchRuns, config, now);
         const agedLines = agedRepairLines(aged.aged, hold);
         for (const l of agedLines) say(l);
@@ -831,7 +755,7 @@ async function main(): Promise<void> {
             budgetLine,
         ]);
         let fail = releaseFailed;
-        // A new quarantine under another hold (RED, budget…) still mails
+        // A new quarantine under another hold (budget…) still mails
         // once (issue #10632): that hold's own failed run would otherwise
         // count as the quarantine's email.
         if (
@@ -849,17 +773,11 @@ async function main(): Promise<void> {
             );
             fail = true;
         }
-        // Repairs a RED admits are dispatched below: no email for them.
-        if (aged.notify && !repairsAdmitted) {
+        if (aged.notify) {
             say(
                 `failing this run once so GitHub emails the owner: ${aged.aged.length} repair pick(s) wait under the hold`
             );
             fail = true;
-        }
-        if (repairsAdmitted && !DRY_RUN) {
-            // Repair passes under a RED (issue #6652): a repair works on its
-            // own PR's branch, never the base. New issues and resumes stay held.
-            if (repairsUnderHold(slug, passRuns, now, quarantined)) fail = true;
         }
         if (fail) process.exit(1);
         return;

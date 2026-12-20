@@ -12,7 +12,7 @@ signature `land` leaves.
 
 `.claude/hooks/deny-guard.sh` § 2 denies a **force**-push to the base/release
 branch. A plain `git push origin staging` is allowed, from every directory. So the
-whole merge protocol — `land`'s rebase, `check:lane` under the machine mutex,
+whole merge protocol — `land`'s rebase, the old per-PR lane under the machine mutex,
 merge through the API, the one-commit advance check — is opt-in by habit.
 
 **Evidence.** `18a0d25f8` ("feat(cards): update Aluren oracle text for clarity")

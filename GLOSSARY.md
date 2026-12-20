@@ -1278,11 +1278,11 @@ The pass that copies each open top-level issue's board `Priority` onto every ope
 _Avoid_: Band inheritance (the retired `issue:inherit-band`), propagation, cascade
 
 **Land-runner**:
-The one process that merges into the base branch, on the MacBook only: it lands each PR a session handed off with `land:ready` (labelled `ready-to-land`, oldest first) through the existing `land` pipeline, one at a time. A session ends at the hand-off and never runs `land`; its claim is then `pr-open` — it stands, holds no session slot, and the runner releases it at merge. A red landing comes back labelled `land-failed`, and the queue hands it to the next pass as a repair pick, before any new work. Under RED it lands only declared repairs and holds the rest.
+RETIRED (issue #12440, 2026-12-21). Was the one process that merges into the base branch, on the MacBook only: it lands each PR a session handed off with `land:ready` (labelled `ready-to-land`, oldest first) through the existing `land` pipeline, one at a time. A session ends at the hand-off and never runs `land`; its claim is then `pr-open` — it stands, holds no session slot, and the runner releases it at merge. A red landing comes back labelled `land-failed`, and the queue hands it to the next pass as a repair pick, before any new work. Under RED it landed only declared repairs and held the rest. The Mergify queue and the **Batch Gate** replaced it (ADR 0191).
 _Avoid_: Merge train (the retired multi-PR orchestrator), merge bot, lander, auto-merge (GitHub's feature, which gates nothing)
 
 **Contained RED**:
-A RED health verdict whose failing tests are named and do not stop other work: the queue and the AFK dispatcher keep running, a lane tolerates exactly those test names, and `release` still refuses the tip. It is a RED with a class, not a separate verdict, and a RED without that class blocks everything.
+RETIRED (issue #12440, 2026-12-21). Was a RED health verdict whose failing tests were named and did not stop other work: the queue and the AFK dispatcher kept running, a lane tolerated exactly those test names, and `release` still refused the tip (ADR 0163). The health verdict, its RED ladder, AMBER and the per-PR lane went with it; **Scheduled Health** files an issue per failure family instead (ADR 0191).
 _Avoid_: Amber (a proved repair that landed), soft RED, non-blocking RED, yellow
 
 **Blocking Break**:

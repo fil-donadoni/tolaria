@@ -27,9 +27,6 @@ const PLATFORM_READS: Record<string, Read> = {
     "scripts/convex-ensure.ts": {
         mechanics: "systemd units exist on Linux only",
     },
-    "scripts/lib/health-verdict.ts": {
-        mechanics: "last sleep: journalctl vs sysctl",
-    },
     "scripts/lib/notify-owner.ts": {
         mechanics: "notification: notify-send vs osascript",
     },
@@ -57,8 +54,9 @@ function platformReaders(): string[] {
 describe("machine pins — no test inherits the host's role (issue #5590)", () => {
     it("scans the scripts tree (an empty walk would pass vacuously)", () => {
         // 4 since the land-runner's read went with it (issue #5654); 3 since
-        // the cockpit's browser opener went too (issue #12424).
-        expect(platformReaders().length).toBeGreaterThanOrEqual(3);
+        // the cockpit's browser opener went too (issue #12424); 2 since the
+        // health verdict's sleep probe went (issue #12440).
+        expect(platformReaders().length).toBeGreaterThanOrEqual(2);
     });
 
     it("every process.platform read in scripts/** is a pinned role or named mechanics", () => {

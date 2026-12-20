@@ -90,8 +90,8 @@ describe("card-set bundle budget scales with the hand-written corpus (issue #948
  * (340 B against ~136 B shed), and base tip `7700f6300f9d` went RED with
  * nothing back in the graph. These assertions pin the shrink leg the way the
  * block above pins growth, and the horizon assertion is two-sided.
- * `check:lane` runs this file on every diff that moves the corpus (the
- * `bundle-budget` cheap guard): the landing that leaves the horizons is
+ * the old per-PR lane (deleted, issue #12440) ran this file on every diff that
+ * moves the corpus (the `bundle-budget` cheap guard): the landing that leaves the horizons is
  * refused, not the base tip.
  */
 describe("card-set bundle budget follows a shrinking corpus at the shed rate (issue #10048)", () => {

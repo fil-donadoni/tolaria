@@ -20,7 +20,7 @@ import {
     writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import type { GhRunner } from "../lib/health-verdict-store";
+import type { GhRunner } from "../lib/github-repo";
 
 export interface FakeStatus {
     state: string;

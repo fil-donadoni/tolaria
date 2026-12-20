@@ -10,8 +10,6 @@
 # queue: the owner merges it by hand. The structure guard pins the shape:
 # scripts/ci/workflow-structure.ts, rules `queue-entry`, `queue-merge`,
 # `queue-dequeue`. docs/guides/github-pipeline.md § The merge queue.
-#
-# Rollback: docs/guides/github-pipeline.md § Rolling the cut back.
 
 merge_queue:
     # One batch checked at a time: the next batch fills while this one runs.

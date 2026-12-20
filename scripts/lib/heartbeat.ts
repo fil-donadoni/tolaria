@@ -8,7 +8,7 @@
  * `afk-dispatch.yml`, when its newest run, of ANY event, is older than
  * `AFK_DISPATCH_STALE_MS` and none is queued or running. It dispatches no
  * health run: Scheduled Health is a GitHub-hosted schedule that holds
- * nothing (ADR 0191 §3), and the old `health.yml` it used to dispatch ran
+ * nothing (ADR 0191 §3), and the old health workflow it used to dispatch ran
  * the pre-cut pipeline on the owner's machine (issue #12645).
  *
  * Both machines run it: the facts are re-read on every tick, right before the

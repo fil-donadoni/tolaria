@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { lineageOf } from "../lib/health-verdict-store";
 import {
     ACK_MARKER,
     agedRepairLines,
@@ -16,9 +15,7 @@ import {
     quarantineLine,
     quarantineToNotify,
     UNKNOWN_HOST,
-    holdAdmitsRepairs,
     holdFor,
-    redHoldOf,
     holdReleases,
     isLostRun,
     PASS_RECORD_UPLOAD_STEP,
@@ -38,7 +35,6 @@ import {
     DEFAULT_HOST_BUDGET,
     type HostLoadInput,
     type HostLoadReading,
-    planRepairsUnderHold,
     queueAdmission,
     redPile,
     redPileLine,
@@ -179,11 +175,9 @@ function holdInput(over: Partial<HoldInput> = {}): HoldInput {
     return {
         dispatcherActive: true,
         passWorkflowActive: true,
-        healthError: null,
         missingRecords: 0,
         streaks: {},
         onlineHosts: ["hw"],
-        red: null,
         usageLimitResetAt: null,
         budget: { budget: 10_000, maxPct: 80, hours: 5 },
         reading: { weighted: 1000, pct: 10, remote: 0 },
@@ -260,24 +254,13 @@ describe("afk-dispatch holds (issue #5649)", () => {
         ).toBeNull();
     });
 
-    it("a RED base holds dispatch", () => {
-        const h = holdFor(
-            holdInput({ red: { sha: "abcdef1234", failedStep: "test:app" } })
-        );
-        expect(h?.kind).toBe("red");
-        expect(h?.message).toContain("abcdef12");
-    });
-
     it("the kill switch holds a run queued before it", () => {
         expect(holdFor(holdInput({ dispatcherActive: false }))?.kind).toBe(
             "disabled"
         );
     });
 
-    it("unknown facts hold: an unreadable verdict, a missing pass record, a zero window", () => {
-        expect(holdFor(holdInput({ healthError: "HTTP 502" }))?.kind).toBe(
-            "unknown-health"
-        );
+    it("unknown facts hold: a missing pass record, a zero window", () => {
         expect(holdFor(holdInput({ missingRecords: 1 }))?.kind).toBe(
             "records-unknown"
         );
@@ -292,7 +275,7 @@ describe("afk-dispatch holds (issue #5649)", () => {
         const h = holdFor(
             holdInput({
                 passWorkflowActive: false,
-                red: { sha: "x" },
+                missingRecords: 1,
             })
         );
         expect(h?.kind).toBe("no-pass-workflow");
@@ -773,12 +756,6 @@ describe("a failure streak quarantines its host, never the loop (issue #10632)",
             { issue: 7, resume: true, host: "mbp" },
             { issue: 1, resume: false, host: "mbp" },
         ]);
-        // A repair under a RED hold is pinned too.
-        const repairs = planRepairsUnderHold(
-            passSlots(rows, null, [], ["hw"]),
-            [{ number: 40, pr: 400, branch: "fix/issue-40", model: "sonnet" }]
-        );
-        expect(repairs.dispatch).toMatchObject([{ issue: 40, host: "mbp" }]);
     });
 });
 
@@ -1313,7 +1290,6 @@ describe("orphan claims under a hold (issue #6194)", () => {
     );
     const holds = [
         { kind: "failure-streak", message: "m", notify: false },
-        { kind: "red", message: "m" },
         { kind: "no-budget", message: "m" },
         { kind: "usage-limit", message: "m", until: "x" },
     ] as const;
@@ -1441,56 +1417,6 @@ describe("admission by queue depth (issue #6988)", () => {
     });
 });
 
-describe("repairs under a hold (issue #6652)", () => {
-    const red = { sha: "a".repeat(40), failedStep: "test:app" } as never;
-    const repairs = [
-        { number: 11, pr: 111, branch: "feat/issue-11", model: "sonnet" },
-        { number: 12, pr: 112, branch: "fix/issue-12", model: "opus" },
-    ];
-
-    const admits = (over: Parameters<typeof holdInput>[0]) => {
-        const h = holdFor(holdInput(over));
-        return h
-            ? holdAdmitsRepairs(h, holdFor(holdInput({ ...over, red: null })))
-            : null;
-    };
-
-    it("only a RED that is the sole hold admits repairs; every other hold stands", () => {
-        expect([
-            admits({ red }),
-            admits({ healthError: "502" }),
-            admits({ dispatcherActive: false }),
-            admits({ budget: { budget: 0, maxPct: 80, hours: 5 } }),
-            admits({
-                red,
-                reading: { weighted: 8000, pct: 80, remote: 0 },
-            }),
-            admits({ red, usageLimitResetAt: "2026-10-27T20:00:00Z" }),
-        ]).toEqual([true, false, false, false, false, false]);
-    });
-
-    it("plans the repairs, one slot each, and no new issue or resume", () => {
-        const plan = planRepairsUnderHold(
-            { free: ["mbp", "hw"], online: ["mbp", "hw"] },
-            repairs
-        );
-        expect(plan.dispatch).toEqual([
-            { issue: 11, model: "sonnet", resume: true, host: null, pr: 111 },
-            { issue: 12, model: "opus", resume: true, host: null, pr: 112 },
-        ]);
-        expect(plan.release).toEqual([]);
-        expect(plan.held).toEqual([]);
-    });
-
-    it("never more repairs than free slots", () => {
-        const plan = planRepairsUnderHold(
-            { free: ["mbp"], online: ["mbp"] },
-            repairs
-        );
-        expect(plan.dispatch.map((d) => d.issue)).toEqual([11]);
-    });
-});
-
 describe("afk-dispatch lost runs (issue #8062)", () => {
     const step = (name: string, conclusion: string | null) => ({
         name,
@@ -1599,38 +1525,6 @@ describe("afk-dispatch lost runs (issue #8062)", () => {
         expect(isLostRun(FAILED_ALIVE)).toBe(false);
         expect(holdFor(holdInput({ missingRecords: 1 }))?.kind).toBe(
             "records-unknown"
-        );
-    });
-});
-
-describe("holdFor under a Contained RED (ADR 0163, issue #8074)", () => {
-    const SHA = "c".repeat(40);
-
-    it("a contained lineage holds nothing", () => {
-        const lineage = lineageOf([
-            { sha: SHA, status: "red", step: "test", redClass: "contained" },
-        ]);
-        expect(redHoldOf(lineage)).toBeNull();
-        expect(holdFor(holdInput({ red: redHoldOf(lineage) }))).toBeNull();
-    });
-
-    it("a RED with no class holds, naming the RED", () => {
-        const lineage = lineageOf([{ sha: SHA, status: "red", step: "test" }]);
-        expect(redHoldOf(lineage)).toEqual({ sha: SHA, failedStep: "test" });
-        expect(holdFor(holdInput({ red: redHoldOf(lineage) }))?.kind).toBe(
-            "red"
-        );
-    });
-
-    it("a second RED holds, even all contained", () => {
-        const contained = { status: "red", redClass: "contained" } as const;
-        const lineage = lineageOf([
-            { sha: SHA, ...contained },
-            { sha: "b".repeat(40), status: "amber" },
-            { sha: "a".repeat(40), ...contained },
-        ]);
-        expect(holdFor(holdInput({ red: redHoldOf(lineage) }))?.kind).toBe(
-            "red"
         );
     });
 });

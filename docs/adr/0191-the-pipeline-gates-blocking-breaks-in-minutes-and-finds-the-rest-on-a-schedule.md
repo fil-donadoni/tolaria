@@ -12,8 +12,11 @@ changes who regenerates derived state in [ADR 0157][adr-0157].
 (`gate.yml`), Mergify in batches, Scheduled Health with issues
 (`scheduled-health.yml`), the derived-state commit and the refresh of queued
 PRs on hosted runners, the RED hold off, the slimmed hand-off and
-`/next-ticket`. The old workflows are switched off, not deleted, for a week
-(issue #12440). **What still follows as tickets:** release as a deploy (§ 4,
+`/next-ticket`. The old workflows, switched off at the cut, were deleted a
+week later with no rollback used (§ 9, issue #12440, 2026-12-21): the
+health verdict and its readers, the RED ladder, bisect and auto-revert, the
+per-PR lane, the queue's fixup, the post-merge seed, Bot replay and nightly
+jobs. **What still follows as tickets:** release as a deploy (§ 4,
 issue #12434), the guard table
 (issue #12436), the repairs-only threshold (issue #12437), the Bot's scheduled
 work (issue #12439). Until each lands, the tool it replaces keeps running as

@@ -3,8 +3,8 @@
  * (issue #6650).
  *
  * WHY. One tree paid the lane up to three times (`land:ready`'s pre-queue
- * steps, the advisory `check:lane`, the queue draft's `queue-lane`): 8.2 h of
- * `queue-lane` time in 2026-10-21 → 10-24 produced no landing. The result of a
+ * steps, the advisory lane run, the queue draft's lane job): 8.2 h of
+ * queue-lane time in 2026-10-21 → 10-24 produced no landing. The result of a
  * lane is a function of the tree it ran on and of the plan it ran, so a green
  * verdict keyed by (tree sha, plan) is valid for any later run on the same
  * tree — whoever asks, however the branch got there.

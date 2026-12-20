@@ -110,7 +110,7 @@ if (primary) {
 // `.husky/_`. Order matters: deps before the husky check below.
 if (!existsSync(join(cwd, "node_modules")) || force) {
     // A CI job never rewrites the lockfile: a drifted `bun.lock` is a red
-    // install, not a dirty tree `check:lane` refuses later (issue #5636).
+    // install, not a dirty tree the Batch Gate refuses later (issue #5636).
     const frozen = Boolean(process.env.CI);
     // A transient registry fault clears on a second fetch (issue #11703).
     if (installDeps(cwd, frozen)) {

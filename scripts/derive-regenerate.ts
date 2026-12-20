@@ -3,7 +3,7 @@
  * `bun run derive:regenerate` — rebuild the derived whole-file state for the
  * tree it runs in (ADR 0157 § Option 1b).
  *
- * The queue's lane runs this in the draft's working tree before `check:lane`,
+ * The queue's lane runs this in the draft's working tree before the lane's checks,
  * so the draft (base + PR + fresh derived state) is the one integration test
  * and the bytes it tests are those the base will hold. Two steps, both
  * deterministic (pinned by `derived-state.test.ts`):

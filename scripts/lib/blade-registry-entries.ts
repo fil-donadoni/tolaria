@@ -6,7 +6,7 @@
  * since issue #5942, so a helper edit is another file in the closure). Health must decide, from two revisions of that
  * file, which `must` entries a batch added or changed — and entries hold
  * predicates, so they cannot be loaded and compared at the old revision
- * (`health-main.ts` runs on builtins only and the old tree is not checked out).
+ * (the old tree is not checked out).
  * The comparison is therefore textual: an entry's block, comments included, is
  * its definition.
  *
@@ -22,7 +22,7 @@
  * `//` and block comments. A regex literal is NOT understood — the registry
  * has none, and one would unbalance the depth count into the `null` path.
  *
- * Builtins only — `health-main.ts`'s own constraint.
+ * Builtins only.
  */
 
 /** The array the entries live in. */

@@ -11,7 +11,7 @@
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { originRepo, realGh } from "./lib/health-verdict-store";
+import { originRepo, realGh } from "./lib/github-repo";
 import { ownerMergeDecision, ownerMergeSummary } from "./lib/owner-merge";
 import {
     gatePrOf,
