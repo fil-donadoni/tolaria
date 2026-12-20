@@ -212,7 +212,10 @@ export interface PermanentFilter {
      *  answer (the attachment lives on the Equipment's `attachedTo`, never on
      *  the host) — `isEquippedOnBoard` below. **Fail-CLOSED both ways**: an
      *  unpopulated field matches neither `true` nor `false`, so a reader with
-     *  no board can never widen the set. AND with every other field. */
+     *  no board can never widen the set. The one board-holding static reader
+     *  is the layer-6 derivation (`gre/layer6.ts`); a recomputed kind's
+     *  predicate (a layer-7 `pt-buff`) gets no board and matches nothing.
+     *  AND with every other field. */
     equipped?: boolean;
     /** Inclusive lower bound on HOW MANY colors the permanent has (CR 105.2b,
      *  issue #3837) — the battlefield-side counterpart of
