@@ -3929,7 +3929,8 @@ export type TokenStaticEffectKey =
     | "cant-be-blocked-by-non-spirit-self"
     | "can-block-only-flying-self"
     | "loyalty-activation-twice"
-    | "opponents-cant-cast-during-your-turn";
+    | "opponents-cant-cast-during-your-turn"
+    | "equipped-creature-plus-one-plus-one";
 
 /** Characteristics a card takes on in every zone OTHER than the battlefield
  *  (CR 113.6c — "an ability that states which zones it doesn't function in

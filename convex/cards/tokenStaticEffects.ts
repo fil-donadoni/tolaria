@@ -30,6 +30,7 @@
 // the id, and the id keys a SHARED definition — see `tokenDefinitionId`).
 
 import {
+    AURA_AFFECTS_HOST,
     cantBeEnchantedSelfGuard,
     EFFECT_AFFECTS_SELF,
     type StaticEffect,
@@ -39,6 +40,7 @@ import type {
     StaticBlockRestriction,
     StaticCastRestriction,
     StaticKeywordGrant,
+    StaticPTBuff,
     StaticPTCDA,
 } from "./types";
 
@@ -84,6 +86,18 @@ function vigilanceLandCreaturesYouControl(): StaticKeywordGrant {
             target.types.includes("Land") &&
             target.types.includes("Creature"),
         keyword: "vigilance",
+    };
+}
+
+/** CR 301.5a / 613.4c — "Equipped creature gets +1/+1." (a token
+ *  Equipment's own static): a layer-7c buff on the creature this Equipment is
+ *  attached to, the same shape a printed Equipment declares. */
+function equippedCreaturePlusOnePlusOne(): StaticPTBuff {
+    return {
+        kind: "pt-buff",
+        applies: AURA_AFFECTS_HOST,
+        power: 1,
+        toughness: 1,
     };
 }
 
@@ -174,6 +188,7 @@ export const TOKEN_STATIC_EFFECT_FACTORIES: Record<
     "can-block-only-flying-self": canBlockOnlyFlyingSelf,
     "opponents-cant-cast-during-your-turn": () =>
         opponentsCantCastDuringYourTurn("opponents-cant-cast-during-your-turn"),
+    "equipped-creature-plus-one-plus-one": equippedCreaturePlusOnePlusOne,
 };
 
 /** The rules text each token static effect displays — the SAME wording as the
@@ -194,6 +209,7 @@ export const TOKEN_STATIC_EFFECT_TEXT: Record<TokenStaticEffectKey, string> = {
         "This token can block only creatures with flying.",
     "opponents-cant-cast-during-your-turn":
         "Your opponents can't cast spells during your turn.",
+    "equipped-creature-plus-one-plus-one": "Equipped creature gets +1/+1.",
 };
 
 /** Legacy ids written before the keys existed encoded effect KINDS in the same
