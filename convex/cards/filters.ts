@@ -703,10 +703,10 @@ export function matchesPermanentFilter(
         if (chosen === undefined || ctx?.hasName?.(card, chosen) !== true)
             return false;
     }
-    // CR 301.5a — an Equipment attached; an unanswered read fails closed.
-    if (filter.equipped !== undefined) {
-        if (card.equipped === undefined) return false;
-        if (card.equipped !== filter.equipped) return false;
+    // CR 301.5a — an Equipment attached. Strict equality: an unanswered read
+    // (`undefined`) matches neither `true` nor `false`, so it fails closed.
+    if (filter.equipped !== undefined && card.equipped !== filter.equipped) {
+        return false;
     }
     // CR 122.1 — a counter of the named kind on the permanent.
     if (filter.hasCounter !== undefined) {
