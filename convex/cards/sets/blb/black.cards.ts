@@ -67,3 +67,123 @@ export const moonstoneHarbinger = defineCard(() => ({
         },
     ],
 }));
+
+// Thornplate Intimidator — {3}{B} Creature — Rat Rogue, 4/3. Offspring {3}.
+//
+// "Offspring {3} (You may pay an additional {3} as you cast this spell. If you
+//  do, when this creature enters, create a 1/1 token copy of it.)
+//  When this creature enters, target opponent loses 3 life unless they
+//  sacrifice a nonland permanent of their choice or discard a card."
+//
+// CR 702.175a: offspring is a `kickers[]` cost entry plus its token-copy
+// trigger twin (the same descriptor Intrepid Rabbit compiles to). CR 118.12:
+// "unless they [do X] or [do Y]" is two sequential `mayPay` offers to the
+// targeted opponent (sacrifice first, discard only if that was declined);
+// paying either saves them, so it is outcome-identical to one three-way
+// prompt. Declining both loses 3 life (CR 119.3). A leg they cannot afford
+// (no nonland permanent, empty hand) is never offered.
+//
+// hand-tail: When this creature enters, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card. (#13477)
+export const thornplateIntimidator = defineCard(() => ({
+    id: "42f66c4a-feaa-4ba6-aa56-955b43329a9e",
+    name: "Thornplate Intimidator",
+    rarity: "common",
+    manaCost: { X: 3, B: 1 },
+    types: ["Creature"],
+    subtypes: ["Rat", "Rogue"],
+    power: 4,
+    toughness: 3,
+    oracleText:
+        "Offspring {3} (You may pay an additional {3} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nWhen this creature enters, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card.",
+    kickers: [
+        {
+            id: "offspring",
+            keyword: "offspring",
+            description: "Offspring {3}",
+            mana: { X: 3 },
+        },
+    ],
+    triggerDescriptors: [
+        {
+            id: "offspring-token-copy-offspring",
+            oracleText:
+                "When Thornplate Intimidator enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1.",
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "kicker-paid", kickerId: "offspring" },
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "offspring" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "createTokenCopy",
+                            source: { ref: "$source" },
+                            controller: "controller",
+                            except: { basePower: 1, baseToughness: 1 },
+                        },
+                    ],
+                },
+            ],
+            additionalCostTwin: { keyword: "offspring", costId: "offspring" },
+        },
+        {
+            id: "thornplate-intimidator-etb",
+            oracleText:
+                "When this creature enters, target opponent loses 3 life unless they sacrifice a nonland permanent of their choice or discard a card.",
+            head: { kind: "entered", scope: "self" },
+            targetRequirement: {
+                type: "player",
+                count: 1,
+                controller: "opponent",
+            },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: { target: 0 },
+                    cost: {
+                        permanent: {
+                            action: "sacrifice",
+                            filter: { excludeTypes: "Land" },
+                            count: 1,
+                        },
+                    },
+                    prompt: "Sacrifice a nonland permanent (or discard a card next) to avoid losing 3 life (Thornplate Intimidator)?",
+                    bind: "$sacrificed",
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: "$sacrificed" } },
+                    then: [
+                        {
+                            op: "mayPay",
+                            player: { target: 0 },
+                            cost: {
+                                hand: {
+                                    action: "discard",
+                                    requirements: [{ filter: {}, count: 1 }],
+                                },
+                            },
+                            prompt: "Discard a card to avoid losing 3 life (Thornplate Intimidator)?",
+                            bind: "$discarded",
+                        },
+                        {
+                            op: "if",
+                            predicate: { not: { binding: "$discarded" } },
+                            then: [
+                                {
+                                    op: "loseLife",
+                                    player: { target: 0 },
+                                    amount: 3,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
