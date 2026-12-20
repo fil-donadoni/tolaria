@@ -7,6 +7,7 @@
 import { describe, it, expect } from "vitest";
 import {
     gainLifeEmitting,
+    getPlayer,
     loseLifeEmitting,
     processPendingActionTriggers,
     resolveTopOfStack,
@@ -24,7 +25,9 @@ import {
     resolveTriggerOrder,
 } from "../../../__tests__/setup.helper";
 import { getDefinition, preloadDefinitions } from "../../../registry";
-import { moonstoneHarbinger } from "../black.cards";
+import { moonstoneHarbinger, thornplateIntimidator } from "../black.cards";
+import { finalizeTargetSelection } from "../../../../game";
+import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
 
 // A new hand-written card is not in the clean-tree catalogue (ADR 0157).
 preloadDefinitions([moonstoneHarbinger()]);
@@ -99,5 +102,140 @@ describe("Moonstone Harbinger (CR 119.3, CR 603.2)", () => {
         resolveTriggerOrder(state);
         expect(state.stack).toHaveLength(0);
         expect(getEffectivePower(state, bat)).toBe(1);
+    });
+});
+
+// Thornplate Intimidator — ETB "target opponent loses 3 life unless they
+// sacrifice a nonland permanent of their choice or discard a card" (CR 118.12,
+// CR 119.3), through the real cast path and the may-pay answer primitive.
+describe("Thornplate Intimidator (CR 118.12, CR 702.175)", () => {
+    preloadDefinitions([thornplateIntimidator()]);
+    const thornplate = getDefinition("42f66c4a-feaa-4ba6-aa56-955b43329a9e");
+
+    function cast(opts: {
+        offspring?: boolean;
+        oppHand: number;
+        oppPermanents: number;
+    }): GameState {
+        const card = makeInstance(thornplate.id, {
+            id: "thorn",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "hand",
+        });
+        const hand = Array.from({ length: opts.oppHand }, (_, i) =>
+            makeInstance(grizzlyBears.id, {
+                id: `h${i}`,
+                controllerId: "p2",
+                ownerId: "p2",
+                zone: "hand",
+            })
+        );
+        const perms = Array.from({ length: opts.oppPermanents }, (_, i) =>
+            makeInstance(grizzlyBears.id, {
+                id: `b${i}`,
+                controllerId: "p2",
+                ownerId: "p2",
+            })
+        );
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [card],
+                    manaPool: {
+                        W: 0,
+                        U: 0,
+                        B: 1,
+                        R: 0,
+                        G: 0,
+                        C: opts.offspring ? 6 : 3,
+                    },
+                }),
+                makePlayer("p2", { hand, battlefield: perms }),
+            ],
+        });
+        finalizeTargetSelection(
+            state,
+            {
+                playerId: "p1",
+                cardInstanceId: "thorn",
+                targetType: "any",
+                count: 0,
+                selected: [],
+                ...(opts.offspring ? { kickerPayments: { offspring: 1 } } : {}),
+            },
+            "p1"
+        );
+        resolveTopOfStack(state);
+        processPendingActionTriggers(state);
+        resolveTriggerOrder(state);
+        return state;
+    }
+
+    function settle(state: GameState): void {
+        let guard = 0;
+        while (
+            guard++ < 16 &&
+            state.stack.length > 0 &&
+            (state.pendingChoices ?? []).length === 0
+        )
+            resolveTopOfStack(state);
+    }
+
+    const life = (s: GameState): number => getPlayer(s, "p2").life;
+
+    it("declining both costs loses 3 life", () => {
+        const state = cast({ oppHand: 1, oppPermanents: 1 });
+        settle(state);
+        const start = life(state);
+        applyMayPaySubmit(state, { playerId: "p2", accept: false });
+        settle(state);
+        applyMayPaySubmit(state, { playerId: "p2", accept: false });
+        settle(state);
+        expect(life(state)).toBe(start - 3);
+    });
+
+    it("sacrificing a nonland permanent saves the life", () => {
+        const state = cast({ oppHand: 1, oppPermanents: 1 });
+        settle(state);
+        const start = life(state);
+        applyMayPaySubmit(state, {
+            playerId: "p2",
+            accept: true,
+            sacrificeIds: ["b0"],
+        });
+        settle(state);
+        expect(life(state)).toBe(start);
+        expect(getPlayer(state, "p2").battlefield).toHaveLength(0);
+    });
+
+    it("discarding a card saves the life", () => {
+        const state = cast({ oppHand: 1, oppPermanents: 1 });
+        settle(state);
+        const start = life(state);
+        applyMayPaySubmit(state, { playerId: "p2", accept: false });
+        settle(state);
+        applyMayPaySubmit(state, {
+            playerId: "p2",
+            accept: true,
+            discardIds: ["h0"],
+        });
+        settle(state);
+        expect(life(state)).toBe(start);
+        expect(getPlayer(state, "p2").hand).toHaveLength(0);
+    });
+
+    it("offspring pays for a 1/1 token copy", () => {
+        const state = cast({ offspring: true, oppHand: 0, oppPermanents: 0 });
+        for (let i = 0; i < 8 && state.stack.length > 0; i++) {
+            resolveTopOfStack(state);
+            processPendingActionTriggers(state);
+            resolveTriggerOrder(state);
+        }
+        const tokens = getPlayer(state, "p1").battlefield.filter(
+            (c) => c.isToken === true
+        );
+        expect(tokens).toHaveLength(1);
+        expect(getEffectivePower(state, tokens[0]!)).toBe(1);
     });
 });
