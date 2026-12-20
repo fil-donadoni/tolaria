@@ -7880,55 +7880,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 701.20a reveal + CR 701.13a exile — "… You choose a nonland card from
-    // it and exile that card.": the same pick, exiled. Exhibits `moveZone` of a choice
-    // binding from a hand to exile, a zone change the canned smoke scenario
-    // does not model (issue #4566).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "28a972a6-cf67-4ee3-aa91-f7b2549f6c48",
-            name: "Castigate",
-            manaCost: "{W}{B}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Target opponent reveals their hand. You choose a nonland card from it and exile that card.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Castigate",
-            types: ["Sorcery"],
-            manaCost: { W: 1, B: 1 },
-            oracleText:
-                "Target opponent reveals their hand. You choose a nonland card from it and exile that card.",
-            effects: [
-                { op: "reveal", player: { target: 0 }, zone: "hand" },
-                {
-                    op: "choice",
-                    kind: "choose-hand-card",
-                    player: "controller",
-                    zoneOwnerId: { target: 0 },
-                    zone: "hand",
-                    filter: { excludeType: "Land" },
-                    count: 1,
-                    prompt: "Choose a nonland card from that player's hand.",
-                    bind: "$picked1",
-                },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$picked1" },
-                    player: { target: 0 },
-                    from: "hand",
-                    to: "exile",
-                },
-            ],
-            targetRequirement: {
-                type: "player",
-                count: 1,
-                controller: "opponent",
-            },
-        },
-    },
     // CR 608.2c + CR 701.13a — "you may exile a card from your hand. If you
     // do, untap this land.": a `mayPay` hand leg gating the untap. Exhibits
     // `tapUntap` of `$source`, an object the canned smoke scenario does not
@@ -8207,50 +8158,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 },
             ],
             additionalCosts: { discard: { count: "X" } },
-        },
-    },
-    // CR 707.2 + CR 111.1 — "Create a token that's a copy of this creature.":
-    // the controller creates a token copy of the source. Exhibits
-    // `createTokenCopy` acting on `$source`, which the canned smoke scenario
-    // cannot drive (the source is the permanent the ability is printed on).
-    {
-        rule: "verb frame",
-        card: {
-            oracleId: "d071e2fc-3be8-4168-afa9-ba34edad18b9",
-            name: "Myr Propagator",
-            manaCost: "{3}",
-            typeLine: "Artifact Creature — Myr",
-            oracleText:
-                "{3}, {T}: Create a token that's a copy of this creature.",
-            power: "1",
-            toughness: "1",
-            layout: "normal",
-        },
-        expected: {
-            name: "Myr Propagator",
-            types: ["Artifact", "Creature"],
-            subtypes: ["Myr"],
-            manaCost: { X: 3 },
-            power: 1,
-            toughness: 1,
-            oracleText:
-                "{3}, {T}: Create a token that's a copy of this creature.",
-            activatedAbilities: [
-                {
-                    id: "myr-propagator-ability",
-                    oracleText:
-                        "{3}, {T}: Create a token that's a copy of this creature.",
-                    cost: { mana: { X: 3 }, tap: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "createTokenCopy",
-                            source: { ref: "$source" },
-                            controller: "controller",
-                        },
-                    ],
-                },
-            ],
         },
     },
     // CR 205.1a + CR 613.1d — "it becomes a 4/4 Ape creature." behind

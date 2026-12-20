@@ -12826,7 +12826,7 @@ function planWith(
         }
         // A skipped Op never reaches here (`buildScenario` returned its skip);
         // the guard only narrows the key to the analysed Ops.
-        const assertor = isScenarioSkipped(op)
+        const assertor: Assertor | undefined = isScenarioSkipped(op)
             ? undefined
             : OP_ASSERTORS[op.op];
         if (!assertor) {
@@ -13234,7 +13234,7 @@ function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
         case "gainLife":
         case "loseLife":
         case "choice":
-            // CR 608.2d — a pick moves nothing; its `moveZone` is read below.
+            // CR 608.2d — a choice made on resolution; any move is its own Op.
             return false;
         // CR 701.17a — library to graveyard.
         case "mill":
