@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { catalogueDefinitions, tryGetDefinition } from "../convex/cards";
+import type { CapabilitySampleRelation } from "../convex/cards/capabilityRegistry";
 import type { CapabilitySampleFile } from "../convex/gre/ai/capabilities/sample";
 import {
     deriveCapabilitiesFile,
@@ -31,7 +32,6 @@ import {
     formatSampleOutcome,
     layerRowsOf,
     parseCapabilitySampleArgs,
-    type CapabilitySampleArgs,
     readCapabilitySample,
     serializeCapabilitySample,
 } from "./lib/capability-sample";
@@ -85,7 +85,7 @@ async function oracleTagsOf(tagger: string): Promise<OracleTagsSource> {
  *  sample has no Tagger row. */
 async function taggerInput(
     capability: string,
-    relation: CapabilitySampleArgs["relation"],
+    relation: CapabilitySampleRelation,
     tagger: string
 ): Promise<{ taggerNominations?: string[]; taggerUpdatedAt?: string }> {
     const row = taggerRowOf(capability, relation);
