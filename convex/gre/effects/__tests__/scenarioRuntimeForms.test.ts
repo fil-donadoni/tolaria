@@ -143,6 +143,15 @@ describe("token copy of the source (CR 707.2)", () => {
         );
     });
 
+    it("skips a source whose own death fired the script (CR 603.10a)", () => {
+        expect(
+            labelsOf(effects, {
+                ...creatureHost,
+                triggerEvents: ["CREATURE_DIED"],
+            })
+        ).toMatch(/^skip: /);
+    });
+
     it("skips with no source permanent", () => {
         expect(labelsOf(effects, SPELL_HOST)).toMatch(/^skip: /);
     });

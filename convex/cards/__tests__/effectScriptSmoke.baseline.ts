@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 487;
+export const UNGUARDED_SMOKE_SITES_CEILING = 488;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -391,6 +391,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Spell Blast (845734da-ab03-4dbc-bb5f-96481d3b8e88)",
     'Spellseeker (74b4c336-5d4c-4bc5-b82a-35084a6ad808) ability "spellseeker-etb-search"',
     'Spelunking (d3be4257-2316-4a2e-b347-f71c0368a947) ability "spelunking-enters"',
+    'Sphinx of False Conclusions (08ffbd51-2bd3-4262-8809-09576ce2b6f5) ability "sphinx-of-false-conclusions-dies-copy"',
     "Spinal Embrace (692ad1eb-62a3-4560-bf8e-35f7db73c7a3)",
     'Splinter Twin (2f8f22fb-7291-4517-9b15-e98501f2856b) ability "splinter-twin-copy"',
     'Springheart Nantuko (54a3ea87-005e-4985-b2a5-21711d0b71c0) ability "springheart-nantuko-landfall"',

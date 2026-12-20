@@ -3940,6 +3940,14 @@ function analyseSourceTokenCopy(
     )
         return false;
     if (seedableSource(req)?.types.includes("Creature") !== true) return false;
+    // CR 603.10a — a self-death trigger copies the source's last-known values,
+    // yet its host reads as on the battlefield here: only an enters trigger or
+    // an activated ability (no firing event) has a live source to copy.
+    if (
+        req.host.site === "ability" &&
+        req.host.triggerEvents?.some((e) => e !== "PERMANENT_ENTERED") === true
+    )
+        return false;
     req.sourceSubject = true;
     return true;
 }
@@ -10282,6 +10290,7 @@ function tokenCopyAssertion(
             return {
                 ok:
                     token.isToken === true &&
+                    presentedDefId(token) === presentedDefId(source) &&
                     types.every((type) => token.types.includes(type)) &&
                     now.power === power &&
                     now.toughness === toughness,
