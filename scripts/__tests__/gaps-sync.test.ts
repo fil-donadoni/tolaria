@@ -2308,6 +2308,22 @@ describe("gaps-sync main hands the allowlist's Grammar Clusters, Cluster Signatu
 
 // ── the allowlist write-back fails the run when it does not land (issue #5871) ──
 
+describe("gaps-sync main mirrors board Priority after every create and move (issue #13737)", () => {
+    // `main()` reads the network; pinned by SHAPE, like the call above.
+    it("runs the mirror for real after the orphan pass, and skips it on --dry-run", () => {
+        const source = readFileSync("scripts/gaps-sync.ts", "utf8");
+        const mirror = source.indexOf(
+            "mirrorPriorities({ dryRun: false, log: (line) => console.log(line) })"
+        );
+        expect(mirror).toBeGreaterThan(
+            source.indexOf("the orphan-card pass failed")
+        );
+        expect(source).toContain(
+            "priority   skipped — the mirror reads the board"
+        );
+    });
+});
+
 describe("commitAndPushAllowlist — false when the update does not reach the base branch", () => {
     const git = (cwd: string, args: string[]): string => {
         const r = spawnSync("git", args, { cwd, encoding: "utf8" });
