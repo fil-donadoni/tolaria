@@ -1,5 +1,6 @@
 // stx — blue cards (ADR 0043 colour split).
 import { defineCard } from "../../types";
+import { learnOps } from "../../abilities/learn";
 
 // Test of Talents — {1}{U} Instant. "Counter target instant or sorcery spell.
 // Search its controller's graveyard, hand, and library for any number of cards
@@ -98,5 +99,43 @@ export const testOfTalents = defineCard(() => ({
             player: { ref: "$countered.controller" },
             count: { setSize: { of: { ref: "$fromHand" } } },
         },
+    ],
+}));
+
+// Divide by Zero — {2}{U} Instant — Lesson. "Return target spell or permanent
+// with mana value 1 or greater to its owner's hand. Learn."
+//
+// CR 114 — one announced target is either a spell or a permanent
+// (`spell-or-permanent`), either controller's (no `controller` key). CR 202.3 —
+// the "mana value 1 or greater" clause is the cross-kind `mvFilter: { min: 1 }`,
+// so a land or a token (mana value 0) is never a legal target. The return is
+// the same disjunction as a bounce of either kind: `moveSpellFromStack` acts on
+// a spell target and skips otherwise, `moveZone` acts on a permanent and skips
+// otherwise (CR 608.2b). CR 701.48a — Learn is the shared `learnOps` ordered
+// composition, run after the return, bound to its own discard answer.
+//
+// hand-tail: Return target spell or permanent with mana value 1 or greater to its owner's hand. (#11562)
+export const divideByZero = defineCard(() => ({
+    id: "1958d96e-ec44-48ab-80b1-5b01a24ac7b8", // STX 41
+    rarity: "uncommon",
+    name: "Divide by Zero",
+    oracleText:
+        "Return target spell or permanent with mana value 1 or greater to its owner's hand.\nLearn. (You may reveal a Lesson card you own from outside the game and put it into your hand, or discard a card to draw a card.)",
+    manaCost: { generic: 2, U: 1 },
+    types: ["Instant"],
+    subtypes: ["Lesson"],
+    targetRequirement: {
+        type: "spell-or-permanent",
+        count: 1,
+        mvFilter: { min: 1 },
+    },
+    effects: [
+        {
+            op: "moveSpellFromStack",
+            target: { target: 0 },
+            destination: "hand",
+        },
+        { op: "moveZone", target: { target: 0 }, to: "hand" },
+        ...learnOps("$learned"),
     ],
 }));
