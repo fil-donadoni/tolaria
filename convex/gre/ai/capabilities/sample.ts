@@ -20,9 +20,10 @@ export const PRECISION_MAX_WRONG_OF_30 = 3;
 export const RECALL_MAX_MISSED_OF_30 = 6;
 
 /** What put an untagged card into the recall half: the Card Capabilities
- *  layer carries the Capability on that side, or a model reading the
- *  card's Oracle text nominated it. */
-export const RECALL_NOMINATORS = ["layer", "model"] as const;
+ *  layer carries the Capability on that side, a model reading the card's
+ *  Oracle text nominated it, or the Scryfall Tagger project tags it with the
+ *  goal (`scripts/lib/tagger-nominations.ts`). */
+export const RECALL_NOMINATORS = ["layer", "model", "tagger"] as const;
 export type RecallNominator = (typeof RECALL_NOMINATORS)[number];
 
 /** One drawn card. */
@@ -51,6 +52,9 @@ export interface CapabilitySampleFile {
     readonly fires: number;
     readonly precision: readonly CapabilitySampleCard[];
     readonly recall: readonly CapabilityRecallCard[];
+    /** The date of the Tagger bulk file the recall half was nominated from,
+     *  when Tagger nominated: the draw's other input beside the seed. */
+    readonly taggerUpdatedAt?: string;
 }
 
 /** The derivator's answer for a drawn card, as the sample recorded it:
