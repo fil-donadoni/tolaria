@@ -107,3 +107,56 @@ export const azureBeastbinder = defineCard(() => ({
         },
     ],
 }));
+
+// Thought Shucker — {1}{U} Creature — Rat Rogue, 1/1. "Threshold — {1}{U}: Put
+// a +1/+1 counter on this creature and draw a card. Activate only if there are
+// seven or more cards in your graveyard and only once."
+//
+// Threshold is an ability word (CR 207.2c) with no rules meaning, so the
+// graveyard clause lives in `activationCondition` (CR 602.1b), the Cephalid
+// Coliseum shape. "Only once" is the per-object, per-ability gate CR 702.177a
+// defines for exhaust (spent on `exhaustedAbilities`, cleared on re-entry,
+// CR 400.7) — the same behaviour reused through `exhaust: true`, the only
+// once-per-object cap the engine has; the card prints no Exhaust keyword.
+// hand-tail: Threshold — {1}{U}: Put a +1/+1 counter on this creature and draw a card. Activate only if there are seven or more cards in your graveyard and only once. (#13478)
+export const thoughtShucker = defineCard(() => ({
+    id: "44b0d83b-cc41-4f82-892c-ef6d3293228a",
+    name: "Thought Shucker",
+    rarity: "common",
+    oracleText:
+        "Threshold — {1}{U}: Put a +1/+1 counter on this creature and draw a card. Activate only if there are seven or more cards in your graveyard and only once.",
+    manaCost: { X: 1, U: 1 },
+    types: ["Creature"],
+    subtypes: ["Rat", "Rogue"],
+    power: 1,
+    toughness: 1,
+    activatedAbilities: [
+        {
+            id: "thought-shucker-threshold",
+            oracleText:
+                "Threshold — {1}{U}: Put a +1/+1 counter on this creature and draw a card. Activate only if there are seven or more cards in your graveyard and only once.",
+            cost: { mana: { X: 1, U: 1 } },
+            useStack: true,
+            // CR 602.1b — "seven or more cards in your graveyard".
+            activationCondition: {
+                left: {
+                    count: { zone: "graveyard", controller: "controller" },
+                },
+                op: "ge",
+                right: 7,
+            },
+            // "Activate only once" — see the header (CR 702.177a gate).
+            exhaust: true,
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "+1/+1",
+                    target: { ref: "$source" },
+                    count: 1,
+                },
+                { op: "draw", player: "controller", count: 1 },
+            ],
+        },
+    ],
+}));
