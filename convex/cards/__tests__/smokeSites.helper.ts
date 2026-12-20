@@ -14,6 +14,7 @@ import {
     abilityHost,
     activatedAbilitySourceZone,
     activatedAbilitySourceOnBattlefield,
+    announcesEquipmentThenCreature,
     GRANTED_ABILITY_HOST,
     SPELL_HOST,
     triggeredAbilitySourceDeparture,
@@ -186,7 +187,14 @@ export function collectDslSites(
                     cardId: card.id,
                     label: `${label} ability "${ability.id}"`,
                     effects: ability.effects,
-                    host,
+                    host:
+                        host.site === "ability" &&
+                        announcesEquipmentThenCreature(
+                            ability.targetRequirement,
+                            ability.additionalTargetRequirements
+                        )
+                            ? { ...host, announcesEquipmentThenCreature: true }
+                            : host,
                     ...(ability.targetRequirement === undefined
                         ? {}
                         : { targetRequirement: ability.targetRequirement }),

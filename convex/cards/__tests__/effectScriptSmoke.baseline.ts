@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 490;
+export const UNGUARDED_SMOKE_SITES_CEILING = 488;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -137,7 +137,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Drought (97736696-3de3-416d-94cf-4fac792f23f0) ability "drought-upkeep"',
     "Duress (ca367f49-0f4a-4b7f-8104-851893fbcd8a)",
     "Dwarven Song (29a50f72-9524-4440-9380-9d3e0b693351)",
-    'Eagles of the North (c1bd3bc0-77bd-40fe-b4f1-835a04cb6e41) ability "eagles-of-the-north-etb-pump"',
     'Earthlink (a83cb1c4-7c5b-4a5e-b15e-138d644f5cdb) ability "earthlink-upkeep"',
     "Echo of Eons (ff590af2-2d6c-4f16-a9b8-1a6dab6e9ad5)",
     "Eldritch Evolution (efcb00e5-2caa-45c8-ad19-05d45c683d16)",
@@ -190,7 +189,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Gaea\'s Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888) ability "gaeas-blessing-mill-shuffle"',
     "Galvanic Relay (06373318-e548-4664-b227-17e3b6fd0a88)",
     'Gangrenous Zombies (08be4d83-99be-4360-90f1-104dee1c3c2f) ability "gangrenous-zombies-blast"',
-    'Garruk Wildspeaker (ca6f13a2-9243-4ce9-9f71-bed74355b781) ability "garruk-wildspeaker-minus4"',
     'Garruk, Curse Breaker (90ca5812-ceb5-46bd-b049-aed7ff10e6af) ability "garruk-curse-breaker-minus4"',
     'Gau, Feral Youth (89175ce1-0746-4ba1-970e-617d134b0527) ability "gau-feral-youth-end-step"',
     'Gauntlet of Might (da248001-ed75-4b68-9532-37d3cd5afc4c) ability "gauntlet-mana-bonus"',
