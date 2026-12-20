@@ -298,6 +298,17 @@ bun run playbook:synthetic plan --run $RUN --deck <deck id> \
   kinds.
 - **The dry plan.** `plan` prints the positions per hand size and side, and
   the estimated spend. It never calls the model.
+- **With no Deck Primer, over several decks** (issue #13542). Leave
+  `--primer` out and the round writes no guidance map: the hands read the
+  approved `mulligan` Guideline alone, through `judge --guidance`, and with
+  none approved they read no text. `--deck` then takes a comma list, or `all`
+  for every deck of the population; each deck is dealt as it would be alone,
+  on the same seed. `--primer` with several decks is refused: a Deck Primer
+  is one deck's.
+
+  ```bash
+  bun run playbook:synthetic plan --run $RUN --deck all --hands 3
+  ```
 
 ## The Playbook in real games
 
@@ -486,6 +497,10 @@ after the fix.
   turns, so every deck that supplied a position is in the batch.
 - **Only decided games.** A game killed at the time limit or stopped by a
   harness guard yields no position.
+- **The guidance directory.** `judge --guidance <dir>` reads every approved
+  text under `<dir>/guidelines` and `<dir>/primers`. A round meant to read the
+  Guidelines alone is given a directory that holds no `primers/`: an approved
+  Archetype Primer there is read by every position of its plan.
 - **Never the exam side.** A game's side is a function of its id alone; an
   exam-side game is never played, and `plan` and `judge` refuse a positions
   file that holds one before any question is asked.
