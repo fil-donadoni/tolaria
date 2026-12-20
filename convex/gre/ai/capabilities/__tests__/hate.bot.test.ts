@@ -52,9 +52,44 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Wrath of God",
             // Damage to each creature an opponent controls (CR 120.3).
             "Tectonic Hazard",
+            // An overloaded spell sweeps its targets (CR 702.96a).
+            "Mizzium Mortars",
+            "Winds of Abandon",
+            // A static -1/-1 over creatures not only its controller's
+            // (CR 613.4c, 704.5f), read off its compiled filter.
+            "Dread of Night",
+            "Illness in the Ranks",
+            "Night of Souls' Betrayal",
+            // An ability granted to a land that damages each creature
+            // (CR 613.1f).
+            "Noxious Field",
+            // A granted upkeep trigger that sacrifices the creature bearing
+            // it, granted to every creature (CR 613.1f).
+            "Magus of the Tabernacle",
+            // Piles: one taken whole (CR 700.3).
+            "Do or Die",
+            // Each player keeps one of each type and sacrifices the rest
+            // (CR 701.21a).
+            "Cataclysm",
         ],
         // Life gain is `aggro`'s hate, never `go-wide`'s.
-        not: ["Lightning Bolt", "Swords to Plowshares", "Armageddon", "Absorb"],
+        not: [
+            "Lightning Bolt",
+            "Swords to Plowshares",
+            "Armageddon",
+            "Absorb",
+            // Its controller's own creatures shrink; the card itself.
+            "Flowstone Surge",
+            "Ruham Djinn",
+            // Creatures of one chosen type (the owner's NO).
+            "Engineered Plague",
+            // A sweep of enchantments; piles and keeps of lands only.
+            "Tranquility",
+            "Bend or Break",
+            "Global Ruin",
+            // An Aura's -2/-2 lowers the one creature it enchants.
+            "Dead Weight",
+        ],
     },
     // `go-wide`'s reading, shared (an attack tax or cap, a creature sweep),
     // and life gain, the owner's tentative call (issue #13549): its
@@ -179,10 +214,15 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect(unread("Moat")).toContain("aggro staticEffects[0]");
         expect(unread("Ensnaring Bridge")).toContain("aggro staticEffects[0]");
         expect(unread("Winter Orb")).toContain("ramp staticEffects[0]");
-        // Which creatures a static -1/-1 lowers is a closure.
-        expect(unread("Night of Souls' Betrayal")).toContain(
+        // Which creatures a hand-written static -1/-1 lowers is a closure;
+        // a compiled one is read off its filter.
+        expect(unread("Ruham Djinn")).toContain("go-wide staticEffects[0]");
+        expect(unread("Night of Souls' Betrayal")).toEqual([]);
+        // Which creatures a hand-written grant reaches is a closure.
+        expect(unread("The Tabernacle at Pendrell Vale")).toContain(
             "go-wide staticEffects[0]"
         );
+        expect(unread("Magus of the Tabernacle")).toEqual([]);
         // An Aura lowers the one creature it enchants: no sweep to name.
         expect(unread("Dead Weight")).toEqual([]);
         // Which permanents a static keyword grant reaches is a closure.

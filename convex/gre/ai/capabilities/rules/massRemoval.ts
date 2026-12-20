@@ -10,7 +10,8 @@
 // - a `forEach` over the permanents that destroys, exiles, bounces, shrinks
 //   (CR 704.5f) or deals damage to each (Wrath of God, Toxic Deluge,
 //   Armageddon), or damage dealt to each creature (CR 120.3, Tectonic
-//   Hazard) — `sweepReachOf`, the reading `go-wide` hate shares;
+//   Hazard) — `sweepReachOf`, part of the wider reading `go-wide` hate
+//   makes (`sweepReachesOf`: piles, keeps, static shrinks, grants too);
 // - an overloaded spell, whose "target" becomes "each" (CR 702.96a,
 //   Cyclonic Rift) — `overloadReachesOf`.
 //

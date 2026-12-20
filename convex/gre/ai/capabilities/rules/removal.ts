@@ -25,9 +25,11 @@
 // a card in a graveyard (graveyard hate), damage to a player.
 
 import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
+import { compiledStaticOf } from "../../../../cards/compiledStatics";
 import type {
     EffectOp,
     ExpandedCardDefinition,
+    StaticEffect,
     TargetRequirement,
 } from "../../../../cards/types";
 import { childOpArrays } from "../../effectOpChildren";
@@ -43,6 +45,8 @@ import {
 import {
     effectSitesOf,
     flattenOps,
+    grantedAbilitySitesOf,
+    grantedSitesOf,
     scriptedSitesOf,
     targetAt,
     type ScriptedSite,
@@ -393,6 +397,156 @@ export function sweepReachOf(op: EffectOp): SweepReach | null {
     const creatures = fields(f.creatures);
     if (creatures.controller === "controller") return null;
     return { filter: { ...creatures, type: "Creature" } };
+}
+
+/** What a division into piles sweeps (CR 700.3): the permanents divided,
+ *  not only its controller's, when the script of a pile takes each one —
+ *  Do or Die's destroy, Liliana of the Veil's sacrifice. */
+function reachOfPiles(op: EffectOp): SweepReach | null {
+    const f = fields(op);
+    if (f.op !== "divideIntoPiles") return null;
+    const objects = fields(f.objects);
+    if (objects.set !== "permanents" || objects.controller === "controller") {
+        return null;
+    }
+    const piles = new Set([f.chosenBind, f.otherBind]);
+    const body: EffectOp[] = [];
+    childOpArrays(op).forEach((ops) => flattenOps(ops, body));
+    const takesPile = body.some((inner) => {
+        const select = fields(fields(inner).select);
+        return (
+            select.set === "bound" && piles.has(select.ref) && takesEach(inner)
+        );
+    });
+    return takesPile ? { filter: objects.filter } : null;
+}
+
+/** What a player's keep sweeps (CR 701.21a): each permanent they control
+ *  that they do not keep, sacrificed — a player not only the controller,
+ *  as each player in turn (Cataclysm, Global Ruin). The filter of the
+ *  permanents swept. */
+function reachOfKeep(op: EffectOp): SweepReach | null {
+    const f = fields(op);
+    if (
+        f.op !== "chooseCategorized" ||
+        f.zone !== "battlefield" ||
+        f.onPicked !== "keep" ||
+        f.player === undefined ||
+        f.player === "controller"
+    ) {
+        return null;
+    }
+    const sweep = fields(f.sweep);
+    return sweep.action === "sacrifice" ? { filter: sweep.filter } : null;
+}
+
+/** What a static effect sweeps by lowering toughness (CR 613.4c, 704.5f):
+ *  a `pt-buff` rebuilt from a compiled descriptor whose filter reaches
+ *  permanents not only its controller's — "White creatures get -1/-1",
+ *  "Creatures your opponents control get -2/-2". Null for a hand-written
+ *  effect, whose reach is a closure (`applies`), and for one scoped to the
+ *  card itself, what it is attached to, or a chosen creature type. */
+export function staticShrinkReachOf(effect: StaticEffect): SweepReach | null {
+    const descriptor = compiledStaticOf(effect);
+    if (descriptor === undefined || descriptor.kind !== "pt-buff") return null;
+    const d = fields(descriptor);
+    if (typeof d.toughness !== "number" || d.toughness >= 0) return null;
+    if (d.filter === undefined) return null;
+    const filter = fields(d.filter);
+    if (
+        filter.controllerRelation === "you" ||
+        filter.controllerRelation === "self"
+    ) {
+        return null;
+    }
+    return { filter: { type: filter.types, excludeType: filter.excludeTypes } };
+}
+
+/** Whether a granted ability's script takes the permanent bearing it
+ *  (`$source`): "destroy this creature unless you pay {1}". */
+function takesBearer(site: ScriptedSite): boolean {
+    return site.ops.some((op) => refOf(victimOf(fields(op))) === "$source");
+}
+
+/** The grants of `def` whose ability takes the permanent bearing it, each
+ *  with the static effect that grants it (CR 613.1f) — The Tabernacle at
+ *  Pendrell Vale's upkeep destroy, Magus of the Tabernacle's sacrifice. */
+export function bearerTakingGrantsOf(
+    def: ExpandedCardDefinition
+): { readonly index: number; readonly effect: StaticEffect }[] {
+    const ids = new Set<unknown>();
+    const triggered = def.triggeredGrantTemplates ?? [];
+    grantedSitesOf(def).forEach((site, i) => {
+        if (takesBearer(site)) ids.add(triggered[i].id);
+    });
+    const activated = def.grantTemplates ?? [];
+    grantedAbilitySitesOf(def).forEach((site, i) => {
+        if (takesBearer(site)) ids.add(activated[i].id);
+    });
+    const out: { index: number; effect: StaticEffect }[] = [];
+    (def.staticEffects ?? []).forEach((effect, index) => {
+        const f = fields(effect);
+        if (
+            (f.kind === "triggered-grant" || f.kind === "activated-grant") &&
+            ids.has(f.abilityId)
+        ) {
+            out.push({ index, effect });
+        }
+    });
+    return out;
+}
+
+/** What a grant sweeps: a grant rebuilt from a compiled descriptor whose
+ *  filter reaches permanents not only its controller's, of an ability
+ *  that takes the permanent bearing it (`bearerTakingGrantsOf`) — Magus of
+ *  the Tabernacle's "All creatures have …". Null for a hand-written grant,
+ *  whose reach is a closure (`applies`), and for an Aura's, which reaches
+ *  the one permanent it enchants. */
+function grantSweepReachOf(effect: StaticEffect): SweepReach | null {
+    const descriptor = compiledStaticOf(effect);
+    if (descriptor === undefined) return null;
+    const d = fields(descriptor);
+    if (d.filter === undefined) return null;
+    const filter = fields(d.filter);
+    if (
+        filter.controllerRelation === "you" ||
+        filter.controllerRelation === "self"
+    ) {
+        return null;
+    }
+    return { filter: { type: filter.types, excludeType: filter.excludeTypes } };
+}
+
+/** Every sweep `def` makes, not only of its controller's permanents, at any
+ *  site it works at (`effectSitesOf`): a sweep Op (`sweepReachOf`), a
+ *  division into piles (`reachOfPiles`), a keep (`reachOfKeep`), an
+ *  overload (`overloadReachesOf`), a static toughness loss
+ *  (`staticShrinkReachOf`) and a grant that takes each permanent bearing it
+ *  (`grantSweepReachOf`). `go-wide` and `aggro` hate read it whole;
+ *  `mass-removal` reads its first and fourth shapes. */
+export function sweepReachesOf(def: ExpandedCardDefinition): RemovalReach[] {
+    const reaches: RemovalReach[] = [];
+    const sites = effectSitesOf(def);
+    for (let s = 0; s < sites.length; s++) {
+        const ops = sites[s].ops;
+        for (let i = 0; i < ops.length; i++) {
+            const reach =
+                sweepReachOf(ops[i]) ??
+                reachOfPiles(ops[i]) ??
+                reachOfKeep(ops[i]);
+            if (reach !== null) reaches.push(reach);
+        }
+    }
+    reaches.push(...overloadReachesOf(def));
+    (def.staticEffects ?? []).forEach((effect) => {
+        const reach = staticShrinkReachOf(effect);
+        if (reach !== null) reaches.push(reach);
+    });
+    bearerTakingGrantsOf(def).forEach(({ effect }) => {
+        const reach = grantSweepReachOf(effect);
+        if (reach !== null) reaches.push(reach);
+    });
+    return reaches;
 }
 
 /** What an overloaded spell sweeps (CR 702.96a: its text's "target" becomes
