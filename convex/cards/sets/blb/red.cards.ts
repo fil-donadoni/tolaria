@@ -127,7 +127,7 @@ export const artistsTalent = defineCard(() => ({
 // target groups, the second "up to one" (CR 603.3d); with no creature chosen
 // the attach op resolves nothing (CR 608.2b). Level 3 bar: "equipped creatures
 // you control" (CR 301.5a) read through `isEquippedOnBoard`, gated on the
-// controller's own turn (CR 611.2c).
+// controller's own turn.
 // hand-tail: At the beginning of combat on your turn, attach target Equipment you control to up to one target creature you control. (#13470)
 const SWORD_TOKEN: EffectTokenSpec = {
     name: "Sword",

@@ -1,6 +1,6 @@
 // Blacksmith's Talent (CR 716.2a): level 3 grants double strike and haste to
 // equipped creatures its controller controls, during that controller's turn
-// only (CR 301.5a "equipped creature", CR 613.1f layer 6, CR 611.2c). The
+// only (CR 301.5a "equipped creature", CR 613.1f layer 6). The
 // level-1 Sword token's "Equipped creature gets +1/+1" is a layer-7c buff on
 // the host (CR 613.4c).
 import { describe, expect, it } from "vitest";
