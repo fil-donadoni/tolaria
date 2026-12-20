@@ -121,14 +121,6 @@ export const artistsTalent = defineCard(() => ({
     ],
 }));
 
-// Blacksmith's Talent — {R} Enchantment — Class (CR 716).
-// Level 1: the ETB Sword token (a colorless Equipment artifact token, CR 111.1
-// + 301). Level 2 bar: a beginning-of-combat attach with two independent
-// target groups, the second "up to one" (CR 603.3d); with no creature chosen
-// the attach op resolves nothing (CR 608.2b). Level 3 bar: "equipped creatures
-// you control" (CR 301.5a) read through `isEquippedOnBoard`, gated on the
-// controller's own turn.
-// hand-tail: At the beginning of combat on your turn, attach target Equipment you control to up to one target creature you control. (#13470)
 const SWORD_TOKEN: EffectTokenSpec = {
     name: "Sword",
     types: ["Artifact"],
@@ -143,6 +135,14 @@ const SWORD_TOKEN: EffectTokenSpec = {
     ],
 };
 
+// Blacksmith's Talent — {R} Enchantment — Class (CR 716).
+// Level 1: the ETB Sword token (a colorless Equipment artifact token, CR 111.1
+// + 301). Level 2 bar: a beginning-of-combat attach with two independent
+// target groups, the second "up to one" (CR 603.3d); with no creature chosen
+// the attach op resolves nothing (CR 608.2b). Level 3 bar: "equipped creatures
+// you control" (CR 301.5a) read through `isEquippedOnBoard`, gated on the
+// controller's own turn.
+// hand-tail: At the beginning of combat on your turn, attach target Equipment you control to up to one target creature you control. (#13470)
 export const blacksmithsTalent = defineCard(() => ({
     id: "4bb318fa-481d-40a7-978e-f01b49101ae0", // BLB 125
     rarity: "uncommon",
