@@ -103,6 +103,7 @@
         "health:guards": "bun scripts/health-guards.ts",
         "health:report": "bun scripts/health-report.ts",
         "health:status": "bun scripts/health-main.ts --status",
+        "issue:conform": "bun scripts/issue-conform.ts",
         "issue:inherit-band": "bun scripts/issue-inherit-band.ts",
         "issue:workflow-band": "bun scripts/issue-workflow-band.ts",
         "issues:count": "bun scripts/issues-count.ts",

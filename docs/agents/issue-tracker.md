@@ -213,8 +213,13 @@ guessed URL.
 - **Exempt:** fenced code (logs, specs, quoted templates) and the
   `## Cards` declaration (section above), whose items are bare lockfile names
   by contract.
-- **Forward-only.** Existing issues are not rewritten; PR bodies, commit
-  messages, findings drafts and code comments are out of scope.
+- **Open issues are rewritten too** (issue #13719, owner ruling 2026-12-20:
+  the board stays clean): [Issue conformance](#issue-conformance-issue-13719)
+  links every bare name it can resolve, on every issue event. PR bodies,
+  commit messages, findings drafts and code comments are out of scope.
+- **`The Title, Name` cards.** A catalogue name right after `The Title, `
+  (`The Theorist, Jace Beleren`) is the tail of a longer card, not the
+  shorter one: neither the lint nor the linker reads it as `Jace Beleren`.
 
 `bun run queue:lint` reports a bare multi-word catalogue name as the advisory
 `unlinked-card-name` (never blocking) and its fix line is the `card:link`
@@ -223,6 +228,26 @@ not checked — they collide with ordinary English.
 
 A skill that hands its drafting off to `/to-prd` or `/to-tickets` tells them
 to apply this rule; those two stay MTG-agnostic.
+
+## Issue conformance (issue #13719)
+
+Every filing path ends at the same issue, so the conventions are enforced
+there: `.github/workflows/issue-conform.yml` runs `bun run issue:conform <N>`
+on every issue `opened`, `edited` and `labeled` (by hand: `--open` sweeps
+every open issue, `--dry-run` writes nothing). The client-side guard
+(`deny-guard` § 8) is early feedback; this is the authority.
+
+| Convention | Mechanical? | What the job does |
+| --- | --- | --- |
+| a plain `Target files:` line | yes | rewrites it into the `## Target files` section the planner reads |
+| bare card names | yes | replaces each with its Scryfall link (§ Card names are Scryfall links); a name it cannot resolve stays bare |
+| `ready-for-agent` with no readable radius | no | moves it to `needs-triage` (a claimed issue keeps its labels) — an unknown radius runs solo and a P0 one holds every slot below it |
+| no `area:*`, no type label | no | adds `needs-triage` when no status label stands; `needs-triage` itself stands in for the type (triage-labels.md § Every new issue is stamped) |
+
+What needs a human is listed in ONE comment marked `<!-- issue-conform -->`,
+kept in step with the issue: edited when what is owed changes, deleted once
+nothing is. A conforming issue carries no comment. The job is idempotent and
+advisory: nothing waits on it, and a failed run retries at the next event.
 
 ## When a skill says "publish to the issue tracker"
 

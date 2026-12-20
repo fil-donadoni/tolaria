@@ -5,6 +5,7 @@ import * as path from "node:path";
 import {
     lintIssue,
     isBlocking,
+    parseDependencies,
     targetFilesSection,
     TARGET_FILES_FIX,
     TARGET_FILES_LABEL,
@@ -460,6 +461,24 @@ describe("acceptance criteria — heading canonical, bold label read (issue #538
         expect(rules(issue({ body }))).not.toContain("no-acceptance-criteria");
     });
 
+    it("reads the synonym headings sessions write: Acceptance, Definition of done, Done when (issue #13719)", () => {
+        for (const heading of [
+            "## Acceptance",
+            "## Definition of done",
+            "### Done when",
+        ]) {
+            const body = withAcceptance(`${heading}\n\n- [ ] it works\n\n`);
+            expect(rules(issue({ body })), heading).not.toContain(
+                "no-acceptance-criteria"
+            );
+        }
+        // A heading that merely contains the word is not one of them.
+        const body = withAcceptance(
+            "## Acceptance tests to write later\n\n- x\n\n"
+        );
+        expect(rules(issue({ body }))).toContain("no-acceptance-criteria");
+    });
+
     it("still flags a body with neither form", () => {
         const body = withAcceptance("**Out of scope:**\n\n- x\n\n");
         expect(rules(issue({ body }))).toContain("no-acceptance-criteria");
@@ -746,5 +765,37 @@ describe("queue lint — blocker band (issue #6709)", () => {
                 })
             )
         ).toBe(false);
+    });
+});
+
+describe("dependencies — a PR reference is not a blocker (issue #13719)", () => {
+    it("reads the issue on a Blocked by line and skips the PR that landed it", () => {
+        const body =
+            "## Blocked by\n\n- #11545 — the Pioneer Format lands first (PR #11549)\n- #3366 — the unlock action\n";
+        expect(parseDependencies(body, 1)).toEqual([3366, 11545]);
+    });
+});
+
+describe("unlinked card names — the tail of an epithet name (issue #13719)", () => {
+    it("does not flag `Jace Beleren` inside `The Theorist, Jace Beleren`", () => {
+        expect(
+            unlinkedCardNames("Run `/new-card The Theorist, Jace Beleren`.", [
+                "Jace Beleren",
+            ])
+        ).toEqual([]);
+        expect(
+            unlinkedCardNames("Then Jace Beleren draws.", ["Jace Beleren"])
+        ).toEqual(["Jace Beleren"]);
+    });
+});
+
+describe("unlinked card names — machine regions are not prose (issue #13719)", () => {
+    it("does not flag a name inside an HTML comment or a marker-delimited block", () => {
+        const body =
+            '<!-- gaps:sync adopted-gaps -->\n| Serra Angel |\n<!-- /gaps:sync adopted-gaps -->\n<!-- {"t":"Serra Angel"} -->\n';
+        expect(unlinkedCardNames(body, ["Serra Angel"])).toEqual([]);
+        expect(
+            unlinkedCardNames("Serra Angel attacks.", ["Serra Angel"])
+        ).toEqual(["Serra Angel"]);
     });
 });
