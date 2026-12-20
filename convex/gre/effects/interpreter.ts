@@ -1364,6 +1364,18 @@ function resolveValue(
         if (playerId === undefined) return undefined;
         return ctx.getNontokenCreaturesToGraveyardThisTurn(playerId);
     }
+    // creaturesDiedUnderControlThisTurn (CR 700.4 + 603.10a) — creatures (tokens
+    // included) that died under a PLAYER's control this turn, a thin skin over
+    // the per-controller tally. `of` resolves through resolvePlayerRef;
+    // undefined when it cannot be resolved (CR 608.2b).
+    if ("creaturesDiedUnderControlThisTurn" in value) {
+        const playerId = resolvePlayerRef(
+            ctx,
+            value.creaturesDiedUnderControlThisTurn.of
+        );
+        if (playerId === undefined) return undefined;
+        return ctx.getCreaturesDiedUnderControlThisTurn(playerId);
+    }
     // opponentsAttackedThisCombat (CR 702.121a) — a thin skin over the declaration's record.
     // `of` is the attacking player, resolved through the SAME resolvePlayerRef
     // path; undefined when it cannot be resolved (CR 608.2b).

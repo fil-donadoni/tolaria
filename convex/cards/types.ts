@@ -6780,6 +6780,10 @@ export interface SpellContext {
      *  count). Reads `PlayerState.nontokenCreaturesToGraveyardThisTurn`. Used by the
      *  `{ nontokenCreaturesToGraveyardThisTurn: { of } }` EffectValue member. */
     getNontokenCreaturesToGraveyardThisTurn: (playerId: string) => number;
+    /** CR 700.4 + CR 603.10a — creatures (tokens included) that died under the
+     *  player's control this turn. Reads `PlayerState.creaturesDiedUnderControlThisTurn`.
+     *  Used by the `{ creaturesDiedUnderControlThisTurn: { of } }` EffectValue member. */
+    getCreaturesDiedUnderControlThisTurn: (playerId: string) => number;
     /** CR 702.121a — how many opponents `playerId` attacked with a creature this
      *  combat. Used by the `{ opponentsAttackedThisCombat: { of } }` EffectValue member. */
     getOpponentsAttackedThisCombat: (playerId: string) => number;
@@ -18041,6 +18045,7 @@ export type EffectValue =
     | EffectCardsDrawnThisTurnValue
     | EffectSpellsCastThisTurnValue
     | EffectNontokenCreaturesToGraveyardThisTurnValue
+    | EffectCreaturesDiedUnderControlThisTurnValue
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
     | EffectLifeTotalValue
@@ -18209,6 +18214,22 @@ export type EffectSpellsCastThisTurnValue = {
  *  put into your graveyard from the battlefield this turn" count. */
 export type EffectNontokenCreaturesToGraveyardThisTurnValue = {
     nontokenCreaturesToGraveyardThisTurn: { of: EffectPlayerRef };
+};
+
+/** creaturesDiedUnderControlThisTurn — how many creatures died while a PLAYER controlled them so far this turn
+ *  (CR 700.4 "dies"; CR 603.10a / 109.4 — the controller as it left the
+ *  battlefield, last known information), TOKENS INCLUDED. A thin JSON-pure skin
+ *  over `SpellContext.getCreaturesDiedUnderControlThisTurn`; NOT an Op and NOT a
+ *  structural construct.
+ *
+ *  `of` is a PLAYER selector (`EffectPlayerRef`) naming the controller; it
+ *  resolves through `resolvePlayerRef`, an unresolvable player yields undefined
+ *  (CR 608.2b). It reads the per-controller tally
+ *  `PlayerState.creaturesDiedUnderControlThisTurn`. Unlike
+ *  `nontokenCreaturesToGraveyardThisTurn` it is keyed by controller, not owner,
+ *  and counts tokens. It does NOT read the global `deathsThisTurn`. */
+export type EffectCreaturesDiedUnderControlThisTurnValue = {
+    creaturesDiedUnderControlThisTurn: { of: EffectPlayerRef };
 };
 
 /** opponentsAttackedThisCombat — how many opponents a PLAYER attacked with a creature this
