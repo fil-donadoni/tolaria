@@ -4,7 +4,7 @@
 // exactly that bound set, and the `moveZone` of its pick. The generator seeds
 // the top of the library and a card the filter admits already in the
 // graveyard, runs the real mill, answers the choice from among the milled
-// cards only (CR 701.17a, CR 400.2) and asserts the move. The catalogue sweep
+// cards only (CR 701.17a) and asserts the move. The catalogue sweep
 // that runs these plans over real cards is
 // `convex/cards/__tests__/effectScriptSmoke.test.ts`.
 
@@ -109,7 +109,7 @@ function failedAfterResolving(
 const caster = (plan: RunPlan) =>
     plan.scenario.state.players.find((p) => p.id === CASTER_ID)!;
 
-describe('"mill three cards. You may put a land card from among them into your hand" (CR 701.17a, CR 400.2)', () => {
+describe('"mill three cards. You may put a land card from among them into your hand" (CR 701.17a)', () => {
     it("seeds the top three library cards and a land already in the graveyard, answering one milled land", () => {
         const plan = runPlan(MILLED_PICK);
         const library = caster(plan).library;
@@ -153,6 +153,15 @@ describe('"mill three cards. You may put a land card from among them into your h
         expect(
             failedAfterResolving(plan, unscoped, "milled-pick-unscoped")
         ).not.toEqual([]);
+    });
+
+    it("a script that never mills fails the mill's assertion: the top cards stay in the library", () => {
+        const plan = runPlan(MILLED_PICK);
+        expect(
+            failedAfterResolving(plan, [PICK, MOVE], "milled-pick-unmilled")
+        ).toContainEqual(
+            expect.stringMatching(/^mill 3 .*still in the library/)
+        );
     });
 });
 
