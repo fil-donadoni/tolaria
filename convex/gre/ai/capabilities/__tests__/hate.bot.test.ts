@@ -78,7 +78,9 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Swords to Plowshares",
             "Armageddon",
             "Absorb",
-            // Its controller's own creatures shrink; the card itself.
+            // A static that grows creatures; its controller's own
+            // creatures shrink; the card itself.
+            "Crusade",
             "Flowstone Surge",
             "Ruham Djinn",
             // Creatures of one chosen type (the owner's NO).

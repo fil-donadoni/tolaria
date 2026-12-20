@@ -516,8 +516,11 @@ function grantSweepReachOf(effect: StaticEffect): SweepReach | null {
  *  division into piles (`reachOfPiles`), a keep (`reachOfKeep`), an
  *  overload (`overloadReachesOf`), a static toughness loss
  *  (`staticShrinkReachOf`) and a grant that takes each permanent bearing it
- *  (`grantSweepReachOf`). `go-wide` and `aggro` hate read it whole;
- *  `mass-removal` reads its first and fourth shapes. */
+ *  (`grantSweepReachOf`). A static's or a grant's reach keeps only the
+ *  card types of its filter, never a colour or a token limit: enough to
+ *  ask whether it can take a creature, not what it answers. `go-wide` and
+ *  `aggro` hate read it whole; `mass-removal` reads its first and fourth
+ *  shapes. */
 export function sweepReachesOf(def: ExpandedCardDefinition): RemovalReach[] {
     const reaches: RemovalReach[] = [];
     const sites = effectSitesOf(def);
