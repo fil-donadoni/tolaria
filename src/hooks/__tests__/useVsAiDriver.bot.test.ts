@@ -943,11 +943,17 @@ describe("useVsAiDriver (issue #110)", () => {
 
     it("keeps a reasonable opening hand during the bot's mulligan window", async () => {
         // The keep/mull decision is the cheap gate heuristic (issue #145), not
-        // the Worker search: a hand with >=1 land and >=1 spell is kept.
+        // the Worker search: a hand inside the 2-to-5-land keep band (issue
+        // #13665) with >=1 spell is kept.
         const botSeat = player(BOT);
         botSeat.hand = [
             makeInstance(MOUNTAIN, {
                 id: "m1",
+                controllerId: BOT,
+                zone: "hand",
+            }),
+            makeInstance(MOUNTAIN, {
+                id: "m2",
                 controllerId: BOT,
                 zone: "hand",
             }),
@@ -1016,10 +1022,16 @@ describe("useVsAiDriver (issue #110)", () => {
         // mulligan always lands on — collides and silently suppresses the new
         // game's mulligan declaration (the reported freeze, fixed only by a
         // page refresh that remounts the hook).
+        // Two lands: inside the keep band (issue #13665), so both games keep.
         const handFor = (seat: ReturnType<typeof player>) => {
             seat.hand = [
                 makeInstance(MOUNTAIN, {
                     id: "m1",
+                    controllerId: BOT,
+                    zone: "hand",
+                }),
+                makeInstance(MOUNTAIN, {
+                    id: "m2",
                     controllerId: BOT,
                     zone: "hand",
                 }),
