@@ -3872,8 +3872,9 @@ export function buildStateFromScenario(
                 // count from the bottom) so a mill/tutor/fetch can find a
                 // known target at a known depth. The pile it indexes into was
                 // settled ABOVE this loop: `libraryCount`'s filler basics
-                // when set, else the library the base state's dealt deck left
-                // after the opening hand — never cleared, so with
+                // when set, else whatever library the base state holds (a
+                // fresh deal's deck after the opening hand, a live game's
+                // current library) — never cleared, so with
                 // `libraryCount` unset the placed card mixes into that deck.
                 const lib = player.library;
                 if (entry.position !== undefined) {

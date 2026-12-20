@@ -4488,9 +4488,9 @@ export type ScenarioSpec = {
     cards: ScenarioCard[];
     phase?: string;
     landCount?: number;
-    /** Both seats' library becomes exactly this many filler basics (coloured
-     *  by the placed cards), seeded BEFORE the `cards` placement, so a
-     *  `zone: "library"` entry's `position` indexes into that pile. Unset:
+    /** Both seats' library is reset to this many filler basics (coloured by
+     *  the placed cards) BEFORE the `cards` placement, which then adds each
+     *  `zone: "library"` entry at its `position` in that pile. Unset:
      *  the library is NOT rebuilt — whatever the base state's dealt deck
      *  left after the opening hand stays, and `zone: "library"` entries are
      *  spliced into it (the Blade base deck's Plains, a live game's real
