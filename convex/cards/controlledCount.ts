@@ -78,6 +78,18 @@ export function countControlledMatching(
                           ).power
                         : permanent.power,
                     toughness: permanent.toughness,
+                    // CR 400.7 — "entered the battlefield this turn". A client
+                    // view carries the flag; the engine hands the raw
+                    // `GameState`, so the entry stamp is compared with its
+                    // `turn`. Neither available: undefined, which fails closed.
+                    enteredThisTurn:
+                        permanent.enteredThisTurn ??
+                        (state?.turn !== undefined &&
+                        (permanent as { enteredOnTurn?: number })
+                            .enteredOnTurn !== undefined
+                            ? (permanent as { enteredOnTurn?: number })
+                                  .enteredOnTurn === state.turn
+                            : undefined),
                     // CR 105.2 / 613.1e — the LIVE colours, through the one
                     // authority every other colour read uses. The engine hands
                     // this gate the raw game state, whose instances carry no

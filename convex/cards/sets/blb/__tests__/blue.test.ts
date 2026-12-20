@@ -2,6 +2,8 @@
 // `convex/cards/sets/blb/blue.cards.ts` (set split by colour, ADR 0043).
 
 import { describe, it, expect } from "vitest";
+import { preloadDefinitions } from "../../../registry";
+import { waterspoutWarden } from "../blue.cards";
 import {
     makeInstance,
     makePlayer,
@@ -524,5 +526,55 @@ describe("Stormchaser's Talent — copies (CR 716.2b)", () => {
         // ...and the original keeps its own level (CR 707.9a — the copy effect
         // rewrites copiable values only).
         expect(talent.classLevel).toBe(3);
+    });
+});
+
+describe("Waterspout Warden (CR 603.4 intervening-if over CR 400.7 entry stamp)", () => {
+    preloadDefinitions([waterspoutWarden()]);
+
+    /** Declares the Warden as an attacker on turn 5 with a second creature
+     *  whose entry stamp is `otherEnteredOn` (none when null); returns the
+     *  triggers the real scan collects and the Warden after resolving them. */
+    const attackWith = (otherEnteredOn: number | null) => {
+        const id = waterspoutWarden().id;
+        const warden = makeInstance(id, {
+            id: "w",
+            controllerId: "p1",
+            ownerId: "p1",
+            isAttacking: true,
+            enteredOnTurn: otherEnteredOn === null ? 5 : 1,
+        });
+        const battlefield = [warden];
+        if (otherEnteredOn !== null)
+            battlefield.push(
+                makeInstance(BEAR_ID, {
+                    id: "o",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    enteredOnTurn: otherEnteredOn,
+                })
+            );
+        const state = makeState({
+            turn: 5,
+            players: [makePlayer("p1", { battlefield }), makePlayer("p2")],
+        });
+        const items = collectTriggers(state, [attackEvent("w") as never]);
+        state.stack.push(...items);
+        if (items.length > 0) resolveTopOfStack(state);
+        return { items, warden };
+    };
+
+    it("gains flying when another creature entered under its controller's control this turn", () => {
+        const { items, warden } = attackWith(5);
+        expect(items).toHaveLength(1);
+        expect(warden.staticAbilities).toContain("flying");
+    });
+
+    it("does not trigger when the other creature entered on an earlier turn", () => {
+        expect(attackWith(4).items).toHaveLength(0);
+    });
+
+    it("does not count the Warden itself, even if it entered this turn", () => {
+        expect(attackWith(null).items).toHaveLength(0);
     });
 });
