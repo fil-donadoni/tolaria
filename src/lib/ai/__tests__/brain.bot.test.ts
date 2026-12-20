@@ -80,7 +80,7 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
         });
     });
 
-    it("keeps a reasonable opening hand (>=1 land and >=1 spell)", () => {
+    it("keeps a reasonable opening hand (2 to 5 lands, >=1 spell)", () => {
         expect(
             decideBotAction(
                 view({
