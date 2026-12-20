@@ -1,17 +1,16 @@
 /**
- * `cr:lint --mine` (issue #13680): the findings of a full `cr:lint` run that
- * THIS branch introduces — what `land:ready` refuses on. A finding the base
- * already carries belongs to Scheduled Health, never to an innocent PR.
+ * `cr:lint --mine` (issue #13680): the findings of the branch's tree that the
+ * merge-base's does not have — what `land:ready` refuses on.
  */
 import { describe, expect, it } from "vitest";
-import { scopeToDiff, type CrFindings } from "../lib/cr-diff-scope";
-import { entryKey, type LedgerEntry } from "../lib/cr-ledger";
+import { introducedFindings, type CrFindings } from "../lib/cr-diff-scope";
+import type { LedgerEntry, OpenCitation } from "../lib/cr-ledger";
 
-const open = (file: string) => ({
+const open = (file: string, sites = 1): OpenCitation => ({
     id: "103.5",
-    line: "// rule 103.5 opening hand",
-    sites: [{ file, line: 1 }],
-    reason: "unrecorded" as const,
+    line: `opening hand in ${file}`,
+    sites: Array.from({ length: sites }, (_, i) => ({ file, line: i + 1 })),
+    reason: "unrecorded",
     printed: "103.5. …",
 });
 const entry = (line: string): LedgerEntry => ({
@@ -36,63 +35,65 @@ const none = (): CrFindings => ({
         widened: 0,
     },
 });
-const diff = (over: Partial<Parameters<typeof scopeToDiff>[1]> = {}) => ({
-    changed: new Set(["src/mine.ts"]),
-    removedLines: [] as string[],
-    baseKeys: new Set<string>(),
-    ...over,
-});
 
-describe("scopeToDiff", () => {
-    it("keeps an unledgered citation in a file the branch changed", () => {
-        const all = none();
-        all.ledger.unrecorded = [open("src/mine.ts"), open("src/theirs.ts")];
-        const mine = scopeToDiff(all, diff());
-        expect(mine.ledger.unrecorded.map((c) => c.sites[0].file)).toEqual([
-            "src/mine.ts",
+describe("introducedFindings", () => {
+    it("drops an open citation the base already has, keeps a new one", () => {
+        const head = none();
+        const base = none();
+        base.ledger.unrecorded = [open("theirs")];
+        head.ledger.unrecorded = [open("theirs"), open("mine")];
+        expect(introducedFindings(head, base).ledger.unrecorded).toEqual([
+            open("mine"),
         ]);
     });
 
-    it("keeps an unresolvable id and a wrong-keyword hit only in changed files", () => {
-        const all = none();
-        all.unresolved = new Map([
-            ["999.9", [{ file: "src/mine.ts", line: 1 }]],
-            ["998.8", [{ file: "src/theirs.ts", line: 1 }]],
+    it("keeps an inherited citation the branch adds a site to", () => {
+        const head = none();
+        const base = none();
+        base.ledger.drifted = [open("a")];
+        head.ledger.drifted = [open("a", 2)];
+        expect(introducedFindings(head, base).ledger.drifted).toEqual([
+            open("a", 2),
         ]);
-        all.keyword = [{ file: "src/theirs.ts" }, { file: "src/mine.ts" }];
-        const mine = scopeToDiff(all, diff());
-        expect([...mine.unresolved.keys()]).toEqual(["999.9"]);
-        expect(mine.keyword).toEqual([{ file: "src/mine.ts" }]);
     });
 
-    it("keeps a stale entry the branch added (confirmed, then reformatted)", () => {
-        const all = none();
-        all.ledger.stale = [entry("// rule 103.5 before prettier")];
-        expect(scopeToDiff(all, diff()).ledger.stale).toHaveLength(1);
+    it("counts unresolvable ids per file, not per line number", () => {
+        const head = none();
+        const base = none();
+        base.unresolved = new Map([["999.9", [{ file: "a", line: 1 }]]]);
+        head.unresolved = new Map([
+            [
+                "999.9",
+                [
+                    { file: "a", line: 7 },
+                    { file: "b", line: 2 },
+                ],
+            ],
+        ]);
+        expect([...introducedFindings(head, base).unresolved]).toEqual([
+            ["999.9", [{ file: "b", line: 2 }]],
+        ]);
     });
 
-    it("keeps a stale base entry whose citation line the branch removed", () => {
-        const e = entry("// rule 103.5 old wording");
-        const all = none();
-        all.ledger.stale = [e];
-        const mine = scopeToDiff(
-            all,
-            diff({
-                baseKeys: new Set([entryKey(e.id, e.line)]),
-                removedLines: ["    // rule 103.5 old wording"],
-            })
-        );
-        expect(mine.ledger.stale).toEqual([e]);
-    });
+    it.each(["keyword", "lifePayment", "subrule"] as const)(
+        "drops an inherited %s hit and keeps a second copy of it",
+        (scan) => {
+            const hit = { file: "a", text: "wrong line" };
+            const head = none();
+            const base = none();
+            base[scan] = [hit];
+            head[scan] = [hit, hit];
+            expect(introducedFindings(head, base)[scan]).toEqual([hit]);
+        }
+    );
 
-    it("drops a stale entry the base already carries and the branch never touched", () => {
-        const e = entry("// rule 103.5 someone else's");
-        const all = none();
-        all.ledger.stale = [e];
-        const mine = scopeToDiff(
-            all,
-            diff({ baseKeys: new Set([entryKey(e.id, e.line)]) })
-        );
-        expect(mine.ledger.stale).toEqual([]);
+    it("drops an inherited stale entry, keeps one the branch stranded", () => {
+        const head = none();
+        const base = none();
+        base.ledger.stale = [entry("inherited")];
+        head.ledger.stale = [entry("inherited"), entry("stranded")];
+        expect(introducedFindings(head, base).ledger.stale).toEqual([
+            entry("stranded"),
+        ]);
     });
 });

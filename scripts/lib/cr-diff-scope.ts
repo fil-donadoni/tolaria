@@ -4,16 +4,21 @@
  * the base already carries is Scheduled Health's, and refusing every PR over
  * it would hold the queue on somebody else's line.
  *
- * Pure: `check-cr-citations.ts` reads the tree and git into these inputs.
+ * Introduced = the findings of the branch's tree minus the findings of the
+ * merge-base's. No diff is read: a citation the branch opens without touching
+ * its file (a dropped ledger entry, a newer CR) is absent at the base and
+ * stays, and one it inherits in a file it edits is present there and goes.
+ *
+ * Pure: `check-cr-citations.ts` scans both trees into these inputs.
  */
-import { entryKey, type LedgerReport } from "./cr-ledger.ts";
+import { entryKey, type LedgerReport, type OpenCitation } from "./cr-ledger.ts";
 
-type Located = { file: string };
+type Line = { file: string; text: string };
 
 export type CrFindings<
-    K extends Located = Located,
-    L extends Located = Located,
-    S extends Located = Located,
+    K extends Line = Line,
+    L extends Line = Line,
+    S extends Line = Line,
 > = {
     unresolved: Map<string, { file: string; line: number }[]>;
     keyword: K[];
@@ -22,44 +27,68 @@ export type CrFindings<
     ledger: LedgerReport;
 };
 
-export type BranchDiff = {
-    /** Paths that differ from the merge-base, deletions included. */
-    changed: Set<string>;
-    /** Text of every line the branch removes. */
-    removedLines: string[];
-    /** `entryKey` of every entry the merge-base ledger records. */
-    baseKeys: Set<string>;
-};
+/** `head` items `base` does not account for, one base item per head item. */
+function added<T>(head: T[], base: T[], key: (item: T) => string): T[] {
+    const left = new Map<string, number>();
+    for (const item of base)
+        left.set(key(item), (left.get(key(item)) ?? 0) + 1);
+    return head.filter((item) => {
+        const count = left.get(key(item)) ?? 0;
+        left.set(key(item), count - 1);
+        return count <= 0;
+    });
+}
 
-export function scopeToDiff<
-    K extends Located,
-    L extends Located,
-    S extends Located,
->(all: CrFindings<K, L, S>, diff: BranchDiff): CrFindings<K, L, S> {
-    const touched = (hit: Located) => diff.changed.has(hit.file);
+/** By text, never by line number: an edit above must not rename a finding. */
+const lineKey = (hit: Line) => `${hit.file}\n${hit.text.trim()}`;
+
+/** Open citations with more sites than the base has open under the same key. */
+function addedOpen(head: OpenCitation[], base: OpenCitation[]): OpenCitation[] {
+    const sites = new Map(
+        base.map((c) => [entryKey(c.id, c.line), c.sites.length])
+    );
+    return head.filter(
+        (c) => c.sites.length > (sites.get(entryKey(c.id, c.line)) ?? 0)
+    );
+}
+
+export function introducedFindings<
+    K extends Line,
+    L extends Line,
+    S extends Line,
+>(head: CrFindings<K, L, S>, base: CrFindings<K, L, S>): CrFindings<K, L, S> {
     const unresolved = new Map(
-        [...all.unresolved]
-            .map(([id, hits]) => [id, hits.filter(touched)] as const)
+        [...head.unresolved]
+            .map(
+                ([id, hits]) =>
+                    [
+                        id,
+                        added(
+                            hits,
+                            base.unresolved.get(id) ?? [],
+                            (h) => h.file
+                        ),
+                    ] as const
+            )
             .filter(([, hits]) => hits.length > 0)
     );
     return {
         unresolved,
-        keyword: all.keyword.filter(touched),
-        lifePayment: all.lifePayment.filter(touched),
-        subrule: all.subrule.filter(touched),
+        keyword: added(head.keyword, base.keyword, lineKey),
+        lifePayment: added(head.lifePayment, base.lifePayment, lineKey),
+        subrule: added(head.subrule, base.subrule, lineKey),
         ledger: {
-            ...all.ledger,
-            unrecorded: all.ledger.unrecorded.filter((c) =>
-                c.sites.some(touched)
+            ...head.ledger,
+            unrecorded: addedOpen(
+                head.ledger.unrecorded,
+                base.ledger.unrecorded
             ),
-            drifted: all.ledger.drifted.filter((c) => c.sites.some(touched)),
+            drifted: addedOpen(head.ledger.drifted, base.ledger.drifted),
             // `grown` is measured against the base ledger: always the branch's.
-            // A stale entry is the branch's when the branch wrote it, or when
-            // it removed a line carrying the id.
-            stale: all.ledger.stale.filter(
-                (e) =>
-                    !diff.baseKeys.has(entryKey(e.id, e.line)) ||
-                    diff.removedLines.some((line) => line.includes(e.id))
+            stale: added(
+                head.ledger.stale,
+                base.ledger.stale,
+                (e) => `${entryKey(e.id, e.line)}\n${e.sites}`
             ),
         },
     };

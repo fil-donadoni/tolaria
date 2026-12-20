@@ -59,7 +59,14 @@
  * tokenizer files' diff against the merge-base (`repoWidening`), so a widening
  * can never double as a regeneration.
  */
-import { existsSync, readFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { execFileSync, execSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,7 +88,6 @@ import { baseArtifact, gitRunner } from "./lib/base-artifact.ts";
 import { ORIGIN_BASE } from "./lib/branches.ts";
 import {
     baselineSites,
-    entryKey,
     formatReport,
     LEDGER_PATH,
     ledgerReport,
@@ -94,7 +100,7 @@ import {
     type LedgerReport,
     type Widening,
 } from "./lib/cr-ledger.ts";
-import { scopeToDiff, type BranchDiff } from "./lib/cr-diff-scope.ts";
+import { introducedFindings, type CrFindings } from "./lib/cr-diff-scope.ts";
 import { formatProseSweep, proseSweep } from "./lib/cr-prose-sweep.ts";
 import { loadRules } from "./lib/cr-rules.ts";
 import { citationLines, lineAt, MAY_CITE } from "./lib/cr-lines.ts";
@@ -119,11 +125,11 @@ export const TOKENIZER_PATHS = [
     "scripts/lib/cr-lines.ts",
 ] as const;
 
-export function knownRuleIds(): Set<string> {
+export function knownRuleIds(crPath = CR_PATH): Set<string> {
     // U+2028 is a paragraph break INSIDE a rule in WotC's export; JS does not
     // treat it as a line terminator, so a rule containing one is invisible to a
     // line-start match and reads as "does not exist" (509.1b, 205.4c).
-    const lines = readFileSync(CR_PATH, "utf8")
+    const lines = readFileSync(crPath, "utf8")
         .replace(/\r/g, "")
         .replace(/[\u2028\u2029]/g, "\n")
         .split("\n");
@@ -556,70 +562,106 @@ function proseMain(showFiles: boolean): number {
     return 0;
 }
 
-/** What the branch changes against the merge-base, working tree included. */
-function branchDiff(): BranchDiff {
-    const git = gitRunner(ROOT);
-    const run = (args: string[]): string => {
-        const r = git(args);
-        if (!r.ok) throw new Error(`git ${args.join(" ")} — ${r.error}`);
-        return r.out;
-    };
-    const mergeBase = run(["merge-base", "HEAD", ORIGIN_BASE]).trim();
-    const changed = run(["diff", "--name-only", "--no-renames", mergeBase]);
-    const removedLines = run([
-        "diff",
-        "--unified=0",
-        "--no-renames",
-        mergeBase,
-        "--",
-        ".",
-        `:(exclude)${LEDGER_PATH}`,
-    ])
-        .split("\n")
-        .filter((l) => l.startsWith("-") && !l.startsWith("---"))
-        .map((l) => l.slice(1));
-    const base = baseLedger();
+/** What decides a finding: a diff here is judged on the whole tree. */
+const SCANNER_PATHS = [
+    ...TOKENIZER_PATHS,
+    "scripts/cr-keyword-citations.ts",
+    "scripts/cr-118-4-life-payment.ts",
+    "scripts/cr-616-1-subrule-citations.ts",
+    "scripts/lib/cr-misattribution.ts",
+    "scripts/lib/cr-ledger.ts",
+];
+
+/** Every scan of the full run, over one tree. */
+function findingsOf(
+    sources: { file: string; text: string }[],
+    crPath: string,
+    ledger: (citations: Citation[]) => LedgerReport
+) {
+    const { bad, citations } = scanCitations(sources, knownRuleIds(crPath));
     return {
-        changed: new Set(changed.split("\n").filter(Boolean)),
-        removedLines,
-        baseKeys: new Set(
-            base?.ledger.entries.map((e) => entryKey(e.id, e.line)) ?? []
-        ),
-    };
+        unresolved: bad,
+        keyword: scanKeywordCitations(sources, keywordIndex(crPath)).hits,
+        lifePayment: scanLifePaymentMiscitations(sources),
+        subrule: scanSubruleMiscitations(sources),
+        ledger: ledger(citations),
+    } satisfies CrFindings;
+}
+
+/** The merge-base tree's findings, against its own ledger and CR. */
+function baseFindings(base: BaseLedger) {
+    const dir = mkdtempSync(join(tmpdir(), "cr-base-"));
+    try {
+        const crPath = join(dir, "cr.txt");
+        writeFileSync(
+            crPath,
+            execFileSync(
+                "git",
+                ["show", `${base.mergeBase}:data/cr/comprehensive-rules.txt`],
+                { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }
+            )
+        );
+        return findingsOf(
+            sourcesAt(ROOT, base.mergeBase),
+            crPath,
+            (citations) =>
+                ledgerReport({
+                    citations,
+                    ledger: base.ledger,
+                    rules: loadRules(crPath),
+                    baseBaseline: null,
+                    widened: null,
+                })
+        );
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+function isClean(f: CrFindings): boolean {
+    return (
+        !f.unresolved.size &&
+        !f.keyword.length &&
+        !f.lifePayment.length &&
+        !f.subrule.length &&
+        reportIsClean(f.ledger)
+    );
 }
 
 /**
  * `--mine` (issue #13680): every scan of the full run, reduced to what this
- * branch introduces — the check `land:ready` refuses on.
+ * branch introduces — the check `land:ready` refuses on. The merge-base tree is
+ * read only when the branch's tree has a finding at all.
  */
 function mineMain(): number {
-    const sources = readSources();
-    const { bad, citations } = scanCitations(sources, knownRuleIds());
-    const index = keywordIndex();
-    const mine = scopeToDiff(
-        {
-            unresolved: bad,
-            keyword: scanKeywordCitations(sources, index).hits,
-            lifePayment: scanLifePaymentMiscitations(sources),
-            subrule: scanSubruleMiscitations(sources),
-            ledger: ledgerReportForRepo(citations),
-        },
-        branchDiff()
-    );
-    const lines: string[] = [];
-    for (const [id, hits] of mine.unresolved)
-        for (const h of hits)
-            lines.push(`  ${h.file}:${h.line}  CR ${id} resolves to nothing`);
-    for (const h of mine.keyword) lines.push(formatHit(h, index));
-    for (const h of mine.lifePayment) lines.push(formatLifePaymentHit(h));
-    for (const h of mine.subrule) lines.push(formatSubruleHit(h));
-    if (!reportIsClean(mine.ledger))
-        lines.push(formatReport(mine.ledger, true));
-    if (!lines.length) {
+    const head = findingsOf(readSources(), CR_PATH, ledgerReportForRepo);
+    let mine = head;
+    const base = isClean(head) ? null : baseLedger();
+    if (
+        base !== null &&
+        gitRunner(ROOT)([
+            "diff",
+            "--quiet",
+            base.mergeBase,
+            "--",
+            ...SCANNER_PATHS,
+        ]).ok
+    ) {
+        mine = { ...head, ...introducedFindings(head, baseFindings(base)) };
+    }
+    if (isClean(mine)) {
         console.log("cr:lint --mine: this branch opens no citation");
         return 0;
     }
-    console.log(lines.join("\n"));
+    const index = keywordIndex();
+    for (const [id, hits] of mine.unresolved)
+        for (const h of hits)
+            console.log(`  ${h.file}:${h.line}  CR ${id} resolves to nothing`);
+    for (const h of mine.keyword) console.log(formatHit(h, index));
+    for (const h of mine.lifePayment) console.log(formatLifePaymentHit(h));
+    for (const h of mine.subrule) console.log(formatSubruleHit(h));
+    if (!reportIsClean(mine.ledger))
+        console.log(formatReport(mine.ledger, true));
     return 1;
 }
 
