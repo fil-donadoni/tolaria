@@ -102,11 +102,12 @@ export const bezaTheBoundingSpring = defineCard(() => ({
 // trigger (CR 603.2c — `oncePerEventBatch`) over noncreature, nonland
 // permanents you control, with a real announced creature target. Level 3 bar:
 // "when this Class becomes level 3" (CR 716.2a) returns a noncreature,
-// nonland permanent card from your graveyard (the positive type union, since
-// a permanent card is never an instant or sorcery).
+// nonland permanent card from your graveyard — a positive type list plus
+// `excludeTypes`, since the graveyard branch's own `type` is a plain OR test
+// that would admit an artifact creature or an artifact land.
 // hand-tail: Whenever one or more noncreature, nonland permanents you control enter, put a +1/+1 counter on target creature you control. (#13483)
 export const buildersTalent = defineCard(() => ({
-    id: "15fa581a-724e-4196-a9a3-ff84c54bdb7d", // BLB 9
+    id: "15fa581a-724e-4196-a9a3-ff84c54bdb7d", // BLB 5
     rarity: "uncommon",
     name: "Builder's Talent",
     oracleText:
@@ -191,6 +192,7 @@ export const buildersTalent = defineCard(() => ({
                         count: 1,
                         zone: "graveyard",
                         controller: "you",
+                        excludeTypes: ["Creature", "Land"],
                     },
                     effects: [
                         {
