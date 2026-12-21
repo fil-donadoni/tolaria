@@ -442,6 +442,65 @@ bun run playbook:deck-fingerprint -- --deck <deck id>[,…] --out <rows.jsonl>
   order its cards come in. The lists are public, so a row holds nothing of
   the Playbook. Without `--out` the file goes to the system temp directory.
 
+## Parallel Scenarios
+
+A [Parallel Scenario](../../GLOSSARY.md) is a position written from the Rule
+of Engagement of a `must` or Must-not blade entry — the same rule, other
+cards, another board (PRD issue #13792, issue #13803). The Playbook Policy is
+taught the rule through them and read on the original entry, which it never
+sees. `playbook:parallel` turns a rule file into Playbook entries of the
+`parallel` source kind; the rule and its Scenario Specs are written outside
+Tolaria (a language model, the owner).
+
+```bash
+bun run playbook:parallel -- --rule ~/playbook-runs/parallel-1/rule-01.json \
+    --out ~/playbook-runs/parallel-1/entries.jsonl   # outside the checkout
+bun run playbook:export -- --out <store>/entries.jsonl \
+    --store <synthetic>/entries.jsonl,~/playbook-runs/parallel-1/entries.jsonl
+```
+
+A rule file is one JSON object (`RuleOfEngagementFile`,
+`convex/gre/ai/playbook/types.ts`): `origin`, the blade label of the `must`
+entry; `rule`, the Rule of Engagement in words that name no card; and
+`scenarios`, each a Scenario Spec (`spec`, optional `setup`, `bot` — `me`
+when absent — and `deckKnowledge`), an `id` for the report, and `expect`:
+`{ "moves": [...] }` or `{ "mustNot": [...] }` in the blade matcher's
+vocabulary.
+
+Each scenario is built and lowered as a blade entry is
+(`verdictFromScenario`), then put to the judge once — `verdicts:judge`'s
+prompt and model (`--model`, `--effort`, `--concurrency`; no guidance
+text). It is admitted only when the judge picks a move the expectation
+accepts. There is no "the Brain already plays it" filter: the positions the
+Brain gets wrong are the ones that teach. Every admitted entry names its
+origin (`parallel.origin`, `registry:<label>`), carries the rule and the
+judge's reasoning, and enters the store through `playbook:export --store`,
+where it passes the [separability gate](playbook-export.md) like any entry.
+
+**The originals stay out.** Once the store holds a Parallel Scenario,
+`playbook:export` writes no `must`-tier entry and no entry of any source
+standing on a `must` position or a variant of one: every original is held
+out of the file the Policy is fitted on. `--variants` is then moot: no variant is
+searched. A Parallel Scenario is never one of
+the curve's game questions: like a `must` entry, it only answers.
+
+The report counts each origin's scenarios offered and admitted, then the
+refusals by reason, one line each:
+
+| Reason               | What it means                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `unknown-origin`     | `origin` names no blade entry, a `stretch` one, or a `predicate` one (no move to write a rule from); every scenario of the file refused |
+| `unbuildable`        | The position does not build, the seat owes no decision there, the expectation matches no candidate, or it is not one of `moves` / `mustNot` |
+| `forced`             | One candidate, or every candidate right: the position teaches no preference                                                           |
+| `original`           | The position is a `must` entry's own, or one of its variants: it never enters the fit                                                  |
+| `duplicate`          | An earlier scenario of the file holds the same judgement                                                                               |
+| `judge-contradicted` | The judge picked a move the expectation does not accept: no wrong lesson enters the store                                              |
+| `judge-unanswered`   | The judge gave no answer (a timeout, an unreadable reply); re-run the file                                                             |
+
+`--rule` takes several files, comma-separated or repeated. The command
+writes no owner sample: the owner's ruling on a sample of the admitted
+scenarios (PRD issue #13792) reads the entries file.
+
 ## Revising a guidance text from the owner's rulings
 
 How a ruled sample turns into a better [guidance text](#g-guidance-text),

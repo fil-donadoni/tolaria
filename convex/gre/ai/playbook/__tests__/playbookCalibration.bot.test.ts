@@ -374,6 +374,14 @@ describe("the curve is fitted on game questions (ADR 0187 Amendment V, issue #12
         must(entry("m-l", null, m.position, m.after, 1), "p", "life"),
     ];
 
+    it("a Parallel Scenario answers and is never asked (issue #13803)", () => {
+        expect(
+            playbookIsGameQuestion({
+                source: { id: "parallel:m:e:p", kind: "parallel" },
+            })
+        ).toBe(false);
+    });
+
     it("a must-tier entry answers and is never asked", () => {
         expect(store.map(playbookIsGameQuestion)).toEqual([
             true,

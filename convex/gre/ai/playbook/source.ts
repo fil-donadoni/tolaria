@@ -4,14 +4,16 @@
 // pulls the Verdict modules an entry is built from into the Brain's graph.
 
 /** The kinds of source a Playbook entry comes from (ADR 0187): a player the
- *  owner designated, a language model's Synthetic Verdict, the owner, and
- *  the blade registry's `must` tier with its verified variants (Amendment
- *  III point 5, issue #12050). */
+ *  owner designated, a language model's Synthetic Verdict, the owner, the
+ *  blade registry's `must` tier with its verified variants (Amendment III
+ *  point 5, issue #12050), and a Parallel Scenario written from the Rule of
+ *  Engagement of a `must` or Must-not entry (issue #13803). */
 export const PLAYBOOK_SOURCE_KINDS = [
     "designated-player",
     "synthetic",
     "owner",
     "must-tier",
+    "parallel",
 ] as const;
 
 export type PlaybookSourceKind = (typeof PLAYBOOK_SOURCE_KINDS)[number];

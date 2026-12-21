@@ -22,6 +22,7 @@ export const PLAYBOOK_SOURCE_LABELS: Record<PlaybookSourceKind, string> = {
     synthetic: "synthetic",
     owner: "owner",
     "must-tier": "must tier",
+    parallel: "parallel scenario",
 };
 
 /** Why an asked Playbook had nothing to say (issue #11341), exhaustive by

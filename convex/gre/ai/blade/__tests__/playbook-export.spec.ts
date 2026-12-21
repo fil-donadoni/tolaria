@@ -19,6 +19,13 @@
 // is dropped (`withoutHeldOutMust`). PLAYBOOK_EXPORT_VARIANTS=none|<kind>[,…]
 // narrows the variants; unset, every kind.
 //
+// PARALLEL SCENARIOS (issue #13803). When a PLAYBOOK_EXPORT_STORE file holds
+// an entry of the `parallel` source, the must tier is not exported at all,
+// and every entry of any source standing on a `must` position or a variant
+// of one is dropped (`withoutMustOriginals`), a store file's must-tier
+// entries included: every original stays out of the file the Policy is
+// fitted on, the test it is read against.
+//
 // THE WHOLE STORE, GATED (ADR 0187 Amendment V). The entries
 // lowered here and those of PLAYBOOK_EXPORT_STORE (comma-separated entries
 // files, the lowered Synthetic Verdicts) are one store. The separability
@@ -57,6 +64,11 @@ import type { DesignatedDecision } from "../../playbook/designated";
 import { designatedEntryOf } from "../../playbook/designatedEntry";
 import { playbookEntryOf, type PlaybookRefusal } from "../../playbook/entry";
 import type { DesignatedRuling } from "../../playbook/moderation";
+import {
+    holdsParallelScenarios,
+    mustOriginalKeysOf,
+    withoutMustOriginals,
+} from "../../playbook/parallel";
 import {
     MUST_VARIANT_KINDS,
     mustTierExport,
@@ -108,11 +120,33 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
             if ("entry" in out) entries.push(out.entry);
             else refusals.push(out);
         }
-        const must = mustTierExport(BLADE_SCENARIOS, {
-            catalogueVersion: ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
-            kinds: variantKindsOf(ENV.PLAYBOOK_EXPORT_VARIANTS),
-        });
-        const owner = withoutHeldOutMust(entries, must.heldOutKeys);
+        // The store's other files are read before anything is written: the
+        // gate judges the whole store. An entry both lowered here and held
+        // in a store file (an earlier export passed back) is read once.
+        const storeFiles = playbookEntriesOfFiles(
+            (ENV.PLAYBOOK_EXPORT_STORE ?? "")
+                .split(",")
+                .filter(Boolean)
+                .map((name) => ({ name, text: fs.readFileSync(name, "utf8") }))
+        );
+        // PARALLEL SCENARIOS (issue #13803). A store holding one asks for
+        // every original out of the fit: no must-tier entry, and no entry of
+        // any source standing on a `must` position or a variant of one.
+        const parallel = holdsParallelScenarios(storeFiles);
+        const must = parallel
+            ? null
+            : mustTierExport(BLADE_SCENARIOS, {
+                  catalogueVersion: ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
+                  kinds: variantKindsOf(ENV.PLAYBOOK_EXPORT_VARIANTS),
+              });
+        const outKeys = must
+            ? must.heldOutKeys
+            : mustOriginalKeysOf(BLADE_SCENARIOS);
+        const keepOut = (es: readonly PlaybookEntry[]) =>
+            parallel
+                ? withoutMustOriginals(es, outKeys)
+                : withoutHeldOutMust(es, outKeys);
+        const owner = keepOut(entries);
         entries.splice(0, entries.length, ...owner.kept);
         refusals.push(...owner.dropped);
         const ownerEntries = entries.length;
@@ -138,21 +172,16 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
                 designatedRefusals.push(out);
                 continue;
             }
-            const kept = withoutHeldOutMust([out.entry], must.heldOutKeys);
+            const kept = keepOut([out.entry]);
             entries.push(...kept.kept);
             designatedRefusals.push(...kept.dropped);
         }
         const designatedEntries = entries.length - ownerEntries;
-        entries.push(...must.entries);
-        // The store's other files are read before anything is written: the
-        // gate judges the whole store. An entry both lowered here and held
-        // in a store file (an earlier export passed back) is read once.
-        const held = playbookEntriesOfFiles(
-            (ENV.PLAYBOOK_EXPORT_STORE ?? "")
-                .split(",")
-                .filter(Boolean)
-                .map((name) => ({ name, text: fs.readFileSync(name, "utf8") }))
-        );
+        if (must) entries.push(...must.entries);
+        const fromFiles = parallel
+            ? withoutMustOriginals(storeFiles, outKeys)
+            : { kept: storeFiles, dropped: [] };
+        const held = fromFiles.kept;
         const ids = new Set(entries.map((e) => e.id));
         const offered = [...entries, ...held.filter((e) => !ids.has(e.id))];
         // A measurement's: every entry offered to the gate, refused ones
@@ -177,7 +206,17 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
                 playbookSide: playbookSide.length,
                 entries: ownerEntries,
                 refusals,
-                must: must.summary,
+                ...(must ? { must: must.summary } : {}),
+                ...(parallel
+                    ? {
+                          parallel: {
+                              entries: offered.filter(
+                                  (e) => e.source.kind === "parallel"
+                              ).length,
+                              withheldFromStoreFiles: fromFiles.dropped.length,
+                          },
+                      }
+                    : {}),
                 separability: {
                     epsilon: gate.epsilon,
                     offered: offered.length,
