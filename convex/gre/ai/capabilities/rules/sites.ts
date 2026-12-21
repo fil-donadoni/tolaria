@@ -14,6 +14,7 @@ import type {
 import { childOpArrays } from "../../effectOpChildren";
 import type { NeedHome, SupplyZone, UnreadShape } from "../types";
 import { isEtbAbility } from "../../triggerHead";
+import { liveKeywordTriggerInstances } from "../../../../cards/abilities/liveKeywordTriggers";
 
 /** What announces targets: a spell, an ability, a mode, a reflexive
  *  trigger. */
@@ -204,8 +205,25 @@ export function scriptedSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
     return [
         scriptedSite("spell", def, "hand"),
         ...abilitySitesOf(def, ""),
+        ...keywordTriggerSitesOf(def),
         ...faceSitesOf(def),
     ];
+}
+
+/** The triggers a printed keyword brings that no definition lists: the engine
+ *  derives them from the live keyword multiset (`liveKeywordTriggers.ts`), so
+ *  they work wherever the printed ones do. */
+function keywordTriggerSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
+    return liveKeywordTriggerInstances(def.staticAbilities).map(
+        (ability, i) => ({
+            ...scriptedSite(
+                `keywordTriggers[${i}]`,
+                ability,
+                triggeredHome(ability)
+            ),
+            head: ability.head,
+        })
+    );
 }
 
 /** The sites of the faces a card has beside its front: a split half (CR 709.1)

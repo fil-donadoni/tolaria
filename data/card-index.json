@@ -82383,6 +82383,16 @@
         "source": "compiled"
     },
     {
+        "name": "Reckless Pyrosurfer",
+        "scryfallId": "2d1bb8ac-7125-4537-b2da-e23a8c28df79",
+        "oracleId": "65c35934-796c-4495-a6b5-eea654dfcd55",
+        "firstSet": "mh3",
+        "firstPrintId": "2d1bb8ac-7125-4537-b2da-e23a8c28df79",
+        "firstPrintSet": "mh3",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Reckless Racer",
         "scryfallId": "21c0afd6-1242-42bf-a13f-9f218c9d9dfc",
         "oracleId": "d9a09e7f-6bef-4e75-b5c7-cea20a69cf02",
