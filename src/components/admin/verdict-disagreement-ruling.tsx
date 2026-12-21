@@ -4,7 +4,11 @@ import { useAction, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import type { JudgeRuling } from "@convex/verdictResolutions";
-import { rulingMoves, type ModelMove } from "./verdict-review-model";
+import {
+    RULING_KIND_TEXT,
+    rulingMoves,
+    type ModelMove,
+} from "./verdict-review-model";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Textarea } from "~/components/ui/textarea";
 
@@ -15,9 +19,9 @@ const RULING_BUTTONS: readonly {
     label: string;
     variant: "primary" | "secondary";
 }[] = [
-    { ruling: "owner", label: "I was right", variant: "secondary" },
-    { ruling: "model", label: "The model was right", variant: "primary" },
-    { ruling: "both", label: "Both stand", variant: "secondary" },
+    { ruling: "owner", label: RULING_KIND_TEXT.owner, variant: "secondary" },
+    { ruling: "model", label: RULING_KIND_TEXT.model, variant: "primary" },
+    { ruling: "both", label: RULING_KIND_TEXT.both, variant: "secondary" },
 ];
 
 /**

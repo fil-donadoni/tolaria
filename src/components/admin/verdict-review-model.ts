@@ -457,12 +457,24 @@ export function rulingLabel(ruling: JudgeRuling | undefined): string {
     }
 }
 
-/** The "I was right" rulings standing now: the Play Guideline material,
- *  newest first. */
+/** A ruling's kind, in the owner's own words on the ruling buttons. */
+export const RULING_KIND_TEXT: Record<JudgeRuling["ruling"], string> = {
+    owner: "I was right",
+    model: "The model was right",
+    both: "Both stand",
+};
+
+/** One Guideline material row: the standing ruling and its kind. */
+export type GuidelineMaterialRow = JudgeRuling & { kind: string };
+
+/** The standing rulings a Play Guideline is distilled from, newest first:
+ *  every "I was right", noted or not, and any other ruling whose note
+ *  carries the owner's reasoning. */
 export function guidelineMaterial(
     rulings: readonly JudgeRuling[]
-): JudgeRuling[] {
+): GuidelineMaterialRow[] {
     return [...standingRulings(rulings).values()]
-        .filter((r) => r.ruling === "owner")
-        .sort((a, b) => b.createdAt - a.createdAt);
+        .filter((r) => r.ruling === "owner" || (r.note?.trim() ?? "") !== "")
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map((r) => ({ ...r, kind: RULING_KIND_TEXT[r.ruling] }));
 }
