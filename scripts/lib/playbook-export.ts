@@ -17,6 +17,10 @@ export type PlaybookExportArgs = {
      *  separability gate with this export's own, and the admitted ones are
      *  written to `out` beside them (issue #12172). Never written. */
     store?: string[];
+    /** The Unsettled sets (`playbook:synthetic rejudge`, issue #13799): every
+     *  synthetic entry of the `store` files standing on one of their
+     *  positions is left out of `out`, until the owner has looked. */
+    unsettled?: string[];
     /** The kinds of variant generated around each `must` entry
      *  (issue #12050): `none`, or a comma-separated list. Absent: every
      *  kind. Checked by the engine half. */
@@ -28,10 +32,15 @@ export type PlaybookExportArgs = {
 };
 
 /** The flags only the store export reads: refused beside `--suite`. */
-const STORE_ONLY_FLAGS = ["--rulings", "--store", "--variants"] as const;
+const STORE_ONLY_FLAGS = [
+    "--rulings",
+    "--store",
+    "--unsettled",
+    "--variants",
+] as const;
 
 export const PLAYBOOK_EXPORT_USAGE =
-    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>] [--store <entries.jsonl>[,…]] [--variants none|<kind>[,…]]\n       bun run playbook:export -- --suite [--out <suite.jsonl>]";
+    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>] [--store <entries.jsonl>[,…] [--unsettled <unsettled.jsonl>[,…]]] [--variants none|<kind>[,…]]\n       bun run playbook:export -- --suite [--out <suite.jsonl>]";
 
 /** Where the store's fitted curve is written: beside the entries,
  *  `<name>.calibration.json` (issue #12048). */
@@ -51,6 +60,7 @@ export function parsePlaybookExportArgs(
             flag === "--out" ||
             flag === "--rulings" ||
             flag === "--store" ||
+            flag === "--unsettled" ||
             flag === "--variants"
         ) {
             const v = argv[i + 1];
@@ -62,11 +72,18 @@ export function parsePlaybookExportArgs(
             if (flag === "--out") args.out = v;
             else if (flag === "--rulings") args.rulings = v;
             else if (flag === "--variants") args.variants = v;
-            else args.store = v.split(",").filter(Boolean);
+            else if (flag === "--unsettled") {
+                args.unsettled = v.split(",").filter(Boolean);
+            } else args.store = v.split(",").filter(Boolean);
             i++;
         } else {
             throw new Error(`unknown flag ${flag}\n${PLAYBOOK_EXPORT_USAGE}`);
         }
+    }
+    if (args.unsettled && !args.store) {
+        throw new Error(
+            `--unsettled needs --store: it leaves out the store files' Unsettled positions\n${PLAYBOOK_EXPORT_USAGE}`
+        );
     }
     if (args.suite) {
         const storeOnly = STORE_ONLY_FLAGS.find((f) => argv.includes(f));

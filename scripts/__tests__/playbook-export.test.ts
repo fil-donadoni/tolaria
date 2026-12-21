@@ -30,6 +30,22 @@ describe("playbook:export flags", () => {
         expect(
             parsePlaybookExportArgs(["--store", "/pb/a.jsonl,/pb/b.jsonl"])
         ).toEqual({ store: ["/pb/a.jsonl", "/pb/b.jsonl"] });
+        // Issue #13799 — the Unsettled sets leave their positions out of
+        // the store files.
+        expect(
+            parsePlaybookExportArgs([
+                "--store",
+                "/pb/a.jsonl",
+                "--unsettled",
+                "/pb/unsettled.jsonl",
+            ])
+        ).toEqual({
+            store: ["/pb/a.jsonl"],
+            unsettled: ["/pb/unsettled.jsonl"],
+        });
+        expect(() =>
+            parsePlaybookExportArgs(["--unsettled", "/pb/u.jsonl"])
+        ).toThrow(/--unsettled needs --store/);
         // Issue #12050 — the must tier's variant kinds, checked by the
         // engine half.
         expect(parsePlaybookExportArgs(["--variants", "none"])).toEqual({
