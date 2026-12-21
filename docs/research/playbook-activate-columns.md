@@ -1,0 +1,192 @@
+# The columns `activate` needs: a map read from the store (issue #13922)
+
+> **Dated:** 2026-12-21, Rome. Census and pick table run with
+> `bun run playbook:activate-census` at `eaff116d8`, picks written by
+> `python -m policy.picks` at the private repository's `9af7aeb` (LightGBM
+> 4.7.0, the chosen fit: identity none, without the `must` tier, five folds
+> by game, seeds 12505–12509). Current store: `reading-13881` (4,914
+> entries, vectors rebuilt at catalogue `64fef64012f57ac4`, 191 `activate`
+> decisions read from games). Earlier store: `store-13347` (3,391 entries).
+> Fingerprints: `store-13542`. The run directories are private and live on
+> the owner's MacBook (`~/playbook-runs/activate-13922`). Only aggregates
+> appear here.
+
+**Question.** `activate` is the Decision Class where the Playbook Policy is
+furthest behind the Brain (16.0% against 51.8%, issue #13713), and it fell as
+the store grew. Which facts about an activation does the Generated Vector fail
+to carry? This note is the map. It builds no column.
+
+**Verdict up front.**
+
+- **When the right move is an activation, the Policy passes.** On the 191
+  decisions it picks right 14.6% of the time and passes 57.0% (mean of 5
+  seeds). Other activations take 5.0% of its picks, casts 8.9% and lands
+  14.6%. When the right move is not an activation, it rarely activates:
+  2.9% of its picks on 990 decisions with an activation among the
+  candidates.
+- **The fall from 25.8% is not the added decisions.** On the 121 decisions
+  both stores hold, the Policy reads 23.0% on the earlier store and 14.9% on
+  the current one (5 seeds each). The 70 added decisions read 14.0%, about
+  the same as the old ones do now. The 25.8% was one seed (12505).
+- **Mana abilities carry most of the fall**: 20 of those 121 decisions, read
+  right 74.0% of the time on the earlier store and 41.0% now. That is about
+  5.5 of the 8.1 points lost.
+- **Four column families clear the bar** (a tenth of the class, or a red
+  `must` entry). One issue each: #13933, #13934, #13935, #13936. Two of
+  issue #13539's suspects are dropped as families: the activation in
+  response, and the Ops with no read.
+
+## The census
+
+`bun run playbook:activate-census` on the current store: 238 `activate`
+entries, all sources, 757 activation candidates, none refused. The column
+`cost≥eff` is new (issue #13922): of the activations whose effect is read,
+the share where the cost changes at least as many columns as the effect.
+
+| Row                     | count | costOnly | cost≥eff | suspended | =pass | =other | response |
+| ----------------------- | ----: | -------: | -------: | --------: | ----: | -----: | -------: |
+| all activations         |   757 |    30.8% |    40.2% |     13.3% |  0.4% |  29.1% |    10.6% |
+| `activate-ability`      |   723 |    32.2% |    37.6% |     14.0% |  0.4% |  30.4% |     6.4% |
+| `activate-mana-ability` |    34 |     0.0% |    94.1% |      0.0% |  0.0% |   0.0% |   100.0% |
+| `dealDamage`            |   256 |    41.4% |    39.1% |     21.5% |  0.0% |  57.4% |     0.0% |
+| `moveZone`              |   146 |    41.8% |    19.9% |     17.1% |  0.0% |   5.5% |    10.3% |
+| `animate`               |    92 |     4.3% |    31.5% |      0.0% |  0.0% |   4.3% |     2.2% |
+| `choice`                |    73 |    61.6% |    32.9% |     23.3% |  0.0% |   0.0% |    17.8% |
+| `libraryLook`           |    67 |    64.2% |    34.3% |     23.9% |  0.0% |   0.0% |    17.9% |
+| `destroy`               |    47 |    12.8% |    74.5% |     10.6% |  0.0% |   4.3% |    17.0% |
+| `reveal`                |    27 |    96.3% |     3.7% |     18.5% |  0.0% |   0.0% |    14.8% |
+| `scryReorder`           |    12 |   100.0% |     0.0% |     16.7% |  0.0% |  83.3% |     0.0% |
+
+An activation counts under each Op of its script. The full table, with every
+Op, is the command's output.
+
+- An activation's vector **almost never equals `pass`'s** (0.4%). The fit
+  sees that something happened, but it cannot rank the activation above
+  passing.
+- **Equal to another candidate** (29.1%) is mostly `dealDamage` aimed at
+  different targets that read alike. Only 17 decisions have every right
+  activation in such a tie, so it stays a row of the map.
+
+## What the Policy picks instead
+
+| When the right move is an activation | decisions | right |  pass | activation | cast |  land | tied |
+| ------------------------------------ | --------: | ----: | ----: | ---------: | ---: | ----: | ---: |
+| all                                  |       191 | 14.6% | 57.0% |       5.0% | 8.9% | 14.6% | 6.6% |
+| `activate-ability`                   |       170 | 11.3% | 58.1% |       4.2% | 10.0% | 16.4% | 7.4% |
+| `activate-mana-ability`              |        21 | 41.0% | 47.6% |      11.4% | 0.0% |  0.0% | 0.0% |
+| stack empty                          |       153 | 11.6% | 55.8% |       4.3% | 10.1% | 18.2% | 8.2% |
+| in response                          |        38 | 26.3% | 61.6% |       7.9% | 4.2% |  0.0% | 0.0% |
+
+| When it is not, and one is a candidate | decisions | right | activation |
+| -------------------------------------- | --------: | ----: | ---------: |
+| all                                    |       990 | 87.0% |       2.9% |
+| `pass`                                 |       754 | 93.3% |       3.3% |
+| `cast`                                 |       118 | 49.2% |       3.4% |
+| `land-drop`                            |       118 | 84.4% |       0.0% |
+
+A share is over decision × seed reads, so it is the mean over the five
+seeds. The other move classes (other, `mulligan` and the rest) took no pick.
+
+The store holds about five decisions where an activation is a candidate but
+wrong for each one where it is right. The fit learns "do not activate" from
+them, and the vector does not tell the two apart.
+
+## Why it fell from 25.8% to 16.0%
+
+The same pick table, run on both stores. The earlier store's 121 read
+decisions are all in the current one, matched by Verdict, and 70 were added
+by the breadth round.
+
+| Decisions                            | count | earlier store | current store |
+| ------------------------------------ | ----: | ------------: | ------------: |
+| held by both                         |   121 |         23.0% |         14.9% |
+| of them, a right mana ability        |    20 |         74.0% |         41.0% |
+| of them, in response                 |    30 |         54.0% |         32.0% |
+| of them, in response, not mana       |    10 |         14.0% |         14.0% |
+| of them, `moveZone`, no hidden zone  |    11 |         38.2% |         16.4% |
+| added by the breadth round           |    70 |             — |         14.0% |
+
+- **The 25.8% was one seed.** The earlier store reads 23.0% over the five.
+- **The decisions did not get harder.** The added 70 read like the old 121
+  do now.
+- **What changed is the fit around them.** In the earlier store the Policy
+  activated wrongly on 6.0% of the decisions where an activation was a
+  candidate but not right (501 decisions). In the current one it does so on
+  2.9% (990 decisions). The breadth round doubled the decisions that teach
+  "pass", and a mana ability in response reads like the idle activations
+  they teach against. The vectors are not the cause: issue #13713 read 16.0%
+  on the same store before the selfHarm rebuild.
+
+## The map
+
+One row per blind spot, the most decisions first. A decision counts under
+every row its right activation matches, so the rows overlap. Agreement is
+the Policy's on that row's decisions, mean of 5 seeds.
+
+| Blind spot | What the vector reads | What it misses | Column family | Decisions | Policy right | Red `must` entry | Issue |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| Cost at full price (mana abilities apart) | the cost: the sacrificed, tapped or discarded object at full worth | that the object was leaving anyway | what a cost really costs | 78 (41%) | 7.9% | Goblin Bombardment | #13933 |
+| Hidden-zone effect | the zone counts, and in 64–100% of `libraryLook`, `reveal`, `scryReorder` nothing but the cost | the card found, the cards now known on top | the hidden-zone outcome | 48 (25%) | 9.2% | — | #13934 |
+| Value in a later step (`animate`, `grantAbility`, `pump`, characteristics) | the readied body (cost-only 4%) | the attack it makes possible this turn | the attack readied | 33 (17%) | 4.8% | Sneak Attack | #13935 |
+| Suspended in the probe | the announcement only | the effect, never resolved in the probe | none: the probe, not a column | 21 (11%) | 13.3% | — | none (below) |
+| Mana ability | the pool (cost-only 0%), but the source outweighs it in 94% | what the mana pays for | what the available mana buys | 21 (11%) | 41.0% | Lava Axe | #13936 |
+| Equal to another candidate | nothing that tells the targets apart | which target | — | 17 (9%) | 0.0% | — | none, below the bar |
+| Cost-only outside the hidden zones | the cost alone | Ops spread thin: `moveZone` 5, `(closure)` 3, 11 others at 2 or fewer | — | 17 (9%) | 14.1% | — | none, below the bar |
+| In response, not mana (issue #10992) | the stack and the response | — | — | 17 (9%) | 8.2% | — | none, below the bar |
+
+**The suspects of issue #13539**, by the numbers:
+
+- *A mana ability leaves only a tapped permanent and a pool*: **confirmed,
+  reworded**. The pool is read: no mana ability is cost-only. What is missing
+  is what the pool pays for. Row "mana ability", issue #13936.
+- *A tutor, scry, mill or other hidden-zone effect shows only as a zone
+  count*: **confirmed**. Row "hidden-zone effect", issue #13934.
+- *The paid cost is as large in the vector as the effect it buys*:
+  **confirmed**: 40.2% of activations, and the largest row. Issue #13933.
+- *An activation in response settles differently* (issue #10992):
+  **dropped as a family**. Outside mana abilities it carries 17 decisions
+  (8.2%), and the 10 of them both stores hold read 14.0% on each. The fall
+  in response is the mana row's.
+- *Ops the vector has no read for*: **dropped as a family**. Outside the
+  hidden zones, 17 decisions read as cost-only, spread over 13 Ops (none over
+  5), and 11 of them are suspended in the probe rather than unread.
+
+**Suspended in the probe** is 21 decisions (11%), but it is no column: the
+probe stops before the activation resolves, so no column added to the vector
+would see the effect. It is named here and has no issue. Whether the probe
+should resolve it is the owner's call.
+
+## The three red `must` entries (issue #13809, weight 1)
+
+Each was rebuilt and read through the same reading as the census:
+
+- **`sacrifice outlet: Goblin Bombardment takes the blocked creature before it dies`**:
+  the cost (a creature sacrificed) changes 22 columns, the effect 0 to 2. Two
+  of the four right targets read as cost-only. Row "cost at full price",
+  issue #13933.
+- **`cheat into play: activates Sneak Attack at the beginning of combat`**:
+  the effect changes 14 columns and the cost 3. The vector sees the creature
+  come in, and nothing on the board says it will attack. Row "value in a
+  later step", issue #13935.
+- **`decision-cost mana: converts two creatures into a lethal Lava Axe (#3990)`**:
+  a mana ability whose cost (two creatures) changes 13 columns and the mana
+  5. Row "mana ability", issue #13936. It also matches "cost at full price".
+
+None is left unexplained by the vector, so none goes to issue #13919's
+diagnosis from here.
+
+## Reproducing
+
+```bash
+# private repository, experiments/policy
+.venv/bin/python -m policy.picks <store>/entries.jsonl <fingerprints> --out-file <run>/picks.json
+# Tolaria
+bun run playbook:activate-census --store <store>/entries.jsonl \
+  --picks <run>/picks.json --earlier <earlier store>/entries.jsonl
+```
+
+The family rows of the map (the overlap by decision, the earlier store's
+reading per row) were counted with a throwaway script over the same readings
+and picks. It was not kept: each row is a filter on the census's per-activation
+reading (`kind`, `ops`, `costOnly`, `costColumns`, `effectColumns`,
+`suspended`, `inResponse`).
