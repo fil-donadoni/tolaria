@@ -122,10 +122,14 @@ admitted scenarios of these rules are the ones without the exception.
 - **Few cards for some rules.** End-step self-sacrifice creatures, symmetric
   hand refills, pacts, plot cards whose plot cost is below their mana cost
   (two), X spells whose effect only grows with X (eight).
-- **Two cards no scenario can use.** An aura that chooses its graveyard
-  target only when it enters (Necromancy) builds as `unbuildable`: the cast
-  has no target to match. A planeswalker's loyalty ability (Liliana of the
-  Veil's −2) matched no enumerated move through the matcher vocabulary.
+- **Two cards left out by the scenario writers, not by the engine.** A
+  planeswalker's loyalty ability (Liliana of the Veil's −2) was written with
+  a matcher kind that does not exist; `activate-ability` with the card and a
+  `target` or `ability` matches it, as an existing blade entry does. An aura
+  that chooses its graveyard target only when it enters (Necromancy) was
+  written with the target on the cast, which has none: the target is a
+  second decision, the enters trigger's. Both were dropped rather than
+  rewritten; the matcher vocabulary covers them.
 - **A spec field the builder does not know is ignored, not refused.** Two
   rules' scenarios carried life totals under a key the Scenario Spec does not
   have, and grant fields at the wrong level: `playbook:parallel` built and
