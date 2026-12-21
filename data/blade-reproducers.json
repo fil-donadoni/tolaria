@@ -3613,12 +3613,22 @@
                 "name": "Raging Kavu",
                 "owner": "me",
                 "zone": "hand"
+            },
+            {
+                "name": "Air Elemental",
+                "owner": "opp",
+                "zone": "battlefield",
+                "tapped": true,
+                "summoningSick": false
             }
         ],
         "phase": "PRECOMBAT_MAIN",
         "turn": 5,
         "landCount": 4,
-        "libraryCount": 20
+        "libraryCount": 20,
+        "life": {
+            "me": 3
+        }
     },
     "flashback grant: Past in Flames replays a graveyard of burn for lethal": {
         "phase": "PRECOMBAT_MAIN",
