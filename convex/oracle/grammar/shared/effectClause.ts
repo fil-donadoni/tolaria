@@ -1402,6 +1402,13 @@ export type EffectSentenceIR =
            * resolves is within the bound. Only ever on an announced target.
            */
           readonly manaValueAtMost?: number;
+          /**
+           * CR 105.2 — "Destroy two target … unless either one is a color the
+           * other isn't": the exact pair is announced regardless and destroyed
+           * only if the two are exactly the same colours at resolution. Only
+           * ever on an announced group of exactly two.
+           */
+          readonly sameColorsGate?: true;
       }
     | {
           /**
@@ -5095,12 +5102,17 @@ export function assembleSentences(
                     ok: false,
                     reason: '"It can\'t be regenerated." follows no destroy',
                 };
-            // CR 701.19c — "It" names ONE destroyed object. Behind a sweep the
-            // pronoun has no single referent, so folding it onto the sweep
-            // would forbid regeneration for a set the sentence never named;
-            // "They" is the sweep's own pronoun and, in turn, has no referent
-            // behind one object. The number of the pronoun must match.
-            const isSweep = previous.subject.kind === "mass";
+            // CR 701.19c — "It" names ONE destroyed object. Behind a sweep or
+            // an exact group of announced targets ("two target creatures") the
+            // pronoun has no single referent, so folding it there would forbid
+            // regeneration for a set the sentence never named; "They" is the
+            // plural's own pronoun and, in turn, has no referent behind one
+            // object. The number of the pronoun must match.
+            const isPlural =
+                previous.subject.kind === "mass" ||
+                (previous.subject.kind === "target" &&
+                    typeof previous.subject.requirement.count === "number" &&
+                    previous.subject.requirement.count > 1);
             if (
                 sentence.modifier.kind === "cant-be-regenerated" &&
                 sentence.modifier.noun !== undefined &&
@@ -5113,15 +5125,15 @@ export function assembleSentences(
                     reason: `"A ${sentence.modifier.noun.toLowerCase()} destroyed this way can't be regenerated." follows no destroy of one targeted ${sentence.modifier.noun.toLowerCase()}`,
                 };
             if (
-                isSweep !==
+                isPlural !==
                 (sentence.modifier.kind === "cant-be-regenerated" &&
                     sentence.modifier.plural === true)
             )
                 return {
                     ok: false,
-                    reason: isSweep
-                        ? '"It can\'t be regenerated." follows a sweep, not one object'
-                        : '"They can\'t be regenerated." follows one object, not a sweep',
+                    reason: isPlural
+                        ? '"It can\'t be regenerated." follows several objects, not one'
+                        : '"They can\'t be regenerated." follows one object, not several',
                 };
             effects[effects.length - 1] = {
                 ...previous,
@@ -8942,6 +8954,8 @@ const KICKED_BUDGET_INSTEAD =
     /^prevent the next (\d+) damage this way instead$/;
 /** CR 202.3 — the trailing bound of a conditional destroy. */
 const MANA_VALUE_BOUND = / if its mana value is (\d+) or less$/;
+/** CR 105.2 — the trailing colour-identity gate of a two-target destroy. */
+const UNLESS_COLORS_DIFFER = " unless either one is a color the other isn't";
 
 /**
  * Wrap a sentence rule so it also reads CR 702.33e's "If it was kicked,
@@ -11050,23 +11064,50 @@ function effectSentence(
         // announced target, checked at resolution.
         const bound =
             conditional === null ? span.match(MANA_VALUE_BOUND) : null;
+        // CR 105.2 — "… unless either one is a color the other isn't": the
+        // pair is announced regardless and destroyed only if the two are
+        // exactly the same colours as the spell resolves.
+        const sameColorsGate =
+            conditional === null &&
+            bound === null &&
+            span.endsWith(UNLESS_COLORS_DIFFER);
         const subject = sweepableSubject(
             conditional !== null
                 ? `target ${conditional[1]} permanent`
                 : span.slice(
                       "Destroy ".length,
-                      bound === null ? undefined : span.length - bound[0].length
+                      bound !== null
+                          ? span.length - bound[0].length
+                          : sameColorsGate
+                            ? span.length - UNLESS_COLORS_DIFFER.length
+                            : undefined
                   ),
-            ctx
+            // CR 601.2c — "either one … the other" is the one clause that
+            // announces an exact pair here ("two target <plural>").
+            sameColorsGate
+                ? { ...(ctx as ParseContext), exactPairTargets: true as const }
+                : ctx
         );
         if (!subject.ok) return subject;
         if (bound !== null && subject.value.kind !== "target")
             return fail("a mana-value bound needs an announced target", span);
+        // "either one … the other" names exactly two objects: an exact pair
+        // of announced targets, never one, three, an up-to group or a sweep.
+        if (
+            sameColorsGate &&
+            (subject.value.kind !== "target" ||
+                subject.value.requirement.count !== 2)
+        )
+            return fail(
+                "a colour-identity gate compares exactly two announced targets",
+                span
+            );
         return ok({
             kind: "destroy" as const,
             subject: subject.value,
             cantBeRegenerated: false,
             ...(bound === null ? {} : { manaValueAtMost: Number(bound[1]) }),
+            ...(sameColorsGate ? { sameColorsGate: true as const } : {}),
         } satisfies EffectSentenceIR);
     }
 
