@@ -21,6 +21,7 @@ import {
     type PlaybookCalibration,
 } from "./calibration";
 import {
+    DEFAULT_PLAYBOOK_NEIGHBOURS,
     playbookReferenceAnswer,
     playbookRequestOf,
     playbookStoreKinds,
@@ -29,8 +30,9 @@ import {
 import type { Playbook, PlaybookQuestion } from "./consult";
 import type { PlaybookEntry, PlaybookVectors } from "./types";
 
-/** How many nearest entries an in-memory Playbook reads, unless told. */
-export const DEFAULT_PLAYBOOK_NEIGHBOURS = 5;
+// The default `k` lives in the pure `./contract`, so a script reads it
+// without the engine this module reaches.
+export { DEFAULT_PLAYBOOK_NEIGHBOURS } from "./contract";
 
 /** The Generated Vectors of a question: its position and the position after
  *  each of its moves, in order. */

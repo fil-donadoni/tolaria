@@ -56,9 +56,7 @@ import type { PlaybookProposal } from "./consult";
 import {
     PLAYBOOK_CONTRACT_VERSION,
     playbookEntryUnit,
-    playbookReferenceAnswer,
-    playbookRequestOf,
-    moveKindOfKey,
+    playbookLeaveOutAnswer,
     proposalOfAnswer,
     type PlaybookAnswer,
     type PlaybookCurve,
@@ -264,17 +262,7 @@ export function playbookLeaveOneOutSamples(
     for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
         if (!asked(entry)) continue;
-        const rest = entries.filter((_, j) => units[j] !== units[i]);
-        if (rest.length === 0) continue;
-        const answer = playbookReferenceAnswer(
-            playbookRequestOf(
-                entry.vectors.position,
-                entry.vectors.candidates,
-                k,
-                entry.candidates.map((c) => moveKindOfKey(c.key) ?? "")
-            ),
-            rest
-        );
+        const answer = playbookLeaveOutAnswer(entry, entries, k, units);
         if (answer.proposal === null || answer.confidence === null) continue;
         let nearest = Infinity;
         for (let c = 0; c < answer.candidates.length; c++) {
