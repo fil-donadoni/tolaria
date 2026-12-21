@@ -1557,7 +1557,7 @@ const MONSTROSITY = /^monstrosity (\S+)$/;
 const ADAPT = /^adapt (\S+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
 const SURVEIL = /^surveil (\S+)$/;
-/** CR 701.20a + CR 105.2 — the player, then the sacrificed permanent's type. */
+/** The revealing player (CR 701.20a), then the type word the colours come from. */
 const REVEAL_HAND_DISCARD_SACRIFICED_COLORS =
     /^(.+) reveals their hand and discards all cards of each of the sacrificed (\S+)'s colors$/;
 /** CR 608.2d — the announced permanent whose owner picks the library end. */
