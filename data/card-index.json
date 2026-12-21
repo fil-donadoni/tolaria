@@ -4360,6 +4360,16 @@
         "source": "compiled"
     },
     {
+        "name": "Arcanis the Omnipotent",
+        "scryfallId": "90865f52-c062-4505-a204-b4d7d4b3fc4c",
+        "oracleId": "8a7183cc-161c-444d-a889-a17519c8061b",
+        "firstSet": "ons",
+        "firstPrintId": "90865f52-c062-4505-a204-b4d7d4b3fc4c",
+        "firstPrintSet": "ons",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Arcanist's Owl",
         "scryfallId": "b42e1359-c79d-4848-a0f1-3f274e0bf0d9",
         "oracleId": "4bd38337-fb79-4809-848a-308c682825d1",
@@ -9926,6 +9936,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bladewing the Risen",
+        "scryfallId": "2bd3e13d-53f8-42bf-aa83-09a9ca94a9f0",
+        "oracleId": "c22cc70a-9533-4bfc-b3ce-b2d43a73f0c1",
+        "firstSet": "scg",
+        "firstPrintId": "2bd3e13d-53f8-42bf-aa83-09a9ca94a9f0",
+        "firstPrintSet": "scg",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Blanchwood Treefolk",
         "scryfallId": "f824502c-d712-41af-ba44-33e8294c3735",
         "oracleId": "a3090daf-26d9-4ba5-9fa3-42bd128e229d",
@@ -12854,6 +12874,16 @@
         "firstSet": "fem",
         "firstPrintId": "fc0cb8f6-6ba7-402c-9829-251f7443e871",
         "firstPrintSet": "fem"
+    },
+    {
+        "name": "Braulios of Pheres Band",
+        "scryfallId": "01789cb2-a93d-4197-a40a-612423635125",
+        "oracleId": "70e247e5-6ca4-458c-9519-d19b400955f6",
+        "firstSet": "j25",
+        "firstPrintId": "01789cb2-a93d-4197-a40a-612423635125",
+        "firstPrintSet": "j25",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Brave the Elements",
@@ -32672,6 +32702,16 @@
         "source": "compiled"
     },
     {
+        "name": "Eron the Relentless",
+        "scryfallId": "b6329bd9-1e03-43e6-b50b-8abe1356ffcc",
+        "oracleId": "cabcc2b7-0cdb-4ec2-b6a3-47644335abff",
+        "firstSet": "hml",
+        "firstPrintId": "b6329bd9-1e03-43e6-b50b-8abe1356ffcc",
+        "firstPrintSet": "hml",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Erosion",
         "scryfallId": "5f4b6507-89ee-482e-aafd-8e05ada8f1ce",
         "oracleId": "155ee24f-a458-4df4-86d5-5eb7396ebf45",
@@ -50886,6 +50926,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hythonia the Cruel",
+        "scryfallId": "a9fbc814-4281-4ac6-a844-68bcd848f229",
+        "oracleId": "48e3d832-2fe9-4ffd-8258-75451100dcfc",
+        "firstSet": "ths",
+        "firstPrintId": "a9fbc814-4281-4ac6-a844-68bcd848f229",
+        "firstPrintSet": "ths",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Icatian Crier",
         "scryfallId": "523ab784-c77e-4b78-99fc-b5d7ed985d76",
         "oracleId": "668312dd-7b6e-46bf-9c6a-bfb03dd75b8f",
@@ -54144,6 +54194,16 @@
         "source": "compiled"
     },
     {
+        "name": "Jedit Ojanen of Efrava",
+        "scryfallId": "ac72f9e9-d006-40e7-b4a8-0de44976aa41",
+        "oracleId": "c065a7c0-272b-4b7e-a41c-7164352cd189",
+        "firstSet": "psal",
+        "firstPrintId": "ac72f9e9-d006-40e7-b4a8-0de44976aa41",
+        "firstPrintSet": "psal",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Jedit's Dragoons",
         "scryfallId": "e57fe3a3-fb59-416f-b0ea-e1c6e9ac6212",
         "oracleId": "3f6df152-a0b9-441a-a8aa-8bb77f70d491",
@@ -55262,6 +55322,16 @@
         "source": "compiled"
     },
     {
+        "name": "Karlov of the Ghost Council",
+        "scryfallId": "8cf01688-7046-4242-8647-d1c226ae53f7",
+        "oracleId": "647d7988-9a5d-4700-9238-938d0d5fae12",
+        "firstSet": "c15",
+        "firstPrintId": "8cf01688-7046-4242-8647-d1c226ae53f7",
+        "firstPrintSet": "c15",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Karma",
         "scryfallId": "6f30ad61-fcb7-4d55-ba86-94de1bf545e4",
         "oracleId": "fac4da47-f0b2-4b57-9703-e0ed100d3499",
@@ -56353,6 +56423,16 @@
         "firstPrintId": "6145bcd5-a583-4a04-9a13-a64ecdf4425a",
         "firstPrintSet": "lrw",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Kiora of Fire and Ashes",
+        "scryfallId": "08657053-86f9-4c52-abf0-d9cdd443ae3b",
+        "oracleId": "02b41d0e-82e7-4307-8cc4-8175ff78ea1f",
+        "firstSet": "fra",
+        "firstPrintId": "08657053-86f9-4c52-abf0-d9cdd443ae3b",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -65885,6 +65965,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mirri the Cursed",
+        "scryfallId": "6da09233-952f-4784-995e-0d85d8b56637",
+        "oracleId": "19d6a20b-4641-4c79-ae70-ed1ad5085472",
+        "firstSet": "plc",
+        "firstPrintId": "6da09233-952f-4784-995e-0d85d8b56637",
+        "firstPrintSet": "plc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Mirri, Cat Warrior",
         "scryfallId": "6d1682dd-5a99-4bee-a2c2-c8735047e1a9",
         "oracleId": "f01efb04-ad2b-46fb-852c-dfb7e523e1b7",
@@ -70544,6 +70634,16 @@
         "firstPrintId": "91aa2ff1-12ea-4896-a955-a9cd76c3b49d",
         "firstPrintSet": "bfz",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Niv-Mizzet Reborn",
+        "scryfallId": "56a2609d-b535-400b-81d9-72989a33c70f",
+        "oracleId": "10764b35-5c6c-4161-8579-1124d5963a0e",
+        "firstSet": "war",
+        "firstPrintId": "56a2609d-b535-400b-81d9-72989a33c70f",
+        "firstPrintSet": "war",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -80911,6 +81011,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rashka the Slayer",
+        "scryfallId": "ddf30363-9db2-44c5-8c13-dbf1aaa8c86b",
+        "oracleId": "8e1e477a-192a-4e5c-a18b-7e25d9bd47f3",
+        "firstSet": "hml",
+        "firstPrintId": "ddf30363-9db2-44c5-8c13-dbf1aaa8c86b",
+        "firstPrintSet": "hml",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rasputin Dreamweaver",
         "scryfallId": "503256f8-3aab-49d0-b78b-6502aa29ce52",
         "oracleId": "fef452ee-9018-4175-bb79-476544e48433",
@@ -83576,6 +83686,16 @@
         "firstPrintId": "19fb67e1-b791-4246-aebc-49fcf0f92c6c",
         "firstPrintSet": "ala",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Rhys the Exiled",
+        "scryfallId": "f26da029-9c95-4e9b-9a1b-62048c16acaf",
+        "oracleId": "7613c50b-4568-4340-b64a-ab427aaffd51",
+        "firstSet": "mor",
+        "firstPrintId": "f26da029-9c95-4e9b-9a1b-62048c16acaf",
+        "firstPrintSet": "mor",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -91500,6 +91620,16 @@
         "firstPrintId": "7a745b5e-cdb8-4d05-ac5c-87be69536da6",
         "firstPrintSet": "fin",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sharuum the Hegemon",
+        "scryfallId": "6589eaa8-95ec-4c97-8155-185487560ae6",
+        "oracleId": "037e7fc9-3aa6-484c-a2c8-43009e45f1d8",
+        "firstSet": "ala",
+        "firstPrintId": "6589eaa8-95ec-4c97-8155-185487560ae6",
+        "firstPrintSet": "ala",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -105041,6 +105171,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tarkiran Towelsbane",
+        "scryfallId": "be3dc3f8-33a1-43ce-8f7a-d16982b8a1b6",
+        "oracleId": "a02b97ea-7bb9-45af-84d1-bbe9a62bb253",
+        "firstSet": "unk",
+        "firstPrintId": "be3dc3f8-33a1-43ce-8f7a-d16982b8a1b6",
+        "firstPrintSet": "unk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Tarnished Citadel",
         "scryfallId": "30375d24-ccfe-47a2-babd-1bda0a6298fe",
         "oracleId": "66ae2562-68e9-4c77-ba0a-57f8ff37f656",
@@ -109228,6 +109368,16 @@
         "firstPrintId": "3c305ccb-62f5-496a-a205-e818e34ead82",
         "firstPrintSet": "war",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Tivadar of Thorn",
+        "scryfallId": "f34d3a74-496e-462d-afa6-370dc2b8347d",
+        "oracleId": "c2c09308-988b-4d71-83c8-e2a2dc19a0d9",
+        "firstSet": "tsp",
+        "firstPrintId": "f34d3a74-496e-462d-afa6-370dc2b8347d",
+        "firstPrintSet": "tsp",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -114689,6 +114839,16 @@
         "firstSet": "c21",
         "firstPrintId": "b148be5f-892b-452a-b15e-89da1f3a2b20",
         "firstPrintSet": "c21",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Veldrane of Sengir",
+        "scryfallId": "fe0ce7d7-d370-4ef8-b1fa-aa70b2fd5ab1",
+        "oracleId": "39322103-c40e-4d05-8e87-a92d1cbc7b68",
+        "firstSet": "hml",
+        "firstPrintId": "fe0ce7d7-d370-4ef8-b1fa-aa70b2fd5ab1",
+        "firstPrintSet": "hml",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -123145,6 +123305,16 @@
         "firstPrintSet": "iko"
     },
     {
+        "name": "Zo-Zu the Punisher",
+        "scryfallId": "fa4666b6-76f2-4c25-989e-d6a0e50be94d",
+        "oracleId": "0e412b68-9179-4094-960a-95692428855b",
+        "firstSet": "chk",
+        "firstPrintId": "fa4666b6-76f2-4c25-989e-d6a0e50be94d",
+        "firstPrintSet": "chk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Zoanthrope",
         "scryfallId": "3540411d-8611-4c74-9deb-e13dae25bbd6",
         "oracleId": "e7d79fbe-b02c-41c7-8b0a-6477feb1da7a",
@@ -123446,6 +123616,16 @@
         "firstPrintId": "5c963d97-c948-45d9-84cc-58e246d35970",
         "firstPrintSet": "bfz",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Zur the Enchanter",
+        "scryfallId": "4b1255e9-c0b8-4757-a857-b27a99dd4930",
+        "oracleId": "d7950018-d744-48a8-81aa-0d8384703f48",
+        "firstSet": "csp",
+        "firstPrintId": "4b1255e9-c0b8-4757-a857-b27a99dd4930",
+        "firstPrintSet": "csp",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
