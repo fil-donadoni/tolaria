@@ -19,7 +19,7 @@
 // is dropped (`withoutHeldOutMust`). PLAYBOOK_EXPORT_VARIANTS=none|<kind>[,…]
 // narrows the variants; unset, every kind.
 //
-// PARALLEL SCENARIOS (issue #13803). When a PLAYBOOK_EXPORT_STORE file holds
+// PARALLEL SCENARIOS. When a PLAYBOOK_EXPORT_STORE file holds
 // an entry of the `parallel` source, the must tier is not exported at all,
 // and every entry of any source standing on a `must` position or a variant
 // of one is dropped (`withoutMustOriginals`), a store file's must-tier
@@ -40,10 +40,16 @@
 // each asked back against the whole store with its unit left out
 // (`fitPlaybookCalibration`), and writes it there.
 //
+// THE SUITE. With PLAYBOOK_EXPORT_SUITE=1 it writes only the
+// suite the Playbook Policy is read on (`mustSuiteExport`): every `must` and
+// Must-not entry, the held-out fifth included, no variant — no store Verdict
+// read, no store file, no gate, no curve. The summary is the suite's.
+//
 // Env: PLAYBOOK_EXPORT_OUT=<path> (required), PLAYBOOK_EXPORT_SUMMARY=<path>
 // (required), PLAYBOOK_CATALOGUE_VERSION=<hash>,
 // PLAYBOOK_EXPORT_DESIGNATED=<path>, PLAYBOOK_EXPORT_CALIBRATION=<path>,
 // PLAYBOOK_EXPORT_STORE=<path>[,…], PLAYBOOK_EXPORT_VARIANTS,
+// PLAYBOOK_EXPORT_SUITE=1,
 // PLAYBOOK_EXPORT_OFFERED=<path> (a measurement's: every entry offered to the
 // gate, before it; never inside the checkout, as the entries). Unset — every
 // `bun run test:blade` — it skips. Behaviour is asserted in
@@ -71,6 +77,7 @@ import {
 } from "../../playbook/parallel";
 import {
     MUST_VARIANT_KINDS,
+    mustSuiteExport,
     mustTierExport,
     withoutHeldOutMust,
     type MustVariantKind,
@@ -90,8 +97,29 @@ const ENV: Record<string, string | undefined> =
 
 const OUT = ENV.PLAYBOOK_EXPORT_OUT;
 const SUMMARY = ENV.PLAYBOOK_EXPORT_SUMMARY;
+const SUITE = ENV.PLAYBOOK_EXPORT_SUITE === "1";
+const STORE = Boolean(OUT && SUMMARY) && !SUITE;
 
-describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () => {
+describe.runIf(Boolean(OUT && SUMMARY) && SUITE)(
+    "playbook export — engine half, the suite",
+    () => {
+        it("lowers every must and Must-not original, no variant", async () => {
+            const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
+                writeFileSync: (p: string, d: string) => void;
+            };
+            const suite = mustSuiteExport(BLADE_SCENARIOS, {
+                catalogueVersion: ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
+            });
+            fs.writeFileSync(OUT as string, playbookJsonLines(suite.entries));
+            fs.writeFileSync(SUMMARY as string, JSON.stringify(suite.summary));
+            expect(suite.summary.entries + suite.summary.refusals.length).toBe(
+                suite.summary.positions
+            );
+        }, 0);
+    }
+);
+
+describe.runIf(STORE)("playbook export — engine half", () => {
     it("lowers every Playbook-side store Verdict to an entry", async () => {
         const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
             readFileSync: (p: string, e: "utf8") => string;

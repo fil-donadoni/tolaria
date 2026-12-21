@@ -29,6 +29,7 @@ bun run playbook:export -- --out ~/playbook/entries.jsonl --rulings ~/code/mtg/t
 | `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read                                            |
 | `--store <files>` | none              | The store's other entries files, comma-separated (the lowered Synthetic Verdicts): read, never written; their entries pass the [gate](#g-separability-gate) with this export's and go to `--out` |
 | `--variants <k>`  | every kind        | The [variants](#g-variant) generated around each `must` entry: `none`, or some of `life,hand,land`                                                                                               |
+| `--suite`         | off               | Writes [the suite](#the-suite) instead: every original `must` and Must-not entry, no variant; refused beside `--rulings`, `--store` or `--variants`                                              |
 
 It prints how many store Verdicts each side of the [split](#g-split) holds, how
 many [entries](#g-entry) it wrote, and one line per Verdict it refused (an
@@ -80,6 +81,28 @@ BLADE_MUST_SIDE=held-out \
 
 The suite's name carries `[must held-out fifth: N entries]`;
 `BLADE_MUST_SIDE=store` runs the other side, reported apart the same way.
+
+## The suite
+
+Issue #13842 (PRD issue #13792). The Playbook Policy holds every original
+`must` and Must-not entry out of its fit, so every one is the suite it is read
+on (`python -m policy.rules --suite`, in the Playbook repository):
+
+```bash
+bun run playbook:export -- --suite --out ~/playbook/suite.jsonl
+```
+
+It writes one [entry](#g-entry) per `must` entry of the blade registry that
+lowers, the held-out fifth of the [cut](#g-must-cut) included, lowered as
+[the must tier](#the-must-tier) lowers it: source `must-tier`, Verdict id
+`registry:<label>`, a `predicate` entry through `predicateVerdictOf`, under
+the same catalogue version as the store export. No [variant](#g-variant)
+(they are the Brain's answers, not originals), no store Verdict, no `--store`
+file, no [separability gate](#g-separability-gate), no [curve](#g-curve). It
+prints how many `must` entries the registry holds, how many it wrote, the
+refusals counted by reason (`unconstraining`, `forced`, `history`, …), and one
+line per refused entry. It searches nothing: about half a minute. The output
+path is refused inside the checkout, as the store export's.
 
 ## The separability gate
 
