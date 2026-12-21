@@ -3907,6 +3907,13 @@ function lowerSentenceBody(
             ]);
         }
         case "destroy": {
+            if (
+                sentence.sameColorsGate === true &&
+                !isExactGroup(sentence.subject)
+            )
+                return unlowerable(
+                    "a colour-identity gate compares exactly two targets"
+                );
             if (isSwept(sentence.subject))
                 // CR 701.19c — "They can't be regenerated" rides every
                 // destroy the sweep fans out.
@@ -3957,10 +3964,6 @@ function lowerSentenceBody(
                     },
                 ]);
             }
-            if (sentence.sameColorsGate === true)
-                return unlowerable(
-                    "a colour-identity gate compares exactly two targets"
-                );
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
             // CR 701.19c — a "can't be regenerated" clause is a property of
