@@ -432,6 +432,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // copy the spell, its controller among them.
             "Noxious Vapors",
             "Chain of Smog",
+            // Cast from the graveyard by a discard: retrace (CR 702.81a)
+            // discards a land card, jump-start (CR 702.133a) any card.
+            "Flame Jab",
+            "Radical Idea",
+            // A trigger on every player's cast: the caster discards, its
+            // controller among them.
+            "Oppression",
         ],
         // A search into the graveyard and a mill fill it, never discarding:
         // they enable `in-graveyard`.
@@ -1734,6 +1741,11 @@ describe("where a met Capability works from", () => {
         expect(home("Faithless Looting", "discard")).toBe("hand");
         expect(home("Street Wraith", "discard")).toBe("hand");
         expect(home("Liliana of the Veil", "discard")).toBe("battlefield");
+    });
+
+    it("discard: from the graveyard for a card cast from there by retrace or jump-start", () => {
+        expect(home("Flame Jab", "discard")).toBe("graveyard");
+        expect(home("Radical Idea", "discard")).toBe("graveyard");
     });
 
     it("discard: a card discarding both as a spell and by an ability in play works from play", () => {

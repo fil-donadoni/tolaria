@@ -18,9 +18,12 @@
 // 2): a card of their choosing, their whole hand or one at random, as a cost
 // or as an effect, or asked of every player (`ownDiscardSourcesOf`); or the
 // card discarding itself as the cost of its own ability (cycling,
-// CR 702.29a). A discard asked of a target player is aimed at an opponent
-// (Amendment I, point 3). It works from where its discard is made: in hand
-// for a spell or a card cycling itself, in play for a permanent's ability.
+// CR 702.29a); or the cost of casting the card from its graveyard: a land
+// card for retrace (CR 702.81a), any card for jump-start (CR 702.133a). A
+// discard asked of a target player is aimed at an opponent (Amendment I,
+// point 3). It works from where its discard is made: in hand for a spell or a
+// card cycling itself, in the graveyard for retrace and jump-start, in play
+// for a permanent's ability.
 
 import type {
     ExpandedCardDefinition,
@@ -35,13 +38,18 @@ import {
     type SupplyZone,
     type UnreadShape,
 } from "../types";
-import { ownDiscardSourcesOf } from "./reads";
+import { hasKeyword, ownDiscardSourcesOf } from "./reads";
 import { scriptedSitesOf, triggersOn } from "./sites";
 
 const FAMILY = "discard";
 
+/** The keywords whose cost to cast the card from its graveyard is a discard:
+ *  retrace (CR 702.81a) and jump-start (CR 702.133a). */
+const GRAVEYARD_CAST_DISCARDS = ["retrace", "jump-start"] as const;
+
 /** Where the card can be when it discards a card of its controller's: each
- *  discard of another card it makes, then itself discarded as a cost. */
+ *  discard of another card it makes, the discard that casts it from its
+ *  graveyard, then itself discarded as a cost. */
 function discardZonesOf(def: ExpandedCardDefinition): SupplyZone[] {
     const out = ownDiscardSourcesOf(def, scriptedSitesOf(def)).map(
         (discard) => discard.from
@@ -50,6 +58,9 @@ function discardZonesOf(def: ExpandedCardDefinition): SupplyZone[] {
         ({ cost }) => cost.discardThis === true || cost.cyclingCost === true
     );
     if (discardsItself) out.push("hand");
+    if (GRAVEYARD_CAST_DISCARDS.some((keyword) => hasKeyword(def, keyword))) {
+        out.push("graveyard");
+    }
     return out;
 }
 
