@@ -6,7 +6,9 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../../../cards";
-import type { ExpandedCardDefinition } from "../../../../cards/types";
+import { resolveCompiledStatic } from "../../../../cards/compiledStatics";
+import type { PermanentFilter } from "../../../../cards/filters";
+import type { EffectOp, ExpandedCardDefinition } from "../../../../cards/types";
 import { capabilitiesOf, derivedSides } from "../derive";
 
 const card = (name: string): ExpandedCardDefinition =>
@@ -249,12 +251,33 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Hero of Goma Fada",
             "Akroma's Blessing",
             "Dominaria's Judgment",
+            // A static grant over a group, read off its filter (CR 702.12b):
+            // other permanents, other legendaries, artifacts, every land,
+            // a creature type.
+            "Avacyn, Angel of Hope",
+            "Avacyn's Memorial",
+            "Darksteel Forge",
+            "Terra Eternal",
+            "Sliver Hivelord",
+            "Crested Sunmare",
+            // All damage to its controller's creatures from a source of a
+            // colour prevented (CR 615.1a).
+            "Surge of Salvation",
         ],
-        // One creature's indestructibility; hexproof, which no sweep
-        // targets; the sweep itself.
+        // One creature's indestructibility, the card's own (Svyelun) or
+        // one target's; hexproof, which no sweep targets, given to a
+        // group by a static or a script; combat damage prevented; the
+        // sweep itself.
         not: [
             "Ephemeral Shields",
+            "Voice of All",
+            "Svyelun of Sea and Sky",
             "Veil of Summer",
+            "Asceticism",
+            "Privileged Position",
+            "Family Reunion",
+            "Holy Day",
+            "Spore Cloud",
             "Wrath of God",
             "Swords to Plowshares",
         ],
@@ -305,6 +328,76 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect(capabilitiesOf(ownLand).hates).not.toContain("ramp");
     });
 
+    it("mass-removal: a shield given to an opponent's permanents, to the card itself, or from combat damage only denies nothing", () => {
+        // CR 613.1f: the grant's reach is its filter.
+        const avacyn = card("Avacyn, Angel of Hope");
+        const grant = (filter: PermanentFilter): ExpandedCardDefinition => ({
+            ...avacyn,
+            staticEffects: [
+                resolveCompiledStatic({
+                    kind: "keyword-grant",
+                    filter,
+                    keyword: "indestructible",
+                }),
+            ],
+        });
+        expect(
+            capabilitiesOf(grant({ controllerRelation: "you" })).hates
+        ).toContain("mass-removal");
+        expect(
+            capabilitiesOf(grant({ controllerRelation: "opponents" })).hates
+        ).not.toContain("mass-removal");
+        expect(
+            capabilitiesOf(grant({ controllerRelation: "self" })).hates
+        ).not.toContain("mass-removal");
+        // The creatures of a chosen type: a group.
+        const chosenType: ExpandedCardDefinition = {
+            ...avacyn,
+            staticEffects: [
+                resolveCompiledStatic({
+                    kind: "keyword-grant",
+                    appliesTo: "chosen-subtype",
+                    youControl: true,
+                    keyword: "indestructible",
+                }),
+            ],
+        };
+        expect(capabilitiesOf(chosenType).hates).toContain("mass-removal");
+        // CR 615.1a: combat damage only, or an opponent's creatures.
+        const surge = card("Surge of Salvation");
+        const prevention = (
+            change: Record<string, unknown>
+        ): ExpandedCardDefinition => ({
+            ...surge,
+            effects: (surge.effects ?? []).map((op) =>
+                op.op === "preventDamage"
+                    ? ({ ...op, ...change } as EffectOp)
+                    : op
+            ),
+        });
+        expect(capabilitiesOf(prevention({})).hates).toContain("mass-removal");
+        expect(
+            capabilitiesOf(prevention({ combatOnly: true })).hates
+        ).not.toContain("mass-removal");
+        expect(
+            capabilitiesOf(
+                prevention({
+                    match: { controller: "opponent", cardType: "Creature" },
+                })
+            ).hates
+        ).not.toContain("mass-removal");
+        expect(
+            capabilitiesOf(
+                prevention({
+                    match: {
+                        controller: "controller",
+                        cardType: "Planeswalker",
+                    },
+                })
+            ).hates
+        ).not.toContain("mass-removal");
+    });
+
     it("a shape that may deny a goal and cannot be read is named, under the hate role", () => {
         const unread = (name: string) =>
             capabilitiesOf(card(name))
@@ -345,10 +438,9 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect(unread("Magus of the Tabernacle")).toEqual([]);
         // An Aura lowers the one creature it enchants: no sweep to name.
         expect(unread("Dead Weight")).toEqual([]);
-        // Which permanents a static keyword grant reaches is a closure.
-        expect(unread("Avacyn, Angel of Hope")).toContain(
-            "mass-removal staticEffects[0]"
-        );
+        // Which permanents a compiled static keyword grant reaches is read
+        // off its filter.
+        expect(unread("Avacyn, Angel of Hope")).toEqual([]);
         // An Aura's protection is the one creature's it enchants.
         expect(unread("Black Ward")).toEqual([]);
         // Read, so not unread.
