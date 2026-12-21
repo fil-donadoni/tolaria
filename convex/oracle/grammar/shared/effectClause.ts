@@ -2918,6 +2918,26 @@ export type SentenceIR =
           readonly second: Extract<SubjectIR, { kind: "target" }>;
       }
     | { readonly role: "pair-fight" }
+    /**
+     * CR 115.1d + CR 608.2c — "Choose target opponent.": a trigger announcing
+     * a player and doing nothing to it yet. The two sentences after it name
+     * that player by pronoun and branch on a fact about them — "If they lost
+     * life this turn, <A>." (`chosen-player-if`) then "Otherwise, <B>."
+     * (`chosen-player-otherwise`) — folded by `assembleSentences` into ONE
+     * `gate` frame with an `otherwise`; any of the three alone is refused.
+     */
+    | { readonly role: "choose-target-player"; readonly player: PlayerRefIR }
+    | {
+          readonly role: "chosen-player-if";
+          /** CR 119.3 — the closed table of facts about the chosen player
+           *  (`CHOSEN_PLAYER_CONDITIONS`). */
+          readonly condition: "lost-life-this-turn";
+          readonly effect: EffectSentenceIR;
+      }
+    | {
+          readonly role: "chosen-player-otherwise";
+          readonly effect: EffectSentenceIR;
+      }
     | { readonly role: "flashback-cost" }
     /**
      * CR 615.12 + CR 614.9 — "If {self} would deal damage to a creature, that
@@ -3520,6 +3540,13 @@ export function assembleSentences(
     // CR 701.23a — a lone library search waits for the sentence that puts
     // its find somewhere.
     let loneSearch: LoneLibrarySearchIR | null = null;
+    // CR 115.1d + CR 608.2c — a chosen player waits for the branch that
+    // names them, then the branch waits for its "Otherwise".
+    let chosenPlayer: PlayerRefIR | null = null;
+    let chosenPlayerIf: Extract<
+        SentenceIR,
+        { role: "chosen-player-if" }
+    > | null = null;
     const gated = foldLeadingGates(sentences, opts);
     if (typeof gated === "string") return { ok: false, reason: gated };
     for (const sentence of gated) {
@@ -3527,6 +3554,62 @@ export function assembleSentences(
             return {
                 ok: false,
                 reason: "a leading gate reached assembly unfolded",
+            };
+        if (sentence.role === "choose-target-player") {
+            // CR 603.3d — a trigger's announcement: the one site a fixture
+            // shows, opening the ability's text.
+            if (opts.site !== "trigger")
+                return {
+                    ok: false,
+                    reason: "a chosen target player is read on a triggered ability only",
+                };
+            if (effects.length > 0 || chosenPlayer !== null)
+                return {
+                    ok: false,
+                    reason: "a chosen target player opens the ability's text",
+                };
+            chosenPlayer = sentence.player;
+            continue;
+        }
+        if (chosenPlayer !== null) {
+            if (chosenPlayerIf === null) {
+                if (sentence.role !== "chosen-player-if")
+                    return {
+                        ok: false,
+                        reason: "a chosen target player is not followed by the branch that names them",
+                    };
+                chosenPlayerIf = sentence;
+                continue;
+            }
+            if (sentence.role !== "chosen-player-otherwise")
+                return {
+                    ok: false,
+                    reason: 'a chosen player\'s branch is not followed by its "Otherwise"',
+                };
+            effects.push({
+                frames: [
+                    {
+                        frame: "gate",
+                        condition: {
+                            kind: "player-lost-life-this-turn",
+                            player: chosenPlayer,
+                        },
+                        effect: chosenPlayerIf.effect,
+                        otherwise: sentence.effect,
+                    },
+                ],
+            });
+            chosenPlayer = null;
+            chosenPlayerIf = null;
+            continue;
+        }
+        if (
+            sentence.role === "chosen-player-if" ||
+            sentence.role === "chosen-player-otherwise"
+        )
+            return {
+                ok: false,
+                reason: "a branch naming a chosen player follows no chosen target player",
             };
         if (exileUntil !== null) {
             if (sentence.role !== "exile-until-offer")
@@ -5394,6 +5477,11 @@ export function assembleSentences(
         return {
             ok: false,
             reason: "a chosen target pair is not followed by the fight it feeds",
+        };
+    if (chosenPlayer !== null)
+        return {
+            ok: false,
+            reason: 'a chosen target player is not followed by its branch and "Otherwise"',
         };
     if (payVariable !== null)
         return {
@@ -7513,6 +7601,82 @@ const SWAP_IF_BOTH_LEGAL =
  *  (`choose-target-pair`): the one printed pair of creature targets. */
 const CHOOSE_TARGET_PAIR =
     /^Choose (target creature you control) and (target creature you don(?:'|’)t control)$/;
+/** CR 115.1d — the announcing head of a chosen player
+ *  (`choose-target-player`): the one printed player target. */
+const CHOOSE_TARGET_PLAYER = /^Choose (target opponent)$/;
+/** CR 608.2c — the chosen player's branch (`chosen-player-if`). */
+const CHOSEN_PLAYER_IF = /^If they (.+?), (they .+)$/;
+/** CR 608.2c — the branch's "Otherwise" (`chosen-player-otherwise`). */
+const CHOSEN_PLAYER_OTHERWISE = /^Otherwise, (they .+)$/;
+/** CR 119.3 — the facts about the chosen player a branch reads. An exact
+ *  table: "gained life this turn" and the rest are refused until a card
+ *  earns their row. */
+const CHOSEN_PLAYER_CONDITIONS: ReadonlyMap<string, "lost-life-this-turn"> =
+    new Map([["lost life this turn", "lost-life-this-turn"]]);
+/** CR 701.20a + CR 701.9b — the chosen player's revealed hand, the
+ *  controller's pick from it, and that card discarded, in one sentence. */
+const CHOSEN_PLAYER_HAND_PICK =
+    /^they reveal their hand, you choose (.+) from it, and they discard that card$/;
+/** CR 701.9a + CR 701.9b — the chosen player discards one card of their
+ *  choice. */
+const CHOSEN_PLAYER_DISCARD = "they discard a card";
+
+/**
+ * CR 115.1d + CR 608.2c — the three sentences of a chosen player's branch
+ * (`choose-target-player`, `chosen-player-if`, `chosen-player-otherwise`),
+ * as the roles `assembleSentences` folds; `null` = none of them. Each branch
+ * body is one of two closed forms naming the chosen player as "they" — the
+ * Duress hand reveal (CR 701.20a), then the controller's pick to discard
+ * (CR 701.9b), or a plain one-card discard (CR 701.9a). An "If they
+ * <fact>, …" with no row and an "Otherwise, they …" with no closed body are
+ * not this reader's spans (`null`), so a later reader still sees them; a
+ * tabled fact over an unread body fails the span.
+ */
+function chosenPlayerSentence(span: string): RuleResult<SentenceIR> | null {
+    const head = span.match(CHOOSE_TARGET_PLAYER);
+    if (head !== null)
+        return ok({
+            role: "choose-target-player" as const,
+            player: { kind: "target", opponent: true },
+        });
+    const branch = span.match(CHOSEN_PLAYER_IF);
+    if (branch !== null) {
+        const condition = CHOSEN_PLAYER_CONDITIONS.get(branch[1]!);
+        if (condition === undefined) return null;
+        const effect = chosenPlayerBranchBody(branch[2]!);
+        if (typeof effect === "string") return fail(effect, span);
+        return ok({ role: "chosen-player-if" as const, condition, effect });
+    }
+    const otherwise = span.match(CHOSEN_PLAYER_OTHERWISE);
+    if (otherwise !== null) {
+        const effect = chosenPlayerBranchBody(otherwise[1]!);
+        if (typeof effect === "string") return null;
+        return ok({ role: "chosen-player-otherwise" as const, effect });
+    }
+    return null;
+}
+
+/** A chosen player's branch body, or why it is refused. */
+function chosenPlayerBranchBody(body: string): EffectSentenceIR | string {
+    const player: PlayerRefIR = { kind: "chosen-player" };
+    if (body === CHOSEN_PLAYER_DISCARD)
+        return { kind: "discard", player, count: { kind: "fixed", value: 1 } };
+    const pick = body.match(CHOSEN_PLAYER_HAND_PICK);
+    if (pick !== null) {
+        const read = readHandPick(pick[1]!);
+        return read === null
+            ? `"${pick[1]}" is not a card this pick reads`
+            : {
+                  kind: "reveal-hand-pick",
+                  player,
+                  filter: read.filter,
+                  phrase: read.phrase,
+                  route: "discard",
+              };
+    }
+    return `"${body}" is not a branch this chosen player reads`;
+}
+
 /** CR 701.14a — the fight the chosen pair feeds (`pair-fight`). */
 const PAIR_FIGHT = "Then those creatures fight each other";
 /** CR 614.1 — the exile rider of a graveyard cast grant (`cast-exile-rider`). */
@@ -8536,6 +8700,10 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 },
             });
         }
+        // CR 115.1d + CR 608.2c — "Choose target opponent." and the two
+        // branches that name the chosen player (the roles' doc comment).
+        const chosenPlayer = chosenPlayerSentence(span);
+        if (chosenPlayer !== null) return chosenPlayer;
         // CR 115.1 + CR 601.2c + CR 701.14a — "Choose target creature you
         // control and target creature you don't control." and the fight
         // that ends its run (the roles' doc comment).

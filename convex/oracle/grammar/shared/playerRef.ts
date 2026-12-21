@@ -51,6 +51,15 @@ export type PlayerRefIR =
      */
     | { readonly kind: "defending-player" }
     /**
+     * CR 115.1d + CR 608.2c — "they" / "that player" after a "Choose target
+     * opponent." sentence that announced the player and did nothing else:
+     * the ONE player target the ability announced. Never in `PHRASES`: only
+     * the branches folded behind that sentence (`assembleSentences`) carry
+     * it, and the lowering refuses it unless exactly one player target was
+     * announced.
+     */
+    | { readonly kind: "chosen-player" }
+    /**
      * CR 110.2 + CR 608.2h — "that creature's controller": the controller of
      * the ONE creature the spell announced as its target. Never in `PHRASES`:
      * only the damage recipient reads it (`effectClause.ts` — the corpus
