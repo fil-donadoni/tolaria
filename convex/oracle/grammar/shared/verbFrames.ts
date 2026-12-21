@@ -757,6 +757,20 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.20a + CR 701.9a + CR 105.2 — "<player> reveals their hand
+           * and discards all cards of each of the sacrificed <type>'s
+           * colors": the whole hand is shown, then every card that is ANY of
+           * the colours of the permanent the spell's own additional cost
+           * sacrificed. The victim is gone, so its colours are last known
+           * information (CR 608.2h); the lowering checks the cost really
+           * sacrificed one `sacrificedType`.
+           */
+          readonly frame: "revealHandDiscardSacrificedColors";
+          readonly player: PlayerRefIR;
+          readonly sacrificedType: CardType;
+      }
+    | {
+          /**
            * CR 608.2d + CR 400.3 — "Target creature's owner puts it on their
            * choice of the top or bottom of their library": the OWNER of the
            * one announced permanent picks, as the effect applies, which end
@@ -1302,6 +1316,10 @@ export const VERB_FRAMES: readonly {
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
     {
+        name: "revealHandDiscardSacrificedColors",
+        opens: /^.+ reveals their hand and discards all cards of each of the sacrificed \S+'s colors$/i,
+    },
+    {
         name: "ownerLibraryEndChoice",
         opens: /^target .+'s owner puts it on their choice of the top or bottom of their library$/i,
     },
@@ -1539,6 +1557,9 @@ const MONSTROSITY = /^monstrosity (\S+)$/;
 const ADAPT = /^adapt (\S+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
 const SURVEIL = /^surveil (\S+)$/;
+/** The revealing player (CR 701.20a), then the type word the colours come from. */
+const REVEAL_HAND_DISCARD_SACRIFICED_COLORS =
+    /^(.+) reveals their hand and discards all cards of each of the sacrificed (\S+)'s colors$/;
 /** CR 608.2d — the announced permanent whose owner picks the library end. */
 const OWNER_LIBRARY_END_CHOICE =
     /^(target .+)'s owner puts it on their choice of the top or bottom of their library$/;
@@ -3360,6 +3381,25 @@ function readMember(
     }
     if (opensFrame("discardHand", lower))
         return { frames: [{ frame: "discardHand" }], referent };
+    if (opensFrame("revealHandDiscardSacrificedColors", lower)) {
+        const read = lower.match(REVEAL_HAND_DISCARD_SACRIFICED_COLORS)!;
+        const player = playerRefRule.run(read[1]!, ctx);
+        if (!player.ok) return { refused: player.reason, failure: player };
+        const word = read[2]!;
+        const type = PERMANENT_TYPES.find((t) => t.toLowerCase() === word);
+        if (type === undefined)
+            return { refused: `"${word}" is not a permanent type` };
+        return {
+            frames: [
+                {
+                    frame: "revealHandDiscardSacrificedColors",
+                    player: player.value,
+                    sacrificedType: type,
+                },
+            ],
+            referent,
+        };
+    }
     if (opensFrame("ownerLibraryEndChoice", lower)) {
         const subject = subjectRule.run(
             lower.match(OWNER_LIBRARY_END_CHOICE)![1]!,

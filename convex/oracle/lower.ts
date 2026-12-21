@@ -1101,6 +1101,14 @@ function lowerLine(
                 selfName: card.name,
                 resolvingSpell: true,
                 ...linkedCostKickers(acc),
+                // CR 601.2f — the additional-cost line precedes the spell
+                // text, so its sacrificed victim is known here.
+                ...(acc.additionalCosts?.sacrificeFilter !== undefined
+                    ? {
+                          costSacrificeFilter:
+                              acc.additionalCosts.sacrificeFilter,
+                      }
+                    : {}),
             });
             if (!body.ok) return body.reason;
             acc.spellSentences = sentences;
