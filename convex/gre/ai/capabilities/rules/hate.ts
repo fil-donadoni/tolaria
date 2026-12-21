@@ -718,10 +718,7 @@ function sacrificesOthersLands(def: ExpandedCardDefinition): boolean {
 
 /** Why a static effect that may deny `ramp` is not read; undefined when it
  *  is read, or denies nothing. */
-function rampUnreadReason(
-    def: ExpandedCardDefinition,
-    effect: unknown
-): string | undefined {
+function rampUnreadReason(effect: unknown): string | undefined {
     const f = fields(effect);
     const kind = f.kind as string;
     if (RAMP_UNREAD[kind] !== undefined) return RAMP_UNREAD[kind];
@@ -752,7 +749,7 @@ function readRampHate(def: ExpandedCardDefinition): FamilyHateReading {
     const statics = def.staticEffects ?? [];
     const unread: UnreadShape[] = [];
     statics.forEach((effect, i) => {
-        const reason = rampUnreadReason(def, effect);
+        const reason = rampUnreadReason(effect);
         if (reason !== undefined) {
             unread.push({ site: `staticEffects[${i}]`, reason });
         }
