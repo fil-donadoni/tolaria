@@ -237,6 +237,14 @@ export interface SiteOptions {
      */
     readonly costExiledTopCard?: true;
     /**
+     * CR 601.2f + CR 608.2h — the site is a spell whose additional cost
+     * sacrifices one permanent matching this filter, so the stack item
+     * carries that victim's last known characteristics and "the sacrificed
+     * creature's colors" is readable as `{ sacrificed: { read: "colors" } }`
+     * when the filter names that one type. Absent = no such cost: refused.
+     */
+    readonly costSacrificeFilter?: PermanentFilter;
+    /**
      * CR 608.2n — the site is a spell's own text (an instant or sorcery
      * resolving), so "shuffle this spell into its owner's library" has a card
      * on the stack to move. Absent = an ability's text: its stack item is no
@@ -7350,6 +7358,37 @@ function lowerFrameChain(
             case "discardHand":
                 ops.push({ op: "discard", player: "controller" });
                 break;
+            // CR 701.20a — the hand is revealed first; CR 701.9a + CR 105.2 —
+            // then ALL cards that are any of the victim's colours, read off
+            // the cost snapshot (CR 608.2h). Only a cost that sacrificed
+            // exactly the printed type wrote that snapshot.
+            case "revealHandDiscardSacrificedColors": {
+                const types = site.costSacrificeFilter?.types;
+                const sacrificed =
+                    types === undefined
+                        ? []
+                        : Array.isArray(types)
+                          ? types
+                          : [types];
+                if (
+                    sacrificed.length !== 1 ||
+                    sacrificed[0] !== frame.sacrificedType
+                )
+                    return unlowerable(
+                        `"the sacrificed ${frame.sacrificedType.toLowerCase()}" names no permanent this spell's additional cost sacrificed (CR 608.2h)`
+                    );
+                const player = playerRef(frame.player, walk.targets, site);
+                if (!player.ok) return player;
+                ops.push(
+                    { op: "reveal", player: player.value, zone: "hand" },
+                    {
+                        op: "discard",
+                        player: player.value,
+                        filter: { color: { sacrificed: { read: "colors" } } },
+                    }
+                );
+                break;
+            }
             // CR 608.2d — the owner announces the end as the effect applies:
             // an `optionChoice` raised to the owner of the one announced
             // permanent, each mode the move to one end (CR 400.3 — its
