@@ -442,6 +442,62 @@ On the judged cards it stands at 0 wrong and 5 missed (Burnt Offering,
 Spoils of Evil, Priest of Yawgmoth, Burning-Tree Emissary, Vessel of
 Volatility): 37 cards are left to judge.
 
+## The owner's second reading of the `ramp` enabler (issue #13739)
+
+> **Measured at `0772cdeae` (2026-12-21)** by a pass of the rules over every
+> catalogue definition, against base `189a47295`, and by
+> `capability:sample -- draw` (seed 14, Tagger oracle tags of
+> 2026-12-20T22:00:31Z).
+
+The owner read the recall half of the enabler sample: 20 missed of 30 (the
+bar allows 6), precision not in question. The rule now reads:
+
+- **a token sacrificed for mana that its controller gets, however the card
+  makes it**: a spell beside its other effect (Gild, Deadly Derision,
+  Inspired Tinkering), an arrival or a death (Exhibition Magician, Beza,
+  Prized Statue), an ability whatever it costs (Treasure Dredger, Vault
+  Robber, Collector's Vault, Treasure Vault), a draw replaced (Hullbreacher).
+  A Treasure or Gold token counts by its subtype (CR 111.10a, 111.10c), so a
+  closure's sketch that names one reads too (Ragavan). Eldrazi Spawn and
+  Scion tokens count by their sacrifice ability;
+- **control of a land** (CR 613.1b): an Aura that enchants only a land
+  (Annex, Conquer), a script that takes a target land (Orcish Squatters).
+  Control of any permanent stays out (Lay Claim);
+- **a permanent that spends itself or dies for more mana than its ability
+  costs to activate**, its body paid for: Darigaaz's Attendant, Cathodion,
+  Su-Chi, Vessel of Volatility. Mana as it enters is still compared with the
+  card (Priest of Urabrask and Priest of Gix stay out);
+- **a storage land**, its mana read off its counters (Sand Silos, Bottomless
+  Vault, Dwarven Hold);
+- **a land that puts a land card in by an ability that does not spend it**
+  (Horizon of Progress): only the site that gives the land is checked, never
+  another ability of the land. A land whose trigger fires as it leaves play
+  replaces itself and nets none (Flagstones of Trokair, tagged before).
+
+| Rule           | Base | Now | Added | Removed |
+| -------------- | ---: | --: | ----: | ------: |
+| `ramp.enabler` |  652 | 748 |    97 |       1 |
+
+No tag of any other rule moved. Left unread: Metamorphosis, a closure with
+no script (owner yes). These tag against an earlier or a contradicting
+judgment, by the class the owner's YES cards share: Meticulous Artisan (an
+arrival Treasure, as Exhibition Magician), Basal Thrull (a self-sacrifice
+netting over its activation, as Vessel of Volatility), Prosperous
+Partnership (a Treasure made again and again).
+
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn (PR #13703)             |               — |      20 of 30 |
+| the same answers, the rule today |               — |       1 of 30 |
+
+Meticulous Artisan, a recall NO, now tags.
+
+**The sample drawn again.** The rule tags other cards, so both halves were
+drawn again, nominating the recall cards still untagged (Metamorphosis and
+the nine NO). Precision: 30 cards, 2 judged before (Ancestors' Aid,
+Draconic Disciple). Recall: 30 cards, 5 judged before (Metamorphosis yes;
+Lay Claim, Rapturous Moment, Summon: G.F. Ifrit, Teferi no), 25 to judge.
+
 ## The owner's reading of the `go-wide` hate (issue #13733)
 
 > **Measured at `c56f9ce25` (2026-12-20)**, the owner's answers as issue

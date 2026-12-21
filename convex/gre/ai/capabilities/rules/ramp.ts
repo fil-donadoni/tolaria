@@ -32,17 +32,27 @@
 // - an enabler of `land-enters` that nets a land: one more land drop, or a
 //   land card put onto the battlefield. A land that pays for its own entry
 //   by sacrificing itself (a fetch land) nets none, and neither does a
-//   blink (Flickerwisp): the land it returns was already in play.
+//   blink (Flickerwisp): the land it returns was already in play. Control
+//   of a land is one more land in play too (CR 613.1b): an Aura that
+//   enchants only a land (Annex), or a script that takes a target land —
+//   never control of any permanent (Lay Claim);
 //
-// - mana once, when it nets more than it costs: a spell (Dark Ritual), a
-//   permanent spending itself (Black Lotus, CR 602.1a), a card spent from
-//   hand (Simian Spirit Guide, costing nothing but the card), an arrival
-//   paying more than its mana value, a token sacrificed for mana (a
-//   Treasure) made again and again in play, or made once for more than the
-//   card cost. A filter that nets none (Manamorphose) stays out: the owner's
-//   ruling of 2026-12-18 (issue #13364). An amount read off the game (the
-//   sacrificed creature's mana value, the cards of a graveyard) can net
-//   more than any cost, and counts.
+// - mana once, when it nets more than it costs: a spell (Dark Ritual), an
+//   arrival paying more than its mana value, a card spent from hand (Simian
+//   Spirit Guide, costing nothing but the card). A permanent that spends
+//   itself (Black Lotus, CR 602.1a) or dies adding mana is compared with
+//   what its ability costs to activate only: its body was paid for — the
+//   owner's reading of 2026-12-21 (Darigaaz's Attendant, Cathodion). A
+//   filter that nets none (Manamorphose) stays out: the owner's ruling of
+//   2026-12-18 (issue #13364). An amount read off the game (the sacrificed
+//   creature's mana value, the cards of a graveyard, a storage land's
+//   counters) can net more than any cost, and counts;
+//
+// - a token sacrificed for mana (a Treasure, CR 111.10a) its controller
+//   gets, however the card makes it: a spell beside its other effect, an
+//   arrival, an ability whatever it costs, a draw replaced — mana the
+//   card's other effect did not pay for, the owner's reading of
+//   2026-12-21.
 //
 // PAYOFF — a nonland card of mana value `RAMP_PAYOFF_MANA_VALUE` or more,
 // the mana value its magnitude (CR 202.3), or one with a variable {X} in its
@@ -67,14 +77,14 @@ import type {
     FamilyNeedsReading,
     NeedHome,
 } from "../types";
-import { readLandEntries } from "./landEnters";
+import { landGivingSites, readLandEntries } from "./landEnters";
 import {
     asList,
-    costSpendsItself,
     fields,
     hasType,
     landCanAnswer,
     manaValueOf,
+    scriptSpendsItself,
 } from "./reads";
 import {
     flattenOps,
@@ -337,11 +347,13 @@ function manaOfOps(ops: readonly EffectOp[]): number {
 
 /** The most mana an activated ability adds: a fixed amount, one of its
  *  choices, or its script; `Infinity` for an amount read off the board
- *  (Gaea's Cradle's "for each creature you control"). */
+ *  (Gaea's Cradle's "for each creature you control") or off the counters it
+ *  removes (a storage land's). */
 function manaOfAbility(ability: ActivatedAbility): number {
     if (
         ability.manaAmountSource !== undefined ||
-        ability.manaAmount !== undefined
+        ability.manaAmount !== undefined ||
+        ability.manaChoiceRemovesCounters !== undefined
     ) {
         return Infinity;
     }
@@ -367,23 +379,34 @@ function landNetsMoreThanADrop(def: ExpandedCardDefinition): boolean {
     );
 }
 
-/** The most mana a site gets from the tokens it makes that are sacrificed
- *  for mana: the count it makes times what one adds. */
+/** The most mana one token adds as it is sacrificed for it. */
+function manaOfToken(token: unknown): number {
+    const abilities = (fields(token).activatedAbilities ??
+        []) as readonly ActivatedAbility[];
+    // CR 111.10a, 111.10c: a Treasure or a Gold token adds one mana as it is
+    // sacrificed, its ability written out or not (a closure's sketch).
+    const subtypes = asList(
+        fields(token).subtypes as string | string[] | undefined
+    );
+    const predefined =
+        subtypes.includes("Treasure") || subtypes.includes("Gold") ? 1 : 0;
+    return Math.max(
+        predefined,
+        ...abilities
+            .filter((ability) => ability.cost.sacrifice === true)
+            .map(manaOfAbility)
+    );
+}
+
+/** The most mana a site gets from the tokens it makes for its controller
+ *  that are sacrificed for mana: the count it makes times what one adds. */
 function manaOfTokens(site: ScriptedSite): number {
     let most = 0;
     for (let i = 0; i < site.ops.length; i++) {
         const f = fields(site.ops[i]);
         if (f.op !== "createToken" || f.controller !== "controller") continue;
-        const abilities = (fields(f.token).activatedAbilities ??
-            []) as readonly ActivatedAbility[];
-        const each = Math.max(
-            0,
-            ...abilities
-                .filter((ability) => ability.cost.sacrifice === true)
-                .map(manaOfAbility)
-        );
         const count = typeof f.count === "number" ? f.count : 1;
-        most = Math.max(most, each * count);
+        most = Math.max(most, manaOfToken(f.token) * count);
     }
     return most;
 }
@@ -414,10 +437,9 @@ function netsManaInPlay(
 
 /** Where a card that adds mana once works from when that mana nets more
  *  than it costs — or null. An ability spending the card (a sacrifice, an
- *  exile, CR 602.1a) costs its activation and, unless spent from hand, the
- *  card's mana value; a spell or an arrival costs the card's mana value; a
- *  token sacrificed for mana nets when the site makes it again and again in
- *  play, or pays back the card at once. */
+ *  exile, CR 602.1a) costs its activation only, the card's body paid for; a
+ *  trigger as the card leaves play costs nothing; a spell or an arrival
+ *  costs the card's mana value. */
 function netsManaOnceFrom(def: ExpandedCardDefinition): NeedHome | null {
     if (hasType(def, "Land")) return null;
     const cardCost = manaValueOf(def);
@@ -432,19 +454,14 @@ function netsManaOnceFrom(def: ExpandedCardDefinition): NeedHome | null {
         }
         // A variable {X} in the cost is never read as free (CR 107.3a).
         if (ability.cost.mana?.X === "X") continue;
-        const fromHand = ability.activateFromHand === true;
-        const cost = manaValue(ability.cost.mana) + (fromHand ? 0 : cardCost);
-        if (manaOfAbility(ability) > cost) {
-            return fromHand ? "hand" : "battlefield";
+        if (manaOfAbility(ability) > manaValue(ability.cost.mana)) {
+            return ability.activateFromHand === true ? "hand" : "battlefield";
         }
     }
     const sites = scriptedSitesOf(def);
     for (let i = 0; i < sites.length; i++) {
         const site = sites[i];
-        if (
-            manaOfTokens(site) > activationManaOf(site, def) &&
-            worksAgainInPlay(site, def)
-        ) {
+        if (leavesPlay(site, def) && manaOfOps(site.ops) > 0) {
             return "battlefield";
         }
         // The card's own spell or arrival, its cost the front's mana value:
@@ -455,12 +472,91 @@ function netsManaOnceFrom(def: ExpandedCardDefinition): NeedHome | null {
         if (
             ownArrival &&
             site.home === "hand" &&
-            Math.max(manaOfOps(site.ops), manaOfTokens(site)) > cardCost
+            manaOfOps(site.ops) > cardCost
         ) {
             return "hand";
         }
     }
     return null;
+}
+
+/** Whether a triggered site fires as the card itself leaves play (it dies,
+ *  it is sacrificed): every head of it is one of the card's own. */
+function leavesPlay(site: ScriptedSite, def: ExpandedCardDefinition): boolean {
+    if (!site.site.startsWith("triggeredAbilities[")) return false;
+    const heads =
+        site.head === undefined
+            ? []
+            : site.head.kind === "union"
+              ? site.head.heads
+              : [site.head];
+    return (
+        heads.length > 0 &&
+        heads.every((head) => {
+            const scope = fields(head).scope;
+            return (
+                HOST_LEAVES_HEADS.has(head.kind) &&
+                (scope === undefined || scope === "self") &&
+                firesOnce(head, def)
+            );
+        })
+    );
+}
+
+/** Where a card gets its controller a token sacrificed for mana (a
+ *  Treasure, CR 111.10a) from — whatever it costs, as a spell, an arrival,
+ *  an ability, or a draw it replaces — or null. */
+function manaTokenFrom(def: ExpandedCardDefinition): NeedHome | null {
+    const sites = scriptedSitesOf(def);
+    for (let i = 0; i < sites.length; i++) {
+        if (manaOfTokens(sites[i]) > 0) {
+            return worksAgainInPlay(sites[i], def)
+                ? "battlefield"
+                : sites[i].home;
+        }
+    }
+    const outcome = def.drawReplacement?.outcome;
+    return outcome?.kind === "redirect-to-token" &&
+        manaOfToken(outcome.token as unknown) > 0
+        ? "battlefield"
+        : null;
+}
+
+/** Where a card takes control of a land from (CR 613.1b) — an Aura that
+ *  enchants only a land, a script that takes a target land — or null. */
+function controlsLandFrom(def: ExpandedCardDefinition): NeedHome | null {
+    if (
+        (def.subtypes ?? []).includes("Aura") &&
+        onlyLand(def.targetRequirement?.type) &&
+        (def.staticEffects ?? []).some(
+            (effect) => effect.kind === "control-change"
+        )
+    ) {
+        return "battlefield";
+    }
+    const sites = scriptedSitesOf(def);
+    for (let i = 0; i < sites.length; i++) {
+        const site = sites[i];
+        const takes = site.ops.some((op) => {
+            const f = fields(op);
+            if (f.op !== "gainControl") return false;
+            if (f.controller !== undefined && f.controller !== "controller") {
+                return false;
+            }
+            const index = fields(f.target).target;
+            if (typeof index !== "number") return false;
+            const req = targetAt(site, op, index);
+            return req !== undefined && onlyLand(req.type);
+        });
+        if (takes) return site.home;
+    }
+    return null;
+}
+
+/** Whether a target or enchant type names a land and nothing else. */
+function onlyLand(type: string | readonly string[] | undefined): boolean {
+    const types = asList(type as string | string[] | undefined);
+    return types.length > 0 && types.every((t) => t === "Land");
 }
 
 /** Whether a card adds mana of its own while it stays: a land, more than a
@@ -494,18 +590,47 @@ function addsManaInPlay(def: ExpandedCardDefinition): boolean {
 }
 
 /** Where a card that makes a land enter does it from — or null when it
- *  makes none enter, or is a land that spends itself to (it nets none). */
+ *  makes none enter, or is a land that spends itself to, by the very
+ *  ability that does it (a fetch land: it nets none). */
 function netsLandFrom(def: ExpandedCardDefinition): NeedHome | null {
     const reading = readLandEntries(def, false);
     if (!reading.fires) return null;
-    if (hasType(def, "Land") && costSpendsItself(def)) return null;
+    if (
+        hasType(def, "Land") &&
+        def.extraLandDrops === undefined &&
+        landGivingSites(def, false).every((site) => spendsTheLand(site, def))
+    ) {
+        return null;
+    }
     return reading.worksFrom === "battlefield" ? "battlefield" : "hand";
+}
+
+/** Whether a land's site spends the land itself: its script sacrifices
+ *  it, it fires as the land leaves play (Flagstones of Trokair replaces
+ *  itself), or it is an ability whose cost spends it. */
+function spendsTheLand(
+    site: ScriptedSite,
+    def: ExpandedCardDefinition
+): boolean {
+    if (scriptSpendsItself([site])) return true;
+    const match = /^activatedAbilities\[(\d+)\]$/.exec(site.site);
+    if (match === null) return leavesPlay(site, def);
+    const cost = (def.activatedAbilities ?? [])[Number(match[1])]?.cost;
+    return (
+        cost !== undefined &&
+        (cost.sacrifice === true ||
+            cost.discardThis === true ||
+            cost.cyclingCost !== undefined)
+    );
 }
 
 function readNeeds(def: ExpandedCardDefinition): FamilyNeedsReading {
     const from: NeedHome | null = addsManaInPlay(def)
         ? "battlefield"
-        : (netsLandFrom(def) ?? netsManaOnceFrom(def));
+        : (netsLandFrom(def) ??
+          controlsLandFrom(def) ??
+          netsManaOnceFrom(def) ??
+          manaTokenFrom(def));
     return from === null
         ? { needs: [], unread: [] }
         : {

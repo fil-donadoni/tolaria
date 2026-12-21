@@ -884,6 +884,41 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // a trigger or an ability that costs less mana than it makes.
             "Pitiless Plunderer",
             "Glittermonger",
+            // A token sacrificed for mana, made at all for its controller:
+            // by a spell beside its other effect, an arrival or a death, an
+            // ability whatever it costs, a draw replaced (the owner's
+            // reading of 2026-12-21).
+            "Gild",
+            "Deadly Derision",
+            "Inspired Tinkering",
+            "Strike It Rich",
+            "Exhibition Magician",
+            "Beza, the Bounding Spring",
+            "Prized Statue",
+            "Patron of the Arts",
+            "Most Wanted",
+            "Hullbreacher",
+            "Treasure Dredger",
+            "Vault Robber",
+            "Collector's Vault",
+            "Treasure Vault",
+            // A sketch that names the Treasure, its mana ability unwritten.
+            "Ragavan, Nimble Pilferer",
+            // Control of a land, by an Aura that enchants only a land or a
+            // script that takes a target land: one more land in play.
+            "Annex",
+            "Conquer",
+            "Orcish Squatters",
+            // Mana as the permanent leaves play, against what the ability
+            // costs to activate only: its body was paid for.
+            "Darigaaz's Attendant",
+            "Basal Thrull",
+            "Cathodion",
+            "Su-Chi",
+            // A storage land: its mana read off its counters.
+            "Sand Silos",
+            // A land that puts a land card in, by an ability that keeps it.
+            "Horizon of Progress",
             // A land whose mana nets more than the one mana a land drop
             // gives: a fixed amount, an amount read off the board, or more
             // once, spending itself (the owner's reading of 2026-12-19).
@@ -909,27 +944,30 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Spoils of Evil",
         ],
         // A land is a land drop; a fetch land nets none; mana once that nets
-        // none: a filter (Manamorphose, Chromatic Sphere), an arrival or a
-        // death paying back the card, a token that pays back its spell; a
-        // land tapping for another color taps once all the same.
+        // none: a filter (Manamorphose, Chromatic Sphere), a spell or an
+        // arrival paying back the card; a land tapping for another color
+        // taps once all the same.
         not: [
             "Forest",
             "Polluted Delta",
+            // A land that replaces itself as it leaves play nets none.
+            "Flagstones of Trokair",
             "Manamorphose",
+            "Rapturous Moment",
+            "Deconstruct",
             "Chromatic Sphere",
-            "Basal Thrull",
-            "Strike It Rich",
-            "Collector's Vault",
-            // A Treasure made once or twice, not again and again: as it
-            // enters or dies, as the creature its Aura enchants dies.
-            "Patron of the Arts",
-            "Prized Statue",
-            "Most Wanted",
             "Lightning Bolt",
+            // Mana as it enters pays the card back.
             "Priest of Gix",
-            "Su-Chi",
-            "Gild",
+            "Priest of Urabrask",
             "Abundant Growth",
+            // Control of any permanent, not of a land.
+            "Lay Claim",
+            // An untap of any permanent, for mana or once; lands untapped
+            // once by a loyalty ability's delayed trigger.
+            "Captain of the Mists",
+            "Coral Trickster",
+            "Teferi, Hero of Dominaria",
             // A Saga chapter fires once (CR 714.2b).
             "Summon: G.F. Ifrit",
             // A filter that costs the mana it adds; a land a filter land is
@@ -1393,7 +1431,53 @@ describe("ramp: mana from a trigger that repeats in play", () => {
         expect(
             ramps(reheaded({ kind: "became-monstrous", scope: "self" }))
         ).toBe(false);
-        expect(ramps(reheaded({ kind: "dies", scope: "self" }))).toBe(false);
+    });
+
+    it("mana as its own card dies costs nothing: the body was paid for", () => {
+        expect(ramps(reheaded({ kind: "dies", scope: "self" }))).toBe(true);
+    });
+});
+
+describe("ramp: a token sacrificed for mana (CR 111.10a)", () => {
+    // Gild's Gold token, made beside the exile, read under other owners and
+    // bodies.
+    const gild = card("Gild");
+    const retokened = (
+        change: (token: Record<string, unknown>) => Record<string, unknown>,
+        controller = "controller"
+    ): ExpandedCardDefinition => ({
+        ...gild,
+        effects: (gild.effects ?? []).map((op) =>
+            op.op === "createToken"
+                ? ({
+                      ...op,
+                      controller,
+                      token: change(
+                          op.token as unknown as Record<string, unknown>
+                      ),
+                  } as unknown as EffectOp)
+                : op
+        ),
+    });
+    const ramps = (def: ExpandedCardDefinition) =>
+        capabilitiesOf(def).needs.includes("ramp");
+
+    it("a token its controller gets and sacrifices for mana enables ramp, whatever the card costs", () => {
+        expect(ramps(gild)).toBe(true);
+    });
+
+    it("a token an opponent gets, or one with no mana in it, enables none", () => {
+        expect(ramps(retokened((token) => token, "opponent"))).toBe(false);
+        expect(
+            ramps(
+                retokened((token) => ({
+                    ...token,
+                    name: "Clue",
+                    subtypes: ["Clue"],
+                    activatedAbilities: [],
+                }))
+            )
+        ).toBe(false);
     });
 });
 

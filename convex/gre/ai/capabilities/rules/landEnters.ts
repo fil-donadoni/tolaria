@@ -279,6 +279,20 @@ function readMeets(def: ExpandedCardDefinition): MeetsReading {
     return readLandEntries(def, true);
 }
 
+/** The sites of a card that make a land enter under its controller's
+ *  control. `blinks`: as `readLandEntries` reads it. */
+export function landGivingSites(
+    def: ExpandedCardDefinition,
+    blinks: boolean
+): ScriptedSite[] {
+    const isLand = hasType(def, "Land");
+    return [
+        ...scriptedSitesOf(def).filter((s) => givesLand(s, isLand, blinks)),
+        // The ability moves a library card, never the permanent it was given to.
+        ...grantedSitesOf(def).filter((s) => givesLand(s, false, blinks)),
+    ];
+}
+
 /** Whether a card makes one more land enter under its controller's control,
  *  and from where it does. `blinks`: whether a land exiled and returned
  *  counts — an entry the `land-enters` payoff sees, though no land more is
@@ -290,12 +304,7 @@ export function readLandEntries(
     const extraDrop =
         def.extraLandDrops !== undefined ||
         (def.classLevelBars ?? []).some((b) => b.extraLandDrops !== undefined);
-    const isLand = hasType(def, "Land");
-    const giving = [
-        ...scriptedSitesOf(def).filter((s) => givesLand(s, isLand, blinks)),
-        // The ability moves a library card, never the permanent it was given to.
-        ...grantedSitesOf(def).filter((s) => givesLand(s, false, blinks)),
-    ];
+    const giving = landGivingSites(def, blinks);
     if (!extraDrop && giving.length === 0) return { fires: false, unread: [] };
     const inPlay =
         extraDrop || giving.some((site) => site.suppliesFrom === "battlefield");
