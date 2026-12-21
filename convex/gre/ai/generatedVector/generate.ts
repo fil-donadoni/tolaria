@@ -1023,7 +1023,9 @@ function isIndestructible(state: GameState, card: CardInstanceState): boolean {
  *  blocks are declared, combat damage is assigned and dealt with no window
  *  between (CR 510.2); the creatures it kills are destroyed (CR 704.5g,
  *  704.5h). Before blocks nothing is settled, and the `combat` family's
- *  forecast reads that. */
+ *  forecast reads that. Past blocks it is not read either: after a
+ *  first-strike damage step, the regular damage still to come is not
+ *  forecast here. */
 function leavingThisTurn(state: GameState): Map<string, LeavingCause> {
     const out = new Map<string, LeavingCause>();
     let pass: Layer7Pass | undefined;

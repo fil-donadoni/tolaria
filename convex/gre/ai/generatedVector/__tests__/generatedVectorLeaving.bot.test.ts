@@ -184,6 +184,18 @@ describe("generated vector — a cost paid with what was leaving anyway (issue #
         bears.damageMarked = 2;
         expect(at("leaving.type.Creature.sba.self")).toBe(1);
         expect(at("type.Creature.battlefield.self")).toBe(0);
+        // CR 702.12b — indestructible: lethal damage leaves it where it is.
+        bears.staticAbilities = [...bears.staticAbilities, "indestructible"];
+        expect(at("leaving.type.Creature.sba.self")).toBe(0);
+        expect(at("type.Creature.battlefield.self")).toBe(1);
+        // CR 704.5h — deathtouch damage, once it can be destroyed again.
+        bears.staticAbilities = bears.staticAbilities.filter(
+            (k) => k !== "indestructible"
+        );
+        bears.damageMarked = 1;
+        expect(at("leaving.type.Creature.sba.self")).toBe(0);
+        bears.dealtDeathtouchDamage = true;
+        expect(at("leaving.type.Creature.sba.self")).toBe(1);
     });
 
     it("with no combat around it the same creature reads on the battlefield, and its sacrifice shows there", () => {
