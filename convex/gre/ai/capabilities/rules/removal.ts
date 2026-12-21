@@ -410,7 +410,8 @@ function takesFromHand(site: ScriptedSite, op: EffectOp, f: Fields): boolean {
 /** What one removal Op of a site can take, from the permanent it names: a
  *  target, the creature across the combat from the card's own, or a
  *  permanent a choice on the battlefield picked — by a player who may be an
- *  opponent (an edict) or among an opponent's permanents. */
+ *  opponent (an edict), among an opponent's permanents, or among every
+ *  player's (Sundering Titan's land of each basic land type). */
 function reachOfVictim(
     site: ScriptedSite,
     op: EffectOp,
@@ -432,6 +433,7 @@ function reachOfVictim(
     const filter = fields(choice.filter);
     const opponents =
         mayBeOpponent(site, op, choice.player) ||
+        choice.allControllers === true ||
         filter.controller === "opponent" ||
         filter.controllerRelation === "opponents";
     return opponents ? { filter: choice.filter } : null;

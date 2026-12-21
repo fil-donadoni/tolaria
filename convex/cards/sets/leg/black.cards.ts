@@ -232,15 +232,11 @@ export const blight = defineCard(() => ({
             oracleText: "When enchanted land becomes tapped, destroy it.",
             // CR 701.26a + CR 303.4b — the aura's own host becoming tapped.
             head: { kind: "tapped", scope: "host" },
-            // NOT DSL-migratable (ADR 0045): `tappedTrigger`'s `effects[]` opt-in
-            // binds only `ctx.controller` / `$source` (the Aura itself) — it does
-            // NOT surface the tapped permanent's id, and "destroy it" here means
-            // the ENCHANTED land (`ctx.getAttachedToId()`), not `$source`. There is
-            // no `EffectObjectSelector` for "the permanent this Aura is attached
-            // to", and `PERMANENT_TAPPED` has no `EVENT_FIELD_REGISTRY` row (ADR
-            // 0049) to read the tapped permanent's id via `{ ref: "$event.<field>" }`
-            // either. Blocked on: an "attached-to" object selector or a
-            // PERMANENT_TAPPED event-field row. Stays resolve().
+            // "destroy it" is the ENCHANTED land (`$host`), not `$source`.
+            // protocol card: the smoke sweep cannot seed an enchanted land
+            // and its baseline only shrinks, so the script rides as the
+            // `aiEffects` shadow, read by the Bot and the Capability rules.
+            aiEffects: [{ op: "destroy", target: { ref: "$host" } }],
             resolve: (ctx) => {
                 const host = ctx.getAttachedToId();
                 if (host) ctx.destroy({ type: "permanent", id: host });
