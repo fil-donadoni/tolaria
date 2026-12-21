@@ -188,6 +188,7 @@ describe("the lock carries the grades (PRD issue #10083)", () => {
                 attestationProblems: [],
                 resolutionProblems: [],
                 promotable: [{ verdictId: ida, payload: a }],
+                retired: [],
                 quarantine: {
                     promotable: [
                         {
