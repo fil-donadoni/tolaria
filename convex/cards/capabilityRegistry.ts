@@ -898,7 +898,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         oneRole: true,
         hate: true,
         hateQuestion: {
-            text: "Denies the other deck its sweep: makes its controller's creatures indestructible, or gives them protection, as a group (Unbreakable Formation, Teferi's Protection, Heroic Intervention, Selfless Spirit), from a spell, a mode, an ability or a static effect. NO: one creature's own indestructibility, or one target creature's (Ephemeral Shields); hexproof, which no sweep targets.",
+            text: "Denies the other deck its sweep: makes a group of its controller's permanents, or of every player's, indestructible, or gives them protection: its creatures, a creature type, or every permanent of a kind (Unbreakable Formation, Teferi's Protection, Heroic Intervention, Selfless Spirit, Avacyn, Angel of Hope, Crested Sunmare, Darksteel Forge, Terra Eternal), from a spell, a mode, an ability or a static effect; or prevents all damage that would be dealt to its creatures (Surge of Salvation, Divine Light). NO: one creature's own indestructibility or protection (Svyelun of Sea and Sky, Voice of All), or one target creature's (Ephemeral Shields); hexproof, which no sweep targets, even for a group (Asceticism, Veil of Summer); combat damage prevented (Holy Day, Spore Cloud); regeneration.",
             example: "Selfless Spirit",
         },
         question: {
