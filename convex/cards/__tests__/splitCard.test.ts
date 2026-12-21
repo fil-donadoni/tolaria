@@ -30,11 +30,23 @@ import { chooseableNamesOf, hasName } from "../cardNames";
 import {
     combineSplitManaCosts,
     deriveSplitCombination,
+    deriveUnlockedCharacteristics,
+    isPermanentSplitCard,
     isSplitCard,
+    lockStateDefinitionId,
+    lockStateOfDefinitionId,
     offersPrintedCast,
     SPLIT_HALF_SIDES,
     splitHalfDefinitionId,
+    splitSideOfDefinitionId,
+    type SplitHalfSide,
 } from "../splitCard";
+import {
+    catalogueDefinitions,
+    registeredDefinitions,
+    residentDefinitionIds,
+} from "../registry";
+import { registerTestRoom, TEST_ROOM } from "./permanentSplitCard.fixture";
 import { getColorsFromCost } from "../colors";
 import { manaValue } from "../../gre/constants";
 import type { SplitHalf } from "../types";
@@ -253,5 +265,136 @@ describe("a split card offers no printed cast (CR 709.3)", () => {
         expect(offersPrintedCast(getCardByName("Brazen Borrower"))).toBe(true);
         expect(offersPrintedCast(getCardByName("Boomerang"))).toBe(true);
         expect(offersPrintedCast(undefined)).toBe(true);
+    });
+});
+
+// CR 709.5 — a PERMANENT split card's lock state rides the presented
+// definition id (ADR 0123 §1). Built on a test Room through the real authoring
+// and hydration seams: no Room ships until the last slice.
+describe("CR 709.5 — the lock state is the presented definition id", () => {
+    registerTestRoom();
+    const P = TEST_ROOM.id;
+    const halves = TEST_ROOM.splitHalves!;
+
+    it("names each lock state: neither, left, right, and both = the parent", () => {
+        expect(lockStateDefinitionId(P, [])).toBe(`${P}#room:`);
+        expect(lockStateDefinitionId(P, ["left"])).toBe(`${P}#room:left`);
+        expect(lockStateDefinitionId(P, ["right"])).toBe(`${P}#room:right`);
+        expect(lockStateDefinitionId(P, ["right", "left"])).toBe(P);
+        expect(lockStateOfDefinitionId(`${P}#room:right`)).toEqual({
+            parentId: P,
+            unlocked: ["right"],
+        });
+        expect(lockStateOfDefinitionId(`${P}#room:`)).toEqual({
+            parentId: P,
+            unlocked: [],
+        });
+        // The stack twin and the parent are not lock-state ids.
+        expect(lockStateOfDefinitionId(`${P}#left`)).toBeUndefined();
+        expect(lockStateOfDefinitionId(P)).toBeUndefined();
+    });
+
+    it("joins the twin namespace without its vocabulary — `splitSideOfDefinitionId` answers undefined", () => {
+        for (const id of [`${P}#room:`, `${P}#room:left`, `${P}#room:right`]) {
+            expect(splitSideOfDefinitionId(id)).toBeUndefined();
+        }
+        // The CR 709.3b twin helpers are unaffected.
+        expect(splitSideOfDefinitionId(splitHalfDefinitionId(P, "left"))).toBe(
+            "left"
+        );
+        expect(splitSideOfDefinitionId(splitHalfDefinitionId(P, "right"))).toBe(
+            "right"
+        );
+    });
+
+    it("the derivation takes the UNLOCKED set: name, cost and text of exactly those doors", () => {
+        const neither = deriveUnlockedCharacteristics(halves, []);
+        expect(neither.name).toBe("");
+        expect(neither.manaCost).toBeUndefined();
+        expect(neither.oracleText).toBe("");
+        expect(neither.staticAbilities).toBeUndefined();
+
+        const left = deriveUnlockedCharacteristics(halves, ["left"]);
+        expect(left.name).toBe("Test Vestibule");
+        expect(left.manaCost).toEqual({ X: 1, W: 1 });
+        expect(left.oracleText).toBe("Hexproof");
+        expect(left.staticAbilities).toEqual(["hexproof"]);
+
+        const right = deriveUnlockedCharacteristics(halves, ["right"]);
+        expect(right.name).toBe("Test Archive");
+        expect(right.manaCost).toEqual({ X: 3, U: 1 });
+        expect(right.oracleText).toBe("Indestructible");
+        expect(right.staticAbilities).toEqual(["indestructible"]);
+
+        // Both unlocked is CR 709.4's combination — the printed card.
+        const both = deriveUnlockedCharacteristics(halves, ["right", "left"]);
+        expect(both.name).toBe("Test Vestibule // Test Archive");
+        expect(both.manaCost).toEqual({ X: 4, W: 1, U: 1 });
+        expect(both.staticAbilities).toEqual(["hexproof", "indestructible"]);
+        expect(TEST_ROOM.name).toBe(both.name);
+        expect(TEST_ROOM.manaCost).toEqual(both.manaCost);
+        expect(TEST_ROOM.staticAbilities).toEqual(both.staticAbilities);
+    });
+
+    it("types and subtypes are the SHARED type line in all four lock states (CR 709.5a)", () => {
+        const states: SplitHalfSide[][] = [
+            [],
+            ["left"],
+            ["right"],
+            ["left", "right"],
+        ];
+        for (const unlocked of states) {
+            const derived = deriveUnlockedCharacteristics(halves, unlocked);
+            expect(derived.types).toEqual(["Enchantment"]);
+            expect(derived.subtypes).toEqual(["Room"]);
+        }
+        expect(TEST_ROOM.types).toEqual(["Enchantment"]);
+        expect(TEST_ROOM.subtypes).toEqual(["Room"]);
+    });
+
+    it("the three lock-state definitions are synthesized on lookup, carrying the parent's print", () => {
+        const neither = tryGetDefinition(`${P}#room:`)!;
+        const left = tryGetDefinition(`${P}#room:left`)!;
+        const right = tryGetDefinition(`${P}#room:right`)!;
+        expect(neither.id).toBe(`${P}#room:`);
+        expect(neither.name).toBe("");
+        expect(neither.manaCost).toBeUndefined();
+        expect(left.name).toBe("Test Vestibule");
+        expect(right.name).toBe("Test Archive");
+        for (const def of [neither, left, right]) {
+            expect(def.imagePrintId).toBe(TEST_ROOM.imagePrintId ?? P);
+            expect(def.imagePrintId).not.toContain("#");
+            // A locked door's name is not the object's (CR 709.5), so the
+            // CR 709.4a name-choice reader must not see the halves.
+            expect(def.splitHalves).toBeUndefined();
+        }
+        // The same object on a second lookup (memoised, never rebuilt).
+        expect(tryGetDefinition(`${P}#room:left`)).toBe(left);
+        // An id naming no lock state resolves to nothing.
+        expect(tryGetDefinition(`${P}#room:both`)).toBeNull();
+    });
+
+    it("no lock-state definition is REGISTERED — absent from every enumerated population", () => {
+        tryGetDefinition(`${P}#room:left`);
+        const ids = [`${P}#room:`, `${P}#room:left`, `${P}#room:right`];
+        const resident = [...residentDefinitionIds()];
+        const registered = [...registeredDefinitions()].map((d) => d.id);
+        const catalogue = [...catalogueDefinitions()].map((d) => d.id);
+        for (const id of ids) {
+            expect(resident).not.toContain(id);
+            expect(registered).not.toContain(id);
+            expect(catalogue).not.toContain(id);
+            expect(getAllCards().some((c) => c.id === id)).toBe(false);
+        }
+    });
+
+    it("an instant/sorcery split card has no lock states (ADR 0121 unchanged)", () => {
+        const parent = getCardByName(CARD);
+        expect(isPermanentSplitCard(parent)).toBe(false);
+        expect(tryGetDefinition(`${parent.id}#room:left`)).toBeNull();
+        // CR 709.4c's union and no subtype, exactly as before.
+        expect(
+            deriveSplitCombination(parent.splitHalves!).subtypes
+        ).toBeUndefined();
     });
 });

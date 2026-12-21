@@ -104,12 +104,12 @@ const CLASS_SECTION_FIELDS = new Set<string>([
  * tell them apart: measured against the vendored corpus, 137 split cards split
  * into 30 with a PERMANENT face (CR 709.5's shared type line — every one an
  * `Enchantment — Room`), 23 with Fuse (CR 702.102), and 84 with two
- * instant/sorcery halves. The permanent class is not modelled, so the gate is
- * a PERMANENCE test, never a card-name list that would rot: 709.5's own first
- * sentence is "some split cards are PERMANENT CARDS with a single shared type
- * line". The Fuse class compiles like the third, plus the card's `fuse`
- * keyword and the fused split spell's shape check (CR 702.102,
- * `cards/fusedSplit.ts`).
+ * instant/sorcery halves. The permanent class is told apart by a PERMANENCE
+ * test, never a card-name list that would rot — 709.5's own first sentence is
+ * "some split cards are PERMANENT CARDS with a single shared type line" — and
+ * its halves may carry battlefield text (ADR 0123). The Fuse class compiles
+ * like the instant/sorcery class, plus the card's `fuse` keyword and the fused
+ * split spell's shape check (CR 702.102, `cards/fusedSplit.ts`).
  *
  * Aftermath (Refuse // Cooperate, CR 702.127) sits in the admitted class and
  * needs nothing here: aftermath is a keyword on a half, ordinary card text,
@@ -311,6 +311,33 @@ const SPLIT_HALF_FIELDS = new Set<string>([
     "effects",
     "targetRequirement",
 ]);
+
+/**
+ * CR 709.5 — the fields a PERMANENT split card's half adds to
+ * {@link SPLIT_HALF_FIELDS}: the rules text that functions on the battlefield
+ * while the half is unlocked. Admitted only for a card with a shared type
+ * line; on an instant/sorcery half they stay refused, as before.
+ */
+const SPLIT_HALF_BATTLEFIELD_FIELD_LIST = [
+    "staticAbilities",
+    "compiledStaticEffects",
+    "triggerDescriptors",
+    "activatedAbilities",
+] as const;
+const SPLIT_HALF_BATTLEFIELD_FIELDS = new Set<string>(
+    SPLIT_HALF_BATTLEFIELD_FIELD_LIST
+);
+
+/** The {@link SPLIT_HALF_BATTLEFIELD_FIELDS} a compiled half carries. */
+function pickBattlefieldFields(half: CompiledDefinition): Partial<SplitHalf> {
+    const out: Record<string, unknown> = {};
+    for (let i = 0; i < SPLIT_HALF_BATTLEFIELD_FIELD_LIST.length; i++) {
+        const key = SPLIT_HALF_BATTLEFIELD_FIELD_LIST[i];
+        const value = (half as Record<string, unknown>)[key];
+        if (value !== undefined) out[key] = value;
+    }
+    return out as Partial<SplitHalf>;
+}
 
 const INSET_SPELL_FIELDS = new Set<string>([
     "name",
@@ -1214,10 +1241,13 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
         ]);
     }
     // CR 709.5 — "some split cards are permanent cards with a single shared
-    // type line." Those are a DIFFERENT rule with unlock designations, locked
-    // halves and their own copiable values, and they stay out of scope
-    // (ADR 0121; issue #3306). Refused on PERMANENCE, which is what 709.5
-    // itself keys on, so no card-name list has to be maintained.
+    // type line." Admitted (ADR 0123): each half's battlefield text joins the
+    // half record, and the card's lock-state definitions are derived from it
+    // (`cards/splitCard.ts`). Keyed on PERMANENCE, which is what 709.5 itself
+    // keys on, so no card-name list has to be maintained. A permanent half
+    // beside a half with a DIFFERENT type line is no shared type line at all,
+    // and has no CR 709 reading: refused.
+    let permanentFace = false;
     for (const face of faces) {
         const parsed = readTypeLine(face.typeLine);
         if (!parsed.ok) {
@@ -1229,18 +1259,22 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
                 },
             ]);
         }
-        const permanentTypes = parsed.parsed.types.filter((t: CardType) =>
-            (PERMANENT_TYPES as readonly string[]).includes(t)
-        );
-        if (permanentTypes.length > 0) {
-            return unparsed([
-                {
-                    line: face.typeLine,
-                    fragment: face.typeLine,
-                    reason: `split card with a permanent face (${permanentTypes.join("/")}) is CR 709.5, out of scope`,
-                },
-            ]);
+        if (
+            parsed.parsed.types.some((t: CardType) =>
+                (PERMANENT_TYPES as readonly string[]).includes(t)
+            )
+        ) {
+            permanentFace = true;
         }
+    }
+    if (permanentFace && faces.some((f) => f.typeLine !== faces[0].typeLine)) {
+        return unparsed([
+            {
+                line: card.typeLine,
+                fragment: card.typeLine,
+                reason: "split card with a permanent face but no single shared type line has no CR 709.5 reading",
+            },
+        ]);
     }
     // CR 702.102a — Fuse is a static ability of the CARD ("found on some split
     // cards … applies while the card with fuse is in a player's hand"), which
@@ -1271,7 +1305,9 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
     for (const [index, outcome] of compiled.entries()) {
         if (outcome.state === "unparsed") continue;
         const carried = Object.keys(outcome.definition).filter(
-            (k) => !SPLIT_HALF_FIELDS.has(k)
+            (k) =>
+                !SPLIT_HALF_FIELDS.has(k) &&
+                !(permanentFace && SPLIT_HALF_BATTLEFIELD_FIELDS.has(k))
         );
         if (carried.length > 0) {
             return unparsed([
@@ -1293,6 +1329,7 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
             ...(half.targetRequirement
                 ? { targetRequirement: half.targetRequirement }
                 : {}),
+            ...pickBattlefieldFields(half),
         });
     }
     // CR 702.102d — a fused split spell follows the left half's instructions

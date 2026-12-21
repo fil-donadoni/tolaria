@@ -76,7 +76,12 @@ import {
     modalBackTwinDefinition,
 } from "./modalDfc";
 import { meldedManaValueCost, meldResultTwinDefinition } from "./meld";
-import { SPLIT_HALF_SIDES, splitHalfTwinDefinition } from "./splitCard";
+import {
+    lockStateDefinition,
+    lockStateOfDefinitionId,
+    SPLIT_HALF_SIDES,
+    splitHalfTwinDefinition,
+} from "./splitCard";
 import { fusedSplitTwinDefinition } from "./fusedSplit";
 import { parentIdOfTwin } from "./twinId";
 import { hasDevoid } from "./colors";
@@ -906,9 +911,44 @@ function resolveFromSource(cardId: string): CardDefinition | undefined {
     return registry.get(cardId);
 }
 
+// CR 709.5 (ADR 0123 §1) — a PERMANENT split card's lock-state definitions,
+// memoised per parent OBJECT so a test's `withTemporaryDefinition` swap of the
+// parent never serves a definition derived from the one it replaced.
+const lockStateDefinitions = new WeakMap<
+    CardDefinition,
+    Map<string, CardDefinition>
+>();
+
+/** CR 709.5 — synthesis on lookup of a `${parent}#room:…` id, the way
+ *  {@link maybeSynthesizeToken} builds a token from a structured id. NEVER
+ *  registered: the derived definition lives in a memo beside the registry, so
+ *  no enumerator (`registeredDefinitions`, `catalogueDefinitions`, the card
+ *  index, a census) can see it — 30 Rooms put no 90 entries anywhere. The
+ *  parent resolves through `resolveRaw`, so a client that has fetched only
+ *  the parent (`definitionManifest.ts` names the parent of every twin id)
+ *  derives the same object. Null for every other id. */
+function maybeSynthesizeLockState(cardId: string): CardDefinition | null {
+    const lockState = lockStateOfDefinitionId(cardId);
+    if (!lockState) return null;
+    const parent = resolveRaw(lockState.parentId);
+    if (!parent) return null;
+    let byId = lockStateDefinitions.get(parent);
+    if (!byId) {
+        byId = new Map();
+        lockStateDefinitions.set(parent, byId);
+    }
+    const memo = byId.get(cardId);
+    if (memo) return memo;
+    const def = lockStateDefinition(parent, lockState.unlocked);
+    if (!def || def.id !== cardId) return null;
+    byId.set(cardId, def);
+    return def;
+}
+
 const resolveRaw = (cardId: string): CardDefinition | null =>
     registry.get(cardId) ??
     resolveFromSource(cardId) ??
+    maybeSynthesizeLockState(cardId) ??
     maybeSynthesizeToken(cardId);
 
 export const getDefinition = (cardId: string): ExpandedCardDefinition => {

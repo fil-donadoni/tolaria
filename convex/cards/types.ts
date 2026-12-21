@@ -3857,23 +3857,27 @@ export interface InsetSpell {
     targetRequirement?: TargetRequirement;
 }
 
-/** CR 709.1 / 709.3 — one CASTABLE HALF of a split card: "split cards have two
- *  card faces on a single card", and "a player chooses which half of a split
- *  card they are casting before putting it onto the stack."
+/** CR 709.1 / 709.3 — one HALF of a split card: "split cards have two card
+ *  faces on a single card", and "a player chooses which half of a split card
+ *  they are casting before putting it onto the stack."
  *
- *  Carries the castable characteristics and NOTHING else. CR 709.3b — "while
- *  on the stack, only the characteristics of the half being cast exist" — is
- *  what bounds the field list: keywords, statics, triggers, activated
- *  abilities and P/T are absent because the admitted class (CR 709.1–709.4,
- *  two instant/sorcery halves) has no object that could carry them. A split
- *  card with a PERMANENT face is CR 709.5, a different rule and out of scope
- *  (ADR 0121; issue #3306).
+ *  Two classes declare halves, and the field list is bounded by the larger:
+ *
+ *    * two instant/sorcery halves (CR 709.1–709.4) — CR 709.3b, "while on
+ *      the stack, only the characteristics of the half being cast exist",
+ *      makes the castable characteristics the whole record;
+ *    * a PERMANENT split card (CR 709.5 — "some split cards are permanent
+ *      cards with a single shared type line", every Room) — each half also
+ *      has rules text that functions on the battlefield while that half is
+ *      unlocked: keywords, static, triggered and activated abilities.
  *
  *  Declared on {@link CardDefinition.splitHalves}, from which
- *  `cards/splitCard.ts` derives the combined `name`, `manaCost` and `types`
- *  CR 709.4 asks for, and builds the two registered twin definitions
- *  (`${id}#left` / `${id}#right`) the stack actually sees. Never a second
- *  catalogue entry: CR 709.2 — "each split card is only one card". */
+ *  `cards/splitCard.ts` derives the combined characteristics CR 709.4 asks
+ *  for, the two registered twin definitions (`${id}#left` / `${id}#right`) the
+ *  stack actually sees, and — for a permanent split card — the CR 709.5
+ *  lock-state definitions (`${id}#room:…`) a permanent with a locked half
+ *  presents (ADR 0123). Never a second catalogue entry: CR 709.2 — "each
+ *  split card is only one card". */
 export interface SplitHalf {
     /** CR 709.4a — one of the card's two names. A "choose a card name" effect
      *  may be given this and never the combined string. */
@@ -3884,6 +3888,14 @@ export interface SplitHalf {
     oracleText: string;
     effects?: EffectOp[];
     targetRequirement?: TargetRequirement;
+    /** CR 709.5 — the battlefield fields of a PERMANENT split card's half,
+     *  present on the permanent only while that half is unlocked. Absent on
+     *  an instant/sorcery half, which never reaches the battlefield. */
+    staticAbilities?: string[];
+    staticEffects?: StaticEffect[];
+    compiledStaticEffects?: CompiledStaticEffect[];
+    triggerDescriptors?: AuthoredTriggerDescriptor[];
+    activatedAbilities?: ActivatedAbility[];
 }
 
 /** JSON-pure subset of {@link CardBackFace} for the `createToken` Effect

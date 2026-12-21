@@ -32,10 +32,15 @@
 
 import { tryGetDefinition } from "../cards";
 import {
+    isPermanentSplitCard,
+    lockStateDefinitionId,
     offersPrintedCast,
     SPLIT_HALF_SIDES,
     splitHalfDefinitionId,
+    splitSideOfDefinitionId,
+    unlockedSidesOfPresentedId,
     type SplitCastSide,
+    type SplitHalfSide,
 } from "../cards/splitCard";
 import { fusedSplitDefinitionId, hasFuse } from "../cards/fusedSplit";
 import type { AlternativeCost, CardDefinition } from "../cards/types";
@@ -222,24 +227,93 @@ export function castAsSplitHalf(
     delete item.toughness;
 }
 
-/** CR 709.4 — the object stops being on the stack, so its characteristics are
- *  its two halves combined again. Restores the parent id and clears the mark;
- *  a no-op for an object that was never cast as a split half.
+/** Where an object whose split identity is being reverted is going: the
+ *  battlefield (CR 709.5d's entry), or any other zone (CR 709.4). */
+export type SplitIdentityDestination = "battlefield" | "elsewhere";
+
+/** The split identity an object takes as it changes zones — the single
+ *  function every zone funnel calls, so no funnel decides the rule itself.
  *
- *  Applied where the resolved or countered spell LEAVES the stack (`state.ts`),
- *  never on the stack itself: while it is there, 709.3b keeps the twin. */
-export function revertSplitIdentity(item: CardInstanceState): void {
-    const parentId = item.splitHalfOf;
+ *  `"elsewhere"` (CR 709.4) — "in every zone except the stack, the
+ *  characteristics of a split card are those of its two halves combined." A
+ *  half cast from the stack (`splitHalfOf`) or a permanent presenting a
+ *  CR 709.5 lock state reverts to the parent id. Called where the resolved or
+ *  countered spell LEAVES the stack for a non-battlefield zone, and where a
+ *  permanent leaves the battlefield (`state.ts`) — never on the stack itself:
+ *  while it is there, 709.3b keeps the twin.
+ *
+ *  `"battlefield"` (CR 709.5d) — "a permanent with a shared type line is given
+ *  the 'left half unlocked' designation as it enters the battlefield if its
+ *  left half was cast as a spell … if it's entering the battlefield and
+ *  neither half was cast as a spell, it enters with neither unlocked
+ *  designation." A cast half presents the lock-state id naming that door; a
+ *  permanent split card arriving any other way presents `#room:` (ADR 0123
+ *  §3). A copy of a Room SPELL carries the cast half's `splitHalfOf` (the
+ *  stack item is cloned whole), so the token it becomes enters with that door
+ *  unlocked — the published Duskmourn ruling. A split card WITHOUT a shared
+ *  type line never reaches the battlefield, so the branch is the CR 709.4
+ *  revert for it.
+ *
+ *  A no-op for every object that is neither. */
+export function revertSplitIdentity(
+    item: CardInstanceState,
+    destination: SplitIdentityDestination = "elsewhere"
+): void {
+    const presentedId = (item.card as { id?: string }).id;
+    const parentId =
+        item.splitHalfOf ??
+        (presentedId
+            ? unlockedSidesOfPresentedId(
+                  presentedId,
+                  tryGetDefinition(presentedId) ?? undefined
+              )?.parentId
+            : undefined);
     if (parentId === undefined) return;
-    const def = tryGetDefinition(parentId);
+    const castSide =
+        item.splitHalfOf !== undefined && presentedId
+            ? splitSideOfDefinitionId(presentedId)
+            : undefined;
     delete item.splitHalfOf;
+    const parent = tryGetDefinition(parentId);
+    if (!parent) return;
+    const unlocked: SplitHalfSide[] = castSide ? [castSide] : [];
+    const targetId =
+        destination === "battlefield" && isPermanentSplitCard(parent)
+            ? lockStateDefinitionId(parentId, unlocked)
+            : parentId;
+    if (targetId === presentedId) return;
+    presentIdentity(item, targetId);
+}
+
+/** Overwrites `item`'s identity and the mutable characteristic fields it
+ *  carries from `cardId`'s definition — the `faceDown.ts` / `adventure.ts`
+ *  idiom. Every array is COPIED, never aliased, so no instance can write into
+ *  a registry definition (`turnFaceUp`'s note).
+ *
+ *  CR 613.1a — this is layer 1, so the layer BASES a battlefield instance
+ *  keeps (`baseStaticAbilities`, `baseTypes`, `baseSubtypes`) are re-seated
+ *  with it: the zone funnels reset layers 4 and 6 to those bases after this
+ *  call, and a stale base would hand a Room the keywords of a door it no
+ *  longer presents. No overlay survives either call site — the entry runs
+ *  before the entry path's grants, the departure is a new object (CR 400.7). */
+function presentIdentity(item: CardInstanceState, cardId: string): void {
+    const def = tryGetDefinition(cardId);
     if (!def) return;
     item.card = { id: def.id };
     item.types = def.types.slice();
     item.subtypes = (def.subtypes ?? []).slice();
     item.staticAbilities = (def.staticAbilities ?? []).slice();
+    if (item.baseStaticAbilities !== undefined) {
+        item.baseStaticAbilities = item.staticAbilities.slice();
+    }
+    if (item.baseTypes !== undefined) item.baseTypes = item.types.slice();
+    if (item.baseSubtypes !== undefined) {
+        item.baseSubtypes = item.subtypes.slice();
+    }
     if (def.power !== undefined) item.power = def.power;
+    else delete item.power;
     if (def.toughness !== undefined) item.toughness = def.toughness;
+    else delete item.toughness;
 }
 
 export { offersPrintedCast };
