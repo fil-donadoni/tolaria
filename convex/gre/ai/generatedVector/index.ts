@@ -24,6 +24,7 @@ export {
     POINTED_KINDS,
     POINTER_KINDS,
     READ_ZONES,
+    SELF_HARM_MEASURES,
     SIDES,
     generatedColumnFamilies,
     generatedColumnIndex,

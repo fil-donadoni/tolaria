@@ -55,6 +55,7 @@ import {
     POINTED_KINDS,
     POINTER_KINDS,
     READ_ZONES,
+    SELF_HARM_MEASURES,
     SIDES,
     countOf,
     generatedColumnFamilies,
@@ -330,6 +331,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "mulligans",
         // what an attack does (issue #13540)
         "combat",
+        // the life a seat's own step triggers take from it (issue #13881)
+        "selfHarm",
         // the derived-Capability family (ADR 0192)
         "cap",
         "enabler",
@@ -364,6 +367,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         ...PERMANENT_COUNTER_CLASSES,
         // Issue #13540: what an attack does.
         ...COMBAT_MEASURES,
+        // Issue #13881: how a seat's own step triggers take life from it.
+        ...SELF_HARM_MEASURES,
     ]);
 
     const segments = new Set<string>();

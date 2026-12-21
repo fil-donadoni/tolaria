@@ -539,7 +539,13 @@ says what the attack does (issue #13540), per side: the attackers' count,
 total power and toughness, at a player or a planeswalker, exerted, enlisted;
 the untapped creatures that could block and their power and toughness; and
 the forecast of a declared attack before blocks, read off
-`predictCombatOutcome`, the function the Evaluation prices. The columns come from
+`predictCombatOutcome`, the function the Evaluation prices. The `selfHarm.*`
+family (issue #13881) says what a side's own permanents' "at the beginning of"
+triggers take from it, one firing each: the damage and the life loss they aim
+at their controller (Mana Crypt's 3 on a lost flip, Sulfuric Vortex's 2 on its
+controller's upkeep), and `selfHarm.lifeLeft`, the side's life after both — a
+tree splits on one column at a time, so the comparison with `life` is a
+column of its own. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
 them; none names a card. The seat reads only what its own view of the game
 shows: an opponent's hidden hand is a count. One family, `need.*`, is read
