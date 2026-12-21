@@ -1273,10 +1273,11 @@ let moveObserver: BladeMoveObserver | undefined;
 
 /** Walk an entry's `revisit` loop from `state` (issue #3590) and return the
  *  bot seat's decision history along it. Throws when the walk records no
- *  decision by that seat, or does not end where it started. */
+ *  decision by that seat, or does not end where it started — for an entry
+ *  declaring `revisitDrift`, in the step it started in. */
 export function applyBladeRevisit(
     state: GameState,
-    scenario: Pick<BladeScenario, "label" | "revisit">,
+    scenario: Pick<BladeScenario, "label" | "revisit" | "revisitDrift">,
     botId: string
 ): RepetitionHistory {
     const steps = scenario.revisit ?? [];
@@ -1286,6 +1287,7 @@ export function applyBladeRevisit(
         );
     }
     const start = positionFingerprint(state);
+    const startStep = { turn: state.turn, phase: state.phase };
     let history: RepetitionHistory | undefined;
     applyBladeSetup(
         state,
@@ -1302,6 +1304,16 @@ export function applyBladeRevisit(
             steps[0],
             "the revisit walk made no decision for the bot's seat — there is no loop to remember."
         );
+    }
+    if (scenario.revisitDrift !== undefined) {
+        if (state.turn !== startStep.turn || state.phase !== startStep.phase) {
+            throw new BladeSetupError(
+                scenario.label,
+                steps[steps.length - 1],
+                "the revisit walk left the step it started in — the decision history is scoped to one step, so there is no lap to remember."
+            );
+        }
+        return history;
     }
     if (positionFingerprint(state) !== start) {
         throw new BladeSetupError(
