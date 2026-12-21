@@ -397,6 +397,8 @@ bun run playbook:exam-export -- --out ~/playbook-runs/exam.jsonl \
   Indifferent one (it proposes no move). The report lists each refusal and
   prints both picks' agreement over the rows, to set beside the last reading
   in `docs/research/playbook-first-reading.md`.
+- **The reading** of the exam by the Playbook Policy, and the outcome the
+  owner declared, is `docs/research/playbook-policy-first-reading.md`.
 - **Outside the checkout.** The output path is refused inside it. Without
   `--out` the file goes to the system temp directory. Never commit it.
 
