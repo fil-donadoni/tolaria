@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HEALTH_SCRIPTS } from "../lib/health-step";
+import { HEALTH_GUARD_STEPS } from "../lib/health-step";
 
 const ROOT = join(__dirname, "..", "..");
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
@@ -25,7 +25,7 @@ describe("held-out pick agreement wiring (issue #8698)", () => {
     });
 
     it("is neither a health gate nor an audit health or the nightly runs", () => {
-        expect(HEALTH_SCRIPTS).not.toContain(STEP);
+        expect(HEALTH_GUARD_STEPS).not.toContain(STEP);
         expect(
             existsSync(join(ROOT, "scripts/health-pick-agreement-audit.ts"))
         ).toBe(false);

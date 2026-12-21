@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
     HEALTH_ONLY_GUARDS,
-    HEALTH_SCRIPTS,
+    HEALTH_GUARD_STEPS,
     MAINTENANCE_SCRIPTS,
 } from "../lib/health-step";
 import {
@@ -180,7 +180,7 @@ describe("check:convex-heap — the wiring (issue #4853)", () => {
         );
         expect(pkg.scripts.maintenance).toBe("bun scripts/maintenance.ts");
         expect(MAINTENANCE_SCRIPTS).toHaveProperty("check:convex-heap");
-        expect(HEALTH_SCRIPTS).not.toContain("check:convex-heap");
+        expect(HEALTH_GUARD_STEPS).not.toContain("check:convex-heap");
     });
 
     it("is never gated: no lane gate composes it, nor health", () => {
