@@ -49,6 +49,11 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { readDesignatedDecisions } from "../convex/gre/ai/playbook/designated";
+import {
+    playbookEntriesOfFiles,
+    unsettledVerdictsOfText,
+    withoutUnsettled,
+} from "../convex/gre/ai/playbook/entriesFile";
 import { selectAdmittedDesignated } from "../convex/gre/ai/playbook/moderation";
 import {
     formatPlaybookExport,
@@ -95,6 +100,9 @@ async function main(): Promise<void> {
     const version = playbookCatalogueVersion(root);
     const dir = mkdtempSync(join(tmpdir(), "playbook-export-"));
     const summaryPath = join(dir, "summary.json");
+    const storeFiles = args.unsettled
+        ? withoutUnsettledFiles(store, args.unsettled, dir)
+        : store;
     let designated: DesignatedExportCounts | undefined;
     const designatedEnv: Record<string, string> = {};
     if (args.rulings !== undefined) {
@@ -130,7 +138,7 @@ async function main(): Promise<void> {
         PLAYBOOK_EXPORT_SUMMARY: summaryPath,
         PLAYBOOK_CATALOGUE_VERSION: version,
         PLAYBOOK_EXPORT_CALIBRATION: calibrationOut,
-        PLAYBOOK_EXPORT_STORE: store.join(","),
+        PLAYBOOK_EXPORT_STORE: storeFiles.join(","),
         ...(args.variants !== undefined
             ? { PLAYBOOK_EXPORT_VARIANTS: args.variants }
             : {}),
@@ -142,6 +150,39 @@ async function main(): Promise<void> {
     ) as PlaybookExportSummary;
     rmSync(dir, { recursive: true, force: true });
     console.log(formatPlaybookExport(summary, version, out, designated));
+}
+
+/** The `store` files with every synthetic entry on a position of the
+ *  Unsettled sets left out (issue #13799), written to `dir`; prints how
+ *  many left. */
+function withoutUnsettledFiles(
+    store: readonly string[],
+    unsettledFiles: readonly string[],
+    dir: string
+): string[] {
+    const unsettled = unsettledFiles.flatMap((f) => {
+        const path = resolve(f);
+        if (!existsSync(path)) throw new Error(`no Unsettled set at ${path}`);
+        return unsettledVerdictsOfText(readFileSync(path, "utf8"), path);
+    });
+    let left = 0;
+    const out = store.map((name, i) => {
+        const entries = playbookEntriesOfFiles([
+            { name, text: readFileSync(name, "utf8") },
+        ]);
+        const split = withoutUnsettled(entries, unsettled);
+        left += split.left.length;
+        const path = join(dir, `store-${i}.jsonl`);
+        writeFileSync(
+            path,
+            split.kept.map((e) => JSON.stringify(e) + "\n").join("")
+        );
+        return path;
+    });
+    console.log(
+        `  Unsettled Verdicts ${unsettled.length}: ${left} store entries left out`
+    );
+    return out;
 }
 
 /** The engine half, under the blade config, with `env` over this one's. */

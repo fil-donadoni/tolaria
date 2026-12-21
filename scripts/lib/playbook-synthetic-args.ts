@@ -126,7 +126,8 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
           the Playbook in real games: each game twice, the focus deck without and with the Playbook;
           writes the moved decisions as the selection (then render, judge as above)
   paired-report [--sample 30] [--seed ${PAIRED_SEED}]   the aggregates, and the owner's reading file of moved decisions
-  bottoming   a judged opening-hand round: the bottoming rule's agreement with its Verdicts, and the split of the rest`;
+  bottoming   a judged opening-hand round: the bottoming rule's agreement with its Verdicts, and the split of the rest
+  rejudge-plan, rejudge   a slice of a store's Synthetic Verdicts asked again (their own flags: rejudge-plan --help)`;
 
 export function parsePlaybookSyntheticArgs(
     argv: readonly string[]

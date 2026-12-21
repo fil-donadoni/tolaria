@@ -59,13 +59,15 @@ import {
     type MulliganSpot,
 } from "./mulliganCandidates";
 import { playbookSideOfGame } from "./split";
-import type {
-    SyntheticAnswer,
-    SyntheticPosition,
-    SyntheticProvenance,
+import {
+    syntheticSourceOf,
+    type SyntheticAnswer,
+    type SyntheticPosition,
+    type SyntheticProvenance,
 } from "./syntheticTypes";
-import type { PlaybookEntry, PlaybookSource } from "./types";
+import type { PlaybookEntry } from "./types";
 
+export { syntheticSourceOf } from "./syntheticTypes";
 export type {
     SyntheticAnswer,
     SyntheticGameSource,
@@ -78,17 +80,6 @@ export type {
 export type SyntheticPlaybookEntry = PlaybookEntry & {
     synthetic: SyntheticProvenance;
 };
-
-/** The source id of a Synthetic Verdict: the model, its effort and the
- *  prompt version — one source per way of judging. */
-export function syntheticSourceOf(
-    answer: Pick<SyntheticAnswer, "model" | "effort" | "promptVersion">
-): PlaybookSource {
-    return {
-        id: `synthetic:${answer.model}:${answer.effort}:${answer.promptVersion}`,
-        kind: "synthetic",
-    };
-}
 
 /** Throws unless `gameId` is on the Playbook side of the split. */
 export function assertPlaybookSideGame(gameId: string): void {
