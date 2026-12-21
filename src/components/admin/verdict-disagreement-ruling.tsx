@@ -4,8 +4,8 @@ import { useAction, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import type { JudgeRuling } from "@convex/verdictResolutions";
-import type { ModelMove } from "./verdict-review-model";
-import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { rulingMoves, type ModelMove } from "./verdict-review-model";
+import { Checkbox } from "~/components/ui/checkbox";
 import { Textarea } from "~/components/ui/textarea";
 
 type Ruling = JudgeRuling["ruling"];
@@ -34,9 +34,11 @@ const RULING_BUTTONS: readonly {
  *   alternative, so every agreement measure counts that move as agreement
  *   from the next promotion on. The note is optional.
  *
- * With several model moves (one per pass that disagreed), the one conceded
- * to (or accepted) is chosen. While a ruling is in flight the form is
- * disabled and the pressed button spins; once it lands, `onRuled` hands the
+ * With several model moves (one per pass that disagreed), the ones conceded
+ * to (or accepted) are ticked, the first by default: one ruling covers them
+ * all, the union of their candidate indexes (issue #13820). With none ticked
+ * every ruling is refused: each one records the moves it is about. While a
+ * ruling is in flight the form is disabled and the pressed button spins; once it lands, `onRuled` hands the
  * ruling back (the panel closes the detail and says what was recorded).
  */
 export default function VerdictDisagreementRuling({
@@ -55,20 +57,30 @@ export default function VerdictDisagreementRuling({
     const recordOwner = useMutation(api.verdictResolutions.recordOwnerRuling);
     const concede = useAction(api.verdictReviewActions.concedeToModel);
     const bothStand = useAction(api.verdictReviewActions.bothStand);
-    const [chosen, setChosen] = useState(0);
+    const [ticked, setTicked] = useState<number[]>([0]);
     const [note, setNote] = useState("");
     const [saving, setSaving] = useState<Ruling | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const move = modelMoves[chosen] ?? modelMoves[0];
-    const provenance = {
-        modelMove: move.move,
-        modelReasoning: move.reasoning,
-        model,
-        promptVersion,
-    };
+    const selection = rulingMoves(modelMoves, ticked);
+
+    function toggle(index: number, on: boolean) {
+        setTicked((was) =>
+            on ? [...new Set([...was, index])] : was.filter((i) => i !== index)
+        );
+    }
 
     async function rule(ruling: Ruling) {
         if (saving !== null) return;
+        if (selection === null) {
+            setError("Tick the model's move this ruling is about.");
+            return;
+        }
+        const provenance = {
+            modelMove: selection.move,
+            modelReasoning: selection.reasoning,
+            model,
+            promptVersion,
+        };
         if (ruling === "model" && note.trim() === "") {
             setError("Say why the answer on record is wrong.");
             return;
@@ -85,14 +97,14 @@ export default function VerdictDisagreementRuling({
             } else if (ruling === "both") {
                 await bothStand({
                     verdictId,
-                    acceptedIndexes: move.rightIndexes,
+                    acceptedIndexes: selection.indexes,
                     ...(note.trim() ? { note: note.trim() } : {}),
                     ...provenance,
                 });
             } else {
                 await concede({
                     verdictId,
-                    rightIndexes: move.rightIndexes,
+                    rightIndexes: selection.indexes,
                     reason: note.trim(),
                     ...provenance,
                 });
@@ -119,24 +131,22 @@ export default function VerdictDisagreementRuling({
                     className="flex flex-col gap-1"
                     disabled={saving !== null}
                 >
-                    <legend className="text-label">The model's move</legend>
-                    <RadioGroup
-                        aria-label="The model's move"
-                        disabled={saving !== null}
-                        value={chosen}
-                        onValueChange={(index) => setChosen(index as number)}
-                        className="gap-1"
-                    >
-                        {modelMoves.map((m, index) => (
-                            <label
-                                key={m.rightIndexes.join()}
-                                className="flex items-center gap-2 text-sm text-text"
-                            >
-                                <RadioGroupItem value={index} />
-                                {m.move} (pass {m.pass})
-                            </label>
-                        ))}
-                    </RadioGroup>
+                    <legend className="text-label">
+                        The model's moves this ruling is about
+                    </legend>
+                    {modelMoves.map((m, index) => (
+                        <label
+                            key={m.rightIndexes.join()}
+                            className="flex items-center gap-2 text-sm text-text"
+                        >
+                            <Checkbox
+                                checked={ticked.includes(index)}
+                                disabled={saving !== null}
+                                onCheckedChange={(on) => toggle(index, on)}
+                            />
+                            {m.move} (pass {m.pass})
+                        </label>
+                    ))}
                 </fieldset>
             )}
             <label className="flex flex-col gap-1 text-sm text-text">

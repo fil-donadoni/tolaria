@@ -257,6 +257,25 @@ export type ModelMove = {
     rightIndexes: number[];
 };
 
+/** What one ruling records of the model's moves it is about (issue #13820):
+ *  the union of their candidate indexes, their moves joined, their
+ *  reasonings one paragraph each — or null when none is ticked. `ticked`
+ *  holds indexes into `moves`, in any order; the result keeps `moves` order. */
+export function rulingMoves(
+    moves: readonly ModelMove[],
+    ticked: readonly number[]
+): { indexes: number[]; move: string; reasoning: string } | null {
+    const chosen = moves.filter((_, i) => ticked.includes(i));
+    if (chosen.length === 0) return null;
+    return {
+        indexes: [...new Set(chosen.flatMap((m) => m.rightIndexes))].sort(
+            (a, b) => a - b
+        ),
+        move: chosen.map((m) => m.move).join(" / "),
+        reasoning: chosen.map((m) => m.reasoning).join("\n\n"),
+    };
+}
+
 /** One exam Verdict the loaded Judge result answers differently. */
 export type JudgeDisagreement = {
     verdictId: string;
