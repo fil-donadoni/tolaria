@@ -131,3 +131,41 @@ and Total War (closures with no script), Season of Loss (a one-creature
 edict) and Remove Enchantments. If the owner says YES to all 5, recall
 misses 8, past the bar of 6. The repair is an `aiEffects` sketch per
 closure, a Bot change of its own.
+
+## The owner's reading of the hate sample (issue #13738)
+
+> **Measured at `3401c6540` (2026-12-21)** by a pass of the rule over every
+> catalogue definition, against base `189a47295`, and by
+> `capability:sample -- draw` (seed 14, the 19 model nominees already drawn,
+> `--tagger auto`).
+
+As drawn, recall missed 8 of 19 (the bar allows 3); precision had no
+wrongs. The hate rule now reads:
+
+- **A static grant over a group** (CR 613.1f, 702.12b): indestructible or
+  protection granted by a static effect rebuilt from a compiled descriptor,
+  read off its filter. Any kind of permanent counts, not only creatures:
+  other permanents (Avacyn, Angel of Hope, The Walls of Ba Sing Se), other
+  legendaries (Avacyn's Memorial), artifacts (Darksteel Forge), every land
+  (Terra Eternal), a creature type (Sliver Hivelord, Crested Sunmare).
+  Never the card itself (Svyelun of Sea and Sky), never an opponent's
+  group. Crested Sunmare's grant is now built through the descriptor path
+  (`resolveCompiledStatic`), so its reach is a filter, not a closure.
+- **All damage to a group of creatures prevented** (CR 615.1a), not only
+  combat damage: Surge of Salvation, Divine Light. Holy Day and Spore Cloud
+  prevent combat damage and stay out.
+
+| Rule                | Base | Now | Added | Removed |
+| ------------------- | ---: | --: | ----: | ------: |
+| `mass-removal.hate` |   14 |  23 |     9 |       0 |
+
+No tag of any other rule moved. The 9 added are the 8 judged misses and
+Divine Light. Unread hate shapes: 15 → 7. They are now hand-written grants
+of the card's own protection only (Hexdrinker, Voice of All). On the same
+answers, recall misses 0 of 19.
+
+**The sample drawn again.** The rule now tags 9 more cards, so both halves
+were drawn again. Precision holds all 23 tagged cards, the 9 new ones not
+yet judged. Recall holds the 11 judged NO cards the rule still does not tag.
+The Tagger nominated nothing new. The hate question now names the groups of
+a kind, the damage prevention and the owner's NO cases.
