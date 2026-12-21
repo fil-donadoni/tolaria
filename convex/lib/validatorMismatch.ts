@@ -1,7 +1,8 @@
 // The shape check Convex runs on a function's arguments, for a value that
 // never crosses a Convex boundary (a Scenario Spec read from a file, issue
 // #13879): Convex exports no runtime validator check, so this walks the
-// validator's `.json` description.
+// validator's `.json` description. Not walked: Convex's field-name rules
+// (`$`, `_`, non-ASCII record keys) and the inside of a `v.any()`.
 
 import type { GenericValidator, ValidatorJSON } from "convex/values";
 
