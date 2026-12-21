@@ -7036,11 +7036,18 @@ const PAY_FIXED_MANA =
  *  energy counter from the payer (CR 107.14). A leg mixing mana and energy is a
  *  payment no printed trigger clause makes, and is refused. */
 const PAY_FIXED_ENERGY = /^you may pay ((?:\{E\})+)$/;
+/** CR 118.12 + CR 119.4 — a FIXED mana payment with a life leg, whole: the
+ *  pips `PAY_FIXED_MANA` reads, then "and N life" (Miara's "you may pay {1}
+ *  and 1 life"). Paying it pays both legs or neither; the life leg is
+ *  payable only while the payer's life total is at least N (CR 119.4). The
+ *  legs in the printed order only, the count a positive numeral only. */
+const PAY_FIXED_MANA_AND_LIFE =
+    /^you may pay ((?:\{(?:[WUBRGC0-9]+|[WUBRG]\/[WUBRG])\})+) and ([1-9]\d*) life$/;
 
 /**
- * CR 118.12 — the first sentence of a fixed payment, mana or energy, read from
- * its lowercase `probe`; `text` is the spelling the prompt carries. Null when
- * the sentence is no fixed payment.
+ * CR 118.12 — the first sentence of a fixed payment, mana (alone or with a
+ * life leg) or energy, read from its lowercase `probe`; `text` is the
+ * spelling the prompt carries. Null when the sentence is no fixed payment.
  */
 function readFixedPayment(
     probe: string,
@@ -7053,6 +7060,16 @@ function readFixedPayment(
             text,
             cost: { energy: energy[1]!.length / "{E}".length },
         });
+    const withLife = probe.match(PAY_FIXED_MANA_AND_LIFE);
+    if (withLife !== null) {
+        const read = readManaCost(withLife[1]!);
+        if (!read.ok) return fail(read.reason, read.fragment);
+        return ok({
+            role: "pay-fixed" as const,
+            text,
+            cost: { mana: read.cost, life: Number(withLife[2]) },
+        });
+    }
     const mana = probe.match(PAY_FIXED_MANA);
     if (mana === null) return null;
     const read = readManaCost(mana[1]!);
