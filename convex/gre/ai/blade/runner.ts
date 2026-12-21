@@ -52,6 +52,7 @@ import {
     describeMatcher,
     matchesMove,
     seatPlayerId,
+    assertCurrentExpectationKeys,
 } from "./matcher";
 import {
     getSearchVariant,
@@ -427,12 +428,12 @@ function checkExpectation(
         return `chose [${actual}] — expected one of [${wanted}]`;
     }
 
-    if (expectation.forbidden) {
-        const hit = expectation.forbidden.find((m) =>
+    if (expectation.mustNot) {
+        const hit = expectation.mustNot.find((m) =>
             matchesMove(state, move, m)
         );
         if (!hit) return "";
-        return `chose [${actual}] — forbidden by [${describeMatcher(hit)}]`;
+        return `chose [${actual}] — must-not [${describeMatcher(hit)}]`;
     }
 
     if (expectation.predicate(move, state)) return "";
@@ -460,6 +461,7 @@ export function runBladeScenario(
     // ADR 0187 Decision 2 — the Playbook the search consults; omitted, none.
     playbook?: Playbook
 ): BladeResult {
+    assertCurrentExpectationKeys(scenario.expect);
     if (scenario.budget.iterations <= 0) {
         throw new Error(
             `Blade scenario "${scenario.label}" needs a positive iterations budget.`

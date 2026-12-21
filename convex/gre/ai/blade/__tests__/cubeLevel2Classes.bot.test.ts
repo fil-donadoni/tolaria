@@ -90,7 +90,7 @@ describe("a strip over a hand worth nothing (issue #8271)", () => {
                     { name: "Pestilence", owner: "opp", zone: "hand" },
                 ],
             },
-            expect: { forbidden: [{ kind: "pass" }] },
+            expect: { mustNot: [{ kind: "pass" }] },
         });
         const choice = state.pendingChoices![0];
         expect(choiceCandidates(state, choice).length).toBeGreaterThan(0);

@@ -572,13 +572,13 @@ export function mayAttackAgain(
 }
 
 /** Issue #4765 — a TIMING measurement written as a `predicate`, never as
- *  `moves` / `forbidden`. Those two shapes lower to a Verdict, and a Verdict
+ *  `moves` / `mustNot`. Those two shapes lower to a Verdict, and a Verdict
  *  enters the weight fit (`weightFit.bot.test.ts`): a report-only entry would
  *  then move `DEFAULT_EVAL_WEIGHTS`, i.e. change behaviour. PRD #4754 records
  *  why timing must not reach the fit at all — the fit cannot express it, and
  *  the first promotion bent unrelated weights (issue #4761). `expected` is the
  *  same name-based matcher a `moves` entry would carry; `hold` asserts the
- *  bot chose something OTHER than it (the `forbidden` shape). */
+ *  bot chose something OTHER than it (the `mustNot` shape). */
 export function timingMeasurement(
     expected: MoveMatcher,
     hold = false

@@ -7,7 +7,7 @@
 //
 // THROUGH THE REGISTRY VERDICT. An entry is lowered as the Weight Fit lowers
 // it (`verdictsFromRegistry`): a `moves` expectation names its accepted set,
-// a `forbidden` one the moves it rules out, and a Minimal Pair half is
+// a `mustNot` one the moves it rules out, and a Minimal Pair half is
 // checked against its anchor. An entry that yields no Verdict there — a
 // forced or unconstraining position, a refused pair — is refused here with
 // the registry's own reason, and counted.

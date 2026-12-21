@@ -14,7 +14,7 @@
  * on the board proves nothing — an opponent's hand card, a negative control
  * ("does not cast X"), a wasted-mana check are all real committed entries
  * that place a card without ever asserting the bot handles it correctly.
- * Only `moves` counts; `forbidden` asserts what the bot must NOT do, and
+ * Only `moves` counts; `mustNot` asserts what the bot must NOT do, and
  * `predicate` names no card at all.
  */
 import type {

@@ -75,7 +75,7 @@ function board(
         budget: { iterations: 1 },
         seeds: [1],
         tier: "must",
-        expect: { forbidden: [] },
+        expect: { mustNot: [] },
     };
 }
 

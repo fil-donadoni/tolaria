@@ -1260,7 +1260,7 @@ const CONCENTRATED_TRICK: BladeScenario = {
     // below is asserted to FAIL it. `must` would read as a registry claim it
     // is not making.
     tier: "stretch",
-    expect: { forbidden: [{ kind: "declare-attackers", card: "Hill Giant" }] },
+    expect: { mustNot: [{ kind: "declare-attackers", card: "Hill Giant" }] },
 };
 
 describe("opponent-blind variant — end to end through search (issue #2791)", () => {

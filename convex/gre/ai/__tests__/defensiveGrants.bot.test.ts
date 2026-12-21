@@ -60,7 +60,7 @@ function attackScenario(blocked: boolean): BladeScenario {
         budget: { iterations: 1 },
         seeds: [1],
         tier: "must",
-        expect: { forbidden: [{ kind: "pass" }] },
+        expect: { mustNot: [{ kind: "pass" }] },
     };
 }
 
@@ -158,7 +158,7 @@ describe("indestructible granted in a quiet position (#2937, CR 702.12b)", () =>
             budget: { iterations: 1 },
             seeds: [1],
             tier: "must",
-            expect: { forbidden: [{ kind: "pass" }] },
+            expect: { mustNot: [{ kind: "pass" }] },
         };
         const state = buildBladeState(scenario);
         expect(state.stack).toHaveLength(1);
@@ -193,7 +193,7 @@ describe("indestructible granted in a quiet position (#2937, CR 702.12b)", () =>
             budget: { iterations: 1 },
             seeds: [1],
             tier: "must",
-            expect: { forbidden: [{ kind: "pass" }] },
+            expect: { mustNot: [{ kind: "pass" }] },
         };
         const state = buildBladeState(scenario);
         expect(state.stack).toHaveLength(1);

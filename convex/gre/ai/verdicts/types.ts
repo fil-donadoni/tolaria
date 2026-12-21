@@ -219,7 +219,7 @@ export type VerdictCandidate = {
 /** What the judge SAID about the candidate list.
  *
  *  `right` is a Verdict proper: the play had to be one of these. `forbidden`
- *  is the weaker constraint a blade `forbidden` expectation carries — "not
+ *  is the weaker constraint a blade `mustNot` expectation carries — "not
  *  this, whatever else" — which names no right answer at all. Kept a
  *  discriminated union rather than one optional index so no consumer can read
  *  a forbidden record as if it named a right move.

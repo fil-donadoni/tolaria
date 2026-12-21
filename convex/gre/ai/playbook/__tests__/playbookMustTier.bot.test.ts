@@ -169,7 +169,7 @@ describe("the must tier as a source (issue #12050)", () => {
         expect(brainPlaysExpectedMove(life.scenario)).toBeNull();
         const wrong: BladeScenario = {
             ...life.scenario,
-            expect: { forbidden: store.expect.moves! },
+            expect: { mustNot: store.expect.moves! },
         };
         expect(brainPlaysExpectedMove(wrong)).not.toBeNull();
     });

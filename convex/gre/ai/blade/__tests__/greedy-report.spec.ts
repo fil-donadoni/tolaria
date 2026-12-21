@@ -99,7 +99,7 @@ describe("greedy report aggregation (issue #3393)", () => {
         const kinds = BLADE_SCENARIOS.map(expectedKind);
         expect(kinds.every((k) => k.length > 0)).toBe(true);
         expect(kinds).toContain("cast-spell");
-        expect(kinds.some((k) => k.startsWith("forbidden:"))).toBe(true);
+        expect(kinds.some((k) => k.startsWith("must-not:"))).toBe(true);
     });
 });
 
