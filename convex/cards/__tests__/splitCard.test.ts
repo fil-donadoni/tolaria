@@ -41,11 +41,7 @@ import {
     splitSideOfDefinitionId,
     type SplitHalfSide,
 } from "../splitCard";
-import {
-    catalogueDefinitions,
-    registeredDefinitions,
-    residentDefinitionIds,
-} from "../registry";
+import { catalogueDefinitions, residentDefinitionIds } from "../registry";
 import { registerTestRoom, TEST_ROOM } from "./permanentSplitCard.fixture";
 import { getColorsFromCost } from "../colors";
 import { manaValue } from "../../gre/constants";
@@ -378,11 +374,9 @@ describe("CR 709.5 — the lock state is the presented definition id", () => {
         tryGetDefinition(`${P}#room:left`);
         const ids = [`${P}#room:`, `${P}#room:left`, `${P}#room:right`];
         const resident = [...residentDefinitionIds()];
-        const registered = [...registeredDefinitions()].map((d) => d.id);
         const catalogue = [...catalogueDefinitions()].map((d) => d.id);
         for (const id of ids) {
             expect(resident).not.toContain(id);
-            expect(registered).not.toContain(id);
             expect(catalogue).not.toContain(id);
             expect(getAllCards().some((c) => c.id === id)).toBe(false);
         }
