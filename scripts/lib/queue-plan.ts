@@ -287,6 +287,12 @@ export function bandIsInherited(
 
 export interface PlanConfig {
     batchCap: number;
+    /** A reason this issue cannot take a batch place, or `null` (issue
+     *  #13902): the dispatcher's device pin. Asked once per issue that every
+     *  other admission check passed, in batch order, so it may count a
+     *  device host's free slots; a refusal defers the issue and takes no
+     *  place. */
+    placeRefusal?: (issue: QueueIssue) => string | null;
     staleClaimHours: number;
     defaultImplModel: string;
     /** `area:*` label → tier for an issue with no `model:*` label (issue
@@ -1683,6 +1689,20 @@ export function planBatch(
             }
         }
 
+        // Device pin (issue #13902): the dispatcher's last word on whether
+        // this issue has a place. Called only for an issue every other check
+        // admitted, so it may keep state (a device host's free slots) —
+        // a refusal defers the issue and the batch fills with the next.
+        const noPlace = config.placeRefusal?.(issue) ?? null;
+        if (noPlace !== null) {
+            deferred.push({
+                number: issue.number,
+                reason: noPlace,
+                conflictsWith: null,
+            });
+            continue;
+        }
+
         const { model, ambiguity, routedBy } = resolveModel(issue, config);
         const competed = competedBand(issue);
         const movedBand =
@@ -2064,8 +2084,7 @@ export type Admission =
     | { admitted: true }
     | {
           admitted: false;
-          refusal:
-              /** `--lineage <N>` named an issue that is not an umbrella. */
+          refusal: /** `--lineage <N>` named an issue that is not an umbrella. */
               | "lineage-not-umbrella"
               /** `--lineage <N>` named an umbrella with no open children in
                *  the queue. */
