@@ -30,10 +30,6 @@ import type { RobustnessBaselineRow } from "./robustness";
 // git and in its owning issue.
 export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
     {
-        label: "flash permanent NEGATIVE CONTROL: still casts hasty Raging Kavu for lethal this turn",
-        issue: 11321,
-    },
-    {
         label: "temporary exile: casts Flickerwisp onto a vanilla board",
         issue: 12994,
     },

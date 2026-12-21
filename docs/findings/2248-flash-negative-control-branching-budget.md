@@ -1,8 +1,13 @@
 ---
 title: A cast-then-attack-with-haste 2-ply decision needs ~5x the blade suite's typical budget to converge
 discoveredBy: 2248
-status: draft
+status: declined
 confidence: medium
+declinedReason: >
+    Moot after issue #11321: the entry now sits on a board where only the
+    cast wins (the pass line dies to a flier's crack-back), and it converges
+    at 400 iterations, ROBUST on `mean-reward`. The 2000/3000 budget measured
+    the tempo-only tie of the old board, not the cost of the two-ply line.
 ---
 
 **What is wrong.** The negative control proving the #2248 sorcery-speed hold
