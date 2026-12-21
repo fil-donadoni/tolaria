@@ -1341,6 +1341,21 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 615.12 / 611.3a — the game-wide prevention lock is already the
+        // engine's own JSON-pure effect (`StaticDamageUnpreventable` carries
+        // no predicate).
+        case "damage-cant-be-prevented":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "damage-unpreventable",
+                            id: nextId("damage-cant-be-prevented"),
+                        },
+                    ],
+                },
+            };
         // CR 402.2 — the hand-size override is already the engine's own
         // JSON-pure effect (`StaticHandSizeOverride` carries no predicate).
         // The controller's form leaves `appliesTo` at its default, the shape

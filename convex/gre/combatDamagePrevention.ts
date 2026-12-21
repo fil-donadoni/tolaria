@@ -179,3 +179,27 @@ export function anyCombatDamageUnpreventableStatic(
     }
     return false;
 }
+
+/** CR 615.12 / 611.3a — true when ANY permanent on the board carries a
+ *  `damage-unpreventable` static ("Damage can't be prevented", Leyline of
+ *  Punishment): the GAME-scoped lock, every source and every recipient, combat
+ *  or not. Read live, so the lock ends the instant its carrier leaves the
+ *  battlefield or loses its abilities (CR 613.1f, via `liveStaticDefinition`).
+ *  The static provenance of the lock `isDamageUnpreventableThisTurn`
+ *  (`gre/state.ts`) answers for; nothing else reads it. */
+export function anyDamageUnpreventableStatic(
+    state: Pick<UnpreventableStateView, "players">
+): boolean {
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const sourceList = playerList[i].battlefield;
+        for (let j = 0; j < sourceList.length; j++) {
+            const effects = liveStaticDefinition(sourceList[j])?.staticEffects;
+            if (!effects) continue;
+            for (let k = 0; k < effects.length; k++) {
+                if (effects[k].kind === "damage-unpreventable") return true;
+            }
+        }
+    }
+    return false;
+}
