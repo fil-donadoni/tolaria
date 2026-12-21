@@ -117,6 +117,9 @@ const EXPECTED_CEILING: Record<string, number> = {
     "The Wandering Emperor": 4,
     // start 7, spends 2/0/11
     "Ugin, Eye of the Storms": 12,
+    // start 5, spends 3/9; compiled `ready` once the group pump read
+    // "and gain trample" (issue #13457)
+    "Vivien of the Arkbow": 10,
     // start 3, spends 1/7
     "Wrenn and Six": 8,
 };
