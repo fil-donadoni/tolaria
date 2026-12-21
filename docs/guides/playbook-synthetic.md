@@ -545,6 +545,56 @@ play that is missing from the candidates is an engine or enumeration bug,
 filed as its own issue (issue #11968). The Verdict waits to be recorded again
 after the fix.
 
+## Suspect Verdicts
+
+A store grows with Synthetic Verdicts of uneven quality. To clean it, re-judge
+only the [Suspect Verdicts](#g-suspect-verdict), never the whole store.
+`playbook:suspects` finds them without asking any model:
+
+```bash
+bun run playbook:suspects -- --store $RUN/entries.jsonl[,…] --out $RUN/suspects.jsonl [--k 5]
+```
+
+It uses two signals, both read from the store alone:
+
+- **The neighbour test.** Each Synthetic Verdict gets its own question back:
+  its position and its candidates. The rest of the store answers it, with the
+  entry's whole game left out (`playbookEntryUnit`). The answer is the
+  contract's reference answer at `--k` neighbours, the same leave-one-out
+  that fits the store's curve. If the store proposes a move the entry does
+  not hold right, the entry is a suspect, ranked by that proposal's
+  confidence. The line also records which source kinds support the contrary
+  move. A player's Verdict or a `must`-tier entry against a Synthetic Verdict
+  is stronger evidence than another Synthetic Verdict.
+- **Two judges disagree.** A position (`<gameId>#<seq>`) may already hold
+  entries from two synthetic sources, for example two prompt versions. If
+  they share no right move (compared by candidate key), both entries are
+  suspects, with no confidence. The command never creates a second source to
+  look for these.
+
+**The blind spot.** Sometimes the rest of the store proposes nothing for an
+entry: no other game is left, or no other entry offered a move of its kinds.
+Such an entry is never a suspect of the neighbour test. The report counts it
+in the blind-spot figure, per Decision Class, so the share of the store the
+signal cannot see is printed every time. A wrong entry with no near
+neighbour stays unseen until coverage grows around it.
+
+**The output.**
+
+- `--out` is the suspects file, the input of the re-judge slice: one JSON
+  line per suspect, most confident first, judges-only suspects last. Each
+  line holds `entryId`, `positionId`, `decisionClass`, `deck`, `plan`,
+  `sourceId`, `signals` (`neighbours`, `judges`), `contrary` (the proposed
+  candidate's index and key), `confidence`, `contrarySourceKinds` and
+  `disagreeingSources`.
+- The file names entries and positions, so it stays private. The command
+  refuses an `--out` inside the checkout.
+- The printed report is counts only and may be quoted:
+  - suspects and blind spots per Decision Class and per deck, against the
+    count of Synthetic Verdicts;
+  - neighbour suspects per contrary source kind;
+  - the confidence distribution, in buckets.
+
 ## The rules it keeps
 
 - **The decks.** The in-code presets, every Preset Deck list that is fully
@@ -612,3 +662,10 @@ repository. The model reads its body, never its header.
 
 A Decision Class the Judge gate's rule admits: at least ten exam Verdicts, and
 the model ahead of the Brain by at least ten points.
+
+### <a id="g-suspect-verdict"></a>Suspect Verdict
+
+A Synthetic Verdict that a cheap signal marks as probably wrong before anyone
+judges it again: the store, asked the entry's question with its game left
+out, proposes another move, or a second judge answers otherwise
+(`GLOSSARY.md`).

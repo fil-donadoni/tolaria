@@ -563,6 +563,38 @@ export function playbookContractText(fixture: PlaybookContractFixture): string {
     ]);
 }
 
+/** How many nearest units a Playbook reads, unless told. */
+export const DEFAULT_PLAYBOOK_NEIGHBOURS = 5;
+
+/** An entry asked back: its own position and candidates, at `k`, its
+ *  candidates' kinds read off their keys. */
+export function playbookEntryRequest(
+    entry: PlaybookEntry,
+    k: number
+): PlaybookRequest {
+    return playbookRequestOf(
+        entry.vectors.position,
+        entry.vectors.candidates,
+        k,
+        entry.candidates.map((c) => moveKindOfKey(c.key) ?? "")
+    );
+}
+
+/** The reference answer to `entry`'s own question over `entries` with the
+ *  entry's whole unit left out (`playbookEntryUnit`) — what the rest of the
+ *  store says at its position. `units[j]` is `entries[j]`'s unit when the
+ *  caller has them. With nothing left, the kinds gate answers: no proposal. */
+export function playbookLeaveOutAnswer(
+    entry: PlaybookEntry,
+    entries: readonly PlaybookEntry[],
+    k: number,
+    units: readonly string[] = entries.map(playbookEntryUnit)
+): PlaybookAnswer {
+    const unit = playbookEntryUnit(entry);
+    const rest = entries.filter((_, j) => units[j] !== unit);
+    return playbookReferenceAnswer(playbookEntryRequest(entry, k), rest);
+}
+
 /** The proposal a contract answer makes, or `null` when it makes none. The
  *  nearest distance is read over every neighbour, supporting or not. Its
  *  pull is 0: only the store's fitted curve gives one
