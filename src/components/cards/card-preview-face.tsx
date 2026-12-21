@@ -73,6 +73,7 @@ export default function CardPreviewFace({
     attachedToName,
     skipNextUntap,
     exertPending,
+    blockedNote,
     combatRestrictions,
     preventionShields,
     chosenX,
@@ -345,6 +346,14 @@ export default function CardPreviewFace({
                         Exert chosen — it won't untap during its controller's
                         next untap step. You can still undo this until you
                         confirm attackers.
+                    </div>
+                )}
+                {blockedNote && (
+                    <div
+                        data-blocked-note
+                        className={`border-t border-border-subtle pt-2 ${sectionSize} font-semibold text-accent-strong`}
+                    >
+                        {blockedNote}
                     </div>
                 )}
                 {skipNextUntap && (

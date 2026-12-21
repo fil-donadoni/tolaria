@@ -35,6 +35,7 @@ import InstanceIdBadge from "./instance-id-badge";
 import PreparedBadge from "./prepared-badge";
 import SummoningSicknessBadge from "./summoning-sickness-badge";
 import ExertBadge from "./exert-badge";
+import BlockedBadge from "./blocked-badge";
 import TokenBadge from "./token-badge";
 import AttachedCardsCluster from "./attached-cards-cluster";
 import ExileCastButton from "./exile-cast-button";
@@ -460,6 +461,7 @@ export default function BoardBattlefieldCard({
                     <ClassLevelBadge card={card} />
                     {!phased && <SummoningSicknessBadge card={card} />}
                     {!phased && <ExertBadge card={card} />}
+                    {!phased && <BlockedBadge card={card} />}
                     {!phased && <PreparedBadge card={card} />}
                     {!phased && <SaddledBadge card={card} />}
                     <NotedManaBadge card={card} />

@@ -770,6 +770,10 @@ export interface Combat {
     enlists?: EnlistPair[];
     confirmed: boolean;
     blockerAssignments: Record<string, string[]>;
+    /** CR 509.1h — attackers that became blocked this combat, kept blocked
+     *  after every blocker leaves combat. Mirrors the GRE
+     *  `combat.blockedAttackerIds`; absent before blockers are confirmed. */
+    blockedAttackerIds?: string[];
     pendingBlockerId?: string;
     /** Parked land-sacrifice attack tax awaiting the attacking player's choice
      *  (CR 508.1c/1g, 701.21a — Flooded Woodlands). */

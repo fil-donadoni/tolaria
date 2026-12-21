@@ -29,7 +29,13 @@ import {
 import { printManaCost } from "../../../oracle/manaCost";
 import { getEffectivePT } from "../../layers";
 import { PLAYER_COUNTER_FIELD } from "../../playerCounters";
-import type { CardInstanceState, GameState } from "../../state";
+import { blockedAttackersWithoutBlocker } from "../../combat";
+import {
+    departedCombatantOriginalId,
+    isDepartedCombatantId,
+    type CardInstanceState,
+    type GameState,
+} from "../../state";
 
 /** The decklists a Verdict grants, by player id (seat already resolved). */
 export type JudgeDeckKnowledge = { playerId: string; cards: string[] }[];
@@ -275,6 +281,79 @@ export function visiblePermanentLines(
     return out;
 }
 
+/** A combatant as the combat lines write it: a permanent by its name and its
+ *  bracketed instance id, as the battlefield lines do, so two same-named
+ *  attackers stay apart (issue #13826); one that left the battlefield
+ *  (CR 506.4) by its name where a public zone still shows the card, never by
+ *  the engine's tombstone id. */
+function combatantLabel(
+    view: ReturnType<typeof projectPublicState>,
+    id: string,
+    names: NamedCards,
+    nameById: ReadonlyMap<string, string>
+): string {
+    const live = nameById.get(id);
+    if (live) return `${live} [${id}]`;
+    const name = departedName(view, departedCombatantOriginalId(id), names);
+    return name
+        ? `${name} (left the battlefield)`
+        : "a creature that left the battlefield";
+}
+
+/** The name of a card that left the battlefield, from the public zone it sits
+ *  in now (graveyard, exile), or null when no public zone shows it. */
+function departedName(
+    view: ReturnType<typeof projectPublicState>,
+    id: string,
+    names: NamedCards
+): string | null {
+    for (let i = 0; i < view.players.length; i++) {
+        const player = view.players[i];
+        const card = [...player.graveyard, ...player.exile].find(
+            (c) => c.id === id
+        );
+        if (card) return names.nameOf(card);
+    }
+    return null;
+}
+
+/** The combat record as text: the attackers, the live blocks, and every
+ *  attacker that stays blocked with no blocker left in combat (CR 509.1h,
+ *  issue #13826) — a reader of the blocks alone would take it for unblocked. */
+function combatLines(
+    view: ReturnType<typeof projectPublicState>,
+    names: NamedCards,
+    nameById: ReadonlyMap<string, string>
+): string[] {
+    const combat = view.combat!;
+    const label = (id: string) => combatantLabel(view, id, names, nameById);
+    const out: string[] = [];
+    const attackers = combat.attackerIds.map(label).join(", ");
+    out.push(`Combat: attackers ${attackers || "(none declared)"}`);
+    const blocks = Object.entries(combat.blockerAssignments ?? {})
+        .filter(([blocker]) => !isDepartedCombatantId(blocker))
+        .map(
+            ([blocker, blocked]) =>
+                `${label(blocker)} blocks ${blocked.map(label).join(", ")}`
+        )
+        .join("; ");
+    if (blocks) out.push(`Blocks: ${blocks}`);
+    blockedAttackersWithoutBlocker(combat).forEach((departed, attackerId) => {
+        const departedNames = departed.map((id) =>
+            departedName(view, id, names)
+        );
+        const known = departedNames.filter((n): n is string => n !== null);
+        const why =
+            departed.length === 0
+                ? "its blockers were removed from combat"
+                : known.length === departed.length
+                  ? `its ${departed.length === 1 ? "blocker" : "blockers"}, ${known.join(" and ")}, left the battlefield`
+                  : `its ${departed.length === 1 ? "blocker" : "blockers"} left the battlefield`;
+        out.push(`${label(attackerId)} is blocked (${why})`);
+    });
+    return out;
+}
+
 /** The order a pool's symbols are written in: WUBRG, then colourless. */
 const POOL_SYMBOL_ORDER = ["W", "U", "B", "R", "G", "C"];
 
@@ -326,19 +405,7 @@ export function renderJudgeBoard(
             `This turn: creatures died: ${deaths}; permanents put into a graveyard from the battlefield: ${toGraveyard}.`
         );
     }
-    if (view.combat) {
-        const attackers = view.combat.attackerIds
-            .map((id) => nameById.get(id) ?? id)
-            .join(", ");
-        lines.push(`Combat: attackers ${attackers || "(none declared)"}`);
-        const blocks = Object.entries(view.combat.blockerAssignments ?? {})
-            .map(
-                ([blocker, attackers2]) =>
-                    `${nameById.get(blocker) ?? blocker} blocks ${attackers2.map((a) => nameById.get(a) ?? a).join(", ")}`
-            )
-            .join("; ");
-        if (blocks) lines.push(`Blocks: ${blocks}`);
-    }
+    if (view.combat) lines.push(...combatLines(view, names, nameById));
     lines.push("");
     lines.push(...playerBlock(state, you, true, names, nameById));
     lines.push("");
