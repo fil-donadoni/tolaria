@@ -60893,6 +60893,16 @@
         "source": "compiled"
     },
     {
+        "name": "Longstalk Brawl",
+        "scryfallId": "c7ef748c-b5e5-4e7d-bf2e-d3e6c08edb42",
+        "oracleId": "adc8976a-0871-4fd6-9c4c-822ba9549b4b",
+        "firstSet": "blb",
+        "firstPrintId": "c7ef748c-b5e5-4e7d-bf2e-d3e6c08edb42",
+        "firstPrintSet": "blb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Lookout's Dispersal",
         "scryfallId": "f5751a3c-7695-4c47-9cbd-92fd5b1b7ec9",
         "oracleId": "e2e44d46-9df4-46f8-acf7-5581b2257620",

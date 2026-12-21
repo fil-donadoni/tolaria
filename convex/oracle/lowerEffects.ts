@@ -1999,6 +1999,25 @@ function selectorsFor(
     // CR 608.2c + CR 608.2h — a later spell sentence's "It" names the ONE
     // single-object target announced before it; `lowerSentence` has already
     // refused the walks where that slot no longer names the object.
+    // CR 115.1 + CR 608.2c — "the creature you control" names the ONE group
+    // announced under that descriptor; none or several is no referent.
+    if (subject.kind === "announced-by-descriptor") {
+        const groups = slots
+            .requirements()
+            .flatMap((group, index) =>
+                JSON.stringify(group) === JSON.stringify(subject.requirement)
+                    ? [index]
+                    : []
+            );
+        const only = groups.length === 1 ? groups[0]! : null;
+        const slot = only === null ? undefined : slots.firstSlotOf(only);
+        return slot !== undefined &&
+            namesAtMostOneObject(subject.requirement.count)
+            ? lowered([{ target: slot }])
+            : unlowerable(
+                  "a target named by its descriptor names exactly one group announced before it (CR 608.2c)"
+              );
+    }
     if (subject.kind === "announced-pronoun") {
         const announced = slots.requirements();
         const only = announced.length === 1 ? announced[0]! : null;
@@ -3740,8 +3759,11 @@ function lowerSentenceBody(
         // side, the ability's own source ("This creature fights …", and the
         // "it" a head names as the source). A mass or player side is no fight.
         case "fight": {
+            // CR 608.2c — a side named by its descriptor is the creature
+            // announced under it ("Then those creatures fight each other.").
             const oneCreatureTarget = (side: SubjectIR): boolean =>
-                side.kind === "target" &&
+                (side.kind === "target" ||
+                    side.kind === "announced-by-descriptor") &&
                 side.requirement.type === "Creature" &&
                 namesAtMostOneObject(side.requirement.count);
             const sourceSide =
@@ -7841,6 +7863,20 @@ function lowerFrameChain(
                     sacrificed: sacrificed.value,
                     returned: returned.value,
                 });
+                break;
+            }
+            // CR 115.1 + CR 601.2c — targets announced and nothing done to
+            // them yet: their slots are taken here, in printed order, for the
+            // later sentences that name them by descriptor.
+            case "announceTargets": {
+                for (const target of frame.targets) {
+                    const announced = objectSelector(
+                        target,
+                        walk.targets,
+                        site
+                    );
+                    if (!announced.ok) return announced;
+                }
                 break;
             }
             // CR 601.2c + CR 608.2d — the pair and the pick between the two.
