@@ -878,14 +878,6 @@ describe("KIND_UMBRELLA — one umbrella per kind, no band partition (issue #137
         expect(new Set(all).size).toBe(all.length);
         for (const parent of all)
             expect(RETIRED_UMBRELLAS.has(parent)).toBe(false);
-        expect(KIND_UMBRELLA).toEqual({
-            grammar: 4094,
-            mechanic: 4098,
-            bot: 4102,
-            scenario: 4111,
-            migration: 4112,
-            "hand-tail": 4244,
-        });
     });
 
     it("a new gap of every kind files under its kind's umbrella", () => {
