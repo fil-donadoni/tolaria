@@ -2375,6 +2375,23 @@ function playerRef(
                 ? lowered({ opponentOf: named })
                 : unlowerable('"that player" names no player at this site');
         }
+        // CR 115.1d + CR 608.2c — the player a "Choose target opponent."
+        // sentence announced: the ONE player group on the walk, or none.
+        case "chosen-player": {
+            const groups = slots.requirements();
+            const players = groups.flatMap((r, i) =>
+                r.type === "player" ? [i] : []
+            );
+            const slot =
+                players.length === 1
+                    ? slots.firstSlotOf(players[0]!)
+                    : undefined;
+            return slot !== undefined
+                ? lowered({ target: slot })
+                : unlowerable(
+                      '"they" names the chosen player only when exactly one player target was announced'
+                  );
+        }
         case "defending-player":
             return site.antecedents?.defendingPlayer !== undefined
                 ? lowered(site.antecedents.defendingPlayer)
@@ -7231,10 +7248,20 @@ function lowerFrameChain(
                 if (!predicate.ok) return predicate;
                 const inner = gatedSentence(frame.effect, walk, site);
                 if (!inner.ok) return inner;
+                // CR 608.2c — "Otherwise": the branch taken when the
+                // condition fails, through the same walk.
+                const otherwise =
+                    frame.otherwise === undefined
+                        ? undefined
+                        : gatedSentence(frame.otherwise, walk, site);
+                if (otherwise !== undefined && !otherwise.ok) return otherwise;
                 ops.push({
                     op: "if",
                     predicate: predicate.value,
                     then: inner.value,
+                    ...(otherwise === undefined
+                        ? {}
+                        : { else: otherwise.value }),
                 });
                 break;
             }
@@ -8959,6 +8986,17 @@ function gatePredicate(
                 left: { ref: `${bind}.power` },
                 op: "le",
                 right: condition.atMost,
+            });
+        }
+        // CR 119.3 — the named player's per-turn life-loss tally; losing 0
+        // life never enters it, so "lost life" is a tally of at least 1.
+        case "player-lost-life-this-turn": {
+            const player = playerRef(condition.player, walk.targets, site);
+            if (!player.ok) return player;
+            return lowered({
+                left: { lifeLostThisTurn: { of: player.value } },
+                op: "ge",
+                right: 1,
             });
         }
         case "that-creature-is": {
