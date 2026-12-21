@@ -6,6 +6,7 @@ import {
     DOCK_WIDTH,
     chooseDockSide,
     dockWidth,
+    previewFaceCount,
 } from "../card-preview-placement";
 
 const VP = { width: 1440, height: 900 };
@@ -49,7 +50,50 @@ describe("chooseDockSide (issue #10463)", () => {
 
     it("a double-width dock widens the band", () => {
         const left = 8 + DOCK_WIDTH + 10; // outside 1x left band
-        expect(chooseDockSide(at(left, 50), dockWidth(false), VP)).toBe("left");
-        expect(chooseDockSide(at(left, 50), dockWidth(true), VP)).toBe("right");
+        expect(chooseDockSide(at(left, 50), dockWidth(1), VP)).toBe("left");
+        expect(chooseDockSide(at(left, 50), dockWidth(2), VP)).toBe("right");
+    });
+});
+
+// Issue #13746 — the panel is one single-card width per printed face shown.
+describe("previewFaceCount / dockWidth by faces (issue #13746)", () => {
+    const single = { hasOriginal: false, hasBack: false, hasPrint: true };
+    it("Printed card: a DFC shows two faces, a copy of a DFC three", () => {
+        expect(previewFaceCount("printed", single)).toBe(1);
+        expect(previewFaceCount("printed", { ...single, hasBack: true })).toBe(
+            2
+        );
+        expect(
+            previewFaceCount("printed", {
+                hasOriginal: true,
+                hasBack: true,
+                hasPrint: true,
+            })
+        ).toBe(3);
+        expect(
+            previewFaceCount("printed", { ...single, hasOriginal: true })
+        ).toBe(2);
+    });
+    it("Live text: a DFC keeps the single width, a copy two", () => {
+        expect(previewFaceCount("computed", { ...single, hasBack: true })).toBe(
+            1
+        );
+        expect(
+            previewFaceCount("computed", {
+                hasOriginal: true,
+                hasBack: true,
+                hasPrint: true,
+            })
+        ).toBe(2);
+    });
+    it("dockWidth scales by face count", () => {
+        expect(dockWidth(1)).toBe(DOCK_WIDTH);
+        expect(dockWidth(2)).toBe(DOCK_WIDTH * 2);
+        expect(dockWidth(3)).toBe(DOCK_WIDTH * 3);
+    });
+    it("a DFC print widens the band so the dock moves right", () => {
+        const left = 8 + DOCK_WIDTH + 10;
+        expect(chooseDockSide(at(left, 50), dockWidth(1), VP)).toBe("left");
+        expect(chooseDockSide(at(left, 50), dockWidth(2), VP)).toBe("right");
     });
 });
