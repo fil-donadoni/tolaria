@@ -57,6 +57,21 @@ export type PlaybookProposal = {
      *  with no curve. The search multiplies it by
      *  `EvalWeights.playbookRootWeight`, the pull at full confidence. */
     pull: number;
+    /** Set when the proposal is the Playbook Policy's (contract 7, issue
+     *  #13809): `index` is its top-scored candidate and `pull` is read off
+     *  its margin curve (`playbookPolicyPull`); `support`, `confidence` and
+     *  `nearestDistance` are then the likeness reading's of that candidate,
+     *  read and shown, pulling nothing. */
+    policy?: PlaybookPolicyReading;
+};
+
+/** The Policy's side of a proposal it made (issue #13809). */
+export type PlaybookPolicyReading = {
+    /** The top score less the second; 0 on a tie at the top. */
+    margin: number;
+    /** The likeness reading beside it: the candidate it proposes and its
+     *  confidence, or `null` when it proposes none. It pulls nothing. */
+    likeness: { index: number; confidence: number } | null;
 };
 
 /** The kinds of Playbook a search can be handed. */
@@ -71,13 +86,17 @@ export type PlaybookKind = "absent" | "in-memory" | "remote";
  *  - `timeout` — no answer inside the stated timeout;
  *  - `failed` — the service or the transport answered with an error, or with
  *    something that is not an answer;
- *  - `mismatch` — the answer does not fit the candidates the search holds. */
+ *  - `mismatch` — the answer does not fit the candidates the search holds;
+ *  - `no-policy` — the answer carries no Policy reading (issue #13809): the
+ *    service holds no Policy fitted on its store, or answered an older
+ *    contract. The likeness reading alone proposes nothing at the root. */
 export type PlaybookAbsence =
     | "unconfigured"
     | "limited"
     | "timeout"
     | "failed"
-    | "mismatch";
+    | "mismatch"
+    | "no-policy";
 
 /** The one interface. `propose` answers `null` when no entry is near.
  *  `absence` is set on a Playbook that was asked and could not answer: it

@@ -9,6 +9,15 @@
 // (`playbook:export` writes one next to the entries) gives every proposal its
 // pull; with none, proposals are read and pull nothing.
 //
+// The Playbook Policy (contract 7, issue #13809) rides beside them too: a
+// directory holding the private export's `policy-model.json` and
+// `policy-curve.json` makes the in-memory Playbook propose as the remote one
+// does — the Policy's top candidate, its pull off the margin curve — the
+// Brain + Policy arm the `must` floor is read under
+// (`BLADE_PLAYBOOK_POLICY`). It is held only over the store both files name,
+// the curve only beside the model whose bytes it names, as the service holds
+// them; otherwise the run stops rather than read nothing.
+//
 // `node:fs` is imported dynamically, as `verdict-search.spec.ts` writes its
 // report: the blade module graph is typed for the browser.
 
@@ -17,6 +26,13 @@ import {
     playbookCurveOfStore,
 } from "../../playbook/calibration";
 import type { Playbook } from "../../playbook/consult";
+import type { PlaybookPolicy } from "../../playbook/contract";
+import {
+    playbookPolicyOfStore,
+    type PlaybookPolicyCurveFile,
+    type PlaybookPolicyModelFile,
+} from "../../playbook/policyStore";
+import { sha256Hex } from "../../verdicts/sha256";
 import { playbookEntriesOfFiles } from "../../playbook/entriesFile";
 import {
     DEFAULT_PLAYBOOK_NEIGHBOURS,
@@ -30,9 +46,39 @@ export type EnvPlaybook = {
     line: string;
 };
 
+/** The Policy the export wrote in `dir`, held over `entries`, or a thrown
+ *  error naming why not. */
+function policyOfDir(
+    fs: { readFileSync: (p: string, e: "utf8") => string },
+    dir: string,
+    entries: Parameters<typeof playbookPolicyOfStore>[2]
+): PlaybookPolicy {
+    const modelPath = `${dir.replace(/\/+$/, "")}/policy-model.json`;
+    const curvePath = `${dir.replace(/\/+$/, "")}/policy-curve.json`;
+    const modelText = fs.readFileSync(modelPath, "utf8");
+    const curve = JSON.parse(
+        fs.readFileSync(curvePath, "utf8")
+    ) as PlaybookPolicyCurveFile;
+    if (curve.modelSha256 !== sha256Hex(modelText)) {
+        throw new Error(
+            `${curvePath} names another model than ${modelPath}: export both files again, together`
+        );
+    }
+    const held = playbookPolicyOfStore(
+        JSON.parse(modelText) as PlaybookPolicyModelFile,
+        curve,
+        entries
+    );
+    if ("refused" in held) {
+        throw new Error(`the Policy in ${dir} is not held: ${held.refused}`);
+    }
+    return held.policy;
+}
+
 export async function playbookOfEnv(
     value: string | undefined,
-    calibrationPath?: string
+    calibrationPath?: string,
+    policyDir?: string
 ): Promise<EnvPlaybook> {
     const files = (value ?? "").split(",").filter(Boolean);
     if (files.length === 0) return { line: "" };
@@ -57,12 +103,19 @@ export async function playbookOfEnv(
             `${calibrationPath} was fitted on another store than ${files.join(", ")}: name the entries file that export wrote (its --out, which holds the whole store since issue #12172) and nothing else`
         );
     }
+    const policy = policyDir ? policyOfDir(fs, policyDir, entries) : undefined;
+    const reading = policy
+        ? `Policy ${policyDir} (${policy.trees.length} trees, margin slope ${policy.curve.slope.toFixed(3)}): the Policy proposes, the likeness reading pulls nothing`
+        : calibration
+          ? `curve ${calibrationPath} (slope ${calibration.slope.toFixed(3)}, fitted on ${calibration.counts.entries} entries)`
+          : "no curve: proposals pull nothing";
     return {
         playbook: inMemoryPlaybook(
             entries,
             calibration?.k ?? DEFAULT_PLAYBOOK_NEIGHBOURS,
-            calibration
+            calibration,
+            policy
         ),
-        line: `Playbook: ${entries.length} entries from ${files.join(", ")}; catalogue ${catalogues.join(", ")}; ${calibration ? `curve ${calibrationPath} (slope ${calibration.slope.toFixed(3)}, fitted on ${calibration.counts.entries} entries)` : "no curve: proposals pull nothing"}`,
+        line: `Playbook: ${entries.length} entries from ${files.join(", ")}; catalogue ${catalogues.join(", ")}; ${reading}`,
     };
 }

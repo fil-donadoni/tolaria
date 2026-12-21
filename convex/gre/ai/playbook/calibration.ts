@@ -50,6 +50,17 @@
 // The service holds the curve the same way and serves it in its answer
 // (contract 5); the pull is read off it here, on Tolaria's side only.
 //
+// THE POLICY'S PROPOSAL (contract 7, issue #13809). When the answer carries
+// the Playbook Policy's reading, the root proposal is the Policy's top-scored
+// candidate, and its pull is read off the Policy's MARGIN curve — the top
+// score less the second, `p = σ(intercept + slope · margin + candidatesSlope ·
+// ln(n))`, fitted in cross-validation over the store by the private export —
+// the same share of the room above chance (`playbookPolicyPull`). A sure
+// proposal pulls more than a close call. The likeness reading stays in the
+// proposal for the DecisionTrace — the entries behind the Policy's move, and
+// the move it would have proposed — and pulls nothing
+// (`policyProposalOfAnswer`).
+//
 // Pure, no engine import: the export's engine half and a script both read it.
 
 import type { PlaybookProposal } from "./consult";
@@ -57,9 +68,11 @@ import {
     PLAYBOOK_CONTRACT_VERSION,
     playbookEntryUnit,
     playbookLeaveOutAnswer,
+    playbookSupportConfidence,
     proposalOfAnswer,
     type PlaybookAnswer,
     type PlaybookCurve,
+    type PlaybookPolicyCurve,
 } from "./contract";
 import type { PlaybookSourceKind } from "./source";
 import type { PlaybookEntry } from "./types";
@@ -225,6 +238,98 @@ export function calibratedProposalOfAnswer(
             proposal.confidence,
             proposal.candidateCount
         ),
+    };
+}
+
+/** The pull of the Policy's proposal, in [0, 1]: its margin curve's
+ *  probability above chance among `candidates`, as a share of the room above
+ *  chance — `playbookPull`'s reading over the margin instead of the
+ *  likeness confidence. 0 at or below chance, with fewer than two
+ *  candidates, with no curve, and under a curve that does not rise with the
+ *  margin. */
+export function playbookPolicyPull(
+    curve: PlaybookPolicyCurve | null | undefined,
+    margin: number,
+    candidates: number
+): number {
+    if (!curve || !(curve.slope > 0) || candidates < 2) return 0;
+    if (!Number.isFinite(margin) || margin < 0) return 0;
+    const p = sigmoid(
+        curve.intercept +
+            curve.slope * margin +
+            curve.candidatesSlope * Math.log(candidates)
+    );
+    const chance = 1 / candidates;
+    if (!(p > chance)) return 0;
+    return (p - chance) / (1 - chance);
+}
+
+/** The top score less the second among `scores`; 0 with fewer than two, or
+ *  on a tie at the top. */
+export function playbookPolicyMargin(scores: readonly number[]): number {
+    let first = -Infinity;
+    let second = -Infinity;
+    for (let c = 0; c < scores.length; c++) {
+        const score = scores[c];
+        if (score > first) {
+            second = first;
+            first = score;
+        } else if (score > second) {
+            second = score;
+        }
+    }
+    return scores.length < 2 ? 0 : first - second;
+}
+
+/** The root proposal `answer` makes through the Policy's reading (contract
+ *  7, issue #13809): its top-scored candidate, pulling what the margin curve
+ *  says. The likeness reading rides beside it, pulling nothing: the entries
+ *  supporting the Policy's candidate, the nearest entry read, and the
+ *  candidate the likeness reading itself proposes. `null` when the answer
+ *  carries no Policy reading — none held, an uncovered question, an answer
+ *  of an older contract — or the Policy proposes no candidate of the
+ *  answer. */
+export function policyProposalOfAnswer(
+    answer: PlaybookAnswer
+): PlaybookProposal | null {
+    if (answer.contract !== PLAYBOOK_CONTRACT_VERSION) return null;
+    const policy = answer.policy;
+    if (!policy || policy.proposal === null) return null;
+    const { candidates } = answer;
+    if (
+        policy.scores.length !== candidates.length ||
+        policy.proposal < 0 ||
+        policy.proposal >= candidates.length
+    ) {
+        return null;
+    }
+    const row = candidates.find((c) => c.index === policy.proposal);
+    const support = row ? row.support.slice() : [];
+    let nearest = Infinity;
+    for (let i = 0; i < candidates.length; i++) {
+        const list = candidates[i].support;
+        for (let j = 0; j < list.length; j++) {
+            if (list[j].distance < nearest) nearest = list[j].distance;
+        }
+    }
+    const margin = playbookPolicyMargin(policy.scores);
+    return {
+        index: policy.proposal,
+        nearestDistance: nearest,
+        support,
+        confidence: playbookSupportConfidence(support),
+        candidateCount: candidates.length,
+        pull: playbookPolicyPull(policy.curve, margin, candidates.length),
+        policy: {
+            margin,
+            likeness:
+                answer.proposal === null
+                    ? null
+                    : {
+                          index: answer.proposal,
+                          confidence: answer.confidence ?? 0,
+                      },
+        },
     };
 }
 

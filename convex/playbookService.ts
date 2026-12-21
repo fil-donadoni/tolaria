@@ -92,7 +92,7 @@ export type PlaybookAskResult =
     | { answered: true; answer: PlaybookAnswer }
     | {
           answered: false;
-          absence: Exclude<PlaybookAbsence, "mismatch">;
+          absence: Exclude<PlaybookAbsence, "mismatch" | "no-policy">;
       };
 
 /** A named vector as the contract spells it: `[name, count]` rows, names

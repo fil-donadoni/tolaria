@@ -768,4 +768,22 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
         name: "playbook-calibrated-scale-4",
         evalWeights: { playbookRootWeight: 4 },
     },
+    // PRD issue #13792, issue #13809 — the Brain + Policy arm: the root
+    // proposal is the Playbook Policy's, its pull off the margin curve, and
+    // `playbookRootWeight` the pull at full confidence. The second guard: the
+    // blade `must` floor read under it before any weight is proposed for
+    // shipping. The blade runner refuses these without a Policy
+    // (`BLADE_PLAYBOOK_POLICY`); the shipped weight stays 0.
+    "playbook-policy-weight-1": {
+        name: "playbook-policy-weight-1",
+        evalWeights: { playbookRootWeight: 1 },
+    },
+    "playbook-policy-weight-2": {
+        name: "playbook-policy-weight-2",
+        evalWeights: { playbookRootWeight: 2 },
+    },
+    "playbook-policy-weight-4": {
+        name: "playbook-policy-weight-4",
+        evalWeights: { playbookRootWeight: 4 },
+    },
 };
