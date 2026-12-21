@@ -69,6 +69,12 @@ export const KNOWN_REVIEWED_DISAGREEMENTS: readonly KnownReviewedDisagreement[] 
             reason: "its body is a closure with no script beside it: no rule can read it",
         },
         {
+            // Raven's Crime
+            cardId: "7ced5797-5de0-43ca-9dc9-e48912333a70",
+            rule: "discard.enabler",
+            reason: "its retrace discards a land card of its controller's to cast it from the graveyard, the discard the owner counts on every other retrace card: the judgement weighed the target player's discard, aimed at an opponent",
+        },
+        {
             // Mind Bomb
             cardId: "0ee810a5-f0f9-4b73-8194-3d1344784050",
             rule: "discard.enabler",
