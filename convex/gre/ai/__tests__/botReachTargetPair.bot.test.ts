@@ -76,6 +76,40 @@ describe("botReachSpec — a hostile pair of creature targets poses two opposing
         ).toEqual(BASE_OPPOSING);
     });
 
+    it("seats nothing more for a pair the spell helps", () => {
+        expect(
+            opposingBattlefield(
+                sorcery([
+                    {
+                        op: "counters",
+                        action: "add",
+                        counter: "+1/+1",
+                        target: { target: 0 },
+                        count: 1,
+                    },
+                    {
+                        op: "counters",
+                        action: "add",
+                        counter: "+1/+1",
+                        target: { target: 1 },
+                        count: 1,
+                    },
+                ] as EffectOp[])
+            )
+        ).toEqual(BASE_OPPOSING);
+    });
+
+    it("seats nothing more for a pair the holder controls", () => {
+        expect(
+            opposingBattlefield(
+                sorcery([DESTROY_IF_SAME_COLORS], {
+                    ...NONBLACK_PAIR,
+                    controller: "you",
+                })
+            )
+        ).toEqual(BASE_OPPOSING);
+    });
+
     it("seats nothing more for a range count (up to two may announce one)", () => {
         expect(
             opposingBattlefield(
