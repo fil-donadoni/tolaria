@@ -73,6 +73,7 @@ import {
     quarantineContestedPositions,
     type VerdictQuarantine,
 } from "./quarantine";
+import { RETIRED_VERDICTS } from "./retired";
 import { sha256Hex } from "./sha256";
 import { readingOfAttestations } from "./grade";
 import type {
@@ -165,7 +166,8 @@ export type VerdictObjectStatus =
     | "rejected"
     | "in-registry"
     | "incomplete-pair"
-    | "lane-fixture";
+    | "lane-fixture"
+    | "retired";
 
 /** One verdict object's classification. `reasons` is empty exactly when the
  *  object is promotable. */
@@ -190,6 +192,10 @@ export type StoreValidation = {
     resolutionProblems: { name: string; reason: string }[];
     /** The promotable verdicts' payloads, sorted by id. */
     promotable: StoredVerdictPayload[];
+    /** The retired verdicts' payloads (`RETIRED_VERDICTS`), sorted by id:
+     *  never promotable, kept so the exam step can carry a fit-side one in
+     *  the lock until a Promotion drops it. */
+    retired: StoredVerdictPayload[];
     /** The classification of every integral verdict — the contested-position
      *  metric a promotion prints. */
     quarantine: VerdictQuarantine<VerdictJudgement>;
@@ -268,7 +274,8 @@ export function validateStoreObjects(
     attestationObjects: readonly StoreObject[],
     rebuild: VerdictRebuildCheck,
     registry: readonly Verdict[] = [],
-    resolutionObjects: readonly StoreObject[] = []
+    resolutionObjects: readonly StoreObject[] = [],
+    retiredVerdicts: ReadonlyMap<string, string> = RETIRED_VERDICTS
 ): StoreValidation {
     // Attestations first, so the check:ui lane's fixtures that leaked before
     // the outbox refused them (issue #4905) are known before any verdict is
@@ -335,13 +342,35 @@ export function validateStoreObjects(
         }
     }
 
+    // Retired verdicts (issue #13839) leave before the quarantine, so one
+    // never keeps a position contested; their attestations go with them.
+    const retired: StoredVerdictPayload[] = [];
+    const readableIds = [...readable.keys()].sort(byString);
+    for (let i = 0; i < readableIds.length; i++) {
+        const verdictId = readableIds[i];
+        const why = retiredVerdicts.get(verdictId);
+        if (why === undefined) continue;
+        retired.push({ verdictId, payload: readable.get(verdictId)! });
+        readable.delete(verdictId);
+        rows.push({
+            name: verdictObjectName(verdictId),
+            verdictId,
+            status: "retired",
+            reasons: [`retired — ${why}`],
+        });
+    }
+    const retiredIds = new Set(retired.map((e) => e.verdictId));
+
     const attestations: VerdictAttestation[] = [];
     const attestationList = realAttestations;
     for (let i = 0; i < attestationList.length; i++) {
         const attestation = attestationList[i];
         if (readable.has(attestation.verdictId)) {
             attestations.push(attestation);
-        } else if (!invalidIds.has(attestation.verdictId)) {
+        } else if (
+            !invalidIds.has(attestation.verdictId) &&
+            !retiredIds.has(attestation.verdictId)
+        ) {
             attestationProblems.push({
                 name: nameOf.get(attestation) as string,
                 reason: `attests ${attestation.verdictId}, which the store holds no verdict object for`,
@@ -495,6 +524,7 @@ export function validateStoreObjects(
             verdictId: v.verdictId,
             payload: v.judgement,
         })),
+        retired,
         quarantine,
     };
 }
@@ -699,6 +729,10 @@ function lockedExamSide(
         ),
         ...q.implicitOnly,
         ...q.unattested,
+        ...validation.retired.map((e) => ({
+            verdictId: e.verdictId,
+            judgement: e.payload as VerdictJudgement,
+        })),
     ];
     for (let i = 0; i < known.length; i++) {
         const v = known[i];
@@ -797,6 +831,12 @@ export type ExamPlan = {
     /** Locked exam Verdicts whose reading this plan changes, sorted: a
      *  regrade read from their attestations (the review's "both stand"). */
     regraded: string[];
+    /** Retired exam Verdicts this plan drops from the lock, in lock order,
+     *  each with why (`RETIRED_VERDICTS`, issue #13839). */
+    retired: { verdictId: string; why: string }[];
+    /** Retired fit-side Verdicts, in lock order: carried unchanged, because
+     *  dropping one moves the weights — the next Promotion drops it. */
+    retiredFitSide: string[];
     /** Promotable ids left out of the lock, each with why — they wait for a
      *  Promotion. */
     skipped: { verdictId: string; why: string }[];
@@ -846,12 +886,31 @@ export function planExam(
         promotable,
         examSide
     );
+    const retiredById = new Map(
+        validation.retired.map((e) => [e.verdictId, e])
+    );
     const kept: StoredVerdictPayload[] = [];
     const corrected: ExamPlan["corrected"] = [];
+    const retired: ExamPlan["retired"] = [];
+    const retiredFitSide: string[] = [];
     for (let i = 0; i < lockedIds.length; i++) {
         const verdictId = lockedIds[i];
         const entry = promotable.get(verdictId);
         const concession = conceded.get(verdictId);
+        const retiredEntry = retiredById.get(verdictId);
+        if (retiredEntry !== undefined) {
+            if (examSide.has(verdictId)) {
+                const why = rowById.get(verdictId)?.reasons.join("; ") ?? "";
+                retired.push({
+                    verdictId,
+                    why: why.replace(/^retired — /, ""),
+                });
+            } else {
+                kept.push(retiredEntry);
+                retiredFitSide.push(verdictId);
+            }
+            continue;
+        }
         if (entry === undefined && concession !== undefined) {
             // The corrected Verdict takes the conceded one's place, in its
             // slot: the order of everything else is untouched.
@@ -914,7 +973,9 @@ export function planExam(
     }
     const namedIds = named.map((e) => e.verdictId);
     const entries = kept.concat(named);
-    const replacedIds = new Set(corrected.map((c) => c.replaces));
+    const replacedIds = new Set(
+        corrected.map((c) => c.replaces).concat(retired.map((r) => r.verdictId))
+    );
     const correctedIds = corrected.map((c) => c.verdictId);
     // A locked exam Verdict is re-read from its attestations, so a regrade
     // (the review's "both stand", a Preferred attestation) reaches the lock
@@ -970,13 +1031,18 @@ export function planExam(
         ...(Object.keys(corrections).length === 0 ? {} : { corrections }),
     };
     const noop =
-        named.length === 0 && corrected.length === 0 && regraded.length === 0;
+        named.length === 0 &&
+        corrected.length === 0 &&
+        regraded.length === 0 &&
+        retired.length === 0;
     return {
         lock: noop && current !== null ? current : lock,
         entries,
         named: namedIds,
         corrected,
         regraded,
+        retired,
+        retiredFitSide,
         skipped: [...skippedWhy.entries()]
             .map(([verdictId, why]) => ({ verdictId, why }))
             .sort((a, b) => byString(a.verdictId, b.verdictId)),
@@ -990,7 +1056,7 @@ export function formatExamReport(plan: ExamPlan, lockedBefore: number): string {
     const examN = plan.lock.examIds?.length ?? 0;
     const out = [
         `== Verdict exam (issue #10851, ADR 0186 Decision 7) — player Verdicts the Weight Fit never reads`,
-        `  lock                   : ${lockedBefore} → ${plan.lock.verdictIds.length} verdicts (+${plan.named.length}, all on the exam side; ${plan.corrected.length} corrected in place; ${plan.regraded.length} regraded)`,
+        `  lock                   : ${lockedBefore} → ${plan.lock.verdictIds.length} verdicts (+${plan.named.length}, all on the exam side; ${plan.corrected.length} corrected in place; ${plan.regraded.length} regraded; ${plan.retired.length} retired)`,
         `  exam side by rule      : ${examN} verdicts`,
         `  pack                   : packs/${plan.lock.packHash}.jsonl.gz`,
         `  weights moved          : 0 (the fit side is unchanged)`,
@@ -1018,6 +1084,21 @@ export function formatExamReport(plan: ExamPlan, lockedBefore: number): string {
             );
         }
     }
+    if (plan.retired.length > 0) {
+        out.push(
+            `\n== retired exam verdicts dropped from the lock (${plan.retired.length}) — they stay in the store, counted nowhere`
+        );
+        for (let i = 0; i < plan.retired.length; i++) {
+            const r = plan.retired[i];
+            out.push(`  ${r.verdictId}`, `    ${r.why}`);
+        }
+    }
+    if (plan.retiredFitSide.length > 0) {
+        out.push(
+            `\n== retired fit-side verdicts kept until a Promotion (${plan.retiredFitSide.length}) — dropping one moves the weights`
+        );
+        out.push(...plan.retiredFitSide.map((id) => `  ${id}`));
+    }
     if (plan.skipped.length > 0) {
         out.push(`\n== promotable verdicts left out (${plan.skipped.length})`);
         for (let i = 0; i < plan.skipped.length; i++) {
@@ -1043,6 +1124,7 @@ export function formatStoreValidation(validation: StoreValidation): string {
         `  in-registry          : ${count("in-registry")}`,
         `  incomplete-pair      : ${count("incomplete-pair")}`,
         `  lane-fixture         : ${count("lane-fixture")}`,
+        `  retired              : ${count("retired")}`,
         `attestation problems   : ${validation.attestationProblems.length}`,
         `resolution problems    : ${validation.resolutionProblems.length}`,
     ];

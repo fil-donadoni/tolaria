@@ -45,6 +45,7 @@ import {
 } from "./gre/ai/verdicts/resolution";
 import { currentAttestations } from "./gre/ai/verdicts/currentAttestation";
 import { withoutLaneFixtures } from "./gre/ai/verdicts/laneFixture";
+import { RETIRED_VERDICTS } from "./gre/ai/verdicts/retired";
 import { readingOf, readingShapeProblem } from "./gre/ai/verdicts/reading";
 import { sha256Hex, utf8Bytes } from "./gre/ai/verdicts/sha256";
 import type {
@@ -1099,7 +1100,8 @@ async function readAll<T>(
  * only what a promotion already selected, so it cannot serve this.
  */
 export async function readStoredCorpus(
-    store: VerdictStoreReader
+    store: VerdictStoreReader,
+    retired: ReadonlyMap<string, string> = RETIRED_VERDICTS
 ): Promise<StoredVerdictCorpus> {
     // A listing is not a snapshot: another deployment's drain may store a
     // verdict and then its attestation while this reads. So the listings run
@@ -1120,14 +1122,19 @@ export async function readStoredCorpus(
     // verdict only a fixture attests, unread.
     // Each author's word as it stands: the newest of their revisions (issue
     // #11395) — so a fixture revised into a real word is read as the real one.
-    const { attestations, fixtureOnlyVerdictIds } = withoutLaneFixtures(
-        currentAttestations(allAttestations)
-    );
+    const { attestations: unfixtured, fixtureOnlyVerdictIds } =
+        withoutLaneFixtures(currentAttestations(allAttestations));
+    // A retired verdict (`RETIRED_VERDICTS`, issue #13839) is never read,
+    // and neither is any attestation of it.
+    const attestations = unfixtured.filter((a) => !retired.has(a.verdictId));
     const verdicts = await readAll(
         store,
         verdictNames.filter((name) => {
             const id = verdictIdOfObjectName(name);
-            return id === null || !fixtureOnlyVerdictIds.has(id);
+            return (
+                id === null ||
+                (!fixtureOnlyVerdictIds.has(id) && !retired.has(id))
+            );
         }),
         decodeVerdictObject
     );

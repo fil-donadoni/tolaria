@@ -109,6 +109,27 @@ describe("the review corpus — store and outbox merged", () => {
         expect(pass.judgement.spec).toEqual(POSITION.spec);
     });
 
+    it("never reads a retired verdict or its attestations (issue #13839)", async () => {
+        const store = createMemoryVerdictStore();
+        for (const judgement of [PASS, BOLT]) {
+            await putVerdict(store, judgement);
+            await putAttestation(store, {
+                verdictId: verdictIdOf(judgement),
+                author: "prod-a:alice",
+                sourceAxis: "explicit",
+                createdAt: 100,
+            });
+        }
+        const corpus = await readStoredCorpus(
+            store,
+            new Map([[verdictIdOf(PASS), "spec is not the answered position"]])
+        );
+        expect(corpus.verdicts.map(verdictIdOf)).toEqual([verdictIdOf(BOLT)]);
+        expect(corpus.attestations.map((a) => a.verdictId)).toEqual([
+            verdictIdOf(BOLT),
+        ]);
+    });
+
     it("collapses a judgement present in both the store and a row not yet slimmed", async () => {
         const store = createMemoryVerdictStore();
         await putVerdict(store, PASS);
