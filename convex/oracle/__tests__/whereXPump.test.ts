@@ -180,7 +180,7 @@ describe("where-X pump — refused neighbours (fail-closed)", () => {
         ],
         [
             "an amount no fixture reads for a pump",
-            "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is your speed.",
+            "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is the number of basic land types among lands you control.",
         ],
     ])("%s stays refused", (_form, text) => {
         expect(compileCard(probe(text)).state).not.toBe("ready");
