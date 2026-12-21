@@ -8,7 +8,6 @@ import {
     fsModuleCacheOptions,
     gateChildEnv,
 } from "../lib/vitest-fs-cache";
-import { HEALTH_SCRIPTS } from "../lib/health-step";
 
 /**
  * vitest's filesystem module cache: on for a bare targeted run, off in every
@@ -140,9 +139,6 @@ describe("every gate reaches scripts/gate.ts", () => {
     // The steps `release` runs through package scripts; the two that run
     // vitest are the direct gate scripts above.
     it("the release's vitest steps are gate scripts", () => {
-        expect(HEALTH_SCRIPTS).toEqual(
-            expect.arrayContaining(["check:all", "test"])
-        );
         for (const step of ["check:all", "test"])
             expect(scripts[step]).toMatch(/^bun scripts\/gate\.ts /);
     });

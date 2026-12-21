@@ -10,64 +10,6 @@
  */
 
 /**
- * The full gate, in series, stopping at the first red — the name of the
- * failing entry is what the RED verdict records as `failedStep`.
- *
- * `smoke:browser` (issue #12426) is the one step that is not offline: it
- * needs the local deployment and a browser, which is why it is not in
- * `check:all`. It is LAST, after every offline verdict, and it is a RELEASE
- * step: `bun run release` (`--release`) runs it, batch health never does
- * (issue #5378). It runs OUTSIDE the heavy-mutex hold, in its
- * own worktree when the offline half already stands. The verdict is still ONE
- * record per tip: offline green + browser green = GREEN. A browser step the
- * environment cut short is `infra` (`lib/health-verdict.ts`); one the tree
- * failed is RED.
- *
- * `check:ui --all`, the every-surface walk, is in NO automated run: 52 walks over three weeks found zero tree defects, and a layout
- * change comes only from a `src/**` diff, which pays its own scoped walk. It
- * stays a command run by hand (`PR_RECEIPT_GUARDS` below).
- *
- * THE RULE IS COST, NOT PHASE: a guard whose measured cost is
- * ≤ 10 s on the heavy tier belongs in a lane (the classifier's plan,
- * `check-lane.ts`); health-only is for guards that cost more, and each one is named in
- * `HEALTH_ONLY_GUARDS` below with its measured cost. A new guard states its
- * measured cost in its PR. The rule it replaced — "a new guard goes on
- * `health`, never on a PR-phase gate" — protected PRs from
- * COST, and applied to guards that cost nothing it only moved their failure
- * to the most expensive place: 19 of 40 RED tips in 14 days were violations
- * a 3-second check would have refused at `land`.
- *
- * `check:gaps`, `check:targets` and `check:test-hygiene` are the script
- * cheap guards (`CHEAP_GUARDS` in `check-lane.ts`, with their measured costs
- * and admission paths). They run in the lane on every diff that can move them
- * AND stay here, because health is the full gate — the lane is only where a
- * violation is first seen. The fourth row, `blade-index`, is a
- * bot-node vitest file, not a script: health runs it in the `test` step
- * (`test:bot`), never as an entry of this list. Here they run AFTER `check:all`, which holds
- * `check:oracle`: an un-regenerated lockfile is lockfile DRIFT, and that is
- * the error a reader must see, not a census computed off a stale file.
- * `check:targets` reads the same lockfile and allowlist as `check:gaps`, and
- * follows it.
- *
- * Exported so `check-gaps.test.ts` can assert the membership rather than
- * re-derive it from a regex over `health-main.ts` (which carries the gate's
- * zero-import constraint and cannot be imported by a test — it runs `main()`
- * on load).
- */
-export const HEALTH_SCRIPTS: readonly string[] = [
-    "worktree:init",
-    "check:all",
-    "check:gaps",
-    "check:targets",
-    "check:cube-ratings",
-    "check:test-hygiene",
-    "check:issue-log-comments",
-    "check:duplicate-test-blocks",
-    "test",
-    "smoke:browser",
-];
-
-/**
  * The guards that are not vitest, run by Scheduled Health's `guards` job
  * (`scripts/health-guards.ts`, issue #12436): the whole-tree scans, ratchets
  * and censuses, and `check:ts` over the test files too — the Batch Gate
@@ -177,7 +119,7 @@ export const MAINTENANCE_SCRIPTS: Readonly<
  * browser; a lane is offline), never a health or `release` step (issue
  * #6143). `check-lane.test.ts`'s census accepts a `check:*` script here as
  * placed, and reds on one that is also in a lane, in `HEALTH_ONLY_GUARDS` or
- * among `HEALTH_SCRIPTS`.
+ * among `HEALTH_GUARD_STEPS`.
  */
 export const PR_RECEIPT_GUARDS: Readonly<
     Record<string, { measuredCostS: number; measured: string; why: string }>

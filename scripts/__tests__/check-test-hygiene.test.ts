@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import { HEALTH_SCRIPTS } from "../lib/health-step";
+import { HEALTH_GUARD_STEPS } from "../lib/health-step";
 import {
     HYGIENE_CORPUS_FLOOR,
     hygieneVerdict,
@@ -122,10 +122,10 @@ describe("check:test-hygiene — the wiring", () => {
     });
 
     it("is a health step, after check:targets", () => {
-        expect(HEALTH_SCRIPTS).toContain("check:test-hygiene");
-        expect(HEALTH_SCRIPTS.indexOf("check:test-hygiene")).toBeGreaterThan(
-            HEALTH_SCRIPTS.indexOf("check:targets")
-        );
+        expect(HEALTH_GUARD_STEPS).toContain("check:test-hygiene");
+        expect(
+            HEALTH_GUARD_STEPS.indexOf("check:test-hygiene")
+        ).toBeGreaterThan(HEALTH_GUARD_STEPS.indexOf("check:targets"));
     });
 
     // Never composed into `check:pr` / `check:all`, which every diff pays

@@ -627,12 +627,12 @@
     {
         "file": "scripts/__tests__/check-gaps.test.ts",
         "test": "check:gaps runs in health and in the lane, composed by no package script > is a health step",
-        "reason": "Membership check: HEALTH_SCRIPTS (independent list) includes \"check:gaps\"."
+        "reason": "Membership check: HEALTH_GUARD_STEPS (independent list) includes \"check:gaps\"."
     },
     {
         "file": "scripts/__tests__/check-gaps.test.ts",
-        "test": "check:gaps runs in health and in the lane, composed by no package script > runs after check:all, which owns the lockfile drift guard",
-        "reason": "Ordering invariant: check:gaps runs after check:all in HEALTH_SCRIPTS."
+        "test": "check:gaps runs in health and in the lane, composed by no package script > runs after check:oracle, which owns the lockfile drift guard",
+        "reason": "Ordering invariant: check:gaps runs after check:oracle in HEALTH_GUARD_STEPS."
     },
     {
         "file": "scripts/__tests__/check-guards-scope.test.ts",
@@ -651,7 +651,7 @@
     },
     {
         "file": "scripts/__tests__/check-targets.test.ts",
-        "test": "check:targets runs in health and in the lane, composed by no package script > is a health step, after check:all (lockfile drift) and check:gaps",
+        "test": "check:targets runs in health and in the lane, composed by no package script > is a health step, after check:oracle (lockfile drift) and check:gaps",
         "reason": "Membership + ordering invariant: check:targets is a health step after check:gaps/check:all."
     },
     {
@@ -982,7 +982,7 @@
     {
         "file": "scripts/__tests__/check-test-hygiene.test.ts",
         "test": "check:test-hygiene — the wiring > is a health step, after check:targets",
-        "reason": "Membership + ordering invariant: check:test-hygiene is a health step after check:targets in HEALTH_SCRIPTS (independent list)."
+        "reason": "Membership + ordering invariant: check:test-hygiene is a health step after check:targets in HEALTH_GUARD_STEPS (independent list)."
     },
     {
         "file": "convex/gre/effects/__tests__/effectFieldKeySets.test.ts",
@@ -1026,18 +1026,18 @@
     },
     {
         "file": "scripts/__tests__/health-step.test.ts",
-        "test": "HEALTH_SCRIPTS — only the steps that prove the tree (issue #5458) > leaves check:convex-heap to the maintenance tier, never gated",
-        "reason": "Partition check across three independently declared tiers (HEALTH_SCRIPTS, HEALTH_ONLY_GUARDS, MAINTENANCE_SCRIPTS): the member lives in exactly one."
+        "test": "HEALTH_GUARD_STEPS — only the steps that prove the tree (issue #5458) > leaves check:convex-heap to the maintenance tier, never gated",
+        "reason": "Partition check across three independently declared tiers (HEALTH_GUARD_STEPS, HEALTH_ONLY_GUARDS, MAINTENANCE_SCRIPTS): the member lives in exactly one."
     },
     {
         "file": "scripts/__tests__/health-step.test.ts",
-        "test": "HEALTH_SCRIPTS — only the steps that prove the tree (issue #5458) > runs no check:ui step: the full walk is by hand, a PR-receipt guard (issue #6143)",
-        "reason": "Partition check across three independently declared tiers (HEALTH_SCRIPTS, HEALTH_ONLY_GUARDS, PR_RECEIPT_GUARDS): check:ui lives in the PR-receipt tier only, so no automated run walks it."
+        "test": "HEALTH_GUARD_STEPS — only the steps that prove the tree (issue #5458) > runs no check:ui step: the full walk is by hand, a PR-receipt guard (issue #6143)",
+        "reason": "Partition check across three independently declared tiers (HEALTH_GUARD_STEPS, HEALTH_ONLY_GUARDS, PR_RECEIPT_GUARDS): check:ui lives in the PR-receipt tier only, so no automated run walks it."
     },
     {
         "file": "scripts/__tests__/health-step.test.ts",
-        "test": "HEALTH_SCRIPTS — only the steps that prove the tree (issue #5458) > never runs a maintenance script, nor a health-only guard as maintenance",
-        "reason": "Disjointness census over MAINTENANCE_SCRIPTS vs HEALTH_SCRIPTS and HEALTH_ONLY_GUARDS, for every member, not a literal."
+        "test": "HEALTH_GUARD_STEPS — only the steps that prove the tree (issue #5458) > never runs a maintenance script, nor a health-only guard as maintenance",
+        "reason": "Disjointness census over MAINTENANCE_SCRIPTS vs HEALTH_GUARD_STEPS and HEALTH_ONLY_GUARDS, for every member, not a literal."
     },
     {
         "file": "scripts/__tests__/generated-artifact-merge.test.ts",

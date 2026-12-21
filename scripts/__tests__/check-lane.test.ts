@@ -50,7 +50,7 @@ import {
 } from "../lib/revert-restores";
 import {
     HEALTH_ONLY_GUARDS,
-    HEALTH_SCRIPTS,
+    HEALTH_GUARD_STEPS,
     LANE_COST_BUDGET_S,
     MAINTENANCE_SCRIPTS,
     PR_RECEIPT_GUARDS,
@@ -1670,7 +1670,7 @@ describe("check-lane — cheap census guards run in the lane (issue #4963)", () 
     });
 
     it("stays in health too — health is the full gate", () => {
-        // A script guard is a HEALTH_SCRIPTS step. A vitest-file guard is
+        // A script guard is a HEALTH_GUARD_STEPS step. A vitest-file guard is
         // covered by health's `test` step: its command names one project,
         // `test:app` or `test:bot` runs that project, and the project
         // selects the file, which must exist (issue #5940; a `node-engine`
@@ -1691,7 +1691,7 @@ describe("check-lane — cheap census guards run in the lane (issue #4963)", () 
         for (const guard of CHEAP_GUARDS) {
             if (guard.diffOnly) continue;
             if (guard.command === undefined) {
-                expect(HEALTH_SCRIPTS, guard.id).toContain(guard.id);
+                expect(HEALTH_GUARD_STEPS, guard.id).toContain(guard.id);
                 continue;
             }
             // The file is the command's one test path; a `-t` filter may
@@ -1906,9 +1906,7 @@ describe("check-lane — every check:* script is in a lane or health-only by cos
     }
 
     const checks = () =>
-        Object.keys(pkg.scripts).filter(
-            (n) => n.startsWith("check:")
-        );
+        Object.keys(pkg.scripts).filter((n) => n.startsWith("check:"));
 
     it("every check:* script is in a lane, in HEALTH_ONLY_GUARDS, in MAINTENANCE_SCRIPTS or in PR_RECEIPT_GUARDS", () => {
         const reach = laneReachable();
@@ -1935,7 +1933,7 @@ describe("check-lane — every check:* script is in a lane or health-only by cos
             expect(name in HEALTH_ONLY_GUARDS, name).toBe(false);
             expect(name in MAINTENANCE_SCRIPTS, name).toBe(false);
             expect(
-                HEALTH_SCRIPTS.map((e) => e.split(/\s+/)[0]),
+                HEALTH_GUARD_STEPS.map((e) => e.split(/\s+/)[0]),
                 name
             ).not.toContain(name);
             expect(measured.length, name).toBeGreaterThan(10);
@@ -1952,7 +1950,7 @@ describe("check-lane — every check:* script is in a lane or health-only by cos
             expect(reach.has(name), `${name} is in a lane`).toBe(false);
             expect(name in HEALTH_ONLY_GUARDS, name).toBe(false);
             expect(
-                HEALTH_SCRIPTS.map((e) => e.split(/\s+/)[0]),
+                HEALTH_GUARD_STEPS.map((e) => e.split(/\s+/)[0]),
                 name
             ).not.toContain(name);
             expect(measured.length, name).toBeGreaterThan(10);
