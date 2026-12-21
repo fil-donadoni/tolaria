@@ -29356,9 +29356,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // MUST. Issue #12000 — at 4 life, a tapped 11/11 that any artifact
         // entering makes unblockable for the turn, and an opponent holding
         // the artifact makers to do it before combat. Elking it is the only
-        // line that survives. The reduced form of the held-out Verdict
-        // `v1-93cf5f1f8e91…` (engine bookkeeping dropped, so the Verdict keeps
-        // its held-out place).
+        // line that survives. Reduced from the Verdict `v1-93cf5f1f8e91…`,
+        // since retired (its spec lacks the monarch, issue #13839); this
+        // entry stands on its own board.
         label: "lethal next turn: Oko elks the attacker an artifact makes unblockable",
         classification: { kind: "absolute" },
         spec: {

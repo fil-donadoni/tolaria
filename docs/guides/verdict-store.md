@@ -165,6 +165,13 @@ Nothing is deleted. The rejected verdict and its
 at the same position reopens it, and changing your mind is a newer
 [resolution](#g-resolution), never an edit.
 
+A verdict whose spec is not the position that was answered (a field the
+Scenario Spec did not lower yet when it was captured) is **retired**: its id
+and why go in `RETIRED_VERDICTS` (`convex/gre/ai/verdicts/retired.ts`, issue
+#13839). The objects stay in the [bucket](#g-bucket); the review corpus never
+reads the verdict or its attestations, and `verdicts:validate` lists it as
+`retired`, never promotable.
+
 The same page opens any single verdict by id to judge it cold. That judgement
 goes through `verdicts:submit` like a quiz answer: agreeing attests the
 verdict, disagreeing contests the position.
@@ -387,7 +394,9 @@ the decision on the permanent split.
    by the corrected verdict its resolution accepts, which is then named in
    `examIds`. The lock records the swap in `corrections`; the conceded
    verdict stays in the [bucket](#g-bucket), rejected with its reason, and
-   leaves the lock. Any
+   leaves the lock. Third, a retired exam verdict leaves the lock and the
+   report names it with its reason; a retired fit-side one stays until a
+   [promotion](#g-promotion) drops it. Any
    other locked verdict that is no longer promotable stops the run, because
    dropping it would move the weights. A Minimal Pair enters whole or not at
    all: a half whose anchor is already locked waits for a promotion, and a

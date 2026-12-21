@@ -628,3 +628,79 @@ describe('a "both stand" regrade reaches the lock on the exam step (PRD issue #1
         expect(plan.lock.readings).toBeUndefined();
     });
 });
+
+describe("a retired Verdict leaves the exam, and the fit only with a Promotion (issue #13839)", () => {
+    const REASON = "captured before the monarch reached the Scenario Spec";
+    const validateRetiring = async (
+        store: MemoryVerdictStore,
+        retired: ReadonlyMap<string, string>
+    ) =>
+        validateStoreObjects(
+            await listing(store, VERDICT_OBJECT_PREFIX),
+            await listing(store, ATTESTATION_OBJECT_PREFIX),
+            () => null,
+            [],
+            await listing(store, RESOLUTION_OBJECT_PREFIX),
+            retired
+        );
+
+    it("is never promotable, and says why", async () => {
+        const store = createMemoryVerdictStore();
+        const id = await stored(store, judgementAt(1));
+        const validation = await validateRetiring(
+            store,
+            new Map([[id, REASON]])
+        );
+        expect(validation.promotable).toEqual([]);
+        expect(validation.rows.find((r) => r.verdictId === id)).toMatchObject({
+            status: "retired",
+            reasons: [expect.stringContaining(REASON)],
+        });
+    });
+
+    it("drops a retired exam Verdict from the lock, its reading with it, and is a no-op re-run", async () => {
+        const store = createMemoryVerdictStore();
+        const fitId = await stored(store, boardHashing(true));
+        const locked = planPromotion(null, await validate(store)).lock;
+        const examId = await stored(store, judgementAt(700));
+        const keptId = await stored(store, judgementAt(701));
+        const exam = planExam(locked, await validate(store), NO_TEST_POSITIONS);
+        expect(exam.lock.examIds?.sort()).toEqual([examId, keptId].sort());
+
+        const retired = new Map([[examId, REASON]]);
+        const validation = await validateRetiring(store, retired);
+        const plan = planExam(exam.lock, validation, NO_TEST_POSITIONS);
+        expect(plan.noop).toBe(false);
+        expect(plan.retired).toEqual([{ verdictId: examId, why: REASON }]);
+        expect(plan.lock.verdictIds).toEqual([fitId, keptId]);
+        expect(plan.lock.examIds).toEqual([keptId]);
+        expect(plan.lock.readings?.[examId]).toBeUndefined();
+        expect(plan.entries.map((e) => e.verdictId)).toEqual([fitId, keptId]);
+
+        const again = planExam(plan.lock, validation, NO_TEST_POSITIONS);
+        expect(again.noop).toBe(true);
+        expect(again.lock).toEqual(plan.lock);
+    });
+
+    it("keeps a retired fit-side Verdict locked until a Promotion, which drops it", async () => {
+        const store = createMemoryVerdictStore();
+        const fitId = await stored(store, boardHashing(true));
+        const otherId = await stored(store, boardHashing(true, 600));
+        const locked = planPromotion(null, await validate(store)).lock;
+
+        const validation = await validateRetiring(
+            store,
+            new Map([[fitId, REASON]])
+        );
+        const plan = planExam(locked, validation, NO_TEST_POSITIONS);
+        expect(plan.noop).toBe(true);
+        expect(plan.lock).toEqual(locked);
+        expect(plan.retiredFitSide).toEqual([fitId]);
+
+        const promoted = planPromotion(locked, validation);
+        expect(promoted.lock.verdictIds).toEqual([otherId]);
+        expect(promoted.dropped).toEqual([
+            { verdictId: fitId, why: expect.stringContaining(REASON) },
+        ]);
+    });
+});
