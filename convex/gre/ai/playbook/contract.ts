@@ -588,14 +588,14 @@ export function playbookPolicyProposal(
     return best;
 }
 
-/** Point 7: the Policy's reading of `request`, or `null` with no Policy or
- *  an uncovered question. */
+/** Point 7: the Policy's reading of a covered `request`, or `null` with no
+ *  Policy. (An uncovered request carries none: `playbookReferenceAnswer`
+ *  answers it before reading the Policy.) */
 export function playbookPolicyAnswer(
     request: Pick<PlaybookRequest, "position" | "candidates">,
-    policy: PlaybookPolicy | null,
-    uncovered: readonly string[] | null
+    policy: PlaybookPolicy | null
 ): PlaybookPolicyAnswer | null {
-    if (policy === null || uncovered !== null) return null;
+    if (policy === null) return null;
     const scores = playbookPolicyScores(
         policy,
         request.position,
@@ -706,7 +706,7 @@ export function playbookReferenceAnswer(
                 : playbookSupportConfidence(candidates[proposal].support),
         uncovered: null,
         curve: served,
-        policy: playbookPolicyAnswer(request, policy, null),
+        policy: playbookPolicyAnswer(request, policy),
     };
 }
 

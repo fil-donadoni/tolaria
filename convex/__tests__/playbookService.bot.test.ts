@@ -339,8 +339,10 @@ describe("the answer's Policy reading", () => {
 
     it("is no answer when a score is missing, not finite, or the curve is not three finite numbers", () => {
         const bad = [
-            { ...POLICY, scores: [1.5] },
-            { ...POLICY, scores: [0.25, 1.5, 2] },
+            // One score short, one too many: each still makes a proposal
+            // the answer states, so only the count refuses them.
+            { ...POLICY, scores: [1.5], proposal: 0 },
+            { ...POLICY, scores: [0.25, 1.5, 1] },
             { ...POLICY, scores: [0.25, Number.NaN] },
             { ...POLICY, scores: [0.25, "1.5"] },
             { ...POLICY, curve: { ...POLICY.curve, slope: Infinity } },
