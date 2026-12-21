@@ -1178,14 +1178,15 @@ export const icequake = defineCard(() => ({
     // What the body does, as the sketch the Bot and the Capability derivator
     // read; never executed.
     // The land's controller is dealt 1 damage as if it were snow: the snow
-    // condition is left out.
+    // condition is left out. The damage is ordered before the destroy so the
+    // controller is read while the land is still there (CR 608.2h).
     aiEffects: [
-        { op: "destroy", target: { target: 0 } },
         {
             op: "dealDamage",
             amount: 1,
             to: { player: { controllerOf: { target: 0 } } },
         },
+        { op: "destroy", target: { target: 0 } },
     ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];

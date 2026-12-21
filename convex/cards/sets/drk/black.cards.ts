@@ -317,8 +317,8 @@ export const inquisition = defineCard(() => ({
     targetRequirement: { type: "player", count: 1 },
     // What the body does, as the sketch the Bot and the Capability derivator
     // read; never executed.
-    // The reveal is left out.
     aiEffects: [
+        { op: "reveal", player: { target: 0 }, zone: "hand" },
         {
             op: "dealDamage",
             amount: {
