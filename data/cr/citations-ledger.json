@@ -4656,6 +4656,7 @@
         {"id":"508.1","line":"describe(\"D'Avenant Archer ({T}: ping attacking-or-blocking, CR 508.1/509.1)\", () => {","sites":1,"status":"baseline"},
         {"id":"305.2","line":"/** CR 305.2 / 305.1 — the resolved-effect extra land drops and the","sites":1,"status":"confirmed","ruleHash":"5c0aa702bd595527"},
         {"id":"104.2a","line":"* - the game is over (CR 104.2a — no further actions);","sites":1,"status":"baseline"},
+        {"id":"712","line":"/** The presented card is double-faced with a printed back (CR 712). */","sites":1,"status":"confirmed","ruleHash":"c24d84c5bf0fc1f4"},
         {"id":"606.3","line":"// planeswalker's ability carries; CR 606.3/606.6 are enforced by the one","sites":1,"status":"confirmed","ruleHash":"6a42f010cbbce206"},
         {"id":"613.1c","line":"// CR 613.1c — a full-text effect (layer 3) ends before the face changes,","sites":1,"status":"confirmed","ruleHash":"d8e5d1aa2fe1a896"},
         {"id":"700.2f","line":"// the chosen mode's requirement constrains targets, the CR 700.2b/700.2f","sites":1,"status":"baseline"},
