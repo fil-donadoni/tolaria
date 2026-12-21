@@ -3,7 +3,7 @@
 > **Dated:** 2026-12-21, Rome. Scenarios built and judged at `e8e6a831d4`,
 > catalogue `7c5fe0edadceb60b`, prompt `judge-7`, model `claude-opus-5-5`,
 > effort high. The rules, the scenarios and the admitted entries are private:
-> the rule files in the Playbook repository (`rules/pilot-1/` at `f762ae8`), the entries
+> the rule files in the Playbook repository (`rules/pilot-1/`, private PR 28, merge `c301473`), the entries
 > on the owner's MacBook (`~/playbook-runs/parallel-pilot-1`). Only
 > aggregates appear here.
 
