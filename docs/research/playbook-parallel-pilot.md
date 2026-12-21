@@ -315,6 +315,48 @@ its controller is a mana rock with one more trigger, so "cast the rock first"
 wins. Rules interfere through what the vector cannot tell apart, and the
 interference grows with the number of rules.
 
+### Rule 18 with the column (issue #13881)
+
+> **Dated:** 2026-12-21, Rome. Tolaria `e1d9d8ed96` (the `selfHarm` family),
+> `python -m policy.rules` at private `5973482` (the reading code unchanged
+> since `42d681a`), the same five seeds. Entries: the reading's 4,914, their
+> vectors recomputed by `playbook:rebuild` (none refused), sha256
+> `a891be8c…`; suite re-exported, the same 668 originals, sha256
+> `cdfa8a23…`; fingerprints `91ee6e5d…`.
+
+The column is `selfHarm.<measure>.<side>`: the most damage and life loss a
+side's own permanents' "at the beginning of" triggers aim at their
+controller, one firing each, and `selfHarm.lifeLeft`, the side's life after
+both. The first reading, with the damage and life-loss columns alone, left
+rule 18 red at 20 and at all on every seed. In the fit the column weighed
+against casting the rock (−0.2 on its score), but the mana the rock makes
+weighed more for it, and a tree cannot weigh that damage against `life.self`:
+it splits on one column at a time. With `lifeLeft`, the comparison is one
+column, and rule 18 is green.
+
+| # | Rule | 0 | 5 | 20 | all |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 18 | holds Mana Crypt at 3 life | 5 → 5 | 1 → 5 | 0 → 5 | **0 → 5** |
+| 12 | Sol Ring before the other one-mana play | 3 → 4 | 3 → 5 | 5 → 5 | 5 → 5 |
+| 03 | Reanimate never pays its own life to lethal | 0 → 0 | 0 → 2 | 2 → 4 | **0 → 5** |
+
+Rule 03 turned too: `lifeLeft` gives the trees the seat's life after the
+candidate's own costs as a column of its own. Issue #13882 is still the
+column for that rule, and it should be read again with the next tranche.
+The other rules move by at most one seed, either way, at any size, but rule
+16 at 20 (2 → 0; it was red at all before and after).
+
+| Parallel Scenarios per rule | 0 | 5 | 20 | all |
+| --- | ---: | ---: | ---: | ---: |
+| rules green, of 20 | 11.4 → 12.0 | 15.2 → 16.8 | 16.4 → 17.6 | 15.6 → 17.6 |
+| originals with no rule, of 648 | 56.7% → 56.1% | 61.3% → 61.6% | 61.8% → 62.7% | 62.3% → 63.3% |
+| every original, of 668 | 56.7% → 56.2% | 61.7% → 62.3% | 62.4% → 63.5% | 62.7% → 64.0% |
+
+On games the lessons cost −0.1 points of agreement (−0.6 to +0.4 across seeds;
++0.1 before), `cast` +1.2 (−0.7 to +2.2). `mulligan` is −1.0 (−2.0 to −0.5),
+down on every seed where it was −0.1 before: a few decisions each way on
+1,153.
+
 ### The owner's decision
 
 **Generalise, by tranches** (owner, 2026-12-21). Parallel Scenarios are
