@@ -26812,7 +26812,6 @@
         {"key":"never-chosen › Sorcery target:Artifact|Creature|Enchantment › exile","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature › addMana+destroy","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature › counters+scryReorder+tapUntap","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery target:Creature › destroy+if","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature › fight+pump","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature › forEach+grantAbility","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Land › destroy+if","outcome":"ignored","cards":1},
@@ -96303,7 +96302,7 @@
 
         {"oracleId":"fb34b671-b61a-47e2-90fa-dbe5cf6d3743","name":"Boiling Earth","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["b24813065aa1"]},
 
-        {"oracleId":"fb34e487-f7a9-48ad-8f42-00295a80a160","name":"Dead Ringers","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy","if"],"definition":{"name":"Dead Ringers","types":["Sorcery"],"manaCost":{"X":4,"B":1},"oracleText":"Destroy two target nonblack creatures unless either one is a color the other isn't. They can't be regenerated.","effects":[{"op":"if","predicate":{"sameColors":{"target":0},"with":{"target":1}},"then":[{"op":"destroy","target":{"target":0},"cantBeRegenerated":true},{"op":"destroy","target":{"target":1},"cantBeRegenerated":true}]}],"targetRequirement":{"type":"Creature","count":2,"excludeColors":["B"]}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:Creature › destroy+if"},
+        {"oracleId":"fb34e487-f7a9-48ad-8f42-00295a80a160","name":"Dead Ringers","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy","if"],"definition":{"name":"Dead Ringers","types":["Sorcery"],"manaCost":{"X":4,"B":1},"oracleText":"Destroy two target nonblack creatures unless either one is a color the other isn't. They can't be regenerated.","effects":[{"op":"if","predicate":{"sameColors":{"target":0},"with":{"target":1}},"then":[{"op":"destroy","target":{"target":0},"cantBeRegenerated":true},{"op":"destroy","target":{"target":1},"cantBeRegenerated":true}]}],"targetRequirement":{"type":"Creature","count":2,"excludeColors":["B"]}},"botReach":"played"},
 
         {"oracleId":"fb34fc00-e60d-41fc-9393-ca4248ec0a1c","name":"Ur-Golem's Eye","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["mana-ability"],"opsUsed":[],"definition":{"name":"Ur-Golem's Eye","types":["Artifact"],"manaCost":{"X":4},"oracleText":"{T}: Add {C}{C}.","activatedAbilities":[{"id":"ur-golem-s-eye-mana","oracleText":"{T}: Add {C}{C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":2}}]},"botReach":"played"},
 
