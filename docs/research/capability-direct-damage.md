@@ -81,3 +81,42 @@ Searing Blood, Backlash): more than the 6 misses the bar allows if the owner
 says yes to them. The repair is the
 same as for `removal`'s closures: an `aiEffects` sketch per card, a Bot
 change of its own.
+
+## Second reading: the enabler's recall misses (issue #13740)
+
+> **Measured at `5baeeedf3` (2026-12-21)**, over base `6f897cf72`, by
+> `capabilities:derive` and `capability:sample -- draw` (seed 14,
+> `--tagger auto`).
+
+The seed-14 enabler sample missed 21 of its 30 recall cards the owner said
+yes to. Six were scripts the rule did not read. It now reads three more
+shapes:
+
+- the controller of an object the script tapped, as well as one it took or
+  hurt (Backlash);
+- a player a delayed trigger captured as the script set it up, read as the
+  value captured (Searing Blood's creature's controller, Nafs Asp's damaged
+  player);
+- each of the targets a walk of the announced targets names, when one of
+  them may be an opponent (Meteor Blast, Batroc the Leaper, Firestorm). A
+  walk of target creatures stays out (Dual Shot).
+
+| Rule                    | Base | Now | Added                                                                     |
+| ----------------------- | ---: | --: | ------------------------------------------------------------------------- |
+| `direct-damage.enabler` |  832 | 838 | Backlash, Batroc the Leaper, Firestorm, Meteor Blast, Nafs Asp, Searing Blood |
+
+None left the tag, and no other rule's tags moved. Unread references fall
+from 4 to 1 (Bonecrusher Giant).
+
+The sixth script, Super-Duper Death Ray, is not read. Its trample on a spell
+moves no damage in the engine, and the vendored rules have no rule for it.
+The other 15 misses are closures with no script. The repair is still an
+`aiEffects` sketch per card, a Bot change of its own.
+
+**The redrawn sample.** The tagged population changed, so both halves are
+new. The model nominations are the first draw's, plus the closures an Oracle
+scan of the untagged cards found (Backfire, Game of Chaos, Harsh Judgment,
+Maddening Wind, Power Surge, Sheoldred, the Apocalypse, Stench of Evil, Storm
+Seeker, The Rack, Super-Duper Death Ray). Thirty precision and thirty recall
+cards. The recall half is closures and the owner's earlier NOs, so it will
+miss the bar until the closures carry sketches.
