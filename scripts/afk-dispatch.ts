@@ -118,6 +118,9 @@ import {
     zombieHandBackArgs,
     zombieLine,
     breakResumes,
+    deviceRoute,
+    devicePlacement,
+    type DeviceRoute,
     parseWorkflowRuns,
     type BudgetConfig,
     type Dispatch,
@@ -854,8 +857,20 @@ async function main(): Promise<void> {
     const claimed = issues.filter((i) =>
         i.labels.some((l) => l.name === CLAIM_LABEL)
     );
+    const deviceDeferred = new Map<number, string>();
+    const placeDevice = devicePlacement(
+        dispatchConfig.deviceHosts,
+        slots.free,
+        (i) => i.labels.map((l) => l.name)
+    );
     const config: PlanConfig = {
         batchCap: slots.free.length,
+        // A device issue takes a slot of ITS host only (issue #13902).
+        placeRefusal: (i) => {
+            const why = placeDevice(i);
+            if (why !== null) deviceDeferred.set(i.number, why);
+            return why;
+        },
         staleClaimHours: DEFAULTS.staleClaimHours,
         defaultImplModel: DEFAULTS.defaultImplModel,
         areaModels,
@@ -925,6 +940,26 @@ async function main(): Promise<void> {
             }),
         weightOf,
     };
+    // A device label's route (issue #13902): the ready queue's labels, else
+    // one read; an unreadable issue is kept, never sent anywhere.
+    const labelCache = new Map(
+        issues.map((i) => [i.number, i.labels.map((l) => l.name)])
+    );
+    const deviceOf = (n: number): DeviceRoute => {
+        let labels = labelCache.get(n);
+        if (labels === undefined) {
+            try {
+                labels = labelsOf(n);
+            } catch {
+                return {
+                    kind: "unmapped",
+                    device: "device:(labels unreadable)",
+                };
+            }
+            labelCache.set(n, labels);
+        }
+        return deviceRoute(labels, dispatchConfig.deviceHosts);
+    };
     const plan = planDispatch(
         picked,
         slots,
@@ -939,7 +974,8 @@ async function main(): Promise<void> {
                 .filter((i) => i.labels.some((l) => l.name === HEALTH_LABEL))
                 .map((i) => i.number)
         ),
-        loadInput
+        loadInput,
+        deviceOf
     );
     const resumed = new Set(picked.resume.map((r) => r.number));
     const repairing = new Set(
@@ -974,6 +1010,9 @@ async function main(): Promise<void> {
             return `host ${h} budget: load ${v.used}/${v.units} (manual ${v.manual}, heavy ${v.heavy ? "y" : "n"})${r === "stale" ? ", report stale" : ""}${v.why === "brake" ? ", memory brake" : ""}`;
         }),
         ...plan.loadLines,
+        ...plan.deviceLines,
+        // The picker's own refusals: once per issue, never an issue planDispatch saw.
+        ...[...deviceDeferred.values()],
         `resume waiting for its host: ${plan.waiting.map((n) => `#${n}`).join(", ") || "none"}`,
         `untrusted, skipped: ${picked.untrusted.length}`,
         budgetLine,

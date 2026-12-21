@@ -29,6 +29,21 @@ still involved" excludes the queue label.
 
 Edit the right-hand column to match whatever vocabulary you actually use.
 
+## Device labels pin an issue to one machine (issue #13902)
+
+Apply `device:<name>` (today `device:mac`) when the **constraint is the
+machine, not a human decision**: the work needs a store or a private checkout
+only one host holds (the Playbook rounds, `docs/guides/playbook-repo.md` § 0).
+It **replaces `ready-for-human` for that case**: the issue stays
+`ready-for-agent`, and the AFK dispatcher sends its pass — fresh pick, repair
+or resume — to that host only, leaving it for a later run when the host has no
+free slot. `afkDispatch.deviceHosts` in `tolaria.config.json` maps each label
+to its pass host; an unmapped label, or two on one issue, is never dispatched.
+A session on another machine stops before claiming (`bun run
+device:preflight <N>`; the host is the runner name's `<host>`, an interactive
+shell sets `TOLARIA_HOST`). A decision only a human can make stays
+`ready-for-human`.
+
 ## Claim labels (the claim itself: ADR 0156)
 
 | Label         | Set by                             | Removed by                                                 |

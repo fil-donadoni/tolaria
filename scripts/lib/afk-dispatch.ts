@@ -630,6 +630,9 @@ export interface AfkDispatchConfig {
     knownRedIssues: number[];
     /** The host load budget (ADR 0156 Amendment X, issue #12060). */
     hostBudget: HostBudgetConfig;
+    /** `device:<name>` label → the pass host that alone may run an issue
+     *  carrying it (issue #13902, `deviceRoute`). */
+    deviceHosts: Record<string, string>;
 }
 
 export const DEFAULT_REPAIR_AGE_HOURS = 4;
@@ -727,6 +730,91 @@ export function parseAfkDispatchConfig(raw: unknown): AfkDispatchConfig {
         hostBudget: parseHostBudget(
             (block as { hostBudget?: unknown } | undefined)?.hostBudget
         ),
+        deviceHosts: parseDeviceHosts(block?.deviceHosts),
+    };
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Device labels (issue #13902)
+// ─────────────────────────────────────────────────────────────────────────
+
+/** Label prefix of a constraint that is the machine, not a human decision. */
+export const DEVICE_LABEL_PREFIX = "device:";
+
+/** `afkDispatch.deviceHosts`: only `device:*` keys naming a non-empty host. */
+export function parseDeviceHosts(raw: unknown): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (raw && typeof raw === "object")
+        for (const [label, host] of Object.entries(
+            raw as Record<string, unknown>
+        ))
+            if (
+                label.startsWith(DEVICE_LABEL_PREFIX) &&
+                typeof host === "string" &&
+                host.length > 0
+            )
+                out[label] = host;
+    return out;
+}
+
+/** Where an issue's device labels allow it to run. `unmapped` and `several`
+ *  fail toward "not dispatched", never toward "any host". */
+export type DeviceRoute =
+    | { kind: "none" }
+    | { kind: "host"; device: string; host: string }
+    | { kind: "unmapped"; device: string }
+    | { kind: "several"; devices: string[] };
+
+export function deviceRoute(
+    labels: readonly string[],
+    deviceHosts: Readonly<Record<string, string>>
+): DeviceRoute {
+    const devices = [
+        ...new Set(labels.filter((l) => l.startsWith(DEVICE_LABEL_PREFIX))),
+    ];
+    if (devices.length === 0) return { kind: "none" };
+    if (devices.length > 1) return { kind: "several", devices };
+    const host = deviceHosts[devices[0]];
+    return host === undefined
+        ? { kind: "unmapped", device: devices[0] }
+        : { kind: "host", device: devices[0], host };
+}
+
+/** The summary line for an issue a device label keeps from dispatch. */
+export function deviceLine(issue: number, route: DeviceRoute): string | null {
+    switch (route.kind) {
+        case "none":
+            return null;
+        case "host":
+            return `#${issue} needs ${route.device}: its host has no free slot the load admits — left for a later run`;
+        case "unmapped":
+            return `#${issue} carries ${route.device}, which no host maps to — not dispatched`;
+        case "several":
+            return `#${issue} carries several device labels (${route.devices.join(", ")}) — not dispatched`;
+    }
+}
+
+/**
+ * The picker's `placeRefusal` (issue #13902): an issue that cannot run
+ * anywhere gets no batch place; a device issue takes one of ITS host's free
+ * slots, so it never costs another host's issue a place. Stateful — one
+ * instance per pick.
+ */
+export function devicePlacement(
+    deviceHosts: Readonly<Record<string, string>>,
+    freeHosts: readonly string[],
+    labelsOf: (issue: { labels: { name: string }[] }) => string[]
+): (issue: { number: number; labels: { name: string }[] }) => string | null {
+    const left = new Map<string, number>();
+    for (const h of freeHosts) left.set(h, (left.get(h) ?? 0) + 1);
+    return (issue) => {
+        const route = deviceRoute(labelsOf(issue), deviceHosts);
+        if (route.kind === "none") return null;
+        if (route.kind !== "host") return deviceLine(issue.number, route);
+        const n = left.get(route.host) ?? 0;
+        if (n === 0) return deviceLine(issue.number, route);
+        left.set(route.host, n - 1);
+        return null;
     };
 }
 
@@ -1538,6 +1626,8 @@ export interface DispatchPlan {
     loadHeld: number[];
     /** One line per candidate × free host refused (`hostNotAdmittedLine`). */
     loadLines: string[];
+    /** One line per issue a device label kept from dispatch (issue #13902). */
+    deviceLines: string[];
 }
 
 /**
@@ -1562,12 +1652,37 @@ export function planDispatch(
     /** Issues health filed: the only fresh picks a `red` admission lets by. */
     healthIssues: ReadonlySet<number> = new Set(),
     /** Admission by host load (issue #12060); absent = slots alone. */
-    load?: HostLoadInput
+    load?: HostLoadInput,
+    /** An issue's device route (issue #13902); absent = no device labels. */
+    deviceOf: (issue: number) => DeviceRoute = () => ({ kind: "none" })
 ): DispatchPlan {
     const free = [...slots.free];
     const running = (load?.running ?? []).map((r) => ({ ...r }));
     const loadHeld: number[] = [];
     const loadLines: string[] = [];
+    const deviceLines: string[] = [];
+    const reserved = new Map<string, number>();
+    for (const p of picked.plan.batch) {
+        const r = deviceOf(p.number);
+        if (r.kind === "host")
+            reserved.set(r.host, (reserved.get(r.host) ?? 0) + 1);
+    }
+    const deviceSaid = new Set<number>();
+    const say = (issue: number, route: DeviceRoute) => {
+        if (deviceSaid.has(issue)) return;
+        deviceSaid.add(issue);
+        const l = deviceLine(issue, route);
+        if (l) deviceLines.push(l);
+    };
+    // A device label's verdict: the host the issue is pinned to (`string`),
+    // free to go anywhere (`null`), or kept (`undefined`: unmapped, several).
+    const pin = (issue: number): string | null | undefined => {
+        const route = deviceOf(issue);
+        if (route.kind === "none") return null;
+        if (route.kind === "host") return route.host;
+        say(issue, route);
+        return undefined;
+    };
     // The host a dispatch names: the one asked for, else — under a
     // quarantine (`slots.pinned`) — the host of the slot it took; `undefined`
     // = no slot.
@@ -1576,9 +1691,15 @@ export function planDispatch(
         issue: number,
         weight: () => number
     ): string | null | undefined => {
+        // An unpinned pick leaves the slots a batch device issue waits for
+        // (issue #13902): taking them would starve it run after run.
         const candidates =
             host === null
-                ? [...new Set(free)]
+                ? [...new Set(free)].filter(
+                      (h) =>
+                          free.filter((x) => x === h).length >
+                          (reserved.get(h) ?? 0)
+                  )
                 : free.includes(host)
                   ? [host]
                   : [];
@@ -1622,12 +1743,19 @@ export function planDispatch(
             held.push(r.number);
             continue;
         }
+        const device = pin(r.number);
+        if (device === undefined) continue;
         const last = hostOf(r.number);
+        // A device host overrides the last host: the work may be on another
+        // machine, but this issue runs nowhere else (issue #13902).
         const host = take(
-            last !== null && slots.online.includes(last) ? last : null,
+            device ??
+                (last !== null && slots.online.includes(last) ? last : null),
             r.number,
             () => load!.weightOf(r.number)
         );
+        if (host === undefined && device !== null)
+            say(r.number, deviceOf(r.number));
         if (host !== undefined)
             dispatch.push({
                 issue: r.number,
@@ -1646,7 +1774,11 @@ export function planDispatch(
     );
     for (const r of repairs) {
         if (seen.has(r.number)) continue;
-        const host = take(null, r.number, () => load!.weightOf(r.number));
+        const device = pin(r.number);
+        if (device === undefined) continue;
+        const host = take(device, r.number, () => load!.weightOf(r.number));
+        if (host === undefined && device !== null)
+            say(r.number, deviceOf(r.number));
         if (host === undefined) {
             if (free.length === 0) break;
             continue;
@@ -1668,7 +1800,13 @@ export function planDispatch(
             held.push(p.number);
             continue;
         }
-        const host = take(null, p.number, () => p.checkCost.weight);
+        const device = pin(p.number);
+        if (device === undefined) continue;
+        if (device !== null)
+            reserved.set(device, Math.max(0, (reserved.get(device) ?? 0) - 1));
+        const host = take(device, p.number, () => p.checkCost.weight);
+        if (host === undefined && device !== null)
+            say(p.number, deviceOf(p.number));
         if (host === undefined) {
             if (free.length === 0) break;
             continue;
@@ -1689,6 +1827,7 @@ export function planDispatch(
         held: held.filter((n) => !dispatched.has(n)),
         loadHeld: loadHeld.filter((n) => !dispatched.has(n)),
         loadLines,
+        deviceLines,
     };
 }
 
@@ -1704,4 +1843,42 @@ export function parseTrustedAuthors(raw: string | undefined): string[] {
 export function hostOfRunnerName(name: string): string | null {
     const m = /^(.+)-(?:pass|lane|seed)-\d+$/.exec(name);
     return m ? m[1] : null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// `/next-ticket` pre-flight (issue #13902)
+// ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * The machine's host name: a pass's runner name `<host>-pass-<n>`
+ * (`RUNNER_NAME`, the way a pass record names it), else `TOLARIA_HOST` for an
+ * interactive session (a terminal has no runner name; set it in the shell
+ * profile), else `null`.
+ */
+export function machineHost(
+    env: Readonly<Record<string, string | undefined>>
+): string | null {
+    const runner = env.RUNNER_NAME ? hostOfRunnerName(env.RUNNER_NAME) : null;
+    return runner ?? (env.TOLARIA_HOST?.trim() || null);
+}
+
+/** `null` = this machine may work the issue; else the reason to stop before
+ *  the claim. Touches no label. An unresolved machine host stops too: it
+ *  fails toward "not worked", never toward "any machine". */
+export function devicePreflight(
+    labels: readonly string[],
+    deviceHosts: Readonly<Record<string, string>>,
+    host: string | null
+): string | null {
+    const route = deviceRoute(labels, deviceHosts);
+    if (route.kind === "none") return null;
+    if (route.kind === "unmapped")
+        return `${route.device} maps to no host — not worked`;
+    if (route.kind === "several")
+        return `several device labels (${route.devices.join(", ")}) — not worked`;
+    if (host === null)
+        return `needs ${route.device} (host ${route.host}); this machine's host is unknown (no pass RUNNER_NAME, no TOLARIA_HOST) — not claimed`;
+    return host === route.host
+        ? null
+        : `needs ${route.device} (host ${route.host}); this machine is ${host} — not claimed`;
 }
