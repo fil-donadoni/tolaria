@@ -1070,6 +1070,18 @@ function lowerCondition(
                 atLeast: condition.atLeast,
             };
         }
+        case "hand-count": {
+            // CR 402.1 — "that player has … cards in hand": the head must
+            // name the player, or the condition counts nobody's hand.
+            const eventField = namedPlayerField(head);
+            if (eventField === null)
+                return '"that player" in the condition names no player the head introduced';
+            return {
+                kind: "hand-count",
+                player: { eventField },
+                atMost: condition.atMost,
+            };
+        }
         case "no-mana-spent-to-cast":
             // CR 601.2h — "it" is the spell another player's (or any) cast
             // head introduced; "when you cast this spell" prints "this spell".

@@ -2499,14 +2499,11 @@
         {"key":"bdb1f52a4347","text":"At the beginning of each opponent's upkeep, if that player has five or more cards in hand, this artifact deals 2 damage to that player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has five or more cards in hand"}},
         {"key":"72f65425a852","text":"At the beginning of each opponent's upkeep, if that player has no cards in hand and this enchantment has two or more quest counters on it, you may have that player lose 5 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has no cards in hand and this enchantment has two or more quest counters on it"}},
         {"key":"b8dde001abe7","text":"At the beginning of each opponent's upkeep, if that player has no cards in hand, they lose 2 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has no cards in hand"}},
-        {"key":"521d5a4d957b","text":"At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 2 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has one or fewer cards in hand"}},
-        {"key":"36652635a764","text":"At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 3 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has one or fewer cards in hand"}},
-        {"key":"f37e2684791a","text":"At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, {self} deals 2 damage to them.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has one or fewer cards in hand"}},
+        {"key":"72a3d78aef03","text":"At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 2 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"They lose 2 life"}},
+        {"key":"baa6471251c4","text":"At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 3 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"They lose 3 life"}},
+        {"key":"4f632afce935","text":"At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, {self} deals 2 damage to them.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"them"}},
         {"key":"2624a21376ff","text":"At the beginning of each opponent's upkeep, if that player has seven or more cards in hand, this artifact deals 4 damage to that player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has seven or more cards in hand"}},
-        {"key":"2e63b1e70223","text":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this artifact deals 2 damage to that player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has two or fewer cards in hand"}},
-        {"key":"a4d5c7342655","text":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to that player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has two or fewer cards in hand"}},
-        {"key":"231865d1cc7d","text":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to them.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has two or fewer cards in hand"}},
-        {"key":"b6e8bf785be9","text":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 3 damage to that player.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["condition"],"span":"that player has two or fewer cards in hand"}},
+        {"key":"88811d9d2028","text":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to them.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"them"}},
         {"key":"c276c44e49c1","text":"At the beginning of each opponent's upkeep, look at the top card of their library. Tell them the name of that card. They tell you its mana cost, type line, power, and toughness. Then reveal that card. If they got anything wrong, draw a card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Look at the top card of their library"}},
         {"key":"c3f94faa0ecc","text":"At the beginning of each opponent's upkeep, that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"That player chooses draw step, main phase, or combat phase"}},
         {"key":"b021737b7a87","text":"At the beginning of each opponent's upkeep, that player loses X life, where X is the number of cards in that player's hand minus the number of cards in your hand.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","number of set","object descriptor"],"span":"cards in that player's hand minus the number of cards in your hand"}},
@@ -34628,7 +34625,7 @@
 
         {"oracleId":"1bd584d5-4e11-428c-b51e-462e4292b07f","name":"Bygone Colossus","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Bygone Colossus","types":["Artifact","Creature"],"subtypes":["Robot","Giant"],"manaCost":{"X":9},"power":9,"toughness":9,"oracleText":"Warp {3} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)","staticAbilities":["warp"],"warp":{"id":"warp","description":"Warp {3}","mana":{"X":3}}},"botReach":"played"},
 
-        {"oracleId":"1bd5e51f-f9a5-4eb7-bda2-957310602c20","name":"Davriel, Rogue Shadowmage","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f37e2684791a"]},
+        {"oracleId":"1bd5e51f-f9a5-4eb7-bda2-957310602c20","name":"Davriel, Rogue Shadowmage","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4f632afce935"]},
 
         {"oracleId":"1bd5fd97-f898-4e17-9e8f-5fa93b9eef71","name":"Renewing Touch","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["c85f8b967f29"]},
 
@@ -37842,7 +37839,7 @@
 
         {"oracleId":"2825f7b0-21a9-44e2-b81f-542686981107","name":"Craterize","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy"],"definition":{"name":"Craterize","types":["Sorcery"],"manaCost":{"X":3,"R":1},"oracleText":"Destroy target land.","effects":[{"op":"destroy","target":{"target":0}}],"targetRequirement":{"type":"Land","count":1}},"botReach":"played"},
 
-        {"oracleId":"2825ff5a-5340-4494-bfde-80f6f5bce5a2","name":"Lavaborn Muse","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["b6e8bf785be9"]},
+        {"oracleId":"2825ff5a-5340-4494-bfde-80f6f5bce5a2","name":"Lavaborn Muse","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["dealDamage"],"definition":{"name":"Lavaborn Muse","types":["Creature"],"subtypes":["Spirit"],"manaCost":{"X":3,"R":1},"power":3,"toughness":3,"oracleText":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 3 damage to that player.","triggerDescriptors":[{"id":"lavaborn-muse-trigger","oracleText":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 3 damage to that player.","head":{"kind":"phase","phase":"UPKEEP","scope":"opponents"},"condition":{"kind":"hand-count","player":{"eventField":"activePlayerId"},"atMost":2},"effects":[{"op":"dealDamage","amount":3,"to":{"player":{"ref":"$event.activePlayerId"}}}]}]},"botReach":"played"},
 
         {"oracleId":"28264920-9d14-4661-83b8-56f950fbff39","name":"Su-Chi Cave Guard","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["72c1515cec85"]},
 
@@ -40642,7 +40639,7 @@
 
         {"oracleId":"329f84dd-889c-4d03-a0bb-d96712ebcad8","name":"Kharis & The Beholder","state":"unparsed","gaps":["c3dac87fd0c4"]},
 
-        {"oracleId":"329fcb1e-7066-46c5-ba27-20ed2b18c1ba","name":"Invasion of Eldraine // Prickle Faeries","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["231865d1cc7d","3f1c4aac8cc3"]},
+        {"oracleId":"329fcb1e-7066-46c5-ba27-20ed2b18c1ba","name":"Invasion of Eldraine // Prickle Faeries","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3f1c4aac8cc3","88811d9d2028"]},
 
         {"oracleId":"32a8ca5f-0170-4f5d-97cd-63e2b74fd653","name":"Groffskithur","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["b5dc7354c233"]},
 
@@ -42402,7 +42399,7 @@
 
         {"oracleId":"38eaf0ea-8cdd-45f4-bfb9-0f8d0fcf863a","name":"Harness the Storm","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2ef2ee0decb8"]},
 
-        {"oracleId":"38ec5b13-b143-4818-9243-b1715dab3bef","name":"Paupers' Cage","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["2e63b1e70223"]},
+        {"oracleId":"38ec5b13-b143-4818-9243-b1715dab3bef","name":"Paupers' Cage","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["dealDamage"],"definition":{"name":"Paupers' Cage","types":["Artifact"],"manaCost":{"X":3},"oracleText":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this artifact deals 2 damage to that player.","triggerDescriptors":[{"id":"paupers-cage-trigger","oracleText":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this artifact deals 2 damage to that player.","head":{"kind":"phase","phase":"UPKEEP","scope":"opponents"},"condition":{"kind":"hand-count","player":{"eventField":"activePlayerId"},"atMost":2},"effects":[{"op":"dealDamage","amount":2,"to":{"player":{"ref":"$event.activePlayerId"}}}]}]},"botReach":"played"},
 
         {"oracleId":"38ece0fa-2c94-4eae-b6ab-74b783862f3e","name":"Doomskar","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["destroy","forEach"],"definition":{"name":"Doomskar","types":["Sorcery"],"manaCost":{"X":3,"W":2},"oracleText":"Destroy all creatures.\nForetell {1}{W}{W} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"destroy","target":{"ref":"$each"}}]}],"foretell":{"X":1,"W":2}},"botReach":"played"},
 
@@ -54050,7 +54047,7 @@
 
         {"oracleId":"63398c02-6fb1-481d-9d9f-81063532fbc0","name":"Dragonskull Summit","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["9147ca0e1580"]},
 
-        {"oracleId":"633a0919-9ac3-4645-8f0b-3f00c198db79","name":"Hellfire Mongrel","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["a4d5c7342655"]},
+        {"oracleId":"633a0919-9ac3-4645-8f0b-3f00c198db79","name":"Hellfire Mongrel","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["dealDamage"],"definition":{"name":"Hellfire Mongrel","types":["Creature"],"subtypes":["Elemental","Dog"],"manaCost":{"X":2,"R":1},"power":2,"toughness":2,"oracleText":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to that player.","triggerDescriptors":[{"id":"hellfire-mongrel-trigger","oracleText":"At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 2 damage to that player.","head":{"kind":"phase","phase":"UPKEEP","scope":"opponents"},"condition":{"kind":"hand-count","player":{"eventField":"activePlayerId"},"atMost":2},"effects":[{"op":"dealDamage","amount":2,"to":{"player":{"ref":"$event.activePlayerId"}}}]}]},"botReach":"played"},
 
         {"oracleId":"633a41f0-3889-49a0-b2fc-9baf59f4ddc2","name":"Rain-Slicked Copse","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":["draw"],"definition":{"name":"Rain-Slicked Copse","types":["Land"],"subtypes":["Forest","Island"],"oracleText":"({T}: Add {G} or {U}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)","activatedAbilities":[{"id":"cycling","oracleText":"Cycling {2} ({2}, Discard this card: Draw a card.)","cost":{"mana":{"generic":2},"discardThis":true,"cyclingCost":true},"activateFromHand":true,"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"entersTapped":true},"botReach":"played"},
 
@@ -70524,7 +70521,7 @@
 
         {"oracleId":"9e3dd85c-ba19-4d22-9f90-252676f3cffa","name":"Flamekin Brawler","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["pump"],"definition":{"name":"Flamekin Brawler","types":["Creature"],"subtypes":["Elemental","Warrior"],"manaCost":{"R":1},"power":0,"toughness":2,"oracleText":"{R}: This creature gets +1/+0 until end of turn.","activatedAbilities":[{"id":"flamekin-brawler-ability","oracleText":"{R}: This creature gets +1/+0 until end of turn.","cost":{"mana":{"R":1}},"useStack":true,"effects":[{"op":"pump","target":{"ref":"$source"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
-        {"oracleId":"9e3f5d0b-103f-40e2-beb5-26b1fcb136f3","name":"Shrieking Affliction","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["36652635a764"]},
+        {"oracleId":"9e3f5d0b-103f-40e2-beb5-26b1fcb136f3","name":"Shrieking Affliction","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["baa6471251c4"]},
 
         {"oracleId":"9e3fd1e9-7db6-40de-b1de-cd8cc9f60590","name":"Send to Sleep","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["2d31177db5da"]},
 
@@ -78780,7 +78777,7 @@
 
         {"oracleId":"bcbdeccc-2baa-4158-bf87-8b88e7a19248","name":"Gloom Pangolin","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Gloom Pangolin","types":["Creature"],"subtypes":["Nightmare","Pangolin"],"manaCost":{"X":2,"B":1},"power":1,"toughness":5},"botReach":"played"},
 
-        {"oracleId":"bcbe879a-4609-4493-bd7d-47c26d27e83c","name":"Bandit's Talent","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["08b053e413d7","521d5a4d957b","ffc15597e7e5"]},
+        {"oracleId":"bcbe879a-4609-4493-bd7d-47c26d27e83c","name":"Bandit's Talent","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["08b053e413d7","72a3d78aef03","ffc15597e7e5"]},
 
         {"oracleId":"bcbef58b-0c16-40f2-9b5c-14dfcc00f5e5","name":"Furnace Gremlin","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f58b0b43db61"]},
 

@@ -299,11 +299,19 @@ export type TriggerCondition =
           readonly exceptSelf?: true;
       }
     /**
-     * CR 603.4 + CR 402.1 — "… and have no cards in hand": the ability
-     * controller's hand holds at most `atMost` cards, checked as the trigger
-     * would trigger and again as it resolves. An absent view fails closed.
+     * CR 603.4 + CR 402.1 — "… and have no cards in hand" / "if that player
+     * has one or fewer cards in hand": a hand holds at most `atMost` cards,
+     * checked as the trigger would trigger and again as it resolves. The hand
+     * is the ability controller's, or — with `player` — that of the player a
+     * censused `$event` player field names (`PHASE_BEGIN.activePlayerId`),
+     * read through `EVENT_FIELD_REGISTRY` as `basic-land-types` reads its
+     * player. An absent view, or an event without the field, fails closed.
      */
-    | { readonly kind: "hand-count"; readonly atMost: number }
+    | {
+          readonly kind: "hand-count";
+          readonly player?: { readonly eventField: string };
+          readonly atMost: number;
+      }
     /**
      * CR 603.4 / CR 603.8 — "if you control no permanents other than this
      * enchantment and have no cards in hand": every one of `conditions` holds
@@ -1694,6 +1702,22 @@ function attackerBlockedOnlyBy(
 }
 
 /**
+ * CR 402.1 — whose hand a `hand-count` reads: the ability controller's, or
+ * the player the condition's `$event` field names. An event that does not
+ * carry the field names nobody (`null`), so the count fails closed.
+ */
+function handCountPlayerId(
+    condition: Extract<TriggerCondition, { kind: "hand-count" }>,
+    event: GameEvent | undefined,
+    self: PermanentView
+): string | null {
+    if (condition.player === undefined) return self.controllerId;
+    if (event === undefined) return null;
+    const row = getEventFieldRow(event.type, condition.player.eventField);
+    return row?.family === "player" ? (row.resolve(event) ?? null) : null;
+}
+
+/**
  * CR 603.4 — the condition as a live predicate.
  *
  * Counts the ABILITY CONTROLLER's battlefield, never the whole board: "if you
@@ -1844,13 +1868,9 @@ function conditionHolds(
     if (condition.kind === "graveyard-creature-cards-above")
         return creatureCardsAboveInGraveyard(state, self) >= condition.atLeast;
     if (condition.kind === "hand-count") {
-        const controller = state.players.find(
-            (p) => p.id === self.controllerId
-        );
-        return (
-            controller !== undefined &&
-            controller.hand.length <= condition.atMost
-        );
+        const playerId = handCountPlayerId(condition, event, self);
+        const player = state.players.find((p) => p.id === playerId);
+        return player !== undefined && player.hand.length <= condition.atMost;
     }
     if (condition.kind === "graveyard-count")
         return graveyardSize(state, self.controllerId) >= condition.atLeast;
