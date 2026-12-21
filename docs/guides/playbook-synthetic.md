@@ -501,7 +501,7 @@ refusals by reason, one line each:
 | Reason               | What it means                                                                                                                          |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `unknown-origin`     | `origin` names no blade entry, a `stretch` one, or a `predicate` one (no move to write a rule from); every scenario of the file refused |
-| `unbuildable`        | The position does not build, the seat owes no decision there, the expectation matches no candidate, or it is not one of `moves` / `mustNot` |
+| `unbuildable`        | The spec does not validate against `scenarioSpecValidator` (the detail names the first offending path), the position does not build, the seat owes no decision there, the expectation matches no candidate, or it is not one of `moves` / `mustNot` |
 | `forced`             | One candidate, or every candidate right: the position teaches no preference                                                           |
 | `original`           | The position is a `must` entry's own, or one of its variants: it never enters the fit                                                  |
 | `duplicate`          | An earlier scenario of the file holds the same judgement                                                                               |

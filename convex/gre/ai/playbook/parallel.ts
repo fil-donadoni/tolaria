@@ -24,6 +24,8 @@
 // Reaches the engine (positions are built): kept out of any barrel a leaf
 // evaluation imports.
 
+import { scenarioSpecValidator } from "../../../debugScenarioSpec";
+import { validatorMismatchOf } from "../../../lib/validatorMismatch";
 import type { BladeScenario } from "../blade/types";
 import { scenarioKeyOf, verdictIdOf } from "../verdicts/identity";
 import { judgePositionOf } from "../verdicts/judgePositions";
@@ -189,7 +191,8 @@ export function parallelCandidatesOf(
 }
 
 /** A written scenario as a blade entry the registry lowering reads, or why
- *  it is none: exactly one of `moves` / `mustNot`, each a non-empty list. */
+ *  it is none: exactly one of `moves` / `mustNot`, each a non-empty list, and
+ *  a spec of the shape `scenarioSpecValidator` accepts. */
 function bladeScenarioOf(
     origin: string,
     scenarioId: string,
@@ -207,9 +210,18 @@ function bladeScenarioOf(
             refused: `the expectation must be exactly one of moves / mustNot, a non-empty list (got ${keys.join(", ") || "none"})`,
         };
     }
-    if (!written.spec || !Array.isArray(written.spec.cards)) {
+    if (!written.spec) {
         return { refused: "the scenario carries no Scenario Spec" };
     }
+    // A field the spec does not define is one the build ignores: the scenario
+    // would be judged on another board than the one written, and the review
+    // surface's argument check would refuse it (issue #13879).
+    const mismatch = validatorMismatchOf(
+        scenarioSpecValidator,
+        written.spec,
+        "spec"
+    );
+    if (mismatch !== undefined) return { refused: mismatch };
     return {
         scenario: {
             label: `parallel:${origin}#${scenarioId}`,
