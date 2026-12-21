@@ -920,11 +920,6 @@ function lowerActedOnCharacteristic(
  * destroys everything the sweep names.
  */
 /**
- * CR 613.4c + CR 207.2c — one stat of a pump: the printed number, or that step
- * per basic land type among the controller's lands (`domain`), negated for a
- * shrink. A zero stat has no step to scale.
- */
-/**
  * CR 107.3 + CR 613.4c — "<subject> gets +X/+0 until end of turn, where X is
  * <amount>": the one-object pump with its power read from the amount as the
  * Op applies (CR 608.2h). Two amounts are read: the source's power (its live
@@ -965,6 +960,11 @@ function lowerWhereXPump(
     ]);
 }
 
+/**
+ * CR 613.4c + CR 207.2c — one stat of a pump: the printed number, or that step
+ * per basic land type among the controller's lands (`domain`), negated for a
+ * shrink. A zero stat has no step to scale.
+ */
 function pumpStep(
     step: number,
     perDomain: boolean

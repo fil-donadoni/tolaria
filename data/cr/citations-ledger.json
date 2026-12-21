@@ -34877,6 +34877,7 @@
         {"id":"603.2","line":"describe('\"Whenever this permanent enters or attacks\" (CR 603.2)', () => {","sites":1,"status":"confirmed","ruleHash":"97fdf542ef7c8a43"},
         {"id":"109.5","line":"* CR 109.5 + CR 102.2 — \"Creatures your opponents control\": the set read by","sites":1,"status":"confirmed","ruleHash":"d6974824bdd2da4f"},
         {"id":"702.184a","line":"/** CR 702.184a — the reminder line the station ability shows on the stack. */","sites":1,"status":"confirmed","ruleHash":"2f6a952d82dc85d9"},
+        {"id":"107.3","line":"describe(\"where-X pump — the same clause at other sites (CR 107.3)\", () => {","sites":1,"status":"confirmed","ruleHash":"7f7a58c8b2f02ca8"},
         {"id":"601.2c","line":"// DIFFERENT halves of the effect (CR 601.2c) MUST be able to say which half","sites":1,"status":"confirmed","ruleHash":"6209ab42af526807"},
         {"id":"115.4","line":"describe(\"isPlayerUntargetableByPending — protection from everything (CR 702.16b/i / 115.4, #674)\", () => {","sites":1,"status":"baseline"},
         {"id":"400.7","line":"// CR 701.21a / 400.7 — the last known types and subtypes of each","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
