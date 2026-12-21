@@ -1661,6 +1661,12 @@ export function planDispatch(
     const loadHeld: number[] = [];
     const loadLines: string[] = [];
     const deviceLines: string[] = [];
+    const reserved = new Map<string, number>();
+    for (const p of picked.plan.batch) {
+        const r = deviceOf(p.number);
+        if (r.kind === "host")
+            reserved.set(r.host, (reserved.get(r.host) ?? 0) + 1);
+    }
     const deviceSaid = new Set<number>();
     const say = (issue: number, route: DeviceRoute) => {
         if (deviceSaid.has(issue)) return;
@@ -1685,9 +1691,15 @@ export function planDispatch(
         issue: number,
         weight: () => number
     ): string | null | undefined => {
+        // An unpinned pick leaves the slots a batch device issue waits for
+        // (issue #13902): taking them would starve it run after run.
         const candidates =
             host === null
-                ? [...new Set(free)]
+                ? [...new Set(free)].filter(
+                      (h) =>
+                          free.filter((x) => x === h).length >
+                          (reserved.get(h) ?? 0)
+                  )
                 : free.includes(host)
                   ? [host]
                   : [];
@@ -1790,6 +1802,8 @@ export function planDispatch(
         }
         const device = pin(p.number);
         if (device === undefined) continue;
+        if (device !== null)
+            reserved.set(device, Math.max(0, (reserved.get(device) ?? 0) - 1));
         const host = take(device, p.number, () => p.checkCost.weight);
         if (host === undefined && device !== null)
             say(p.number, deviceOf(p.number));

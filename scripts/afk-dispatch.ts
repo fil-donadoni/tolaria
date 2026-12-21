@@ -857,14 +857,20 @@ async function main(): Promise<void> {
     const claimed = issues.filter((i) =>
         i.labels.some((l) => l.name === CLAIM_LABEL)
     );
+    const deviceDeferred = new Map<number, string>();
+    const placeDevice = devicePlacement(
+        dispatchConfig.deviceHosts,
+        slots.free,
+        (i) => i.labels.map((l) => l.name)
+    );
     const config: PlanConfig = {
         batchCap: slots.free.length,
         // A device issue takes a slot of ITS host only (issue #13902).
-        placeRefusal: devicePlacement(
-            dispatchConfig.deviceHosts,
-            slots.free,
-            (i) => i.labels.map((l) => l.name)
-        ),
+        placeRefusal: (i) => {
+            const why = placeDevice(i);
+            if (why !== null) deviceDeferred.set(i.number, why);
+            return why;
+        },
         staleClaimHours: DEFAULTS.staleClaimHours,
         defaultImplModel: DEFAULTS.defaultImplModel,
         areaModels,
@@ -1005,6 +1011,8 @@ async function main(): Promise<void> {
         }),
         ...plan.loadLines,
         ...plan.deviceLines,
+        // The picker's own refusals: once per issue, never an issue planDispatch saw.
+        ...[...deviceDeferred.values()],
         `resume waiting for its host: ${plan.waiting.map((n) => `#${n}`).join(", ") || "none"}`,
         `untrusted, skipped: ${picked.untrusted.length}`,
         budgetLine,

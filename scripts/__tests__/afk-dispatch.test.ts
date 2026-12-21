@@ -2390,3 +2390,41 @@ describe("device pre-flight (issue #13902)", () => {
         expect(machineHost({})).toBeNull();
     });
 });
+
+describe("device slot reservation (issue #13902)", () => {
+    it("an unpinned pick leaves the device host's slot to the device issue behind it", () => {
+        const D = { "device:mac": "macbook" };
+        const l: Record<number, string[]> = {
+            1: ["ready-for-agent"],
+            2: ["ready-for-agent", "device:mac"],
+        };
+        const plan = planDispatch(
+            pick({
+                issues: queue(l),
+                config: {
+                    ...CONFIG,
+                    batchCap: 2,
+                    placeRefusal: devicePlacement(
+                        D,
+                        ["macbook", "huawei"],
+                        (i) => i.labels.map((x) => x.name)
+                    ),
+                },
+                port: port(l),
+                trust: TRUST,
+                provenance: OWNED([1, 2]),
+                claims: facts([], [], [], []),
+            }),
+            { free: ["macbook", "huawei"], online: ["macbook", "huawei"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            undefined,
+            (n) => deviceRoute(l[n], D)
+        );
+        expect(
+            Object.fromEntries(plan.dispatch.map((d) => [d.issue, d.host]))
+        ).toEqual({ 1: null, 2: "macbook" });
+    });
+});
