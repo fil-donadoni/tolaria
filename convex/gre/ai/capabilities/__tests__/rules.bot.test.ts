@@ -902,6 +902,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Vault Robber",
             "Collector's Vault",
             "Treasure Vault",
+            // A sketch that names the Treasure, its mana ability unwritten.
+            "Ragavan, Nimble Pilferer",
             // Control of a land, by an Aura that enchants only a land or a
             // script that takes a target land: one more land in play.
             "Annex",
@@ -1465,7 +1467,14 @@ describe("ramp: a token sacrificed for mana (CR 111.10a)", () => {
     it("a token an opponent gets, or one with no mana in it, enables none", () => {
         expect(ramps(retokened((token) => token, "opponent"))).toBe(false);
         expect(
-            ramps(retokened((token) => ({ ...token, activatedAbilities: [] })))
+            ramps(
+                retokened((token) => ({
+                    ...token,
+                    name: "Clue",
+                    subtypes: ["Clue"],
+                    activatedAbilities: [],
+                }))
+            )
         ).toBe(false);
     });
 });

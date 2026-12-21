@@ -383,8 +383,15 @@ function landNetsMoreThanADrop(def: ExpandedCardDefinition): boolean {
 function manaOfToken(token: unknown): number {
     const abilities = (fields(token).activatedAbilities ??
         []) as readonly ActivatedAbility[];
+    // CR 111.10a, 111.10c: a Treasure or a Gold token adds one mana as it is
+    // sacrificed, its ability written out or not (a closure's sketch).
+    const subtypes = asList(
+        fields(token).subtypes as string | string[] | undefined
+    );
+    const predefined =
+        subtypes.includes("Treasure") || subtypes.includes("Gold") ? 1 : 0;
     return Math.max(
-        0,
+        predefined,
         ...abilities
             .filter((ability) => ability.cost.sacrifice === true)
             .map(manaOfAbility)
