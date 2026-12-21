@@ -6674,8 +6674,12 @@ function playerSubject(span: string, ctx: unknown): PlayerRefIR | null {
  * verb, the one form the corpus prints.
  */
 const PUMP = /^(.+) (gets|get) (an additional )?([+-]\d+)\/([+-]\d+) (.+)$/;
-/** CR 613.1f — a pump's keyword-grant tail: the keyword, then the duration. */
-const PUMP_AND_GAINS = /^and gains (.+) (until .+)$/;
+/**
+ * CR 613.1f — a pump's keyword-grant tail: the keyword, then the duration.
+ * The grant verb's number is the pump verb's ("gets … and gains" over one
+ * object, "get … and gain" over a group), so a tail that disagrees is refused.
+ */
+const PUMP_AND_GAINS = /^and (gains|gain) (.+) (until .+)$/;
 /**
  * CR 613.1f — a pump's granted keywords: ONE registry keyword, or a PAIR
  * "<keyword> and <keyword>" whose halves are each one. The pair is read only
@@ -10111,12 +10115,19 @@ function effectSentence(
         // grant per keyword beside the layer-7c pump. One keyword, or a PAIR
         // joined by "and", each from the registry's closed vocabulary; a
         // serial list ("flying, first strike, and trample") is another form.
+        // A group ("creatures you control get +1/+1 and gain vigilance")
+        // grants each member it pumps; a grant verb whose number disagrees
+        // with the pump's is a line we have misread. A sweep behind the
+        // singular verb ("each creature you control gets … and gains …") is a
+        // form no fixture evidences, so it stays refused.
         const grantTail = tail.match(PUMP_AND_GAINS);
         let grants: readonly KeywordIR[] | undefined;
         if (grantTail !== null) {
-            if (group || subject.value.kind === "mass")
+            if ((grantTail[1] === "gain") !== group)
+                return fail("the grant verb's number is the pump verb's", span);
+            if (!group && subject.value.kind === "mass")
                 return fail(
-                    "a pump-and-grant is read for one announced or named object",
+                    "a sweep's pump-and-grant is read behind the group verb only",
                     span
                 );
             if (perDomain || perOther !== null)
@@ -10124,13 +10135,13 @@ function effectSentence(
                     "a scaled pump is read without a keyword grant",
                     span
                 );
-            grants = pumpGrantedKeywords(grantTail[1]!);
+            grants = pumpGrantedKeywords(grantTail[2]!);
             if (grants === undefined)
                 return fail(
-                    `"${grantTail[1]}" is not a Mechanics Registry keyword or a pair of them`,
+                    `"${grantTail[2]}" is not a Mechanics Registry keyword or a pair of them`,
                     span
                 );
-            tail = grantTail[2]!;
+            tail = grantTail[3]!;
         }
         const duration = durationRule.run(tail, ctx);
         if (!duration.ok) return duration;

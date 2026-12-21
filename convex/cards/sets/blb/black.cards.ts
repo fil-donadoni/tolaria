@@ -14,8 +14,6 @@ import { giftCost, giftSpellOps } from "../../abilities/gift";
 // each turn" cap is `maxTriggersPerTurn: 1`, a cap on TRIGGERING. The body is
 // the standard `forEach` team pump (CR 611.2c: the set is fixed when the
 // effect resolves), both effects lasting until end of turn (CR 514.2).
-//
-// hand-tail: Whenever you gain or lose life during your turn, Bats you control get +1/+0 and gain deathtouch until end of turn. This ability triggers only once each turn. (#13473)
 export const moonstoneHarbinger = defineCard(() => ({
     id: "59e4aa8d-1d06-48db-b205-aa2f1392bbcb",
     name: "Moonstone Harbinger",
@@ -46,7 +44,7 @@ export const moonstoneHarbinger = defineCard(() => ({
                         set: "permanents",
                         zone: "battlefield",
                         controller: "controller",
-                        filter: { type: "Creature", subtype: "Bat" },
+                        filter: { subtype: "Bat" },
                     },
                     effects: [
                         {
