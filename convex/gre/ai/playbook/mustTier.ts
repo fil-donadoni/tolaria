@@ -35,6 +35,11 @@
 // the export drops ANY entry, of any source, standing on one
 // (`withoutHeldOutMust`).
 //
+// THE SUITE (`mustSuiteExport`, PRD issue #13792). The Playbook Policy
+// holds every original out of its fit, so it is read on all of them: every
+// `must` entry, the held-out fifth included, lowered as above, with no
+// variant and no Brain check; a refusal carries its reason, counted.
+//
 // Reaches the engine (positions are built and searched): kept out of any
 // barrel a leaf evaluation imports.
 
@@ -163,19 +168,24 @@ export const brainPlaysExpectedMove: MustVariantCheck = (scenario) => {
  *  yields no decision, or its predicate accepts no candidate or all of them. */
 export function predicateVerdictOf(
     scenario: BladeScenario
-): { verdict: Verdict } | { refused: string } {
+): { verdict: Verdict } | { refused: string; reason: string } {
     const expectation = scenario.expect;
     if (!expectation.predicate) {
-        return { refused: "the entry's expectation is not a predicate" };
+        return {
+            reason: "not-predicate",
+            refused: "the entry's expectation is not a predicate",
+        };
     }
     if (scenario.revisit) {
         return {
+            reason: "history",
             refused:
                 "the predicate lowering is refused (history): the entry's answer depends on the decision history its `revisit` loop builds",
         };
     }
     if (scenario.pairOf) {
         return {
+            reason: "pair",
             refused:
                 "the predicate lowering is refused (pair): a Minimal Pair half names its right move as a `moves` expectation",
         };
@@ -183,6 +193,7 @@ export function predicateVerdictOf(
     const position = registryPositionOf(scenario);
     if ("gap" in position) {
         return {
+            reason: position.gap.reason,
             refused: `the predicate lowering is refused (${position.gap.reason}): ${position.gap.detail}`,
         };
     }
@@ -193,11 +204,13 @@ export function predicateVerdictOf(
     }
     if (rightIndexes.length === 0) {
         return {
+            reason: "no-match",
             refused: `the predicate lowering is refused (no-match): the predicate accepts none of the ${moves.length} candidate(s) — ${expectation.describe}`,
         };
     }
     if (rightIndexes.length === moves.length) {
         return {
+            reason: "unconstraining",
             refused: `the predicate lowering is refused (unconstraining): the predicate accepts every one of the ${moves.length} candidate(s), so the entry states no preference — ${expectation.describe}`,
         };
     }
@@ -216,6 +229,75 @@ function mustVerdictOf(
         : {
               refused: `the registry Verdict is refused (${lowered.gap.reason}): ${lowered.gap.detail}`,
           };
+}
+
+/** Why a `must` entry yields no entry, by reason: the registry gap's
+ *  (`VerdictGap.reason`), the predicate lowering's, `no-verdict` when the
+ *  registry has neither a Verdict nor a gap for it, or `entry` when its
+ *  Verdict lowers to no Playbook entry (`playbookEntryOf`). */
+export type MustRefusal = PlaybookRefusal & { reason: string };
+
+/** The registry read once: each entry's Verdict and gap, by label. */
+type RegistryLookup = {
+    verdictOf: Map<string, Verdict>;
+    gapOf: Map<string, VerdictGap>;
+};
+
+function registryLookupOf(scenarios: readonly BladeScenario[]): RegistryLookup {
+    const registry = verdictsFromRegistry(scenarios);
+    return {
+        verdictOf: new Map(registry.verdicts.map((v) => [v.id, v])),
+        gapOf: new Map(registry.gaps.map((g) => [g.label, g])),
+    };
+}
+
+/** One `must` entry (never a variant) as a must-tier Playbook entry, Verdict
+ *  id `registry:<label>`: the registry's Verdict, a `predicate` entry's own
+ *  lowering, else why none. */
+function mustOriginalEntryOf(
+    scenario: BladeScenario,
+    registry: RegistryLookup,
+    catalogueVersion: string
+): { entry: PlaybookEntry } | MustRefusal {
+    const verdictId = `registry:${scenario.label}`;
+    let verdict: Verdict | undefined;
+    if (scenario.expect.predicate) {
+        const lowered = predicateVerdictOf(scenario);
+        if (!("verdict" in lowered)) return { verdictId, ...lowered };
+        verdict = lowered.verdict;
+    } else {
+        verdict = registry.verdictOf.get(verdictId);
+    }
+    if (verdict === undefined) {
+        const gap = registry.gapOf.get(scenario.label);
+        return gap === undefined
+            ? {
+                  verdictId,
+                  reason: "no-verdict",
+                  refused: "the registry yields no Verdict",
+              }
+            : {
+                  verdictId,
+                  reason: gap.reason,
+                  refused: `the registry Verdict is refused (${gap.reason}): ${gap.detail}`,
+              };
+    }
+    const lowered = mustEntryOf(verdict, catalogueVersion);
+    return "entry" in lowered
+        ? { entry: lowered.entry }
+        : { ...lowered, reason: "entry" };
+}
+
+/** `verdict` as a must-tier Playbook entry, or why none. */
+function mustEntryOf(
+    verdict: Verdict,
+    catalogueVersion: string
+): ReturnType<typeof playbookEntryOf> {
+    return playbookEntryOf(verdict, {
+        source: MUST_TIER_SOURCE,
+        catalogueVersion,
+        game: null,
+    });
 }
 
 /** What the export reports of the must tier. */
@@ -270,13 +352,7 @@ export function mustTierExport(
             heldOutKeys.add(mustTierKeyOf(v.scenario))
         );
     });
-    const registry = verdictsFromRegistry(scenarios);
-    const verdictOf = new Map<string, Verdict>(
-        registry.verdicts.map((v) => [v.id, v])
-    );
-    const gapOf = new Map<string, VerdictGap>(
-        registry.gaps.map((g) => [g.label, g])
-    );
+    const registry = registryLookupOf(scenarios);
     const entries: PlaybookEntry[] = [];
     const refusals: PlaybookRefusal[] = [];
     const variants = {
@@ -286,41 +362,22 @@ export function mustTierExport(
         droppedByLowering: 0,
     };
     const lower = (verdict: Verdict) =>
-        playbookEntryOf(verdict, {
-            source: MUST_TIER_SOURCE,
-            catalogueVersion: options.catalogueVersion,
-            game: null,
-        });
+        mustEntryOf(verdict, options.catalogueVersion);
     for (let i = 0; i < storeSide.length; i++) {
         const scenario = storeSide[i];
-        const verdictId = `registry:${scenario.label}`;
-        const predicate = scenario.expect.predicate
-            ? predicateVerdictOf(scenario)
-            : null;
-        const verdict =
-            predicate === null
-                ? verdictOf.get(verdictId)
-                : "verdict" in predicate
-                  ? predicate.verdict
-                  : undefined;
-        if (verdict === undefined) {
-            const gap = gapOf.get(scenario.label);
+        const base = mustOriginalEntryOf(
+            scenario,
+            registry,
+            options.catalogueVersion
+        );
+        if (!("entry" in base)) {
             refusals.push({
-                verdictId,
-                refused:
-                    predicate !== null && "refused" in predicate
-                        ? predicate.refused
-                        : gap === undefined
-                          ? "the registry yields no Verdict"
-                          : `the registry Verdict is refused (${gap.reason}): ${gap.detail}`,
+                verdictId: base.verdictId,
+                refused: base.refused,
             });
             continue;
         }
-        const base = lower(verdict);
-        if (!("entry" in base)) {
-            refusals.push(base);
-            continue;
-        }
+        const verdictId = `registry:${scenario.label}`;
         entries.push(base.entry);
         const around = mustVariantsOf(scenario, kinds);
         for (let j = 0; j < around.length; j++) {
@@ -360,6 +417,59 @@ export function mustTierExport(
             entries: storeSide.length - refusals.length,
             refusals,
             variants,
+        },
+    };
+}
+
+/** What `playbook:export --suite` reports of the suite. */
+export type MustSuiteSummary = {
+    /** `must` entries in the registry, Must-not ones included. */
+    positions: number;
+    /** Of them, lowered to an entry. */
+    entries: number;
+    /** The others, and why each yields no entry. */
+    refusals: MustRefusal[];
+    /** The refusals counted by reason, the most frequent first. */
+    byReason: { reason: string; count: number }[];
+};
+
+/** The SUITE the Playbook Policy is read on (PRD issue #13792): every `must`
+ *  entry of `scenarios` (the whole registry, as `mustTierExport` reads it),
+ *  `moves` and `mustNot` alike, lowered as the must tier lowers it — the
+ *  held-out fifth included, since every original is held out of the Policy's
+ *  fit, so every original is in its suite. No variant: a variant is the
+ *  Brain's answer, checked by search, not an original. */
+export function mustSuiteExport(
+    scenarios: readonly BladeScenario[],
+    options: { catalogueVersion: string }
+): { entries: PlaybookEntry[]; summary: MustSuiteSummary } {
+    const must = scenarios.filter((s) => s.tier === "must");
+    const registry = registryLookupOf(scenarios);
+    const entries: PlaybookEntry[] = [];
+    const refusals: MustRefusal[] = [];
+    for (let i = 0; i < must.length; i++) {
+        const out = mustOriginalEntryOf(
+            must[i],
+            registry,
+            options.catalogueVersion
+        );
+        if ("entry" in out) entries.push(out.entry);
+        else refusals.push(out);
+    }
+    const counts = new Map<string, number>();
+    refusals.forEach((r) =>
+        counts.set(r.reason, (counts.get(r.reason) ?? 0) + 1)
+    );
+    const byReason = [...counts]
+        .map(([reason, count]) => ({ reason, count }))
+        .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+    return {
+        entries,
+        summary: {
+            positions: must.length,
+            entries: entries.length,
+            refusals,
+            byReason,
         },
     };
 }

@@ -33,6 +33,11 @@
 // source, with the variants around it the Brain still answers; one position
 // in five stays out with its variants. `--variants none|<kind>[,…]` narrows
 // the variants (each is a search at the entry's budget and seeds).
+//
+// THE SUITE. `--suite` writes, instead, every original `must`
+// and Must-not entry — the held-out fifth included, no variant — the file
+// the Playbook Policy is read on (`python -m policy.rules --suite`): no
+// store Verdict, no `--store` file, no gate, no curve.
 import { spawnSync } from "node:child_process";
 import {
     existsSync,
@@ -47,11 +52,13 @@ import { readDesignatedDecisions } from "../convex/gre/ai/playbook/designated";
 import { selectAdmittedDesignated } from "../convex/gre/ai/playbook/moderation";
 import {
     formatPlaybookExport,
+    formatPlaybookSuite,
     isInsideCheckout,
     parsePlaybookExportArgs,
     playbookCalibrationPathOf,
     type DesignatedExportCounts,
     type PlaybookExportSummary,
+    type PlaybookSuiteSummary,
 } from "./lib/playbook-export";
 import { playbookCatalogueVersion } from "./lib/playbook-catalogue-version";
 import { readRulingsDir } from "./lib/playbook-rulings";
@@ -65,12 +72,20 @@ async function main(): Promise<void> {
     const args = parsePlaybookExportArgs(process.argv.slice(2));
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const out = resolve(
-        args.out ?? join(tmpdir(), `playbook-entries-${stamp}.jsonl`)
+        args.out ??
+            join(
+                tmpdir(),
+                `playbook-${args.suite ? "suite" : "entries"}-${stamp}.jsonl`
+            )
     );
     if (isInsideCheckout(root, out)) {
         throw new Error(
             `${out} is inside the checkout: the Playbook is not published with the code (ADR 0187)`
         );
+    }
+    if (args.suite) {
+        exportSuite(root, out);
+        return;
     }
     const calibrationOut = playbookCalibrationPathOf(out);
     const store = (args.store ?? []).map((f) => resolve(f));
@@ -109,39 +124,71 @@ async function main(): Promise<void> {
             unreadable: unreadable.length,
         };
     }
-    const res = spawnSync(
+    const res = runEngineHalf(root, {
+        PLAYBOOK_EXPORT_SUITE: "",
+        PLAYBOOK_EXPORT_OUT: out,
+        PLAYBOOK_EXPORT_SUMMARY: summaryPath,
+        PLAYBOOK_CATALOGUE_VERSION: version,
+        PLAYBOOK_EXPORT_CALIBRATION: calibrationOut,
+        PLAYBOOK_EXPORT_STORE: store.join(","),
+        ...(args.variants !== undefined
+            ? { PLAYBOOK_EXPORT_VARIANTS: args.variants }
+            : {}),
+        ...designatedEnv,
+    });
+    failUnlessSummary(res, dir, summaryPath);
+    const summary = JSON.parse(
+        readFileSync(summaryPath, "utf8")
+    ) as PlaybookExportSummary;
+    rmSync(dir, { recursive: true, force: true });
+    console.log(formatPlaybookExport(summary, version, out, designated));
+}
+
+/** The engine half, under the blade config, with `env` over this one's. */
+function runEngineHalf(root: string, env: Record<string, string>) {
+    return spawnSync(
         "bunx",
         ["vitest", "run", "--config", "vitest.blade.config.ts", ENGINE_SPEC],
         {
             cwd: root,
             encoding: "utf8",
             maxBuffer: MAX_BUFFER,
-            env: {
-                ...process.env,
-                PLAYBOOK_EXPORT_OUT: out,
-                PLAYBOOK_EXPORT_SUMMARY: summaryPath,
-                PLAYBOOK_CATALOGUE_VERSION: version,
-                PLAYBOOK_EXPORT_CALIBRATION: calibrationOut,
-                PLAYBOOK_EXPORT_STORE: store.join(","),
-                ...(args.variants !== undefined
-                    ? { PLAYBOOK_EXPORT_VARIANTS: args.variants }
-                    : {}),
-                ...designatedEnv,
-            },
+            env: { ...process.env, ...env },
         }
     );
-    if (res.status !== 0 || !existsSync(summaryPath)) {
-        const logPath = join(dir, "engine-half.log");
-        writeFileSync(logPath, `${res.stdout ?? ""}${res.stderr ?? ""}`);
-        throw new Error(
-            `the engine half failed (exit ${res.status}) — full log ${logPath}`
-        );
-    }
+}
+
+/** Throw, keeping the engine half's log, unless it wrote its summary. */
+function failUnlessSummary(
+    res: ReturnType<typeof spawnSync>,
+    dir: string,
+    summaryPath: string
+): void {
+    if (res.status === 0 && existsSync(summaryPath)) return;
+    const logPath = join(dir, "engine-half.log");
+    writeFileSync(logPath, `${res.stdout ?? ""}${res.stderr ?? ""}`);
+    throw new Error(
+        `the engine half failed (exit ${res.status}) — full log ${logPath}`
+    );
+}
+
+/** `--suite`: every original `must` and Must-not entry to `out`. */
+function exportSuite(root: string, out: string): void {
+    const version = playbookCatalogueVersion(root);
+    const dir = mkdtempSync(join(tmpdir(), "playbook-suite-"));
+    const summaryPath = join(dir, "summary.json");
+    const res = runEngineHalf(root, {
+        PLAYBOOK_EXPORT_SUITE: "1",
+        PLAYBOOK_EXPORT_OUT: out,
+        PLAYBOOK_EXPORT_SUMMARY: summaryPath,
+        PLAYBOOK_CATALOGUE_VERSION: version,
+    });
+    failUnlessSummary(res, dir, summaryPath);
     const summary = JSON.parse(
         readFileSync(summaryPath, "utf8")
-    ) as PlaybookExportSummary;
+    ) as PlaybookSuiteSummary;
     rmSync(dir, { recursive: true, force: true });
-    console.log(formatPlaybookExport(summary, version, out, designated));
+    console.log(formatPlaybookSuite(summary, version, out));
 }
 
 main().catch((error: unknown) => {
