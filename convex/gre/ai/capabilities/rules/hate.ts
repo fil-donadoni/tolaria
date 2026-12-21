@@ -53,10 +53,15 @@
 // `mass-removal` — indestructible or protection given to each permanent of
 // its controller's, or of every player's, whose filter lets creatures
 // through (CR 702.12b, 702.16e; Selfless Spirit, Boros Charm), by any site
-// the card works at (`effectSitesOf`). Not one creature's, not hexproof.
-// Unread: the same keywords granted by a static effect (Avacyn, Angel of
-// Hope: which permanents it reaches is a closure), never an Aura's or an
-// Equipment's, which reach the one permanent they are attached to.
+// the card works at (`effectSitesOf`); the same keywords granted by a
+// compiled static effect to a group of any kind of permanent, read off its
+// filter (Avacyn, Angel of Hope; Darksteel Forge; Terra Eternal); all
+// damage to a group of creatures prevented (CR 615.1a, Surge of
+// Salvation). Not one creature's, not the card's own, not hexproof, not
+// combat damage prevented (Holy Day). Unread: the same keywords granted by
+// a hand-written static effect (which permanents it reaches is a closure),
+// never an Aura's or an Equipment's, which reach the one permanent they are
+// attached to.
 
 import { familyVariantFilters } from "../../../../cards/capabilityRegistry";
 import { compiledStaticOf } from "../../../../cards/compiledStatics";
@@ -811,20 +816,76 @@ function shieldsBoard(op: EffectOp): boolean {
     });
 }
 
+/** Whether a static keyword grant gives a sweep shield (`shieldsFromSweep`)
+ *  to a group of permanents not only an opponent's, read off the compiled
+ *  descriptor it was rebuilt from (CR 613.1f): a filter of any kind of
+ *  permanent — other permanents you control (Avacyn, Angel of Hope),
+ *  artifacts (Darksteel Forge), every land (Terra Eternal), a creature type
+ *  (Sliver Hivelord) — or the creatures of a chosen type. Never the card
+ *  itself (`appliesTo: "self"`, a `"self"` filter, Svyelun of Sea and Sky)
+ *  nor the one permanent an Aura enchants (`"host"`). */
+function shieldsGroupStatically(effect: StaticEffect): boolean {
+    const descriptor = compiledStaticOf(effect);
+    if (
+        descriptor === undefined ||
+        descriptor.kind !== "keyword-grant" ||
+        !shieldsFromSweep(descriptor.keyword)
+    ) {
+        return false;
+    }
+    const d = fields(descriptor);
+    if (d.appliesTo === "chosen-subtype") return true;
+    if (d.filter === undefined) return false;
+    const relation = fields(d.filter).controllerRelation;
+    return relation !== "opponents" && relation !== "self";
+}
+
+/** Whether a script prevents all damage, not only combat damage, that would
+ *  be dealt to the creatures of a player who may be its controller, from any
+ *  source or from a source of a colour (CR 615.1a): Surge of Salvation's
+ *  "Prevent all damage that black and/or red sources would deal to creatures
+ *  you control this turn". A damage sweep is prevented whole. Never a combat
+ *  damage prevention (Holy Day). */
+function shieldsGroupFromDamage(site: ScriptedSite, op: EffectOp): boolean {
+    const f = fields(op);
+    if (
+        f.op !== "preventDamage" ||
+        f.mode !== "all-to-matching" ||
+        f.combatOnly === true
+    ) {
+        return false;
+    }
+    const match = fields(f.match);
+    return (
+        (match.cardType === undefined || match.cardType === "Creature") &&
+        mayBeController(site, op, match.controller)
+    );
+}
+
+/** `mass-removal` hate: a sweep shield given to a group of permanents by a
+ *  script (`shieldsBoard`) or by a compiled static grant
+ *  (`shieldsGroupStatically`), or all damage to a group of creatures
+ *  prevented (`shieldsGroupFromDamage`). A hand-written grant of the same
+ *  keywords is named unread: which permanents it reaches is a closure. */
 function readMassRemovalHate(def: ExpandedCardDefinition): FamilyHateReading {
     const unread: UnreadShape[] = [];
     const statics = attachesToOne(def) ? [] : (def.staticEffects ?? []);
     statics.forEach((effect, i) => {
         const f = fields(effect);
         if (f.kind !== "keyword-grant" || !shieldsFromSweep(f.keyword)) return;
+        if (compiledStaticOf(effect) !== undefined) return;
         unread.push({
             site: `staticEffects[${i}]`,
-            reason: "a keyword granted by a static effect: which permanents it reaches is a closure",
+            reason: "a keyword granted by a hand-written static effect: which permanents it reaches is a closure",
         });
     });
-    const denies = effectSitesOf(def).some((site) =>
-        site.ops.some(shieldsBoard)
-    );
+    const denies =
+        statics.some(shieldsGroupStatically) ||
+        effectSitesOf(def).some((site) =>
+            site.ops.some(
+                (op) => shieldsBoard(op) || shieldsGroupFromDamage(site, op)
+            )
+        );
     return { variants: denies ? [null] : [], unread };
 }
 
