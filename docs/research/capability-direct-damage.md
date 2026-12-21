@@ -120,3 +120,41 @@ Maddening Wind, Power Surge, Sheoldred, the Apocalypse, Stench of Evil, Storm
 Seeker, The Rack, Super-Duper Death Ray). Thirty precision and thirty recall
 cards. The recall half is closures and the owner's earlier NOs, so it will
 miss the bar until the closures carry sketches.
+
+## Third reading: the payoff reads combat damage (issue #13743)
+
+> **Measured at `7df2ceb36` (2026-12-21)**, over base `a155ff948`, by a pass
+> of the payoff rule over every catalogue definition and
+> `capability:sample -- draw` (seed 14, `--tagger auto`, the same model
+> nominations).
+
+The seed-14 payoff sample missed 6 of its 17 recall cards. The owner said
+yes to triggers that reward combat damage to a player, though the question
+said no. The payoff now also reads:
+
+- a trigger on this creature dealing damage to a player or an opponent,
+  combat damage included (Psychic Frog, Questing Beast, Hypnotic Specter,
+  the bare "deals combat damage to a player" head of Black Widow);
+- a trigger on creatures you control dealing combat damage to a player
+  (Professional Face-Breaker, Ongoing Investigation);
+- a condition on this creature having dealt damage to an opponent this turn
+  (Whirling Dervish).
+
+The question text and its example (now Psychic Frog) say so. Its NOs are a
+trigger on its controller's own life loss and damage dealt to a creature.
+
+| Rule                   | Base | Now |
+| ---------------------- | ---: | --: |
+| `direct-damage.payoff` |   45 | 202 |
+
+None left the tag, and no other rule's tags moved. The 202 by the shape
+they carry: 107 "deals combat damage to a player", 26 a self trigger on any
+damage to a player, 19 a combat-damage `damage-dealt` head (17 of creatures
+you control), 2 the Dervish condition, 48 the earlier shapes.
+
+**The redrawn sample.** Both halves are new. The precision half is now
+mostly combat-damage creatures. The recall half holds the nine nominees left
+untagged: the owner's NOs (Lightning Bolt, Sulfuric Vortex, Oath of Lim-Dûl,
+Sengir Vampire, Screaming Nemesis, Spirit Link, Palantír of Orthanc) and
+the unjudged Justice and Lich. Hypnotic Specter is now tagged, beside the
+other self triggers on damage to an opponent the owner said yes to.
