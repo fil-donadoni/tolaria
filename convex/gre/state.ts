@@ -8838,6 +8838,24 @@ function retireDepartingCombatant(
     }
 }
 
+/** CR 701.21a / 400.7 — appends one sacrificed permanent's last known types
+ *  and subtypes to its controller's per-turn record
+ *  (`PlayerState.sacrificedThisTurn`). The sacrifice is the action, whatever
+ *  zone a CR 614 replacement finally sends the permanent to. */
+function noteSacrifice(
+    state: GameState,
+    controllerId: string,
+    types: ReadonlyArray<CardType>,
+    subtypes: ReadonlyArray<string>
+): void {
+    const controller = state.players.find((p) => p.id === controllerId);
+    if (!controller) return;
+    controller.sacrificedThisTurn = [
+        ...(controller.sacrificedThisTurn ?? []),
+        { types: types.slice(), subtypes: subtypes.slice() },
+    ];
+}
+
 /** Removes a permanent from battlefield and moves it to the target zone of its owner.
  *  When `toZone` is "hand" or "library", the card becomes a new object
  *  (CR 400.7) and battlefield-only transient state (tap, marked damage, regen
@@ -8992,6 +9010,9 @@ export function removePermanentTo(
     // subtype-scoped LTB trigger ("whenever you sacrifice a Clue") can filter
     // the departure without re-reading the registry.
     const lkiSubtypes: ReadonlyArray<string> = initial.card.subtypes.slice();
+    // CR 701.21a — the controller who sacrifices it, read before an Aura's
+    // control change is unapplied below.
+    const lkiControllerId = initial.card.controllerId;
     const lkiCardId = (initial.card.card as { id?: string }).id;
     const lkiWasAura = isAura(initial.card);
     const lkiOwnerId = initial.card.ownerId;
@@ -9048,6 +9069,9 @@ export function removePermanentTo(
     const found = findOnBattlefield(state, cardId);
     if (!found) return null;
     const [creature] = found.player.battlefield.splice(found.idx, 1);
+    if (cause === "sacrifice") {
+        noteSacrifice(state, lkiControllerId, lkiTypes, lkiSubtypes);
+    }
     // CR 113.7a / 608.2h (issue #2001) — every exile link this permanent
     // stamped is DELIBERATELY left intact here. A departure is not when CR
     // 400.7 makes a new object relevant to this link: an activated ability
