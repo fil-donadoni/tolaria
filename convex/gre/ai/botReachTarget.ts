@@ -1498,6 +1498,42 @@ function pairSplitPose(
     };
 }
 
+/**
+ * A spell that announces a fixed two or more creature targets and harms every
+ * one of them ("destroy two target creatures") is aimed at the opponent's
+ * board alone. The position seeds each side ONE plain creature, so every such
+ * cast pairs the opponent's body with one of the holder's own and the Bot
+ * rightly keeps the card. One more copy of the opponent's plain body per extra
+ * target poses it: identical bodies also meet any resolution-time comparison
+ * the spell draws between its targets (the same colours, CR 105.2). `null`
+ * for a range count ("up to two" may announce one), a target the holder
+ * controls, or a slot the spell does not harm.
+ */
+function hostilePairPose(
+    def: CardDefinition,
+    req: TargetRequirement | null
+): TargetPose | null {
+    const count = req?.count;
+    if (!req || typeof count !== "number" || count < 2) return null;
+    if (req.controller === "you") return null;
+    const expanded = expandDefinition(def);
+    for (let slot = 0; slot < count; slot++)
+        if (targetSlotBeneficence(expanded, undefined, slot) !== "harmful")
+            return null;
+    return {
+        cards: [
+            {
+                name: BASE_CREATURE,
+                owner: "opp",
+                zone: "battlefield",
+                count: count - 1,
+            },
+        ],
+        omitToughnessBoost: false,
+        position: {},
+    };
+}
+
 /** The card a recursion spell returns, by the card type its requirement names
  *  — an artifact (alone, or with enchantment), a sorcery, a land, or an instant
  *  or sorcery (the two spell types together). */
@@ -1575,7 +1611,8 @@ function requirementPose(
             (modeId === undefined
                 ? (untapPose(def) ??
                   exchangePose(def) ??
-                  pairSplitPose(def, req))
+                  pairSplitPose(def, req) ??
+                  hostilePairPose(def, req))
                 : null) ?? NO_POSE
         );
     const owner = favoursItsTarget(def, req, modeId, slot) ? "me" : "opp";
