@@ -281,6 +281,30 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect([...sides.enabler, ...sides.payoff]).not.toContain("aggro");
     });
 
+    it("ramp: a land edict or a land Aura that reaches only its controller's own lands denies nothing", () => {
+        // CR 701.21a: "that player" of its controller's own upkeep only.
+        const flow = card("Destructive Flow");
+        const ownUpkeep: ExpandedCardDefinition = {
+            ...flow,
+            triggeredAbilities: (flow.triggeredAbilities ?? []).map(
+                (ability) => ({
+                    ...ability,
+                    head: { kind: "phase", phase: "UPKEEP", scope: "your" },
+                })
+            ),
+        };
+        expect(capabilitiesOf(flow).hates).toContain("ramp");
+        expect(capabilitiesOf(ownUpkeep).hates).not.toContain("ramp");
+        // CR 303.4b: an Aura that may enchant only its controller's land.
+        const blight = card("Blight");
+        const ownLand: ExpandedCardDefinition = {
+            ...blight,
+            targetRequirement: { type: "Land", count: 1, controller: "you" },
+        };
+        expect(capabilitiesOf(blight).hates).toContain("ramp");
+        expect(capabilitiesOf(ownLand).hates).not.toContain("ramp");
+    });
+
     it("a shape that may deny a goal and cannot be read is named, under the hate role", () => {
         const unread = (name: string) =>
             capabilitiesOf(card(name))
