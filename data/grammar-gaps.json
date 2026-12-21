@@ -3811,6 +3811,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › They lose N life",
+            "issue": 13907
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Until end of turn, you don't lose this mana as steps and phases end",
             "issue": 10357
         },
