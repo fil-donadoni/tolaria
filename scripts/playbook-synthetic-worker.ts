@@ -15,14 +15,22 @@
 // `PLAYBOOK_PAIRED_ARM` set: each game is then played in that arm
 // (`playPairedGame`), the focus deck `PLAYBOOK_PAIRED_FOCUS`; the `with` arm
 // answers from the store `PLAYBOOK_PAIRED_STORE` under its calibration
-// `PLAYBOOK_PAIRED_CALIBRATION`. It writes one `{paired}` line per game and
+// `PLAYBOOK_PAIRED_CALIBRATION`, or, with `PLAYBOOK_PAIRED_POLICY` (issue
+// #13712), under the Playbook Policy in that directory. It writes one `{paired}` line per game and
 // one `{position}` line per moved decision that lowered.
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import {
+    appendFileSync,
+    existsSync,
+    readFileSync,
+    writeFileSync,
+} from "node:fs";
 import {
     playSyntheticGame,
     type SyntheticGameSpec,
 } from "../src/lib/ai/selfplay/syntheticPositions";
 import {
+    PAIRED_PLAYBOOK_VARIANT,
+    PAIRED_POLICY_VARIANT,
     playPairedGame,
     type PairedArm,
 } from "../src/lib/ai/selfplay/playbookPairedGames";
@@ -31,7 +39,11 @@ import {
     playbookCalibrationOfText,
     playbookCurveOfStore,
 } from "../convex/gre/ai/playbook/calibration";
-import { inMemoryPlaybook } from "../convex/gre/ai/playbook/inMemory";
+import {
+    DEFAULT_PLAYBOOK_NEIGHBOURS,
+    inMemoryPlaybook,
+} from "../convex/gre/ai/playbook/inMemory";
+import { playbookPolicyOfDir } from "../convex/gre/ai/playbook/policyFiles";
 import type { Playbook } from "../convex/gre/ai/playbook/consult";
 
 const [gamesPath, outPath] = process.argv.slice(2);
@@ -45,6 +57,26 @@ const games = JSON.parse(
     readFileSync(gamesPath, "utf8")
 ) as SyntheticGameSpec[];
 writeFileSync(outPath, "");
+
+/** The store under its Playbook Policy (issue #13712): the Policy proposes,
+ *  its pull off the margin curve; refused when the pair was fitted on another
+ *  store. */
+function pairedPolicy(storePath: string, policyDir: string): Playbook {
+    const entries = playbookEntriesOfFiles([
+        { name: storePath, text: readFileSync(storePath, "utf8") },
+    ]);
+    const { policy } = playbookPolicyOfDir(
+        { readFileSync, existsSync },
+        policyDir,
+        entries
+    );
+    return inMemoryPlaybook(
+        entries,
+        DEFAULT_PLAYBOOK_NEIGHBOURS,
+        undefined,
+        policy
+    );
+}
 
 /** The store the `with` arm reads, refused unless its curve applies: a
  *  Playbook with no curve pulls nothing, and the arm would measure nothing. */
@@ -75,15 +107,25 @@ if (arm !== undefined) {
         console.error("PLAYBOOK_PAIRED_FOCUS: the focus deck is required");
         process.exit(2);
     }
+    const store = process.env.PLAYBOOK_PAIRED_STORE ?? "";
+    const policyDir = process.env.PLAYBOOK_PAIRED_POLICY;
     const playbook =
-        arm === "with"
-            ? pairedPlaybook(
-                  process.env.PLAYBOOK_PAIRED_STORE ?? "",
-                  process.env.PLAYBOOK_PAIRED_CALIBRATION ?? ""
-              )
-            : null;
+        arm === "without"
+            ? null
+            : policyDir
+              ? pairedPolicy(store, policyDir)
+              : pairedPlaybook(
+                    store,
+                    process.env.PLAYBOOK_PAIRED_CALIBRATION ?? ""
+                );
     for (const spec of games) {
-        const outcome = playPairedGame(spec, focus, arm, playbook);
+        const outcome = playPairedGame(
+            spec,
+            focus,
+            arm,
+            playbook,
+            policyDir ? PAIRED_POLICY_VARIANT : PAIRED_PLAYBOOK_VARIANT
+        );
         const { positions, ...paired } = outcome;
         appendFileSync(
             outPath,

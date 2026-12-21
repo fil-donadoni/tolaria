@@ -151,6 +151,9 @@ describe("the Playbook in real games, paired (issue #12396)", () => {
                 expect(position?.botPickIndex).toBe(pb.ownPickIndex);
                 expect(position?.deck).toBe(FOCUS);
                 expect(pb.counterfactualMs).toBeGreaterThanOrEqual(0);
+                // A moved pick may be neither the proposal's class nor the
+                // Bot's own; the proposal's is recorded beside both.
+                expect(pb.proposedClass).toBeDefined();
             }
             expect(outcome.positions.length).toBe(lowered.length);
         },

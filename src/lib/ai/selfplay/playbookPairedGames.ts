@@ -70,6 +70,10 @@ export type PairedArm = "with" | "without";
  *  would ship (issue #12396 measures it, ships nothing). */
 export const PAIRED_PLAYBOOK_VARIANT = "playbook-root-weight-1";
 
+/** The same arm when the Playbook proposes with its Policy (issue #13712):
+ *  weight 1, the weight the owner ruled when none keeps `must` green. */
+export const PAIRED_POLICY_VARIANT = "playbook-policy-weight-1";
+
 /** What the Playbook did at one real decision of the focus seat. */
 export type PairedPlaybookOutcome =
     /** A proposal with a pull above zero: it could steer the root. */
@@ -104,6 +108,11 @@ export type PairedDecision = {
         distance: number | null;
         pull: number | null;
         confidence: number | null;
+        /** The class of the move proposed (issue #13712), whether or not
+         *  the search played it. */
+        proposedClass?: DecisionClass;
+        /** The Policy's top score less its second, when it proposed. */
+        margin?: number;
         /** The search's pick differs from the pick without the pull. */
         moved: boolean;
         /** Moved: the class of the Bot's own pick (the one without the
@@ -192,12 +201,15 @@ function timed<T>(run: () => T): { value: T; ms: number } {
 }
 
 /** Play `spec` in `arm` with `focus` as the measured seat. `playbook` is read
- *  by the `with` arm only. */
+ *  by the `with` arm only, under `variantName`. */
 export function playPairedGame(
     spec: SyntheticGameSpec,
     focus: string,
     arm: PairedArm,
-    playbook: Playbook | null
+    playbook: Playbook | null,
+    variantName:
+        | typeof PAIRED_PLAYBOOK_VARIANT
+        | typeof PAIRED_POLICY_VARIANT = PAIRED_PLAYBOOK_VARIANT
 ): PairedGameOutcome {
     if (arm === "with" && !playbook) {
         throw new Error("the with arm needs a Playbook");
@@ -227,7 +239,20 @@ export function playPairedGame(
         };
     }
     const knowledge = bothDecklists(spec);
-    const variant = LADDER_VARIANTS[PAIRED_PLAYBOOK_VARIANT];
+    const variant = LADDER_VARIANTS[variantName];
+    // The Playbook as handed in, noting the class of the move it proposes;
+    // `uncovered` and the rest are read through it.
+    let proposedClass: DecisionClass | undefined;
+    const watched: Playbook | null = playbook
+        ? (Object.assign(Object.create(playbook) as Playbook, {
+              propose: (question: Parameters<Playbook["propose"]>[0]) => {
+                  const proposal = playbook.propose(question);
+                  const move = proposal && question.moves[proposal.index];
+                  proposedClass = move ? decisionClassOfMove(move) : undefined;
+                  return proposal;
+              },
+          }) as Playbook)
+        : null;
     const decisions: PairedDecision[] = [];
     const positions: SyntheticPosition[] = [];
     let seq = 0;
@@ -339,6 +364,7 @@ export function playPairedGame(
             return value.move;
         }
         setSearchVariant(variant);
+        proposedClass = undefined;
         let steered;
         try {
             steered = timed(() =>
@@ -350,7 +376,7 @@ export function playPairedGame(
                     knowledge,
                     repetition,
                     undefined,
-                    playbook as Playbook
+                    watched as Playbook
                 )
             );
         } finally {
@@ -380,6 +406,8 @@ export function playPairedGame(
                 distance: read?.nearestDistance ?? null,
                 pull: read?.pull ?? null,
                 confidence: read?.confidence ?? null,
+                ...(proposedClass ? { proposedClass } : {}),
+                ...(read?.policy ? { margin: read.policy.margin } : {}),
                 moved: false,
             },
         };

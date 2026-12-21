@@ -29,13 +29,10 @@ import {
     playbookCurveOfStore,
 } from "../../playbook/calibration";
 import type { Playbook } from "../../playbook/consult";
-import type { PlaybookPolicy } from "../../playbook/contract";
 import {
-    playbookPolicyOfStore,
-    type PlaybookPolicyCurveFile,
-    type PlaybookPolicyModelFile,
-} from "../../playbook/policyStore";
-import { sha256Hex } from "../../verdicts/sha256";
+    playbookPolicyOfDir,
+    type PolicyFileReader,
+} from "../../playbook/policyFiles";
 import { playbookEntriesOfFiles } from "../../playbook/entriesFile";
 import {
     DEFAULT_PLAYBOOK_NEIGHBOURS,
@@ -49,43 +46,6 @@ export type EnvPlaybook = {
     line: string;
 };
 
-/** The Policy the export wrote in `dir`, held over `entries`, or a thrown
- *  error naming why not. */
-function policyOfDir(
-    fs: NodeFs,
-    dir: string,
-    entries: Parameters<typeof playbookPolicyOfStore>[2]
-): { policy: PlaybookPolicy; unserved: boolean } {
-    const base = dir.replace(/\/+$/, "");
-    const unserved = !fs.existsSync(`${base}/policy-model.json`);
-    const prefix = unserved ? `${base}/unserved-` : `${base}/`;
-    const modelPath = `${prefix}policy-model.json`;
-    const curvePath = `${prefix}policy-curve.json`;
-    const modelText = fs.readFileSync(modelPath, "utf8");
-    const curve = JSON.parse(
-        fs.readFileSync(curvePath, "utf8")
-    ) as PlaybookPolicyCurveFile;
-    if (curve.modelSha256 !== sha256Hex(modelText)) {
-        throw new Error(
-            `${curvePath} names another model than ${modelPath}: export both files again, together`
-        );
-    }
-    const held = playbookPolicyOfStore(
-        JSON.parse(modelText) as PlaybookPolicyModelFile,
-        curve,
-        entries
-    );
-    if ("refused" in held) {
-        throw new Error(`the Policy in ${dir} is not held: ${held.refused}`);
-    }
-    return { policy: held.policy, unserved };
-}
-
-type NodeFs = {
-    readFileSync: (p: string, e: "utf8") => string;
-    existsSync: (p: string) => boolean;
-};
-
 export async function playbookOfEnv(
     value: string | undefined,
     calibrationPath?: string,
@@ -93,7 +53,9 @@ export async function playbookOfEnv(
 ): Promise<EnvPlaybook> {
     const files = (value ?? "").split(",").filter(Boolean);
     if (files.length === 0) return { line: "" };
-    const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as NodeFs;
+    const fs = (await import(
+        /* @vite-ignore */ "node" + ":fs"
+    )) as PolicyFileReader;
     const entries = playbookEntriesOfFiles(
         files.map((name) => ({ name, text: fs.readFileSync(name, "utf8") }))
     );
@@ -112,7 +74,9 @@ export async function playbookOfEnv(
             `${calibrationPath} was fitted on another store than ${files.join(", ")}: name the entries file that export wrote (its --out, which holds the whole store since issue #12172) and nothing else`
         );
     }
-    const held = policyDir ? policyOfDir(fs, policyDir, entries) : undefined;
+    const held = policyDir
+        ? playbookPolicyOfDir(fs, policyDir, entries)
+        : undefined;
     const policy = held?.policy;
     const reading = policy
         ? `Policy ${policyDir}${held?.unserved ? " (UNSERVED: a measurement export through a red suite)" : ""} (${policy.trees.length} trees, margin slope ${policy.curve.slope.toFixed(3)}): the Policy proposes, the likeness reading pulls nothing`

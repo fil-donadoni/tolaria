@@ -648,6 +648,49 @@ export function planFocusedGames(
     return out;
 }
 
+/** A field round's games (issue #13712): every deck takes the focus seat in
+ *  turn, against a deck of its own pool, itself included. Each pass over the
+ *  decks is shuffled (seeded), so a round stopped early still covers the field
+ *  evenly; each deck walks its own field without repeating an opponent until
+ *  it has met them all. The list for `games` is a prefix of the list for any
+ *  larger `games`. */
+export function planFieldGames(
+    decks: readonly SeatedDeck[],
+    options: { games: number; seed: number; iterations: number }
+): { focus: string; game: PlannedGame }[] {
+    const sorted = [...decks].sort((a, b) => (a.id < b.id ? -1 : 1));
+    const next = seededStream(options.seed);
+    const fields = new Map<string, SeatedDeck[]>();
+    const out: { focus: string; game: PlannedGame }[] = [];
+    if (sorted.length === 0) return out;
+    let round: SeatedDeck[] = [];
+    while (out.length < options.games) {
+        if (round.length === 0) round = shuffled(sorted, next);
+        const focus = round.shift() as SeatedDeck;
+        let field = fields.get(focus.id) ?? [];
+        if (field.length === 0) {
+            field = shuffled(
+                sorted.filter((d) => d.pool === focus.pool),
+                next
+            );
+        }
+        const opponent = field.shift() as SeatedDeck;
+        fields.set(focus.id, field);
+        const flip = next() < 0.5;
+        out.push({
+            focus: focus.id,
+            game: {
+                pool: focus.pool,
+                deckA: flip ? opponent : focus,
+                deckB: flip ? focus : opponent,
+                seed: options.seed + out.length,
+                iterations: options.iterations,
+            },
+        });
+    }
+    return out;
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 /** What the lower phase writes beside the entries. */

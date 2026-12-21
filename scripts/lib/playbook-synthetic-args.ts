@@ -83,6 +83,9 @@ export type PlaybookSyntheticArgs = {
     store?: string;
     /** paired: its calibration (default: the store's `.calibration.json`). */
     calibration?: string;
+    /** paired: the directory of the exported Playbook Policy pair the `with`
+     *  arm proposes with, in place of the likeness reading (issue #13712). */
+    policy?: string;
 };
 
 /** The budget the owner approved for the first batch (issue #11346): at the
@@ -97,6 +100,10 @@ export const PAIRED_SEED = 12396;
 
 /** `plan --deck`'s value for every deck of the population (issue #13542). */
 export const ALL_DECKS = "all";
+
+/** `paired --focus`'s value for a field round: every deck of the population
+ *  takes the focus seat in turn (issue #13712). */
+export const FIELD_FOCUS = ALL_DECKS;
 
 /** Whether `--deck <spec>` names several decks: a comma list, or `all`. */
 export function namesSeveralDecks(spec: string): boolean {
@@ -125,6 +132,9 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
           [--games 40] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1800] [--seed ${PAIRED_SEED}]
           the Playbook in real games: each game twice, the focus deck without and with the Playbook;
           writes the moved decisions as the selection (then render, judge as above)
+  paired  --focus all --store <entries.jsonl> [--policy <dir>]   a field round: every deck takes the focus seat in turn,
+          no Deck Primer (the judge reads the Guidelines and Archetype Primers)
+          --policy <dir>   the with arm proposes with the exported Playbook Policy pair in <dir>, at weight 1
   paired-report [--sample 30] [--seed ${PAIRED_SEED}]   the aggregates, and the owner's reading file of moved decisions
   bottoming   a judged opening-hand round: the bottoming rule's agreement with its Verdicts, and the split of the rest
   rejudge-plan, rejudge   a slice of a store's Synthetic Verdicts asked again (their own flags: rejudge-plan --help)`;
@@ -216,6 +226,8 @@ export function parsePlaybookSyntheticArgs(
             args.store = value(i++, flag);
         } else if (flag === "--calibration") {
             args.calibration = value(i++, flag);
+        } else if (flag === "--policy") {
+            args.policy = value(i++, flag);
         } else if (flag === "--guidance") {
             args.guidance = value(i++, flag);
         } else if (flag === "--kind") {
@@ -292,11 +304,25 @@ export function parsePlaybookSyntheticArgs(
     ) {
         throw new Error("--store and --calibration are read by paired only");
     }
+    if (args.policy !== undefined && args.command !== "paired") {
+        throw new Error("--policy is read by paired only");
+    }
     if (args.command === "paired") {
+        if (args.policy !== undefined && args.calibration !== undefined) {
+            throw new Error(
+                "--policy and --calibration are two readings: the Policy's pull comes off its own margin curve"
+            );
+        }
+        const field = args.focus === FIELD_FOCUS;
+        if (field && args.primer !== undefined) {
+            throw new Error(
+                "--primer with --focus all: a Deck Primer is one deck's"
+            );
+        }
         const missing = [
             args.focus === undefined ? "--focus" : null,
             args.store === undefined ? "--store" : null,
-            args.primer === undefined ? "--primer" : null,
+            args.primer === undefined && !field ? "--primer" : null,
         ].filter(Boolean);
         if (missing.length > 0) {
             throw new Error(
