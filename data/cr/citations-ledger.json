@@ -21364,6 +21364,7 @@
         {"id":"613.4","line":"* each permanent's effective power (CR 613.4). It reads live supertypes there","sites":1,"status":"confirmed","ruleHash":"061be38993a1205d"},
         {"id":"611.2c","line":"// CR 611.2c's shape: \"the set of objects it affects is determined when that","sites":1,"status":"confirmed","ruleHash":"eb5cc884f54a8ee4"},
         {"id":"613.7","line":"// alone: it is not part of the CR 613.7 subtype-ordering bug this","sites":1,"status":"baseline"},
+        {"id":"120.3","line":"// source the head lets be an opponent's (Justice, CR 120.3);","sites":1,"status":"confirmed","ruleHash":"a0048ac1df37af37"},
         {"id":"603.2c","line":"* qualify (CR 603.2c, `readOneOrMoreSubject`).","sites":1,"status":"confirmed","ruleHash":"23ca27c7b69f6d11"},
         {"id":"202.3","line":"/** Inclusive lower bound on MANA VALUE (CR 202.3) — \"a creature with mana","sites":1,"status":"confirmed","ruleHash":"722ec655a5ab8aee"},
         {"id":"305.6","line":"* activated one and the intrinsic Forest subtype, CR 305.6), so the tap routes","sites":1,"status":"baseline"},
