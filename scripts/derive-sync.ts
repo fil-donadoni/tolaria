@@ -117,7 +117,7 @@ import {
     rmSync,
     writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { buildCatalogue } from "./catalogue-artifact";
 import { headerHashDrift, staleVerdicts } from "./check-oracle-lockfile";
@@ -125,7 +125,13 @@ import { GIT_NET_TIMEOUT_MS } from "./gaps-sync";
 import { BASE_BRANCH, ORIGIN_BASE } from "./lib/branches";
 import { CATALOGUE_DIR, SOURCE_HASH_FILE } from "./lib/catalogue-merge";
 import { DEFINITION_INDEX_PATH } from "./lib/definition-index";
-import { REFIT_ARTIFACT_PATHS, refitPlan } from "./lib/bot-refit";
+import {
+    REFIT_ARTIFACT_PATHS,
+    fitUnreadable,
+    refitPlan,
+} from "./lib/bot-refit";
+import { onHostedRunner } from "./lib/hosted-runner";
+import { verdictStoreReadKeyPath } from "./lib/verdict-store";
 import {
     botReplayCadence,
     botHashLateSinceMs,
@@ -513,11 +519,13 @@ const REFIT_CHECK_STEP_WALL_MS = 3 * 60_000;
  *  = the refit artefacts are what the tree fits and records). A step that
  *  crashed or ran out of wall counts as lag too — STALE, so health waits
  *  within the grace, never an instant RED — and its last lines are kept on
- *  stderr for the reason. There is no weight guard any more (issue
- *  #12431): `--check` verifies the pins only. */
+ *  stderr for the reason. Where the pack is readable `--check` also holds
+ *  the weights against the lock's fit (issue #13849). */
 function refitLag(): string[] {
     const failed: string[] = [];
-    for (const step of refitPlan(["--check"])) {
+    for (const step of refitPlan(["--check"], {
+        hosted: fitUnreadableHere(),
+    })) {
         const [cmd, ...rest] = step.argv;
         const r = runBounded(cmd!, rest, {
             cwd: ROOT,
@@ -534,6 +542,15 @@ function refitLag(): string[] {
         complain(`bot:refit --check [${step.id}] red:\n${tail}`);
     }
     return failed;
+}
+
+/** Whether this machine's refit cannot read the Verdict Lock's pack: a
+ *  hosted runner the read key did not reach (`fitUnreadable`). */
+function fitUnreadableHere(): boolean {
+    return fitUnreadable({
+        hosted: onHostedRunner(),
+        readKey: existsSync(verdictStoreReadKeyPath(process.env, homedir())),
+    });
 }
 
 /** The packed catalogue on disk, one digest over `CATALOGUE_PATHS` — what
@@ -559,14 +576,24 @@ function catalogueFingerprint(): string {
 function refit(wallMs: number = REFIT_WALL_MS): boolean {
     // `--derive` drops the fit itself on a hosted runner, where the Verdict
     // Lock's pack cannot be read (`refitPlan`).
+    const unreadable = fitUnreadableHere();
     if (
         generate(
             "bot:refit --derive",
             ["scripts/bot-refit.ts", "--derive"],
             wallMs
         )
-    )
-        return true;
+    ) {
+        if (!unreadable) return true;
+        // The pins are recorded over the committed weights and stay: they
+        // are right for them. But nothing fitted, so the weights lag every
+        // Verdict and Bot change since — and once went unseen for a week
+        // (issue #13849). The run's exit says so.
+        complain(
+            "the refit fitted nothing: the Verdict pack's read key is not on this hosted runner, so the committed weights lag every Verdict and Bot change since — give the job the read key (`VERDICT_STORE_READER_KEY`)"
+        );
+        return false;
+    }
     complain(
         `the refit failed — ${REFIT_ARTIFACT_PATHS.length} refit artefact(s) put back to HEAD; the next run refits`
     );

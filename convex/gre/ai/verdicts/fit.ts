@@ -539,6 +539,50 @@ export function fittableWeightsEqual(a: EvalWeights, b: EvalWeights): boolean {
     );
 }
 
+/**
+ * How far apart two fits of ONE lock may land and still be the same fit: a
+ * relative move per fittable weight. The fit reads the committed weights on
+ * paths that never take the fit base (a settle's choice answers, the card
+ * values' latent discounts), so writing a refit moves the next one: measured
+ * 2026-12-21 at most 6e-7 relative, converged after two refits, where a lock
+ * the weights lag moved them 1e-4 to 7e-2 (issue #13849).
+ */
+export const FIT_REPRODUCTION_TOLERANCE = 1e-5;
+
+export type WeightLag = {
+    key: FittableWeightKey;
+    committed: number;
+    fitted: number;
+};
+
+/** Every fittable weight `fitted` moves past `tolerance` (relative) from
+ *  `committed`, in `FITTABLE_WEIGHT_KEYS` order: empty when the committed
+ *  weights are the fit of the lock they were fitted from. */
+export function fittedWeightsLag(
+    committed: EvalWeights,
+    fitted: EvalWeights,
+    tolerance: number = FIT_REPRODUCTION_TOLERANCE
+): WeightLag[] {
+    const out: WeightLag[] = [];
+    for (let i = 0; i < FITTABLE_WEIGHT_KEYS.length; i++) {
+        const key = FITTABLE_WEIGHT_KEYS[i];
+        const a = weightValue(committed, key);
+        const b = weightValue(fitted, key);
+        const scale = Math.max(Math.abs(a), Math.abs(b));
+        if (Math.abs(a - b) > tolerance * scale || !Number.isFinite(b)) {
+            out.push({ key, committed: a, fitted: b });
+        }
+    }
+    return out;
+}
+
+/** One line per lagging weight, for the refit check's refusal. */
+export function formatWeightsLag(lag: readonly WeightLag[]): string {
+    return lag
+        .map((l) => `  ${l.key}: committed ${l.committed}, fit ${l.fitted}`)
+        .join("\n");
+}
+
 /** Euclidean projection onto each band, in the relative coordinates. The
  *  difference `w_a − w_b` is linear in `u` with gradient `(s_a, −s_b)`, so a
  *  violation is corrected by the shortest step along that gradient. A
