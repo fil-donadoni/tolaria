@@ -55,6 +55,7 @@ const LEAKY = {
     confidence: (1 / 3) * (1 - 1 / 2),
     uncovered: null,
     curve: null,
+    policy: null,
     entries: [{ position: "SECRET-POSITION", rightIndexes: [0] }],
 };
 
@@ -157,6 +158,7 @@ describe("what reaches the browser (issue #11341)", () => {
             confidence: (1 / 3) * (1 - 1 / 2),
             uncovered: null,
             curve: null,
+            policy: null,
         });
         const wire = JSON.stringify(answer);
         expect(wire).not.toMatch(/SECRET|position|rightIndexes|email/);
@@ -224,6 +226,7 @@ describe("an uncovered answer", () => {
         confidence: null,
         uncovered: ["cast-spell", "pass"],
         curve: null,
+        policy: null,
     };
 
     it("reaches the browser as it is", () => {
@@ -286,6 +289,101 @@ describe("the answer's curve", () => {
         const noField: Record<string, unknown> = { ...LEAKY };
         delete noField.curve;
         expect(clientAnswerOf(noField, KINDS)).toBeNull();
+    });
+});
+
+// Issue #13808 — the Policy's reading (contract 7) is rebuilt field by
+// field: one finite score per candidate, the proposal the scores make, the
+// margin curve's three numbers, and nothing of the model.
+describe("the answer's Policy reading", () => {
+    const POLICY = {
+        scores: [0.25, 1.5],
+        proposal: 1,
+        curve: { intercept: -0.5, slope: 1.25, candidatesSlope: -0.75 },
+    };
+
+    it("reaches the browser as the scores, the proposal and the curve, nothing else", () => {
+        const answer = clientAnswerOf(
+            {
+                ...LEAKY,
+                policy: {
+                    ...POLICY,
+                    curve: { ...POLICY.curve, modelSha256: "SECRET" },
+                    trees: [{ leaf_value: ["SECRET-TREE"] }],
+                },
+            },
+            KINDS
+        );
+        expect(answer?.policy).toEqual(POLICY);
+        expect(JSON.stringify(answer)).not.toMatch(/SECRET|trees|modelSha256/);
+    });
+
+    it("the proposal is the top score, ties to the lower index", () => {
+        const tied = { ...POLICY, scores: [1.5, 1.5], proposal: 0 };
+        expect(
+            clientAnswerOf({ ...LEAKY, policy: tied }, KINDS)?.policy
+        ).toEqual(tied);
+        expect(
+            clientAnswerOf(
+                { ...LEAKY, policy: { ...tied, proposal: 1 } },
+                KINDS
+            )
+        ).toBeNull();
+        expect(
+            clientAnswerOf(
+                { ...LEAKY, policy: { ...POLICY, proposal: 0 } },
+                KINDS
+            )
+        ).toBeNull();
+    });
+
+    it("is no answer when a score is missing, not finite, or the curve is not three finite numbers", () => {
+        const bad = [
+            { ...POLICY, scores: [1.5] },
+            { ...POLICY, scores: [0.25, 1.5, 2] },
+            { ...POLICY, scores: [0.25, Number.NaN] },
+            { ...POLICY, scores: [0.25, "1.5"] },
+            { ...POLICY, curve: { ...POLICY.curve, slope: Infinity } },
+            { ...POLICY, curve: null },
+            1,
+        ];
+        for (const policy of bad) {
+            expect(clientAnswerOf({ ...LEAKY, policy }, KINDS)).toBeNull();
+        }
+        const noField: Record<string, unknown> = { ...LEAKY };
+        delete noField.policy;
+        expect(clientAnswerOf(noField, KINDS)).toBeNull();
+    });
+
+    it("an uncovered answer carries no Policy reading", () => {
+        expect(
+            clientAnswerOf(
+                {
+                    ...LEAKY,
+                    candidates: [
+                        { index: 0, support: [] },
+                        { index: 1, support: [] },
+                    ],
+                    proposal: null,
+                    confidence: null,
+                    uncovered: ["pass"],
+                    policy: POLICY,
+                },
+                KINDS
+            )
+        ).toBeNull();
+    });
+
+    it("an answer under an older contract is no answer: the Bot reads the Playbook as absent", () => {
+        expect(
+            clientAnswerOf(
+                { ...LEAKY, contract: PLAYBOOK_CONTRACT_VERSION - 1 },
+                KINDS
+            )
+        ).toBeNull();
+        expect(
+            clientAnswerOf({ ...LEAKY, contract: 6, policy: undefined }, KINDS)
+        ).toBeNull();
     });
 });
 
