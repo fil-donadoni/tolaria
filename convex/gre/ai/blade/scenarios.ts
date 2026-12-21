@@ -16326,6 +16326,72 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #3590 — second, structurally different optional loop for the position-repetition memory: cast + enters trigger + choice, where the Parallax Wave entry is an activated ability + leaves trigger. Nothing in `repetition.ts` or the root deny-set names either card.",
     },
     {
+        // OPTIONAL LOOP above a non-empty stack (issue #13811). Aluren makes
+        // both creatures free: Cavern Harpy's enters trigger bounces Raven
+        // Familiar, the Harpy returns itself for 1 life, and the Familiar is
+        // cast again, its enters ability (look at three, keep one) left
+        // waiting on the stack under the next lap. Nothing below the top
+        // resolves until both players pass (CR 405.5), so each lap leaves one
+        // more pending enters ability there and one life fewer. The
+        // evaluator credits a pending enters ability at its value, so a margin
+        // read with the stack in it rose every lap and the lap ran on. Here
+        // the Bot has been round once above two waiting abilities: recasting
+        // the Harpy only runs the lap again. Passing lets them resolve.
+        //
+        // Discriminating: with the margin read over the stack the Bot recasts
+        // the Harpy on seeds 3, 5 and 7 (three of eight).
+        label: "optional loop: does not recast a creature bounce lap above its own enters abilities still on the stack",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Aluren", owner: "me", zone: "battlefield" },
+                { name: "Raven Familiar", owner: "me", zone: "hand" },
+                { name: "Cavern Harpy", owner: "me", zone: "hand" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        // The Familiar's first enters ability waits on the stack; lap one
+        // leaves a second under it.
+        setup: [
+            { kind: "cast", card: "Raven Familiar" },
+            { kind: "pass", seat: "opp" },
+            { kind: "cast", card: "Cavern Harpy" },
+            { kind: "pass", seat: "opp" },
+            { kind: "pass" },
+            { kind: "pass", seat: "opp" },
+            { kind: "choose", cards: ["Raven Familiar"] },
+            { kind: "activate", card: "Cavern Harpy" },
+            { kind: "pass", seat: "opp" },
+            { kind: "cast", card: "Raven Familiar" },
+            { kind: "pass", seat: "opp" },
+        ],
+        revisit: [
+            { kind: "cast", card: "Cavern Harpy" },
+            { kind: "pass", seat: "opp" },
+            { kind: "pass" },
+            { kind: "pass", seat: "opp" },
+            { kind: "choose", cards: ["Raven Familiar"] },
+            { kind: "activate", card: "Cavern Harpy" },
+            { kind: "pass", seat: "opp" },
+            { kind: "cast", card: "Raven Familiar" },
+            { kind: "pass", seat: "opp" },
+        ],
+        revisitDrift:
+            "each lap pays 1 life and leaves one more enters ability waiting on the stack",
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7],
+        tier: "must",
+        expect: {
+            mustNot: [{ kind: "cast-spell", card: "Cavern Harpy" }],
+        },
+        note: "Issue #13811 — the decision history reads progress with the stack set aside (`ai/repetition.ts`): a payoff still waiting under the lap is not progress until it resolves. Third optional-loop shape beside the Parallax Wave refill and the Harpy self-bounce.",
+    },
+    {
         // OPTIONAL LOOP, shape 3 (issue #3657): a may-pay yes. Both hands
         // are empty, so a link of the chain discards nothing and the next seat
         // is free to copy back: nothing but a decline ever stops it. No priority

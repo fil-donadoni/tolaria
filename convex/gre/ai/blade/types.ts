@@ -596,6 +596,13 @@ export type BladeScenario = {
      *  built card into a new object (summoning sick, revealed), so it is the
      *  SECOND lap that returns to a position already occupied. */
     revisit?: BladeSetupStep[];
+    /** Why the `revisit` walk does NOT return to the very position it started
+     *  from, for a lap the decision history must still stop: one that pays a
+     *  cost or leaves its payoff waiting on the stack every time round. With
+     *  it the runner checks only that the walk ends in the step it started in
+     *  (the history's own scope, `ai/repetition.ts`); without it a walk that
+     *  ends anywhere else is an authoring mistake. */
+    revisitDrift?: string;
     /** Seat the bot plays. Must be the seat that holds priority in the built
      *  state, or the search returns `null` (nothing owed). */
     bot: BladeSeat;
