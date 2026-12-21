@@ -6438,8 +6438,12 @@ export const OP_EXECUTORS: {
         if (ordered.length === 0) return; // CR 101.3 — empty library, no-op
         // Walk top-down and stop AT the `matchCount`-th match (inclusive —
         // the matching card is itself revealed, CR 701.20a). "Until you
-        // reveal two land cards" (issue #10561) is `matchCount: 2`.
+        // reveal two land cards" (issue #10561) is `matchCount: 2`. With
+        // `matchTotalManaValue` the matches' mana values are totalled instead
+        // (CR 202.3) and the walk stops at the match that reaches the total.
         const wanted = op.matchCount ?? 1;
+        const wantedTotal = op.matchTotalManaValue;
+        let total = 0;
         const revealed: string[] = [];
         const matchIds: string[] = [];
         for (let i = 0; i < ordered.length; i++) {
@@ -6449,7 +6453,12 @@ export const OP_EXECUTORS: {
             revealed.push(id);
             if (matchesCardFilter(ctx, card, op.filter)) {
                 matchIds.push(id);
-                if (matchIds.length >= wanted) break;
+                total += card.manaValue;
+                const reached =
+                    wantedTotal === undefined
+                        ? matchIds.length >= wanted
+                        : total >= wantedTotal;
+                if (reached) break;
             }
         }
         // CR 701.20a — the whole revealed prefix is public BEFORE any of it is

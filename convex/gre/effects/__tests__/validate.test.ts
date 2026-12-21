@@ -3048,6 +3048,28 @@ describe("validateEffectScript — forEach simultaneous batch reanimation (CR 40
         ).toBeGreaterThan(0);
     });
 
+    it("revealUntilMatch: matchTotalManaValue is a positive integer, never beside matchCount", () => {
+        const ok: EffectOp = {
+            op: "revealUntilMatch",
+            player: "controller",
+            filter: {},
+            matchTotalManaValue: 4,
+            match: "exile",
+            rest: "exile",
+        };
+        const errorsOf = (op: EffectOp) =>
+            validateEffectScript(host({ effects: [op] }));
+        expect(errorsOf(ok)).toEqual([]);
+        expect(
+            errorsOf({ ...ok, matchTotalManaValue: 0 }).length
+        ).toBeGreaterThan(0);
+        expect(
+            errorsOf({ ...ok, matchCount: 2 }).some((e) =>
+                /"matchTotalManaValue" is not valid with "matchCount"/.test(e)
+            )
+        ).toBe(true);
+    });
+
     it("rejects simultaneous over a non-graveyard set", () => {
         const script: EffectOp = {
             op: "forEach",
