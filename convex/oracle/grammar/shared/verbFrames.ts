@@ -966,6 +966,18 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 115.1 + CR 601.2c — targets announced by a sentence that does
+           * nothing to them ("Choose target creature you control and target
+           * creature you don't control."): the slots, in printed order, that
+           * later sentences name by descriptor. No Op; folded by
+           * `assembleSentences` from a `choose-target-pair` head, never read
+           * from a member, so it has no `VERB_FRAMES` opener.
+           */
+          readonly frame: "announceTargets";
+          readonly targets: readonly Extract<SubjectIR, { kind: "target" }>[];
+      }
+    | {
+          /**
            * CR 601.2c + CR 608.2d — "Choose two target creatures controlled by
            * the same player." and the sentence naming the pair's fate: ONE
            * announced group of two creatures sharing a controller
