@@ -48,8 +48,9 @@ export type LowerAbilityResult =
     | { readonly ok: true; readonly ability: ActivatedAbility }
     | { readonly ok: false; readonly reason: string };
 
-/** `activationCondition` holds ONE comparison: two conditional restrictions
- *  on one ability have no field to meet in. */
+/** `activationCondition` holds one comparison or one `anyOf` (either holds):
+ *  two conditional restrictions on one ability must BOTH hold, a conjunction
+ *  it has no form for. */
 const TWO_CONDITIONS =
     "two conditional activation restrictions on one ability (activationCondition holds one comparison)";
 

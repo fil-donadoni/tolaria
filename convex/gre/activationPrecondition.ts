@@ -22,7 +22,7 @@ import { maxSpeedGateOpen } from "./speed";
 /**
  * CR 602.1b / 602.5 — an activated ability's own printed restriction ("Activate only
  * if…", "Activate no more than twice each turn"), carried either as DATA
- * (`activationCondition`, an `EffectPredicate`, issue #3685) or as a
+ * (`activationCondition`, an `ActivationCondition`, issue #3685) or as a
  * `canActivate` closure on the definition. Returns the rejection message, or
  * `null` when the ability carries neither or every one it carries currently
  * holds — both must hold when an ability carries both.

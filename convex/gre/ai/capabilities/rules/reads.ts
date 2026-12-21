@@ -898,8 +898,16 @@ export function graveyardConditions(def: ExpandedCardDefinition): unknown[] {
     const out: unknown[] = [];
     const activated = def.activatedAbilities ?? [];
     for (let i = 0; i < activated.length; i++) {
-        const { left, right } = fields(activated[i].activationCondition);
-        [left, right].forEach((side) => {
+        const condition = activated[i].activationCondition;
+        const comparisons =
+            condition !== undefined && "anyOf" in condition
+                ? condition.anyOf
+                : [condition];
+        const sides = comparisons.flatMap((c) => {
+            const { left, right } = fields(c);
+            return [left, right];
+        });
+        sides.forEach((side) => {
             const { zone, controller, filter } = fields(fields(side).count);
             if (
                 zone === "graveyard" &&
