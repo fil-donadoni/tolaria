@@ -34,6 +34,18 @@
  * opponent's side or the stack does is judged through the margin: a lap that
  * helped the opponent reads as no progress; a lap that hurt them is progress.
  *
+ * PROGRESS IS WHAT HAS RESOLVED. The margin is read with the stack set
+ * aside. Nothing below the top of the stack resolves until all players pass
+ * in succession (CR 405.5), so a lap run ABOVE waiting objects can leave one
+ * more of its own enters triggers there each time round: a creature cast for
+ * free under a cast permission, its enters ability still pending when the
+ * next lap starts. The evaluator credits a pending enters ability at its value
+ * (`etbAbilitiesInFlight`, `evaluate.ts`), so every lap read as progress
+ * while nothing had happened yet, and the lap ran on for as long as its cost
+ * could be paid. With the stack set aside, a payoff counts once it has
+ * resolved: a seat that wants it passes, lets it resolve, and may then take
+ * the move again.
+ *
  * THE OTHER EXIT. A cost-free "may" answered yes can be a lap too:
  * two seats copying a self-copying discard spell at each other with empty hands
  * never reach a priority node they could pass at, and nothing else ends the
@@ -399,7 +411,7 @@ const PROGRESS_EPS = 1e-9;
 
 /** The seat's progress at the moment it took a move in a step. */
 export type RepetitionEntry = {
-    /** The seat's `materialMargin`. */
+    /** The seat's `materialMargin` with the stack set aside. */
     margin: number;
     /** The seat's spell count this turn while a storm card could read it
      *  (CR 702.40); 0 otherwise. */
@@ -451,10 +463,19 @@ function stepPrefix(state: GameState): string {
     return `${state.phase}${STEP_SEPARATOR}`;
 }
 
+/** The seat's margin with the stack set aside: what the position HOLDS, not
+ *  what still waits to resolve (see "PROGRESS IS WHAT HAS RESOLVED" in the
+ *  module header). */
+function settledMargin(state: GameState, seatId: string): number {
+    return state.stack.length === 0
+        ? materialMargin(state, seatId)
+        : materialMargin({ ...state, stack: [] }, seatId);
+}
+
 function progressOf(state: GameState, seatId: string): RepetitionEntry {
     const seat = state.players.find((p) => p.id === seatId);
     return {
-        margin: materialMargin(state, seatId),
+        margin: settledMargin(state, seatId),
         spells: spellCountIsRead(state) ? (seat?.spellsCastThisTurn ?? 0) : 0,
         permanentsToGraveyard: graveyardTallyIsRead(state)
             ? (state.permanentsToGraveyardThisTurn ?? 0)
