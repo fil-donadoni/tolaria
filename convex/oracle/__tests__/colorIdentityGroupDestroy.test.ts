@@ -47,8 +47,8 @@ function expectUnparsed(oracleText: string) {
     expect(compileCard(probe(oracleText)).state).toBe("unparsed");
 }
 
-describe("colour-identity group destroy — golden fixtures", () => {
-    it("CR 105.2 + CR 601.2c + CR 701.19c — Dead Ringers", () => {
+describe("colour-identity group destroy (CR 105.2) — golden fixtures", () => {
+    it("Dead Ringers", () => {
         const text =
             "Destroy two target nonblack creatures unless either one is a color the other isn't. They can't be regenerated.";
         const card = oracleCard({
@@ -96,44 +96,44 @@ describe("colour-identity group destroy — golden fixtures", () => {
     });
 });
 
-describe("colour-identity group destroy — refusals", () => {
-    it("CR 105.2 — the identity gate compares a PAIR: one target has no other", () => {
+describe("colour-identity group destroy (CR 105.2) — refusals", () => {
+    it("one target has no other to compare", () => {
         expectUnparsed(
             "Destroy target nonblack creature unless either one is a color the other isn't."
         );
     });
 
-    it("CR 105.2 — three targets have no single 'the other'", () => {
+    it("three targets have no single 'the other'", () => {
         expectUnparsed(
             "Destroy three target creatures unless either one is a color the other isn't."
         );
     });
 
-    it("CR 601.2c — an up-to pair may announce one target, leaving no pair", () => {
+    it("an up-to pair may announce one target, leaving no pair", () => {
         expectUnparsed(
             "Destroy up to two target creatures unless either one is a color the other isn't."
         );
     });
 
-    it("CR 105.2 — a sweep announces no pair", () => {
+    it("a sweep announces no pair", () => {
         expectUnparsed(
             "Destroy all creatures unless either one is a color the other isn't."
         );
     });
 
-    it("CR 701.19c — the singular pronoun has no referent behind the pair", () => {
+    it("the singular regeneration pronoun has no referent behind the pair", () => {
         expectUnparsed(
             "Destroy two target nonblack creatures unless either one is a color the other isn't. It can't be regenerated."
         );
     });
 
-    it("CR 601.2c — the exact pair opens only under the identity gate", () => {
+    it("the exact pair opens only under the identity gate", () => {
         expectUnparsed(
             "Destroy two target nonblack creatures. They can't be regenerated."
         );
     });
 
-    it("CR 701.19c — the plural rider follows no destroy", () => {
+    it("the plural regeneration rider follows no destroy", () => {
         expectUnparsed("Draw two cards. They can't be regenerated.");
     });
 });
