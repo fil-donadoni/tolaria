@@ -350,6 +350,19 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect(
             capabilitiesOf(grant({ controllerRelation: "self" })).hates
         ).not.toContain("mass-removal");
+        // The creatures of a chosen type: a group.
+        const chosenType: ExpandedCardDefinition = {
+            ...avacyn,
+            staticEffects: [
+                resolveCompiledStatic({
+                    kind: "keyword-grant",
+                    appliesTo: "chosen-subtype",
+                    youControl: true,
+                    keyword: "indestructible",
+                }),
+            ],
+        };
+        expect(capabilitiesOf(chosenType).hates).toContain("mass-removal");
         // CR 615.1a: combat damage only, or an opponent's creatures.
         const surge = card("Surge of Salvation");
         const prevention = (
@@ -370,6 +383,16 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
             capabilitiesOf(
                 prevention({
                     match: { controller: "opponent", cardType: "Creature" },
+                })
+            ).hates
+        ).not.toContain("mass-removal");
+        expect(
+            capabilitiesOf(
+                prevention({
+                    match: {
+                        controller: "controller",
+                        cardType: "Planeswalker",
+                    },
                 })
             ).hates
         ).not.toContain("mass-removal");
