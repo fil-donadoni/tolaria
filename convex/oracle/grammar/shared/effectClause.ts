@@ -7610,7 +7610,9 @@ const CHOSEN_PLAYER_DISCARD = "they discard a card";
  * as the roles `assembleSentences` folds; `null` = none of them. Each branch
  * body is one of two closed forms naming the chosen player as "they" — the
  * Duress pick-and-discard (CR 701.20a, CR 701.9b) or a plain one-card discard
- * (CR 701.9a) — and anything else fails the span.
+ * (CR 701.9a). An "If they <fact>, …" with no row and an "Otherwise, they
+ * …" with no closed body are not this reader's spans (`null`), so a later
+ * reader still sees them; a tabled fact over an unread body fails the span.
  */
 function chosenPlayerSentence(span: string): RuleResult<SentenceIR> | null {
     const head = span.match(CHOOSE_TARGET_PLAYER);
@@ -7622,11 +7624,7 @@ function chosenPlayerSentence(span: string): RuleResult<SentenceIR> | null {
     const branch = span.match(CHOSEN_PLAYER_IF);
     if (branch !== null) {
         const condition = CHOSEN_PLAYER_CONDITIONS.get(branch[1]!);
-        if (condition === undefined)
-            return fail(
-                `"${branch[1]}" is not a fact about the chosen player this branch reads`,
-                span
-            );
+        if (condition === undefined) return null;
         const effect = chosenPlayerBranchBody(branch[2]!);
         if (typeof effect === "string") return fail(effect, span);
         return ok({ role: "chosen-player-if" as const, condition, effect });
@@ -7634,7 +7632,7 @@ function chosenPlayerSentence(span: string): RuleResult<SentenceIR> | null {
     const otherwise = span.match(CHOSEN_PLAYER_OTHERWISE);
     if (otherwise !== null) {
         const effect = chosenPlayerBranchBody(otherwise[1]!);
-        if (typeof effect === "string") return fail(effect, span);
+        if (typeof effect === "string") return null;
         return ok({ role: "chosen-player-otherwise" as const, effect });
     }
     return null;
