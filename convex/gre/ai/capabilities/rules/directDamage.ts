@@ -8,8 +8,9 @@
 // reach an opponent:
 //
 // - a target that may be an opponent: a player, or any target (CR 115.4) —
-//   one target, or the targets damage is divided among (CR 601.2d); a
-//   planeswalker alone is no player;
+//   one target, the targets damage is divided among (CR 601.2d), or each of
+//   the targets a walk of them names (Meteor Blast); a planeswalker alone is
+//   no player;
 // - an opponent named outright, each opponent, or each player (a walk of the
 //   players); the controller of a permanent it targets among an opponent's;
 // - by the card's own scripts, a token's it makes, or an ability it grants
@@ -17,9 +18,11 @@
 // - the player of the event a trigger fires on, when its head lets that be
 //   an opponent (Black Vise in an opponent's upkeep), or the player a
 //   creature dealt damage to (Furnace Scamp);
-// - the controller of an object the script took or hurt, aimed at an
-//   opponent's permanent (Death Bomb), or of the permanent an Aura may
-//   enchant among an opponent's (Cursed Land, CR 303.4b).
+// - the controller of an object the script took, hurt or tapped, aimed at an
+//   opponent's permanent (Death Bomb, Backlash), or of the permanent an Aura
+//   may enchant among an opponent's (Cursed Land, CR 303.4b);
+// - a player a delayed trigger captured as the script set it up (CR 603.7),
+//   read as the value captured (Searing Blood, Nafs Asp).
 //
 // Who can be aimed at, and what a removal Op takes, is `removal`'s reading
 // (`aimsAtOpponents`, `namesOpponent`, `victimOf`), shared, never copied. A
@@ -166,18 +169,41 @@ function eventPlayerReach(
     return OWN_SCOPES.has(f.scope) ? "none" : "unread";
 }
 
+/** The object a binding Op acts on: the one `removal` reads it to take or
+ *  hurt (`victimOf`), else its own target (the creature Backlash taps). */
+function boundObjectOf(binder: EffectOp): unknown {
+    const f = fields(binder);
+    return victimOf(f) ?? f.target;
+}
+
 /** Whether the controller or owner of an object a script bound can be an
- *  opponent: the object `removal` reads the binding Op to take or hurt
- *  (`victimOf`), a target aimed at an opponent's permanent. */
+ *  opponent: the object the binding Op acts on (`boundObjectOf`), a target
+ *  aimed at an opponent's permanent. */
 function boundReach(site: ScriptedSite, ref: string): Reach {
     const dot = ref.indexOf(".");
     const base = dot === -1 ? ref : ref.slice(0, dot);
     const binder = site.ops.find((op) => fields(op).bind === base);
     if (binder === undefined) return "unread";
-    const index = fields(victimOf(fields(binder))).target;
+    const index = fields(boundObjectOf(binder)).target;
     if (typeof index !== "number") return "unread";
     const req = targetAt(site, binder, index);
     return req !== undefined && aimsAtOpponents(req) ? "opponent" : "none";
+}
+
+/** The Op that captures a name for the delayed trigger it sets up (CR
+ *  603.7), and the value it captures; none when the name is captured as
+ *  itself (an outer binding carried in, read as a binding). */
+function capturerOf(
+    site: ScriptedSite,
+    ref: string
+): { readonly op: EffectOp; readonly value: unknown } | undefined {
+    for (let i = 0; i < site.ops.length; i++) {
+        const value = fields(fields(site.ops[i]).capture)[ref];
+        if (value !== undefined && fields(value).ref !== ref) {
+            return { op: site.ops[i], value };
+        }
+    }
+    return undefined;
 }
 
 /** Whether a player an Op names can be an opponent. */
@@ -208,6 +234,13 @@ function playerReach(
             ? "unread"
             : eventPlayerReach(site.head, ref, holder);
     }
+    // A player a delayed trigger captured as it was set up: the one the
+    // captured value names (Searing Blood's creature's controller, Nafs
+    // Asp's damaged player).
+    const captured = capturerOf(site, ref);
+    if (captured !== undefined) {
+        return playerReach(site, captured.op, captured.value, holder);
+    }
     return boundReach(site, ref);
 }
 
@@ -216,16 +249,30 @@ function namesEach(value: unknown): boolean {
     return fields(value).ref === "$each";
 }
 
-/** Every Op inside a walk of the players (`forEach` over `players`): its
- *  `$each` is each player, an opponent among them. */
-function playerWalkBodies(site: ScriptedSite): ReadonlySet<EffectOp> {
-    const out = new Set<EffectOp>();
+/** Whether the members of a walk (`forEach`) can be an opponent: each player
+ *  in a walk of the players, an opponent among them; each target in a walk
+ *  of the announced targets (Meteor Blast's "each of X targets"), when one
+ *  of them may be an opponent. Null for any other walk. */
+function walkReach(site: ScriptedSite, walk: EffectOp): Reach | null {
+    const select = fields(fields(walk).select);
+    if (select.set === "players") return "opponent";
+    if (select.set !== "targets" || select.zone === "graveyard") return null;
+    return (site.targetsByOp.get(walk) ?? []).some(targetsOpponent)
+        ? "opponent"
+        : "none";
+}
+
+/** Per Op inside a walk of the players or of the targets, whether the
+ *  member it names (`$each`) can be an opponent — the innermost walk's. */
+function walkBodies(site: ScriptedSite): ReadonlyMap<EffectOp, Reach> {
+    const out = new Map<EffectOp, Reach>();
     for (let i = 0; i < site.ops.length; i++) {
-        const f = fields(site.ops[i]);
-        if (f.op !== "forEach" || fields(f.select).set !== "players") continue;
+        if (fields(site.ops[i]).op !== "forEach") continue;
+        const reach = walkReach(site, site.ops[i]);
+        if (reach === null) continue;
         const body: EffectOp[] = [];
         childOpArrays(site.ops[i]).forEach((ops) => flattenOps(ops, body));
-        body.forEach((op) => out.add(op));
+        body.forEach((op) => out.set(op, reach));
     }
     return out;
 }
@@ -254,7 +301,7 @@ function recipientReach(
 function opReach(
     site: ScriptedSite,
     op: EffectOp,
-    walked: ReadonlySet<EffectOp>,
+    walked: ReadonlyMap<EffectOp, Reach>,
     holder: Holder
 ): Reach {
     const f = fields(op);
@@ -262,13 +309,12 @@ function opReach(
         case "dealDamage": {
             const to = fields(f.to);
             if (namesEach(to) || namesEach(to.player)) {
-                return walked.has(op) ? "opponent" : "none";
+                return walked.get(op) ?? "none";
             }
             return recipientReach(site, op, to, holder);
         }
         case "loseLife":
-            if (namesEach(f.player))
-                return walked.has(op) ? "opponent" : "none";
+            if (namesEach(f.player)) return walked.get(op) ?? "none";
             return playerReach(site, op, f.player, holder);
         case "dealDamageToEach":
             return f.players === "each" || f.players === "opponent"
@@ -295,7 +341,7 @@ function reachOf(def: ExpandedCardDefinition): {
     const sites = effectSitesOf(def);
     for (let s = 0; s < sites.length; s++) {
         const site = sites[s];
-        const walked = playerWalkBodies(site);
+        const walked = walkBodies(site);
         const reaches = site.ops.map((op) => opReach(site, op, walked, holder));
         if (reaches.includes("opponent")) zones.push(site.suppliesFrom);
         else if (reaches.includes("unread")) {

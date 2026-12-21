@@ -1166,13 +1166,24 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Power of Fire",
             "Claim of Erebos",
             "Weapons Manufacturing",
+            // The controller of a creature the spell tapped.
+            "Backlash",
+            // A player a delayed trigger captured: the controller of the
+            // creature the spell damaged; the player a creature dealt damage.
+            "Searing Blood",
+            "Nafs Asp",
+            // Each of the targets, any target among them.
+            "Meteor Blast",
+            "Batroc the Leaper",
         ],
-        // Damage only to creatures; damage or life loss to its controller;
-        // combat damage; a planeswalker alone.
+        // Damage only to creatures, each of two target creatures too; damage
+        // or life loss to its controller; combat damage; a planeswalker alone.
         not: [
             "Pyroclasm",
+            "Dual Shot",
             "Swords to Plowshares",
             "Mana Vault",
+            "Sorrow's Path",
             "Thoughtseize",
             "Hypnotic Specter",
             "Questing Beast",
