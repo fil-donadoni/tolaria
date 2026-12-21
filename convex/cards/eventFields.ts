@@ -317,6 +317,14 @@ export const EVENT_FIELD_REGISTRY: Record<
             resolve: (e) =>
                 e.type === "DAMAGE_DEALT" ? e.sourceInstanceId : undefined,
         },
+        // CR 120.3 — "deals that much damage to that source's controller":
+        // the controller of the damage source (last-known information,
+        // CR 608.2h) carried on the event.
+        sourceControllerId: {
+            family: "player",
+            resolve: (e) =>
+                e.type === "DAMAGE_DEALT" ? e.sourceControllerId : undefined,
+        },
         // CR 120.3 — "whenever ~ deals damage, you gain THAT MUCH life": the
         // amount of damage the event dealt. The numeric twin of the two id
         // fields above (`EventFieldFamily` "number").
@@ -436,6 +444,13 @@ export const EVENT_FIELD_REGISTRY: Record<
     // per-zone-of-origin rule, so the new event was retired in favor of this
     // single field row.)
     PERMANENT_LEFT: {
+        // CR 603.10a — "that land's controller": the last controller the
+        // permanent had on the battlefield, read off the departure.
+        controllerId: {
+            family: "player",
+            resolve: (e) =>
+                e.type === "PERMANENT_LEFT" ? e.controllerId : undefined,
+        },
         ownerId: {
             family: "player",
             resolve: (e) =>
