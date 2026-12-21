@@ -23,7 +23,7 @@ import {
 } from "../normalize";
 import { oracleCard } from "./oracle.fixture";
 
-function lines(card: ReturnType<typeof oracleCard>): string[] {
+function lines(card: ReturnType<typeof oracleCard>): readonly string[] {
     const r = normalizeOracleText(card);
     if (!r.ok) throw new Error(r.reason);
     return r.text.lines;
@@ -102,8 +102,8 @@ describe("comma-free shortened name — whole card (CR 201.5c, CR 105.5)", () =>
             reveal: "window",
         });
         expect(
-            op && "categories" in op
-                ? op.categories.map((c: { label: string }) => c.label)
+            op?.op === "revealAndCategorize"
+                ? (op.categories ?? []).map((c) => c.label)
                 : []
         ).toEqual([
             "White and blue",
