@@ -351,7 +351,7 @@ export const seasonOfLoss = defineCard(() => ({
 // CR 602.1b: the restriction is DATA — an `anyOf` of the two per-turn player
 // tallies (cards that left a graveyard, CR 400.7; Food permanents sacrificed,
 // CR 701.21a), read by the one activation evaluator every consumer shares.
-// CR 602.1 tap + CR 119.4 life payment.
+// The cost is the tap symbol plus a CR 119.4 life payment.
 // hand-tail: {T}, Pay 1 life: Draw a card. Activate only if three or more cards left your graveyard this turn or if you've sacrificed a Food this turn. (#13482)
 export const bonecacheOverseer = defineCard(() => ({
     id: "82defb87-237f-4b77-9673-5bf00607148f",
