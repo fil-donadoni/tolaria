@@ -139,6 +139,7 @@ const TALLY_PLAYER_KEYS = [
     "leftGraveyardThisTurn",
     "nontokenCreaturesToGraveyardThisTurn",
     "creaturesDiedUnderControlThisTurn",
+    "sacrificedThisTurn",
     "permanentYouControlledLeftThisTurn",
     "lastDrawnCardId",
 ] as const;

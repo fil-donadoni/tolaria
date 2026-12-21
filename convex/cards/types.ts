@@ -15,6 +15,7 @@ import type {
     CastFromZone,
     ExileUntilEvent,
     PlayerRestrictionDuration,
+    SacrificeRecord,
 } from "../gre/state/declarations";
 import type { FlipSequenceRequest } from "../gre/flipSequence";
 
@@ -2720,8 +2721,8 @@ export interface ActivatedAbility {
      *  can is `activationCondition` (data, issue #3685). */
     canActivate?: (source: PermanentView, state: TriggerStateView) => boolean;
     /** CR 602.1b (issue #3685) — a printed "Activate only if …" restriction
-     *  carried as DATA: an `EffectPredicate` that must hold at activation time
-     *  for the ability to be activated. Threshold's "Activate only if there
+     *  carried as DATA: an `ActivationCondition` that must hold at activation
+     *  time for the ability to be activated. Threshold's "Activate only if there
      *  are seven or more cards in your graveyard" is
      *  `{ left: { count: { zone: "graveyard", controller: "controller" } }, op: "ge", right: 7 }`.
      *
@@ -2745,7 +2746,7 @@ export interface ActivatedAbility {
      *  affordance (`getStackAbilities` and its graveyard / opponent-permanent
      *  siblings in `src/lib/card-utils.ts`). Not accepted on a mana ability
      *  (`useStack: false`): the mana-tap sites read `canActivate` only. */
-    activationCondition?: EffectPredicate;
+    activationCondition?: ActivationCondition;
     /** CR 702.151a — "Activate only if this permanent is attached to a
      *  creature" (Reconfigure's unattach half), carried as DATA because the
      *  predicate grammar has no reading of the source's own attachment. Read
@@ -15013,6 +15014,12 @@ export interface TriggerStateView {
          *  Mirrors `PlayerState.leftGraveyardThisTurn`; undefined defaults
          *  to 0. */
         leftGraveyardThisTurn?: number;
+        /** The permanents this player sacrificed this turn, each one's last
+         *  known types and subtypes (CR 701.21a, CR 400.7). Exposed so an
+         *  activation condition ("Activate only if you've sacrificed a Food
+         *  this turn") reads the same record on the client as on the server.
+         *  Mirrors `PlayerState.sacrificedThisTurn`; absent means none. */
+        sacrificedThisTurn?: ReadonlyArray<SacrificeRecord>;
         /** Graveyard contents in stack order (index 0 = bottom, last = top).
          *  Exposed so graveyard-zone triggers can inspect card position —
          *  Nether Shadow needs "three or more creature cards above it"
@@ -24712,6 +24719,64 @@ export interface EffectComparisonPredicate {
     left: EffectValue;
     op: EffectComparisonOp;
     right: EffectValue;
+}
+
+/** CR 602.1b — the grammar of a printed "Activate only if …" restriction
+ *  (`ActivatedAbility.activationCondition`), evaluated with no `SpellContext`
+ *  by `activationConditionHolds` (`convex/gre/activationPrecondition.ts`). A
+ *  comparison, or a disjunction of comparisons for a restriction printed as
+ *  "Activate only if A or if B". The disjunction lives HERE, in the
+ *  activation-time grammar only: an Effect Script's `if` keeps the frozen
+ *  predicate forms of ADR 0045. */
+export type ActivationCondition =
+    | ActivationConditionComparison
+    | ActivationConditionAnyOf;
+
+/** `left <op> right` over activation-time operands (CR 107 — number
+ *  comparison). */
+export interface ActivationConditionComparison {
+    left: ActivationConditionOperand;
+    op: EffectComparisonOp;
+    right: ActivationConditionOperand;
+}
+
+/** "Activate only if A or if B": holds when at least one comparison holds. */
+export interface ActivationConditionAnyOf {
+    anyOf: ActivationConditionComparison[];
+}
+
+/** One numeric operand of an activation condition: an integer literal, a
+ *  `count` of a public zone (`activationConditionErrors` states the accepted
+ *  keys), or a per-turn player tally. */
+export type ActivationConditionOperand =
+    | number
+    | EffectCount
+    | ActivationCardsLeftGraveyardOperand
+    | ActivationSacrificedThisTurnOperand;
+
+/** CR 400.7 — how many cards left the player's graveyard this turn, to any
+ *  zone: "Activate only if three or more cards left your graveyard this turn"
+ *  is `{ left: { cardsLeftGraveyardThisTurn: { of: "controller" } }, op: "ge",
+ *  right: 3 }`. Reads `PlayerState.leftGraveyardThisTurn`. `of` names the
+ *  source's controller or that controller's one opponent (CR 109.5). */
+export interface ActivationCardsLeftGraveyardOperand {
+    cardsLeftGraveyardThisTurn: { of: "controller" | "opponent" };
+}
+
+/** CR 701.21a — how many permanents the player sacrificed this turn whose
+ *  last known types and subtypes (CR 400.7) match `filter` (every permanent
+ *  when absent). "Activate only if you've sacrificed a Food this turn" is
+ *  `{ left: { sacrificedThisTurn: { of: "controller", filter: { subtype:
+ *  "Food" } } }, op: "ge", right: 1 }`. Reads `PlayerState.sacrificedThisTurn`.
+ *  Each filter field is any-of. */
+export interface ActivationSacrificedThisTurnOperand {
+    sacrificedThisTurn: {
+        of: "controller" | "opponent";
+        filter?: {
+            type?: CardType | CardType[];
+            subtype?: string | string[];
+        };
+    };
 }
 
 /** Picks-nonempty predicate (issue #1287): true iff the named `choice` Op's

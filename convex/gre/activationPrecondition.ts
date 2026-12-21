@@ -4,10 +4,11 @@ import { CARD_TYPES, countGraveyardCardTypes } from "../cards/types";
 import type { PermanentFilter } from "../cards/filters";
 import type {
     ActivatedAbility,
+    ActivationCondition,
+    ActivationConditionComparison,
     CardType,
     Color,
     EffectComparisonOp,
-    EffectPredicate,
     PermanentView,
     TriggerStateView,
 } from "../cards/types";
@@ -122,9 +123,11 @@ export function activationPreconditionViolation(
  * CR 602.1b (issue #3685) — evaluates an `activationCondition` against the
  * activation-time game state. There is no `SpellContext` here (nothing has
  * been announced or bound), so this reads only the subset
- * `activationConditionErrors` accepts: a comparison of literal integers and
- * `count`s of a public-cardinality zone or of the battlefield. "controller" is
- * the SOURCE's controller (CR 109.5 — "your" on a permanent means its
+ * `activationConditionErrors` accepts: a comparison — or an `anyOf` of
+ * comparisons, true when one holds — of literal integers, `count`s of a
+ * public-cardinality zone or of the battlefield, and the per-turn player
+ * tallies (cards that left a graveyard, permanents sacrificed). "controller"
+ * is the SOURCE's controller (CR 109.5 — "your" on a permanent means its
  * controller); "opponent" is that controller's one opponent.
  *
  * Fail-CLOSED on anything outside that subset — the validator rejects it at
@@ -134,12 +137,23 @@ export function activationPreconditionViolation(
 export function activationConditionHolds(
     state: TriggerStateView,
     source: PermanentView,
-    condition: EffectPredicate
+    condition: ActivationCondition
 ): boolean {
     // The validator IS the subset's definition, so the evaluator cannot drift
     // from it: an unvalidated wrong zone or a `filter` refuses, never counts.
     if (activationConditionErrors(condition).length > 0) return false;
-    if (!("op" in condition)) return false;
+    if ("anyOf" in condition) {
+        return condition.anyOf.some((c) => comparisonHolds(state, source, c));
+    }
+    return comparisonHolds(state, source, condition);
+}
+
+/** One validated comparison, `left <op> right`. */
+function comparisonHolds(
+    state: TriggerStateView,
+    source: PermanentView,
+    condition: ActivationConditionComparison
+): boolean {
     const left = activationConditionValue(state, source, condition.left);
     const right = activationConditionValue(state, source, condition.right);
     if (left === undefined || right === undefined) return false;
@@ -154,9 +168,37 @@ function activationConditionValue(
     value: unknown
 ): number | undefined {
     if (typeof value === "number") return value;
-    if (typeof value !== "object" || value === null || !("count" in value)) {
-        return undefined;
+    if (typeof value !== "object" || value === null) return undefined;
+    if ("cardsLeftGraveyardThisTurn" in value) {
+        return playerTally(
+            state,
+            source,
+            value.cardsLeftGraveyardThisTurn,
+            (p) => p.leftGraveyardThisTurn ?? 0
+        );
     }
+    if ("sacrificedThisTurn" in value) {
+        const spec = value.sacrificedThisTurn as {
+            of?: unknown;
+            filter?: { type?: unknown; subtype?: unknown };
+        };
+        const types = anyOfList(spec.filter?.type);
+        const subtypes = anyOfList(spec.filter?.subtype);
+        return playerTally(
+            state,
+            source,
+            spec,
+            (p) =>
+                (p.sacrificedThisTurn ?? []).filter(
+                    (r) =>
+                        (types === undefined ||
+                            r.types.some((t) => types.includes(t))) &&
+                        (subtypes === undefined ||
+                            r.subtypes.some((s) => subtypes.includes(s)))
+                ).length
+        );
+    }
+    if (!("count" in value)) return undefined;
     const spec = (value as { count: Record<string, unknown> }).count;
     const filter = battlefieldFilterOf(spec.filter);
     // CR 404.2 / 402.3 — a graveyard's contents and a hand's SIZE are what
@@ -178,6 +220,27 @@ function activationConditionValue(
             ? countGraveyardCardTypes(players.flatMap((p) => p.graveyard ?? []))
             : players.reduce((n, p) => n + sizeOf(p), 0);
     return total * ((spec.times as number | undefined) ?? 1);
+}
+
+/** A per-turn player tally summed over the player `of` names (CR 109.5 —
+ *  "your" is the source's controller), `undefined` when that player cannot
+ *  be resolved. */
+function playerTally(
+    state: TriggerStateView,
+    source: PermanentView,
+    spec: unknown,
+    read: (p: TriggerStateView["players"][number]) => number
+): number | undefined {
+    const of = (spec as { of?: unknown } | null)?.of;
+    const players = scopedPlayers(state, source, { controller: of });
+    if (players === undefined) return undefined;
+    return players.reduce((n, p) => n + read(p), 0);
+}
+
+/** A literal-or-list filter field as a list, `undefined` when absent. */
+function anyOfList(value: unknown): unknown[] | undefined {
+    if (value === undefined) return undefined;
+    return Array.isArray(value) ? value : [value];
 }
 
 /**
@@ -265,7 +328,7 @@ const TYPE_WORDS: ReadonlySet<string> = new Set(CARD_TYPES);
 const COLOR_WORDS: ReadonlySet<string> = new Set(COLORED_MANA_COLORS);
 
 /**
- * CR 602.1b (issue #3685) — the activation-time subset of `EffectPredicate`,
+ * CR 602.1b (issue #3685) — the `ActivationCondition` grammar,
  * as a list of errors (empty = accepted). The authority on what
  * `activationConditionHolds` can evaluate: a comparison (`left`, `op`,
  * `right`) whose operands are each an integer literal or a `count` over the
@@ -276,7 +339,10 @@ const COLOR_WORDS: ReadonlySet<string> = new Set(COLORED_MANA_COLORS);
  * (issue #5258 — "Activate only if you control five or more lands"). Only a
  * graveyard count carries `countTypes: true` (Delirium's "four or more card
  * types among cards in your graveyard"): a graveyard's contents are public and
- * `types` is on every view of them.
+ * `types` is on every view of them. An operand may also be a per-turn player
+ * tally: `cardsLeftGraveyardThisTurn` (CR 400.7) or `sacrificedThisTurn`
+ * (CR 701.21a, filtered by literal `type` / `subtype`). `anyOf` lists two or
+ * more such comparisons for "Activate only if A or if B".
  *
  * Everything else is refused, because it means something only during
  * resolution or reads what this evaluator cannot see: a binding / picks /
@@ -287,28 +353,44 @@ const COLOR_WORDS: ReadonlySet<string> = new Set(COLORED_MANA_COLORS);
  */
 export function activationConditionErrors(condition: unknown): string[] {
     if (typeof condition !== "object" || condition === null) {
-        return ["activationCondition must be an EffectPredicate object"];
+        return ["activationCondition must be an ActivationCondition object"];
+    }
+    const keys = Object.keys(condition).sort().join(",");
+    if (keys !== "anyOf")
+        return comparisonErrors(condition, "activationCondition");
+    // "Activate only if A or if B": two or more comparisons, never nested.
+    const list = (condition as { anyOf: unknown }).anyOf;
+    if (!Array.isArray(list) || list.length < 2) {
+        return ["activationCondition.anyOf must list two or more comparisons"];
+    }
+    return list.flatMap((entry, i) =>
+        comparisonErrors(entry, `activationCondition.anyOf[${i}]`)
+    );
+}
+
+/** One comparison `{ left, op, right }` of the activation-time subset. */
+function comparisonErrors(condition: unknown, label: string): string[] {
+    if (typeof condition !== "object" || condition === null) {
+        return [`${label} must be a comparison object`];
     }
     const pred = condition as Record<string, unknown>;
     const keys = Object.keys(pred).sort().join(",");
     if (keys !== "left,op,right") {
         return [
-            `activationCondition accepts only a comparison predicate { left, op, right } — got { ${keys} }, which needs a resolution context (bindings, picks, announced targets) an activation does not have`,
+            `${label} accepts only a comparison predicate { left, op, right } — got { ${keys} }, which needs a resolution context (bindings, picks, announced targets) an activation does not have`,
         ];
     }
     const errors: string[] = [];
     if (typeof pred.op !== "string" || !COMPARISON_OPS.has(pred.op)) {
         errors.push(
-            `activationCondition: unknown comparison op ${JSON.stringify(pred.op)}`
+            `${label}: unknown comparison op ${JSON.stringify(pred.op)}`
         );
     }
     const sideList = ["left", "right"] as const;
     for (let i = 0; i < sideList.length; i++) {
         const side = sideList[i];
         errors.push(
-            ...operandErrors(pred[side]).map(
-                (e) => `activationCondition.${side}: ${e}`
-            )
+            ...operandErrors(pred[side]).map((e) => `${label}.${side}: ${e}`)
         );
     }
     return errors;
@@ -318,13 +400,15 @@ function operandErrors(value: unknown): string[] {
     if (typeof value === "number") {
         return Number.isInteger(value) ? [] : ["a literal must be an integer"];
     }
+    const tally = tallyOperandErrors(value);
+    if (tally !== undefined) return tally;
     if (
         typeof value !== "object" ||
         value === null ||
         Object.keys(value).join(",") !== "count"
     ) {
         return [
-            `operand ${JSON.stringify(value)} is neither an integer nor a { count } — only those two are readable at activation time`,
+            `operand ${JSON.stringify(value)} is neither an integer, a { count }, a { cardsLeftGraveyardThisTurn } nor a { sacrificedThisTurn } — only those are readable at activation time`,
         ];
     }
     const spec = (value as { count: unknown }).count;
@@ -380,6 +464,75 @@ function operandErrors(value: unknown): string[] {
         )
     ) {
         errors.push("count.times must be a positive integer");
+    }
+    return errors;
+}
+
+/** The per-turn player tallies (CR 400.7 — cards that left a graveyard;
+ *  CR 701.21a — permanents sacrificed, filtered by literal card type and
+ *  subtype), or `undefined` when `value` is neither. */
+function tallyOperandErrors(value: unknown): string[] | undefined {
+    if (typeof value !== "object" || value === null) return undefined;
+    const keys = Object.keys(value);
+    if (keys.length !== 1) return undefined;
+    const kind = keys[0];
+    if (
+        kind !== "cardsLeftGraveyardThisTurn" &&
+        kind !== "sacrificedThisTurn"
+    ) {
+        return undefined;
+    }
+    const spec = (value as Record<string, unknown>)[kind];
+    if (typeof spec !== "object" || spec === null) {
+        return [`${kind} must be an object`];
+    }
+    const s = spec as Record<string, unknown>;
+    const allowed = kind === "sacrificedThisTurn" ? ["of", "filter"] : ["of"];
+    const errors: string[] = [];
+    const specKeys = Object.keys(s);
+    for (let i = 0; i < specKeys.length; i++) {
+        if (!allowed.includes(specKeys[i])) {
+            errors.push(
+                `${kind}.${specKeys[i]} is not readable at activation time (accepted: ${allowed.join(", ")})`
+            );
+        }
+    }
+    if (s.of !== "controller" && s.of !== "opponent") {
+        errors.push(`${kind}.of must be "controller" or "opponent"`);
+    }
+    if (s.filter !== undefined) errors.push(...sacrificeFilterErrors(s.filter));
+    return errors;
+}
+
+/** A sacrifice record's `filter`: literal card types (CR 205.2a) and
+ *  subtypes (CR 205.3a), each a word or a non-empty list. */
+function sacrificeFilterErrors(filter: unknown): string[] {
+    if (typeof filter !== "object" || filter === null) {
+        return ["sacrificedThisTurn.filter must be an object"];
+    }
+    const errors: string[] = [];
+    const entries = Object.entries(filter);
+    for (let i = 0; i < entries.length; i++) {
+        const [key, value] = entries[i];
+        if (key !== "type" && key !== "subtype") {
+            errors.push(
+                `sacrificedThisTurn.filter.${key} is not readable at activation time (accepted: type, subtype)`
+            );
+            continue;
+        }
+        const values: unknown[] = Array.isArray(value) ? value : [value];
+        const ok =
+            values.length > 0 &&
+            values.every(
+                (v) =>
+                    typeof v === "string" &&
+                    (key === "subtype" ? v.length > 0 : TYPE_WORDS.has(v))
+            );
+        if (!ok) {
+            errors.push(
+                `sacrificedThisTurn.filter.${key} must be a literal ${key === "type" ? "card type" : "subtype"} or a non-empty list of them`
+            );
+        }
     }
     return errors;
 }

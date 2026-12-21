@@ -97,7 +97,11 @@ const TURN_LEDGERS: ScenarioSpec = {
             hasDrawnFromEmpty: true,
             keywordsUntilEndOfTurn: ["hexproof"],
         },
-        opp: { lifeLostThisTurn: 3, leftGraveyardThisTurn: 1 },
+        opp: {
+            lifeLostThisTurn: 3,
+            leftGraveyardThisTurn: 1,
+            sacrificedThisTurn: [{ types: ["Artifact"], subtypes: ["Food"] }],
+        },
         speedTriggeredOnTurn: 7,
     },
     companion: { name: "Lurrus of the Dream-Den", owner: "me", used: true },

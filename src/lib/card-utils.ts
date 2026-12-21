@@ -35,12 +35,12 @@ import type {
     CardDefinition,
     ExpandedCardDefinition,
     ActivatedAbility,
+    ActivationCondition,
     AdditionalCostLeg,
     AlternativeCost,
     BeholdCost,
     CostLegs,
     EffectCardFilter,
-    EffectPredicate,
     EmblemInstance,
     KickerCost,
     MayPayCost,
@@ -2113,6 +2113,10 @@ export function buildTriggerStateView(
             /** CR 400.7 — cards that left this player's graveyard this turn. Same
              *  wire-untouched forwarding, same drop symptom (Gau, Feral Youth). */
             leftGraveyardThisTurn?: number;
+            /** CR 701.21a — the permanents this player sacrificed this turn.
+             *  Same forwarding; dropped, an "Activate only if you've
+             *  sacrificed a Food this turn" ability would never be offered. */
+            sacrificedThisTurn?: TriggerStateView["players"][number]["sacrificedThisTurn"];
         }
     >,
     activePlayerId?: string,
@@ -2188,6 +2192,9 @@ export function buildTriggerStateView(
             ...(p.drawnThisTurn ? { drawnThisTurn: p.drawnThisTurn } : {}),
             ...(p.leftGraveyardThisTurn !== undefined
                 ? { leftGraveyardThisTurn: p.leftGraveyardThisTurn }
+                : {}),
+            ...(p.sacrificedThisTurn !== undefined
+                ? { sacrificedThisTurn: p.sacrificedThisTurn }
                 : {}),
             // CR 702.179b — the player's speed, read by an ability behind
             // "Max speed —" (CR 702.178a, `activationPreconditionViolation`).
@@ -2916,7 +2923,7 @@ export function getStackAbilities(
         /** CR 602.1b (issue #3685) — the declarative "Activate only if …"
          *  restriction, weighed with `canActivate` by the shared
          *  `activationPreconditionViolation`. */
-        activationCondition?: EffectPredicate;
+        activationCondition?: ActivationCondition;
     }): boolean => {
         if (!a.useStack || !a.oracleText) return false;
         // CR 602.1 / 605.1a (issue #1124) — Abeyance's "can't activate abilities
