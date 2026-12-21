@@ -4,7 +4,7 @@
 // card with several the same; `describeMove` names the ability by its printed
 // cost, numbering two abilities of one card that print the same cost.
 import { describe, expect, it } from "vitest";
-import { getCardByName } from "../../cards";
+import { getCardByName, withTemporaryDefinition } from "../../cards";
 import {
     makeInstance,
     makePlayer,
@@ -104,6 +104,44 @@ describe("describeMove names an activated ability by its printed cost (CR 602.1a
         expect(label("snow-fortress-ping")).toBe(
             "activate Snow Fortress ({3})"
         );
+    });
+
+    it("a keyword ability with no colon is its own name, reminder text set aside", () => {
+        const jitte = makeInstance(id("Umezawa's Jitte"), { id: "jitte" });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [jitte] }),
+                makePlayer("p2"),
+            ],
+        });
+        expect(
+            describeMove(activation("jitte", "umezawas-jitte-equip"), state)
+        ).toBe("activate Umezawa's Jitte (Equip {2})");
+    });
+
+    it("an ability with no printed text reads its id in words", () => {
+        const def = getCardByName("Snow Fortress");
+        const textless = {
+            ...def,
+            activatedAbilities: def.activatedAbilities!.map((a) =>
+                a.id === "snow-fortress-ping" ? { ...a, oracleText: "" } : a
+            ),
+        };
+        withTemporaryDefinition(textless, () => {
+            const fortress = makeInstance(def.id, { id: "fortress" });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", { battlefield: [fortress] }),
+                    makePlayer("p2"),
+                ],
+            });
+            expect(
+                describeMove(
+                    activation("fortress", "snow-fortress-ping"),
+                    state
+                )
+            ).toBe("activate Snow Fortress (snow fortress ping)");
+        });
     });
 
     it("a loyalty ability keeps its signed loyalty cost", () => {
