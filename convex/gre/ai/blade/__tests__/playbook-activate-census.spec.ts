@@ -6,12 +6,15 @@
 // census.
 //
 // Env: PLAYBOOK_ACTIVATE_CENSUS_STORE=<entries.jsonl>[,…] (required),
-// PLAYBOOK_ACTIVATE_CENSUS_OUT=<path> (required). Unset — every
+// PLAYBOOK_ACTIVATE_CENSUS_OUT=<path> (required),
+// PLAYBOOK_ACTIVATE_CENSUS_PICKS=<policy-picks.json> and
+// PLAYBOOK_ACTIVATE_CENSUS_EARLIER=<entries.jsonl>[,…] (optional, issue
+// #13922). Unset — every
 // `bun run test:blade` — it skips. Behaviour is asserted in
 // `playbook/__tests__/playbookActivateCensus.bot.test.ts`.
 import { describe, expect, it } from "vitest";
-import { playbookActivateCensus } from "../../playbook/activateCensus";
-import { activateReadingsOfStore } from "../../playbook/activateReading";
+import { parsePolicyPicks } from "../../playbook/activatePicks";
+import { activateCensusReport } from "../../playbook/activateCensusReport";
 import { playbookEntriesOfFiles } from "../../playbook/entriesFile";
 
 const ENV: Record<string, string | undefined> =
@@ -22,6 +25,10 @@ const STORE = (ENV.PLAYBOOK_ACTIVATE_CENSUS_STORE ?? "")
     .split(",")
     .filter(Boolean);
 const OUT = ENV.PLAYBOOK_ACTIVATE_CENSUS_OUT;
+const PICKS = ENV.PLAYBOOK_ACTIVATE_CENSUS_PICKS || undefined;
+const EARLIER = (ENV.PLAYBOOK_ACTIVATE_CENSUS_EARLIER ?? "")
+    .split(",")
+    .filter(Boolean);
 
 describe.runIf(Boolean(OUT && STORE.length > 0))(
     "playbook activate census — engine half",
@@ -31,20 +38,32 @@ describe.runIf(Boolean(OUT && STORE.length > 0))(
                 readFileSync: (p: string, e: "utf8") => string;
                 writeFileSync: (p: string, d: string) => void;
             };
-            const entries = playbookEntriesOfFiles(
-                STORE.map((name) => ({
-                    name,
-                    text: fs.readFileSync(name, "utf8"),
-                }))
-            );
-            const census = playbookActivateCensus(
-                activateReadingsOfStore(entries)
-            );
-            fs.writeFileSync(
-                OUT as string,
-                JSON.stringify({ entries: entries.length, census })
-            );
-            expect(census.entries).toBeGreaterThanOrEqual(0);
+            const read = (names: readonly string[]) =>
+                playbookEntriesOfFiles(
+                    names.map((name) => ({
+                        name,
+                        text: fs.readFileSync(name, "utf8"),
+                    }))
+                );
+            const entries = read(STORE);
+            const report = activateCensusReport(entries, {
+                ...(PICKS === undefined
+                    ? {}
+                    : {
+                          picks: parsePolicyPicks(
+                              fs.readFileSync(PICKS, "utf8")
+                          ),
+                      }),
+                ...(EARLIER.length === 0
+                    ? {}
+                    : {
+                          earlier: new Set(
+                              read(EARLIER).map((e) => e.verdictId)
+                          ),
+                      }),
+            });
+            fs.writeFileSync(OUT as string, JSON.stringify(report));
+            expect(report.entries).toBe(entries.length);
         }, 3_600_000);
     }
 );
