@@ -163,10 +163,11 @@ function fixtureCalibration(
 /** The fixture's Policy (contract 7): a model file in the export's format
  *  (`tolaria-playbook/experiments/policy`, issue #13807) with three
  *  invented trees over three of the fixture's columns — one split on a
- *  candidate's change, one `Zero` split on the position after it with a
- *  default direction and a second split under it on the position, one tree
- *  that is a single leaf — and leaf values that are not dyadic, so the sum's
- *  order shows in its last bit. Named by the fixture's own store. */
+ *  candidate's change; one `Zero` split on the position after it whose
+ *  default sends a zero RIGHT although zero is below its threshold, with a
+ *  second split under it on the position; one tree that is a single leaf —
+ *  and leaf values that are not dyadic, so the sum's order shows in its last
+ *  bit. Named by the fixture's own store. */
 const POLICY_COLUMNS = [
     "cards.battlefield.self",
     "cards.hand.self",
@@ -202,8 +203,8 @@ function fixturePolicyModel(
             },
             {
                 split_feature: [candidate(1), position(2)],
-                threshold: [1.0000000180025095e-35, 10.5],
-                default_left: [true, false],
+                threshold: [1.5, 10.5],
+                default_left: [false, false],
                 missing_type: ["Zero", "None"],
                 left: [-1, -2],
                 right: [1, -3],
@@ -216,7 +217,7 @@ function fixturePolicyModel(
                 missing_type: [],
                 left: [],
                 right: [],
-                leaf_value: [0.03],
+                leaf_value: [0.07],
             },
         ],
     };
@@ -364,8 +365,8 @@ describe("the fixture's Policy (contract 7, issue #13808)", () => {
         expect(answer.policy).not.toBeNull();
         const policy = answer.policy!;
         expect(policy.scores).toHaveLength(answer.candidates.length);
-        // Pass leaves the land in hand (the Zero split reads a non-zero
-        // count) and the battlefield unchanged; the land drop moves it.
+        // Pass leaves the land in hand and the battlefield unchanged; the
+        // land drop empties the hand and moves the battlefield.
         expect(policy.scores[1]).toBeGreaterThan(policy.scores[0]);
         expect(policy.proposal).toBe(1);
         expect(policy.curve).toEqual({
@@ -377,9 +378,9 @@ describe("the fixture's Policy (contract 7, issue #13808)", () => {
 
     it("a score is the trees' leaves summed in order from 0, each row built as the fit built it", () => {
         // By hand, the export's evaluator (`policy/trees.py`): the land drop
-        // empties the hand (Zero split: default left, 0.2), moves the
-        // battlefield by 1 (0.7), at life 20 (unused under the left leaf),
-        // and the single leaf adds 0.03.
+        // moves the battlefield by 1 (0.7); it empties the hand, and a zero
+        // at the Zero split takes its default, right, though 0 <= 1.5, to
+        // the life split: 20 > 10.5 (0.1); the single leaf adds 0.07.
         const { policyModel, entries, questions } = buildFixture();
         const held = playbookPolicyOfStore(
             policyModel,
@@ -393,10 +394,25 @@ describe("the fixture's Policy (contract 7, issue #13808)", () => {
             request.position,
             request.candidates
         );
-        expect(scores[1]).toBe(0 + 0.7 + 0.2 + 0.03);
-        // Pass: hand 1 (right of the Zero split), life 20 (right of 10.5,
-        // 0.1), battlefield unchanged (-0.1).
-        expect(scores[0]).toBe(0 + -0.1 + 0.1 + 0.03);
+        expect(scores[1]).toBe(0 + 0.7 + 0.1 + 0.07);
+        // Summed in another order, the last bit differs: the order is part
+        // of the contract.
+        expect(scores[1]).not.toBe(0.7 + (0.1 + 0.07));
+        // Pass: battlefield unchanged (-0.1), hand 1 <= 1.5 (0.2).
+        expect(scores[0]).toBe(0 + -0.1 + 0.2 + 0.07);
+        // A count equal to a threshold goes left: at threshold 1, the land
+        // drop's change of 1 reads the left leaf.
+        const atThreshold = structuredClone(
+            held.policy.trees
+        ) as typeof held.policy.trees;
+        (atThreshold[0] as { threshold: number[] }).threshold[0] = 1;
+        expect(
+            playbookPolicyScores(
+                { ...held.policy, trees: atThreshold },
+                request.position,
+                request.candidates
+            )[1]
+        ).toBe(0 + -0.1 + 0.1 + 0.07);
     });
 
     it("the uncovered question carries no Policy reading: the store never judged its kind", () => {
@@ -413,6 +429,14 @@ describe("the fixture's Policy (contract 7, issue #13808)", () => {
         expect(
             playbookPolicyOfStore(policyModel, curve, entries.slice(1))
         ).toEqual({ refused: expect.stringMatching(/another store/) });
+        // As many entries, the same catalogues, one id another: the digest
+        // alone tells the stores apart.
+        const renamed = entries.map((e, i) =>
+            i === 0 ? { ...e, id: `${e.id}-other` } : e
+        );
+        expect(playbookPolicyOfStore(policyModel, curve, renamed)).toEqual({
+            refused: expect.stringMatching(/another store/),
+        });
         const otherCatalogue = entries.map((e) => ({
             ...e,
             catalogueVersion: "other",

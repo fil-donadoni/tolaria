@@ -738,14 +738,14 @@ export type PlaybookContractFixture = {
 };
 
 /** The fixture's committed text: an `entry` line per entry, a
- *  `calibration` line, a `policy-model` and a `policy-curve` line, then per
+ *  `calibration` line, a `policyModel` and a `policyCurve` line, then per
  *  question its `request` line and its `answer` line. */
 export function playbookContractText(fixture: PlaybookContractFixture): string {
     return playbookJsonLines([
         ...fixture.entries.map((entry) => ({ kind: "entry", entry })),
         { kind: "calibration", calibration: fixture.calibration },
-        { kind: "policy-model", model: fixture.policyModel },
-        { kind: "policy-curve", curve: fixture.policyCurve },
+        { kind: "policyModel", policyModel: fixture.policyModel },
+        { kind: "policyCurve", policyCurve: fixture.policyCurve },
         ...fixture.questions.flatMap(({ request, answer }) => [
             { kind: "request", request },
             { kind: "answer", answer },
