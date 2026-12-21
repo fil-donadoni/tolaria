@@ -22,9 +22,13 @@ import {
 } from "../../../gameProjections";
 import { getCardByName, tryGetDefinition } from "../../../cards";
 import { FACE_DOWN_CARD_ID } from "../../../cards/registry";
-import type { CardDefinition } from "../../../cards/types";
+import {
+    PLAYER_COUNTER_KINDS,
+    type CardDefinition,
+} from "../../../cards/types";
 import { printManaCost } from "../../../oracle/manaCost";
 import { getEffectivePT } from "../../layers";
+import { PLAYER_COUNTER_FIELD } from "../../playerCounters";
 import type { CardInstanceState, GameState } from "../../state";
 
 /** The decklists a Verdict grants, by player id (seat already resolved). */
@@ -183,7 +187,13 @@ function playerBlock(
     const who = isYou ? "YOU" : "OPPONENT";
     const out = [`## ${who} (${player.id})`];
     const status = [`life ${player.life}`];
-    if (player.poisonCounters) status.push(`poison ${player.poisonCounters}`);
+    // CR 122.1 — every player counter the state holds (poison, energy,
+    // experience), read through the one kind-to-field map: a decision paying
+    // {E} is shown the count it chooses from.
+    PLAYER_COUNTER_KINDS.forEach((kind) => {
+        const n = player[PLAYER_COUNTER_FIELD[kind]];
+        if (n) status.push(`${kind} ${n}`);
+    });
     const pool = manaPoolSymbols(player.manaPool ?? {});
     if (pool) status.push(`mana pool ${pool}`);
     out.push(status.join(", "));
