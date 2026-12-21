@@ -10,6 +10,10 @@
 // be quoted (`docs/guides/playbook-repo.md` § What never crosses back). Pure:
 // the engine half and the script read it.
 
+import {
+    formatPlaybookActivatePicks,
+    type ActivatePicks,
+} from "./activatePicks";
 import type { ActivateReading } from "./activateReading";
 
 /** One kind or Op and the activations it holds. */
@@ -21,6 +25,9 @@ export type ActivateCensusRow = {
     right: number;
     /** Of them, the vector change is the cost alone. */
     costOnly: number;
+    /** Of them, the effect is read but changes no more columns than the
+     *  cost (`costColumns >= effectColumns`, issue #13922). */
+    costHeavy: number;
     /** Of them, no single cost to separate (`repeat-loop`). */
     costUnread: number;
     /** Of them, the probe stopped before the effect resolved. */
@@ -52,6 +59,7 @@ function emptyRow(name: string): ActivateCensusRow {
         count: 0,
         right: 0,
         costOnly: 0,
+        costHeavy: 0,
         costUnread: 0,
         suspended: 0,
         sameAsPass: 0,
@@ -65,6 +73,7 @@ function add(row: ActivateCensusRow, r: ActivateReading): void {
     if (r.right) row.right++;
     if (r.costOnly === null) row.costUnread++;
     else if (r.costOnly) row.costOnly++;
+    else if (r.costColumns >= r.effectColumns) row.costHeavy++;
     if (r.suspended) row.suspended++;
     if (r.sameAsPass) row.sameAsPass++;
     if (r.sameAsOther) row.sameAsOther++;
@@ -129,6 +138,7 @@ function formatRow(row: ActivateCensusRow): string {
         String(row.count).padStart(6),
         String(row.right).padStart(6),
         pct(row.costOnly, read).padStart(9),
+        pct(row.costHeavy, read).padStart(9),
         pct(row.suspended, row.count).padStart(9),
         pct(row.sameAsPass, row.count).padStart(9),
         pct(row.sameAsOther, row.count).padStart(9),
@@ -136,14 +146,15 @@ function formatRow(row: ActivateCensusRow): string {
     ].join(" ");
 }
 
-/** The census as a table: counts and shares only. The cost-only share is
- *  over the activations with a cost to separate. */
+/** The census as a table: counts and shares only. The cost-only and
+ *  cost≥eff shares are over the activations with a cost to separate. */
 export function formatPlaybookActivateCensus(census: ActivateCensus): string {
     const header = [
         "".padEnd(28),
         "count".padStart(6),
         "right".padStart(6),
         "costOnly".padStart(9),
+        "cost≥eff".padStart(9),
         "suspended".padStart(9),
         "=pass".padStart(9),
         "=other".padStart(9),
@@ -162,4 +173,51 @@ export function formatPlaybookActivateCensus(census: ActivateCensus): string {
         ...census.ops.map(formatRow),
     ];
     return lines.join("\n");
+}
+
+// The report `bun run playbook:activate-census` prints, built by
+// `./activateCensusReport` (issue #13922).
+
+export type ActivateCensusSection = {
+    /** `all`, `earlier` or `added`. */
+    name: string;
+    census: ActivateCensus;
+    picks?: ActivatePicks;
+};
+
+export type ActivateCensusReport = {
+    /** Entries in the store, every class. */
+    entries: number;
+    /** Verdicts the earlier store holds, when one was given. */
+    earlier?: number;
+    sections: ActivateCensusSection[];
+};
+
+const SECTION_TITLE: Record<string, string> = {
+    all: "the whole store",
+    earlier: "the decisions whose Verdict the earlier store holds",
+    added: "the decisions added since the earlier store",
+};
+
+/** The report as text: counts and shares only. */
+export function formatActivateCensusReport(
+    report: ActivateCensusReport
+): string {
+    const parts: string[] = [];
+    if (report.earlier !== undefined) {
+        parts.push(`earlier store: ${report.earlier} Verdicts`);
+    }
+    for (let i = 0; i < report.sections.length; i++) {
+        const s = report.sections[i];
+        if (report.sections.length > 1) {
+            parts.push(
+                "",
+                `── ${s.name}: ${SECTION_TITLE[s.name] ?? s.name} ──`,
+                ""
+            );
+        }
+        parts.push(formatPlaybookActivateCensus(s.census));
+        if (s.picks) parts.push("", formatPlaybookActivatePicks(s.picks));
+    }
+    return parts.join("\n");
 }

@@ -24,6 +24,12 @@
 // vector reads the announcement, never the effect — counted as cost-only,
 // and as suspended.
 //
+// COST AGAINST EFFECT (issue #13922). The columns the cost changes (the
+// position against the cost board) and the columns the effect changes (the
+// cost board against the candidate): the count of column names whose value
+// differs, a crude size a tree's splits can tell apart. An effect that moves
+// fewer columns than its cost is drowned in it.
+//
 // Reaches the engine (the position is rebuilt): kept out of any barrel a leaf
 // evaluation imports, like `./entry`.
 
@@ -69,6 +75,8 @@ export const UNRESOLVED_OPS = "(unresolved)";
 
 /** One activation candidate of one entry, as the vector reads it. */
 export type ActivateReading = {
+    /** The candidate's index in the entry. */
+    index: number;
     kind: ActivateMoveKind;
     /** The distinct Op names of the ability's script, sorted, or one of the
      *  `(…)` labels when it has none. */
@@ -77,6 +85,13 @@ export type ActivateReading = {
      *  board's, or the effect never resolved in the probe (`suspended`);
      *  `null` = no single cost to separate (`repeat-loop`). */
     costOnly: boolean | null;
+    /** The columns the cost changes: the position's vector against the cost
+     *  board's; 0 when there is no cost to separate. */
+    costColumns: number;
+    /** The columns the effect changes: the cost board's vector against the
+     *  candidate's; 0 when there is no cost to separate or it is
+     *  suspended. */
+    effectColumns: number;
     /** The settled probe still holds the stack object the activation
      *  announced: the announcement never resolved in the probe. */
     suspended: boolean;
@@ -92,6 +107,28 @@ export type ActivateReading = {
 
 function isActivateKind(kind: string): kind is ActivateMoveKind {
     return (ACTIVATE_MOVE_KINDS as readonly string[]).includes(kind);
+}
+
+/** The column names whose value differs between `a` and `b` (a name only
+ *  one side holds counts zero on the other). Both are sorted by name. */
+export function changedColumns(a: NamedVector, b: NamedVector): number {
+    let i = 0;
+    let j = 0;
+    let changed = 0;
+    while (i < a.length || j < b.length) {
+        if (j >= b.length || (i < a.length && a[i][0] < b[j][0])) {
+            if (a[i][1] !== 0) changed++;
+            i++;
+        } else if (i >= a.length || b[j][0] < a[i][0]) {
+            if (b[j][1] !== 0) changed++;
+            j++;
+        } else {
+            if (a[i][1] !== b[j][1]) changed++;
+            i++;
+            j++;
+        }
+    }
+    return changed;
 }
 
 function sameVector(a: NamedVector, b: NamedVector): boolean {
@@ -117,6 +154,7 @@ export function activateReadingsOf(entry: PlaybookEntry): ActivateReading[] {
     const settled = settledStates.map(read);
     const right = new Set(entry.rightIndexes);
     const inResponse = state.stack.length > 0;
+    const position = read(state);
     const out: ActivateReading[] = [];
     for (let i = 0; i < moves.length; i++) {
         const move = moves[i];
@@ -133,13 +171,19 @@ export function activateReadingsOf(entry: PlaybookEntry): ActivateReading[] {
         const suspended =
             announcedId !== undefined &&
             settledStates[i].stack.some((item) => item.id === announcedId);
+        const costVector = cost === null ? null : read(cost.board);
+        const effectColumns =
+            costVector === null || suspended
+                ? 0
+                : changedColumns(costVector, settled[i]);
         out.push({
+            index: i,
             kind: move.kind,
             ops: abilityOpsOf(state, move),
-            costOnly:
-                cost === null
-                    ? null
-                    : suspended || sameVector(read(cost.board), settled[i]),
+            costOnly: cost === null ? null : suspended || effectColumns === 0,
+            costColumns:
+                costVector === null ? 0 : changedColumns(position, costVector),
+            effectColumns,
             suspended,
             sameAsPass,
             sameAsOther,

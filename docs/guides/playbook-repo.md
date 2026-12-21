@@ -301,7 +301,8 @@ Generated Vector cannot see, so the columns that close the gap are chosen
 from counts, not from reading the code.
 
 ```bash
-bun run playbook:activate-census --store <entries.jsonl>[,…]
+bun run playbook:activate-census --store <entries.jsonl>[,…] \
+  [--picks <policy-picks.json>] [--earlier <entries.jsonl>[,…]]
 ```
 
 For every activation candidate of every `activate` entry, the engine half
@@ -315,6 +316,10 @@ the position and reads (`convex/gre/ai/playbook/activateReading.ts`):
   so both boards follow the same path. For a mana ability, the mana it added
   is taken back out of the pool. A `repeat-loop` has no single cost to separate, so it is left
   out of this share.
+- `cost≥eff`: the effect is read, but it changes no more columns than the
+  cost (the position against the cost board, the cost board against the
+  candidate: a count of the column names whose value differs). Written by
+  issue #13922. Its share is over the same activations as `costOnly`.
 - `suspended`: the settled probe still holds the activation on the stack,
   so its announcement never resolved in the probe. A response that stops on
   its own choice is one case.
@@ -326,6 +331,24 @@ The table prints these per move kind and per Op of the ability's script. An
 activation counts once under each of its Ops. `(mana)` marks a mana ability
 with no script, and `(closure)` marks one resolved by code. The output
 holds counts and shares only, never an entry, so it may be quoted.
+
+Two options, written by issue #13922:
+
+- `--picks`: the file `python -m policy.picks` writes in the
+  [private repository](#g-private-repository) (`experiments/policy`). It holds
+  the chosen fit's cross-validated pick for every read decision, on the five
+  admission seeds. It is per decision, so it stays beside the store, outside
+  both repositories. The report adds what the Policy picks, by the class of
+  the picked move (right, `pass`, another activation, a cast, a land,
+  other). It reads this both ways. When the right move is an activation, the
+  table is split by the right activation's move kind, in response or not,
+  and by its Ops. When the right move is not an activation but one is a
+  candidate, the table is split by Decision Class, and the `activation`
+  column is the Policy activating anyway. Every share is over decision ×
+  seed reads, so it is the mean over the seeds.
+- `--earlier`: an earlier store's entries files. The report is printed three
+  times: for the whole store, for the decisions whose Verdict the earlier
+  store holds, and for the ones added since.
 
 ## Sideboarding Plans
 
