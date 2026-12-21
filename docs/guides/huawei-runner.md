@@ -5,11 +5,11 @@ one-time [setup for the batch gates](#set-up-the-huawei-for-the-batch-gates),
 and its Convex backend, a systemd unit ([Convex on the Huawei](#convex-on-the-huawei)).
 The unit files live beside the scripts they run, in
 [`scripts/runner-units/`](../../scripts/runner-units/). The hourly and nightly
-jobs are [The crons](#the-crons). The full health gate is no longer a unit
-here: it is `.github/workflows/health.yml` (ADR 0156 §4, issue #5655). The
-reaper and the health runner that this page once installed were deleted by
-that issue; the MacBook's land-runner agent by issue #5654
-([removed](#the-land-runner-agent-removed)).
+jobs are [The crons](#the-crons). The full suite is no longer a unit here:
+it is Scheduled Health, `.github/workflows/scheduled-health.yml`, on a
+GitHub-hosted runner (ADR 0191). The reaper and the health runner that this
+page once installed were deleted by issue #5655; the MacBook's land-runner
+agent by issue #5654 ([removed](#the-land-runner-agent-removed)).
 
 ## The land-runner agent, removed
 
@@ -25,7 +25,7 @@ rm ~/Library/LaunchAgents/com.tolaria.land-runner.plist
 ## Set up the Huawei for the batch gates
 
 What the Huawei (Omarchy / Arch, i7-8550U, 4 cores / 8 threads, 16 GiB)
-needs to run every batch gate — `check:pr`, `test`, `check:all`, `health`
+needs to run every batch gate — `check:pr`, `test`, `check:all`
 (and `check:ui --all` by hand: no automated run walks it since issue #6143)
 — and the check that proves each. Issue #5463
 made these changes, in this order; every step is re-runnable (run it again on
@@ -34,8 +34,8 @@ a machine that has it and nothing changes). What the machine then measured:
 
 | Need                                            | Check                                                                            | Why                                                                                                                               |
 | ----------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| The machine never suspends on lid, keys or idle | `systemd-analyze cat-config systemd/logind.conf` shows the `Handle*=ignore` rows | A suspended health step is recorded `infra`, never a verdict (sleep detection, `lib/health-verdict.ts`)                           |
-| Read access to the system journal               | `journalctl --system -n1` prints a line                                          | Sleep detection reads it                                                                                                          |
+| The machine never suspends on lid, keys or idle | `systemd-analyze cat-config systemd/logind.conf` shows the `Handle*=ignore` rows | A suspended machine stalls whatever job it holds                                                                                  |
+| Read access to the system journal               | `journalctl --system -n1` prints a line                                          | Proves the machine never slept (§ 5)                                                                                              |
 | Playwright's Chromium and its shared libraries  | `bunx playwright install chromium` exits 0; `ldd` on both binaries finds all     | `check:ui` drives it                                                                                                              |
 | GNU `time`                                      | `/usr/bin/time --version`                                                        | Peak RSS of a gate (`time -v`); without it every wrapped step exits 127 in under a second                                         |
 | Node at the repo's pin                          | `mise current node` equals `.nvmrc`                                              | Vitest and the Convex CLI run under it                                                                                            |
@@ -203,24 +203,19 @@ holding the port.
 ## The crons
 
 The hourly housekeeping and the nightly Bot upkeep **no longer run from
-systemd timers** (issue #5644, ADR 0156 Amendment I). Both are jobs of
-`.github/workflows/post-merge.yml` on **any** [`lane`](github-pipeline.md#g-lane)
-runner — the Huawei, always on, usually takes them; nothing depends on it
-(issue #5873) — so the units `tolaria-housekeeping.{service,timer}` and
-`tolaria-nightly.{service,timer}` were deleted from
-[`scripts/runner-units/`](../../scripts/runner-units/). What each does and when
-it fires: [post-merge](github-pipeline.md#post-merge).
+systemd timers** (issue #5644, ADR 0156 Amendment I), so the units
+`tolaria-housekeeping.{service,timer}` and `tolaria-nightly.{service,timer}`
+were deleted from [`scripts/runner-units/`](../../scripts/runner-units/).
+`housekeeping` is a job of `.github/workflows/post-merge.yml` on a
+GitHub-hosted runner (ADR 0191); the nightly Bot upkeep was deleted (issue
+#12440). What stays on this machine is post-merge's `sync` and `sweep`, on
+its `maint` runner: fast-forward the primary checkout, remove the merged PR's
+worktree, sweep the orphan issue worktrees. What each does and when it fires:
+[post-merge](github-pipeline.md#post-merge).
 
-The job runs as the owner in a worktree of this machine's primary checkout, so
-what the units needed still holds on EVERY machine that may take the job:
-`housekeeping` pushes `gaps:sync`'s allowlist and the shared state refs to
-origin, so `gh auth status` must succeed and `git push` must work from the
-primary checkout (`GH_TOKEN` in `~/.config/tolaria/runner.env` if the keyring
-is not reachable from a user service); `health:nightly` needs the machine's
-Convex deployment up (`tolaria-convex` here). A red job notifies through
-`TOLARIA_NOTIFY_CMD`: export it (the `ntfy` curl) in the shell that runs
-`bun run runner install`, which writes it into each runner's `.env` — the
-desktop fallback reaches nobody on a headless machine.
+A red job notifies through `TOLARIA_NOTIFY_CMD`: export it (the `ntfy` curl)
+in the shell that runs `bun run runner install`, which writes it into each
+runner's `.env` — the desktop fallback reaches nobody on a headless machine.
 
 ### Retire the old timers
 

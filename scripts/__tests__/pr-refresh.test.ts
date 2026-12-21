@@ -29,8 +29,7 @@ import {
     seedCorpus,
 } from "../pr-refresh";
 
-const GREEN = { red: false };
-const RED = { red: true };
+const OPTS = {};
 
 const pr = (over: Partial<RefreshPr>): RefreshPr => ({
     number: 1,
@@ -48,7 +47,7 @@ describe("selectRefreshCandidates", () => {
         const got = selectRefreshCandidates(
             [pr({ mergeable: "CONFLICTING" })],
             new Set(),
-            GREEN
+            OPTS
         );
         expect(got.map((c) => [c.pr.number, c.reason])).toEqual([
             [1, "conflicting"],
@@ -64,7 +63,7 @@ describe("selectRefreshCandidates", () => {
                 }),
             ],
             new Set(["b.ts", "c.ts"]),
-            GREEN
+            OPTS
         );
         expect(got).toHaveLength(1);
         expect(got[0].reason).toBe("base-touched");
@@ -80,47 +79,12 @@ describe("selectRefreshCandidates", () => {
                 pr({ number: 3, labels: manual }),
             ],
             new Set(["a.ts"]),
-            GREEN
+            OPTS
         );
         expect(got.map((c) => [c.pr.number, c.reason])).toEqual([
             [2, "conflicting"],
             [3, "base-touched"],
         ]);
-    });
-
-    it("under a RED, takes a queue:held PR only when the base push touches its files (issue #6651)", () => {
-        const held = ["ready-to-land", "queue:held"];
-        expect(
-            selectRefreshCandidates(
-                [pr({ number: 4, labels: held })],
-                new Set(["a.ts"]),
-                RED
-            ).map((c) => [c.pr.number, c.reason])
-        ).toEqual([[4, "held"]]);
-    });
-
-    it("under a RED, a held PR the base change does not touch is left alone, the range unknown included (issue #6651)", () => {
-        const held = ["ready-to-land", "queue:held"];
-        const skips: string[] = [];
-        for (const touched of [new Set(["z.ts"]), null])
-            expect(
-                selectRefreshCandidates(
-                    [pr({ number: 4, labels: held })],
-                    touched,
-                    { red: true, onSkip: (_p, why) => skips.push(why) }
-                )
-            ).toEqual([]);
-        expect(skips).toHaveLength(2);
-    });
-
-    it("a held PR's own fork-point range wins over the push's, so a dropped run loses nothing (issue #6651)", () => {
-        const held = ["ready-to-land", "queue:held"];
-        const got = selectRefreshCandidates(
-            [pr({ number: 4, labels: held })],
-            new Set(["z.ts"]),
-            { red: true, touchedSince: () => new Set(["a.ts"]) }
-        );
-        expect(got.map((c) => c.pr.number)).toEqual([4]);
     });
 
     it("takes a PR git merge-tree finds conflicting while GitHub still reads UNKNOWN (issue #6651)", () => {
@@ -130,45 +94,10 @@ describe("selectRefreshCandidates", () => {
                 pr({ number: 6, mergeable: "UNKNOWN" }),
             ],
             new Set(),
-            { ...GREEN, localConflicts: new Set([5]) }
+            { localConflicts: new Set([5]) }
         );
         expect(got.map((c) => [c.pr.number, c.reason])).toEqual([
             [5, "conflicting"],
-        ]);
-    });
-
-    it("off RED, a queue:held label is stale: no held PR is pushed, each skip is told (issue #6957)", () => {
-        const held = ["ready-to-land", "queue:held"];
-        const skips: Array<[number, string]> = [];
-        const got = selectRefreshCandidates(
-            [1, 2, 3].map((number) => pr({ number, labels: held })),
-            new Set(["a.ts"]),
-            { red: false, onSkip: (p, why) => skips.push([p.number, why]) }
-        );
-        expect(got).toEqual([]);
-        expect(skips).toEqual([
-            [1, "held label stale, skipped"],
-            [2, "held label stale, skipped"],
-            [3, "held label stale, skipped"],
-        ]);
-    });
-
-    it("off RED, takes a held PR whose lane is still the cleared RED's red, whatever the push touched (issue #7843)", () => {
-        const held = ["ready-to-land", "queue:held"];
-        const skips: Array<[number, string]> = [];
-        const got = selectRefreshCandidates(
-            [
-                pr({ number: 1, labels: held, laneRedStale: true }),
-                pr({ number: 2, labels: held, laneRedStale: false }),
-                pr({ number: 3, labels: held }),
-            ],
-            new Set(["unrelated.ts"]),
-            { red: false, onSkip: (p, why) => skips.push([p.number, why]) }
-        );
-        expect(got.map((c) => [c.pr.number, c.reason])).toEqual([[1, "held"]]);
-        expect(skips).toEqual([
-            [2, "held label stale, skipped"],
-            [3, "held label stale, skipped"],
         ]);
     });
 
@@ -177,22 +106,21 @@ describe("selectRefreshCandidates", () => {
         const skips: number[] = [];
         const got = selectRefreshCandidates(
             [
-                pr({ number: 1, labels: [...queued, "queue:held"] }),
                 pr({ number: 2, labels: [...queued, "merge:manual"] }),
                 pr({ number: 3, labels: queued, mergeable: "CONFLICTING" }),
             ],
             new Set(["a.ts"]),
-            { red: true, onSkip: (p) => skips.push(p.number) }
+            { onSkip: (p) => skips.push(p.number) }
         );
         expect(got.map((c) => [c.pr.number, c.reason])).toEqual([
             [3, "conflicting"],
         ]);
-        expect(skips).toEqual([1, 2]);
+        expect(skips).toEqual([2]);
     });
 
     it("leaves a clean, untouched PR alone", () => {
         expect(
-            selectRefreshCandidates([pr({})], new Set(["z.ts"]), RED)
+            selectRefreshCandidates([pr({})], new Set(["z.ts"]), OPTS)
         ).toEqual([]);
     });
 
@@ -200,7 +128,7 @@ describe("selectRefreshCandidates", () => {
         const got = selectRefreshCandidates(
             [pr({ number: 1 }), pr({ number: 2, mergeable: "CONFLICTING" })],
             null,
-            GREEN
+            OPTS
         );
         expect(got.map((c) => c.pr.number)).toEqual([2]);
     });
@@ -218,7 +146,7 @@ describe("selectRefreshCandidates", () => {
                     }),
                 ],
                 new Set(),
-                RED
+                OPTS
             )
         ).toEqual([]);
     });

@@ -296,7 +296,7 @@ segment_reaches_gate() {
     # A bare `scripts/gate.ts` invocation is always the gate itself — no
     # script-name allowlist applies to it. `scripts/gate-run.sh` joins it
     # (issue #3698): its documented direct form, `sh scripts/gate-run.sh
-    # check:lane`, contains no `bun run` token at all, so without this line
+    # test:app`, contains no `bun run` token at all, so without this line
     # piping or backgrounding the gate DRIVER slipped through the very rules
     # it exists to make followable.
     #
@@ -733,7 +733,7 @@ Slower than the Bash tool's own 600s cap, so the tool promotes it to the
 background over your head and kills it together with your turn (issue #3698)?
 Drive it through gate:run, which returns inside the cap and re-attaches on the
 next FOREGROUND call until an exit code exists:
-  bun run gate:run check:lane   # repeat the IDENTICAL command while it exits 75
+  bun run gate:run test:app   # repeat the IDENTICAL command while it exits 75
 
 If this really is a script whose exit code nobody branches on — purely
 informational, or a long-running server with no verdict to report — it

@@ -37,7 +37,7 @@
  * caught only within `reanchorHorizonBelow` units under the anchor. The
  * horizon is sized for a retired card shedding as much as the mean card
  * (`meanUnitBytes`), well above the shed observed. Outside either horizon
- * `bundle-budget.test.ts` goes red, and `check:lane` runs it on every diff
+ * `bundle-budget.test.ts` goes red, and the old per-PR lane (deleted, issue #12440) ran it on every diff
  * that moves the corpus (the `bundle-budget` cheap guard), so the re-anchor
  * is asked of the landing that crosses the horizon, never of the base tip.
  */

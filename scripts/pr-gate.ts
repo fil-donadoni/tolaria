@@ -26,7 +26,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { originRepo, realGh, type GhRunner } from "./lib/health-verdict-store";
+import { originRepo, realGh, type GhRunner } from "./lib/github-repo";
 import {
     gatePlan,
     gatePrOf,

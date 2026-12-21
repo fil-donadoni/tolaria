@@ -11,7 +11,7 @@
  *
  * DERIVED, NEVER HAND-PICKED — the lane stays "verbatim" (ADR 0154):
  *
- *   1. `bun run lane:sentinels` (`scripts/lane-sentinels-refresh.ts`) reads
+ *   1. The refresher (deleted with the old pipeline, issue #12440) read
  *      the base's RED verdicts' `tests` (the `health` commit statuses) and
  *      the failing files of the red `queue-lane` runs' `lane.json` over the
  *      window, keeps the test files of a lane project still in the tree, and

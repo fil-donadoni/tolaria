@@ -42,7 +42,7 @@
  * The boundary is the classifier's rule: a block the sampled review disagrees
  * with is a classifier fix, never a hand exception here.
  *
- * `bun run check:test-hygiene` (a `check:lane` and `health` step) is the
+ * `bun run check:test-hygiene` (a Scheduled Health `guards` step) is the
  * census that keeps both classes at zero after the purge.
  *
  * `--keep <file:line>` (repeatable) spares one block — used during the triage

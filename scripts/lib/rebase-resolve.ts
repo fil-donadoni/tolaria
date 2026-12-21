@@ -68,7 +68,7 @@ export function ensureDepsStep(): string {
  * of during the rebase, ONCE, at the rebased tip — the second half of "a
  * generated artifact is regenerated, not merged" (issue #3069).
  *
- * Sits between the rebase and `check:lane` because the whole point is that the
+ * Sits between the rebase and the gate because the whole point is that the
  * tree the LANE GATE sees is the tree a fresh regeneration produces; running it
  * after the gate would gate a tree nobody ships. A no-op (exit 0, no output) on
  * every landing where nothing conflicted, which is nearly all of them.
@@ -81,7 +81,7 @@ export function resolveGeneratedArtifactsStep(): string {
  * Bring the worktree's gitignored `convex/_generated/` in step with the
  * REBASED tree (issue #5077). It was copied (or regenerated) when the
  * worktree was cut; a landing that added Convex modules since then leaves it
- * without them, and `check:lane` would red `check:ts` on modules this branch
+ * without them, and the gate would red `check:ts` on modules this branch
  * never touched. Silent and ~0.1 s when the module list already matches;
  * regenerates offline (no deployment, no backend) when it does not. Before
  * the lane for the same reason as the artefact step: the gate must see the

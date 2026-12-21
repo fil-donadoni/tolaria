@@ -34,7 +34,7 @@ import {
     statSync,
     writeFileSync,
 } from "node:fs";
-import { hostname } from "node:os";
+import { homedir, hostname } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
@@ -43,7 +43,6 @@ import { gh } from "./lib/gh";
 import { sanitizeHost } from "./lib/github-runner";
 import { parseUsageLine, type UsageRecord } from "./lib/usage-window";
 import { DEFAULT_PROJECTS_DIR } from "./usage-window";
-import { quietLogPath } from "./health-fix";
 import { hostOfRunnerName, type OpenPr } from "./lib/afk-dispatch";
 import {
     handleStartFailure,
@@ -68,6 +67,23 @@ import {
     type RecordInput,
     type UsageLimitHit,
 } from "./lib/afk-pass";
+
+/** Where a job's quiet session writes its transcript: `run-quiet.sh`'s
+ *  directory, so the public log never carries it (ADR 0156 Amendment I §
+ *  Public logs). */
+export function quietLogPath(
+    env: NodeJS.ProcessEnv,
+    name: string,
+    home = homedir()
+): string {
+    const dir =
+        env.TOLARIA_JOB_LOG_DIR ?? join(home, ".cache", "tolaria", "jobs");
+    return join(
+        dir,
+        `${env.GITHUB_RUN_ID ?? "local"}-${env.GITHUB_RUN_ATTEMPT ?? "0"}`,
+        `${name}.log`
+    );
+}
 
 function say(line: string): void {
     console.log(`afk-pass: ${line}`);

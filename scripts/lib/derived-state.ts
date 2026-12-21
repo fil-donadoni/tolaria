@@ -6,7 +6,7 @@
  * fresh; in a queue draft the PR no longer owns them, so the lane regenerates
  * them in the tested tree (`derive-regenerate.ts`) and judges only what the
  * PR DOES own: the lockfile's rows. The role travels in the environment so
- * every child of `check:lane` — `check:oracle`, the vitest workers — reads the
+ * every child of the gate run — `check:oracle`, the vitest workers — reads the
  * one answer.
  */
 import { onHostedRunner } from "./hosted-runner";

@@ -454,7 +454,7 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
     {
         pattern: "data/lane-sentinels.json",
         kind: "not-offline",
-        why: "`lane:sentinels` reads the base's RED verdicts and the queue's lane records on GitHub; moves only in the weekly refresh PR (issue #7651)",
+        why: "its refresher read the base's RED verdicts and the old draft lane's records on GitHub (issue #7651); frozen since both went (issue #12440), moved only by hand",
     },
     {
         pattern: "data/grammar-gaps.json",

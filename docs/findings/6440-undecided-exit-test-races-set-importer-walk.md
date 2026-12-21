@@ -13,10 +13,10 @@ removes it in `finally`. `scripts/__tests__/vite-card-sets-dev-bundle.test.ts:11
 workers: when the listing sees the file and the read comes after the `rmSync`,
 the walk throws `ENOENT` and the lane goes red without any defect.
 
-**Evidence.** PR #6441's merge-queue `queue-lane` run (actions run
+**Evidence.** PR #6441's merge-queue the old queue lane run (actions run
 39910011045, draft PR #6442) failed only on that test, with
 `ENOENT: no such file or directory, open '…/src/components/zz-unplaced-issue-6144.tsx'`;
-`--retry-flaky` did not clear it, and `check:lane (advisory)` on the same PR head
+`--retry-flaky` did not clear it, and the old advisory lane on the same PR head
 was green.
 
 **Why it may not deserve its own issue.** It is a test-isolation flake, not an

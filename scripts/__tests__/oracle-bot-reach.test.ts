@@ -1074,7 +1074,6 @@ describe("the sweep never runs inside a gate (ADR 0105 § 7.2)", () => {
         for (const file of [
             "check-lane.ts",
             "gate.ts",
-            "health-main.ts",
             "release.ts",
         ]) {
             const text = readFileSync(join(ROOT, "scripts", file), "utf8");

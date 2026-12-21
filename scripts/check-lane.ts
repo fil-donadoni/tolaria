@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `bun run check:lane` — the gate-lane classifier AND executor (issue
+ * `scripts/check-lane.ts` — the gate-lane classifier, once also its executor (issue
  * #2741, wiring up the classifier landed inert in #2740; parent #2738). It
  * reads the changed paths against `origin/main`, decides which lane the
  * diff qualifies for, PRINTS the plan (the ordered list of checks that lane
@@ -45,13 +45,13 @@
  * full of aspirational names would be a plan #2741 cannot execute.
  *
  * Usage:
- *   bun run check:lane                # classify HEAD against origin/main
- *   bun run check:lane --base=<ref>   # classify against another base
- *   bun run check:lane --json         # emit the plan + receipt as JSON
- *   bun run check:lane --plan         # print the classification, run NOTHING
- *   bun run check:lane --plan --skips # the skip list alone, in the review brief's shape
- *   bun run check:lane --retry-flaky  # re-run a failed vitest command once (queue lane)
- *   TOLARIA_LANE_JSON_OUT=<path> bun run check:lane
+ *   check-lane.ts                     # classify HEAD against origin/main
+ *   check-lane.ts --base=<ref>        # classify against another base
+ *   check-lane.ts --json              # emit the plan + receipt as JSON
+ *   check-lane.ts --plan              # print the classification, run NOTHING
+ *   check-lane.ts --plan --skips      # the skip list alone, in the review brief's shape
+ *   check-lane.ts --retry-flaky       # re-run a failed vitest command once (queue lane)
+ *   TOLARIA_LANE_JSON_OUT=<path> check-lane.ts
  *                                     # pretty output AND the JSON receipt written to <path>
  *                                     # (the lane's red classifier)
  *
@@ -79,42 +79,21 @@
  * rebases and pushes, overlap → refuses with the list), a `--resume` repair
  * before its push; the Mergify queue then rebases the PR in a draft before
  * this lane runs there. The land-runner is retired (issue #5643). A hand-run
- * `check:lane` gates whatever HEAD is, stale or not.
+ * lane gated whatever HEAD was, stale or not.
  *
  * `--preflight` (`land`'s static half on the un-rebased head) is retired with
  * `land`'s preflight (ADR 0154 §5).
  */
 
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BLADE_INDEX_DRIFT_TEST } from "./lib/blade-card-index";
-import { ORIGIN_BASE } from "./lib/branches";
-import { writeSyncAll } from "./lib/write-sync";
 import { DOC_GATE_TESTS } from "./lib/doc-gate-tests";
 import { LEDGER_PATH } from "./lib/cr-ledger-path";
-import {
-    laneStepFailedTests,
-    liveContainedTolerance,
-    type ContainedTolerance,
-} from "./lib/contained-tolerance";
-import { failingFiles } from "./lib/health-evidence";
-import { laneFlakeOf, planLaneRetry, type LaneFlake } from "./lib/health-retry";
 import { matchesBotGlob } from "./lib/bot-globs";
-import { TREE_ROLE_ENV } from "./lib/derived-state";
 import { REFIT_ARTIFACT_PATHS } from "./lib/bot-refit";
 import { CAPABILITIES_PATH } from "./lib/derive-sync";
-import { pureRevertOf } from "./lib/revert-restores";
-import {
-    LANE_FORCE_ENV,
-    LANE_VERDICT_DIR,
-    laneVerdictKey,
-    readLaneVerdict,
-    writeLaneVerdict,
-} from "./lib/lane-verdict";
 import { isBotSourceFile } from "./lib/bot-source-files";
 import { HEALTH_ONLY_GUARDS, LANE_COST_BUDGET_S } from "./lib/health-step";
 import {
@@ -694,29 +673,6 @@ function scopedCheck(
 }
 
 /**
- * The seconds-cost slice of `check:pr` for a `full` diff (issue #5554): the
- * lane delegates verbatim, so a pre-queue check that merely dropped `check:pr`
- * would pass exactly the largest PRs with a type error. Same commands the
- * `engine` lane plans for these ids.
- */
-export function fullLaneSecondsSteps(presentPaths: string[]): PlannedCheck[] {
-    return [
-        scopedCheck(
-            "format(diff)",
-            "bunx prettier --check",
-            presentPaths.filter((p) => PRETTIER_EXTENSIONS.test(p))
-        ),
-        scopedCheck(
-            "lint(diff)",
-            "bunx oxlint --no-error-on-unmatched-pattern",
-            presentPaths.filter((p) => LINT_EXTENSIONS.test(p))
-        ),
-        { id: "tsc[all]", command: "bun run check:ts" },
-        { id: "cr:lint", command: "bun run cr:lint" },
-    ].filter((c): c is PlannedCheck => c !== null);
-}
-
-/**
  * Build the lane plan from the changed paths.
  *
  * `presentPaths` defaults to `changedPaths` and exists for one reason: a
@@ -1080,9 +1036,8 @@ export function classifyLane(
  * can meet newer neighbours that changed a signature they use, and `tsc`
  * sees that in seconds) and the diff's format, lint and `cr:lint` (today's
  * config and ledger, which may have moved since). Whether the revert REPAIRS the RED is the
- * `repair-proof` check's (`pr-checks.ts`, a `pr-check` job on the PR: the
- * RED's failing tests, re-run), and its tip's GREEN is health's (ADR 0156
- * Amendment V). Anything a newer neighbour breaks at run time is the batch
+ * `repair-proof` check's (deleted with the old pipeline, issue #12440).
+ * Anything a newer neighbour breaks at run time is the batch
  * gate's, bisected from the last full GREEN.
  *
  * One hand edit on the branch — on a culprit path or any other — and the
@@ -1121,7 +1076,7 @@ function revertPlan(
         skip: [
             {
                 id: "repair-proof",
-                reason: "pr-check's `repair-proof` job on the PR re-runs the standing RED's failing tests (issue #5639); a red one is a land refusal (`.mergify.yml`)",
+                reason: "a revert's repair proof belonged to the old pipeline (deleted, issue #12440)",
             },
             {
                 id: "tests+guards",
@@ -1170,7 +1125,7 @@ function revertPlan(
  *     pins the two artefacts built from it plus their builder. 1.9 s at load
  *     ~2, 4.5–9.2 s wall at load 33 (2026-10-18). Without it a registry entry
  *     landed with a stale index and the base went RED (PR #5868); with it
- *     `pr-fixup`'s `blade-index` row regenerates the index on the PR.
+ *     the old PR fixup's `blade-index` row regenerated the index on the PR.
  *   - `check:baseline-shrink` (issue #5942) refuses a row ADDED to Guard C's
  *     baseline — a graduated card coming back — which only the diff can see.
  *     Admitted by the baseline file alone; ~0.3 s (two `git show`s). A
@@ -1501,7 +1456,7 @@ function plannedSentinels(
             skip: [
                 {
                     id: SENTINEL_STEP,
-                    reason: `no ${SENTINELS_PATH} in the tree (\`bun run lane:sentinels\`)`,
+                    reason: `no ${SENTINELS_PATH} in the tree (frozen since issue #12440)`,
                 },
             ],
             files: new Set(),
@@ -1968,346 +1923,6 @@ function fullRationale(files: string[]): string {
 // receipt cannot describe a different run from the one that happens.
 // ─────────────────────────────────────────────────────────────────────────
 
-export function renderPlan(plan: LanePlan, head: string): string {
-    const lines: string[] = [];
-    lines.push(`lane:  ${plan.lane}   (HEAD ${head}, ${plan.rationale})`);
-    lines.push(`run:   ${plan.run.map((c) => c.id).join(" ")}`);
-    if (plan.reverted) lines.push(`reverts: ${plan.reverted.join(" ")}`);
-    if (plan.botReach) {
-        const { run, total, why } = plan.botReach;
-        lines.push(`bot:   ${run}/${total} bot fast lane files (${why})`);
-    }
-    if (plan.guards)
-        lines.push(
-            `guards: ${plan.guards.map((g) => `${g.file} (${g.costS} s)`).join(", ")}`
-        );
-    if (plan.sentinels) {
-        const ms = plan.sentinels.reduce((n, s) => n + s.ms, 0);
-        lines.push(
-            `sentinels: ${plan.sentinels.length} files, ${formatCost(ms)} (${SENTINELS_PATH}, issue #7651)`
-        );
-        for (const s of plan.sentinels)
-            lines.push(`       ${s.file} (${formatCost(s.ms)})`);
-    }
-    if (plan.skip.length > 0) {
-        const width = Math.max(...plan.skip.map((s) => s.id.length));
-        plan.skip.forEach((s, i) => {
-            const label = i === 0 ? "skip: " : "      ";
-            lines.push(`${label} ${s.id.padEnd(width)}  — ${s.reason}`);
-        });
-        lines.push(`       predicate: classifyPath() in scripts/check-lane.ts`);
-    }
-    return lines.join("\n");
-}
-
-/** The review brief's cap on skip lines (issue #7659): the reviewer reads a
- *  list, not a log. */
-export const REVIEW_SKIPS_MAX = 10;
-
-/**
- * `--plan --skips` (issue #7659): the plan's skip list in the shape
- * `.claude/skills/next-ticket/review-brief.md` embeds — one `- id — reason`
- * line per skip (the reason already carries each reached file's cost), ten
- * at most, the overflow counted. A pure view of the SAME `plan.skip`, never a
- * second computation of what was skipped.
- */
-export function renderSkips(plan: LanePlan): string {
-    const over = plan.skip.length > REVIEW_SKIPS_MAX;
-    const shown = plan.skip.slice(0, over ? REVIEW_SKIPS_MAX - 1 : undefined);
-    const lines = shown.map((s) => `- ${s.id} — ${s.reason}`);
-    const more = plan.skip.length - shown.length;
-    if (more > 0)
-        lines.push(
-            `- (+${more} more — \`bun run check:lane --plan\` lists all)`
-        );
-    return lines.length > 0 ? lines.join("\n") : "- (none — nothing skipped)";
-}
-
-/**
- * The machine-readable form of the SAME plan object, with the HEAD SHA the
- * human receipt carries. The dirty-tree refusal exists so the printed SHA
- * describes exactly what was classified; `--json` must not lose that, or the
- * one consumer that could check the classification mechanically is the one
- * that cannot say which tree it classified (round-1 review of #2740).
- *
- * `result` is optional so this ALSO covers the executed case (#2741): when
- * `main()` runs the plan for real, it passes the `RunResult` `runPlan`
- * returned and this merges in `ok`/`outcomes`/`totalMs` alongside the plan
- * fields — there is exactly one JSON renderer, never a second
- * `JSON.stringify({ head, ...plan, ...result })` built by hand next to this
- * one (#2748 review, finding 1: that second build was live in `main()` and
- * left this function dead, so the round-1 review's own SHA guard never
- * reached production).
- */
-export function renderJson(
-    plan: LanePlan,
-    head: string,
-    result?: RunResult,
-    endHead?: string
-): string {
-    return JSON.stringify(
-        endHead === undefined
-            ? { head, ...plan, ...result }
-            : { head, endHead, ...plan, ...result },
-        null,
-        2
-    );
-}
-
-/**
- * `--plan`: the classification alone, in whichever of the two forms above
- * the caller asked for, with NO `RunResult` because nothing ran (ADR 0136
- * §8). One expression over the two renderers that already exist — never a
- * third rendering of a plan, for the same reason `renderJson` takes an
- * optional `result` instead of a sibling renderer for the dry case.
- */
-export function renderClassification(
-    plan: LanePlan,
-    head: string,
-    json: boolean
-): string {
-    return json ? renderJson(plan, head) : renderPlan(plan, head);
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Execution (issue #2741) — the SAME `plan.run` list every render above
-// reads drives this. `runPlan` takes an injectable `exec` so the only thing
-// that is a DECISION here (fail-fast? what counts as pass/fail? how the
-// receipt accounts for a check that never ran) is a pure function, testable
-// without spawning a shell — repo convention (git plumbing thin & untested;
-// land.ts, docs-lane.ts).
-// ─────────────────────────────────────────────────────────────────────────
-
-export type CheckStatus = "pass" | "fail" | "not-run";
-
-/** What running one planned command reports back. `flake` and `failedFiles`
- *  exist only under `--retry-flaky` (issue #5640). */
-export interface ExecResult {
-    ok: boolean;
-    ms: number;
-    /** The command failed once and passed on its one re-run. */
-    flake?: LaneFlake;
-    /** The test files a failed vitest command named — what the fixup job
-     *  reads to tell a stale generated artefact from a real red. */
-    failedFiles?: string[];
-    /** The tests a failed vitest command named, `file > suite > test`
-     *  (`laneStepFailedTests`): what a Contained RED may forgive by name (ADR
-     *  0163 §4). Absent when the run's FAIL lines do not account for the
-     *  whole failure, or the command is not a plain vitest run. */
-    failedTests?: string[];
-}
-
-export interface CheckOutcome {
-    id: string;
-    status: CheckStatus;
-    ms: number;
-    flake?: LaneFlake;
-    failedFiles?: string[];
-    failedTests?: string[];
-    /** The step failed and every failure is a test name the standing
-     *  Contained RED's evidence lists (ADR 0163 §4): its status reads `pass`,
-     *  this says what was forgiven. */
-    tolerated?: string[];
-}
-
-export interface RunResult {
-    outcomes: CheckOutcome[];
-    ok: boolean;
-    totalMs: number;
-}
-
-/**
- * Run every check in `plan.run`, IN ORDER, against the injected `exec`.
- *
- * FAIL-FAST, matching `check:pr`'s own behaviour: `check:all:inner` chains
- * its steps with `&&`, and `check:pr` chains `check:all:inner` and
- * `check:guards` the same way (package.json) — the first red check already
- * stops everything after it today. A check that never ran because an
- * earlier one failed is recorded `not-run` rather than silently missing
- * from the receipt, so every planned check is accounted for either way.
- *
- * `assertQuiet` is the tree re-assertion (issue #4379), called before each
- * check that actually runs; it exits the process on a tree that moved.
- * Required, not defaulted: see `executePlan`.
- */
-export function runPlan(
-    plan: LanePlan,
-    exec: (command: string) => ExecResult,
-    assertQuiet: () => unknown,
-    /** What a Contained RED forgives; absent, a failure is a failure. */
-    tolerate?: ContainedTolerance
-): RunResult {
-    const outcomes: CheckOutcome[] = [];
-    let ok = true;
-    let totalMs = 0;
-    for (const check of plan.run) {
-        if (!ok) {
-            outcomes.push({ id: check.id, status: "not-run", ms: 0 });
-            continue;
-        }
-        // BEFORE EVERY CHECK, not once around the whole phase (round-1
-        // review of #4379). An `engine` or `full` lane runs fourteen checks
-        // over minutes; a stash that is pushed and popped inside that span
-        // leaves HEAD, status and the stash list identical at both ends,
-        // so a single assertion after the last check sees nothing — while
-        // whichever checks ran in the middle read the moved tree. That is
-        // the bug this file exists to close, relocated one level down. The
-        // assertion is three cheap git reads against a check that costs
-        // seconds at minimum.
-        assertQuiet();
-        const result = exec(check.command);
-        totalMs += result.ms;
-        const tolerated = result.ok
-            ? null
-            : (tolerate?.(result.failedTests) ?? null);
-        outcomes.push({
-            id: check.id,
-            status: result.ok || tolerated !== null ? "pass" : "fail",
-            ms: result.ms,
-            ...(result.flake ? { flake: result.flake } : {}),
-            ...(result.failedFiles ? { failedFiles: result.failedFiles } : {}),
-            ...(result.failedTests ? { failedTests: result.failedTests } : {}),
-            ...(tolerated !== null ? { tolerated } : {}),
-        });
-        if (!result.ok && tolerated === null) ok = false;
-    }
-    return { outcomes, ok, totalMs };
-}
-
-/**
- * The receipt: per-check pass/fail/not-run with wall-clock, rendered from
- * the `RunResult` `runPlan` returned — never a second list. Replaces the
- * old `note: INERT` line now that this executes for real.
- *
- * `heads` is the pair this run ASSERTED (issue #4379, finding 2727): the
- * HEAD the lane classified and the HEAD it still saw when the last check
- * returned. A run that reaches here has already refused a moved tree, so
- * the two are equal — printing them anyway is what makes the receipt say
- * WHICH tree it describes rather than merely implying one, and it is the
- * pair `land` re-checks on the record it reads back (ADR 0136 §2).
- */
-export function renderReceipt(
-    result: RunResult,
-    heads: { start: string; end: string }
-): string {
-    const lines: string[] = [];
-    const width = Math.max(...result.outcomes.map((o) => o.id.length));
-    const mark: Record<CheckStatus, string> = {
-        pass: "✓",
-        fail: "✗",
-        "not-run": "·",
-    };
-    for (const o of result.outcomes) {
-        const time =
-            o.status === "not-run" ? "" : `  ${(o.ms / 1000).toFixed(1)}s`;
-        lines.push(`  ${mark[o.status]} ${o.id.padEnd(width)}${time}`);
-        for (const name of o.tolerated ?? [])
-            lines.push(`    tolerated: ${name}`);
-    }
-    lines.push("");
-    lines.push(`tree:  ${heads.start} → ${heads.end}   (start → end)`);
-    lines.push(
-        `${result.ok ? "PASS" : "FAIL"}  ${(result.totalMs / 1000).toFixed(1)}s total`
-    );
-    return lines.join("\n");
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Tree stability (issue #4379, finding 2727) — the dirty-tree refusal in
-// `main()` covers the tree being dirty when the run STARTS. It does not
-// cover the tree being rewritten UNDER the run, which is exactly what
-// husky's `lint-staged` does on every commit: it stashes the working state
-// (`lint-staged automatic backup`), runs prettier, then restores it. A
-// `git commit && bun run check:lane` chain — the shape every AFK session
-// types — can therefore classify and gate files while the stash is still
-// applied. Observed on a `skin` diff: the lane saw a diff it could not
-// place and fell back to `check:pr`, and a ratchet test failed with a count
-// matching a partially-restored tree; the identical quiet tree passed on
-// re-run.
-//
-// The cost that matters is not the wasted gate — it is a receipt whose HEAD
-// SHA describes a tree that was never on disk, which is precisely the
-// property the dirty-tree refusal exists to give. So the snapshot is taken
-// once at the start and RE-ASSERTED after classification and again before
-// the receipt is printed.
-// ─────────────────────────────────────────────────────────────────────────
-
-/** What the working tree looked like at one instant during the run. */
-export interface TreeSnapshot {
-    /**
-     * `git rev-parse HEAD`, the FULL sha (issue #8011): `--short` sizes itself
-     * from the object count of the store every worktree shares, so one commit
-     * could read at two lengths within a run and `treeMoved` refused it.
-     */
-    head: string;
-    /** `git status --porcelain`, verbatim — compared, never parsed. */
-    status: string;
-    /** `git stash list --format=%gs`, verbatim — compared, never parsed. */
-    stash: string;
-}
-
-/**
- * The refusal message for a tree that moved between two snapshots, or null
- * when nothing moved. Pure, so the DECISION is testable without a
- * subprocess — same convention as every other decision in this file.
- *
- * The tree is HEAD and status: a stash change alone is no move (issue
- * #5993). The stash stack is shared by every worktree of the checkout, so a
- * session committing anywhere on the machine pushes and drops its
- * `lint-staged automatic backup` under this run — the job worktree of a
- * queue draft, where nothing commits, went red that way. The backup changes
- * nothing on disk; when lint-staged does rewrite THIS tree (it hides
- * unstaged hunks while it formats), status moves, and the stash only names
- * the likely cause.
- */
-export function treeMoved(
-    start: TreeSnapshot,
-    now: TreeSnapshot
-): string | null {
-    const cause =
-        hasLintStagedStash(start.stash) || hasLintStagedStash(now.stash)
-            ? "; a `lint-staged automatic backup` is on the stash stack"
-            : "";
-    const moved =
-        "the tree moved under the lane — a lint-staged stash or a concurrent commit; re-run on a quiet tree";
-    if (start.head !== now.head) {
-        return `${moved} (HEAD ${start.head.slice(0, 10)} → ${now.head.slice(0, 10)}${cause})`;
-    }
-    if (start.status !== now.status) {
-        const first = now.status.trim().split("\n")[0] ?? "";
-        return `${moved} (working tree no longer matches the one classified${
-            first === "" ? "" : `, first change: ${first}`
-        }${cause})`;
-    }
-    return null;
-}
-
-/**
- * Whether `git stash list --format=%gs` shows a lint-staged backup. Names
- * the cause in the refusal above; never a refusal on its own, per the
- * stale-entry reasoning there. The prefix strip keeps this honest against a
- * plain `git stash list`, whose lines carry a `stash@{N}: ` prefix the
- * `--format` above drops.
- */
-export function hasLintStagedStash(stashList: string): boolean {
-    return stashList
-        .split("\n")
-        .some((line) =>
-            line
-                .replace(/^stash@\{\d+\}:\s*/, "")
-                .startsWith("lint-staged automatic backup")
-        );
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// git plumbing — thin and untested, per repo convention (land.ts,
-// docs-lane.ts): every DECISION above is a pure function tested directly
-// against hand-built path lists, never through a subprocess.
-// ─────────────────────────────────────────────────────────────────────────
-
-// `git diff HEAD` after `--regenerate-derived` spans the single-line
-// catalogue JSONs (multi-MB); Bun's default cap (~1.5 MB) kills the child
-// with ENOBUFS and an empty stderr (issue #7074).
 const GIT_MAX_BUFFER = 1024 * 1024 * 1024;
 
 function git(args: string[], cwd: string): string {
@@ -2337,16 +1952,6 @@ export function changedPaths(
 ): string[] {
     const filter = deleted ? [] : ["--diff-filter=d"];
     return git(["diff", "-z", "--name-only", ...filter, `${base}...HEAD`], cwd)
-        .split("\0")
-        .filter((p) => p.length > 0);
-}
-
-/** Paths the diff ADDS (not modifies) — what a new-file guard reads. */
-export function addedPaths(base: string, cwd: string): string[] {
-    return git(
-        ["diff", "-z", "--name-only", "--diff-filter=A", `${base}...HEAD`],
-        cwd
-    )
         .split("\0")
         .filter((p) => p.length > 0);
 }
@@ -2381,485 +1986,4 @@ export function contentClasses(
         )
     );
     return out;
-}
-
-/**
- * The stash list from one `git stash list` run, "" when the read failed
- * (issue #6003). The stash only NAMES a cause in `treeMoved`, and another
- * worktree dropping the last entry races this read into `fatal: bad
- * revision 'refs/stash'` — a crash there redded a job worktree's lane as
- * surely as the stash comparison #5993 removed.
- */
-export function stashListOf(r: {
-    status: number | null;
-    stdout: string;
-}): string {
-    return r.status === 0 ? r.stdout : "";
-}
-
-/** One instant of the working tree. Thin plumbing; `treeMoved` decides. */
-export function snapshotTree(cwd: string): TreeSnapshot {
-    return {
-        head: git(["rev-parse", "HEAD"], cwd).trim(),
-        status: git(["status", "--porcelain"], cwd),
-        stash: stashListOf(
-            spawnSync("git", ["stash", "list", "--format=%gs"], {
-                encoding: "utf8",
-                cwd,
-            })
-        ),
-    };
-}
-
-function fail(message: string): never {
-    console.error(`check:lane: ${message}`);
-    process.exit(1);
-}
-
-// Computed from this FILE's directory, same pattern as land.ts/docs-lane.ts.
-const GATE = resolve(__dirname, "gate.ts");
-
-/**
- * The stdio wiring for one planned check's child process. In `--json` mode
- * the process's OWN stdout must carry nothing but the JSON blob (that is
- * the entire point of `--json` — a consumer piping it to `jq`), so the
- * child's stdout is redirected to the parent's stderr instead of inherited;
- * stdin and the child's own stderr keep flowing straight through either
- * way. Split out as a pure function so the DECISION (which fd a child's
- * stdout lands on) is unit-testable without spawning anything, matching
- * every other decision in this file (#2748 review, finding 2: `stdio:
- * "inherit"` unconditionally meant every check's own stdout — tsc,
- * prettier, vitest, vite — landed on `check:lane --json`'s stdout ahead of
- * the JSON blob, breaking `bun run check:lane --json | jq`).
- */
-export function shellStdio(
-    json: boolean
-): ["inherit", "inherit" | 2, "inherit"] {
-    return ["inherit", json ? 2 : "inherit", "inherit"];
-}
-
-/**
- * Execute one planned command at the LIGHT tier — no mutex, no worker-count
- * override. `scripts/gate.ts light` is the repo's single mechanism for
- * that: for the light tier it takes no lock and leaves
- * `TOLARIA_VITEST_WORKERS` exactly as the caller set it (unset here), which
- * is how `check:pr`'s own `--project` invocations land on
- * `vitest.config.ts`'s default cap of 2. Delegating to `gate.ts` rather
- * than re-deriving that env logic here means a future change to what
- * "light" means is inherited automatically instead of drifting between two
- * copies of the same mechanism.
- */
-function shellRun(command: string, cwd: string, json: boolean): ExecResult {
-    const t0 = Date.now();
-    const r = spawnSync("bun", [GATE, "light", command], {
-        stdio: shellStdio(json),
-        cwd,
-    });
-    return { ok: r.status === 0, ms: Date.now() - t0 };
-}
-
-/**
- * `shellRun` with the command's output captured and replayed (issue #5955):
- * a failed step records the vitest test files its output named
- * (`failedFiles`, and the test names beside them when they account for the
- * failure, ADR 0163 §4), whatever the command — a `full` lane runs its tests
- * inside `check:pr`, and the fixup classifier (`pr-fixup.ts`) tells a stale
- * blade card index from a real red by the files, never by the step. Used
- * whenever the JSON receipt is being recorded (`--json`, or the sidecar
- * `TOLARIA_LANE_JSON_OUT`); the pretty-only run spawns the plain way.
- */
-function shellRunCapturing(
-    command: string,
-    cwd: string,
-    json: boolean
-): ExecResult {
-    const t0 = Date.now();
-    // `tee` keeps the output STREAMING (a `check:pr` runs for minutes; a job
-    // killed on its timeout must have logged what it ran) and in order, on
-    // the fd `shellStdio` would have used; the copy is read for the files.
-    // `pipefail` makes the exit `bun`'s, never `tee`'s.
-    const copy = join(tmpdir(), `check-lane-${process.pid}-${Date.now()}.log`);
-    const r = spawnSync(
-        "bash",
-        [
-            "-o",
-            "pipefail",
-            "-c",
-            'exec bun "$1" light "$2" 2>&1 | tee "$3"',
-            "_",
-            GATE,
-            command,
-            copy,
-        ],
-        { stdio: shellStdio(json), cwd }
-    );
-    let out = "";
-    try {
-        out = readFileSync(copy, "utf8");
-        unlinkSync(copy);
-    } catch {
-        // No copy (tee could not write): no files named, never a crash.
-    }
-    if (r.status === 0) return { ok: true, ms: Date.now() - t0 };
-    return { ok: false, ms: Date.now() - t0, ...failedStepFacts(command, out) };
-}
-
-/** What a failed command's output says about it: its files, and its test
- *  names when they account for the whole failure. */
-function failedStepFacts(
-    command: string,
-    output: string
-): Pick<ExecResult, "failedFiles" | "failedTests"> {
-    const failedTests = laneStepFailedTests(command, output);
-    return {
-        failedFiles: failingFiles(output),
-        ...(failedTests ? { failedTests } : {}),
-    };
-}
-
-/**
- * `--retry-flaky` (issue #5640): the queue's lane re-runs a failed vitest
- * command ONCE, on the failing files only, and records the flake. Output is
- * captured to be read (`planLaneRetry` owns what is retryable) and replayed
- * onto the same stream `shellStdio` would have used. A command that is not
- * vitest runs exactly as `shellRun` runs it.
- */
-export function shellRunRetrying(
-    command: string,
-    cwd: string,
-    json: boolean
-): ExecResult {
-    if (!/^bunx vitest run(\s|$)/.test(command)) {
-        return shellRunCapturing(command, cwd, json);
-    }
-    const t0 = Date.now();
-    // Synchronous (issue #8180): the replay can be megabytes, and the
-    // `process.exit` that ends the lane drops an async pipe's backlog.
-    const sink = {
-        write: (text: string): void => writeSyncAll(json ? 2 : 1, text),
-    };
-    const capture = (
-        cmd: string
-    ): { ok: boolean; out: string; signal: boolean } => {
-        const r = spawnSync("bun", [GATE, "light", cmd], {
-            stdio: ["inherit", "pipe", "pipe"],
-            cwd,
-            encoding: "utf8",
-            maxBuffer: 512 * 1024 * 1024,
-        });
-        const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-        sink.write(out);
-        return { ok: r.status === 0, out, signal: r.signal !== null };
-    };
-    const first = capture(command);
-    if (first.ok) return { ok: true, ms: Date.now() - t0 };
-    const plan = first.signal ? null : planLaneRetry(command, first.out);
-    if (plan === null) {
-        // No files named: a red the retry could not cover (crash, untagged
-        // FAIL) is never one the fixup job may call regenerable.
-        return { ok: false, ms: Date.now() - t0 };
-    }
-    sink.write(
-        `check:lane: ${plan.projects.join(", ")} failed (${plan.cause}) — re-running ${plan.files.length} file(s) once (issue #5640)\n`
-    );
-    const second = capture(plan.command);
-    if (second.ok) {
-        sink.write(
-            `check:lane: flaky — green on the re-run: ${plan.files.join(", ")}\n`
-        );
-        return { ok: true, ms: Date.now() - t0, flake: laneFlakeOf(plan) };
-    }
-    return {
-        ok: false,
-        ms: Date.now() - t0,
-        ...failedStepFacts(plan.command, second.out),
-    };
-}
-
-/**
- * The single consumer of ONE plan object (#2748 review, finding 3): given a
- * `LanePlan`, fans it out to `renderPlan`, `runPlan` and `renderJson`, so
- * the receipt describes the same run that was executed — the invariant
- * issue #2741 exists to hold.
- *
- * WHAT HOLDS THIS IS THE TEST, NOT THE STRUCTURE. `executePlan` is
- * module-scope in this file, so `classifyLane` and the git plumbing ARE
- * lexically in scope here: a rebuild inserted into this body type-checks
- * and runs (round-2 review of #2748, which proved exactly that). An earlier
- * version of this comment claimed the function "CANNOT" reach
- * `classifyLane`; that was false, and a false structural claim in the one
- * file whose thesis is "the receipt must not lie" is the same sin one level
- * up. The real guard is `check-lane.test.ts` § "executePlan renders and
- * executes off the plan it was given", which reddens when a rendering path
- * is fed anything but the passed plan. Taking the plan as a PARAMETER makes
- * the rebuild an obvious edit rather than an invisible one; it does not
- * make it impossible.
- *
- * `exec`, `log` and `endHeadOf` are injected so a test can drive this with a
- * hand-built plan and a fake shell, with no subprocess — same pattern as
- * `runPlan`'s injectable `exec`. `endHeadOf` is the tree re-assertion
- * (issue #4379): it runs before every check and again before the receipt,
- * and `main()` passes one that refuses a tree that moved under the run.
- *
- * NONE OF THE THREE HAS A DEFAULT (round-1 review of #4379). `log` and
- * `endHeadOf` used to default to `console.log` and `() => head`, and the
- * second of those is a silent no-op: a future caller that forgot the
- * argument would get the pre-#4379 behaviour back with nothing — not `tsc`,
- * not a test — saying so. A required parameter is the signal.
- */
-export function executePlan(
-    plan: LanePlan,
-    head: string,
-    json: boolean,
-    exec: (command: string) => ExecResult,
-    log: (line: string) => void,
-    endHeadOf: () => string,
-    /** Where the JSON receipt ALSO goes (`TOLARIA_LANE_JSON_OUT`, issue
-     *  #5955), in either mode — the same `renderJson` call, never a second
-     *  renderer. */
-    jsonSink?: (json: string) => void,
-    /** What a Contained RED forgives (ADR 0163 §4). */
-    tolerate?: ContainedTolerance
-): RunResult {
-    if (!json) log(renderPlan(plan, head));
-
-    // `endHeadOf` goes down into the loop as well, so the tree is asserted
-    // before every check and not only around the phase (round-1 review of
-    // #4379).
-    const result = runPlan(plan, exec, endHeadOf, tolerate);
-
-    // BEFORE either rendering, never after (issue #4379): `endHeadOf` is
-    // `main()`'s re-assertion, which exits on a tree that moved under the
-    // run. A receipt printed first would already have told the reader that
-    // this tree was gated.
-    const endHead = endHeadOf();
-
-    const blob = renderJson(plan, head, result, endHead);
-    jsonSink?.(blob);
-    if (json) log(blob);
-    else log(renderReceipt(result, { start: head, end: endHead }));
-
-    return result;
-}
-
-/**
- * Whether this run may stand as the tree's lane verdict (issue #6650): a green
- * run that forgave nothing. A Contained RED's tolerance (ADR 0163 §4) holds
- * only while that RED stands; recorded, it would pass the same tree after the
- * RED turned blocking or cleared, with no test run to say so.
- */
-export function provesTreeGreen(result: RunResult): boolean {
-    return result.ok && !result.outcomes.some((o) => o.tolerated);
-}
-
-/**
- * Argument parsing is a DECISION (which base, which rendering, run or only
- * classify), so it is a pure function tested directly — repo convention in
- * this file, same as `shellStdio` and `runPlan`'s injected `exec`.
- */
-/** The sidecar JSON receipt's path (issue #5955): set by the land-runner on
- *  the `land` it spawns, read here; `pr-fixup.ts` names it too. */
-export const LANE_JSON_OUT_ENV = "TOLARIA_LANE_JSON_OUT";
-
-export function parseArgs(argv: string[]): {
-    base: string;
-    json: boolean;
-    planOnly: boolean;
-    skipsOnly: boolean;
-    retryFlaky: boolean;
-    regenerateDerived: boolean;
-} {
-    const baseArg = argv.find((a) => a.startsWith("--base="));
-    for (const a of argv) {
-        if (
-            a === "--json" ||
-            a === "--plan" ||
-            a === "--skips" ||
-            a === "--retry-flaky" ||
-            a === "--regenerate-derived" ||
-            a.startsWith("--base=")
-        ) {
-            continue;
-        }
-        fail(`unknown argument \`${a}\` — usage: bun run check:lane [--base=<ref>] [--json] [--plan [--skips]] [--retry-flaky] [--regenerate-derived]
-
-The lane is derived from the diff and can never be declared by a flag (#2738):
-a flag is a hand-maintained list in disguise, and the first agent that passes
-\`--skin\` out of habit on a diff touching convex/ gets a lying green.
-\`--plan\` is not that flag: it prints the lane this diff classifies as and
-runs nothing, so it cannot make a wrong lane true.
-\`--retry-flaky\` (the queue's lane, issue #5640) re-runs a failed vitest
-command once on its failing files; it changes what a flake costs, never what
-the lane is.
-\`--regenerate-derived\` (the queue's draft, ADR 0157, issue #6246) rebuilds the
-lockfile header hashes and data/catalogue/* in the tested tree after
-classifying the PR's diff, and judges the tree as a draft: rows per row.`);
-    }
-    return {
-        base: baseArg ? baseArg.slice("--base=".length) : ORIGIN_BASE,
-        json: argv.includes("--json"),
-        planOnly: argv.includes("--plan"),
-        skipsOnly: argv.includes("--plan") && argv.includes("--skips"),
-        retryFlaky: argv.includes("--retry-flaky"),
-        regenerateDerived: argv.includes("--regenerate-derived"),
-    };
-}
-
-function main(): void {
-    const cwd = process.cwd();
-    const { base, json, planOnly, skipsOnly, retryFlaky, regenerateDerived } =
-        parseArgs(process.argv.slice(2));
-
-    let start = snapshotTree(cwd);
-    if (start.status.trim() !== "") {
-        fail(
-            "working tree is dirty — commit or stash first, so the HEAD SHA in the receipt describes exactly what was classified"
-        );
-    }
-
-    /**
-     * Re-assert the tree is the one classified, and return its HEAD
-     * (issue #4379). Called after classification and again after the last
-     * check: the dirty-tree refusal above is a single instant, and a
-     * `lint-staged` stash applied a beat later rewrites the very files the
-     * lane is about to read.
-     */
-    const assertQuiet = (): string => {
-        const now = snapshotTree(cwd);
-        const moved = treeMoved(start, now);
-        if (moved) fail(moved);
-        return now.head;
-    };
-
-    const head = assertQuiet();
-    // ONE plan, built once — passed to executePlan, the single function
-    // that reads it for rendering AND execution. Never build a second list
-    // of commands, and never render the JSON form by hand next to
-    // renderJson (#2748 review, finding 1).
-    const present = changedPaths(base, cwd, false);
-    const all = changedPaths(base, cwd, true);
-    const plan = classifyLane(
-        all,
-        present,
-        defaultRelated,
-        contentClasses(all, base, cwd),
-        defaultBotReach,
-        defaultScanGuards,
-        defaultSentinels,
-        pureRevertOf(base, cwd)
-    );
-
-    // The classification read the tree; assert it is still the tree the
-    // start snapshot described before anything is printed or run.
-    assertQuiet();
-
-    // The queue's draft (ADR 0157): derived state is rebuilt in the tested
-    // tree AFTER the PR's own diff was classified, so regenerated bytes never
-    // widen the lane; the snapshot is retaken so the quiet-tree assertion
-    // still guards everything that happens after this point.
-    if (regenerateDerived && !planOnly) {
-        process.env[TREE_ROLE_ENV] = "draft";
-        const regen = shellRun("bun run derive:regenerate", cwd, json);
-        if (!regen.ok)
-            fail(
-                "derive:regenerate failed — the draft's derived state could not be rebuilt"
-            );
-        start = snapshotTree(cwd);
-    }
-
-    // `--plan` stops HERE, after the one `classifyLane` call above and
-    // before any shell: the session asking which path §3 owes it must not
-    // pay a gate to find out (ADR 0136 §1/§8).
-    if (planOnly) {
-        console.log(
-            skipsOnly && !json
-                ? renderSkips(plan)
-                : renderClassification(plan, head, json)
-        );
-        process.exit(0);
-    }
-
-    // One lane per merged tree (issue #6650): a tree already proved green for
-    // this very plan is not re-laned; the first run is named instead.
-    const verdictDir = join(
-        resolve(cwd, git(["rev-parse", "--git-common-dir"], cwd).trim()),
-        LANE_VERDICT_DIR
-    );
-    const tree = git(["rev-parse", "HEAD^{tree}"], cwd).trim();
-    // `--regenerate-derived` rewrites the tree uncommitted: its bytes are
-    // part of what is tested, so they are part of the key.
-    const uncommitted = createHash("sha256")
-        .update(git(["diff", "HEAD"], cwd))
-        .update(git(["ls-files", "-o", "--exclude-standard"], cwd))
-        .digest("hex");
-    const verdictKey = laneVerdictKey(
-        tree,
-        `${process.env[TREE_ROLE_ENV] ?? ""}:${uncommitted}`,
-        plan.run.map((c) => c.command)
-    );
-    const prior =
-        process.env[LANE_FORCE_ENV] === "1"
-            ? null
-            : readLaneVerdict(verdictDir, verdictKey);
-    if (prior !== null) {
-        // stderr: `--json` callers parse stdout as the lane's JSON receipt.
-        console.error(
-            `check:lane: tree ${prior.tree.slice(0, 10)} already lane-green (proved at ${prior.provedAt.slice(0, 10)}, ${prior.at}) — ${prior.steps} step(s) not re-run; ${LANE_FORCE_ENV}=1 forces`
-        );
-        // The JSON contract holds on a skip: a green receipt that says why.
-        const skipped = renderJson(
-            plan,
-            head,
-            { outcomes: [], ok: true, totalMs: 0 },
-            head
-        );
-        const skipOut = process.env[LANE_JSON_OUT_ENV];
-        if (skipOut) writeFileSync(skipOut, skipped);
-        if (json) console.log(skipped);
-        process.exit(0);
-    }
-
-    // The sidecar JSON receipt (issue #5955): `land` prints the human form
-    // into the landing log, and the land-runner reads this file to classify
-    // a red — the same outcomes `--json` would print, `failedFiles` included.
-    const jsonOut = process.env[LANE_JSON_OUT_ENV];
-    const record = json || Boolean(jsonOut);
-    const result = executePlan(
-        plan,
-        head,
-        json,
-        (command) =>
-            (retryFlaky
-                ? shellRunRetrying
-                : record
-                  ? shellRunCapturing
-                  : shellRun)(command, cwd, json),
-        console.log,
-        assertQuiet,
-        jsonOut ? (blob) => writeFileSync(jsonOut, blob) : undefined,
-        liveContainedTolerance(cwd, (line) => console.error(line))
-    );
-
-    if (provesTreeGreen(result)) {
-        // A store failure is a future miss, never a red lane.
-        try {
-            writeLaneVerdict(verdictDir, {
-                tree,
-                key: verdictKey,
-                lane: plan.lane,
-                provedAt: head,
-                at: new Date().toISOString(),
-                steps: plan.run.length,
-            });
-        } catch (err) {
-            console.error(
-                `check:lane: verdict not recorded (${(err as Error).message})`
-            );
-        }
-    }
-    process.exit(result.ok ? 0 : 1);
-}
-
-if (import.meta.main) {
-    main();
 }

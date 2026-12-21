@@ -22,7 +22,7 @@ import { availableParallelism, homedir, loadavg, platform } from "node:os";
 import { dirname } from "node:path";
 import { deploymentSizes, WEDGE_THRESHOLD_MS } from "./lib/convex-wedge";
 import { gh } from "./lib/gh";
-import { machineName, originRepo } from "./lib/health-verdict-store";
+import { machineName, originRepo } from "./lib/github-repo";
 import {
     HEARTBEAT_STATE,
     heartbeatLines,

@@ -670,11 +670,6 @@
         "reason": "Drift guard: CORPUS_PATH must end with the independently-defined CORPUS_CACHE_REL"
     },
     {
-        "file": "scripts/__tests__/health-bot-refresh.test.ts",
-        "test": "where the refresh runs > is not one of the health GATES — it never reds a tip",
-        "reason": "Partition check: no HEALTH_SCRIPTS gate matches the Bot Findings refresh, so the refresh never reds a tip."
-    },
-    {
         "file": "scripts/__tests__/ladder-plan.test.ts",
         "test": "ladder pairing registry (decision #1895 §1) > every row references existing preset decks and declares dynamics",
         "reason": "Cross-checks LADDER_PAIRINGS deck refs against the independent PRESET_DECKS table"
@@ -1043,16 +1038,6 @@
         "file": "scripts/__tests__/health-step.test.ts",
         "test": "HEALTH_SCRIPTS — only the steps that prove the tree (issue #5458) > never runs a maintenance script, nor a health-only guard as maintenance",
         "reason": "Disjointness census over MAINTENANCE_SCRIPTS vs HEALTH_SCRIPTS and HEALTH_ONLY_GUARDS, for every member, not a literal."
-    },
-    {
-        "file": "scripts/__tests__/health-evidence-pivot.test.ts",
-        "test": "/health-fix § 0 reads the pivot, never the log path > names `health:status --evidence` as THE read",
-        "reason": "Class guard of issue #5589 over the skill's prose: § 0 must read the RED evidence through the store, the only check a markdown procedure admits."
-    },
-    {
-        "file": "scripts/__tests__/health-evidence-pivot.test.ts",
-        "test": "/health-fix § 0 reads the pivot, never the log path > never derives a file to read from last.json's `log`",
-        "reason": "Class guard of issue #5589 over the skill's prose: § 0 must never read a machine-local log path."
     },
     {
         "file": "scripts/__tests__/generated-artifact-merge.test.ts",

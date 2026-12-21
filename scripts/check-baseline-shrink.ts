@@ -6,7 +6,7 @@
  *
  * Compares HEAD against its merge base with the base branch (`--base=<ref>`
  * overrides). Run on the base tip itself the two are one commit and it passes:
- * a PR-diff guard, run by `check:lane`, never by health.
+ * a PR-diff guard, once run by the old per-PR lane (deleted, issue #12440), never by health.
  */
 import { execFileSync } from "node:child_process";
 import { ORIGIN_BASE } from "./lib/branches";

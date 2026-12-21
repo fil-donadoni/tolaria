@@ -27,8 +27,8 @@ import pins from "./fixtures/searchCost.pins.json";
  * evaluations and SBA sweeps it performs is an exact integer. A change that
  * makes an iteration do more work (an extra clone in the hot path) moves these
  * counters; a slower CPU does not. That makes this a correctness-tier test,
- * and it lives in the bot suite so `check:lane` runs it on every `engine`
- * landing: in the never-gated `perf` project it went stale twice unseen
+ * and it lives in the bot suite so Scheduled Health's full suite runs it on every
+ * pass (`test:bot`): in the never-gated `perf` project it went stale twice unseen
  * (PR #4868 landed red, PR #4883 moved it). A legitimate evaluation change
  * that moves a counter re-records it in the PR that causes it, with the delta
  * in that PR's body. The wall-clock half (ms/iteration under the load it ran

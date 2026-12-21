@@ -18,8 +18,8 @@
  * The file's keys stay sorted (ADR 0165): a tail append is the conflict every
  * other card PR's tail append collides with. `--sort` puts them in order.
  *
- * Offline, ~1 s. Runs in `check:lane` on a diff that can move it
- * (`CHEAP_GUARDS`, issue #4963) and in `health`.
+ * Offline, ~1 s. Admitted by `CHEAP_GUARDS` on a diff that can move it (issue #4963) and run by
+ * Scheduled Health's `guards` job (`HEALTH_GUARD_STEPS`).
  *
  * Run: bun run check:cube-ratings [--sort]
  */

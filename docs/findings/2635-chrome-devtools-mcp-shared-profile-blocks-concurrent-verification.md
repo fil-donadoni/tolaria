@@ -30,7 +30,7 @@ shape, on a different day.
 which `bun run check:ui` does not cover (no `telemetry`/`dashboard` surface in
 `scripts/ui-gate/surfaces.ts` — confirmed again). The change shipped without
 that receipt, stated explicitly in the PR body, for the same reason #2633
-did: `bun run check:lane` is green (including the whole `node` project driving
+did: the old per-PR lane is green (including the whole `node` project driving
 the new `shortcuts.js`/`history-state.js` round-trip logic through happy-dom),
 the work itself is not untested — only the live-browser layout pass could not
 run.

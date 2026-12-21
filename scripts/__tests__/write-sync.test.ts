@@ -8,7 +8,7 @@ import { writeSyncAll } from "../lib/write-sync";
 const LIB = resolve(__dirname, "../lib/write-sync.ts");
 
 /** A child replaying 8 MB on a piped stderr, then exiting 1 the way
- *  `check:lane` does — `how` picks the write. */
+ *  the old lane runner did — `how` picks the write. */
 function run(how: "async" | "sync"): string {
     const dir = mkdtempSync(join(tmpdir(), "write-sync-"));
     const script = join(dir, "child.ts");

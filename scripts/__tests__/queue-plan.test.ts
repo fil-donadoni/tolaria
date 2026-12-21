@@ -13,7 +13,6 @@ import {
     EVERYTHING,
     buildPlanRecord,
     planFilename,
-    redRefusal,
     priorityRank,
     effectivePriority,
     bandIsInherited,
@@ -1320,7 +1319,7 @@ describe("queue planner — disjointness (issue #2181)", () => {
 
 describe("queue planner — lane homogeneity (issue #2743, closing PRD #2738)", () => {
     // Every case here classifies `lane` from `targetFiles` with the SAME
-    // `classifyPath`/`laneFor` predicate `check:lane` runs against a real
+    // `classifyPath`/`laneFor` predicate the lane classifier (`check-lane.ts`) runs against a real
     // diff (scripts/check-lane.ts) — never from the issue's `area:*` label,
     // which none of these fixtures even sets. That is the point: the label
     // is a hypothesis a human writes before the code exists, and the planner
@@ -1446,10 +1445,10 @@ describe("queue planner — lane homogeneity (issue #2743, closing PRD #2738)", 
 
     /**
      * `lane` is `laneFor(targetFiles.map(classifyPath))` per issue — the SAME
-     * predicate `check:lane` runs against a real diff — so an issue whose OWN
+     * predicate the lane classifier (`check-lane.ts`) runs against a real diff — so an issue whose OWN
      * target files span prose and code takes whatever that predicate says.
      * Under ADR 0136 §3 that is the CODE's lane (prose rides with the code;
-     * `check:lane` appends the `check:docs` node files to the plan), never
+     * the classifier's plan appends the `check:docs` node files), never
      * `full` and never `docs`. This test used to assert `full` under the
      * "prose mixes with nothing" rule; it now pins the planner to the
      * classifier's current answer, so a divergence between the two shows up
@@ -2843,48 +2842,6 @@ describe("board priority — liveFetchBoardPriority (issue #2520)", () => {
         expect(priority).toEqual({ 10: "P0" });
         expect(seen[0]).not.toHaveProperty("itemLimit");
         expect(seen[0]).toMatchObject({ repo: expect.any(String) });
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Admission (ADR 0136 §6, issue #3775)
-//
-// One refusal in front of the planner: "the base every pass would branch from
-// is broken". Silent if wrong in either direction, so each case asserts the
-// DECISION and the WAY OUT the message names, never an intermediate.
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe("admission — release health RED (ADR 0136 §6, issue #3775)", () => {
-    it("refuses the pick, naming the sha, the failing step and the way out", () => {
-        const verdict = redRefusal({
-            sha: "deadbeefcafe1234",
-            failedStep: "check:all",
-            log: ".claude/telemetry/health/deadbeef.log",
-        });
-        expect(verdict.admitted).toBe(false);
-        if (verdict.admitted) throw new Error("unreachable");
-        expect(verdict.refusal).toBe("red");
-        expect(verdict.message).toContain("deadbeef");
-        expect(verdict.message).toContain("check:all");
-        expect(verdict.message).toContain("bun run health:fix");
-        expect(verdict.message).toContain(
-            ".claude/telemetry/health/deadbeef.log"
-        );
-    });
-
-    it("still refuses when the record says nothing — the MARKER is the verdict", () => {
-        // `last.json` is written by another process and may be missing or
-        // torn. Degrading the message is correct; degrading the decision to
-        // "admitted" would hand a pass a broken base because a telemetry file
-        // was mid-write.
-        const verdict = redRefusal({});
-        expect(verdict.admitted).toBe(false);
-        if (verdict.admitted) throw new Error("unreachable");
-        expect(verdict.message).toContain("bun run health:fix");
-    });
-
-    it("admits when no RED stands", () => {
-        expect(redRefusal(null)).toEqual({ admitted: true });
     });
 });
 

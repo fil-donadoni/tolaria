@@ -464,13 +464,13 @@ export interface PlannedIssue {
     blastRadius: BlastRadius;
     /**
      * The lane THIS issue's own `targetFiles` classify to, computed with the
-     * EXACT predicate `check:lane` runs against a real diff
+     * EXACT predicate the lane classifier runs against a real diff
      * (`classifyPath`/`laneFor`, `scripts/check-lane.ts`) — never a second,
      * hand-maintained mapping from an `area:*` label. The label is a
      * hypothesis a human wrote before the code existed; this is the
      * authority, and the two are allowed to disagree (issue #2743, closing
      * PRD #2738 § "the issue's area:* label is the hypothesis … the
-     * authority stays what check:lane derives from the real diff").
+     * authority stays what the lane classifier derives from the real diff").
      *
      * Determines which OTHER issues may share this batch — see the
      * homogeneity check in `planBatch` — never who reads the batch.
@@ -1394,7 +1394,7 @@ export function planBatch(
             blastRadius === "declared" || blastRadius === "inferred";
 
         // Lane (issue #2743). Computed from the real `targetFiles` with the
-        // SAME predicate `check:lane` runs against an actual diff — never
+        // SAME predicate the lane classifier runs against an actual diff — never
         // from the issue's `area:*` label, which this function never reads.
         // `unknown` (targetFiles === []) and `everything` (targetFiles ===
         // [EVERYTHING], and `classifyPath("")` is unrecognised) both feed
@@ -1748,37 +1748,17 @@ export function planBatch(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Admission — the two things that refuse a PICK before the plan is worth
-// having (ADR 0136 §6–7, issue #3775).
+// Admission — what refuses a PICK before the plan is worth having (ADR 0136
+// §6–7, issue #3775).
 //
 // The planner above answers "which issue is next". These answer the question
-// in front of it: should this session take one AT ALL. Both are pure
-// decisions over data the wrapper reads — a claims map and a marker record —
-// for the same reason `planBatch` is: a refusal that cannot be tested is a
-// refusal nobody can change with confidence, and both of these refuse work a
-// human is waiting for.
+// in front of it: should this session take one AT ALL. Pure decisions over
+// data the wrapper reads, for the same reason `planBatch` is: a refusal that
+// cannot be tested is a refusal nobody can change with confidence.
 //
 // Each refusal NAMES ITS EXIT. A stop with no way out is how an unattended
-// driver turns a two-minute fix into an idle night: the cap refusal prints
-// the claimed issues and `--no-cap`, the RED refusal prints the broken sha,
-// the step that failed and `bun run health:fix`.
+// driver turns a two-minute fix into an idle night.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * The durable release-health verdict, as `health-main.ts` leaves it in
- * `.claude/telemetry/health/` — the `RED` marker file plus the fields of
- * `last.json` a reader needs to say WHAT is broken.
- *
- * `sha` and `failedStep` are optional because the record is written by
- * another process and may be mid-write, truncated, or (for `failedStep`) from
- * a run that died before it named a step. A missing field degrades the
- * MESSAGE, never the decision: the marker's presence is the verdict.
- */
-export interface HealthMarker {
-    sha?: string;
-    failedStep?: string;
-    log?: string;
-}
 
 /** A `land-failed` PR handed to the next pass as a repair (issue #5469): the
  *  PR, the issue its branch names, the branch `wt:new --resume` checks out,
@@ -2085,7 +2065,6 @@ export type Admission =
     | {
           admitted: false;
           refusal:
-              | "red"
               /** `--lineage <N>` named an issue that is not an umbrella. */
               | "lineage-not-umbrella"
               /** `--lineage <N>` named an umbrella with no open children in
@@ -2093,28 +2072,6 @@ export type Admission =
               | "lineage-empty";
           message: string;
       };
-
-/**
- * The RED refusal, on its own: it needs no queue and no network, so the
- * wrapper asks it BEFORE the first `gh` round-trip. A session on a broken base
- * should not spend the queue read and a detail fetch per candidate to be told
- * it may not pick.
- */
-export function redRefusal(red: HealthMarker | null): Admission {
-    if (!red) return { admitted: true };
-    const sha = red.sha ? red.sha.slice(0, 8) : "unknown sha";
-    const step = red.failedStep ?? "unknown step";
-    return {
-        admitted: false,
-        refusal: "red",
-        message:
-            `release health is RED @ ${sha} (failed at ${step}) — refusing to pick onto a broken base.\n` +
-            `  Fix forward FIRST: \`bun run health:fix\`. \`bun run health:status\` prints the verdict${
-                red.log ? ` and the log (${red.log})` : ""
-            }.\n` +
-            `  \`land\` still warns and proceeds, so a session already mid-issue finishes.`,
-    };
-}
 
 /**
  * The `--lineage <N>` refusal (issue #2327): may a plan be scoped to this

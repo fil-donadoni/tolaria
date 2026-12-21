@@ -1,6 +1,6 @@
 /**
  * Which tests a diff can reach through the import graph (ADR 0154 §2, issue
- * #5464) — the scoping `check:lane` runs for the `engine` and `skin` lanes in
+ * #5464) — the scoping the old per-PR lane ran for the `engine` and `skin` lanes in
  * place of whole vitest projects, and for the `full` lane's bot half
  * (`botTests` / `botRelatedTests`).
  *

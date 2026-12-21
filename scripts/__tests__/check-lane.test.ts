@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { spawnSync } from "node:child_process";
 import {
     existsSync,
@@ -15,21 +15,6 @@ import {
     classifyPath,
     packageJsonClass,
     classifyLane as classifyLaneLive,
-    renderPlan,
-    renderSkips,
-    REVIEW_SKIPS_MAX,
-    renderJson,
-    runPlan,
-    provesTreeGreen,
-    renderReceipt,
-    executePlan,
-    renderClassification,
-    parseArgs,
-    shellStdio,
-    treeMoved,
-    snapshotTree,
-    hasLintStagedStash,
-    stashListOf,
     CHEAP_GUARDS,
     BUNDLE_BUDGET_TEST,
     SEARCH_COST_TEST,
@@ -42,8 +27,6 @@ import {
     type BotReachSource,
     type SentinelSource,
     type LanePlan,
-    type TreeSnapshot,
-    type RunResult,
 } from "../check-lane";
 import { REFIT_ARTIFACT_PATHS } from "../lib/bot-refit";
 import { BLADE_INDEX_DRIFT_TEST } from "../lib/blade-card-index";
@@ -61,8 +44,6 @@ import {
     parseScanGuard,
     type ScanGuard,
 } from "../lib/scan-guards";
-import { derivedProblems, TREE_ROLE_ENV, treeRole } from "../lib/derived-state";
-import { ORIGIN_BASE } from "../lib/branches";
 import {
     pureRevertOf,
     revertedCommitsInMessages,
@@ -78,7 +59,7 @@ import vitestSettings from "../../vitest.config";
 import type { LaneSentinels } from "../lib/lane-sentinels";
 
 /**
- * `bun run check:lane` (issue #2741, wiring execution onto the classifier
+ * `scripts/check-lane.ts` (issue #2741, wiring execution onto the classifier
  * landed inert in #2740; parent #2738) — the gate-lane classifier AND
  * executor: it decides, prints the plan, then runs it and prints a receipt.
  *
@@ -169,14 +150,6 @@ function selectedBy(project: VitestProject, file: string): boolean {
 function ids(entries: { id: string }[]): string[] {
     return entries.map((e) => e.id);
 }
-
-/**
- * The tree re-assertion (issue #4379) for a test that is not about it: a
- * quiet tree never refuses, so it is a no-op. `runPlan` and `executePlan`
- * take it as a REQUIRED parameter precisely so a caller cannot forget it,
- * which is why this is spelled out rather than defaulted away.
- */
-const noopAssert = (): string => "4f2a91c";
 
 describe("check-lane — path classification (issue #2740)", () => {
     it("classifies src/** as skin", () => {
@@ -1304,12 +1277,7 @@ describe("check-lane — the plan object drives both lists (issue #2740)", () =>
             "check:derived-in-diff",
             "check:duplicate-test-blocks",
         ]);
-        const out = renderPlan(cards, "4f2a91c");
-        expect(out).toMatch(/^lane:\s+cards\b/);
-        for (const s of cards.skip) {
-            expect(out).toContain(s.id);
-            expect(out).toContain(s.reason);
-        }
+        for (const s of cards.skip) expect(s.reason).not.toBe("");
     });
 
     it("full delegates to check:pr verbatim minus its bot half, then the bot half, then the census guards, and skips nothing", () => {
@@ -1597,1004 +1565,6 @@ describe("check-lane — every planned check is invokable today (issue #2740)", 
     });
 });
 
-describe("check-lane — `--plan --skips` prints the review brief's list (issue #7659)", () => {
-    const plan = (n: number): LanePlan => ({
-        lane: "engine",
-        rationale: "test",
-        files: [],
-        run: [],
-        skip: Array.from({ length: n }, (_, i) => ({
-            id: `step${i}`,
-            reason: `health's: f${i}.test.ts (${i} s)`,
-        })),
-    });
-
-    it("renders one `- id — reason` line per skip, the cost riding in the reason", () => {
-        expect(renderSkips(plan(2))).toBe(
-            "- step0 — health's: f0.test.ts (0 s)\n- step1 — health's: f1.test.ts (1 s)"
-        );
-    });
-
-    it("caps at ten lines and counts the overflow", () => {
-        const lines = renderSkips(plan(REVIEW_SKIPS_MAX + 3)).split("\n");
-        expect(lines).toHaveLength(REVIEW_SKIPS_MAX);
-        expect(lines.at(-1)).toContain("+4 more");
-    });
-
-    it("says so when nothing was skipped", () => {
-        expect(renderSkips(plan(0))).toContain("none");
-    });
-
-    it("`--skips` only takes effect with `--plan`", () => {
-        expect(parseArgs(["--plan", "--skips"]).skipsOnly).toBe(true);
-        expect(parseArgs(["--skips"]).skipsOnly).toBe(false);
-    });
-});
-
-describe("check-lane — the printed receipt renders the plan (issue #2740)", () => {
-    it("prints the lane, the run list and the skip list with reasons", () => {
-        const plan = classifyLane([
-            "src/components/board/Card.tsx",
-            "src/index.css",
-        ]);
-        const out = renderPlan(plan, "4f2a91c");
-
-        expect(out).toMatch(/^lane: {2}skin/m);
-        expect(out).toContain("4f2a91c");
-        expect(out).toContain("2 files");
-        for (const c of plan.run) expect(out).toContain(c.id);
-        for (const s of plan.skip) {
-            expect(out).toContain(s.id);
-            expect(out).toContain(s.reason);
-        }
-        // #2741: this lane now executes for real — the plan-only render no
-        // longer claims anything about running or not running (that claim
-        // moved to renderReceipt, tested below, which is built from the
-        // execution outcome instead of asserted here).
-        expect(out).not.toMatch(/inert/i);
-    });
-
-    /**
-     * The dirty-tree refusal exists so the printed SHA describes exactly what
-     * was classified; the machine-readable form must not lose that (#2740
-     * review, nit 2).
-     */
-    it("the --json form carries the HEAD SHA the human receipt carries", () => {
-        const plan = classifyLane(["convex/gre/engine.ts"], undefined, () => ({
-            "node-engine": ["convex/gre/__tests__/x.test.ts"],
-            "node-tooling": [],
-            dom: [],
-        }));
-        const parsed = JSON.parse(renderJson(plan, "4f2a91c")) as LanePlan & {
-            head: string;
-        };
-        expect(parsed.head).toBe("4f2a91c");
-        expect(parsed.lane).toBe("engine");
-        expect(parsed.files).toEqual(["convex/gre/engine.ts"]);
-        expect(ids(parsed.run)).toContain("vitest(related)");
-        expect(renderPlan(plan, "4f2a91c")).toContain("4f2a91c");
-    });
-
-    /**
-     * `renderJson` is the ONLY JSON renderer (#2748 review, finding 1):
-     * `main()` no longer hand-builds `JSON.stringify({ head, ...plan,
-     * ...result })` next to it, so this same function must also cover the
-     * EXECUTED case — the `RunResult` merged in alongside the plan fields.
-     * Proof-of-failure: temporarily deleted `head` from `renderJson`'s
-     * return — this test AND "the --json form carries the HEAD SHA..."
-     * above both went red (`parsed.head` was `undefined`); reverted.
-     */
-    it("also merges in the RunResult once the plan has executed", () => {
-        const plan = classifyLane(["convex/gre/engine.ts"]);
-        const result: RunResult = {
-            outcomes: [{ id: "node-engine", status: "pass", ms: 5 }],
-            ok: true,
-            totalMs: 5,
-        };
-        const parsed = JSON.parse(renderJson(plan, "4f2a91c", result)) as {
-            head: string;
-            lane: string;
-            ok: boolean;
-            totalMs: number;
-            outcomes: { id: string }[];
-        };
-        expect(parsed.head).toBe("4f2a91c");
-        expect(parsed.lane).toBe("engine");
-        expect(parsed.ok).toBe(true);
-        expect(parsed.totalMs).toBe(5);
-        expect(parsed.outcomes).toEqual(result.outcomes);
-    });
-
-    it("renders the full lane without an empty skip block", () => {
-        const out = renderPlan(classifyLane(["package.json"]), "deadbee");
-        expect(out).toMatch(/^lane: {2}full/m);
-        expect(out).toContain("check:pr");
-        expect(out).not.toMatch(/^skip:/m);
-    });
-});
-
-describe("check-lane — execution (issue #2741)", () => {
-    /**
-     * Round-trip: an `exec` fake standing in for the shell, so the DECISION
-     * (fail-fast? how a not-run check is recorded?) is tested without
-     * spawning anything — repo convention (land.ts, docs-lane.ts: git
-     * plumbing thin & untested, decisions pure & tested).
-     */
-    function fakeExec(results: Record<string, { ok: boolean; ms: number }>): {
-        exec: (command: string) => { ok: boolean; ms: number };
-        calls: string[];
-    } {
-        const calls: string[] = [];
-        return {
-            calls,
-            exec: (command: string) => {
-                calls.push(command);
-                const r = results[command];
-                if (!r) throw new Error(`unexpected command: ${command}`);
-                return r;
-            },
-        };
-    }
-
-    it("carries an exec's flake and failed files into the outcome, only when set (issue #5640)", () => {
-        const plan = classifyLane(["convex/gre/engine.ts"]);
-        const flake = {
-            projects: ["bot-node"],
-            files: ["a.test.ts"],
-            cause: "timeout" as const,
-        };
-        const [first, second] = plan.run;
-        const { exec } = fakeExec({
-            [first.command]: { ok: true, ms: 1, flake },
-            [second.command]: { ok: false, ms: 1, failedFiles: ["b.test.ts"] },
-        });
-        const result = runPlan(plan, exec, noopAssert);
-        expect(result.outcomes[0]).toEqual({
-            id: first.id,
-            status: "pass",
-            ms: 1,
-            flake,
-        });
-        expect(result.outcomes[1]).toEqual({
-            id: second.id,
-            status: "fail",
-            ms: 1,
-            failedFiles: ["b.test.ts"],
-        });
-    });
-
-    describe("a Contained RED's names (ADR 0163 §4, issue #8076)", () => {
-        const known = "a.test.ts > known";
-        const tolerateKnown = (failed: readonly string[] | undefined) =>
-            failed?.length && failed.every((n) => n === known)
-                ? [...failed]
-                : null;
-        const failing = (failedTests?: string[]) => ({
-            ok: false,
-            ms: 1,
-            failedFiles: ["a.test.ts"],
-            ...(failedTests ? { failedTests } : {}),
-        });
-
-        it("a forgiven step passes, keeps its facts, and every later step still runs", () => {
-            const plan = classifyLane(["convex/gre/engine.ts"]);
-            const [first, ...rest] = plan.run;
-            const { exec, calls } = fakeExec({
-                [first.command]: failing([known]),
-                ...Object.fromEntries(
-                    rest.map((c) => [c.command, { ok: true, ms: 1 }])
-                ),
-            });
-            const result = runPlan(plan, exec, noopAssert, tolerateKnown);
-            expect(result.ok).toBe(true);
-            expect(calls).toHaveLength(plan.run.length);
-            expect(result.outcomes[0]).toEqual({
-                id: first.id,
-                status: "pass",
-                ms: 1,
-                failedFiles: ["a.test.ts"],
-                failedTests: [known],
-                tolerated: [known],
-            });
-        });
-
-        it("one unknown name reds the step, with failedFiles as today", () => {
-            const plan = classifyLane(["convex/gre/engine.ts"]);
-            const [first] = plan.run;
-            const { exec } = fakeExec({
-                [first.command]: failing([known, "a.test.ts > unknown"]),
-            });
-            const result = runPlan(plan, exec, noopAssert, tolerateKnown);
-            expect(result.ok).toBe(false);
-            expect(result.outcomes[0].status).toBe("fail");
-            expect(result.outcomes[0].failedFiles).toEqual(["a.test.ts"]);
-            expect(result.outcomes[0].tolerated).toBeUndefined();
-            expect(result.outcomes[1].status).toBe("not-run");
-        });
-
-        it("a failure with no names reds the step", () => {
-            const plan = classifyLane(["convex/gre/engine.ts"]);
-            const [first] = plan.run;
-            const { exec } = fakeExec({ [first.command]: failing() });
-            expect(runPlan(plan, exec, noopAssert, tolerateKnown).ok).toBe(
-                false
-            );
-        });
-
-        it("no tolerance given: a failure reds as today", () => {
-            const plan = classifyLane(["convex/gre/engine.ts"]);
-            const [first] = plan.run;
-            const { exec } = fakeExec({ [first.command]: failing([known]) });
-            const result = runPlan(plan, exec, noopAssert);
-            expect(result.ok).toBe(false);
-            expect(result.outcomes[0].status).toBe("fail");
-        });
-
-        it("the receipt prints each forgiven name", () => {
-            const receipt = renderReceipt(
-                {
-                    ok: true,
-                    totalMs: 1,
-                    outcomes: [
-                        {
-                            id: "vitest",
-                            status: "pass",
-                            ms: 1,
-                            tolerated: [known],
-                        },
-                    ],
-                },
-                { start: "h", end: "h" }
-            );
-            expect(receipt).toContain(`tolerated: ${known}`);
-        });
-
-        it("a forgiving run never stands as the tree's lane verdict", () => {
-            const outcome = { id: "v", status: "pass" as const, ms: 1 };
-            const green = { ok: true, totalMs: 1, outcomes: [outcome] };
-            expect(provesTreeGreen(green)).toBe(true);
-            expect(
-                provesTreeGreen({
-                    ...green,
-                    outcomes: [{ ...outcome, tolerated: [known] }],
-                })
-            ).toBe(false);
-            expect(provesTreeGreen({ ...green, ok: false })).toBe(false);
-        });
-    });
-
-    it("runs every planned check and reports pass when all pass", () => {
-        const plan = classifyLane(["convex/gre/engine.ts"]);
-        const { exec, calls } = fakeExec(
-            Object.fromEntries(
-                plan.run.map((c) => [c.command, { ok: true, ms: 10 }])
-            )
-        );
-        const result = runPlan(plan, exec, noopAssert);
-
-        expect(result.ok).toBe(true);
-        expect(calls).toEqual(plan.run.map((c) => c.command));
-        expect(result.outcomes.map((o) => o.status)).toEqual(
-            plan.run.map(() => "pass")
-        );
-        expect(result.totalMs).toBe(10 * plan.run.length);
-    });
-
-    /**
-     * FAIL-FAST, matching check:pr's own `&&`-chained behaviour (see the
-     * doc comment on `runPlan`): the first red check stops the rest, and
-     * every check after it is recorded `not-run` rather than silently
-     * missing from the receipt.
-     *
-     * Proof-of-failure (manual, per .claude/rules/gre-development.md §
-     * Proof-of-failure): reverting the `if (!ok) { ...continue; }` guard so
-     * `runPlan` always calls `exec` turned this red — `calls` grew past the
-     * failing check and outcomes past it read "pass"/"fail" instead of
-     * "not-run". Reverted.
-     */
-    it("stops at the first red check; later checks are not-run, never silently absent", () => {
-        const plan = classifyLane(["convex/gre/engine.ts"]);
-        expect(plan.run.length).toBeGreaterThan(2);
-        const failing = plan.run[1].command;
-        const { exec, calls } = fakeExec(
-            Object.fromEntries(
-                plan.run.map((c, i) => [
-                    c.command,
-                    { ok: c.command !== failing, ms: 5 + i },
-                ])
-            )
-        );
-        const result = runPlan(plan, exec, noopAssert);
-
-        expect(result.ok).toBe(false);
-        // exec was called for the first two checks only — the failing one
-        // and everything after it never ran.
-        expect(calls).toEqual(plan.run.slice(0, 2).map((c) => c.command));
-        expect(result.outcomes[0].status).toBe("pass");
-        expect(result.outcomes[1].status).toBe("fail");
-        for (const o of result.outcomes.slice(2)) {
-            expect(o.status).toBe("not-run");
-            expect(o.ms).toBe(0);
-        }
-    });
-
-    it("renderReceipt shows every outcome and a PASS/FAIL summary with the total", () => {
-        const plan = classifyLane(["src/app.tsx"]);
-        const result = runPlan(
-            plan,
-            fakeExec(
-                Object.fromEntries(
-                    plan.run.map((c) => [c.command, { ok: true, ms: 1000 }])
-                )
-            ).exec,
-            noopAssert
-        );
-        const out = renderReceipt(result, { start: "4f2a91c", end: "4f2a91c" });
-        for (const o of result.outcomes) expect(out).toContain(o.id);
-        expect(out).toMatch(/^PASS/m);
-        expect(out).toContain(`${(result.totalMs / 1000).toFixed(1)}s`);
-    });
-
-    it("renderReceipt reports FAIL when any check failed", () => {
-        const plan = classifyLane(["src/app.tsx"]);
-        const failing = plan.run[0].command;
-        const result = runPlan(
-            plan,
-            fakeExec(
-                Object.fromEntries(
-                    plan.run.map((c) => [
-                        c.command,
-                        { ok: c.command !== failing, ms: 1 },
-                    ])
-                )
-            ).exec,
-            noopAssert
-        );
-        expect(
-            renderReceipt(result, { start: "4f2a91c", end: "4f2a91c" })
-        ).toMatch(/^FAIL/m);
-    });
-
-    /**
-     * `executePlan` — the ONE function that fans a plan out to
-     * `renderPlan`, `runPlan` and `renderJson` (#2748 review, finding 3) —
-     * takes the plan as a parameter. That makes a rebuild an obvious edit,
-     * NOT an impossible one: `executePlan` is module-scope beside
-     * `classifyLane`, so a rebuild inserted into its body type-checks and
-     * runs (proved in round-2 review of #2748). THIS TEST is the guard, and
-     * it compares CONTENT, not object identity — `renderJson(structuredClone
-     * (plan), …)` still passes here. What it does pin is the failure that
-     * matters: a rendering path fed a differently-CLASSIFIED plan. This is
-     * the behavioural form of the invariant #2741 exists to hold: the
-     * executed commands (via `exec`)
-     * and the rendered output (json or human) both derive from the exact
-     * plan this test constructs — a rendering path fed by a different
-     * plan (e.g. a re-derived one with a different `lane`/`run`/`skip`)
-     * would show up here as a mismatch between what was executed and what
-     * was printed.
-     *
-     * Proof-of-failure (manual): changed `executePlan`'s `renderJson` call
-     * to render a hand-built second plan (`{ ...plan, lane: "full" }`)
-     * instead of `plan` — this test went red (`parsed.lane` was `"full"`,
-     * expected `"engine"`, while `calls` still matched the original
-     * `plan.run` commands: exactly the "receipt describes a different run"
-     * shape). Reverted.
-     */
-    it("executePlan renders and executes off the plan it was given — same lane, files and run list (#2741, #2748)", () => {
-        const plan = classifyLane(["convex/gre/engine.ts"]);
-        const { exec, calls } = fakeExec(
-            Object.fromEntries(
-                plan.run.map((c) => [c.command, { ok: true, ms: 3 }])
-            )
-        );
-        const lines: string[] = [];
-        const result = executePlan(
-            plan,
-            "4f2a91c",
-            true,
-            exec,
-            (l) => lines.push(l),
-            () => "4f2a91c"
-        );
-
-        expect(calls).toEqual(plan.run.map((c) => c.command));
-
-        const parsed = JSON.parse(lines[0]) as LanePlan & {
-            head: string;
-            ok: boolean;
-        };
-        expect(parsed.head).toBe("4f2a91c");
-        expect(parsed.lane).toBe(plan.lane);
-        expect(parsed.files).toEqual(plan.files);
-        expect(ids(parsed.run)).toEqual(ids(plan.run));
-        expect(parsed.ok).toBe(result.ok);
-    });
-
-    // Issue #5955: the land-runner reads the lane's JSON from a sidecar
-    // file while `land`'s log keeps the human receipt — the SAME renderJson.
-    it("executePlan hands the JSON receipt to the sidecar sink in either mode", () => {
-        const plan = classifyLane(["src/app.tsx"]);
-        const { exec } = fakeExec(
-            Object.fromEntries(
-                plan.run.map((c) => [c.command, { ok: true, ms: 2 }])
-            )
-        );
-        const sunk: string[] = [];
-        const lines: string[] = [];
-        const result = executePlan(
-            plan,
-            "deadbee",
-            false,
-            exec,
-            (l) => lines.push(l),
-            () => "deadbee",
-            (j) => sunk.push(j)
-        );
-        expect(sunk).toEqual([renderJson(plan, "deadbee", result, "deadbee")]);
-        expect(lines[1]).toMatch(/^PASS/m);
-
-        const sunkJson: string[] = [];
-        const printed: string[] = [];
-        executePlan(
-            plan,
-            "deadbee",
-            true,
-            exec,
-            (l) => printed.push(l),
-            () => "deadbee",
-            (j) => sunkJson.push(j)
-        );
-        expect(sunkJson).toEqual(printed);
-    });
-
-    it("executePlan prints the human plan then the human receipt when not in json mode", () => {
-        const plan = classifyLane(["src/app.tsx"]);
-        const { exec } = fakeExec(
-            Object.fromEntries(
-                plan.run.map((c) => [c.command, { ok: true, ms: 2 }])
-            )
-        );
-        const lines: string[] = [];
-        executePlan(
-            plan,
-            "deadbee",
-            false,
-            exec,
-            (l) => lines.push(l),
-            () => "deadbee"
-        );
-
-        expect(lines).toHaveLength(2);
-        expect(lines[0]).toBe(renderPlan(plan, "deadbee"));
-        expect(lines[1]).toMatch(/^PASS/m);
-    });
-
-    /**
-     * Narrower structural guard, kept alongside the behavioural test above
-     * rather than in its place: it pins only that `classifyLane` itself has
-     * exactly one call site in this file's own source (one declaration, one
-     * call in `main()`). It does NOT, on its own, prove renderPlan/runPlan
-     * consume the same plan — a hand-built second plan constructed WITHOUT
-     * calling `classifyLane` again (e.g. `{ ...plan, lane: "full" }`) would
-     * pass this text scan while still describing a different run than the
-     * one executed. That case is what the behavioural `executePlan` test
-     * above actually catches.
-     *
-     * Proof-of-failure (manual, from the original #2741 PR): temporarily
-     * added a second `classifyLane(...)` call inside `main()` — this test
-     * went red (found 2 call sites, wanted 1). Reverted.
-     */
-    it("classifyLane has exactly one call site outside its own declaration (textual, narrower than the behavioural guard above)", () => {
-        const src = readFileSync(
-            resolve(ROOT, "scripts/check-lane.ts"),
-            "utf8"
-        );
-        const declarations = (src.match(/function classifyLane\(/g) ?? [])
-            .length;
-        const total = (src.match(/\bclassifyLane\(/g) ?? []).length;
-        expect(declarations).toBe(1);
-        expect(total - declarations).toBe(1);
-    });
-
-    /**
-     * `shellRun` (the real executor `main()` uses) delegates every command
-     * to `scripts/gate.ts light` — the repo's single light-tier mechanism
-     * (no mutex, `TOLARIA_VITEST_WORKERS` left for `vitest.config.ts`'s own
-     * default). This pins the delegation shape so it can't quietly drift
-     * into a hand-rolled env/tier reimplementation.
-     */
-    it("delegates execution to `scripts/gate.ts light`, never a hand-rolled tier", () => {
-        const src = readFileSync(
-            resolve(ROOT, "scripts/check-lane.ts"),
-            "utf8"
-        );
-        expect(src).toMatch(
-            /spawnSync\(\s*"bun",\s*\[GATE, "light", command\]/
-        );
-        expect(src).not.toContain("TOLARIA_ALLOW_FULL_SUITE");
-        expect(src).not.toMatch(/gate\.ts["'`]\s*,\s*"heavy"/);
-    });
-});
-
-describe("check-lane — `--plan`: the classification without the gate (ADR 0136 §8, issue #3781)", () => {
-    /**
-     * `/next-ticket` §3 keys its `cards` short path on the lane the diff
-     * really classifies as. Before `--plan` the only way to read that lane
-     * was to RUN the gate, which is the pre-PR gate ADR 0136 §1 retired —
-     * so the short path would have been keyed on a session's judgment
-     * ("this looks like a simple card") instead.
-     *
-     * Proof-of-failure, one break per test: dropping `planOnly` from
-     * `parseArgs`'s return reddened the first; letting `parseArgs` `continue`
-     * over every argument instead of calling `fail` reddened the second;
-     * having `renderClassification` pass a fabricated
-     * `{ outcomes: [], ok: true, totalMs: 0 }` reddened the third; moving
-     * `main()`'s `if (planOnly)` block below the `executePlan` call reddened
-     * the fourth. Each reverted.
-     */
-    it("accepts --plan and reports it, alongside --json and --base=", () => {
-        expect(parseArgs(["--plan"])).toEqual({
-            base: ORIGIN_BASE,
-            json: false,
-            planOnly: true,
-            skipsOnly: false,
-            retryFlaky: false,
-            regenerateDerived: false,
-        });
-        expect(parseArgs(["--plan", "--json", "--base=origin/x"])).toEqual({
-            base: "origin/x",
-            json: true,
-            planOnly: true,
-            skipsOnly: false,
-            retryFlaky: false,
-            regenerateDerived: false,
-        });
-        expect(parseArgs([]).planOnly).toBe(false);
-    });
-
-    // CR n/a — issue #5640: the queue's lane re-runs a failed vitest command once.
-    it("accepts --retry-flaky and reports it", () => {
-        expect(parseArgs(["--retry-flaky"]).retryFlaky).toBe(true);
-        expect(parseArgs([]).retryFlaky).toBe(false);
-    });
-
-    // CR n/a — issue #6246 (ADR 0157): the queue's draft rebuilds derived state.
-    it("accepts --regenerate-derived and reports it", () => {
-        expect(parseArgs(["--regenerate-derived"]).regenerateDerived).toBe(
-            true
-        );
-        expect(parseArgs([]).regenerateDerived).toBe(false);
-    });
-
-    it("still refuses an unknown argument — `--plan` is not a door for a lane flag (#2738)", () => {
-        // `fail()` prints and exits, so the refusal is read off stderr plus
-        // a non-zero exit, not off a thrown message.
-        const errors: string[] = [];
-        const err = vi
-            .spyOn(console, "error")
-            .mockImplementation((m: unknown) => {
-                errors.push(String(m));
-            });
-        const exit = vi.spyOn(process, "exit").mockImplementation(((
-            code?: number
-        ) => {
-            throw new Error(`exit ${code}`);
-        }) as never);
-        try {
-            expect(() => parseArgs(["--skin"])).toThrow("exit 1");
-            expect(() => parseArgs(["--cards"])).toThrow("exit 1");
-            expect(errors.join("\n")).toMatch(/unknown argument `--skin`/);
-            expect(errors.join("\n")).toMatch(/unknown argument `--cards`/);
-        } finally {
-            err.mockRestore();
-            exit.mockRestore();
-        }
-    });
-
-    it("renders the plan with no RunResult — nothing ran, so nothing is claimed to have passed", () => {
-        const plan = classifyLane([
-            "convex/cards/sets/arn/white.cards.ts",
-            "data/card-index.json",
-        ]);
-        expect(plan.lane).toBe("cards");
-
-        expect(renderClassification(plan, "c0ffee1", false)).toBe(
-            renderPlan(plan, "c0ffee1")
-        );
-
-        const parsed = JSON.parse(
-            renderClassification(plan, "c0ffee1", true)
-        ) as LanePlan & { head: string; ok?: boolean; outcomes?: unknown };
-        expect(parsed.head).toBe("c0ffee1");
-        expect(parsed.lane).toBe("cards");
-        expect(parsed.ok).toBeUndefined();
-        expect(parsed.outcomes).toBeUndefined();
-    });
-
-    /**
-     * The narrow structural half: `main()` must exit on `--plan` BEFORE it
-     * reaches `executePlan`, which is the only path to a shell. A `--plan`
-     * that printed the lane and then ran the gate anyway would satisfy every
-     * pure test above while re-introducing the retired pre-PR gate.
-     *
-     * Proof-of-failure: moved the `if (planOnly)` block below the
-     * `executePlan(...)` call in `main()` — this test went red (the exit
-     * index was greater than the execution index). Reverted.
-     */
-    it("exits before execution: the planOnly branch precedes the only executePlan call site", () => {
-        const src = readFileSync(
-            resolve(ROOT, "scripts/check-lane.ts"),
-            "utf8"
-        );
-        const short = src.indexOf("if (planOnly) {");
-        const exec = src.indexOf("const result = executePlan(");
-        expect(short).toBeGreaterThan(-1);
-        expect(exec).toBeGreaterThan(-1);
-        expect(short).toBeLessThan(exec);
-        expect(src.slice(short, exec)).toContain("process.exit(0)");
-    });
-});
-
-describe("check-lane — --json stdout isolation (#2748 review, finding 2)", () => {
-    /**
-     * `shellRun` always spawned children with `stdio: "inherit"`, so in
-     * `--json` mode every check's own stdout (tsc, prettier, vitest, vite)
-     * landed on `check:lane --json`'s stdout ahead of the JSON blob,
-     * breaking `bun run check:lane --json | jq` even though the file's own
-     * usage block advertises `--json` as emitting JSON. `shellStdio` is the
-     * pure decision extracted out of `shellRun` so it's testable without
-     * spawning a real check — repo convention (every DECISION in this file
-     * is a pure function tested directly).
-     *
-     * Proof-of-failure: temporarily made `shellStdio` return `["inherit",
-     * "inherit", "inherit"]` unconditionally (ignoring `json`) — the first
-     * assertion below went red (`[2]` !== `"inherit"`). Reverted.
-     */
-    it("redirects the child's stdout to the parent's stderr (fd 2) in json mode", () => {
-        expect(shellStdio(true)).toEqual(["inherit", 2, "inherit"]);
-    });
-
-    it("leaves the child's stdout inherited outside json mode, so the human receipt still streams check output live", () => {
-        expect(shellStdio(false)).toEqual(["inherit", "inherit", "inherit"]);
-    });
-});
-
-describe("check-lane — the tree may not move under the run (issue #4379, finding 2727)", () => {
-    /**
-     * The dirty-tree refusal in `main()` covers ONE instant: the tree being
-     * dirty when the run starts. husky's `lint-staged` rewrites the tree on
-     * every commit — it stashes the working state (`lint-staged automatic
-     * backup`), runs prettier, restores it — so a `git commit && bun run
-     * check:lane` chain, the shape every AFK session types, can have the
-     * lane classify and gate files while the stash is still applied.
-     * Observed (finding 2727): a `skin` diff fell back to `check:pr` because
-     * the lane saw a diff it could not place, and a ratchet test failed with
-     * a count matching a partially-restored tree.
-     *
-     * `treeMoved` is that DECISION, pure and tested directly — repo
-     * convention for this file; the two `snapshotTree` calls around it are
-     * git plumbing and stay untested.
-     */
-    const quiet: TreeSnapshot = {
-        head: "4f2a91c",
-        status: "",
-        stash: "",
-    };
-
-    it("passes a tree that did not move", () => {
-        expect(treeMoved(quiet, { ...quiet })).toBeNull();
-    });
-
-    it("refuses a HEAD that moved, naming both shas", () => {
-        const moved = treeMoved(quiet, { ...quiet, head: "deadbee" });
-        expect(moved).toContain("the tree moved under the lane");
-        expect(moved).toContain("4f2a91c → deadbee");
-    });
-
-    /**
-     * Issue #8011: `--short` sizes itself from the object count of the store
-     * every worktree shares, so PR #7995's queue draft read one commit as
-     * `0926cb1aae` then `0926cb1aa` and went red after 41 minutes. A real
-     * repo, because the bug lived in what `snapshotTree` records;
-     * `core.abbrev` forces the two lengths git otherwise picks on its own.
-     */
-    describe("snapshotTree across a change of git's abbreviation length (issue #8011)", () => {
-        let repo: string;
-        const git = (...args: string[]): string => {
-            const r = spawnSync("git", args, {
-                cwd: repo,
-                encoding: "utf8",
-                timeout: 30_000,
-            });
-            if (r.status !== 0)
-                throw new Error(`git ${args.join(" ")}: ${r.stderr.trim()}`);
-            return r.stdout.trim();
-        };
-        const commit = (subject: string): string => {
-            git("commit", "-q", "--allow-empty", "-m", subject);
-            return git("rev-parse", "HEAD");
-        };
-
-        beforeEach(() => {
-            repo = mkdtempSync(join(tmpdir(), "lane-snapshot-"));
-            git("init", "-q", "-b", "main");
-            git("config", "user.email", "t@example.com");
-            git("config", "user.name", "t");
-            git("config", "commit.gpgsign", "false");
-            commit("first");
-        });
-        afterEach(() => {
-            rmSync(repo, {
-                recursive: true,
-                force: true,
-                maxRetries: 10,
-                retryDelay: 100,
-            });
-        });
-
-        it("passes an unchanged HEAD whatever length git abbreviates to", () => {
-            git("config", "core.abbrev", "9");
-            const start = snapshotTree(repo);
-            git("config", "core.abbrev", "10");
-            expect(treeMoved(start, snapshotTree(repo))).toBeNull();
-        });
-
-        it("still refuses a real HEAD move, naming both shas", () => {
-            const before = git("rev-parse", "HEAD");
-            const start = snapshotTree(repo);
-            const after = commit("second");
-            const moved = treeMoved(start, snapshotTree(repo));
-            expect(moved).toContain("the tree moved under the lane");
-            expect(moved).toContain(
-                `${before.slice(0, 10)} → ${after.slice(0, 10)}`
-            );
-        });
-    });
-
-    it("refuses a working tree that went dirty under the run, naming the first change", () => {
-        const moved = treeMoved(quiet, {
-            ...quiet,
-            status: " M src/app.tsx\n M src/lib/theme.ts\n",
-        });
-        expect(moved).toContain("the tree moved under the lane");
-        expect(moved).toContain("src/app.tsx");
-        expect(moved).not.toContain("theme.ts");
-    });
-
-    /**
-     * The stash stack is shared by every worktree of the checkout, so a
-     * session committing elsewhere on the machine pushes and drops its
-     * lint-staged backup under this run (issue #5993: PR #5987's queue
-     * draft, a job worktree nobody commits in). The backup changes nothing
-     * on disk; when lint-staged rewrites THIS tree, status moves.
-     */
-    it("passes a stash-only change — another worktree's commit (issue #5993)", () => {
-        const backup = "lint-staged automatic backup";
-        expect(treeMoved({ ...quiet, stash: backup }, quiet)).toBeNull();
-        expect(treeMoved(quiet, { ...quiet, stash: backup })).toBeNull();
-        expect(
-            treeMoved(quiet, {
-                ...quiet,
-                stash: "On staging: someone else's wip",
-            })
-        ).toBeNull();
-    });
-
-    /**
-     * Issue #6003: another worktree dropping the LAST entry races `git stash
-     * list` into `fatal: bad revision 'refs/stash'` (reproduced by a churn
-     * loop in a second worktree). The stash only names a cause, so a failed
-     * read is an empty stack, never a crash that reds the lane.
-     */
-    it("reads a failed `git stash list` as an empty stack (issue #6003)", () => {
-        expect(stashListOf({ status: 128, stdout: "" })).toBe("");
-        expect(stashListOf({ status: null, stdout: "partial" })).toBe("");
-        expect(
-            stashListOf({ status: 0, stdout: "lint-staged automatic backup\n" })
-        ).toBe("lint-staged automatic backup\n");
-    });
-
-    it("names lint-staged when the tree moved with its backup on the stack", () => {
-        const moved = treeMoved(quiet, {
-            ...quiet,
-            status: " M src/app.tsx\n",
-            stash: "lint-staged automatic backup",
-        });
-        expect(moved).toContain("src/app.tsx");
-        expect(moved).toContain("lint-staged automatic backup");
-        expect(
-            treeMoved(quiet, { ...quiet, status: " M src/app.tsx\n" })
-        ).not.toContain("automatic backup");
-    });
-
-    /**
-     * A `lint-staged` that dies between its stash and its restore leaves the
-     * entry behind for good — one dated 2026-09-17 was on this repo's stack
-     * when the guard was first run. It changes nothing and is applied to
-     * nothing, so it is inert here.
-     */
-    it("passes a stale lint-staged entry that was already on the stack and did not move", () => {
-        const stale = { ...quiet, stash: "lint-staged automatic backup" };
-        expect(treeMoved(stale, { ...stale })).toBeNull();
-    });
-
-    it("recognises the lint-staged entry with and without the stash@{N} prefix, and nothing else", () => {
-        expect(hasLintStagedStash("lint-staged automatic backup")).toBe(true);
-        expect(
-            hasLintStagedStash("stash@{0}: lint-staged automatic backup")
-        ).toBe(true);
-        expect(
-            hasLintStagedStash("stash@{0}: On staging: wip\nstash@{1}: WIP")
-        ).toBe(false);
-        expect(hasLintStagedStash("")).toBe(false);
-    });
-
-    /**
-     * The behavioural half: `executePlan` must re-assert BEFORE it renders.
-     * `main()` injects `assertQuiet`, which exits the process on a moved
-     * tree; if the receipt were printed first, the reader would already have
-     * been told this tree was gated.
-     *
-     * Proof-of-failure: deleted `const endHead = endHeadOf();` from
-     * `executePlan` (rendering `head` for both) — this test went red
-     * (`lines` was non-empty, the receipt had been printed). Reverted.
-     */
-    it("re-asserts the tree after the last check and before the receipt", () => {
-        const plan = classifyLane(["src/app.tsx"]);
-        const lines: string[] = [];
-        const exec = (): { ok: boolean; ms: number } => ({ ok: true, ms: 1 });
-        expect(() =>
-            executePlan(
-                plan,
-                "4f2a91c",
-                true,
-                exec,
-                (l) => lines.push(l),
-                () => {
-                    throw new Error("tree moved");
-                }
-            )
-        ).toThrow("tree moved");
-        expect(lines).toEqual([]);
-    });
-
-    /**
-     * The re-assertion has to bracket EVERY check, not the run as a whole
-     * (round-1 review). An `engine` or `full` lane runs fourteen checks over
-     * minutes; a stash pushed and popped inside that span leaves HEAD,
-     * status and the stash list identical at both ends, so an assertion
-     * taken only after the last check sees nothing — while whichever checks
-     * ran in the middle read the moved tree. That is this file's own bug,
-     * relocated one level down.
-     *
-     * Proof-of-failure: deleted the `assertQuiet();` line from `runPlan`'s
-     * loop — this test went red (`calls` was `["check-1"]`, the assertion
-     * having fired only once, after the whole run). Reverted.
-     */
-    it("re-asserts before EVERY check, not once around the whole run", () => {
-        const plan: LanePlan = {
-            lane: "engine",
-            rationale: "3 files",
-            files: ["convex/gre/a.ts"],
-            run: [
-                { id: "check-1", command: "bun run a" },
-                { id: "check-2", command: "bun run b" },
-                { id: "check-3", command: "bun run c" },
-            ],
-            skip: [],
-        };
-        const calls: string[] = [];
-        let running = "";
-        const result = runPlan(
-            plan,
-            (command) => {
-                running = command;
-                return { ok: true, ms: 1 };
-            },
-            () => {
-                calls.push(running === "" ? "before-first" : running);
-                return "4f2a91c";
-            }
-        );
-        expect(result.ok).toBe(true);
-        // One assertion per check, each taken BEFORE that check ran: the
-        // list is the state of the run at each assertion, so it lags the
-        // command list by one.
-        expect(calls).toEqual(["before-first", "bun run a", "bun run b"]);
-    });
-
-    it("stops asserting once a check has failed — the run is over", () => {
-        const plan: LanePlan = {
-            lane: "engine",
-            rationale: "3 files",
-            files: ["convex/gre/a.ts"],
-            run: [
-                { id: "check-1", command: "bun run a" },
-                { id: "check-2", command: "bun run b" },
-            ],
-            skip: [],
-        };
-        let asserts = 0;
-        const result = runPlan(
-            plan,
-            () => ({ ok: false, ms: 1 }),
-            () => {
-                asserts += 1;
-                return "4f2a91c";
-            }
-        );
-        expect(result.ok).toBe(false);
-        expect(asserts).toBe(1);
-    });
-
-    it("carries the start and end sha in the human receipt", () => {
-        const plan = classifyLane(["src/app.tsx"]);
-        const lines: string[] = [];
-        executePlan(
-            plan,
-            "4f2a91c",
-            false,
-            () => ({ ok: true, ms: 1 }),
-            (l) => lines.push(l),
-            () => "4f2a91c"
-        );
-        expect(lines.join("\n")).toContain("tree:  4f2a91c → 4f2a91c");
-    });
-
-    it("carries the end sha in the json form", () => {
-        const plan = classifyLane(["src/app.tsx"]);
-        const lines: string[] = [];
-        executePlan(
-            plan,
-            "4f2a91c",
-            true,
-            () => ({ ok: true, ms: 1 }),
-            (l) => lines.push(l),
-            () => "4f2a91c"
-        );
-        const parsed = JSON.parse(lines.join("\n")) as {
-            head: string;
-            endHead: string;
-        };
-        expect(parsed.head).toBe("4f2a91c");
-        expect(parsed.endHead).toBe("4f2a91c");
-    });
-
-    /**
-     * The structural half: the re-assertion has to be IN `main()`, between
-     * the classification and anything that prints or runs, and it has to be
-     * the function `executePlan` gets as its end-of-run hook. Every pure
-     * test above stays green if `main()` simply never calls `assertQuiet` —
-     * which is the whole bug, one level up.
-     *
-     * Proof-of-failure: deleted the `assertQuiet();` call that follows
-     * `classifyLane` in `main()` — this test went red (no re-assertion
-     * between the classification and the `planOnly` branch). Reverted.
-     */
-    it("main() re-asserts between classification and any output, and hands assertQuiet to executePlan", () => {
-        const src = readFileSync(
-            resolve(ROOT, "scripts/check-lane.ts"),
-            "utf8"
-        );
-        const classify = src.indexOf("const plan = classifyLane(");
-        const planOnly = src.indexOf("if (planOnly) {");
-        const exec = src.indexOf("const result = executePlan(");
-        expect(classify).toBeGreaterThan(-1);
-        expect(planOnly).toBeGreaterThan(classify);
-        expect(exec).toBeGreaterThan(planOnly);
-        expect(src.slice(classify, planOnly)).toContain("assertQuiet();");
-        expect(src.slice(exec)).toContain("assertQuiet");
-    });
-});
-
-/**
- * Issue #4963 — the cheap census guards run in the lane, admitted by the diff.
- *
- * `check:test-hygiene`, `check:gaps` and `check:targets` cost seconds and
- * caused 19 of 40 RED base tips in 14 days from `health`, after the merge.
- * In the lane `land` refuses the PR instead. Each is ADMITTED (ADR 0104) by
- * a changed path that is one of its inputs, and runs whole.
- */
 describe("check-lane — a census test is planned when its corpus changes (issue #5535)", () => {
     const relatedCommand = (paths: string[]) =>
         classifyLane(paths).run.find((c) => c.id === "vitest(related)")
@@ -2796,7 +1766,7 @@ describe("check-lane — the bundle budget's model test runs where its corpus mo
  * scoped lane relates that project (ADR 0154 §3): PR #5868 added a blade
  * entry with a stale index, its lane was green, and the base went RED. The
  * guard is admitted by the registry, the two artefacts and their builder;
- * `pr-fixup`'s `blade-index` row keys on its step.
+ * the old PR fixup's `blade-index` row (deleted, issue #12440) keyed on its step.
  */
 describe("check-lane — the blade card index drift test runs where the index can drift (issue #5940)", () => {
     const guard = (plan: LanePlan) =>
@@ -2937,7 +1907,7 @@ describe("check-lane — every check:* script is in a lane or health-only by cos
 
     const checks = () =>
         Object.keys(pkg.scripts).filter(
-            (n) => n.startsWith("check:") && n !== "check:lane"
+            (n) => n.startsWith("check:")
         );
 
     it("every check:* script is in a lane, in HEALTH_ONLY_GUARDS, in MAINTENANCE_SCRIPTS or in PR_RECEIPT_GUARDS", () => {
@@ -2951,7 +1921,7 @@ describe("check-lane — every check:* script is in a lane or health-only by cos
         );
         expect(
             orphans,
-            "a check:* script in no lane must be listed in HEALTH_ONLY_GUARDS (scripts/lib/health-step.ts) with its measured cost — over 10 s, or it belongs in check:lane — or, if no gate should ever wait for it, in MAINTENANCE_SCRIPTS, or, if a PR runs it by hand and pastes a receipt `land` re-derives, in PR_RECEIPT_GUARDS"
+            "a check:* script in no lane must be listed in HEALTH_ONLY_GUARDS (scripts/lib/health-step.ts) with its measured cost — over 10 s, or it belongs in a lane — or, if no gate should ever wait for it, in MAINTENANCE_SCRIPTS, or, if a PR runs it by hand and pastes a receipt `land` re-derives, in PR_RECEIPT_GUARDS"
         ).toEqual([]);
     });
 
@@ -3145,31 +2115,6 @@ describe("the full lane is check:pr verbatim; the mixed case is scoped (issues #
         expect(ids(scriptsOnly.skip)).toContain("bundle");
     });
 
-    it("--plan prints the bot reach, and what forced a whole run", () => {
-        const { source } = botOnly({
-            "bot-node": ["convex/__tests__/a.bot.test.ts"],
-        });
-        expect(renderPlan(plan(MIX, source), "4f2a91c")).toMatch(
-            new RegExp(
-                `^bot:\\s+1/${TOTAL} bot fast lane files \\(admitted by measured cost`,
-                "m"
-            )
-        );
-        const whole = renderPlan(
-            plan(["convex/gre/search.ts", "bun.lock"], botOnly({}).source),
-            "4f2a91c"
-        );
-        expect(whole).toMatch(
-            new RegExp(
-                `^bot:\\s+${TOTAL}/${TOTAL} bot fast lane files \\(whole: convex/gre/search\\.ts is a Bot input`,
-                "m"
-            )
-        );
-        expect(renderPlan(classifyLane(["docs/adr/0111.md"]), "x")).not.toMatch(
-            /^bot:/m
-        );
-    });
-
     it("the docs lane never asks the bot walk; every scoped code lane asks it once (issue #6943)", () => {
         const noNode = () => ({
             "node-engine": [],
@@ -3205,31 +2150,6 @@ describe("the full lane is check:pr verbatim; the mixed case is scoped (issues #
 });
 
 // CR n/a — issue #6347 (ADR 0157): the PR-event lane judges the PR as a draft.
-describe("pr-check's lane role", () => {
-    it("runs check:lane with the tree judged as a PR (header is the base's)", () => {
-        const yml = readFileSync(
-            join(__dirname, "..", "..", ".github/workflows/pr-check.yml"),
-            "utf8"
-        );
-        const step = yml.slice(yml.indexOf("- name: check:lane (one flaky"));
-        const stepEnd = step.indexOf("- name:", 10);
-        expect(step.slice(0, stepEnd)).toMatch(
-            new RegExp(`${TREE_ROLE_ENV}: pr`)
-        );
-    });
-
-    it("a pr judges a restored header green, a base judges it red", () => {
-        const facts = {
-            headerDrift: "compiler hash drift",
-            rowDrift: null,
-            catalogueStale: false,
-        };
-        expect(derivedProblems("pr", facts)).toEqual([]);
-        expect(derivedProblems("base", facts)).toEqual(["compiler hash drift"]);
-        expect(treeRole({ [TREE_ROLE_ENV]: "pr" })).toBe("pr");
-    });
-});
-
 describe("check-lane — the CR ledger as documentation's companion (issue #3749)", () => {
     const LEDGER = "data/cr/citations-ledger.json";
     const none = (): RelatedTests => ({
@@ -3467,10 +2387,6 @@ describe("scoped lanes admit the repo-wide scan guards by diff (issue #7012)", (
             command: `bunx vitest run --project node-engine --project node-tooling --project dom --project dom-shared '${VH}'`,
         });
         expect(p.guards).toEqual([{ file: VH, costS: 7 }]);
-        expect(renderPlan(p, "abc")).toContain(`guards: ${VH} (7 s)`);
-        expect(JSON.parse(renderJson(p, "abc")).guards).toEqual([
-            { file: VH, costS: 7 },
-        ]);
     });
 
     it("a convex/**-only diff does not run them, and says why", () => {
@@ -3744,14 +2660,6 @@ describe("every code lane runs the derived sentinel set (issue #7651)", () => {
         // The heading lists what the plan RUNS; the skip line accounts.
         expect(p.sentinels).toBeUndefined();
     });
-
-    it("--plan prints the set under its own heading, each file with its cost", () => {
-        const out = renderPlan(plan(["scripts/gate.ts"]), "abc1234");
-        expect(out).toContain(
-            "sentinels: 3 files, 1.2 s (data/lane-sentinels.json, issue #7651)"
-        );
-        expect(out).toContain(`       ${PAIRS} (1.1 s)`);
-    });
 });
 
 /**
@@ -3773,7 +2681,7 @@ describe("check-lane — a pure revert's short lane (issue #7658)", () => {
         costs: () => ({}),
         budget: () => ({ perFileMs: 5_000, totalMs: 10_000 }),
     };
-    /** `--plan` over a fixture: the lane `check:lane`'s `main` would print. */
+    /** `--plan` over a fixture: the lane the classifier's `main` would print. */
     const planOf = (changed: string[], reverted: string[] | null) =>
         classifyLane(
             changed,
@@ -3857,10 +2765,6 @@ describe("check-lane — a pure revert's short lane (issue #7658)", () => {
         ]);
         expect(p.reverted).toEqual([culprit]);
         expect(ids(p.skip)).toContain("repair-proof");
-        const out = renderPlan(p, "abc1234");
-        expect(out).toMatch(/^lane: {2}revert /);
-        expect(out).toContain(`reverts: ${culprit}`);
-        expect(out).toMatch(/by its paths it would be engine/);
     });
 
     it("one hand edit on a culprit path loses it: the lane its paths decide", () => {

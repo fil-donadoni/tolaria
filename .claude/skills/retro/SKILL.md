@@ -25,7 +25,7 @@ sentence would have made this session cheaper, or prevented its mistake?**
 
 1. **Read the existing checks first**: `package.json` scripts,
    `scripts/check-*.ts`, `.claude/hooks/`, `scripts/lib/`, `docs/agents/gre-guards.md`.
-   A check that exists but is unwired (not in `check:lane`, `check:guards` or
+   A check that exists but is unwired (not in the Batch Gate plan (`batch:gate`), `check:guards` or
    a hook) is the finding — never a reinvention.
 2. Walk the session for: repeated tool failures, re-reads, hook denials,
    wrong guesses a later turn corrected, large tool results, steps the owner

@@ -24,12 +24,6 @@ import {
 } from "../oracle-compile";
 import type { CorpusCard } from "../oracle-corpus";
 import {
-    DERIVED_GRACE_MS,
-    derivePredicateAnswer,
-    derivedTipVerdict,
-    queuedHousekeeping,
-} from "../lib/health-step";
-import {
     carriedBotReach,
     carriedOrPlayed,
     playingBotReach,
@@ -63,7 +57,6 @@ import {
     derivedFreshness,
     derivedLateLine,
     derivedLateTitle,
-    derivedStaleLine,
     isRefitArtifact,
     pushDerivedCommit,
     pushOutcome,
@@ -75,7 +68,6 @@ import {
     sweepPoolLosses,
     transientPushFailure,
     verdictCurrency,
-    type Currency,
     type DriftSweepIo,
     type RegenerationBudget,
     type GitRun,
@@ -660,30 +652,11 @@ describe("the drift sweep — derive:sync plays the tip's Bot-verdict misses (AD
     });
 });
 
-describe("--settled — a late Bot state is reported on a GREEN verdict, never pending nor RED (ADR 0159, issue #6990)", () => {
+describe("--settled — a late Bot state is a line and an issue, never a verdict (ADR 0159, issue #6990)", () => {
     const t0 = 1_700_000_000_000;
     const SINCE = new Date(t0).toISOString();
-    /** `--settled`'s answer on a tree as health reads it: the printed lines
-     *  through `derivePredicateAnswer`, then `derivedTipVerdict` at `age`. */
-    const judged = (verdict: Currency, age: number) => {
-        const a = derivePredicateAnswer({
-            status: 0,
-            signal: null,
-            output: verdict.current
-                ? "derive:sync: this tree is derived-fresh and its Bot verdicts are current\n"
-                : `${derivedLateLine(verdict.why, SINCE)}\nderive:sync: late by 5 min, within the 60-minute grace — not filed\n`,
-        });
-        if (a.kind !== "fresh") throw new Error(a.kind);
-        return derivedTipVerdict({
-            stale: null,
-            late: a.late ?? null,
-            committedAtMs: t0,
-            nowMs: t0 + age,
-        });
-    };
-    const AGES = [5 * 60_000, DERIVED_GRACE_MS, 24 * 3_600_000];
 
-    it("stale rows are the drift sweep's lateness: fresh at ANY age, the line on the record — no pending, no RED (today: RED past the grace)", () => {
+    it("stale rows are the drift sweep's lateness: the late line carries them", () => {
         const tip = mergedTip();
         const verdict = verdictCurrency({
             stale: staleOf(tip.lock, tip.corpus).map((c) => c.name),
@@ -696,15 +669,12 @@ describe("--settled — a late Bot state is reported on a GREEN verdict, never p
         expect(verdict.kind).toBe("drift");
         expect(verdict.why).toContain("3 `ready` row(s)");
         expect(verdict.why).toContain("Drift Bear 1");
-        for (const age of AGES) {
-            const v = judged(verdict, age);
-            expect(v.kind).toBe("fresh");
-            if (v.kind !== "fresh") return;
-            expect(v.late).toBe(`stale since ${SINCE}: ${verdict.why}`);
-        }
+        expect(derivedLateLine(verdict.why, SINCE)).toContain(
+            `stale since ${SINCE}: ${verdict.why}`
+        );
     });
 
-    it("a header Bot hash that is not the tree's is the replay's lateness — fresh at any age; current when this Bot's regression issue is open", () => {
+    it("a header Bot hash that is not the tree's is the replay's lateness; current when this Bot's regression issue is open", () => {
         const moved = {
             stale: [],
             headerBotHash: "sha256:old-bot",
@@ -715,19 +685,12 @@ describe("--settled — a late Bot state is reported on a GREEN verdict, never p
         if (late.current) return;
         expect(late.kind).toBe("bot-hash");
         expect(late.why).toContain("--replay-bot");
-        for (const age of AGES) {
-            const v = judged(late, age);
-            expect(v.kind).toBe("fresh");
-            if (v.kind !== "fresh") return;
-            expect(v.late).toContain("stale since");
-            expect(v.late).toContain("--replay-bot");
-        }
         expect(verdictCurrency({ ...moved, openRegression: 4242 })).toEqual({
             current: true,
         });
     });
 
-    it("current rows under the tree's Bot are current — a plain fresh verdict, no line", () => {
+    it("current rows under the tree's Bot are current", () => {
         const current = verdictCurrency({
             stale: [],
             headerBotHash: BOT,
@@ -735,7 +698,6 @@ describe("--settled — a late Bot state is reported on a GREEN verdict, never p
             openRegression: null,
         });
         expect(current).toEqual({ current: true });
-        expect(judged(current, DERIVED_GRACE_MS)).toEqual({ kind: "fresh" });
         const many = verdictCurrency({
             stale: Array.from({ length: 8 }, (_, i) => `Card ${i}`),
             headerBotHash: BOT,
@@ -745,34 +707,6 @@ describe("--settled — a late Bot state is reported on a GREEN verdict, never p
         expect(many.current).toBe(false);
         if (many.current) return;
         expect(many.why).toContain("Card 4, … 3 more");
-    });
-
-    it("a derived-STALE tree — the header's compiler hash, the catalogue bytes — is still pending within the grace and RED past it: the tree disagrees with itself", () => {
-        const stale = derivedStaleLine(
-            "data/catalogue/source-hash.json is not what the tree generates"
-        );
-        const a = derivePredicateAnswer({
-            status: 1,
-            signal: null,
-            output: stale,
-        });
-        expect(a.kind).toBe("stale");
-        if (a.kind !== "stale") return;
-        expect(
-            derivedTipVerdict({
-                stale: a.why,
-                committedAtMs: t0,
-                nowMs: t0 + 5 * 60_000,
-            }).kind
-        ).toBe("pending");
-        const red = derivedTipVerdict({
-            stale: a.why,
-            committedAtMs: t0,
-            nowMs: t0 + DERIVED_GRACE_MS,
-        });
-        expect(red.kind).toBe("red");
-        if (red.kind !== "red") return;
-        expect(red.reason).toContain("source-hash.json");
     });
 
     it("the late issue: one title per Bot hash for the replay (idempotent across runs), one standing title for the drift sweep; the body names the range, the runs, a push failure, the stamp", () => {
@@ -1377,64 +1311,5 @@ describe("pushDerivedCommit — landed / coalesced / failed against a bare remot
                 )
             )
         ).toBe(true);
-    });
-});
-
-describe("a derived-stale tip whose housekeeping never started says so (issue #7855)", () => {
-    const t0 = 1_700_000_000_000;
-    const now = t0 + DERIVED_GRACE_MS + 60_000;
-
-    it("queuedHousekeeping names the oldest queued housekeeping job in minutes, null when none queues", () => {
-        const at = (ms: number) => new Date(ms).toISOString();
-        expect(
-            queuedHousekeeping(
-                [
-                    {
-                        createdAt: at(now - 30 * 60_000),
-                        jobs: [{ name: "housekeeping", status: "queued" }],
-                    },
-                    {
-                        createdAt: at(now - 90 * 60_000),
-                        jobs: [
-                            { name: "sync", status: "in_progress" },
-                            { name: "housekeeping", status: "queued" },
-                        ],
-                    },
-                ],
-                now
-            )
-        ).toBe("housekeeping queued 90 min, no runner");
-        expect(
-            queuedHousekeeping(
-                [
-                    {
-                        createdAt: at(now),
-                        jobs: [{ name: "housekeeping", status: "in_progress" }],
-                    },
-                ],
-                now
-            )
-        ).toBeNull();
-    });
-
-    it("the RED past the grace carries the queued line; without it the reason is the generic one", () => {
-        const base = {
-            stale: "lockfile header",
-            committedAtMs: t0,
-            nowMs: now,
-        };
-        const queued = derivedTipVerdict({
-            ...base,
-            housekeepingQueued: "housekeeping queued 90 min, no runner",
-        });
-        expect(queued.kind).toBe("red");
-        if (queued.kind !== "red") return;
-        expect(queued.reason).toContain(
-            "housekeeping queued 90 min, no runner"
-        );
-        const plain = derivedTipVerdict(base);
-        expect(plain.kind).toBe("red");
-        if (plain.kind !== "red") return;
-        expect(plain.reason).not.toContain("no runner");
     });
 });

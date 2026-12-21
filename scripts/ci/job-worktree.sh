@@ -93,7 +93,7 @@ create)
     [ -n "$ref" ] || die "no ref given and GITHUB_SHA is unset"
     forget_workspace
     rm -rf "$ws"
-    # Every base branch too: `check:lane` diffs against origin/<base>.
+    # Every base branch too: the Batch Gate diffs against origin/<base>.
     fetch "+refs/heads/*:refs/remotes/origin/*" "+$ref:$ref_name"
     sha="$(git_p rev-parse "$ref_name^{commit}")"
     git_p worktree add -f -f --detach --quiet "$ws" "$sha"

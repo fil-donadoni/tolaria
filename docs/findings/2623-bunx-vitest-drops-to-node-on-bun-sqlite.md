@@ -46,7 +46,7 @@ src/ scripts/"`, `"bunx vitest run --project dom"`,
   succeed on the same file — `--bun` is the fix, but neither
   `check-lane.ts`'s commands nor CLAUDE.md's documented iterating command
   passes it.
-- `bun run check:lane` (the actual pre-PR gate) reproduced the exact same
+- the old per-PR lane (the actual pre-PR gate) reproduced the exact same
   `node[all]` failure end-to-end on this branch before the fix, confirming
   this is not an artifact of running `bunx` by hand.
 

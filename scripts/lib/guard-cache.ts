@@ -4,7 +4,7 @@
  * A guard that is a pure function of its input files — `check:index`,
  * `check:stubs`, `check:oracle`, `cr:lint` — has nothing new to say about a
  * tree it already proved green, and each of them runs inside every
- * `check:pr`/`check:lane`. So each guard DECLARES what it reads
+ * `check:pr` and the gate. So each guard DECLARES what it reads
  * (`GuardInputs`), hashes that before doing any work, and skips with
  * `cached PASS (<hash>)` when the cache holds a green record for exactly that
  * hash. Anything else — a miss, an unhashable tree, a bypass — runs the guard,
@@ -31,8 +31,8 @@
  * miss; a too-narrow one costs a guard.
  *
  * THE BYPASS: `TOLARIA_GUARD_CACHE=off` reads no record (and still writes one on
- * green). `health-main.ts` sets it, so `bun run release` and `bun run health`
- * prove every guard from scratch on the tip they gate.
+ * green). a run that must prove every guard from scratch on the tip it gates sets it
+ * (the old health runner did; issue #12440 deleted it).
  *
  * Records live in the gitignored telemetry directory (`.claude/telemetry/
  * guard-cache/<guard>/<hash>`), one file per green hash, so concurrent sessions

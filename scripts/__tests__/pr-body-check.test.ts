@@ -47,8 +47,6 @@ describe("pr:body-check — the owed lines of a PR body (issue #10394)", () => {
                 prChecks: {
                     "draft-audit": "no `draft:audit:` line",
                     "retired-rows": null,
-                    // retired at the cut: never read, whatever it says
-                    scenario: "no `## Preset scenario` heading",
                 },
             })
         );

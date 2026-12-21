@@ -30,7 +30,7 @@
  * the primary, and it is derived from the source the comparison already reads.
  *
  * `deploymentSkew` is the pure decision; `readDeploymentSkew` gathers its
- * inputs from git. Node builtins only (`health-main.ts`'s import constraint).
+ * inputs from git. Node builtins only.
  */
 import { spawnSync } from "node:child_process";
 

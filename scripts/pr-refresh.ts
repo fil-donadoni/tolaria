@@ -6,11 +6,9 @@
  * the moment the base moves. On every push to the base, `pr-refresh.yml` runs
  * this on a `derive` runner (issue #10721):
  *
- *   for each `ready-to-land` PR GitHub reports `CONFLICTING`, a `merge:manual`
- *   one whose files the push just touched, or (only while the base lineage is
- *   RED, or off RED when its advisory lane is still the RED's red: issue
- *   #7843) a `queue:held` one — never one Mergify holds `queued` unless it
- *   conflicts (issue #6957):
+ *   for each `ready-to-land` PR GitHub reports `CONFLICTING`, or a
+ *   `merge:manual` one whose files the push just touched — never one Mergify
+ *   holds `queued` unless it conflicts (issue #6957):
  *     rebase onto the base in a worktree of the primary checkout with the SAME
  *     steps `land` runs (`lib/rebase-resolve.ts`: merge drivers, the
  *     `REGENERATED_ARTIFACTS` resolver), then force-push with a lease;
@@ -37,12 +35,6 @@ import {
     seedPinnedCorpus,
 } from "./lib/corpus-cache";
 import { gh, netEnv } from "./lib/gh";
-import {
-    githubVerdictStore,
-    lineageBlocks,
-    originRepo,
-    readVerdictLineage,
-} from "./lib/health-verdict-store";
 import { issueOfBranch } from "./lib/issue-worktree";
 import { FAILED_LABEL, READY_LABEL } from "./lib/land-labels";
 import { labelArgs } from "./lib/queue-hand-off";
@@ -54,11 +46,6 @@ import {
     semanticComment,
     type RefreshPr,
 } from "./lib/pr-refresh";
-import {
-    checkRunsApiPath,
-    laneFailedAtJq,
-    laneRedPredatesRelease,
-} from "./lib/pr-gate";
 import { primaryCheckout } from "./lib/primary-checkout";
 import { runBounded } from "./lib/process-tree";
 import {
@@ -413,24 +400,6 @@ export function localConflicts(
     return out;
 }
 
-/** What the base changed since `pr` forked from it; null when unknowable. */
-function touchedSince(primary: string, pr: RefreshPr): Set<string> | null {
-    const base = run(
-        "git",
-        ["merge-base", `origin/${BASE_BRANCH}`, pr.headRefOid],
-        primary
-    );
-    if (base.status !== 0) return null;
-    const diff = run(
-        "git",
-        ["diff", "--name-only", base.stdout.trim(), `origin/${BASE_BRANCH}`],
-        primary
-    );
-    return diff.status === 0
-        ? new Set(diff.stdout.split("\n").filter(Boolean))
-        : null;
-}
-
 function flag(argv: string[], name: string): string | null {
     const i = argv.indexOf(name);
     return i >= 0 ? (argv[i + 1] ?? null) : null;
@@ -477,33 +446,6 @@ function listQueued(): RefreshPr[] {
     }));
 }
 
-/** Off RED, whether a held PR's advisory lane is still the cleared RED's red
- *  (issue #7843). An unreadable check list reads as not stale. */
-function laneRedStale(
-    repo: string,
-    pr: RefreshPr,
-    lineage: Parameters<typeof laneRedPredatesRelease>[0]["lineage"],
-    log: (line: string) => void
-): boolean {
-    try {
-        return laneRedPredatesRelease({
-            lineage,
-            laneFailedRunStartedAt: () => {
-                const out = gh([
-                    "api",
-                    checkRunsApiPath(repo, pr.headRefOid),
-                    "--jq",
-                    laneFailedAtJq(),
-                ]).trim();
-                return out === "" ? null : (JSON.parse(out) as string | null);
-            },
-        });
-    } catch (e) {
-        log(`PR #${pr.number}: lane unreadable (${(e as Error).message})`);
-        return false;
-    }
-}
-
 function main(): number {
     const argv = process.argv.slice(2);
     const dryRun = argv.includes("--dry-run");
@@ -525,27 +467,10 @@ function main(): number {
         flag(argv, "--before"),
         flag(argv, "--after")
     );
-    // A held PR is rebased only under a RED (issue #6957); an unreadable
-    // store reads as no RED, so the doubt costs no push.
-    const repo = process.env.GITHUB_REPOSITORY || originRepo(primary);
-    const lineage = readVerdictLineage(() => githubVerdictStore({ repo }));
-    if (lineage.error) log(`verdict store unreadable (${lineage.error})`);
-    const red = lineageBlocks(lineage.kind);
-    log(`health lineage ${lineage.kind}`);
     const selected = (pr: RefreshPr) =>
         only === null || String(pr.number) === only;
-    const queued = listQueued().map((pr) =>
-        !red && pr.labels.includes("queue:held") && selected(pr)
-            ? { ...pr, laneRedStale: laneRedStale(repo, pr, lineage, log) }
-            : pr
-    );
+    const queued = listQueued();
     const candidates = selectRefreshCandidates(queued, touched, {
-        red,
-        // Held PRs only: their fork point, not the push's range, says whether
-        // the base moved under them, so a refresh run dropped by the
-        // concurrency group loses nothing.
-        touchedSince: (pr) =>
-            pr.labels.includes("queue:held") ? touchedSince(primary, pr) : null,
         localConflicts: localConflicts(
             primary,
             queued.filter(

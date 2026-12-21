@@ -8,8 +8,8 @@
 // which is what makes "the base branch" a fact about `tolaria.config.json`
 // rather than about 57 call sites (the count when this module was written).
 //
-// Zero imports beyond node builtins — `health-main.ts` and
-// `bootstrap-worktree.ts` import this before `node_modules` may exist.
+// Zero imports beyond node builtins — `bootstrap-worktree.ts`
+// imports this before `node_modules` may exist.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

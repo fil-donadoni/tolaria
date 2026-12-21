@@ -2,7 +2,7 @@
  * Does a tree restore paths to the parent of the commits it reverts? The
  * predicate behind the lane's exemption (issue #7658): a **pure revert**
  * (`pureRevertOf`: every changed path, whatever its class) runs the short
- * `revert` lane (`check:lane`). `check:ui`'s twin exemption died with the
+ * `revert` lane (the lane classifier, `check-lane.ts`). `check:ui`'s twin exemption died with the
  * scoper (ADR 0191 §6, issue #12435).
  *
  * It says only this: these files return to bytes that already landed

@@ -33,11 +33,10 @@ import {
 } from "./usage-window";
 import { claimFate, type JudgedClaim, type PickResult } from "./picker";
 import type { PassRunState } from "./claim-verdict";
-import type { HealthMarker, RepairItem } from "./queue-plan";
+import type { RepairItem } from "./queue-plan";
 import type { HostLoadReport } from "./host-load";
 import { CLAIM_LABEL, HAND_BACK_LABEL, releaseEditArgs } from "./claim-labels";
 import { FAILED_LABEL, READY_LABEL } from "./land-labels";
-import { lineageBlocks, type Lineage } from "./health-verdict-store";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Conventions shared with `afk-pass.yml` (issue #5650)
@@ -480,30 +479,16 @@ export function quarantineToNotify(streaks: HostStreaks): string[] {
 export type Hold =
     | { kind: "disabled"; message: string }
     | { kind: "no-pass-workflow"; message: string }
-    | { kind: "unknown-health"; message: string }
     | { kind: "records-unknown"; message: string }
     | { kind: "failure-streak"; message: string; notify: boolean }
-    | { kind: "red"; message: string }
     | { kind: "usage-limit"; message: string; until: string }
     | { kind: "no-budget"; message: string }
     | { kind: "budget"; message: string; reading: BudgetReading };
-
-/** The RED `holdFor` holds on, or null. A Contained RED holds nothing: it
- *  stops the release, not the passes (ADR 0163). */
-export function redHoldOf(
-    lineage: Pick<Lineage, "kind" | "verdict">
-): HoldInput["red"] {
-    return lineageBlocks(lineage.kind)
-        ? { sha: lineage.verdict?.sha, failedStep: lineage.verdict?.step }
-        : null;
-}
 
 export interface HoldInput {
     /** `afk-dispatch.yml` itself is enabled: a run queued before the kill
      *  switch still executes, and must start nothing. */
     dispatcherActive: boolean;
-    /** The health verdict store could not be read: unattended, that holds. */
-    healthError: string | null;
     /** Completed pass runs in the window whose record could not be read —
      *  their tokens and usage-limit reset would be missing from the reading. */
     missingRecords: number;
@@ -514,7 +499,6 @@ export interface HoldInput {
     /** Hosts with an online `pass` runner: the hold stands only once every
      *  one of them is quarantined. */
     onlineHosts: readonly string[];
-    red: HealthMarker | null;
     usageLimitResetAt: string | null;
     budget: BudgetConfig;
     reading: BudgetReading;
@@ -568,9 +552,8 @@ export function quarantineLine(streaks: HostStreaks): string | null {
 /**
  * The first hold that applies, or `null`. Order: the kill switch (a run
  * queued before it), a missing pass workflow (nothing to dispatch to), the
- * failure streak (the owner must look), an unreadable health verdict, RED
- * (ADR 0116: no work on a broken tip; the fixer is `health-fix.yml`'s, never
- * dispatched here), unreadable pass records, the usage-limit reset, then the
+ * failure streak (the owner must look), unreadable pass records, the
+ * usage-limit reset, then the
  * budget — which fails CLOSED when unset (ADR 0109: never unbudgeted).
  * Every unknown fact holds: the dispatcher runs unattended.
  */
@@ -588,16 +571,6 @@ export function holdFor(input: HoldInput): Hold | null {
         };
     const hold = streakHold(input.streaks, input.onlineHosts);
     if (hold) return hold;
-    if (input.healthError !== null)
-        return {
-            kind: "unknown-health",
-            message: `the health verdict could not be read (${input.healthError}) — no new pass on an unknown base`,
-        };
-    if (input.red)
-        return {
-            kind: "red",
-            message: `the base is RED @ ${(input.red.sha ?? "unknown").slice(0, 8)} (${input.red.failedStep ?? "unknown step"}) — no new pass until health is GREEN or AMBER`,
-        };
     if (input.usageLimitResetAt)
         return {
             kind: "usage-limit",
@@ -1717,50 +1690,6 @@ export function planDispatch(
         loadHeld: loadHeld.filter((n) => !dispatched.has(n)),
         loadLines,
     };
-}
-
-/**
- * Whether a hold still lets REPAIR passes start (issue #6652). Only `red`: a
- * repair works on its own PR's branch and never the base, so ADR 0116's "no
- * work on a broken tip" does not forbid it, and a `land-failed` PR under a RED
- * is one `pr-gate` proved red on files the RED does not fail. Every other
- * hold stands for a reason a repair shares (an unknown base, the budget, the
- * kill switch).
- */
-export function holdAdmitsRepairs(
-    hold: Hold,
-    /** `holdFor` over the same input with the RED removed: a RED that is the
-     *  ONLY hold. The budget, usage limit and unreadable records stand under
-     *  a RED too, and a repair pass spends tokens like any other. */
-    holdWithoutRed: Hold | null
-): boolean {
-    return hold.kind === "red" && holdWithoutRed === null;
-}
-
-/** A picker result with nothing in it: a hold that admits repairs plans no
- *  resume and no new issue. */
-const NO_PICK: PickResult = {
-    plan: {
-        version: 1,
-        batch: [],
-        deferred: [],
-        skipped: [],
-        staleClaims: [],
-        activeClaims: [],
-    },
-    resume: [],
-    release: [],
-    live: [],
-    untrusted: [],
-};
-
-/** The dispatches under a hold that admits repairs: the `land-failed`
- *  repairs, one slot each, and never a new issue or a resume. */
-export function planRepairsUnderHold(
-    slots: Slots,
-    repairs: readonly RepairItem[]
-): DispatchPlan {
-    return planDispatch(NO_PICK, slots, () => null, repairs);
 }
 
 /** `TRUSTED_AUTHORS` — logins separated by commas, spaces or new lines. */

@@ -397,8 +397,7 @@ describe("next-ticket consumes the planner (issue #2184, re-homed by ADR 0110)",
     it("§6 reports the handed-off PR, never a lane receipt (ADR 0136 §2, issues #3781, #5469)", () => {
         // Since issue #5469 the pass ends before the landing, so §6 reports
         // the PR handed off as `ready-to-land`, never a lane line — the
-        // queue's `queue-lane` pays the lane. `land`, still the one path
-        // `/health-fix` lands a repair by, prints the receipt itself.
+        // Batch Gate pays the gate (ADR 0191).
         const text = body();
         expect(text.indexOf("## 6. Report")).toBeGreaterThan(-1);
         const section = fileTail(text, "## 6. Report");
@@ -756,7 +755,6 @@ describe("every filing skill points at the filing stamp (issue #4457)", () => {
         "audit-tracker",
         "cluster-gaps",
         "grammar-rule",
-        "health-fix",
         "new-card",
         "new-op",
         "create-ticket",

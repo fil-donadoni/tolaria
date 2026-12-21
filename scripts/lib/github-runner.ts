@@ -29,7 +29,7 @@ import {
  *  issue #6653). `derive` is the short-duty slot of the post-merge
  *  workflow: `housekeeping` (the derive commit that keeps the base's tip
  *  fresh, ADR 0157) and `repair-watch` run there, never behind the Bot-play
- *  replay or `health:nightly` that hold `maint` for an hour (issue #7855). */
+ *  replay or the old nightly health run that hold `maint` for an hour (issue #7855). */
 export type RunnerRole = "pass" | "lane" | "maint" | "seed" | "derive";
 export const RUNNER_ROLES: readonly RunnerRole[] = [
     "pass",

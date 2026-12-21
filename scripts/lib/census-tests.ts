@@ -49,11 +49,6 @@ export const DIRECTORY_WALK =
     /\b(?:readdir|opendir|glob)(?:Sync)?\(|["']ls-files["']|\bgit (?:ls-files|grep)\b/;
 
 export const CENSUS_TESTS: readonly CensusTest[] = [
-    // vitest*.config.ts and package.json — every project a config declares must be reachable by the health retry
-    {
-        test: "scripts/__tests__/health-main-retry.test.ts",
-        admits: /^(vitest(\..+)?\.config\.ts|package\.json)$/,
-    },
     // scripts/__tests__/**/*.test.ts and the guard's own rule — no test pays the live lane-source walk unmarked
     {
         test: "scripts/__tests__/lane-sources-injected.test.ts",
@@ -178,12 +173,6 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "scripts/__tests__/docs-lane.test.ts",
         admits: /^scripts\/__tests__\//,
     },
-    // scripts/__tests__/ — a new test of a machinery family is on the Contained
-    // RED grant's tooling list (issue #8079)
-    {
-        test: "scripts/__tests__/health-ladder.test.ts",
-        admits: /^scripts\/__tests__\//,
-    },
     // docs/findings/ — every drawer entry parses
     { test: "scripts/__tests__/findings.test.ts", admits: /^docs\/findings\// },
     // data/full-catalogue/ artefacts
@@ -215,13 +204,6 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
     {
         test: "scripts/__tests__/machine-pins.test.ts",
         admits: /^scripts\/.*\.ts$|^vitest\.setup\.node\.ts$/,
-    },
-    // health-main.ts (spawned, never imported) and the /health-fix skill's
-    // prose — the RED evidence is read from the store, never a log path
-    // (issue #5589). Measured: 352 ms of tests, ~5.9 s wall-clock.
-    {
-        test: "scripts/__tests__/health-evidence-pivot.test.ts",
-        admits: /^scripts\/health-main\.ts$|^\.claude\/skills\/health-fix\/SKILL\.md$/,
     },
     // convex/manual.ts and convex/manual/
     {
@@ -572,8 +554,6 @@ export const CENSUS_WALK_EXEMPT: Readonly<Record<string, string>> = {
         "a scratch telemetry dir the test creates; it censuses no repo corpus",
     "scripts/__tests__/gate-run.test.ts":
         "scratch run dirs the test creates; it censuses no repo corpus",
-    "scripts/__tests__/health-main-preflight.test.ts":
-        "a scratch log dir; it censuses no repo corpus",
     "scripts/__tests__/health-main-headroom.test.ts":
         "a mkdtemp dir; it censuses no repo corpus",
     "scripts/__tests__/identity-test-classifier.test.ts":

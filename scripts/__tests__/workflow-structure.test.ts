@@ -2,18 +2,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HEALTH_BLADE_JOBS } from "../lib/health-blade-split";
-import { historyQuery } from "../lib/health-verdict-store";
 import {
     checkStructure,
     formatViolation,
-    DERIVE_JOBS,
     HOST_PINNED_JOBS,
-    LONG_JOBS,
-    LANE_JOBS,
     isSelfHosted,
     BOOTSTRAP_SKIP_IF,
     JOB_SETUP_FILE,
-    SUPERSEDED_GROUP,
     type RuleId,
     type SourceFile,
     type StructureInput,
@@ -53,40 +48,11 @@ describe("the repository's workflows", () => {
         const input = repoInput();
         // Never vacuous: a glob that reads nothing would pass anything.
         expect(input.workflows.map((w) => w.path)).toContain(
-            ".github/workflows/pr-check.yml"
+            ".github/workflows/gate.yml"
         );
         expect(input.actions.map((a) => a.path)).toContain(JOB_SETUP_FILE);
         expect(checkStructure(input).map(formatViolation)).toEqual([]);
     });
-});
-
-describe("the queue's repairs stay off the maint slot (issue #10721)", () => {
-    it.each([["pr-fixup", "fixup"]])(
-        "refuses %s on maint, where it waits behind the replay",
-        (name, job) => {
-            const input = repoInput();
-            const path = `.github/workflows/${name}.yml`;
-            const moved = input.workflows.map((w) =>
-                w.path === path
-                    ? {
-                          ...w,
-                          text: edit(
-                              w.text,
-                              "self-hosted, derive]",
-                              "self-hosted, maint]"
-                          ),
-                      }
-                    : w
-            );
-            expect(
-                checkStructure({ ...input, workflows: moved }).map((v) => [
-                    v.file,
-                    v.job,
-                    v.rule,
-                ])
-            ).toEqual([[path, job, "derive-slot"]]);
-        }
-    );
 });
 
 describe("the pipeline runs on GitHub-hosted runners (ADR 0191 §2, issue #12433)", () => {
@@ -149,25 +115,13 @@ concurrency:
   group: x
   cancel-in-progress: true
 jobs:
-  lane:
-    name: check:lane (advisory)
-    if: \${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}
+  tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    permissions:
-      statuses: read
     steps:
       - uses: actions/checkout@${SHA}
-      - name: Contained RED snapshot
-        continue-on-error: true
-        env:
-          GH_TOKEN: \${{ github.token }}
-          HISTORY_QUERY: '${historyQuery("health")}'
-        run: gh api graphql -f query="$HISTORY_QUERY" -F n=60 >"$RUNNER_TEMP/contained/history.json"
       - uses: ./.github/actions/job-setup
-      - run: bun run check:lane --regenerate-derived
-        env:
-          TOLARIA_CONTAINED_SNAPSHOT: \${{ runner.temp }}/contained
+      - run: bun run batch:gate --job=tests
   refusals:
     if: \${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}
     runs-on: ubuntu-24.04
@@ -177,13 +131,13 @@ jobs:
       - uses: ./.github/actions/job-setup
       - env:
           PR_BODY: \${{ github.event.pull_request.body }}
-        run: bun run pr:checks scenario
+        run: bun run pr:body-check
 `;
 
 const SELF_HOSTED = `
 on:
   push:
-    branches: [lane-timing/**]
+    branches: [timing/**]
   workflow_dispatch:
   issues:
     types: [labeled]
@@ -388,101 +342,6 @@ describe("the pass's failed-setup record (issue #6781)", () => {
     });
 });
 
-describe("the advisory lane's token (issue #8120)", () => {
-    const SNAPSHOT_STEP = HOSTED.slice(
-        HOSTED.indexOf("      - name: Contained RED snapshot"),
-        HOSTED.indexOf("      - uses: ./.github/actions/job-setup")
-    );
-    const SETUP_STEP = "      - uses: ./.github/actions/job-setup\n";
-    const LANE_ENV =
-        "        env:\n          TOLARIA_CONTAINED_SNAPSHOT: ${{ runner.temp }}/contained\n";
-    const refused = (hosted: string) =>
-        checkStructure(fixture({ hosted }))
-            .filter((v) => v.rule === "advisory-lane-token")
-            .map((v) => v.message);
-
-    it("refuses a token on the step that runs the PR's tests", () => {
-        const hosted = edit(
-            HOSTED,
-            LANE_ENV,
-            `${LANE_ENV}          GH_TOKEN: \${{ github.token }}\n`
-        );
-        expect(refused(hosted).join()).toMatch(/must hold no token/);
-    });
-
-    it("refuses the snapshot after PR code has run", () => {
-        const hosted = edit(
-            edit(HOSTED, SNAPSHOT_STEP, ""),
-            SETUP_STEP,
-            `${SETUP_STEP}${SNAPSHOT_STEP}`
-        );
-        expect(refused(hosted).join()).toMatch(/first step after the checkout/);
-    });
-
-    it("refuses a run: step of any kind before the snapshot", () => {
-        const hosted = edit(
-            HOSTED,
-            SNAPSHOT_STEP,
-            `      - run: echo hi\n${SNAPSHOT_STEP}`
-        );
-        expect(rules(fixture({ hosted }))).toContain("advisory-lane-token");
-    });
-
-    it("refuses checkout code in the step holding the token", () => {
-        for (const cmd of [
-            "bun run contained:read",
-            "./read.sh",
-            "scripts/ci/read.sh",
-            "bash read.sh",
-            "cd /tmp && ../read.sh",
-        ]) {
-            const hosted = edit(
-                HOSTED,
-                'run: gh api graphql -f query="$HISTORY_QUERY" -F n=60 >"$RUNNER_TEMP/contained/history.json"',
-                `run: |\n          gh api graphql -F n=60 >"$RUNNER_TEMP/h"\n          ${cmd}`
-            );
-            expect(refused(hosted).join(), cmd).toMatch(/only `gh` and `jq`/);
-        }
-    });
-
-    it("refuses a snapshot that can fail the job", () => {
-        const hosted = edit(HOSTED, "        continue-on-error: true\n", "");
-        expect(refused(hosted).join()).toMatch(/continue-on-error/);
-    });
-
-    it("refuses a query the verdict store does not ask", () => {
-        const hosted = edit(
-            HOSTED,
-            'context(name:"health")',
-            'context(name:"x")'
-        );
-        expect(refused(hosted).join()).toMatch(/not the verdict store/);
-    });
-
-    it("refuses a missing snapshot, reader wire or permission", () => {
-        expect(refused(edit(HOSTED, SNAPSHOT_STEP, "")).join()).toMatch(
-            /no `Contained RED snapshot`/
-        );
-        expect(refused(edit(HOSTED, LANE_ENV, "")).join()).toMatch(
-            /must set TOLARIA_CONTAINED_SNAPSHOT/
-        );
-        expect(
-            refused(
-                edit(HOSTED, "    permissions:\n      statuses: read\n", "")
-            ).join()
-        ).toMatch(/statuses: read/);
-    });
-
-    it("refuses the snapshot variable in a workflow with a self-hosted job", () => {
-        const self = edit(
-            SELF_HOSTED,
-            "      - uses: ./.github/actions/job-setup\n",
-            '      - uses: ./.github/actions/job-setup\n      - run: bun run check:lane\n        env:\n          TOLARIA_CONTAINED_SNAPSHOT: "/x"\n'
-        );
-        expect(rules(fixture({ self }))).toEqual(["advisory-lane-token"]);
-    });
-});
-
 describe("workflow structure guard", () => {
     it("the fixture holds every invariant", () => {
         expect(checkStructure(fixture()).map(formatViolation)).toEqual([]);
@@ -517,7 +376,7 @@ describe("workflow structure guard", () => {
         ]) {
             const self = edit(
                 SELF_HOSTED,
-                "  push:\n    branches: [lane-timing/**]\n",
+                "  push:\n    branches: [timing/**]\n",
                 push
             );
             expect(rules(fixture({ self })), push).toEqual([
@@ -600,11 +459,7 @@ describe("workflow structure guard", () => {
             `actions/checkout@${SHA}`,
             "docker://alpine:3"
         );
-        // Also `advisory-lane-token`: only a checkout may precede the snapshot.
-        expect(rules(fixture({ hosted: docker })).sort()).toEqual([
-            "advisory-lane-token",
-            "unpinned-uses",
-        ]);
+        expect(rules(fixture({ hosted: docker }))).toEqual(["unpinned-uses"]);
         const setup = edit(
             JOB_SETUP,
             "          run: scripts/ci/setup-bun.sh",
@@ -675,8 +530,8 @@ describe("workflow structure guard", () => {
         expect(rules(fixture({ hosted }))).toEqual(["no-toolchain"]);
         const late = edit(
             HOSTED,
-            "      - uses: ./.github/actions/job-setup\n      - run: bun run check:lane --regenerate-derived\n        env:\n          TOLARIA_CONTAINED_SNAPSHOT: ${{ runner.temp }}/contained\n",
-            "      - run: bun run check:lane --regenerate-derived\n        env:\n          TOLARIA_CONTAINED_SNAPSHOT: ${{ runner.temp }}/contained\n      - uses: ./.github/actions/job-setup\n"
+            "      - uses: ./.github/actions/job-setup\n      - run: bun run batch:gate --job=tests\n",
+            "      - run: bun run batch:gate --job=tests\n      - uses: ./.github/actions/job-setup\n"
         );
         expect(rules(fixture({ hosted: late }))).toEqual(["no-toolchain"]);
         // Naming the worktree script exempts only the first and last step.
@@ -751,13 +606,21 @@ describe("workflow structure guard", () => {
     });
 
     it("requires a shared post-merge duty to run one at a time by a job-level group, and admits exactly that (issue #5873)", () => {
-        const group =
-            "    concurrency:\n      group: post-merge-nightly\n      cancel-in-progress: false\n";
-        const serialised = edit(
-            SELF_HOSTED,
-            "    timeout-minutes: 30\n",
-            `    timeout-minutes: 30\n${group}`
-        ).replace("  lane:\n", "  nightly:\n");
+        const duty = (concurrency: string) => `
+on:
+  push:
+    branches: [staging]
+jobs:
+  housekeeping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+${concurrency}    steps:
+      - uses: actions/checkout@${SHA}
+      - uses: ./.github/actions/job-setup
+      - run: bun run housekeeping
+`;
+        const group = (cancel: boolean) =>
+            `    concurrency:\n      group: post-merge-housekeeping\n      cancel-in-progress: ${cancel}\n`;
         const postMerge = (text: string): StructureInput => ({
             ...fixture(),
             workflows: [
@@ -765,68 +628,12 @@ describe("workflow structure guard", () => {
                 { path: ".github/workflows/post-merge.yml", text },
             ],
         });
-        expect(rules(postMerge(serialised))).toEqual([]);
-        // No group: two machines could move one watermark twice.
-        expect(
-            rules(postMerge(SELF_HOSTED.replace("  lane:\n", "  nightly:\n")))
-        ).toEqual(["dispatcher-serialised"]);
-        // A job of the same workflow that is not a shared duty keeps the ban.
-        expect(
-            rules(postMerge(serialised.replace("  nightly:\n", "  sync:\n")))
-        ).toEqual(["concurrency-group"]);
+        expect(rules(postMerge(duty(group(false))))).toEqual([]);
+        // No group: two runs could move one watermark twice.
+        expect(rules(postMerge(duty("")))).toEqual(["dispatcher-serialised"]);
         // Cancelling a RUNNING run is still refused.
-        expect(
-            rules(
-                postMerge(
-                    edit(
-                        serialised,
-                        "cancel-in-progress: false",
-                        "cancel-in-progress: true"
-                    )
-                )
-            )
-        ).toEqual(["concurrency-group", "dispatcher-serialised"]);
-    });
-
-    it("requires the queue's lane to be superseded by its PR's newer draft, and admits exactly that (issue #6020)", () => {
-        const group = (cancel: boolean, key = SUPERSEDED_GROUP) =>
-            `    concurrency:\n      group: "${key}"\n      cancel-in-progress: ${cancel}\n`;
-        const withGroup = (g: string) =>
-            edit(
-                SELF_HOSTED,
-                "    timeout-minutes: 30\n",
-                `    timeout-minutes: 30\n${g}`
-            ).replace("  lane:\n", "  queue-lane:\n");
-        const queueLane = (text: string): StructureInput => ({
-            ...fixture(),
-            workflows: [
-                ...fixture().workflows,
-                { path: ".github/workflows/queue-lane.yml", text },
-            ],
-        });
-        expect(rules(queueLane(withGroup(group(true))))).toEqual([]);
-        // No group: the superseded draft's run holds a lane runner.
-        expect(
-            rules(
-                queueLane(SELF_HOSTED.replace("  lane:\n", "  queue-lane:\n"))
-            )
-        ).toEqual(["queue-superseded"]);
-        // Keyed by the branch: every draft is a new one, nothing supersedes.
-        expect(
-            rules(
-                queueLane(
-                    withGroup(group(true, "queue-lane-${{ github.ref }}"))
-                )
-            )
-        ).toEqual(["concurrency-group", "queue-superseded"]);
-        // Keeping the running one: the orphan still holds its runner.
-        expect(rules(queueLane(withGroup(group(false))))).toEqual([
-            "concurrency-group",
-            "queue-superseded",
-        ]);
-        // The same group on any other self-hosted job keeps the ban.
-        expect(rules(fixture({ self: withGroup(group(true)) }))).toEqual([
-            "concurrency-group",
+        expect(rules(postMerge(duty(group(true))))).toEqual([
+            "dispatcher-serialised",
         ]);
     });
 
@@ -858,83 +665,32 @@ describe("workflow structure guard", () => {
         expect(rules(fixture({ self: grouped }))).toEqual(["host-pinned"]);
     });
 
-    it("waives host-pinned for a HOST_PINNED_JOBS job only — the replay pins the fast host (ADR 0159, issue #6990)", () => {
+    it("waives host-pinned for a HOST_PINNED_JOBS job only — the cost refresh pins the host holding health's walls (issue #6999)", () => {
         expect([...HOST_PINNED_JOBS.keys()]).toEqual([
-            ".github/workflows/post-merge.yml#bot-replay",
             ".github/workflows/bot-costs-refresh.yml#refresh",
         ]);
         const pinned = edit(
             SELF_HOSTED,
             "runs-on: [self-hosted, maint]",
-            "runs-on: [self-hosted, maint, host:macbook]\n    concurrency:\n      group: post-merge-bot-replay\n      cancel-in-progress: false"
+            "runs-on: [self-hosted, maint, host:macbook]"
         );
         // The same job text under the waived path and id: no violation…
-        const replay = edit(pinned, "jobs:\n  lane:", "jobs:\n  bot-replay:");
-        const input = fixture({ self: replay });
-        const asPostMerge: StructureInput = {
+        const refresh = edit(pinned, "jobs:\n  lane:", "jobs:\n  refresh:");
+        const input = fixture({ self: refresh });
+        const asCostRefresh: StructureInput = {
             ...input,
             workflows: input.workflows.map((w) =>
                 w.path === ".github/workflows/self.yml"
-                    ? { ...w, path: ".github/workflows/post-merge.yml" }
+                    ? { ...w, path: ".github/workflows/bot-costs-refresh.yml" }
                     : w
             ),
         };
-        expect(rules(asPostMerge)).toEqual([]);
+        expect(rules(asCostRefresh)).toEqual([]);
         // …and under any other id or path the pin is still refused.
-        expect(rules(fixture({ self: replay }))).toContain("host-pinned");
+        expect(rules(fixture({ self: refresh }))).toContain("host-pinned");
     });
 
-    it("keeps the derive slot clear: derive-slot refuses a short duty off the derive role and a long job on it (issue #7855)", () => {
-        expect([...DERIVE_JOBS.keys()]).toEqual([
-            ".github/workflows/post-merge.yml#repair-watch",
-            ".github/workflows/pr-fixup.yml#fixup",
-        ]);
-        expect([...LONG_JOBS]).toEqual([
-            ".github/workflows/post-merge.yml#bot-replay",
-            ".github/workflows/post-merge.yml#nightly",
-        ]);
-        const asJob = (runsOn: string, id: string) => {
-            const text = edit(
-                SELF_HOSTED,
-                "runs-on: [self-hosted, maint]",
-                `runs-on: ${runsOn}\n    concurrency:\n      group: g\n      cancel-in-progress: false`
-            );
-            const input = fixture({
-                self: edit(text, "jobs:\n  lane:", `jobs:\n  ${id}:`),
-            });
-            return {
-                ...input,
-                workflows: input.workflows.map((w) =>
-                    w.path === ".github/workflows/self.yml"
-                        ? { ...w, path: ".github/workflows/post-merge.yml" }
-                        : w
-                ),
-            } as StructureInput;
-        };
-        // A short duty on the shared `maint` slot queues behind the replay.
-        expect(rules(asJob("[self-hosted, maint]", "repair-watch"))).toContain(
-            "derive-slot"
-        );
-        expect(
-            rules(asJob("[self-hosted, derive]", "repair-watch"))
-        ).not.toContain("derive-slot");
-        expect(
-            rules(asJob("[self-hosted, derive, host:huawei]", "repair-watch"))
-        ).not.toContain("derive-slot");
-        // A long job reaching the derive role holds the slot the commit needs.
-        expect(rules(asJob("[self-hosted, derive]", "nightly"))).toContain(
-            "derive-slot"
-        );
-        expect(rules(asJob("[self-hosted, maint]", "nightly"))).not.toContain(
-            "derive-slot"
-        );
-    });
-
-    it("keeps the lane runner for the gates: lane-role refuses any other job reaching it (ADR 0160, issue #6653)", () => {
-        expect([...LANE_JOBS.keys()]).toEqual([
-            ".github/workflows/queue-lane.yml#queue-lane",
-            ".github/workflows/health.yml#gate",
-        ]);
+    it("keeps every job off the lane runner: lane-role refuses any job reaching it (ADR 0160, issue #6653)", () => {
         const onLane = (runsOn: string) =>
             edit(SELF_HOSTED, "runs-on: [self-hosted, maint]", runsOn);
         // A maintenance job on the lane role, by name, by a runner group or
@@ -958,24 +714,6 @@ describe("workflow structure guard", () => {
             expect(rules(fixture({ self: onLane(runsOn) })), runsOn).toEqual(
                 []
             );
-        // The same lane job under a LANE_JOBS path and id is admitted by
-        // lane-role (health.yml's own rules, which this fixture does not
-        // meet, are not this test's).
-        const gate = edit(
-            onLane("runs-on: [self-hosted, lane]"),
-            "jobs:\n  lane:",
-            "jobs:\n  gate:"
-        );
-        const input = fixture({ self: gate });
-        const asHealthGate: StructureInput = {
-            ...input,
-            workflows: input.workflows.map((w) =>
-                w.path === ".github/workflows/self.yml"
-                    ? { ...w, path: ".github/workflows/health.yml" }
-                    : w
-            ),
-        };
-        expect(rules(asHealthGate)).not.toContain("lane-role");
     });
 
     it("refuses actions/checkout on a self-hosted job", () => {
@@ -1049,25 +787,6 @@ describe("workflow structure guard", () => {
         expect(rules(fixture({ mergify }))).toEqual(["queue-entry"]);
     });
 
-    it("refuses an advisory lane that runs on the queue's drafts (issue #5643)", () => {
-        const hosted = edit(
-            HOSTED,
-            "    if: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}\n",
-            ""
-        );
-        expect(
-            checkStructure(fixture({ hosted })).map(formatViolation)
-        ).toEqual([
-            ".github/workflows/hosted.yml (job lane): queue-entry: the job posting `check:lane (advisory)` must skip the queue's drafts (an `if:` on `mergify/merge-queue/`): the queue's entry reads that check",
-        ]);
-        const onlyDrafts = edit(
-            HOSTED,
-            "!startsWith(github.head_ref",
-            "startsWith(github.head_ref"
-        );
-        expect(rules(fixture({ hosted: onlyDrafts }))).toEqual(["queue-entry"]);
-    });
-
     it("refuses a job reading the PR body that runs on the queue's drafts (issue #6404)", () => {
         const guard =
             "  refusals:\n    if: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}\n";
@@ -1085,58 +804,6 @@ describe("workflow structure guard", () => {
         expect(rules(fixture({ hosted: onlyDrafts }))).toEqual([
             "draft-body-read",
         ]);
-    });
-
-    it("requires a lane run on a PR merged with the base to regenerate derived state (issue #6338)", () => {
-        const hosted = edit(
-            HOSTED,
-            "check:lane --regenerate-derived",
-            "check:lane --json"
-        );
-        expect(
-            checkStructure(fixture({ hosted })).map(formatViolation)
-        ).toEqual([
-            ".github/workflows/hosted.yml (job lane): derived-role: `check:lane` here tests a PR merged with the base: it must pass `--regenerate-derived`, or every PR touching a lockfile input reds on header drift (ADR 0157)",
-        ]);
-        // The queue's lane, found by its job, not by its check name.
-        const lane = (flag: string, job: string) =>
-            edit(
-                SELF_HOSTED,
-                "      - uses: ./.github/actions/job-setup\n",
-                `      - uses: ./.github/actions/job-setup\n      - run: bun run check:lane${flag}\n`
-            ).replace("  lane:\n", `  ${job}:\n`);
-        const queueLane = (text: string): StructureInput => ({
-            ...fixture(),
-            workflows: [
-                ...fixture().workflows,
-                { path: ".github/workflows/queue-lane.yml", text },
-            ],
-        });
-        expect(rules(queueLane(lane("", "queue-lane")))).toContain(
-            "derived-role"
-        );
-        expect(
-            rules(queueLane(lane(" --regenerate-derived", "queue-lane")))
-        ).not.toContain("derived-role");
-        // The flag in a comment does not reach the lane.
-        expect(
-            rules(queueLane(lane(" # --regenerate-derived", "queue-lane")))
-        ).toContain("derived-role");
-        // Another script sharing the prefix is not the lane.
-        expect(
-            rules(
-                queueLane(
-                    lane("", "queue-lane").replace(
-                        "check:lane\n",
-                        "check:lane-timing\n"
-                    )
-                )
-            )
-        ).not.toContain("derived-role");
-        // A lane timing the base itself (lane-timing) owes nothing.
-        expect(rules(fixture({ self: lane("", "lane") }))).not.toContain(
-            "derived-role"
-        );
     });
 
     it("refuses a queue rule that does not gate entry", () => {
@@ -1313,37 +980,6 @@ describe("the owner-merge workflow (issue #6188)", () => {
             ""
         );
         expect(check(text)).toContain("owner-merge-trigger");
-    });
-});
-
-describe("health.yml's Verdict step sends no email for a Contained RED (issue #8077)", () => {
-    const real = readFileSync(
-        join(REPO, ".github/workflows/health.yml"),
-        "utf8"
-    );
-    const check = (text: string) =>
-        rules({
-            ...fixture(),
-            workflows: [{ path: ".github/workflows/health.yml", text }],
-        });
-
-    it("admits the shipped workflow", () => {
-        expect(check(real)).not.toContain("health-verdict-contained");
-    });
-
-    it("refuses a Verdict step that fails unconditionally", () => {
-        const text = real.replace(
-            /run: bun run health:fix verdict .*\n/,
-            'run: |\n                  echo "::error::RED"\n                  exit 1\n'
-        );
-        expect(text).not.toBe(real);
-        expect(check(text)).toContain("health-verdict-contained");
-    });
-
-    it("refuses a dispatch condition that cannot carry an escalation", () => {
-        const text = real.replaceAll(',"escalate"', "");
-        expect(text).not.toBe(real);
-        expect(check(text)).toContain("health-verdict-contained");
     });
 });
 

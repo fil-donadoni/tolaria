@@ -49,12 +49,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { runPlan, type LanePlan, type RunResult } from "./check-lane";
 import { BASE_BRANCH, ORIGIN_BASE } from "./lib/branches";
-import {
-    laneStepFailedTests,
-    type ContainedTolerance,
-} from "./lib/contained-tolerance";
 import {
     buildReceipt,
     measureDrift,
@@ -98,13 +93,6 @@ import {
 } from "./lib/land-requeue";
 import { FAILED_LABEL, MANUAL_LABEL, READY_LABEL } from "./lib/land-labels";
 import {
-    healTwinBeforeLabel,
-    parseTwinCheckRuns,
-    rerunArgs,
-    TWIN_FLIP_TIMEOUT_MS,
-    twinChecksArgs,
-} from "./lib/pr-check-twin";
-import {
     bodyWithClosingRef,
     handsToQueue,
     labelArgs,
@@ -120,11 +108,6 @@ import {
     type GateStatus,
     type RestPr,
 } from "./lib/pr-gate";
-import {
-    isCheapStep,
-    isTimeoutOnlyRed,
-    preQueueSteps,
-} from "./lib/pre-queue-steps";
 import { primaryCheckout } from "./lib/primary-checkout";
 import { safeReviewLineRefusal } from "./lib/review-line";
 import {
@@ -153,143 +136,6 @@ export const LOCAL_CHECKS: readonly string[] = [
 /** Runs every check, so one run names every red; returns the red commands. */
 export function runLocalChecks(exec: (command: string) => boolean): string[] {
     return LOCAL_CHECKS.filter((command) => !exec(command));
-}
-
-export interface PreQueueDeps {
-    /** Run one command in the worktree; its output goes to the terminal. */
-    exec: (command: string) => { ok: boolean; ms: number; output?: string };
-    log: (line: string) => void;
-    /** The lane plan, the paths the diff adds, and those that still exist. */
-    plan: LanePlan;
-    added: string[];
-    present: string[];
-    /** Rebuild the derived whole-file state in the tested tree, as the
-     *  queue's `check:lane --regenerate-derived` does (issue #6491); false =
-     *  it could not be rebuilt. */
-    regenerate: () => boolean;
-    /** Put the derived paths back to `HEAD`, so the worktree stays clean. */
-    restore: () => void;
-    /** A body/diff refusal already stands (no escape): the tests cannot change
-     *  the outcome, so the costly tier is not run (issue #6620). */
-    skipCostly?: boolean;
-    /** What a Contained RED forgives (ADR 0163 §4): the lane's own function,
-     *  since this runs the lane's plan. Absent, a failure is a failure. */
-    tolerate?: ContainedTolerance;
-}
-
-/** The step id reported when the derived state could not be rebuilt. */
-export const REGENERATE_STEP = "derive:regenerate";
-
-/** What a red `derive:regenerate` asks of the session (issue #6620). */
-export const REGENERATE_FIX =
-    "if its output names `ready` rows without a card-index entry: `bun run oracle:index`, then `bun run derive:regenerate`, commit, push";
-
-/**
- * Run the pre-queue steps. `failed` is the first red step's id (null when
- * green); `failedAll` every red of the cheap tier, in order (issue #6620).
- *
- * The cheap tier (`isCheapStep`: offline scripts, seconds each) runs FIRST and
- * runs ALL of it — a session fixes every finding once. A red there skips the
- * expensive tier (the tests) outright; a green cheap tier runs the rest
- * fail-fast, like the lane (`runPlan`). A failed `derive:regenerate` is the
- * first red, and the cheap tier still runs behind it: its findings do not
- * depend on the rebuilt bytes, and one run must name every error.
- */
-export function runPreQueue(deps: PreQueueDeps): {
-    failed: string | null;
-    failedAll: string[];
-    /** Every red step failed only by `Test timed out` (issue #8063). */
-    timeoutOnly: boolean;
-    result: RunResult;
-} {
-    const { run, skip } = preQueueSteps(deps.plan, deps.added, deps.present);
-    deps.log(
-        `land:ready: pre-queue check — lane ${deps.plan.lane}, ${run.length} step(s): ${run.map((c) => c.id).join(", ")}`
-    );
-    for (const s of skip) deps.log(`  skip ${s.id}: ${s.reason}`);
-    const cheap = run.filter(isCheapStep);
-    const costly = run.filter((c) => !isCheapStep(c));
-    const failedAll: string[] = [];
-    const outcomes: RunResult["outcomes"] = [];
-    // Ids whose output holds only timeouts; REGENERATE_STEP never is.
-    const timedOut = new Set<string>();
-    let totalMs = 0;
-    // Issue #6491: the lane was classified on the PR's own diff; the steps
-    // run on a tree whose derived state is rebuilt, like the queue's draft
-    // (`check:lane --regenerate-derived`) — never the merge-base's bytes.
-    try {
-        if (!deps.regenerate()) {
-            deps.log(
-                `land:ready: derive:regenerate failed — the derived state could not be rebuilt (${REGENERATE_FIX})`
-            );
-            failedAll.push(REGENERATE_STEP);
-            outcomes.push({ id: REGENERATE_STEP, status: "fail", ms: 0 });
-        }
-        for (const check of cheap) {
-            const r = deps.exec(check.command);
-            totalMs += r.ms;
-            outcomes.push({
-                id: check.id,
-                status: r.ok ? "pass" : "fail",
-                ms: r.ms,
-            });
-            if (!r.ok) {
-                failedAll.push(check.id);
-                if (isTimeoutOnlyRed(r.output ?? "")) timedOut.add(check.id);
-            }
-        }
-        if (failedAll.length > 0 || deps.skipCostly === true) {
-            for (const check of costly)
-                outcomes.push({ id: check.id, status: "not-run", ms: 0 });
-        } else {
-            const outputs = new Map<string, string>();
-            const rest = runPlan(
-                { ...deps.plan, run: costly },
-                (command) => {
-                    const r = deps.exec(command);
-                    const output = r.output ?? "";
-                    outputs.set(command, output);
-                    if (r.ok) return r;
-                    const failedTests = laneStepFailedTests(command, output);
-                    return failedTests ? { ...r, failedTests } : r;
-                },
-                () => undefined,
-                deps.tolerate
-            );
-            for (const o of rest.outcomes) {
-                for (const name of o.tolerated ?? [])
-                    deps.log(`land:ready: tolerated: ${name}`);
-                const c = costly.find((k) => k.id === o.id);
-                if (
-                    o.status === "fail" &&
-                    c !== undefined &&
-                    isTimeoutOnlyRed(outputs.get(c.command) ?? "")
-                )
-                    timedOut.add(o.id);
-            }
-            outcomes.push(...rest.outcomes);
-            totalMs += rest.totalMs;
-            for (const o of rest.outcomes)
-                if (o.status === "fail") failedAll.push(o.id);
-        }
-        return {
-            failed: failedAll[0] ?? null,
-            failedAll,
-            timeoutOnly:
-                failedAll.length > 0 &&
-                failedAll.every((id) => timedOut.has(id)),
-            result: { ok: failedAll.length === 0, outcomes, totalMs },
-        };
-    } finally {
-        // A restore that throws must not replace the step's verdict.
-        try {
-            deps.restore();
-        } catch (err) {
-            deps.log(
-                `land:ready: restoring the derived paths failed (${(err as Error).message}) — \`git checkout HEAD -- ${DERIVED_PATHS.join(" ")}\` before re-running`
-            );
-        }
-    }
 }
 
 /**
@@ -479,7 +325,7 @@ export interface RestoreGit {
  * refit artefacts checked out whole, the lockfile's header hashes rewritten
  * over the PR's rows. Returns what was carried (empty = no commit made). The
  * push is the caller's. `commit: false` stages the restore and leaves the
- * commit to the caller — `derive:restore`, the queue fixup's `derived` row
+ * commit to the caller — the old `derive` restore script, the queue fixup's `derived` row
  * (issue #7653), which commits every regeneration as one.
  */
 export function restoreDerivedState(
@@ -797,27 +643,6 @@ function redGateRefusal(pr: number, head: string): void {
 }
 
 /**
- * Issue #8291 — a cancelled `pr-check` twin the queue reads as red: re-run it
- * BEFORE the label, or the repair-pick rule turns the label into `land-failed`
- * at once. The lane it may cancel is redone by the re-run.
- */
-function cancelledTwinGate(pr: number, head: string): void {
-    const repo = "{owner}/{repo}";
-    const healed = healTwinBeforeLabel({
-        read: () => parseTwinCheckRuns(gh(twinChecksArgs(repo, head))),
-        rerun: (id) => gh(rerunArgs(repo, id)),
-        sleep: (ms) => Bun.sleepSync(ms),
-        now: () => Date.now(),
-        say: (line) => console.error(`land:ready: ${line}`),
-    });
-    if (healed) return;
-    console.error(
-        `✗ land:ready: PR #${pr} NOT queued — the re-run of its cancelled \`pr-check\` twin did not show within ${TWIN_FLIP_TIMEOUT_MS / 1000}s; re-run \`bun run land:ready ${pr}\`.`
-    );
-    process.exit(1);
-}
-
-/**
  * The PR's `trusted-author` verdict, computed here exactly as `pr-gate` posts
  * it (issue #5952): the queue admits only a green one. An unreadable
  * `TRUSTED_AUTHORS` trusts nobody, which hands the PR to the runner.
@@ -961,7 +786,6 @@ function main(): void {
         );
         if (body !== null) gh(["pr", "edit", String(pr), "--body", body]);
     }
-    cancelledTwinGate(pr, head);
     const admission = queueAdmission(pr);
     const toQueue = handsToQueue({ trustedAuthor: admission.state });
     gh(labelArgs.ready(pr, { manual: !toQueue }));

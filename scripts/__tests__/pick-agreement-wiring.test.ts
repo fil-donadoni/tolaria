@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HEALTH_SCRIPTS, splitHealthGates } from "../lib/health-step";
+import { HEALTH_SCRIPTS } from "../lib/health-step";
 
 const ROOT = join(__dirname, "..", "..");
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
@@ -26,15 +26,6 @@ describe("held-out pick agreement wiring (issue #8698)", () => {
 
     it("is neither a health gate nor an audit health or the nightly runs", () => {
         expect(HEALTH_SCRIPTS).not.toContain(STEP);
-        const { offline, browser } = splitHealthGates(HEALTH_SCRIPTS);
-        expect([...offline, ...browser]).not.toContain(STEP);
-        for (const file of [
-            "scripts/health-main.ts",
-            "scripts/health-nightly.ts",
-        ]) {
-            const src = readFileSync(join(ROOT, file), "utf8");
-            expect(src, file).not.toMatch(/pick-agreement|PickRe(quest|cord)/);
-        }
         expect(
             existsSync(join(ROOT, "scripts/health-pick-agreement-audit.ts"))
         ).toBe(false);
@@ -54,7 +45,11 @@ describe("held-out pick agreement wiring (issue #8698)", () => {
     });
 
     it("the PR-phase gates never name it", () => {
-        for (const file of ["scripts/check-lane.ts", "scripts/land-ready.ts"]) {
+        for (const file of [
+            "scripts/check-gate.ts",
+            "scripts/lib/gate-plan.ts",
+            "scripts/land-ready.ts",
+        ]) {
             const src = readFileSync(join(ROOT, file), "utf8");
             expect(src, file).not.toMatch(
                 /verdicts:pick-agreement|BLADE_VERDICT_SEARCH_SIDE/

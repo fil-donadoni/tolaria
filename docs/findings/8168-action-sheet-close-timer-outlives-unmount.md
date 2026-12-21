@@ -6,7 +6,7 @@ issue: 8296
 confidence: high
 ---
 
-**Fixed under issue #8296.** PR #8396's `check:lane` went red on the same stack
+**Fixed under issue #8296.** PR #8396's the old per-PR lane went red on the same stack
 twice (run 42218346112, attempts 1 and 2), so a re-run could not land it. An
 unmount now settles a pending close at once, and no timer outlives the sheet.
 The lane error itself has still never been reproduced locally.
@@ -17,7 +17,7 @@ those 200 ms, `onClose` still runs. When that happens after a test file's
 environment is torn down, React's `setState` throws, vitest counts an unhandled
 error, and the lane goes red with every test green.
 
-**Evidence.** PR #8323's `check:lane` (run 42106717257, step `vitest(related)
+**Evidence.** PR #8323's the old per-PR lane (run 42106717257, step `vitest(related)
 2/2`) reported 592 files and 7464 tests passed, 2 skipped, and 1 error:
 `ReferenceError: window is not defined`, through `resolveUpdatePriority` and
 `dispatchSetState` from `Timeout.onClose`, at

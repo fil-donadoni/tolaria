@@ -537,14 +537,14 @@ describe("deny-guard — a gate may not be piped into a pager", () => {
         expect(denied(r), `expected DENY for: ${cmd}`).toBe(true);
     });
 
-    // `scripts/gate-run.sh` advertises `sh scripts/gate-run.sh check:lane`
+    // `scripts/gate-run.sh` advertises `sh scripts/gate-run.sh test:app`
     // as a supported invocation. That segment contains neither
     // `scripts/gate.ts` nor a `bun run` token, so the predicate that
     // decides "this reaches the gate runner" saw nothing — and piping or
     // backgrounding the very script that exists to make the gate rule
     // followable slipped through the rule itself.
     it.each([
-        "sh scripts/gate-run.sh check:lane | tail -5",
+        "sh scripts/gate-run.sh test:app | tail -5",
         "sh scripts/gate-run.sh land 3701 2>&1 | head -20",
     ])(
         "denies the GATE DRIVER's own direct form, which carries no `bun run` (#3698): %s",
@@ -557,7 +557,7 @@ describe("deny-guard — a gate may not be piped into a pager", () => {
     it("denies the GATE DRIVER's own direct form run in the background (#3698)", () => {
         const bg = runHook(
             DENY_GUARD,
-            bashBg("sh scripts/gate-run.sh check:lane", issueWorktree, true)
+            bashBg("sh scripts/gate-run.sh test:app", issueWorktree, true)
         );
         expect(denied(bg), "expected DENY for backgrounded gate-run.sh").toBe(
             true
@@ -593,14 +593,14 @@ describe("deny-guard — a gate may not be piped into a pager", () => {
 
     it.each([
         "bun scripts/gate.ts heavy bunx vitest run | tail -20",
-        "./scripts/gate-run.sh check:lane | tail",
+        "./scripts/gate-run.sh test:app | tail",
         "env TOLARIA_GATE_RUN_KEY=k bun scripts/gate.ts heavy | tail",
-        "ls -1 | head -3; sh scripts/gate-run.sh check:lane | tail -5",
+        "ls -1 | head -3; sh scripts/gate-run.sh test:app | tail -5",
         // The skipped-prefix list errs towards denying MORE: a word it
         // skips can only expose a head further right, never hide one.
         "time bun scripts/gate.ts heavy | tail",
-        "nohup sh scripts/gate-run.sh check:lane | tail",
-        "command sh scripts/gate-run.sh check:lane | tail",
+        "nohup sh scripts/gate-run.sh test:app | tail",
+        "command sh scripts/gate-run.sh test:app | tail",
         "( bun scripts/gate.ts heavy ) | tail",
         "echo `bun scripts/gate.ts heavy` | tail",
         "ls | head -2 && bun scripts/gate.ts heavy | tail",
@@ -608,19 +608,19 @@ describe("deny-guard — a gate may not be piped into a pager", () => {
         // Every one of the rest was ALLOWED by the first revision of the
         // anchoring and caught in review — each genuinely RUNS the gate.
         // A path-qualified wrapper is the same command as the bare one:
-        "/usr/bin/env sh scripts/gate-run.sh check:lane | tail",
-        "/bin/sh scripts/gate-run.sh check:lane | tail",
-        'eval "sh scripts/gate-run.sh check:lane" | tail',
-        "exec sh scripts/gate-run.sh check:lane | tail",
-        "sudo sh scripts/gate-run.sh check:lane | tail",
-        "source scripts/gate-run.sh check:lane | tail",
-        ". scripts/gate-run.sh check:lane | tail",
+        "/usr/bin/env sh scripts/gate-run.sh test:app | tail",
+        "/bin/sh scripts/gate-run.sh test:app | tail",
+        'eval "sh scripts/gate-run.sh test:app" | tail',
+        "exec sh scripts/gate-run.sh test:app | tail",
+        "sudo sh scripts/gate-run.sh test:app | tail",
+        "source scripts/gate-run.sh test:app | tail",
+        ". scripts/gate-run.sh test:app | tail",
         'sh -c "bun scripts/gate.ts heavy" | tail',
         // `sh <file` with no space runs the script from stdin. The
         // redirection is DELETED, not skipped as a token, so the glued
         // path is still read as the head — a one-character bypass
         // otherwise.
-        "sh <scripts/gate-run.sh check:lane | tail",
+        "sh <scripts/gate-run.sh test:app | tail",
         "sh < scripts/gate-run.sh | tail",
         "bun scripts/gate.ts heavy 2>&1 | tail",
     ])(

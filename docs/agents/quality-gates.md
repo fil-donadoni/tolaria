@@ -12,12 +12,14 @@ paid a few thousand times; a token here is paid when someone asks why.
 **The stack today (ADR 0191, in effect since the cut, issue #12433).** What
 runs is in `docs/guides/github-pipeline.md`; the section right below says why
 it is shaped that way. Everything after it — `check:pr`, the lanes, the
-batch cadence, the RED ladder, `check:ui`'s receipt, `land`'s preflight, the
-latency and budget baselines — is the record of the pipeline ADR 0191
-replaced: the measurements that shaped the old rules, kept because the same
-numbers argue for the new ones. Read it as history, never as an instruction.
-`check:lane`, `check:pr`, `check:all` and `bun run test` remain runnable
-commands; no merge waits on them.
+health runs, `check:ui`'s receipt, the latency and budget baselines — is the
+record of the pipeline ADR 0191 replaced: the measurements that shaped the old
+rules, kept because the same numbers argue for the new ones. Read it as
+history, never as an instruction. Issue #12440 deleted what the cut had only
+stopped using — the lane command, the health workflows and their verdict;
+`scripts/check-lane.ts` survives as the lane classifier library. `check:pr`,
+`check:all` and `bun run test` remain runnable commands; no merge waits on
+them.
 
 ## The pipeline since the cut — a gate of minutes, the rest on a schedule
 
@@ -27,7 +29,7 @@ board, a game hangs. The old model asked every landing to prove the base
 stayed whole, and paid for it on every PR: a lane of tens of minutes on one
 self-hosted machine, one PR per draft, a RED that held the queue for the hours
 a revert-and-repair took. The measurements under § Latency per issue and
-§ The batch cadence are that cost. The owner's ruling (grill of 2026-12-11) is
+§ The base branch, the batch, and `release` are that cost. The owner's ruling (grill of 2026-12-11) is
 that the base may be red for hours: a card that crashes its own game, a
 layout regression, a ratchet, a census are found after the merge and
 repaired forward.
@@ -55,7 +57,7 @@ tree, not the diff, and police prose. `WHOLE_TREE_SCANNERS` in
 `scripts/lib/gate-plan.ts` keeps them out whatever the diff touches (a declared
 `Repairs:` still runs one); Scheduled Health runs them and files `health-red`.
 Nothing that blocks a merge or a release reads `HEALTH_SCRIPTS` (`release` is a
-fast-forward, `health.yml` is dispatch-only).
+fast-forward).
 
 **A test already red on the base is forgiven.** The gate downloads the
 `red-tests` artifact of the last Scheduled Health run; a test listed there
@@ -76,9 +78,8 @@ file retried once, plus the non-vitest guards (`health:guards`: ratchets,
 censuses, `check:ts` over the app and convex test files — `tsconfig.scripts.json`
 excludes harness tests). It opens one issue per failure family, comments while it
 stays red, closes it when green, and uploads the red-test list. It holds
-nothing: `queue:plan` and the dispatcher no longer read a verdict (the RED
-refusal and the `Contained RED` distinction of ADR 0163 have no reader). No
-revert, no bisect — the issue carries the commits since the last green run,
+nothing: `queue:plan` and the dispatcher read no verdict. No revert — the
+issue carries the commits since the last green run,
 and its repair is an ordinary pick at the top band.
 
 **What a session owes** (ADR 0191 §5): the test first and seen failing; a
@@ -87,7 +88,7 @@ read by nothing); the targeted tests green; `tsc` green locally (`land:ready`
 runs `batch:gate --job=types`); no CR citation left open by the branch
 (`land:ready` runs `cr:lint --mine`, issue #13680); a short PR; the wait for `gate` on its head
 (`bun run gate:wait`). Gone: the `check:ui` walk and its receipt, the
-`proof-receipt` lines, the `## Preset scenario` block, `check:lane`'s plan
+`proof-receipt` lines, the `## Preset scenario` block, the lane's plan
 as the arbiter of the debt, the `ui-owed` label (deleted with the scoper and
 the receipt parser, issue #12435: the walk is nightly). `pr:body-check` asks for the
 `review:` line, the `Docs:` line, the `Convex I/O:` line, the `Lowering:` line
@@ -101,8 +102,7 @@ base after each batch.
 
 **Not yet moved** (each a ticket of PRD issue #12421): the nightly UI walk
 (issue #12435); the repairs-only threshold (issue #12437); formatting out of
-the gates (issue #12438); the Bot's scheduled work (issue #12439); deleting
-the switched-off workflows (issue #12440).
+the gates (issue #12438); the Bot's scheduled work (issue #12439).
 
 ## Why `check:pr` may never be hand-picked
 
@@ -117,7 +117,7 @@ pinned to `check:pr` text-for-text by `check-guards-scope.test.ts` — and then
 own reaches it (lockfile, dependency set, test/type/build config, anything
 unrecognised), and no walk sees such a path's reach. ADR 0154 §11 (issue
 #6149) scoped that bot half for the `src/**` + `convex/**` mix; the mix is the
-`engine` lane now (below), so `check:lane --plan` prints the forcing path
+`engine` lane now (below), so the lane's `--plan` printed the forcing path
 (`bot:   387/387 bot fast lane files (whole: bun.lock forces the full gate …)`).
 
 **The scoped code lanes tier bot files by measured cost** (ADR 0154 §13,
@@ -255,7 +255,7 @@ project (ADR 0154 §15, issue #6992) — plus `tsc`, diff-scoped prettier/oxlint
 the cached drift guards (`check:index`, `check:stubs`, `check:oracle`),
 `check:convex-bundle` and the cheap guards (≤ 10 s, issue #4963). A test the
 diff cannot reach is health's job; the full suite stays in batch health as
-the safety net, on a schedule (`health.yml`, § The batch cadence). `cards` keeps
+the safety net, on a schedule (Scheduled Health, `scheduled-health.yml`). `cards` keeps
 its fixed subsets — `node[cards]` and `bot[cards]` — because every catalogue
 test imports the set barrel, and the drift guards stay its data-side net.
 `full` is `check:pr` verbatim except its bot half, which the same walk scopes
@@ -365,9 +365,9 @@ measurements that justified them — kept because the residual risk ADR 0154
 accepts (a census guard the diff cannot reach reds the base tip ≤ 20 landings
 later, fixed forward) is exactly the risk they priced.
 
-## `check:lane` before ADR 0154 — measured lane costs, what each lane skipped, and why #2431/#2655 stood
+## The lane before ADR 0154 — measured lane costs, what each lane skipped, and why #2431/#2655 stood
 
-`bun run check:lane` (PRD #2738: #2739 tsconfig cache → #2740 classifier landed
+The lane command (PRD #2738: #2739 tsconfig cache → #2740 classifier landed
 inert → #2741 wiring/execution → #2743 batch homogeneity + this section) picks
 a lane from the diff — `skin` (`src/**`/`public/**`/`index.html` only),
 `engine` (`convex/**`, `scripts/**`, `data/**`; beside `src/**` it is the
@@ -732,7 +732,7 @@ as direction, not size:
 | --------------------------------- | ------------------- | ------------------- | ----------------- |
 | `test:app`                        | 237.1 s, 1587 files | 306.4 s, 1588 files | 8 → 21 / 14 → 28  |
 | `test:bot`                        | 134.1 s, 259 files  | 108.9 s, 259 files  | 25 → 59 / 59 → 41 |
-| `check:lane` engine (total)       | 347.1 s / 291.5 s   | 301.2 s             | 39 → 36 / 43 → 49 |
+| lane `engine` (total)             | 347.1 s / 291.5 s   | 301.2 s             | 39 → 36 / 43 → 49 |
 | — `node-engine` inside the lane   | 128.1 s / 148.9 s   | 106.1 s             | same              |
 | — `bot fast lane` inside the lane | 126.7 s / 122.2 s   | 171.0 s             | same              |
 
@@ -756,7 +756,7 @@ deletes it with the worktree, nothing to prune); `0` → off; a directory → on
 cached there (the knob a re-measurement would use). `scripts/gate.ts` exports
 `0` to every command it fronts on every tier (`gateChildEnv`), and every gate
 — `check:pr`, `check:all`, `test`, `test:app`, `test:bot`, `test:blade`,
-`check:lane`, `land`, `health`, `release` — reaches `gate.ts`;
+`release` — reaches `gate.ts`;
 `vitest-fs-cache.test.ts` asserts both halves.
 
 **Targeted runs (issue #4614).** An issue worktree re-runs the same file
@@ -833,7 +833,7 @@ before adopting; nothing else in this section changes.
 
 `scripts/lib/queue-plan.ts`'s `planBatch` (issue #2743) computes each
 candidate issue's `lane` from its own declared/inferred `targetFiles`, with
-the identical `classifyPath`/`laneFor` predicate `check:lane` runs against a
+the identical `classifyPath`/`laneFor` predicate the lane classifier runs against a
 real diff — never from the issue's `area:*` label, which is a hypothesis a
 human wrote before the code existed. A batch is admitted lane-homogeneous
 (all `skin`, all `engine`, all `docs`, or all `full`); a candidate whose real lane
@@ -864,10 +864,10 @@ from `.claude/telemetry/health/detach.log` over the 14 days to 2026-10-02:
 | `check:targets`      | ~1 s                    | 0               |
 
 19 of 40 RED tips were violations a 3-second check would have refused at
-`land`. Post-merge each became a standing RED, a stopped queue, a `/health-fix`
+`land`. Post-merge each became a standing RED, a stopped queue, a repair
 session and a full health run per further landing.
 
-`check:lane` now runs the three as `CHEAP_GUARDS` (`scripts/check-lane.ts`),
+The lane ran the three as `CHEAP_GUARDS` (`scripts/check-lane.ts`),
 each **admitted** by a changed path that is one of its inputs (ADR 0104 — whole
 or not at all, never a slice): `check:test-hygiene` by a test file,
 `__tests__/` support, `convex/**` / `data/**` (the card registry) or
@@ -893,8 +893,7 @@ cost admission of §13 leaves it to this row). It is admitted by
 `data/blade-reproducers.json`, its builder `scripts/lib/blade-card-index.ts`
 or the test itself, and runs with its own command
 (`bunx vitest run --project bot-node <file>`). Health covers it through
-`test:bot`. Its red is what `pr-fixup`'s `blade-index` row regenerates
-(`docs/guides/github-pipeline.md` § pr-fixup). Without it, PR #5868 landed a
+`test:bot`. Without it, PR #5868 landed a
 blade entry with a stale index and the base went RED.
 
 A row of the same shape, `blade-noise-notes` (issue #8459), refuses a `must`
@@ -978,8 +977,8 @@ re-derives, and no health or `release` run composes it. Issue #8895 adds `draft:
 ceiling) to the same place: a diff touching the Bot Drafter, Auto-Build, the Card Profile
 layers or seeds, the Archetype Catalogue or the Capability registry
 (`owesDraftAuditReceipt`, `scripts/lib/draft-audit-receipt.ts`) pastes one
-`draft:audit: <scope> seeds 1..8 floors: PASS sha256:<hex>` line per scope; `pr:checks
-draft-audit` re-derives it and refuses a missing, mismatched or Floor-broken one.
+`draft:audit: <scope> seeds 1..8 floors: PASS sha256:<hex>` line per scope; `land:ready`'s
+`draft-audit` pr-check (`scripts/pr-checks.ts`) re-derives it and refuses a missing, mismatched or Floor-broken one.
 Any other diff owes nothing. ADR 0154 §3 adds the bot fast lane
 (`test:bot`) and `check:bundle` with their costs (issue #5464; ADR 0154 named
 `check:convex-bundle` too, but at 2–4 s it rides the lane), and
@@ -987,29 +986,29 @@ moves `check:convex-heap` (9–17 min per health run) out of `HEALTH_SCRIPTS`
 altogether, to a by-hand `maintenance` script (issue #5458). Issue #5618 adds
 `check:game-download` (a production build, then a Solo and a Bot game in
 Chromium), a browser step (`isBrowserStep`, `check:ui`'s exit contract) after
-the offline gates — so it runs on `release` (`health-main --release`), never in
+the offline gates — so it ran on `release`, never in
 batch health. Issue #12426 folds it into `smoke:browser`, the browser smoke of
 ADR 0191 §2: the same two games, plus one move and the Bot's answer, every step
 timed. A guard in no place reds the census.
 
 ### No pre-PR gate — `land` pays the lane once (ADR 0136 §1–2)
 
-Issue #3286 gave `check:lane` a preflight that refused a tree behind the base
+Issue #3286 gave the lane command a preflight that refused a tree behind the base
 tip or a RED base, so a hand-run PRE-PR lane gate was not paid twice (`land`
 was exempt through `TOLARIA_LAND_GATE=1`). Both are retired, with the pre-PR
 gate they protected: at 2.5 PR/h the base moved during that gate, so it
 certified a tree that never landed, and `land` paid the lane again on the
-rebased tip — 2 `check:lane` + 1.35 `land` per issue, ≈ 17 min of gate
+rebased tip — 2 lane runs + 1.35 `land` per issue, ≈ 17 min of gate
 (ADR 0136 § Context).
 
-The lane is now paid once, in `land`'s locked command, after the rebase and
-the artefact regeneration. It is skipped when the rebased tip and the base
-tip both equal a pair recorded green: `gate-run.sh` writes `head`, `base`
+The lane was then paid once, in `land`'s locked command, after the rebase and
+the artefact regeneration. It was skipped when the rebased tip and the base
+tip both equalled a pair recorded green: `gate-run.sh` writes `head`, `base`
 (`origin/<base>` at start), `command` and — on a zero exit — `green` into
-each run dir, and `land` writes the same record after its own green lane.
-Only a record whose command is exactly `check:lane` counts; the receipt says
-`lane: ran` or `lane: skipped (gated <sha> against <base>)`. A hand-run
-`check:lane` gates whatever HEAD is, stale or not.
+each run dir, and `land` wrote the same record after its own green lane.
+Only a record whose command was exactly the lane command counted; the receipt
+said `lane: ran` or `lane: skipped (gated <sha> against <base>)`. Both went with
+`land` (ADR 0191) and the lane command (issue #12440).
 
 ### The PR body is checked before the PR exists (issue #10394)
 
@@ -1028,91 +1027,6 @@ denies a body it cannot read (inline, stdin, `$VAR` path). Exit 2 =
 refuse, any other exit fails open; owner hatch
 `TOLARIA_ALLOW_UNCHECKED_PR_BODY=1`.
 
-### `land`'s preflight — the deterministic failures, before the queue (issue #4967)
-
-**Retired by ADR 0154 §5 (issue #5457).** Every recent `land` log printed
-`preflight skipped (the heavy mutex is free …)`; its 15-minute timeout and
-its admission wait were dead weight on the one path a session waits for, and
-the lane under the mutex is the one gate. The same ticket moves `land`'s
-GitHub-bound post-merge steps — `gaps:sync`, grammar residue, release claim,
-umbrella detach — to an hourly `housekeeping` cron, so a GitHub 502 costs the
-cron a retry and never the session. What follows is the record of what the
-preflight did and measured while it existed.
-
-Before `land` registers as a waiter on the mutex it runs
-`check:lane --preflight` on the PR's **un-rebased** head, at the light tier,
-after machine admission (issue #4966 — the light tier does not ask on its
-own; beside a running heavy gate that gate's load is not waited on, issue
-#4988). The plan is `preflightPlan`: the
-lane's own plan filtered to its static half — `format(diff)`, `lint(diff)`, the lane's type-check, `check:index`,
-`check:stubs`, `check:oracle`, `cr:lint`, the cheap census guards — plus the
-`node-tooling` vitest project when the diff touches `scripts/**` or
-`.claude/**`. `full` spells the same static half out (its lane is `check:pr`,
-opaque); `docs` runs its lane whole. A red preflight exits before queuing,
-with the lane's own output shape. It proves nothing about the rebased tip and
-skips nothing: the lane inside the mutex is unchanged. `--no-preflight` is for
-the retry after a merge-only failure.
-
-**The preflight does not cost the land its place** (issue #4988). The waiter
-entry is written only once the preflight has passed, so `land` hands its gate
-the time it was ISSUED (`TOLARIA_GATE_WAITER_SINCE`, clamped to the past by
-`waiterSince`) and the entry's `since` is that: among queued lands it orders
-by issue time, whichever registered first. What it does not do is reserve the
-mutex — a land is in nobody's view while its preflight runs (115 s on PR
-#4986; 106–235 s below), and a mutex released in that window goes to the head
-of whoever IS queued. Before, that window was the preflight plus up to 900 s
-of waiting beside the holder. Holding the place for it would mean a head that
-cannot take a free mutex, and every waiter idle behind it.
-
-**Replay** of the non-green `land` runs in `~/.cache/tolaria/gate-runs`, 14
-days to 2026-10-02 (445 runs, 185 PRs, 73 not green): **20 caught for
-certain** (`cr:lint` 10, type-check 7, lint 2, oracle drift 1), **7 more if
-they red on the head** (`node-tooling`, every one on a `scripts/**` or
-`.claude/**` diff), and 46 the preflight does not reach — 22 vitest failures in
-`node-engine` / bot projects (minutes each, left in the mutex), 14 rebase
-conflicts, 3 tree-moved refusals, 1 `check:convex-bundle`, 6 refusals,
-merge-only failures and killed runs.
-
-**Cost**, measured on this change's own `engine` + `scripts/**` diff at load
-9–23 on 8 cores: 235 s cold (`tsc` 92 s, `node-tooling` 128 s) and 106 s warm
-(`node-tooling` 100 s, the rest 7 s, guard caches hit). Zero mutex time. A
-diff without `scripts/**` or `.claude/**` pays the static half alone — ~107 s
-cold, seconds warm. `bundle` and every vitest project but `node-tooling` stay
-in the mutex only. A failed `git fetch` or a run past 15 min reaches no verdict
-and is skipped as INFRA — the lane still runs.
-
-**No preflight on a free mutex with an empty queue** (issue #4992). The
-preflight keeps a deterministic failure out of a queue and out of a mutex;
-with **no live heavy holder and no live waiter** there is neither, and the
-lane runs the same checks again on the rebased tip anyway. So `land`, in
-full mode, reads the lock root once when issued (`heavyQueueIdle`) and, when
-both are empty, prints `land: preflight skipped (the heavy mutex is free and
-nobody is queued …)` and goes straight to the gate. "Live" is the gate's own
-reading, under its own threshold overrides: a dead holder, one silent past
-`TOLARIA_GATE_STALE_MS` or stalled past the short reclaim holds nothing; a
-holder still waiting for the machine under its hold is live, and so is a
-lock younger than the ownerless grace that has no owner stamp yet (a gate
-mid-acquire); a waiter entry is one only while `waiterLive` says so. The read prunes and writes nothing —
-pruning is the queue members' business. The decision is not revisited: a
-holder or waiter that appears after it finds the land queued as
-`--no-preflight` would queue it. **The accepted cost**: a lane that reds on
-what the preflight would have caught holds the mutex for that run, and a land
-issued DURING it waits behind a failed run — nobody was waiting when it
-started.
-
-**Measured** over every `land` run with a preflight on record
-(`~/.cache/tolaria/gate-runs`, 2026-10-02, 12 runs, 10 PRs). The logs carry
-no queue state at issue time, so it is inferred: a land counts as issued on a
-free mutex when its gate took the lock with no `waiting` line, or when the
-holder it then waited on had acquired after the land was issued. **4 of 12**,
-each the seconds its preflight would not have run: PR #4987 180.4 s, PR
-#4991's first attempt 131.5 s, PR #4996 221.6 s, PR #4995's retry 159.9 s
-(its holder had held 21 s at the end of a 165 s preflight) — 694 s in all.
-7 were issued beside a holder or behind a waiter (PR #4986, #4990, #4991's
-retry, #4993, #4994 twice, #4997) and 1 is unknown (PR #4995's first attempt,
-refused by a tree-moved preflight). From this change on the skip line makes
-the count exact: `grep -l 'preflight skipped (the heavy mutex is free'`.
-
 ## The base branch, the batch, and `release` — where the full gate went (ADR 0116, re-cadenced by ADR 0136 §6)
 
 Under ADR 0110 every landing detached `health:main` after the merge: the full
@@ -1125,167 +1039,24 @@ the same sha at load 3). The gate's own contention manufactured ~1.4 false
 REDs a day, each one a rerun plus a fix-forward session plus every landing
 queued behind it.
 
-So the full gate moved. `tolaria.config.json` names a **base** branch
-(`staging`) and a **release** branch (`main`):
+So the full gate moved off the landing path. `tolaria.config.json` names a
+**base** branch (`staging`) and a **release** branch (`main`). Since the cut
+(ADR 0191), what runs where:
 
-| Step              | Runs                                                                  | Where (ADR 0160)  | Cost                    |
-| ----------------- | --------------------------------------------------------------------- | ----------------- | ----------------------- |
-| merge queue       | rebase onto `origin/<base>` in a draft → scoped `check:lane` → merge  | the `lane` runner | ≤ 3 min budget          |
-| batch health      | `health` on the CURRENT `origin/<base>` tip, per batch (`health.yml`) | the `lane` runner | ~13 min                 |
-| `bun run release` | `health` + `smoke:browser` on the `origin/<base>` tip → fast-fwd      | the `lane` runner | ~13 min + 2.5 min, once |
-| `bun run health`  | the same full gate, by hand, on the base tip                          | either machine    | ~13 min                 |
+| Step              | Runs                                                                                             | Where                 |
+| ----------------- | ------------------------------------------------------------------------------------------------ | --------------------- |
+| Batch Gate        | `gate.yml` on every PR head and every Mergify batch (§ The pipeline since the cut)               | GitHub-hosted runners |
+| Scheduled Health  | the full suite + `health:guards`, every three hours when the base moved (`scheduled-health.yml`) | GitHub-hosted runners |
+| `bun run release` | fast-forward the release branch, wait for the deploy, one request to the app                     | by hand               |
 
 A PR whose base is not the base branch is refused (the API merge lands
-wherever the PR points). `release` moves the release branch only on a record
-about exactly the tip it gated, by plain-refspec push: GREEN, or INFRA at a
-browser step, with a warning (issue #8760). A RED blocks the release, not
-development.
+wherever the PR points). A red Scheduled Health run blocks nothing: it files
+`health-red` issues, repaired forward.
 
-### The batch cadence (ADR 0136 §6)
-
-Moving the full gate to `release` fixed the mutex cost and created a second
-problem the same measurement shows: between releases — 1–2 days observed — a
-red base tip stands, and every worktree born in that window branches from it,
-so each of those sessions debugs a failure that is not theirs. Bisecting at
-release time (⌈log₂ N⌉ health runs for N landings) pays for the diagnosis, not
-for the exposure.
-
-So the full gate keeps its home at `release` and gains a CADENCE between
-releases: `land` appended the merged tip to a landings ledger and detached a
-pure decision (fire on the Nth landing since the last GREEN, or an age after
-the first un-healthed one; dedup by sha; gate the tip current at its start; the
-counter not reset on RED, so the fix-forward was gated at once).
-
-**Replaced by a schedule (ADR 0156 §4, issue #5655).** The ledger
-(`cadence.json`), the cadence script and its pure module,
-`LANDINGS_PER_BATCH` / `MAX_BATCH_AGE_MS`, the health runner and the stale-verdict fallback were
-deleted. The batch gate is `.github/workflows/health.yml` (`bun run health
---scheduled --retry-infra`), and `land` records no landing and detaches
-nothing. The measurements below are the record of why the thresholds were
-what they were.
-
-Amortised: ~10 min of full gate per 10 landings, against the ~17 min per landing
-ADR 0136 measured before it, and an exposure window of ≤ 10 landings or 4 h
-instead of ≤ 2 days.
-
-**Retuned 5 → 10 landings, 2 h → 4 h (issue #5235).** Two machines drain the queue
-in parallel (3 sessions each), roughly doubling the landing rate; at 5 / 2 h the
-batch gate would fire about twice as often and each run holds a machine's heavy
-mutex ~10 min. Doubling both thresholds keeps the runs per hour near the
-single-machine figure, at the price of a wider exposure window
-(≤ 10 landings or 4 h). `FIRE_DEDUP_MS` and `MAX_PENDING_MS` are unchanged.
-
-**Retuned 10 → 20 landings, 4 h → 8 h, and moved off the MacBook (ADR 0154,
-issue #5458).** Measured over the 14 days to 2026-10-11 (`health_detach`,
-`detach.log`): health held the mutex 17–32 min per run and 1–4 h per day —
-252 min on 2026-10-04 — fired mostly by AGE, for batches of 1–4 landings;
-`check:convex-heap` alone was 9–17 min of each run. At the target of 10
-landings/h, 20 / 8 h is one full suite per ~2 h; and the run no longer holds
-the MacBook's mutex at all under topology B': the Huawei's systemd timer
-polled `origin/<base>`, applied the same pure cadence plan
-and ran health against its own self-hosted Convex
-deployment (issues #5467, #5468). The bot refresh steps (`bot:reach`,
-`seed:bot-findings`, `gaps:sync`) leave health for a nightly cron and the
-robustness audit runs weekly, on the same machine (held-out pick agreement
-is run by hand after `verdicts:promote` or `verdicts:exam`, issue #8698). A failed
-vitest project is re-run once before RED (issue #5461): 11 % of health reds
-were flaky.
-
-**Moved to Actions (ADR 0156, ADR 0159; issues #5645, #5655, #6990).** The
-Huawei's timer and its age threshold are gone: `health-early` dispatches
-`health.yml`'s `gate` at the 20th landing since the newest verdict
-(`health:batch-due`), with a 2-hourly cron and the heartbeat as the fallback, on
-the MacBook's one `lane` runner (ADR 0160).
-
-**What a health run is, after the diet (issue #5458).** Only the steps that
-prove the tree. Step costs are the MacBook's `detach.log` over the same 14
-days (green runs, range):
-
-| Step                      | Measured                        | Where now                                                       |
-| ------------------------- | ------------------------------- | --------------------------------------------------------------- |
-| `worktree:init`           | 1–2 s                           | health, offline                                                 |
-| `check:all`               | 1 m 40 s – 2 m 08 s             | health, offline                                                 |
-| `check:gaps`              | < 1 s                           | health, offline (and the lane)                                  |
-| `check:targets`           | ~1 s                            | health, offline (and the lane)                                  |
-| `check:test-hygiene`      | 2–3 s                           | health, offline (and the lane)                                  |
-| `test`                    | 6 m 19 s – 18 m 47 s            | health, offline                                                 |
-| `smoke:browser`           | 149 s at load ~29               | `release` only (`--release`, issue #6143)                       |
-| `check:ui --all`          | 14 m 39 s green                 | by hand only — no automated run (issue #6143)                   |
-| `check:convex-heap`       | 4 m 45 s – 17 m 45 s            | `bun run maintenance`, by hand — never gated                    |
-| `bot:reach`               | 3 m 10 s – 4 m 40 s             | `bun run health:nightly`, when the Bot moved                    |
-| `seed:bot-findings`       | ~1 s                            | `bun run health:nightly`, after `bot:reach`                     |
-| `gaps:sync`               | 1 m 27 s – 3 m 57 s             | `bun run health:nightly`, primary at the tip                    |
-| `derive:sync`             | 4.6 s (+ push); `--fresh` 0.8 s | `bun run housekeeping`, every run; `post-merge sync` (ADR 0157) |
-| robustness audit          | 13 m 30 s – 18 m 51 s           | `bun run health:nightly`, weekly (Sunday night)                 |
-| `verdicts:pick-agreement` | ≈ 400 s                         | by hand, after `verdicts:promote` / `verdicts:exam` (#8698)     |
-
-The offline phase is ~10–15 min. `check:convex-heap` is the first member of a
-third guard tier, `MAINTENANCE_SCRIPTS` (`scripts/lib/health-step.ts`): a
-diagnostic report no gate waits for — a capacity analysis at 35k cards is a
-planning input, not a broken tip. `check-lane.test.ts`'s census places every
-`check:*` script in a lane, in `HEALTH_ONLY_GUARDS` (by measured cost),
-there, or in `PR_RECEIPT_GUARDS` (`check:ui`, by hand, issue #6143). `health:nightly` refreshes the Bot Findings only when `origin/<base>`
-moved the Bot's globs since its last refresh (`nightly.json` beside
-`last.json`), and runs the audits on the weekly night — or on any night once
-the last audit is over eight days old — on the tip the last GREEN or RED
-verdict is about. Neither can red a tip. Both are jobs of `post-merge.yml` on
-any `lane` runner, their state shared through `refs/tolaria/state` (issue
-#5873); topology B' makes the Huawei the usual taker, never a dependency
-(issues #5467, #5468, #5873).
-
-**The verdict is shared state (issue #5462).** A health verdict on one machine
-was a local file (`last.json`, a `RED` marker), so
-the other machine's `queue:plan` kept picking from a tip it could not know was
-red. The verdict (GREEN / RED / infra, sha, step, machine, log pointer) now
-goes through a store — a GitHub commit
-status on the gated sha (`context=health`; the advisory Linux walk's
-`context=ui-walk`, its `ui-walk.gating` flag and `bun run ui:calibrate` went
-with the automated walk, issue #6143). `queue:plan`, `base-health`
-and `health:fix` read through the store on both machines.
-Last writer per sha wins; `infra` never
-overwrites `RED`; `release` on the MacBook re-proves the exact tip and is the
-final authority (ADR 0116 unchanged). RED on tip T blocks NEW picks on both
-machines and holds every non-repair PR in the queue (issue #4964); a second RED
-on the same lineage goes to the RED ladder's revert. (The stale-verdict fallback, a local health run when the
-Huawei's runner went silent, was deleted with the runner, issue #5655.)
-
-**Health judges the tree, not the replay (ADR 0159, issue #6990).** Before
-any gate, a batch run asks `derive:sync --settled` two questions and treats
-them differently. The derived files (the lockfile header's compiler, registry
-and pool hashes, `data/catalogue/*`) against what the tree generates: stale
-is `pending` for one housekeeping period and RED at step `derive:sync` past
-it (ADR 0157) — the tree disagrees with itself. The Bot-play state (a
-`ready` row with no verdict for the definition the tip compiles, the
-header's Bot hash not the tree's): LATE, never stale — `--settled` exits 0
-with a `derived state is late — stale since <t>: <why>` line that rides onto
-the GREEN record (`last.json`'s `derivedLate`, `health-main: derived: …`),
-and past the same grace it files an `area:workflow` issue once (by title,
-naming the Bot-hash commit range and the latest `post-merge` runs). On
-2026-10-25 the old `pending`/RED on a stale Bot hash held the queue three
-hours behind a 75-min replay whose push timed out twice. The replay now runs
-on the fast host (`post-merge.yml#bot-replay`, `HOST_PINNED_JOBS`), its push
-retries a transient refusal with backoff (`PUSH_RETRY_BACKOFF_MS`), a sweep
-whose push still fails is the run's `bot-replay-lockfile` artifact, and
-`health-early`'s `classify` dispatches the batch gate when 20 landings
-separate the tip from the newest verdict (`health:batch-due`) — the cron is
-the fallback.
-
-The store is ONLY the commit status `context=health` (issue #5655 deleted the
-local-file backend, the `health.verdictStore` key, the verdict-store env override and
-the local `RED` / `AMBER` marker files; `last.json` stays as `health-main`'s own
-run record): success / failure / error / pending for
-GREEN / RED / infra / AMBER; description `STATUS · step · machine` plus the
-failing test files while they fit 140 characters; target URL the log when it
-is one). `scripts/lib/health-verdict-store.ts` is the only reader. `bun run
-health:status --json` prints the lineage as one line. **AMBER**: `pr-check`'s `repair-proof` refuses a PR closing the
-`/health-fix` issue whose failing tests all stay red; on its merge,
-`health-early`'s `amber` job runs the failing test files the RED verdict names
-on the merged tip (`repairAmberDecision`, issue #7990, ADR 0156 Amendment VIII).
-All green turns the lineage AMBER at that tip, and picks and non-repair landings
-resume without waiting for the confirming health run. The next GREEN clears
-it; a RED on an AMBER lineage is the SECOND RED, which the
-[RED ladder](../guides/github-pipeline.md#g-red-ladder) reverts. A RED verdict that names no test file, or one naming a corpus test the
-hosted job cannot judge, earns no AMBER: the RED stands until health.
+The batch cadence that once ran the full gate between releases (ADR 0136 §6,
+then the self-hosted health workflow of ADR 0156 §4), its verdict store and the holds it fed
+were deleted with the workflows (issue #12440); their derivation is in
+`git log` of this file.
 
 **Branch names are not literals.** `scripts/lib/branches.ts` is the one
 reader; `deny-guard.sh` reads the same JSON with `jq`;
@@ -1335,10 +1106,7 @@ hashes them and prints one line:
   registry). A new input to one of these guards — a new data file, a new
   imported module outside the globs — owes its glob in the same change.
 - **The bypass.** `TOLARIA_GUARD_CACHE=off` reads no record (it still records a
-  green run). `health-main.ts` sets it through `healthGateEnv`, so
-  `bun run release` and `bun run health` prove every guard from scratch on the
-  tip they gate; the lane gates are what the cache speeds up. Set it by hand to
-  force a run.
+  green run). Set it by hand to force a run.
 
 `format` passes prettier's own `--cache --cache-strategy content`, which keys
 each file by content and prettier's resolved options. The cache lives in
@@ -1505,53 +1273,15 @@ preflighted (`preflight:deployment-skew`, cause `deployment-skew`, issue
 #6143); and `deny-guard` § 4b refuses a `git checkout` / `git switch` of the
 primary to anything but base (escape: `TOLARIA_PRIMARY_OFF_BASE=1`).
 
-**`release`'s one browser step runs apart from the offline gates, and the
-environment never makes it RED** (issues #4962, #6143). Of the walk's first ten verdicts
-inside batch health, nine were RED and none was a product defect — a down
-backend, a sign-in the auth backend refused, rows that said `INFRA` at load
-7–12.5 — and every one raised the marker that stops the queue. The rules
-survive for `smoke:browser`, which speaks `check:ui`'s exit contract:
-
-1. **After the offline gates.** `health-main --release` runs the offline gates,
-   then the browser step in its own worktree with any hold scrubbed. A tip whose
-   offline half already stands GREEN (batch health's record, or the store's)
-   runs only the browser step (`browserStepsOwed`); `--release` is refused
-   under `--under-lock`, and the retired `--ui-all` / `--phase=` are refused
-   outright. The verdict is ONE `last.json` record per tip: offline green +
-   browser green = `GREEN`, and it names the two halves (`offline`,
-   `browser`), which `health:status` prints.
-2. **An environment failure is `infra`, never `RED`.** Exit 2 (a fatal before
-   anything was measured), exit 3 (deployment down), and an exit 1 whose
-   failing rows are ALL `INFRA` (`walkRunVerdict`,
-   `scripts/ui-gate/infra-verdict.ts`) record `infra` (`browser-step`): no
-   marker, and the store keeps the batch GREEN under it (infra never
-   overwrites). Anything else is the tree's: `RED`. `bun run release` promotes
-   on `GREEN`, or on an `infra` at the browser step with a warning: that step
-   measured nothing, and the offline gates had passed (issue #8760, ADR 0116's
-   amendment).
-3. **Offline gates that passed stay good until the tip changes** (issue #8752).
-   However the browser step ended — `RED`, `infra`, or a run killed inside it —
-   the next `release` on that sha runs the step alone, and batch health's
-   `--retry-infra` has nothing to re-run. A moved tip is a different sha, gated
-   whole.
-4. **The offline half is durable before the browser step** (issue #12398).
-   A release-mode run publishes its offline GREEN to the store — marked
-   `browser: owed`, never a release verdict (`releaseDecision` refuses a
-   GREEN whose browser steps are not `green`) — before the browser step
-   starts, and the step's own verdict lands over it (`browser: green`; an
-   INFRA never overwrites it, so the store keeps the offline half and the next
-   release runs the step alone). A live `--release` record (`release: true`
-   in `last.json`, younger than the stale threshold) is not replaced by a
-   scheduled or by-hand run on another sha: it skips with a printed
-   reason (`releaseInFlightSkip`).
-5. **`release --sha=<sha>` promotes an already-proven sha** behind the tip: it
-   must be on `origin/<base>`'s history and descend from the release branch's
-   tip (`promotableShaRefusal`). Its offline half comes from the store's GREEN,
-   else it is gated whole; the browser step runs on that sha and the push moves
-   the release branch to it. The deployment-skew preflight already accepts it:
-   it only requires the primary to contain the walked sha, and an older sha
-   meets newer base code, as a tip does during a 40-minute gate. No fixer runs
-   for a `--sha` release.
+**`release`'s browser step, and the environment that made it RED** (issues
+#4962, #6143). Of the walk's first ten verdicts inside batch health, nine were
+RED and none was a product defect — a down backend, a sign-in the auth backend
+refused, rows that said `INFRA` at load 7–12.5 — and every one raised the
+marker that stopped the queue. That step, the offline-gates-first ordering of
+`release` and the verdict record it wrote are gone: `release` is a
+fast-forward, a deploy and one request to the app (ADR 0191 §4, issue #12434),
+and the browser path is `smoke:browser`, the Batch Gate's batch-only job
+(issue #12426).
 
 So `check:ui` is a standalone command: run by hand to see a change, and once
 a night on every surface. No PR pastes its output.
@@ -1706,16 +1436,15 @@ detached and a signal takes its whole tree down, seen to be gone
 `package.json` wrappers stay for exactly this contract (PR #7519).
 
 The full gate is blocked inside an issue worktree (`feat/issue-N` /
-`fix/issue-N` → exit 1): it is owed on the base tip, by health and by `release`,
+`fix/issue-N` → exit 1): it is owed on the base tip, by Scheduled Health,
 not on a branch tree. `TOLARIA_ALLOW_FULL_SUITE=1` is the escape hatch. The `job`
 tier is exempt: `bot:reach`, `verdicts:search`, `verdicts:pick-agreement` and the
 Bot sweep are not the full gate.
 
-**The AFK side waits for the machine (issue #12060).** One [`lane` runner](../guides/github-pipeline.md#serialising-heavy-work)
-runs one gate at a time (ADR 0156 Amendment I, ADR 0160) and its unit is
-`ProcessType` Interactive, so health and the queue's lane take the cores they
-need first (Amendment VII); `pass` runners are Background, so the owner's
-hand-run sessions outrank AFK work (Amendment X) — and the dispatcher now
+**The AFK side waits for the machine (issue #12060).** Since the cut no
+pipeline gate runs on the owner's machines (ADR 0191 §2); `pass` runners are
+Background, so the owner's hand-run sessions outrank AFK work (ADR 0156
+Amendment X) — and the dispatcher now
 enforces it: a pass is admitted to a host only if its check weight fits the
 host's load budget beside the owner's sessions
 ([host load budget](../guides/github-pipeline.md#afk-dispatch)), so AFK
@@ -1732,7 +1461,7 @@ share one Convex backend and collide; nothing stops them, so don't.
 measurements that shaped them: `git show 92a7e4bbf:docs/agents/quality-gates.md`,
 § CPU admission control.
 
-## Claims and admission — labels, the RED refusal, the queue's depth
+## Claims and admission — labels, the queue's depth
 
 **The claim is the label** (ADR 0156): `in-progress` + assignee, typed as one
 `gh issue edit` by a session (`/next-ticket` § 2) or by the
@@ -1742,13 +1471,6 @@ refuse an issue without it (`claimRefusal`, `lib/claim-labels.ts`; the escape is
 act. A dead claim is judged by `lib/claim-verdict.ts`: an ended `afk-pass` run is
 the only death evidence; a claim with no run (an attended session's) reads
 `suspect` / `live` up to 24 h, then `orphan`.
-
-**RED is the one refusal.** When a RED stands on the latest gated tip,
-`queue:plan` refuses the next pick and prints the sha, the failing step and
-`bun run health:fix`, so no new worktree branches from a tip known red. The queue
-holds every PR that is not a declared repair
-([`base-health`](../guides/github-pipeline.md#g-base-health),
-[a hold](../guides/github-pipeline.md#a-red-dequeue-is-a-hold)), never blaming it.
 
 **The dispatcher admits by the queue's depth** (issue #6988): no new pick while
 open `ready-to-land` PRs reach `afkDispatch.queueMax`; repairs only while open
@@ -2058,9 +1780,9 @@ all of which make the finding stronger rather than weaker:
 - **Tool time is a UNION, not a sum.** Three parallel Bash calls in one turn are
   70 seconds of wall clock, not 150. Summing would have overstated it; the
   figure went UP anyway, because of the third reason.
-- **`check:lane` and `land` were not classified as gates.** Both were bucketed
+- **The lane command and `land` were not classified as gates.** Both were bucketed
   as plain `bun`, which put the two single largest commands by wall time in the
-  window (`check:lane` 334m over 80 runs, `land` 270m over 37) outside the
+  window (the lane 334m over 80 runs, `land` 270m over 37) outside the
   gate/test/build block entirely. Fixed in `telemetry-db.ts`; the report
   classifies from `spans.cmd` at query time, so the whole history is
   reclassified rather than only the rows ingested afterwards.
@@ -2234,7 +1956,7 @@ up.** `gate_runs` is fed by parsing `gate-run.sh`'s own cache dir, but only
 runs whose `command` file exists carry a lane — and that file is itself new
 enough (ADR 0136 §2) that most of the ~100 gate-run directories on this
 machine at the time this was written predate it. The three lanes shown are
-real, from the handful of `land`/`check:lane` runs that ran under the updated
+real, from the handful of `land`/lane runs that ran under the updated
 script; the histogram fills in as ordinary landings replace the older
 directories (they are gitignored and machine-local, so this is a one-machine,
 one-time bootstrap gap, not a recurring one).
@@ -2268,8 +1990,8 @@ the parser is anchored to the lane line, because a gate-run log is the whole
 gate's stdout and a bare `(first: …)` search reads a test's own failure message
 as a forcing path.
 
-Landings that paid NO lane are excluded from both sides: `land` writes no
-`check:lane` line when it skips the lane on an already-gated tip (ADR 0136 §2),
+Landings that paid NO lane are excluded from both sides: `land` wrote no
+lane line when it skipped the lane on an already-gated tip (ADR 0136 §2),
 and a skipped lane is not a `full` one.
 
 **The committed baseline — the 100 landings to 2026-09-22.** Reconstructed from

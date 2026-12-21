@@ -71,7 +71,7 @@ function argCount(source: string, open: number): number {
 export function liveLaneSourceCalls(source: string): LiveCall[] {
     if (/live-walk-file:/.test(source)) return [];
     const lines = source.split("\n");
-    // `pr-fixup.ts` exports an unrelated `classifyLane`: only the one imported
+    // Another module may export an unrelated `classifyLane`: only the one imported
     // from `check-lane` (or defined in a file that wraps it) is the walker.
     const planner = /check-lane["']/.test(source);
     const found: LiveCall[] = [];

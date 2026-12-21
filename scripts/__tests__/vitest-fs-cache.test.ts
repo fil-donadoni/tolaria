@@ -127,19 +127,19 @@ describe("every gate reaches scripts/gate.ts", () => {
 
     // Indirect: a runner that spawns gate.ts for every check it runs.
     for (const [name, file] of [
-        ["check:lane", "scripts/check-lane.ts"],
+        ["batch:gate", "scripts/check-gate.ts"],
     ] as const) {
         it(`${name} spawns its checks through scripts/gate.ts`, () => {
             expect(scripts[name]).toBe(`bun ${file}`);
             expect(readFileSync(join(ROOT, file), "utf8")).toContain(
-                'const GATE = resolve(__dirname, "gate.ts");'
+                'const GATE = resolve(ROOT, "scripts", "gate.ts");'
             );
         });
     }
 
-    // `health` (and `release`, which runs it) steps through package scripts;
-    // the two that run vitest are the direct gate scripts above.
-    it("health's vitest steps are gate scripts", () => {
+    // The steps `release` runs through package scripts; the two that run
+    // vitest are the direct gate scripts above.
+    it("the release's vitest steps are gate scripts", () => {
         expect(HEALTH_SCRIPTS).toEqual(
             expect.arrayContaining(["check:all", "test"])
         );

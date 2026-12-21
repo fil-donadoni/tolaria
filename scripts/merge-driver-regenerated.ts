@@ -30,7 +30,7 @@
  * Exits 0 on a taken side ON PURPOSE: a non-zero exit is how a driver says
  * "conflict markers are in the file, a human must look", which is precisely the
  * manual resolution this exists to abolish. The safety net is the marker — the
- * resolver refuses to let a side-taken artifact reach `check:lane` unresolved.
+ * resolver refuses to let a side-taken artifact reach the gate unresolved.
  */
 import { spawnSync } from "node:child_process";
 import {
