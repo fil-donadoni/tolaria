@@ -18806,4 +18806,58 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 107.3 + CR 608.2h — "target creature you control gets +X/+0 until
+    // end of turn, where X is this creature's power": the pump's power step is
+    // the source's power (`$source.power`, live or last known), a runtime read
+    // the canned smoke scenario does not stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "104baa4e-a3f3-45dc-979d-4c58b659ba1a",
+            name: "Brambleguard Captain",
+            manaCost: "{3}{R}",
+            typeLine: "Creature — Mouse Soldier",
+            oracleText:
+                "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is this creature's power.",
+            layout: "normal",
+            power: "2",
+            toughness: "3",
+        },
+        expected: {
+            name: "Brambleguard Captain",
+            types: ["Creature"],
+            subtypes: ["Mouse", "Soldier"],
+            manaCost: { X: 3, R: 1 },
+            power: 2,
+            toughness: 3,
+            oracleText:
+                "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is this creature's power.",
+            triggerDescriptors: [
+                {
+                    id: "brambleguard-captain-trigger",
+                    oracleText:
+                        "At the beginning of combat on your turn, target creature you control gets +X/+0 until end of turn, where X is this creature's power.",
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "pump",
+                            target: { target: 0 },
+                            power: { ref: "$source.power" },
+                            toughness: 0,
+                            duration: { phase: "end-of-turn" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
