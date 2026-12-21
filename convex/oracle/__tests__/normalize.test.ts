@@ -80,7 +80,7 @@ describe("self reference (CR 201.5)", () => {
         );
     });
 
-    it("never shortens a non-legendary comma name, nor a name with no comma", () => {
+    it("never shortens a non-legendary comma name, nor a name with no seam", () => {
         expect(
             substituteShortName(
                 "Create an Elemental creature token.",
@@ -89,7 +89,7 @@ describe("self reference (CR 201.5)", () => {
             )
         ).toBe("Create an Elemental creature token.");
         expect(
-            shortNameOf("Sidar Kondo of Jamuraa", "Legendary Creature")
+            shortNameOf("Ezio Auditore da Firenze", "Legendary Creature")
         ).toBe(null);
         expect(
             shortNameOf("You, Iterative Playtester", "Legendary Creature")

@@ -108,6 +108,9 @@ function wholeTokenRe(name: string): RegExp {
 /** Short names that are also a word the grammar reads in rules text: an
  *  occurrence cannot be told from the word, so the name is never shortened. */
 const SHORT_NAME_WORDS: ReadonlySet<string> = new Set([
+    "The",
+    "A",
+    "An",
     "You",
     "It",
     "He",
@@ -115,22 +118,45 @@ const SHORT_NAME_WORDS: ReadonlySet<string> = new Set([
     "They",
 ]);
 
+/** The lowercase words that open an epithet after a name ("the Untouchable",
+ *  "of South Lane"). */
+const EPITHET_OPENERS: ReadonlySet<string> = new Set(["the", "of"]);
+
 /**
  * The shortened name a card's own text may use for it (CR 201.5c), or `null`.
  *
- * Only the comma form is derived: a LEGENDARY card whose name contains `, `
- * is shortened to the part before the first comma ("Atraxa" for "Atraxa,
- * Grand Unifier"). A comma-named non-legendary card is a title, not a name
- * with an epithet ("Elemental, My Dear" is not "Elemental"), and a name with
- * no comma ("Sidar Kondo of Jamuraa") has no shortening the text proves —
- * both stay unshortened, so a bare short name in them fails closed.
+ * Only a LEGENDARY card is shortened, and only along a seam its name prints:
+ *
+ * - the comma: the part before the first `, ` ("Atraxa" for "Atraxa, Grand
+ *   Unifier");
+ * - an epithet opened by `the` / `of`: the capitalised words before it
+ *   ("Phage" for "Phage the Untouchable", "Rosie Cotton" for "Rosie Cotton
+ *   of South Lane");
+ * - a two-word name: its first word ("Niv-Mizzet" for "Niv-Mizzet Reborn").
+ *
+ * A comma-named non-legendary card is a title, not a name with an epithet
+ * ("Elemental, My Dear" is not "Elemental"); any other shape ("Captain James
+ * T. Kirk", "Ezio Auditore da Firenze") has no shortening the name proves.
+ * A short name that is also a word the grammar reads is never one. The text
+ * still has to agree: `substituteShortName` drops the shortening when any
+ * occurrence reads as another object ("Sliver creatures", "Captain Kirk").
  */
 export function shortNameOf(name: string, typeLine: string): string | null {
     if (!/\bLegendary\b/.test(typeLine) || name.includes(" // ")) return null;
+    const short = shortNameSeam(name);
+    return short === null || SHORT_NAME_WORDS.has(short) ? null : short;
+}
+
+/** The prefix a legendary name's own shape marks as its short name. */
+function shortNameSeam(name: string): string | null {
     const comma = name.indexOf(", ");
-    if (comma <= 0) return null;
-    const short = name.slice(0, comma);
-    return SHORT_NAME_WORDS.has(short) ? null : short;
+    if (comma >= 0) return comma > 0 ? name.slice(0, comma) : null;
+    const words = name.split(" ");
+    if (!words.every((w) => w.length > 0)) return null;
+    const lead = words.findIndex((w) => !/^\p{Lu}/u.test(w));
+    if (lead === -1) return words.length === 2 ? words[0]! : null;
+    if (lead === 0 || !EPITHET_OPENERS.has(words[lead]!)) return null;
+    return words.slice(0, lead).join(" ");
 }
 
 /**
@@ -146,7 +172,9 @@ export function shortNameOf(name: string, typeLine: string): string | null {
  *   "meld them into Mishra, Lost to Phyrexia");
  * - an em dash after it makes it a flavour-word heading, not a reference
  *   ("• Typhoid Mary — Draw a card.");
- * - alone on its line, or opening one before a comma, it reads as a keyword.
+ * - alone on its line, opening one before a comma, or opening a line that
+ *   holds only one more lowercase word ("Space sculptor"), it reads as a
+ *   keyword.
  */
 function isForeignOccurrence(before: string, after: string): boolean {
     return (
@@ -161,7 +189,8 @@ function isForeignOccurrence(before: string, after: string): boolean {
         /^ (?:(?:of|the|and) ){0,2}[A-Z]/.test(after) ||
         /^, (?:the\b|[A-Z])/.test(after) ||
         /^ —/.test(after) ||
-        (/(?:^|\n)$/.test(before) && /^(?:$|\n|,)/.test(after))
+        (/(?:^|\n)$/.test(before) &&
+            /^(?:$|\n|,| [a-z]+ *(?:$|\n))/.test(after))
     );
 }
 
