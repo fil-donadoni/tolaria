@@ -760,6 +760,22 @@ const isTokenDescriptor = defineFilter<boolean>({
     },
 });
 
+// CR 120.3 — "target creature … that was dealt damage this turn": any source
+// dealt it damage, whatever the result (marked, or -1/-1 counters for infect
+// and wither). Reads the turn-scoped `damagedBySources` history every damage
+// sink appends to, never `damageMarked`, which regeneration clears (CR
+// 701.19a); a permanent that changed zones is a new object with none (CR
+// 400.7).
+const dealtDamageThisTurnDescriptor = defineFilter<true>({
+    lower: (req) => req.dealtDamageThisTurn,
+    checks: {
+        permanent: (card) =>
+            (card.damagedBySources?.length ?? 0) > 0
+                ? null
+                : "Must target a permanent dealt damage this turn",
+    },
+});
+
 // CR 122.1 — "target creature with a stun counter on it" (Floodpits
 // Drowner): at least one counter of the named kind. Reads the live
 // `CardInstanceState.counters`, the same map `EffectCardFilter.hasCounter`
@@ -1760,6 +1776,7 @@ export const PERMANENT_FILTER_KEYS = [
     "sameController",
     "controlledByPlayerId",
     "isToken",
+    "dealtDamageThisTurn",
     "hasCounter",
     "mvAtMostControllerGraveyardSize",
     "controlledSinceTurnStart",
@@ -1876,6 +1893,8 @@ export const REGISTRY = {
     putIntoGraveyardThisTurn:
         putIntoGraveyardThisTurnDescriptor as FilterDescriptor<unknown>,
     isToken: isTokenDescriptor as FilterDescriptor<unknown>,
+    dealtDamageThisTurn:
+        dealtDamageThisTurnDescriptor as FilterDescriptor<unknown>,
     hasCounter: hasCounterDescriptor as FilterDescriptor<unknown>,
     mvAtMostControllerGraveyardSize:
         mvAtMostControllerGraveyardSizeDescriptor as FilterDescriptor<unknown>,
@@ -1917,6 +1936,7 @@ export type PermanentFilterValues = Partial<{
     sameController: boolean;
     controlledByPlayerId: string;
     isToken: boolean;
+    dealtDamageThisTurn: true;
     hasCounter: { type: string };
     mvAtMostControllerGraveyardSize: true;
     controlledSinceTurnStart: boolean;

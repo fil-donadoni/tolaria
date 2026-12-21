@@ -1578,6 +1578,7 @@ export const PENDING_TARGET_FILTER_KEYS = {
     zoneOwnerId: true,
     controlledByPlayerId: true,
     putIntoGraveyardThisTurn: true,
+    dealtDamageThisTurn: true,
     isToken: true,
     hasCounter: true,
     mvAtMostControllerGraveyardSize: true,

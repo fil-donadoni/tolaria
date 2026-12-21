@@ -4798,6 +4798,9 @@ export type PendingTarget = {
      *  TargetRequirement.putIntoGraveyardThisTurn; the graveyard card must
      *  wear the stamp of the same name. */
     putIntoGraveyardThisTurn?: true;
+    /** CR 120.3 — propagated from TargetRequirement.dealtDamageThisTurn;
+     *  the permanent must carry a non-empty `damagedBySources`. */
+    dealtDamageThisTurn?: true;
     /** Restricts legal permanent targets by token-ness (CR 111.5, issue
      *  #1195). `true` keeps ONLY tokens; `false` keeps ONLY nontoken
      *  permanents. Propagated from TargetRequirement.isToken. */

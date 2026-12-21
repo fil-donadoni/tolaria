@@ -21904,6 +21904,16 @@
         "source": "compiled"
     },
     {
+        "name": "Crushing Pain",
+        "scryfallId": "c58b4374-1a50-4574-8493-f5535c1020e8",
+        "oracleId": "34424168-1353-46a9-9e60-d09a344c3573",
+        "firstSet": "chk",
+        "firstPrintId": "c58b4374-1a50-4574-8493-f5535c1020e8",
+        "firstPrintSet": "chk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Crushing Vines",
         "scryfallId": "c59b3653-5a50-48f2-bcf1-ab305ef30902",
         "oracleId": "aebe0ba5-70b2-406b-b53b-03b12a95c2c2",
@@ -27785,6 +27795,16 @@
         "firstPrintId": "e8408a52-d34a-4e03-9312-700dec75d844",
         "firstPrintSet": "rtr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Downwind Ambusher",
+        "scryfallId": "55cfd628-933a-4d3d-b2e5-70bc86960d1c",
+        "oracleId": "1e0a2709-2cd2-4954-81ca-60654ab03d7c",
+        "firstSet": "blb",
+        "firstPrintId": "55cfd628-933a-4d3d-b2e5-70bc86960d1c",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -35112,6 +35132,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fatal Blow",
+        "scryfallId": "044dc7c2-6198-4526-b79a-f3d8ee7a157a",
+        "oracleId": "16774611-c004-4383-b4e1-4a43a9b1f4aa",
+        "firstSet": "wth",
+        "firstPrintId": "044dc7c2-6198-4526-b79a-f3d8ee7a157a",
+        "firstPrintSet": "wth",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Fatal Fumes",
         "scryfallId": "967aa636-a11d-4c5c-ba85-648734b295c2",
         "oracleId": "359ceca4-7063-4089-8088-ba54bc6fb7cf",
@@ -35177,6 +35207,16 @@
         "firstPrintId": "7e4becff-8280-4e29-a370-bf82fb6734d5",
         "firstPrintSet": "ala",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Fathom Fleet Cutthroat",
+        "scryfallId": "e83500ed-8c46-488e-bd8e-197bedb8f4bd",
+        "oracleId": "e90e3f58-1197-41c1-81c5-008e946eb539",
+        "firstSet": "xln",
+        "firstPrintId": "e83500ed-8c46-488e-bd8e-197bedb8f4bd",
+        "firstPrintSet": "xln",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -36406,6 +36446,16 @@
         "firstSet": "dsk",
         "firstPrintId": "648da934-71f6-4945-a08f-09698414417b",
         "firstPrintSet": "dsk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Final-Sting Faerie",
+        "scryfallId": "fb237de0-bf73-445f-a42b-c3da4cd35973",
+        "oracleId": "299765d8-72b9-4ada-a607-efb36aa0f5db",
+        "firstSet": "mor",
+        "firstPrintId": "fb237de0-bf73-445f-a42b-c3da4cd35973",
+        "firstPrintSet": "mor",
         "rarity": "common",
         "source": "compiled"
     },
@@ -49886,6 +49936,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hooded Assassin",
+        "scryfallId": "05d4da1d-5b8c-43be-aa30-22df69c0cc23",
+        "oracleId": "a3f76c99-b608-425e-83ca-675acb7c2693",
+        "firstSet": "frf",
+        "firstPrintId": "05d4da1d-5b8c-43be-aa30-22df69c0cc23",
+        "firstPrintSet": "frf",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Hooded Kavu",
         "scryfallId": "5464b80a-22fe-42c7-a839-31667712fb2d",
         "oracleId": "52934f16-eb9b-4d0a-b372-155461660f6e",
@@ -54291,6 +54351,16 @@
         "firstPrintId": "65dd1364-ff36-4cb9-ad93-e6fcbcb942cf",
         "firstPrintSet": "ons",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Jarl of the Forsaken",
+        "scryfallId": "f5b12c6c-c3d6-4b8a-bed4-d61f67f565b9",
+        "oracleId": "294c1fed-9473-4fbe-b10e-71a7a432b98d",
+        "firstSet": "khm",
+        "firstPrintId": "f5b12c6c-c3d6-4b8a-bed4-d61f67f565b9",
+        "firstPrintSet": "khm",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -61815,6 +61885,16 @@
         "firstPrintSet": "drk"
     },
     {
+        "name": "Lurking Deadeye",
+        "scryfallId": "43925a8d-dd02-4907-929e-c015d678bb49",
+        "oracleId": "d1dd27eb-ba7b-4d5d-a36c-3f350df2ad51",
+        "firstSet": "iko",
+        "firstPrintId": "43925a8d-dd02-4907-929e-c015d678bb49",
+        "firstPrintSet": "iko",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Lurking Nightstalker",
         "scryfallId": "002715a3-b84f-40ba-8fa9-6b2854626f4d",
         "oracleId": "8c17f48b-467e-4953-85d0-221cef5b3bff",
@@ -63163,6 +63243,16 @@
         "firstSet": "tmp",
         "firstPrintId": "cdff306c-1c7e-49ae-b10f-99e1927bbef1",
         "firstPrintSet": "tmp",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Manticore",
+        "scryfallId": "3b3d9117-724a-4b67-be27-142b9c283788",
+        "oracleId": "fe35b55e-52ae-428e-b27e-817ee78b5d8c",
+        "firstSet": "afr",
+        "firstPrintId": "3b3d9117-724a-4b67-be27-142b9c283788",
+        "firstPrintSet": "afr",
         "rarity": "common",
         "source": "compiled"
     },
@@ -66232,6 +66322,16 @@
         "firstPrintId": "73d51a3c-95c0-4810-b847-4b8afd12fd64",
         "firstPrintSet": "tmp",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Mirrodin Avenged",
+        "scryfallId": "750b2090-7fd4-4048-a148-9a5fc7b6f265",
+        "oracleId": "ec83f398-31af-484d-b6d2-8c7add142260",
+        "firstSet": "mom",
+        "firstPrintId": "750b2090-7fd4-4048-a148-9a5fc7b6f265",
+        "firstPrintSet": "mom",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -72103,6 +72203,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ogre Siegebreaker",
+        "scryfallId": "0aba1c64-c552-4aeb-b669-da885c8c75b2",
+        "oracleId": "1432db6a-9466-48f6-9011-60728c437608",
+        "firstSet": "m20",
+        "firstPrintId": "0aba1c64-c552-4aeb-b669-da885c8c75b2",
+        "firstPrintSet": "m20",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ogre Taskmaster",
         "scryfallId": "d674a92e-b268-48f7-b082-f8ca2e63d43b",
         "oracleId": "5604f04e-fd72-41bf-906f-eb89d4a3475d",
@@ -72714,6 +72824,16 @@
         "firstPrintId": "66d80dd1-b944-4cb2-8578-b4dbcabbbc1e",
         "firstPrintSet": "c13",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Opportunist",
+        "scryfallId": "ae0026c0-8f61-4485-8909-6a44c2ca9169",
+        "oracleId": "5b5524f7-3c68-4c7b-be1b-745ffcad8006",
+        "firstSet": "tmp",
+        "firstPrintId": "ae0026c0-8f61-4485-8909-6a44c2ca9169",
+        "firstPrintSet": "tmp",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -79947,6 +80067,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Qutrub Forayer",
+        "scryfallId": "7475ecf6-23f5-45af-9ef0-ac7923bbc9cb",
+        "oracleId": "500ccb61-83b0-4b1f-ada6-65850ed5a825",
+        "firstSet": "fin",
+        "firstPrintId": "7475ecf6-23f5-45af-9ef0-ac7923bbc9cb",
+        "firstPrintSet": "fin",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Rabanastre, Royal City",
         "scryfallId": "c44c9bbe-f4c6-41cf-b3c3-b943f4011bc1",
         "oracleId": "bd39e333-b0b8-4a85-8645-d77f4a3941db",
@@ -85391,6 +85521,16 @@
         "firstSet": "rav",
         "firstPrintId": "8f43fb78-497b-4a05-84cd-d2aca4b2db1b",
         "firstPrintSet": "rav",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Rooftop Assassin",
+        "scryfallId": "e4e4311a-8583-4cf0-8126-508dbfbcddb6",
+        "oracleId": "f3baef8c-f8d7-4cb2-b5cc-b889a991e4e8",
+        "firstSet": "otj",
+        "firstPrintId": "e4e4311a-8583-4cf0-8126-508dbfbcddb6",
+        "firstPrintSet": "otj",
         "rarity": "common",
         "source": "compiled"
     },
@@ -101143,6 +101283,16 @@
         "source": "compiled"
     },
     {
+        "name": "Stingblade Assassin",
+        "scryfallId": "b71b7dd9-6a1d-4c71-873b-782a0a2e7d1d",
+        "oracleId": "7938112a-3832-42b4-b123-27a42c06a290",
+        "firstSet": "woe",
+        "firstPrintId": "b71b7dd9-6a1d-4c71-873b-782a0a2e7d1d",
+        "firstPrintSet": "woe",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Stingcaster Mage",
         "scryfallId": "2d8e8e5f-3bf5-490d-aa9c-9df2b26f1460",
         "oracleId": "056b651e-e0e2-4333-9235-d1ffe8fcca29",
@@ -113633,6 +113783,16 @@
         "source": "compiled"
     },
     {
+        "name": "Unsparing Boltcaster",
+        "scryfallId": "204f5e5e-d87f-4aee-84e3-28afe8e21591",
+        "oracleId": "0a56a33b-033f-4398-8dc1-e531be059710",
+        "firstSet": "tdm",
+        "firstPrintId": "204f5e5e-d87f-4aee-84e3-28afe8e21591",
+        "firstPrintSet": "tdm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Unspeakable Symbol",
         "scryfallId": "2cc4601b-5f34-4733-8c32-9779de4c502c",
         "oracleId": "a5690d5f-633c-4a1e-afba-5fd79dcbf20e",
@@ -117789,6 +117949,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vraska's Finisher",
+        "scryfallId": "f89fa379-7fae-4fbf-8e31-0ef3645353c5",
+        "oracleId": "5df16529-6f1d-4978-b364-97d91abac441",
+        "firstSet": "war",
+        "firstPrintId": "f89fa379-7fae-4fbf-8e31-0ef3645353c5",
+        "firstPrintSet": "war",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Vryn Wingmare",
         "scryfallId": "a34291dc-103f-493d-b217-bd1b0e946d8d",
         "oracleId": "c7c241f2-d3cc-4032-a9da-149de73c2539",
@@ -121677,6 +121847,16 @@
         "source": "compiled"
     },
     {
+        "name": "Witch's Mist",
+        "scryfallId": "651c7735-088d-495b-a58f-69abf4cac197",
+        "oracleId": "4327225e-140f-45a4-a56f-dcf472f6c062",
+        "firstSet": "fut",
+        "firstPrintId": "651c7735-088d-495b-a58f-69abf4cac197",
+        "firstPrintSet": "fut",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Witch's Web",
         "scryfallId": "0d021207-76be-4bc9-bb71-df991a04d8d8",
         "oracleId": "6ec9a14a-0a62-4f8a-9147-3cab01411a65",
@@ -123196,6 +123376,16 @@
         "firstPrintId": "760c0369-c2e4-4bd7-a301-9f707f5f48a8",
         "firstPrintSet": "bro",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "You Are Already Dead",
+        "scryfallId": "768727ce-4f84-4527-8d69-3c9b7877b748",
+        "oracleId": "c1157d79-38ea-4a88-b346-7b12614ff78a",
+        "firstSet": "neo",
+        "firstPrintId": "768727ce-4f84-4527-8d69-3c9b7877b748",
+        "firstPrintSet": "neo",
+        "rarity": "common",
         "source": "compiled"
     },
     {
