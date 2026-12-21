@@ -22,7 +22,7 @@ export function blockedWithoutBlockerLabel(
     const departed = blockedAttackersWithoutBlocker(combat).get(cardId);
     if (!departed) return null;
     if (departed.length === 0) {
-        return "Blocked — its blockers were removed from combat";
+        return "Blocked — no blocker is left in combat";
     }
     const names = departed.map((id) => departedName(id, allPlayers));
     const noun = departed.length === 1 ? "blocker" : "blockers";

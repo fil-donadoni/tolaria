@@ -312,7 +312,10 @@ function departedName(
         const card = [...player.graveyard, ...player.exile].find(
             (c) => c.id === id
         );
-        if (card) return names.nameOf(card);
+        // A face-down card the seat cannot identify names nothing.
+        if (card && definitionOf(card.card.id)) {
+            return names.nameOf(card);
+        }
     }
     return null;
 }
@@ -345,7 +348,7 @@ function combatLines(
         const known = departedNames.filter((n): n is string => n !== null);
         const why =
             departed.length === 0
-                ? "its blockers were removed from combat"
+                ? "no blocker is left in combat"
                 : known.length === departed.length
                   ? `its ${departed.length === 1 ? "blocker" : "blockers"}, ${known.join(" and ")}, left the battlefield`
                   : `its ${departed.length === 1 ? "blocker" : "blockers"} left the battlefield`;
