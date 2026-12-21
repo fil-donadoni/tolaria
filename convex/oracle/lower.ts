@@ -371,7 +371,12 @@ function censusGrantedKeywords(
         if (sentence.kind === undefined) {
             for (const frame of sentence.frames) {
                 if (frame.frame === "gate")
-                    censusGrantedKeywords([frame.effect], acc);
+                    censusGrantedKeywords(
+                        frame.otherwise === undefined
+                            ? [frame.effect]
+                            : [frame.effect, frame.otherwise],
+                        acc
+                    );
                 if (frame.frame === "controlledPermanentsKeyword")
                     for (const keyword of frame.keywords)
                         censusGrantedKeyword(keyword, acc);

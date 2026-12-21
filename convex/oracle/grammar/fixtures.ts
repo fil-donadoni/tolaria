@@ -63,6 +63,10 @@ const GOSSIPS_TALENT_CARD: OracleCard = {
     layout: "class",
 };
 
+const THOUGHT_STALKER_WARLOCK_TRIGGER =
+    "When this creature enters, choose target opponent. If they lost life this turn, they reveal their hand, you choose a nonland card from it, and they discard that card. Otherwise, they discard a card.";
+const THOUGHT_STALKER_WARLOCK_TEXT = `Menace (This creature can't be blocked except by two or more creatures.)\n${THOUGHT_STALKER_WARLOCK_TRIGGER}`;
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
@@ -18708,6 +18712,96 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     op: "libraryLook",
                     action: "shuffle",
                     player: "controller",
+                },
+            ],
+        },
+    },
+    // CR 115.1d + CR 119.3 + CR 608.2c — "choose target opponent. If they lost
+    // life this turn, <A>. Otherwise, <B>.": the announced player's per-turn
+    // life-loss tally, which the canned smoke scenario never moves off zero,
+    // gates a Duress pick-and-discard against a plain one-card discard.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "25a63171-a1a0-4c61-ac61-49bb59fe83c1",
+            name: "Thought-Stalker Warlock",
+            manaCost: "{2}{B}",
+            typeLine: "Creature — Lizard Warlock",
+            oracleText: THOUGHT_STALKER_WARLOCK_TEXT,
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Thought-Stalker Warlock",
+            types: ["Creature"],
+            subtypes: ["Lizard", "Warlock"],
+            manaCost: { X: 2, B: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText: THOUGHT_STALKER_WARLOCK_TEXT,
+            staticAbilities: ["menace"],
+            triggerDescriptors: [
+                {
+                    id: "thought-stalker-warlock-trigger",
+                    oracleText: THOUGHT_STALKER_WARLOCK_TRIGGER,
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "player",
+                        count: 1,
+                        controller: "opponent",
+                    },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    lifeLostThisTurn: { of: { target: 0 } },
+                                },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "reveal",
+                                    player: { target: 0 },
+                                    zone: "hand",
+                                },
+                                {
+                                    op: "choice",
+                                    kind: "choose-hand-card",
+                                    player: "controller",
+                                    zoneOwnerId: { target: 0 },
+                                    zone: "hand",
+                                    filter: { excludeType: "Land" },
+                                    count: 1,
+                                    prompt: "Choose a nonland card from that player's hand.",
+                                    bind: "$picked1",
+                                },
+                                {
+                                    op: "discard",
+                                    player: { target: 0 },
+                                    cards: { ref: "$picked1" },
+                                },
+                            ],
+                            else: [
+                                {
+                                    op: "choice",
+                                    kind: "discard-hand",
+                                    player: { target: 0 },
+                                    zone: "hand",
+                                    count: 1,
+                                    prompt: "Discard a card.",
+                                    bind: "$discard2",
+                                },
+                                {
+                                    op: "discard",
+                                    player: { target: 0 },
+                                    cards: { ref: "$discard2" },
+                                },
+                            ],
+                        },
+                    ],
                 },
             ],
         },

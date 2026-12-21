@@ -488,6 +488,12 @@ export type FrameIR =
           readonly frame: "gate";
           readonly condition: GateConditionIR;
           readonly effect: EffectSentenceIR;
+          /**
+           * CR 608.2c — "Otherwise, <effect>": what happens instead when the
+           * condition does not hold. Folded by `assembleSentences` only
+           * behind a chosen player's branch; absent = nothing happens.
+           */
+          readonly otherwise?: EffectSentenceIR;
       }
     | {
           /**
@@ -1210,7 +1216,17 @@ export type GateConditionIR =
      * <effect>": the resolving spell was cast, and not from its controller's
      * hand. A spell site only: "this spell" names nothing else.
      */
-    | { readonly kind: "cast-not-from-hand" };
+    | { readonly kind: "cast-not-from-hand" }
+    /**
+     * CR 119.3 + CR 608.2c — "If they lost life this turn, <effect>": the
+     * named player's per-turn life-loss tally is above zero as the ability
+     * resolves (losing 0 life never enters it). `player` is the player a
+     * "Choose target opponent." sentence announced.
+     */
+    | {
+          readonly kind: "player-lost-life-this-turn";
+          readonly player: PlayerRefIR;
+      };
 
 /** Every keyword spelling the vocabulary reads, longest first so "first
  *  strike" wins over a shorter prefix, as one regex alternation. */
