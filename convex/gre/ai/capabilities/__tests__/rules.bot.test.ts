@@ -902,10 +902,11 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Vault Robber",
             "Collector's Vault",
             "Treasure Vault",
-            // Control of a land, by an Aura that enchants only a land: one
-            // more land in play.
+            // Control of a land, by an Aura that enchants only a land or a
+            // script that takes a target land: one more land in play.
             "Annex",
             "Conquer",
+            "Orcish Squatters",
             // Mana as the permanent leaves play, against what the ability
             // costs to activate only: its body was paid for.
             "Darigaaz's Attendant",
