@@ -1118,5 +1118,15 @@
         "file": "src/lib/__tests__/portrait-board-bands.test.ts",
         "test": "the opponent's seat ring by their hand (issue #13112) > the hand strip ends PORTRAIT_OPPONENT_SEAT_W short of the right edge",
         "reason": "Class drift tie: the hand strip class spelling must follow PORTRAIT_OPPONENT_SEAT_W (same file, Tailwind needs a literal class)"
+    },
+    {
+        "file": "scripts/__tests__/gap-issues.test.ts",
+        "test": "KIND_UMBRELLA — one umbrella per kind, no band partition (issue #13737) > every kind has its own umbrella, none shared and none retired",
+        "reason": "Partition check: umbrellas are pairwise distinct and disjoint from RETIRED_UMBRELLAS, two independently declared constants."
+    },
+    {
+        "file": "scripts/__tests__/tagger-nominations.test.ts",
+        "test": "Tagger rows: which tags nominate for which sample > every row names its tags by stable id, with the slug to read",
+        "reason": "Census: every TAGGER_ROWS ref carries a UUID id and a non-empty slug; a slug pasted as id would nominate nothing."
     }
 ]
