@@ -388,10 +388,24 @@ describe("the must tier as the suite (issue #13842)", () => {
 
     it("counts the refusals by reason, the registry's and the predicate's", () => {
         const none = asPredicate(store, false);
-        const out = mustSuiteExport([none, all, { ...all, label: "all 2" }], {
+        // A Must-not ruling out a move never offered: the registry's own
+        // `unconstraining` gap, beside the predicate lowering's two.
+        const nothingRuledOut: BladeScenario = {
+            ...store,
+            label: `${store.label} (rules out a move never offered)`,
+            expect: { mustNot: [{ kind: "summon-companion" }] },
+        };
+        const out = mustSuiteExport([none, all, nothingRuledOut], {
             catalogueVersion: "test",
         });
         expect(out.entries).toEqual([]);
+        expect(out.summary.refusals[2]).toEqual({
+            verdictId: `registry:${nothingRuledOut.label}`,
+            reason: "unconstraining",
+            refused: expect.stringContaining(
+                "the registry Verdict is refused (unconstraining)"
+            ),
+        });
         expect(out.summary.byReason).toEqual([
             { reason: "unconstraining", count: 2 },
             { reason: "no-match", count: 1 },
