@@ -149,6 +149,17 @@ export type TriggerConditionIR =
           readonly atLeast: number;
       }
     /**
+     * CR 603.4 + CR 402.1 — "if that player has one or fewer cards in hand":
+     * the hand size of the player the head names, at most `atMost`. "that
+     * player" is anaphora: lowering binds it to the head's named player, or
+     * refuses the line.
+     */
+    | {
+          readonly kind: "hand-count";
+          readonly player: "that-player";
+          readonly atMost: number;
+      }
+    /**
      * CR 702.33e + CR 702.33f — "if it was kicked with its {R} kicker": the
      * permanent the trigger is printed on came from a spell whose NAMED kicker
      * was paid. Lowering resolves the printed cost to the card's kicker id.
@@ -523,6 +534,9 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
         if (lifeChanged !== undefined) return ok(lifeChanged);
         const domain = clause.match(BASIC_LAND_TYPES);
         if (domain !== null) return readBasicLandTypes(domain[1]!, span);
+        const handAtMost = clause.match(THAT_PLAYER_HAND_AT_MOST);
+        if (handAtMost !== null)
+            return readThatPlayerHandAtMost(handAtMost[1]!, span);
         if (COMPARATIVE_CONTROLS.test(clause))
             return comparativeControlsRule.run(clause, ctx);
         if (AND_EMPTY_HAND.test(clause))
@@ -650,6 +664,10 @@ const YOU_ARE_MONARCH = /^you're the monarch$/;
 /** CR 305.6 — the domain count, over the triggering player's lands. */
 const BASIC_LAND_TYPES =
     /^there are (\S+) or more basic land types among lands that player controls$/;
+
+/** CR 402.1 — the triggering player's hand size, read from above. */
+const THAT_PLAYER_HAND_AT_MOST =
+    /^that player has (\S+) or fewer cards in hand$/;
 
 /**
  * CR 603.4 — "you control no Goblins", "defending player controls no Walls",
@@ -893,6 +911,25 @@ function readBasicLandTypes(
         kind: "basic-land-types" as const,
         player: "that-player" as const,
         atLeast,
+    });
+}
+
+/**
+ * CR 402.1 — "one or fewer" and "two or fewer" are the thresholds the corpus
+ * prints behind "that player"; any other word is a threshold nobody prints,
+ * refused rather than read.
+ */
+function readThatPlayerHandAtMost(
+    word: string,
+    span: string
+): RuleResult<TriggerConditionIR> {
+    const atMost = /^[a-z]+$/.test(word) ? readNumberWord(word) : null;
+    if (atMost !== 1 && atMost !== 2)
+        return fail(`"${word}" is not a printed hand-size threshold`, span);
+    return ok({
+        kind: "hand-count" as const,
+        player: "that-player" as const,
+        atMost,
     });
 }
 
