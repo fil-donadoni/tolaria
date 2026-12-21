@@ -201,6 +201,38 @@ export const eternalFlame = defineCard(() => ({
     // NOT DSL-migratable (ADR 0045): the "half X, rounded up" rider is
     // arithmetic (Math.ceil(X/2)) — the value grammar is literal/ref/count with
     // no arithmetic. Stays resolve().
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "dealDamage",
+            amount: {
+                count: {
+                    zone: "battlefield",
+                    controller: "controller",
+                    filter: { type: "Land", subtype: "Mountain" },
+                },
+            },
+            to: { target: 0 },
+        },
+        {
+            op: "dealDamage",
+            amount: {
+                divide: {
+                    value: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: "Land", subtype: "Mountain" },
+                        },
+                    },
+                    by: 2,
+                    rounding: "up",
+                },
+            },
+            to: { player: "controller" },
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (!target) return;
@@ -529,6 +561,14 @@ export const manaClash = defineCard(() => ({
     // grammar rule cannot close that; it needs its own Op, which waits for a
     // second card of the same shape (issue #1917's card-#2 rule).
     // protocol card: a two-player per-round flip loop no Op expresses; stays resolve().
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // One round: each coin's tails is 1 damage to its flipper. The repeat
+    // until both come up heads is left out.
+    aiEffects: [
+        { op: "dealDamage", amount: 1, to: { target: 0 } },
+        { op: "dealDamage", amount: 1, to: { player: "controller" } },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "player") return;

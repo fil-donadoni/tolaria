@@ -22371,6 +22371,89 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #13350, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
     // -----------------------------------------------------------------------
+    // Issue #13768 — a direct-damage closure is worth its damage. Curse
+    // Artifact's upkeep trigger is a `resolve()`; until it carried an
+    // `aiEffects` sketch (2 damage to the enchanted artifact's controller) no
+    // valuer read it, and in hand it sat at the blind `base + MV` floor (48),
+    // level with Haunting Wind, an AI-blind closure of the same mana value
+    // and colour. The sketch lifts it to 63. Same searched discard-as-cost
+    // shape as the Path to Exile pair above; neither hand card is castable
+    // off one Mountain, so the pick is the latent valuation's. The opposing
+    // Ornithopter is the artifact the Aura would enchant. Discarding Haunting
+    // Wind and keeping both are equally right: the claim is that Curse
+    // Artifact stays. The twin reverses the hand order.
+    // -----------------------------------------------------------------------
+    {
+        label: "direct-damage closure: keeps Curse Artifact over Haunting Wind to a discard cost (issue #13768)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Curse Artifact", owner: "me", zone: "hand" },
+                { name: "Haunting Wind", owner: "me", zone: "hand" },
+                { name: "Ornithopter", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                !activationDiscardsCard(state, "me", move, "Curse Artifact"),
+            describe:
+                "never names Curse Artifact for Dwarven Armorer's discard cost",
+        },
+        note: "Issue #13768. Measured with `blade:probe`: 20/20 at 100, 200 and 400 iterations, ROBUST, as is the twin. Proof-of-failure: Curse Artifact without its `aiEffects` sketch falls back to its 48-point floor, level with Haunting Wind, and the Bot names Curse Artifact on 3 of its 5 seeds, and on 8 of 20 at 200 iterations (WRONG).",
+    },
+    {
+        label: "direct-damage closure: keeps Curse Artifact over Haunting Wind to a discard cost (hand order reversed, issue #13768)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Haunting Wind", owner: "me", zone: "hand" },
+                { name: "Curse Artifact", owner: "me", zone: "hand" },
+                { name: "Ornithopter", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                !activationDiscardsCard(state, "me", move, "Curse Artifact"),
+            describe:
+                "never names Curse Artifact for Dwarven Armorer's discard cost",
+        },
+        note: "Issue #13768, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
+    // -----------------------------------------------------------------------
     // Issue #13591 — a mana closure is worth the mana its script reads. The
     // four closures that add an amount the game decides (Sacrifice, Burnt
     // Offering, Priest of Yawgmoth, Spoils of Evil) had no script a valuer

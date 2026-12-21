@@ -74,6 +74,18 @@ export const banshee = defineCard(() => ({
             // floor(X/2) and ceil(X/2) — ARITHMETIC (division) the value grammar
             // has no construct for. `{ X: true }` supplies X but cannot halve it.
             // Classifier over-count (folds dealDamage + getX, blind to the math).
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Half X each way: `divide` takes no X, so each half reads X, and the
+            // trade between the target and its controller stays even.
+            aiEffects: [
+                { op: "dealDamage", amount: { X: true }, to: { target: 0 } },
+                {
+                    op: "dealDamage",
+                    amount: { X: true },
+                    to: { player: "controller" },
+                },
+            ],
             resolve: (ctx: SpellContext) => {
                 const x = ctx.getX();
                 const toTarget = Math.floor(x / 2);
@@ -156,6 +168,16 @@ export const curseArtifact = defineCard(() => ({
             // `opponent` / `{ target }` / `{ controllerOf }` all name
             // something other than an aura's host-controller). Stays
             // resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Its way out, sacrificing the enchanted artifact, is left out.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: 2,
+                    to: { player: { ref: "$host.controller" } },
+                },
+            ],
             resolve: (ctx) => {
                 const hostId = ctx.getAttachedToId();
                 if (hostId === undefined) return; // host gone — nothing to do
@@ -293,6 +315,22 @@ export const inquisition = defineCard(() => ({
     manaCost: { X: 2, B: 1 },
     types: ["Sorcery"],
     targetRequirement: { type: "player", count: 1 },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The reveal is left out.
+    aiEffects: [
+        {
+            op: "dealDamage",
+            amount: {
+                count: {
+                    zone: "hand",
+                    controller: { target: 0 },
+                    filter: { color: "W" },
+                },
+            },
+            to: { target: 0 },
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const [target] = ctx.targets;
         if (target?.type !== "player") return;

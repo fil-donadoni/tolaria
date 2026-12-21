@@ -158,3 +158,29 @@ untagged: the owner's NOs (Lightning Bolt, Sulfuric Vortex, Oath of Lim-Dûl,
 Sengir Vampire, Screaming Nemesis, Spirit Link, Palantír of Orthanc) and
 the unjudged Justice and Lich. Hypnotic Specter is now tagged, beside the
 other self triggers on damage to an opponent the owner said yes to.
+
+## Fourth reading: closures sketched (issue #13768)
+
+> **Measured at base `75282be4e` (2026-12-21)**, by `capabilities:derive`
+> on the base and on the branch.
+
+The enabler reads scripts only, so a closure (`resolve()`) that hurts an
+opponent was a miss. 22 closures now carry an `aiEffects` sketch, the
+script the Bot and the derivator read and never run, and the rule reads one
+more shape: the controller of a damage event's source, when the head lets
+that source be an opponent's (Justice).
+
+| Rule                    | Base | Now | Added |
+| ----------------------- | ---: | --: | ----- |
+| `direct-damage.enabler` |  838 | 860 | Backfire, Banshee, Curse Artifact, Dingus Egg, Eternal Flame, Game of Chaos, Icequake, Inquisition, Justice, Maddening Wind, Mana Clash, Mind Whip, Monsoon, Power Surge, Sheoldred, the Apocalypse, Stench of Evil, Storm Seeker, The Rack, Thelon's Chant, Tourach's Chant, Vexing Arcanix, Volcanic Eruption |
+
+None left the tag. Other tags moved with the sketches: Volcanic Eruption
+gains the land, creature and mass removal tags and three hate tags, Banshee
+and Eternal Flame a removal tag, Game of Chaos `aggro.hate`. Ten closures
+lose the `cheat` payoff an opaque body gave them.
+
+Mind Bomb has no sketch. Its honest sketch is 3 damage to each player, which
+nets the Bot's value to zero, and the `ai:allowlist` guard refuses a new
+sketch that leaves a card at its floor (issue #5150). It stays untagged.
+Goblin Medics is not in the catalogue. Super-Duper Death Ray waits for its
+mechanic.

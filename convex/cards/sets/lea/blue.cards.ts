@@ -1443,6 +1443,22 @@ export const volcanicEruption = defineCard(() => ({
         subtypeFilter: "Mountain",
         count: "X",
     },
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The damage is X, as if every target Mountain is destroyed.
+    aiEffects: [
+        {
+            op: "forEach",
+            select: { set: "targets" },
+            effects: [{ op: "destroy", target: { ref: "$each" } }],
+        },
+        {
+            op: "dealDamageToEach",
+            amount: { X: true },
+            creatures: {},
+            players: "each",
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         // CR 608.2b: re-validate each target on resolution. A target that's
         // no longer a Mountain on the battlefield is silently skipped.

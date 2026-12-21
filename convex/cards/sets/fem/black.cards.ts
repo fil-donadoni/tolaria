@@ -537,6 +537,17 @@ export const tourachsChant = defineCard(() => ({
             // `EffectObjectSelector` with no picks-consuming form (unlike
             // `sacrifice.permanents` / `discard.cards`) to accept that choice's
             // binding. Stays resolve().
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The player's way out, a -1/-1 counter on a creature they control, is
+            // left out.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: 3,
+                    to: { player: { ref: "$event.controllerId" } },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PERMANENT_ENTERED") return;
                 const player = event.controllerId;
