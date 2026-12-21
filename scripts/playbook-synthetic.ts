@@ -28,11 +28,6 @@
 //            games, each played without the Playbook and with it; the
 //            decisions it moved become the selection for render and judge
 //   paired-report  the paired round's aggregates and the owner's file
-//   rejudge-plan   a slice of a store's Synthetic Verdicts to ask again: its
-//            size per class and deck and the estimate (issue #13799)
-//   rejudge  asks the slice three times by each entry's own judge, settles
-//            each position, writes the settled store file, the Unsettled set,
-//            the report and the owner's sample of Unsettled Verdicts
 import { execFile, spawn } from "node:child_process";
 import {
     appendFileSync,
@@ -884,7 +879,10 @@ async function rejudge(
         unsettledOwnerSample(settled.settlements, args.sample, args.seed)
     );
     console.log(
-        `\nsettled store (private): ${join(run, "entries.jsonl")} — ${settled.entries.length} entries; Unsettled set: ${join(run, "unsettled.jsonl")} — ${settled.unsettled.length}; owner's sample: ${samplePath}`
+        "\nthe settled store file replaces the --store files in playbook:export --store; load the export's file with playbook-service load --replace — a plain load keeps every old entry beside the new"
+    );
+    console.log(
+        `settled store (private): ${join(run, "entries.jsonl")} — ${settled.entries.length} entries; Unsettled set: ${join(run, "unsettled.jsonl")} — ${settled.unsettled.length}; owner's sample: ${samplePath}`
     );
 }
 
