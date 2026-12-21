@@ -79,10 +79,12 @@ import {
     type Fields,
 } from "./reads";
 import {
+    aimsAtOpponents,
     bearerTakingGrantsOf,
     reachesLand,
     removalOf,
     sweepReachesOf,
+    victimOf,
     type RemovalReach,
 } from "./removal";
 import { childOpArrays } from "../../effectOpChildren";
@@ -537,30 +539,130 @@ function readAggroHate(card: ExpandedCardDefinition): FamilyHateReading {
 
 // ── ramp ────────────────────────────────────────────────────────────────
 
-/** Whether a static effect makes nonbasic lands a basic land type: it sets
- *  land types only, and reads the basic supertype to spare basics. */
-function turnsNonbasics(effect: unknown): boolean {
+/** Whether a list of subtypes is basic land types only, and at least one. */
+function basicLandTypes(subtypes: unknown): boolean {
+    const list = asList(subtypes as string[] | undefined);
+    return (
+        list.length > 0 &&
+        list.every(
+            (type) =>
+                typeof type === "string" && BASIC_LAND_SUBTYPES.includes(type)
+        )
+    );
+}
+
+/** Whether `def` is an Aura that may enchant a land not only its
+ *  controller's (CR 303.4b): what its static effects and its triggers on the
+ *  enchanted permanent reach. */
+function enchantsAnothersLand(def: ExpandedCardDefinition): boolean {
+    const req = def.targetRequirement;
+    return (
+        (def.subtypes ?? []).includes("Aura") &&
+        req !== undefined &&
+        aimsAtOpponents(req) &&
+        reachesLand({
+            types: asList(req.type),
+            excluded: asList(req.excludeTypes),
+            colored: false,
+        })
+    );
+}
+
+/** Whether a static effect changes the land type of lands not only its
+ *  controller's (CR 305.7) to basic land types: an Aura's on the land it
+ *  enchants (Sea's Claim), or a static over lands, on the owner's reading
+ *  that it reaches every player's — nonbasics made Mountains (Blood Moon),
+ *  every land of a type (Glaciers' "All Mountains are Plains"). Never one
+ *  whose lands a counter marks (Gaea's Liege). */
+function changesLandTypes(
+    def: ExpandedCardDefinition,
+    effect: unknown
+): boolean {
+    const f = fields(effect);
+    if (f.kind !== "subtype-set" || !basicLandTypes(f.subtypes)) return false;
+    if (f.dependsOnCounters === true) return false;
+    return attachesToOne(def) ? enchantsAnothersLand(def) : true;
+}
+
+/** Whether a static effect is a land type change at all: it sets land types,
+ *  or chosen ones (`subtypesFor`). One that sets only other subtypes (a
+ *  creature type, Aura) changes no land. */
+function setsLandTypes(effect: unknown): boolean {
     const f = fields(effect);
     if (f.kind !== "subtype-set") return false;
     const subtypes = asList(f.subtypes as string[] | undefined);
-    const readsBasic = asList(f.reads as unknown[] | undefined).some((read) => {
-        const r = fields(read);
-        return (
-            r.characteristic === "supertypes" &&
-            asList(r.values as string[] | undefined).includes("Basic")
-        );
-    });
     return (
-        readsBasic &&
-        subtypes.length > 0 &&
-        subtypes.every((type) => BASIC_LAND_SUBTYPES.includes(type))
+        subtypes.length === 0 ||
+        subtypes.some((type) => BASIC_LAND_SUBTYPES.includes(type))
     );
+}
+
+/** Whether a static untap restriction holds down lands of any player
+ *  (CR 502.3): its filter lets lands through (Winter Orb, Choke, Stasis),
+ *  or it holds the land an Aura enchants. Not the card itself, nor a
+ *  restriction whose permanents a predicate picks (`dynamicMatch`, Tsabo's
+ *  Web), which is named unread. */
+function holdsLandsDown(def: ExpandedCardDefinition, effect: unknown): boolean {
+    const f = fields(effect);
+    if (f.kind !== "untap-restriction" || f.appliesToSelf === true) {
+        return false;
+    }
+    if (f.appliesToHost === true) return enchantsAnothersLand(def);
+    return f.dynamicMatch === undefined && landCanAnswer(f.filter);
+}
+
+/** Whether a land's mana is replaced for every player (CR 106.12b): a
+ *  colour for any land (Infernal Darkness), per basic land type (Reality
+ *  Twist), or a single colourless mana for more (Damping Sphere). Not a
+ *  colour of its controller's basics' choice (Pulse of Llanowar). */
+function replacesLandMana(def: ExpandedCardDefinition): boolean {
+    const sub = def.landManaSubstitution;
+    return sub !== undefined && !("chosenColor" in sub);
+}
+
+/** Whether an Op sets a target land, which may be an opponent's, to basic
+ *  land types (CR 305.7): Jinx, Mystic Compass, Reef Shaman. Not lands of a
+ *  chosen type walked by a mode (Vision Charm), nor its controller's land. */
+function retypesTargetLand(site: ScriptedSite, op: EffectOp): boolean {
+    const f = fields(op);
+    if (f.op !== "setSubtype" || !basicLandTypes(f.subtypes)) return false;
+    const index = fields(f.target).target;
+    if (typeof index !== "number") return false;
+    const req = targetAt(site, op, index);
+    return (
+        req !== undefined &&
+        aimsAtOpponents(req) &&
+        asList(req.type).includes("Land")
+    );
+}
+
+/** Whether a site takes the permanent its Aura enchants (`$host`): Blight's
+ *  "When enchanted land becomes tapped, destroy it". */
+function takesHost(site: ScriptedSite): boolean {
+    return site.ops.some((op) => refOf(victimOf(fields(op))) === "$host");
+}
+
+/** The trigger scopes under which the event a trigger reads is its
+ *  controller's own: its upkeep, its permanents, the card itself. */
+const CONTROLLER_SCOPES: ReadonlySet<unknown> = new Set([
+    "your",
+    "you",
+    "yours",
+    "another-yours",
+    "you-or-yours",
+    "self",
+]);
+
+/** Whether a player read off a trigger's event may be another player than
+ *  its controller: "that player" of each player's upkeep (Destructive Flow),
+ *  the player a creature damaged (Destructive Urge). */
+function eventNamesAnother(site: ScriptedSite, player: unknown): boolean {
+    if (refOf(player) !== "$event" || site.head === undefined) return false;
+    return !CONTROLLER_SCOPES.has(fields(site.head).scope);
 }
 
 /** The static effects that may deny `ramp` and cannot be read. */
 const RAMP_UNREAD: Readonly<Record<string, string>> = {
-    "untap-restriction":
-        "an untap restriction: whose permanents it holds down, and whether it spares its controller, is not read",
     "enters-tapped-restriction":
         "permanents made to enter tapped: whose, and which, is not read",
 };
@@ -590,10 +692,11 @@ function eachPlayerSacrificesLand(op: EffectOp): boolean {
 }
 
 /** Whether a script makes a player other than its controller sacrifice a
- *  land of their choice (CR 701.21a): an opponent, a target player, or each
- *  player in turn (Tremble, Wildfire). An edict an opponent answers is
- *  `removal`'s too; one asked of every player, its controller included, is
- *  not, and still denies the other deck its lands. */
+ *  land of their choice (CR 701.21a): an opponent, a target player, each
+ *  player in turn (Tremble, Wildfire), or the player a trigger's event
+ *  names (`eventNamesAnother`). An edict an opponent answers is `removal`'s
+ *  too; one asked of every player, its controller included, is not, and
+ *  still denies the other deck its lands. */
 function sacrificesOthersLands(def: ExpandedCardDefinition): boolean {
     const sites = [
         ...scriptedSitesOf(def),
@@ -601,33 +704,73 @@ function sacrificesOthersLands(def: ExpandedCardDefinition): boolean {
         ...grantedSitesOf(def),
     ];
     return sites.some((site) =>
-        site.ops.some(
-            (op) =>
+        site.ops.some((op) => {
+            const f = fields(op);
+            return (
                 eachPlayerSacrificesLand(op) ||
-                (landSacrifice(fields(op)) &&
-                    anotherPlayers(site, op, fields(op).player))
-        )
+                (landSacrifice(f) &&
+                    (anotherPlayers(site, op, f.player) ||
+                        eventNamesAnother(site, f.player)))
+            );
+        })
     );
 }
 
+/** Why a static effect that may deny `ramp` is not read; undefined when it
+ *  is read, or denies nothing. */
+function rampUnreadReason(
+    def: ExpandedCardDefinition,
+    effect: unknown
+): string | undefined {
+    const f = fields(effect);
+    const kind = f.kind as string;
+    if (RAMP_UNREAD[kind] !== undefined) return RAMP_UNREAD[kind];
+    if (
+        kind === "untap-restriction" &&
+        f.appliesToSelf !== true &&
+        f.appliesToHost !== true &&
+        f.dynamicMatch !== undefined &&
+        landCanAnswer(f.filter)
+    ) {
+        return "an untap restriction whose permanents a predicate picks: which lands it holds is a closure";
+    }
+    if (
+        setsLandTypes(effect) &&
+        (!basicLandTypes(f.subtypes) || f.dependsOnCounters === true)
+    ) {
+        return "a land type change by counters or by a chosen type: whose lands it changes is a closure";
+    }
+    return undefined;
+}
+
+/** `ramp` hate: a removal that can take another player's land, a land
+ *  sacrifice asked of another player, a keep whose rest is sacrificed or
+ *  lands chosen among every player's and taken (`sweepReachesOf`,
+ *  `removalOf`), an Aura that takes the land it enchants, lands held down
+ *  in the untap step, a land type changed, the mana of lands replaced. */
 function readRampHate(def: ExpandedCardDefinition): FamilyHateReading {
     const statics = def.staticEffects ?? [];
     const unread: UnreadShape[] = [];
     statics.forEach((effect, i) => {
-        const kind = fields(effect).kind as string;
-        const reason =
-            RAMP_UNREAD[kind] ??
-            (kind === "subtype-set" && !turnsNonbasics(effect)
-                ? "a land type change that does not read the basic supertype: whose lands it changes is a closure"
-                : undefined);
+        const reason = rampUnreadReason(def, effect);
         if (reason !== undefined) {
             unread.push({ site: `staticEffects[${i}]`, reason });
         }
     });
+    const sites = scriptedSitesOf(def);
     const denies =
         removalOf(def).reaches.some(reachesLand) ||
+        sweepReachesOf(def).some(reachesLand) ||
         sacrificesOthersLands(def) ||
-        statics.some(turnsNonbasics);
+        (enchantsAnothersLand(def) && sites.some(takesHost)) ||
+        sites.some((site) =>
+            site.ops.some((op) => retypesTargetLand(site, op))
+        ) ||
+        replacesLandMana(def) ||
+        statics.some(
+            (effect) =>
+                changesLandTypes(def, effect) || holdsLandsDown(def, effect)
+        );
     return { variants: denies ? [null] : [], unread };
 }
 

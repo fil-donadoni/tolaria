@@ -155,7 +155,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     // A removal that can take another player's land, whatever else it
     // takes; a sacrifice of lands asked of each player (CR 701.21a);
-    // nonbasics made basic types (CR 305.7).
+    // nonbasics made basic types (CR 305.7); lands held down, their type
+    // or their mana changed.
     ramp: {
         tags: [
             "Armageddon",
@@ -169,6 +170,34 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Jokulhaups",
             "Tremble",
             "Wildfire",
+            // Lands held down in the untap step (CR 502.3): a cap or a skip
+            // whose filter lets lands through.
+            "Winter Orb",
+            "Choke",
+            "Stasis",
+            // A land type changed (CR 305.7): by a static over lands, by an
+            // Aura on a land, by an effect on a target land.
+            "Glaciers",
+            "Sea's Claim",
+            "Jinx",
+            "Mystic Compass",
+            "Reef Shaman",
+            // The mana a land makes replaced (CR 106.6).
+            "Infernal Darkness",
+            "Reality Twist",
+            "Damping Sphere",
+            // An Aura that destroys the land it enchants (CR 303.4).
+            "Blight",
+            "Uncontrolled Infestation",
+            "Brink of Disaster",
+            // A land sacrificed by the player a trigger names (CR 701.21a):
+            // each player in their upkeep, the player a creature damages.
+            "Destructive Flow",
+            "Destructive Urge",
+            // A keep whose rest is sacrificed; lands chosen among every
+            // player's, then destroyed.
+            "Global Ruin",
+            "Sundering Titan",
         ],
         // A nonland permanent (Abrupt Decay), a coloured one (Northern
         // Paladin: a land has no colour, CR 105.2c), its controller's own
@@ -183,6 +212,29 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Roiling Regrowth",
             // Each player sacrifices a creature, not a land.
             "Innocent Blood",
+            // Creatures held down, never lands; an Aura on a creature.
+            "Smoke",
+            "Blizzard",
+            "Thelon's Curse",
+            "Merseine",
+            // Lands with a non-mana ability: which lands is a closure.
+            "Tsabo's Web",
+            // A land type changed by counters (the owner's NO), among lands
+            // of a chosen type (a mode), or only its controller's land.
+            "Gaea's Liege",
+            "Vision Charm",
+            "Unstable Frontier",
+            // Mana of its controller's basics; a Mountain's mana by an
+            // imperative trigger.
+            "Pulse of Llanowar",
+            "Chaos Moon",
+            // An Aura that destroys the creature it enchants.
+            "Dwindle",
+            // Lands chosen among every player's and untapped, not taken.
+            "Frantic Search",
+            // Damage by nonbasic lands; mana tapped away.
+            "Price of Progress",
+            "Power Sink",
         ],
     },
     // Indestructible or protection granted to its controller's creatures
@@ -251,7 +303,13 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect(unread("Solitary Confinement")).toContain(
             "aggro replacementEffects[0]"
         );
-        expect(unread("Winter Orb")).toContain("ramp staticEffects[0]");
+        // Which lands an untap restriction holds is read off its filter,
+        // unless a predicate picks them (Tsabo's Web); a land type change
+        // riding on counters names its lands by a closure.
+        expect(unread("Winter Orb")).not.toContain("ramp staticEffects[0]");
+        expect(unread("Tsabo's Web")).toContain("ramp staticEffects[0]");
+        expect(unread("Gaea's Liege")).toContain("ramp staticEffects[1]");
+        expect(unread("Glaciers")).toEqual([]);
         // Which creatures a hand-written static -1/-1 lowers is a closure;
         // a compiled one is read off its filter.
         expect(unread("Ruham Djinn")).toContain("go-wide staticEffects[0]");
