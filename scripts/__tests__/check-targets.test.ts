@@ -18,7 +18,7 @@ import {
     compilerGapCards,
     perCardTests,
 } from "../lib/coverage-context";
-import { HEALTH_SCRIPTS } from "../lib/health-step";
+import { HEALTH_GUARD_STEPS } from "../lib/health-step";
 import { fragmentRow, type CardRow } from "../lib/oracle-lockfile";
 import {
     claimId,
@@ -42,13 +42,13 @@ describe("check:targets runs in health and in the lane, composed by no package s
         );
     });
 
-    it("is a health step, after check:all (lockfile drift) and check:gaps", () => {
-        expect(HEALTH_SCRIPTS).toContain("check:targets");
-        expect(HEALTH_SCRIPTS.indexOf("check:targets")).toBeGreaterThan(
-            HEALTH_SCRIPTS.indexOf("check:gaps")
+    it("is a health step, after check:oracle (lockfile drift) and check:gaps", () => {
+        expect(HEALTH_GUARD_STEPS).toContain("check:targets");
+        expect(HEALTH_GUARD_STEPS.indexOf("check:targets")).toBeGreaterThan(
+            HEALTH_GUARD_STEPS.indexOf("check:gaps")
         );
-        expect(HEALTH_SCRIPTS.indexOf("check:gaps")).toBeGreaterThan(
-            HEALTH_SCRIPTS.indexOf("check:all")
+        expect(HEALTH_GUARD_STEPS.indexOf("check:gaps")).toBeGreaterThan(
+            HEALTH_GUARD_STEPS.indexOf("check:oracle")
         );
     });
 

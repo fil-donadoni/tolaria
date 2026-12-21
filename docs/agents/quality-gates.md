@@ -56,7 +56,7 @@ issue-log-comments, test-hygiene and duplicate-test-block tests read the whole
 tree, not the diff, and police prose. `WHOLE_TREE_SCANNERS` in
 `scripts/lib/gate-plan.ts` keeps them out whatever the diff touches (a declared
 `Repairs:` still runs one); Scheduled Health runs them and files `health-red`.
-Nothing that blocks a merge or a release reads `HEALTH_SCRIPTS` (`release` is a
+Nothing that blocks a merge or a release reads `HEALTH_GUARD_STEPS` (`release` is a
 fast-forward).
 
 **A test already red on the base is forgiven.** The gate downloads the
@@ -883,7 +883,7 @@ lockfile or a `data/catalogue/*` path, ~0.3 s, it reds a PR diff that still
 carries a header hash or a catalogue file the base writes after the merge —
 no health step, the base tip has no diff. They run after
 `check:oracle`, so lockfile drift is the error seen first. They stay in
-`HEALTH_SCRIPTS`: health is the full gate.
+`HEALTH_GUARD_STEPS`: health is the full gate.
 
 A fourth row, `blade-index` (issue #5940), is a vitest file, not a script: the
 blade card index drift test (`blade-card-index-drift.bot.test.ts`), a
@@ -982,7 +982,7 @@ layers or seeds, the Archetype Catalogue or the Capability registry
 Any other diff owes nothing. ADR 0154 §3 adds the bot fast lane
 (`test:bot`) and `check:bundle` with their costs (issue #5464; ADR 0154 named
 `check:convex-bundle` too, but at 2–4 s it rides the lane), and
-moves `check:convex-heap` (9–17 min per health run) out of `HEALTH_SCRIPTS`
+moves `check:convex-heap` (9–17 min per health run) out of `HEALTH_GUARD_STEPS`
 altogether, to a by-hand `maintenance` script (issue #5458). Issue #5618 adds
 `check:game-download` (a production build, then a Solo and a Bot game in
 Chromium), a browser step (`isBrowserStep`, `check:ui`'s exit contract) after

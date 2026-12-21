@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
 import { spawnSync } from "node:child_process";
-import { HEALTH_SCRIPTS } from "../lib/health-step";
+import { HEALTH_GUARD_STEPS } from "../lib/health-step";
 import { compileCard } from "../../convex/oracle/compile";
 import { gapOf, opGapKey } from "../lib/grammar-gaps";
 import {
@@ -69,12 +69,12 @@ describe("check:gaps runs in health and in the lane, composed by no package scri
     });
 
     it("is a health step", () => {
-        expect(HEALTH_SCRIPTS).toContain("check:gaps");
+        expect(HEALTH_GUARD_STEPS).toContain("check:gaps");
     });
 
-    it("runs after check:all, which owns the lockfile drift guard", () => {
-        expect(HEALTH_SCRIPTS.indexOf("check:gaps")).toBeGreaterThan(
-            HEALTH_SCRIPTS.indexOf("check:all")
+    it("runs after check:oracle, which owns the lockfile drift guard", () => {
+        expect(HEALTH_GUARD_STEPS.indexOf("check:gaps")).toBeGreaterThan(
+            HEALTH_GUARD_STEPS.indexOf("check:oracle")
         );
     });
 
