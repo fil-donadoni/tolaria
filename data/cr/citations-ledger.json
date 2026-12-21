@@ -9221,6 +9221,7 @@
         {"id":"603.7b","line":"// / 603.7b) — \"Whenever you attack this turn, …\" (Dalkovan Encampment).","sites":1,"status":"confirmed","ruleHash":"3935e375677c97cf"},
         {"id":"702.139","line":"it(\"while on the battlefield, grants the once-per-turn graveyard-permanent-cast permission (CR 702.139) — full GRE + wire coverage lives in gre/__tests__/graveyardPermanentCastPermission.test.ts\", () => {","sites":1,"status":"baseline"},
         {"id":"104","line":"it(\"game over is awaited by no one (CR 104)\", () => {","sites":1,"status":"baseline"},
+        {"id":"601.2h","line":"it(\"a sacrifice beside a kicker's return leg reads as given up, not returned (CR 601.2h)\", () => {","sites":1,"status":"confirmed","ruleHash":"1f64adef4e78920e"},
         {"id":"615","line":"// ability (CR 611 activated-grant, CR 615 prevention). The granted \"{T}:","sites":1,"status":"baseline"},
         {"id":"509.1","line":"// - Trigger (CR 509.1): fires on BLOCKERS_CONFIRMED when the source is either","sites":1,"status":"baseline"},
         {"id":"106.4","line":"// Multi-colour FIXED **tap** mana abilities — CR 605.1a / 106.4 / 106.6,","sites":1,"status":"baseline"},
