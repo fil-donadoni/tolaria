@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import {
     emptyRepetitionHistory,
+    type RepetitionHistory,
     isLoopExit,
     positionFingerprint,
     recordRepetition,
@@ -17,8 +18,15 @@ import {
     repetitionMoveKey,
 } from "../repetition";
 import { buildPositionFromSpec } from "../blade/build";
+import { applyBladeSetup } from "../blade/setup";
+import type { BladeSetupStep } from "../blade/types";
 import { enumerateMoves } from "../../moves";
-import { moveKey, rollout, searchWithTrace } from "../../search";
+import {
+    applyMoveInSearch,
+    moveKey,
+    rollout,
+    searchWithTrace,
+} from "../../search";
 import { DEFAULT_EVAL_WEIGHTS } from "../../ai/evalWeights";
 import { makeRng } from "../../rng";
 import { cloneGameState } from "../../clone";
@@ -371,6 +379,104 @@ describe("no progress within one step (issue #3590)", () => {
         const developed = cloneGameState(state);
         developed.players[0].life += 2;
         expect(repeatedMoveKeys(history, developed, me).size).toBe(0);
+    });
+});
+
+// A lap run ABOVE objects waiting on the stack (CR 405.5): a free creature
+// bounces a creature whose enters ability looks at the top three cards and
+// keeps one, returns itself for 1 life, and the bounced creature is cast again,
+// its enters ability left pending under the next lap. The evaluator credits
+// each pending enters ability at its value, so the margin with the stack in it
+// rose every lap while nothing had resolved.
+describe("a lap above a non-empty stack (issue #13811)", () => {
+    const LAP_POSITION: ScenarioSpec = {
+        cards: [
+            { name: "Aluren", owner: "me", zone: "battlefield" },
+            { name: "Raven Familiar", owner: "me", zone: "hand" },
+            { name: "Cavern Harpy", owner: "me", zone: "hand" },
+            { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 6,
+        landCount: 0,
+        libraryCount: 20,
+    };
+    const LAP: BladeSetupStep[] = [
+        { kind: "cast", card: "Cavern Harpy" },
+        { kind: "pass", seat: "opp" },
+        { kind: "pass" },
+        { kind: "pass", seat: "opp" },
+        { kind: "choose", cards: ["Raven Familiar"] },
+        { kind: "activate", card: "Cavern Harpy" },
+        { kind: "pass", seat: "opp" },
+        { kind: "cast", card: "Raven Familiar" },
+        { kind: "pass", seat: "opp" },
+    ];
+
+    /** The position one lap in, with the seat's history along the lap: the
+     *  bounced creature's enters ability waits on the stack under the next. */
+    function oneLapAboveTheStack(): {
+        state: GameState;
+        me: string;
+        history: RepetitionHistory | undefined;
+    } {
+        const state = buildPositionFromSpec(LAP_POSITION);
+        const me = state.players[0].id;
+        applyBladeSetup(state, {
+            label: "lap above the stack",
+            setup: [
+                { kind: "cast", card: "Raven Familiar" },
+                { kind: "pass", seat: "opp" },
+            ],
+        });
+        let history: RepetitionHistory | undefined;
+        applyBladeSetup(
+            state,
+            { label: "lap above the stack", setup: LAP },
+            (playerId, move, before) => {
+                if (playerId === me) {
+                    history = recordRepetition(history, before, me, move);
+                }
+            }
+        );
+        return { state, me, history };
+    }
+
+    function harpyCastKey(state: GameState, me: string): string {
+        const cast = enumerateMoves(state, me).find(
+            (m) =>
+                m.kind === "cast-spell" &&
+                state.players[0].hand.find((c) => c.id === m.cardInstanceId)
+                    ?.card.id === getCardByName("Cavern Harpy").id
+        );
+        expect(cast).toBeDefined();
+        return repetitionKeyAt(state, cast!);
+    }
+
+    it("a payoff still waiting on the stack is not progress: the recast is denied", () => {
+        const { state, me, history } = oneLapAboveTheStack();
+        expect(state.stack).toHaveLength(2);
+        expect(repeatedMoveKeys(history, state, me)).toContain(
+            harpyCastKey(state, me)
+        );
+    });
+
+    it("once the waiting payoff resolves, the move is open again", () => {
+        const { state, me, history } = oneLapAboveTheStack();
+        applyBladeSetup(state, {
+            label: "lap above the stack",
+            setup: [{ kind: "pass" }, { kind: "pass", seat: "opp" }],
+        });
+        // The enters ability looks at three and keeps one: any of them.
+        const keep = enumerateMoves(state, me).find(
+            (m) => m.kind === "resolution-choice"
+        );
+        expect(keep).toBeDefined();
+        applyMoveInSearch(state, me, keep!);
+        expect(state.stack).toHaveLength(1);
+        expect(repeatedMoveKeys(history, state, me)).not.toContain(
+            harpyCastKey(state, me)
+        );
     });
 });
 
