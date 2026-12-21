@@ -523,6 +523,38 @@ describe("buildPreviewBody — skipNextUntap status", () => {
             false
         );
     });
+
+    // CR 509.1h (issue #13826) — an attacker stays blocked after its only
+    // blocker leaves; the record keeps the blocker under a tombstone id.
+    it("says an attacker is blocked once its only blocker left the battlefield, naming it", () => {
+        const elves = {
+            id: "elves-1",
+            card: { id: getCardByName("Llanowar Elves").id },
+        } as CardInstance;
+        const ctx = {
+            allPlayers: [
+                {
+                    id: "p2",
+                    hand: [],
+                    library: [],
+                    battlefield: [],
+                    graveyard: [elves],
+                    exile: [],
+                } as unknown as Player,
+            ],
+            playerId: "p1",
+            combat: {
+                attackerIds: ["bear-1"],
+                confirmed: true,
+                blockersConfirmed: true,
+                blockedAttackerIds: ["bear-1"],
+                blockerAssignments: { "elves-1~left0": ["bear-1"] },
+            },
+        } as never;
+        expect(
+            buildPreviewBody(GRIZZLY_BEARS.id, bear(), ctx).blockedNote
+        ).toBe("Blocked — its blocker, Llanowar Elves, left the battlefield");
+    });
 });
 
 // CR 509.1b / ADR 0053 (issue #5661) — a pile division's unchosen pile can't

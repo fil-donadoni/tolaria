@@ -282,6 +282,51 @@ describe("VerdictRealBoard (issue #11452)", () => {
         );
     });
 
+    it("marks an attacker blocked once its only blocker has left the battlefield (issue #13826, CR 509.1h)", async () => {
+        // Two Grizzly Bears attack; the Llanowar Elves that blocked the
+        // second one has died. No live blocker draws an arrow to it.
+        const spec: ScenarioSpec = {
+            cards: [
+                { name: "Grizzly Bears", owner: "me" },
+                { name: "Grizzly Bears", owner: "me" },
+                { name: "Llanowar Elves", owner: "opp", zone: "graveyard" },
+            ],
+            turn: 5,
+            phase: "DECLARE_BLOCKERS",
+            activePlayer: "me",
+            combat: {
+                attackers: ["Grizzly Bears", { name: "Grizzly Bears", nth: 1 }],
+                confirmed: true,
+                blockersConfirmed: true,
+                departed: {
+                    blockers: [
+                        {
+                            blocking: [1],
+                            now: {
+                                zone: "graveyard",
+                                name: "Llanowar Elves",
+                                seat: "opp",
+                            },
+                        },
+                    ],
+                },
+            },
+        };
+        view = verdictPositionView(spec, undefined, "me");
+        render(
+            <VerdictRealBoard
+                judgement={{ spec, seat: "me", candidates: [] }}
+            />
+        );
+        const board = await screen.findByTestId("static-board");
+        const mine = within(board).getByTestId("zone-player-battlefield");
+        const markers = mine.querySelectorAll("[data-blocked]");
+        expect(markers).toHaveLength(1);
+        expect(markers[0].getAttribute("aria-label")).toBe(
+            "Blocked — its blocker, Llanowar Elves, left the battlefield"
+        );
+    });
+
     it("falls back to the text board with the builder's reason", () => {
         view = { ok: false, reason: "resolve-top on an empty stack" };
         render(

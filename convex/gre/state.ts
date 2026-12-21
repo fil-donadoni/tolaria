@@ -8778,6 +8778,14 @@ export function isDepartedCombatantId(id: string): boolean {
     return id.includes(DEPARTED_COMBATANT_MARK);
 }
 
+/** The instance id a combatant's tombstone (`<id>~left<n>`) was minted from
+ *  — the departed object's own id, for a reader that names it from last known
+ *  information (CR 608.2h). An id that is not a tombstone returns itself. */
+export function departedCombatantOriginalId(id: string): string {
+    const at = id.indexOf(DEPARTED_COMBATANT_MARK);
+    return at === -1 ? id : id.slice(0, at);
+}
+
 /** CR 506.4 / 400.7 — mint the tombstone of the combatant that was `id` and
  *  record `id → tombstone` in `combat.departedCombatants` (latest wins). The
  *  ONE writer of a tombstone id: `retireDepartingCombatant` renames a live

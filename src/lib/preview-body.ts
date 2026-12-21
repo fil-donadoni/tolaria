@@ -55,6 +55,7 @@ import {
 import type { FaceDownFace } from "~/lib/face-down";
 import type { CardInstance, Combat, Player } from "~/types/game";
 import { exertStatus } from "~/lib/exert-status";
+import { blockedWithoutBlockerLabel } from "~/lib/blocked-status";
 import {
     buildChoiceLines,
     type PreviewChoiceLine,
@@ -380,6 +381,10 @@ export type PreviewBodyContent = {
      *  being made (revocable, on `combat.exertedIds`) and not yet paid. The
      *  paid state is {@link skipNextUntap}'s line, extended not duplicated. */
     exertPending?: boolean;
+    /** CR 509.1h (issue #13826) — "Blocked — …" on an attacker that stays
+     *  blocked after every blocker left combat, from
+     *  {@link blockedWithoutBlockerLabel}; null otherwise. */
+    blockedNote?: string | null;
     /** CR 508.1c / 509.1b (issue #5661) — the turn-scoped combat restrictions
      *  in effect on this permanent ("Can't block this turn." for a pile
      *  division's unchosen pile, ADR 0053), from {@link combatRestrictionLines}.
@@ -905,6 +910,14 @@ export function buildPreviewBody(
                 : null,
         skipNextUntap: !!cardInstance?.skipNextUntap,
         exertPending: exertStatus(cardInstance, gameCtx?.combat) === "pending",
+        blockedNote:
+            cardInstance && gameCtx
+                ? blockedWithoutBlockerLabel(
+                      cardInstance.id,
+                      gameCtx.combat,
+                      gameCtx.allPlayers
+                  )
+                : null,
         combatRestrictions: combatRestrictionLines(cardInstance),
         preventionShields: preventionShieldLines(
             cardInstance?.id,

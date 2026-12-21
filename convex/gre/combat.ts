@@ -5,7 +5,11 @@ import type {
 } from "./state";
 import { copyExceptName } from "../cards/cardNames";
 import { matchesPermanentFilter } from "../cards/filters";
-import { recomputeContinuousEffects } from "./state";
+import {
+    departedCombatantOriginalId,
+    isDepartedCombatantId,
+    recomputeContinuousEffects,
+} from "./state";
 import type {
     ManaCost,
     PermanentView,
@@ -250,6 +254,52 @@ export function unblockedAttackerIds(
     return combat.attackerIds.filter(
         (id) => controlled.has(id) && !blocked.has(id)
     );
+}
+
+/** The minimum of a combat record {@link blockedAttackersWithoutBlocker}
+ *  reads. Structural for the same reason as {@link UnblockedAttackerScope}:
+ *  the client board asks the same question of its projected view. */
+export type BlockedAttackerScope = {
+    attackerIds: readonly string[];
+    blockedAttackerIds?: readonly string[];
+    blockerAssignments: Readonly<Record<string, readonly string[]>>;
+    bands?: readonly { memberIds: readonly string[] }[];
+};
+
+/** CR 509.1h — "A creature remains blocked even if all the creatures blocking
+ *  it are removed from combat." Each attacker still in combat that is BLOCKED
+ *  but has no blocker left in combat, mapped to the instance ids of its
+ *  blockers that left the battlefield (CR 506.4), recovered from their
+ *  tombstones (`departedCombatantOriginalId`). The list is empty when every
+ *  blocker was removed from combat some other way (it then has no slot left
+ *  in `blockerAssignments`).
+ *
+ *  These are the attackers a reader of `blockerAssignments` cannot see as
+ *  blocked: no live blocker draws an arrow to them, and the record names only
+ *  a tombstone. A band member counts its band's blockers (CR 702.22h). */
+export function blockedAttackersWithoutBlocker(
+    combat: BlockedAttackerScope | undefined
+): Map<string, string[]> {
+    const out = new Map<string, string[]>();
+    if (!combat) return out;
+    const blocked = new Set(combat.blockedAttackerIds ?? []);
+    for (let i = 0; i < combat.attackerIds.length; i++) {
+        const attackerId = combat.attackerIds[i];
+        if (!blocked.has(attackerId) || isDepartedCombatantId(attackerId)) {
+            continue;
+        }
+        const group = combat.bands?.find((b) =>
+            b.memberIds.includes(attackerId)
+        )?.memberIds ?? [attackerId];
+        const blockers = Object.entries(combat.blockerAssignments)
+            .filter(([, ids]) => ids.some((id) => group.includes(id)))
+            .map(([blockerId]) => blockerId);
+        if (blockers.some((id) => !isDepartedCombatantId(id))) continue;
+        out.set(attackerId, [
+            ...new Set(blockers.map(departedCombatantOriginalId)),
+        ]);
+    }
+    return out;
 }
 
 /** CR 509.1a / CR 613.1f — the blocker-side counterpart of
