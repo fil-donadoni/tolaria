@@ -239,12 +239,15 @@ export function playbookLeaveOutUnit(entry: PlaybookEntry): string {
 
 /** Whether an entry is a question the curve is fitted on: one a game asks —
  *  every source but the must tier (ADR 0187 Amendment V, owner's ruling of
- *  2026-12-09). A must-tier entry is an answer of the fit, never a question
- *  of it. */
+ *  2026-12-09) and the Parallel Scenarios written from it (issue #13803):
+ *  positions written to teach a rule, never asked by a game. Either is an
+ *  answer of the fit, never a question of it. */
 export function playbookIsGameQuestion(
     entry: Pick<PlaybookEntry, "source">
 ): boolean {
-    return entry.source.kind !== "must-tier";
+    return (
+        entry.source.kind !== "must-tier" && entry.source.kind !== "parallel"
+    );
 }
 
 /** Every entry of `entries` that `asked` admits (every one, unless told)
