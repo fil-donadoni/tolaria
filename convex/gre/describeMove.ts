@@ -14,6 +14,9 @@ import type { TargetSelection } from "../cards/types";
 import { tryGetDefinition } from "../cards";
 import { copyExceptName } from "../cards/cardNames";
 import { playLandFaceDefinition } from "./modalLandPlay";
+import { getEffectiveActivatedAbilities } from "./activatedAbilities";
+import { permanentGiveUpCostLegs } from "./constants";
+import { getAlternativeCost } from "./alternativeCost";
 
 type Named = { id: string; card: Record<string, unknown> };
 
@@ -76,6 +79,130 @@ function playerLabel(state: GameState, id: string): string {
  *  reader-facing caller may tell same-named permanents apart
  *  (`convex/gre/ai/verdicts/readerLabel.ts`, issue #11967). */
 export type InstanceNamer = (state: GameState, id: string) => string;
+
+/** The gerund for the permanents a cost gives up, by the action every leg
+ *  that names them agrees on (CR 701.21a sacrifice, CR 702.49a return, CR
+ *  701.13a exile); legs that disagree — or picks beyond what the legs ask for,
+ *  a static sacrifice tax riding the same selection — read "giving up". */
+function giveUpVerb(actions: readonly string[], extraPicks: boolean): string {
+    const kinds = new Set(actions);
+    if (kinds.size === 0) return "sacrificing";
+    if (kinds.size > 1 || (extraPicks && !kinds.has("sacrifice")))
+        return "giving up";
+    const only = [...kinds][0];
+    return only === "return"
+        ? "returning"
+        : only === "exile"
+          ? "exiling"
+          : only === "tap"
+            ? "tapping"
+            : "sacrificing";
+}
+
+/** ` (sacrificing Dryad Arbor; discarding Lightning Bolt)` — the phrases of a
+ *  move's cost picks, or `""` when it carries none. */
+function costPhrase(
+    phrases: { verb: string; ids: readonly string[] | undefined }[],
+    state: GameState,
+    nameOf: InstanceNamer
+): string {
+    const said: string[] = [];
+    for (let i = 0; i < phrases.length; i++) {
+        const { verb, ids } = phrases[i];
+        if (!ids || ids.length === 0) continue;
+        said.push(`${verb} ${ids.map((id) => nameOf(state, id)).join(", ")}`);
+    }
+    return said.length > 0 ? ` (${said.join("; ")})` : "";
+}
+
+/** CR 602.2b / 601.2h — the cards an activation's cost gives up, in the words
+ *  of the leg that names them. The permanents ride one pick list whatever the
+ *  leg does with them, so its action is read off the ability's cost. */
+function activationCostPhrase(
+    state: GameState,
+    move: Extract<Move, { kind: "activate-ability" }>,
+    nameOf: InstanceNamer
+): string {
+    const picks = move.costPicks;
+    if (!picks) return "";
+    const victims = picks.sacrificeIds ?? [];
+    let verb = "sacrificing";
+    if (victims.length > 0) {
+        const source = findNamedCard(state, move.cardInstanceId);
+        const cost = source
+            ? getEffectiveActivatedAbilities(source).find(
+                  (r) => r.ability.id === move.abilityId
+              )?.ability.cost
+            : undefined;
+        if (cost) {
+            const legs = permanentGiveUpCostLegs(cost);
+            const actions = legs.map((l) => l.action as string);
+            let asked = legs.reduce((n, l) => n + l.count, 0);
+            if (cost.returnUnblockedAttacker) {
+                actions.push("return");
+                asked += 1;
+            }
+            verb = giveUpVerb(actions, victims.length > asked);
+        }
+    }
+    return costPhrase(
+        [
+            { verb, ids: victims },
+            { verb: "discarding", ids: picks.discardIds },
+            {
+                verb: "exiling from graveyard",
+                ids: picks.exileFromGraveyard?.cardInstanceIds,
+            },
+            { verb: "tapping", ids: picks.tapOtherIds },
+        ],
+        state,
+        nameOf
+    );
+}
+
+/** CR 601.2h — the cards a cast's additional and alternative costs give up.
+ *  The permanents a chosen alternative cost or a paid kicker returns (Daze,
+ *  Arctic Merfolk) ride the same pick list as a sacrifice, so its action is
+ *  read off those legs. */
+function castCostPhrase(
+    state: GameState,
+    move: Extract<Move, { kind: "cast-spell" }>,
+    nameOf: InstanceNamer
+): string {
+    const picks = move.castCostPicks;
+    if (!picks) return "";
+    const victims = picks.sacrificeIds ?? [];
+    let verb = "sacrificing";
+    if (victims.length > 0) {
+        const card = findNamedCard(state, move.cardInstanceId);
+        const defId = card ? (card.card as { id?: string }).id : undefined;
+        const def = defId ? tryGetDefinition(defId) : undefined;
+        const actions: string[] = [];
+        const alt = move.alternativeCostId
+            ? getAlternativeCost(def, move.alternativeCostId)
+            : undefined;
+        if (alt?.permanent) actions.push(alt.permanent.action);
+        const paid = Object.entries(move.kickerPayments ?? {});
+        for (let i = 0; i < paid.length; i++) {
+            const [kickerId, times] = paid[i];
+            if (times <= 0) continue;
+            const leg = def?.kickers?.find((k) => k.id === kickerId)?.permanent;
+            if (leg) actions.push(leg.action);
+        }
+        verb = giveUpVerb(actions, false);
+    }
+    const exiled = picks.additionalCostCardId
+        ? [picks.additionalCostCardId, ...(picks.exileCostCardIds ?? [])]
+        : picks.exileCostCardIds;
+    return costPhrase(
+        [
+            { verb, ids: victims },
+            { verb: "exiling", ids: exiled },
+        ],
+        state,
+        nameOf
+    );
+}
 
 /** A target named as a trace reads it: a player by name, a card by its name. */
 export function targetLabel(
@@ -254,7 +381,7 @@ export function describeMove(
             const improvise = move.improviseArtifactIds?.length
                 ? ` [improvise:${move.improviseArtifactIds.length}]`
                 : "";
-            return `cast ${name}${x}${alt}${zone}${kicker}${buyback}${improvise}${withTargets(state, move.targets, nameOf)}`;
+            return `cast ${name}${x}${alt}${zone}${kicker}${buyback}${improvise}${castCostPhrase(state, move, nameOf)}${withTargets(state, move.targets, nameOf)}`;
         }
         case "activate-ability": {
             const name = nameOf(state, move.cardInstanceId);
@@ -262,7 +389,7 @@ export function describeMove(
             const mode = move.chosenModeIds?.length
                 ? ` [${move.chosenModeIds.join(", ")}]`
                 : "";
-            return `activate ${name}${x}${mode}${withTargets(state, move.targets, nameOf)}`;
+            return `activate ${name}${x}${mode}${activationCostPhrase(state, move, nameOf)}${withTargets(state, move.targets, nameOf)}`;
         }
         case "activate-mana-ability": {
             // CR 605.3a — a decision-cost activation (issue #3990) names what
