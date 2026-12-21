@@ -48658,6 +48658,16 @@
         "firstPrintSet": "leg"
     },
     {
+        "name": "Hellfire Mongrel",
+        "scryfallId": "8f975874-24a6-4a14-bc5c-898c3d8e90e5",
+        "oracleId": "633a0919-9ac3-4645-8f0b-3f00c198db79",
+        "firstSet": "zen",
+        "firstPrintId": "8f975874-24a6-4a14-bc5c-898c3d8e90e5",
+        "firstPrintSet": "zen",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hellhole Flailer",
         "scryfallId": "4984a089-84af-4387-9a0d-819b119b5565",
         "oracleId": "e13c1703-1184-4a8c-9310-f11e4e673597",
@@ -58936,6 +58946,16 @@
         "firstPrintId": "f6f0c9d6-cffc-4d8c-b455-e9feb8748aa7",
         "firstPrintSet": "mh1",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Lavaborn Muse",
+        "scryfallId": "4cbc94fb-9e3f-4075-bb6a-8f04862dc585",
+        "oracleId": "2825ff5a-5340-4494-bfde-80f6f5bce5a2",
+        "firstSet": "lgn",
+        "firstPrintId": "4cbc94fb-9e3f-4075-bb6a-8f04862dc585",
+        "firstPrintSet": "lgn",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -74812,6 +74832,16 @@
         "firstPrintId": "7f7a0810-3970-454f-8381-700d6c6aefdc",
         "firstPrintSet": "lgn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Paupers' Cage",
+        "scryfallId": "3411c350-a940-4172-b558-f5dc44b4fb33",
+        "oracleId": "38ec5b13-b143-4818-9243-b1715dab3bef",
+        "firstSet": "mir",
+        "firstPrintId": "3411c350-a940-4172-b558-f5dc44b4fb33",
+        "firstPrintSet": "mir",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
