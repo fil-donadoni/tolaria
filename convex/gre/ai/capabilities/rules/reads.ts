@@ -1456,12 +1456,16 @@ export function sharedSacrificesOf(
 }
 
 /** How a trigger's script names the player its event is about, when the head
- *  fires for every player alike; `null` for any other head. */
+ *  fires for every player alike (the one whose step begins, who casts a
+ *  spell, whose creature died); `null` for any other head. */
 export function anyPlayerOf(
     head: Readonly<Record<string, unknown>>
 ): string | null {
     if (head.kind === "phase" && head.scope === "each") {
         return "$event.activePlayerId";
+    }
+    if (head.kind === "spell-cast" && head.scope === "any") {
+        return "$event.caster";
     }
     return head.kind === "died" && head.scope === "any"
         ? "$event.controllerId"
