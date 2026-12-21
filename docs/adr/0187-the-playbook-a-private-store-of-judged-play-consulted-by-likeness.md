@@ -289,6 +289,9 @@ It misses on the second condition:
 - Pick agreement is not below: 90 against 78 of 177 strict. Over the seeds
   the arms tie, 455 against 452 of 885.
 - The Playbook's proposal alone is right on 77 of 177, level with the Brain.
+  A later reading of the same exam, on the store the breadth round left, is
+  `docs/research/playbook-policy-first-reading.md` (2026-12-21): Brain alone
+  81, likeness 70, the Playbook Policy 115 of 177.
 - The pull does not read the distance: the steered search plays the proposal
   on 68–79% of seeds in every distance band, while the proposal alone falls
   from 57% right in the nearest quarter to 37–40% in the far half.
