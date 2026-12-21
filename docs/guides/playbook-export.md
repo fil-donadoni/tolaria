@@ -187,6 +187,21 @@ A measurement hands the curve to the search beside the entries:
 curve a proposal is read and pulls nothing. The variants are
 `playbook-calibrated-scale-<1|2|4>` (the pull at full confidence).
 
+**The Brain + Policy floor** (issue #13809): `BLADE_PLAYBOOK_POLICY=<dir>`
+hands the in-memory Playbook the Policy the private export wrote in `<dir>`,
+and it proposes as the remote one does — the Policy's top candidate, its pull
+off the margin curve, the likeness reading beside it pulling nothing. The
+variants are `playbook-policy-weight-<1|2|4>`; the runner refuses them
+without a Policy. Before any export passes the suite, `python -m
+policy.export --unserved` writes a measurement pair (`unserved-policy-*.json`,
+never loaded by the service) that the runner reads and names UNSERVED:
+
+```bash
+BLADE_PLAYBOOK=<the entries the Policy was fitted on> \
+  BLADE_PLAYBOOK_POLICY=<its --out-dir> \
+  BLADE_VARIANT=playbook-policy-weight-1 bun run test:blade
+```
+
 **The curve names its store** (issue #12062): the file carries the digest of
 its store's entry ids (`entriesSha256`, SHA-256 of every id in ascending
 order, each followed by a newline) and their catalogues. A curve is read only

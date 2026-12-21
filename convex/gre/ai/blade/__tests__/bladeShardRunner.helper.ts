@@ -78,9 +78,23 @@ const VARIANT = resolveBladeVariant(VARIANT_NAME);
 // proposal is read and never steers.
 // BLADE_PLAYBOOK_CALIBRATION=<calibration.json> gives the proposals their
 // pull off the store's fitted curve (issue #12048); with none they pull nothing.
+// BLADE_PLAYBOOK_POLICY=<dir> (issue #13809) hands the Playbook the Policy the
+// private export wrote in <dir>: the Brain + Policy `must` floor, read under
+//   BLADE_VARIANT=playbook-policy-weight-1|2|4
+// — a `playbook-policy-*` variant refuses to run without one, since the
+// likeness reading would then steer under a Policy arm's name.
+if (
+    VARIANT_NAME?.startsWith("playbook-policy-") &&
+    !(process.env.BLADE_PLAYBOOK && process.env.BLADE_PLAYBOOK_POLICY)
+) {
+    throw new Error(
+        `BLADE_VARIANT=${VARIANT_NAME} reads the Playbook Policy: name the store (BLADE_PLAYBOOK) and the Policy's directory (BLADE_PLAYBOOK_POLICY).`
+    );
+}
 const { playbook: PLAYBOOK, line: PLAYBOOK_LINE } = await playbookOfEnv(
     process.env.BLADE_PLAYBOOK,
-    process.env.BLADE_PLAYBOOK_CALIBRATION
+    process.env.BLADE_PLAYBOOK_CALIBRATION,
+    process.env.BLADE_PLAYBOOK_POLICY
 );
 // Optional MUST-SIDE leg (issue #12050, ADR 0187 Amendment III point 5):
 //   BLADE_MUST_SIDE=held-out|store BLADE_PLAYBOOK=… bun run test:blade

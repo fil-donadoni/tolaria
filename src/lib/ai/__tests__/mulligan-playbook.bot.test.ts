@@ -24,7 +24,10 @@ import type { Phase } from "@convex/gre";
 import type { GameState, MulliganState } from "@convex/gre/state";
 import { DEFAULT_EVAL_WEIGHTS } from "@convex/gre/ai/evalWeights";
 import { playbookCurveOfStore } from "@convex/gre/ai/playbook/calibration";
-import { playbookReferenceAnswer } from "@convex/gre/ai/playbook/contract";
+import {
+    playbookReferenceAnswer,
+    type PlaybookAnswer,
+} from "@convex/gre/ai/playbook/contract";
 import { playbookEntryOf } from "@convex/gre/ai/playbook/entry";
 import {
     mulliganPosition,
@@ -120,9 +123,29 @@ function entryAt(state: GameState, rightKey: string): PlaybookEntry {
     return lowered.entry;
 }
 
+/** The Policy's reading (contract 7, issue #13809) agreeing with the
+ *  likeness reading of `answer`: its proposal scores 1, every other
+ *  candidate 0, under a steep margin curve — the proposal pulls about the
+ *  whole weight. No likeness proposal: no Policy reading either. */
+function agreeingPolicy(answer: PlaybookAnswer): PlaybookAnswer["policy"] {
+    if (answer.proposal === null) return null;
+    return {
+        scores: answer.candidates.map((_, i) =>
+            i === answer.proposal ? 1 : 0
+        ),
+        proposal: answer.proposal,
+        curve: { intercept: 0, slope: 30, candidatesSlope: 0 },
+    };
+}
+
 /** The reply the page hands the decision for `state`, from a store holding
- *  `entries` read at full pull. */
-function replyFor(state: GameState, entries: PlaybookEntry[]): PlaybookReply {
+ *  `entries` read at full pull, its Policy proposing what they do. With
+ *  `likenessOnly`, the answer of a service holding no Policy. */
+function replyFor(
+    state: GameState,
+    entries: PlaybookEntry[],
+    likenessOnly = false
+): PlaybookReply {
     const hand = state.players[1].hand.map((c) => c.card.id as string);
     const question = playbookQuestionOf({
         state: projectPublicState(state, 1, BOT),
@@ -135,7 +158,14 @@ function replyFor(state: GameState, entries: PlaybookEntry[]): PlaybookReply {
         entries,
         playbookCurveOfStore(fullPullCalibration(entries), entries)
     );
-    return { answered: true, keys: question.keys, answer, ms: 0 };
+    return {
+        answered: true,
+        keys: question.keys,
+        answer: likenessOnly
+            ? answer
+            : { ...answer, policy: agreeingPolicy(answer) },
+        ms: 0,
+    };
 }
 
 const viewOf = (state: GameState): BotView =>
@@ -241,6 +271,14 @@ describe("with no deciding answer the present rule decides (issue #12022)", () =
                 STEER
             )
         ).toBeNull();
+    });
+
+    // Issue #13809 — the Policy holds the proposal slot: the likeness
+    // reading alone, however near its entry, decides nothing.
+    it("when the answer carries no Policy reading", () => {
+        const likeness = replyFor(state, [entryAt(state, KEEP)], true);
+        expect(likeness.answered && likeness.answer.proposal).not.toBeNull();
+        expect(mulliganPlaybookAction(view, likeness, STEER)).toBeNull();
     });
 
     it("when the answer was asked about another hand", () => {

@@ -18,6 +18,7 @@ import { candidateSettledState } from "../verdicts/evalPairs";
 import {
     calibratedProposalOfAnswer,
     playbookCurveOfStore,
+    policyProposalOfAnswer,
     type PlaybookCalibration,
 } from "./calibration";
 import {
@@ -26,6 +27,7 @@ import {
     playbookRequestOf,
     playbookStoreKinds,
     playbookUncoveredKinds,
+    type PlaybookPolicy,
 } from "./contract";
 import type { Playbook, PlaybookQuestion } from "./consult";
 import type { PlaybookEntry, PlaybookVectors } from "./types";
@@ -68,11 +70,19 @@ export function playbookQuestionKinds(
  *
  *  The kinds gate (contract 4, issue #12049) is read before any vector is
  *  computed: a question at a kind the store never offered costs nothing and
- *  sets `uncovered`. The reference answer applies the same gate. */
+ *  sets `uncovered`. The reference answer applies the same gate.
+ *
+ *  Handed `policy` — the Playbook Policy, already checked against these
+ *  entries (`playbookPolicyOfStore`) — it proposes as the remote Playbook
+ *  does (issue #13809): the Policy's top candidate, pulling what its margin
+ *  curve says, the likeness reading beside it pulling nothing. Without one it
+ *  is the likeness reading's Playbook, the arm the earlier readings measured
+ *  (ADR 0187 Amendment III). */
 export function inMemoryPlaybook(
     entries: readonly PlaybookEntry[],
     k: number = DEFAULT_PLAYBOOK_NEIGHBOURS,
-    calibration?: PlaybookCalibration
+    calibration?: PlaybookCalibration,
+    policy?: PlaybookPolicy
 ): Playbook {
     const held = entries.slice();
     const storeKinds = playbookStoreKinds(held);
@@ -93,18 +103,20 @@ export function inMemoryPlaybook(
                 return null;
             }
             const vectors = playbookQuestionVectors(question);
-            return calibratedProposalOfAnswer(
-                playbookReferenceAnswer(
-                    playbookRequestOf(
-                        vectors.position,
-                        vectors.candidates,
-                        k,
-                        kinds
-                    ),
-                    held,
-                    curve
-                )
+            const answer = playbookReferenceAnswer(
+                playbookRequestOf(
+                    vectors.position,
+                    vectors.candidates,
+                    k,
+                    kinds
+                ),
+                held,
+                curve,
+                policy ?? null
             );
+            return policy
+                ? policyProposalOfAnswer(answer)
+                : calibratedProposalOfAnswer(answer);
         },
     };
 }

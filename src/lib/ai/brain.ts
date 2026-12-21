@@ -54,7 +54,7 @@ import {
     asEntersDiscardPays,
     LAND_LIGHT_LANDS_IN_PLAY,
 } from "@convex/gre/ai/asEntersDiscard";
-import { calibratedProposalOfAnswer } from "@convex/gre/ai/playbook/calibration";
+import { policyProposalOfAnswer } from "@convex/gre/ai/playbook/calibration";
 import {
     mulliganBottomIds,
     mulliganCandidateKey,
@@ -790,6 +790,10 @@ function decideMulligan(view: BotView): BotAction {
  *  search value stands beside the mulligan's candidates, so a positive
  *  preference is the whole difference between them.
  *
+ *  The proposal is the Playbook Policy's (contract 7, issue #13809), as at
+ *  the search's root: an answer carrying no Policy reading decides nothing,
+ *  however near the likeness reading's entry.
+ *
  *  THE CANDIDATES ARE CHECKED, NOT TRUSTED: the reply's keys must be exactly
  *  the ones this view's window offers (`mulliganCandidates`, by name), or the
  *  answer is none — an index into another hand's list would name another
@@ -817,7 +821,7 @@ export function mulliganPlaybookAction(
     ) {
         return null;
     }
-    const proposal = calibratedProposalOfAnswer(answer);
+    const proposal = policyProposalOfAnswer(answer);
     if (!proposal || weight * proposal.pull <= 0) return null;
     const chosen = candidates[proposal.index];
     if (!chosen) return null;
