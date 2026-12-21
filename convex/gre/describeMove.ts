@@ -225,39 +225,55 @@ function castCostPhrase(
     );
 }
 
-/** CR 606.2 — a loyalty ability named the way players say it: by its loyalty
- *  cost, signed as printed (` +2`, ` 0`, ` −5`). Abilities of one permanent
- *  that share a cost are numbered in printed order (` +1 (1)`, ` +1 (2)`);
- *  `""` for an ability that is not a loyalty ability. */
-function loyaltyCostLabel(
+/** CR 602.1a — an ability's printed activation cost, everything before the
+ *  colon, reminder text set aside; a keyword ability with no colon
+ *  ("Equip {1}") is its own name. A text-less (granted) ability reads its id
+ *  in words. */
+function printedCostName(ability: { id: string; oracleText?: string }): string {
+    const text = (ability.oracleText ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+    if (text === "") return ability.id.replace(/[-_]+/g, " ").trim();
+    const colon = text.indexOf(":");
+    return (colon >= 0 ? text.slice(0, colon) : text).replace(/\.$/, "").trim();
+}
+
+/** The ability an activation activates, named the way players say it.
+ *  A loyalty ability by its loyalty cost, signed as printed (` +2`, ` 0`,
+ *  ` −5`, CR 606.2), always; any other ability by its printed activation
+ *  cost (` (Discard a card)`, CR 602.1a), only when its source has more than
+ *  one activated ability. Abilities of one permanent that share a name are
+ *  numbered in printed order (` +1 (1)`, ` ({1}) (2)`). `""` when nothing
+ *  needs telling apart or the ability is not the source's. */
+function abilityNameLabel(
     state: GameState,
     move: Extract<Move, { kind: "activate-ability" }>
 ): string {
     const source = findNamedCard(state, move.cardInstanceId);
     if (!source) return "";
-    const loyaltyCosts: { id: string; cost: number }[] = [];
     const abilities = getEffectiveActivatedAbilities(source);
+    const names: { id: string; name: string; loyalty: boolean }[] = [];
     for (let i = 0; i < abilities.length; i++) {
         const { ability } = abilities[i];
         if (isLoyaltyAbility(ability)) {
-            loyaltyCosts.push({
+            const cost = ability.cost.loyalty ?? 0;
+            const signed =
+                cost > 0 ? `+${cost}` : cost < 0 ? `\u2212${-cost}` : "0";
+            names.push({ id: ability.id, name: signed, loyalty: true });
+        } else {
+            names.push({
                 id: ability.id,
-                cost: ability.cost.loyalty ?? 0,
+                name: printedCostName(ability),
+                loyalty: false,
             });
         }
     }
-    const own = loyaltyCosts.find((a) => a.id === move.abilityId);
+    const own = names.find((a) => a.id === move.abilityId);
     if (!own) return "";
-    const signed =
-        own.cost > 0
-            ? `+${own.cost}`
-            : own.cost < 0
-              ? `\u2212${-own.cost}`
-              : "0";
-    const twins = loyaltyCosts.filter((a) => a.cost === own.cost);
-    return twins.length > 1
-        ? ` ${signed} (${twins.indexOf(own) + 1})`
-        : ` ${signed}`;
+    if (!own.loyalty && names.length < 2) return "";
+    const said = own.loyalty ? ` ${own.name}` : ` (${own.name})`;
+    const twins = names.filter(
+        (a) => a.loyalty === own.loyalty && a.name === own.name
+    );
+    return twins.length > 1 ? `${said} (${twins.indexOf(own) + 1})` : said;
 }
 
 /** A target named as a trace reads it: a player by name, a card by its name. */
@@ -471,7 +487,7 @@ export function describeMove(
             const mode = move.chosenModeIds?.length
                 ? ` [${move.chosenModeIds.join(", ")}]`
                 : "";
-            return `activate ${name}${loyaltyCostLabel(state, move)}${x}${mode}${activationCostPhrase(state, move, nameOf)}${withTargets(state, move.targets, nameOf)}`;
+            return `activate ${name}${abilityNameLabel(state, move)}${x}${mode}${activationCostPhrase(state, move, nameOf)}${withTargets(state, move.targets, nameOf)}`;
         }
         case "activate-mana-ability": {
             // CR 605.3a — a decision-cost activation (issue #3990) names what
