@@ -355,7 +355,6 @@ describe("a fixed mana payment with a life leg (CR 118.12 + CR 119.4)", () => {
             { op: "mayPay", cost },
             { op: "if", then: [{ op: "draw" }] },
         ]);
-        expect(ability.effects[0]).toEqual(expect.objectContaining({ cost }));
     });
 
     it.each([
