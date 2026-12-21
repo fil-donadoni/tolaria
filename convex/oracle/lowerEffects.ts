@@ -2990,40 +2990,31 @@ function lowerSentenceBody(
                 sentence.toughness,
                 sentence.perDomain === true
             );
-            // The grammar reads a keyword grant on one object only; a sweep
-            // carrying one would drop it here, so it is refused, not lowered.
-            if (
-                sentence.subject.kind === "mass" &&
-                sentence.grants !== undefined
-            )
-                return unlowerable("a pump-and-grant names one object");
-            if (sentence.subject.kind === "mass")
-                return sweepOps(sentence.subject, site, slots, (target) => ({
-                    op: "pump",
-                    target,
-                    power,
-                    toughness,
-                    duration: durationSpec(sentence.duration),
-                }));
-            const target = objectSelector(sentence.subject, slots, site);
-            if (!target.ok) return target;
             // CR 613.1f — each keyword rides the pump's one selector and its
-            // one duration (CR 611.2a), after it in printed order.
-            return lowered([
+            // one duration (CR 611.2a), after it in printed order; over a
+            // sweep, the selector is each swept member.
+            const pumpAndGrants = (
+                target: EffectObjectSelector
+            ): EffectOp[] => [
                 {
                     op: "pump",
-                    target: target.value,
+                    target,
                     power,
                     toughness,
                     duration: durationSpec(sentence.duration),
                 },
                 ...(sentence.grants ?? []).map(({ ability }) => ({
                     op: "grantAbility" as const,
-                    target: target.value,
+                    target,
                     ability,
                     duration: durationSpec(sentence.duration),
                 })),
-            ]);
+            ];
+            if (sentence.subject.kind === "mass")
+                return sweepOps(sentence.subject, site, slots, pumpAndGrants);
+            const target = objectSelector(sentence.subject, slots, site);
+            if (!target.ok) return target;
+            return lowered(pumpAndGrants(target.value));
         }
         case "animate": {
             // CR 205.1b — only with the "They're still <types>" rider, which
