@@ -117,6 +117,19 @@ describe("describeMove names an activated ability by its printed cost (CR 602.1a
         expect(
             describeMove(activation("jitte", "umezawas-jitte-equip"), state)
         ).toBe("activate Umezawa's Jitte (Equip {2})");
+        const fanatic = makeInstance(id("Fanatic of Rhonas"), {
+            id: "fanatic",
+            zone: "graveyard",
+        });
+        const yard = makeState({
+            players: [
+                makePlayer("p1", { graveyard: [fanatic] }),
+                makePlayer("p2"),
+            ],
+        });
+        expect(describeMove(activation("fanatic", "eternalize"), yard)).toBe(
+            "activate Fanatic of Rhonas (Eternalize {2}{G}{G})"
+        );
     });
 
     it("an ability with no printed text reads its id in words", () => {
