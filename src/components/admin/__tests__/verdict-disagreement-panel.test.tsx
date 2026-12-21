@@ -602,4 +602,67 @@ describe("the disagreement review", () => {
             "Cast Lightning Bolt targeting Grizzly Bears: Grizzly Bears"
         );
     });
+
+    // Issue #13820: the model disagreed two different ways across passes and
+    // the owner rules both right — one concession, the union of their indexes.
+    const TWO_MOVES: JudgeResultRead = {
+        ...RESULT,
+        positions: RESULT.positions.map((p) => ({
+            ...p,
+            candidates: [
+                ...candidates,
+                {
+                    label: "Attack with everything",
+                    verdictIndexes: [3],
+                    agrees: false,
+                },
+            ],
+        })),
+        answers: [
+            answer(ID_A, 2, false),
+            answer(ID_A, 2, false, {
+                pass: 2,
+                pick: 3,
+                move: "Attack with everything",
+                reasoning: "They are tapped out.",
+            }),
+        ],
+    };
+
+    it("concedes to several of the model's moves in one ruling", async () => {
+        await loadFile(TWO_MOVES);
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        const boxes = screen.getAllByRole("checkbox");
+        expect(boxes).toHaveLength(2);
+        fireEvent.click(boxes[1]);
+        fireEvent.change(screen.getByLabelText(/Note/), {
+            target: { value: "Both lines pressure the planeswalker" },
+        });
+        fireEvent.click(
+            screen.getByRole("button", { name: "The model was right" })
+        );
+        await waitFor(() => expect(concedeToModel).toHaveBeenCalledTimes(1));
+        expect(concedeToModel).toHaveBeenCalledWith({
+            verdictId: ID_A,
+            rightIndexes: [1, 2, 3],
+            reason: "Both lines pressure the planeswalker",
+            modelMove:
+                "Cast Lightning Bolt targeting Grizzly Bears / Attack with everything",
+            modelReasoning:
+                "The Bears are the only blocker.\n\nThey are tapped out.",
+            model: "claude-opus-5-5",
+            promptVersion: "judge-2",
+        });
+    });
+
+    it("refuses a ruling with none of the model's moves ticked", async () => {
+        await loadFile(TWO_MOVES);
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        fireEvent.click(screen.getAllByRole("checkbox")[0]);
+        fireEvent.click(screen.getByRole("button", { name: "Both stand" }));
+        expect(
+            screen.getByText(/Tick the model's move this ruling is about/)
+        ).toBeTruthy();
+        expect(bothStand).not.toHaveBeenCalled();
+    });
 });
