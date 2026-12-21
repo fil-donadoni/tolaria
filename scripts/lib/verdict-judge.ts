@@ -44,6 +44,7 @@ import {
 } from "../../convex/gre/ai/verdicts/judgePosition";
 import {
     JUDGE_ANSWER_SCHEMA,
+    JudgeQuotaError,
     type JudgeModel,
     type JudgeUsage,
 } from "./verdict-judge-model";
@@ -116,6 +117,10 @@ export type JudgeRunOptions = {
     concurrency: number;
     /** Called after every answer (progress). */
     onAnswer?: (answer: JudgeAnswer, done: number, total: number) => void;
+    /** Successful answers from this exact run, indexed by arm, pass and verdict. */
+    saved?: ReadonlyMap<string, JudgeAnswer>;
+    /** A quota refusal stops scheduling while in-flight calls finish. */
+    onQuota?: (error: JudgeQuotaError) => void;
 };
 
 export function sha256(text: string): string {
@@ -308,10 +313,10 @@ export function restrictToMap(
 }
 
 async function pool<T>(
-    jobs: readonly (() => Promise<T>)[],
+    jobs: readonly (() => Promise<T | undefined>)[],
     concurrency: number
 ): Promise<T[]> {
-    const out: T[] = new Array(jobs.length);
+    const out: (T | undefined)[] = new Array(jobs.length);
     let next = 0;
     const worker = async () => {
         while (next < jobs.length) {
@@ -322,7 +327,13 @@ async function pool<T>(
     await Promise.all(
         Array.from({ length: Math.max(1, concurrency) }, () => worker())
     );
-    return out;
+    return out.filter((value) => value !== undefined);
+}
+
+export function judgeAnswerKey(
+    answer: Pick<JudgeAnswer, "verdictId" | "arm" | "pass">
+): string {
+    return JSON.stringify([answer.arm, answer.pass, answer.verdictId]);
 }
 
 /** Ask `model` every position under every arm, `passes` times. Answers come
@@ -337,7 +348,8 @@ export async function runJudge(
         (p) => !map || map.byVerdict.has(p.verdictId)
     );
     const arms = armsOf(options.guidance, map);
-    const jobs: (() => Promise<JudgeAnswer>)[] = [];
+    const jobs: (() => Promise<JudgeAnswer | undefined>)[] = [];
+    let quotaReached = false;
     const total = positions.length * options.passes * arms.length;
     let done = 0;
     for (const arm of arms) {
@@ -360,6 +372,12 @@ export async function runJudge(
                         promptVersion: file.promptVersion,
                         textsRead,
                     };
+                    const saved = options.saved?.get(judgeAnswerKey(base));
+                    if (saved) {
+                        done++;
+                        return saved;
+                    }
+                    if (quotaReached) return undefined;
                     let answer: JudgeAnswer;
                     try {
                         const reply = await model({
@@ -385,6 +403,14 @@ export async function runJudge(
                                   }),
                         };
                     } catch (error) {
+                        if (
+                            error instanceof JudgeQuotaError &&
+                            options.onQuota
+                        ) {
+                            if (!quotaReached) options.onQuota(error);
+                            quotaReached = true;
+                            return undefined;
+                        }
                         answer = {
                             ...base,
                             pick: null,
