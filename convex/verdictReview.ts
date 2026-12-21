@@ -675,13 +675,12 @@ function explicitVerdictsOf(sources: ReviewSources): AttestedVerdict[] {
         sources.attestations,
         sources.resolutions
     );
+    // A resolved position's accepted Verdict is already among `promotable`:
+    // its rejected ones are all the resolution adds.
     return [
         ...q.promotable,
         ...q.contested.flatMap((c) => c.verdicts),
-        ...q.resolved.flatMap((r) => [
-            ...(r.accepted === null ? [] : [r.accepted]),
-            ...r.rejected.map((x) => x.verdict),
-        ]),
+        ...q.resolved.flatMap((r) => r.rejected.map((x) => x.verdict)),
     ];
 }
 
