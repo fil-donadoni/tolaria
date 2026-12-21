@@ -180,18 +180,34 @@ function castCostPhrase(
         const defId = card ? (card.card as { id?: string }).id : undefined;
         const def = (defId ? tryGetDefinition(defId) : undefined) ?? undefined;
         const actions: string[] = [];
+        // A threshold leg ("creatures with total power N") asks for no fixed
+        // count, so extra picks beside it cannot be told apart.
+        let asked = 0;
+        const addLeg = (
+            leg: { action: string; count: unknown } | undefined,
+            times: number
+        ) => {
+            if (!leg) return;
+            actions.push(leg.action);
+            asked +=
+                typeof leg.count === "number" ? leg.count * times : Infinity;
+        };
         const alt = move.alternativeCostId
             ? getAlternativeCost(def, move.alternativeCostId)
             : undefined;
-        if (alt?.permanent) actions.push(alt.permanent.action);
+        addLeg(alt?.permanent, 1);
         const paid = Object.entries(move.kickerPayments ?? {});
         for (let i = 0; i < paid.length; i++) {
             const [kickerId, times] = paid[i];
             if (times <= 0) continue;
-            const leg = def?.kickers?.find((k) => k.id === kickerId)?.permanent;
-            if (leg) actions.push(leg.action);
+            addLeg(
+                def?.kickers?.find((k) => k.id === kickerId)?.permanent,
+                times
+            );
         }
-        verb = giveUpVerb(actions, false);
+        // Picks beyond those legs pay the card's own sacrifice cost or a
+        // static sacrifice tax riding the same selection.
+        verb = giveUpVerb(actions, victims.length > asked);
     }
     const exiled = picks.additionalCostCardId
         ? [picks.additionalCostCardId, ...(picks.exileCostCardIds ?? [])]

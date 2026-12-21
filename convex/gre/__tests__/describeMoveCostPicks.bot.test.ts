@@ -136,4 +136,34 @@ describe("describeMove names an activation's cost picks (CR 602.2b)", () => {
             "cast Arctic Merfolk [kicker:kicker=1] (returning Grizzly Bears)"
         );
     });
+
+    it("a sacrifice beside a kicker's return leg reads as given up, not returned (CR 601.2h)", () => {
+        const merfolk = makeInstance(id("Arctic Merfolk"), {
+            id: "merfolk",
+            zone: "hand",
+        });
+        const bears = makeInstance(id("Grizzly Bears"), { id: "bears" });
+        const wurm = makeInstance(id("Craw Wurm"), { id: "wurm" });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [bears, wurm],
+                    hand: [merfolk],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        const move: Move = {
+            kind: "cast-spell",
+            cardInstanceId: "merfolk",
+            targets: [],
+            confirmTargets: false,
+            tapPlan: [],
+            kickerPayments: { kicker: 1 },
+            castCostPicks: { sacrificeIds: ["bears", "wurm"] },
+        };
+        expect(describeMove(move, state)).toBe(
+            "cast Arctic Merfolk [kicker:kicker=1] (giving up Grizzly Bears, Craw Wurm)"
+        );
+    });
 });
