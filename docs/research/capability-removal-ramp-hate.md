@@ -568,8 +568,9 @@ rule now reads:
   for its controller's basics (Pulse of Llanowar).
 - **An Aura that takes the land it enchants** (CR 303.4b), when it may
   enchant an opponent's: Blight, Uncontrolled Infestation, Spreading Algae,
-  Brink of Disaster. Blight's trigger moves from `resolve()` to the script
-  its compiled twin already carries, `destroy` of `$host`.
+  Brink of Disaster. Blight's trigger keeps its `resolve()` (the smoke
+  sweep cannot seed an enchanted land) and carries an `aiEffects` shadow,
+  the script its compiled twin runs: `destroy` of `$host`.
 - **A land sacrificed by the player a trigger names** (CR 701.21a), unless
   the trigger is scoped to its controller: each player's upkeep (Destructive
   Flow, Mana Vortex, Braids), the player a creature damaged (Destructive
