@@ -170,8 +170,9 @@ Do or Die. The rule now reads, for `aggro` only:
 
 - **An attack restriction on every creature** (CR 508.1c), as a tag: Moat,
   Ensnaring Bridge, Teferi's Moat, Halls of Mist. Its reach is a closure,
-  so two restrictions of the controller's own side come with it (Akron
-  Legionnaire, Ketramose). `go-wide` still names it unread.
+  so three restrictions of the controller's own side come with it (Akron
+  Legionnaire, Ketramose, and Glacial Chasm, whose prevention of all damage
+  to you the owner would answer yes). `go-wide` still names it unread.
 - **An attacker's damage prevented** (CR 615.1a): all combat damage (Holy
   Day, Darkness, Fog), or the damage of a creature or a source that may be
   an opponent's (Maze of Ith, Kor Haven, Restrain). Out: its controller's

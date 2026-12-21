@@ -358,7 +358,9 @@ const LIFELINK = "lifelink";
 
 /** `def` without the abilities any player may activate (CR 602.2: "unless
  *  the object specifically says otherwise", Warmonger): its controller's
- *  opponent can use them as well, so they deny that deck nothing. */
+ *  opponent can use them as well, so they deny that deck nothing. The
+ *  abilities left are numbered anew: a site it names is not the card's own
+ *  `activatedAbilities[i]`, so no unread shape may name one. */
 function withoutSharedAbilities(
     def: ExpandedCardDefinition
 ): ExpandedCardDefinition {
@@ -375,8 +377,10 @@ function withoutSharedAbilities(
     };
 }
 
-/** Whether a static effect stops creatures from attacking, whichever ones:
- *  each creature it stops is one that would have attacked (CR 508.1c). */
+/** Whether a static effect stops creatures from attacking (CR 508.1c),
+ *  read as a tag on the owner's call. Which creatures it stops is a closure
+ *  (`forbids`), so a restriction of its controller's own side is tagged too
+ *  (Akron Legionnaire, Glacial Chasm, Ketramose). */
 function forbidsAttacks(effect: unknown): boolean {
     return fields(effect).kind === "global-attack-restriction";
 }
