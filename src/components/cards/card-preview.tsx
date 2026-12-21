@@ -618,7 +618,7 @@ export default function CardPreview({
         currentBody.displayName
     );
     const imageSrc = currentBody.imageSrc;
-    // Two faces double the surface width; keep the mobile overlay clamped by
+    // One single-card width per face; the mobile overlay is clamped by
     // its max-w so it never exceeds the viewport.
     const openFaces = initialPreviewFaces({ ...currentBody, originalBody });
     useEffect(() => {

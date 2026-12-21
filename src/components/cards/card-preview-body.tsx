@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import CardPreviewFace from "./card-preview-face";
 import PrintedFaceImage from "./printed-face-image";
 import CardPreviewModeToggle, {
@@ -111,7 +111,7 @@ export default function CardPreviewBody({
         mode,
         previewFaceShape(content, originalBody)
     );
-    useEffect(() => {
+    useLayoutEffect(() => {
         onFaceCountChange?.(faceCount);
     }, [faceCount, onFaceCountChange]);
     // "Report a problem" (issue #9162): every viewer, every mode, every host —

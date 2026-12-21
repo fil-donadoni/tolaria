@@ -76,7 +76,7 @@ export default function CardPreviewDock({
                 desktop. Hovering the panel holds it open (see handlers). */}
             <div
                 className="card-preview-dock panel-physical hairline pointer-events-auto flex max-h-full flex-col overflow-hidden rounded-panel"
-                style={{ width }}
+                style={{ width, maxWidth: "calc(100vw - 16px)" }}
                 // Portal'd, but still a REACT descendant of the card instance:
                 // isolate its events so the card's context menu / tap only ever
                 // fires from the card itself, not from the preview area.
