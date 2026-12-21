@@ -1,6 +1,7 @@
 # A wider Guideline set (v7), measured again: why more strategy text did not help (issue #13675)
 
-> **Measured on positions rendered at `24cff3574` (2026-12-20)**, runs on
+> **Measured at `24cff3574` (2026-12-20)**, the commit the positions were
+> rendered at; runs on
 > 2026-12-20 and 2026-12-21, Rome time throughout.
 >
 > - **Instrument:** `bun run verdicts:judge`, `claude-opus-5-5`, `--effort high`,
