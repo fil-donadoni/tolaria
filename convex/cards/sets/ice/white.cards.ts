@@ -1177,6 +1177,15 @@ export const justice = defineCard(() => ({
                 },
                 recipient: "any",
             },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: { ref: "$event.amount" },
+                    to: { player: { ref: "$event.sourceControllerId" } },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "DAMAGE_DEALT" || event.amount <= 0) return;
                 ctx.dealDamage(

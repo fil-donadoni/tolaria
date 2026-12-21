@@ -16,8 +16,9 @@
 // - by the card's own scripts, a token's it makes, or an ability it grants
 //   (`effectSitesOf`, as `removal` reads them);
 // - the player of the event a trigger fires on, when its head lets that be
-//   an opponent (Black Vise in an opponent's upkeep), or the player a
-//   creature dealt damage to (Furnace Scamp);
+//   an opponent (Black Vise in an opponent's upkeep), the player a
+//   creature dealt damage to (Furnace Scamp), or the controller of a damage
+//   source the head lets be an opponent's (Justice, CR 120.3);
 // - the controller of an object the script took, hurt or tapped, aimed at an
 //   opponent's permanent (Death Bomb, Backlash), or of the permanent an Aura
 //   may enchant among an opponent's (Cursed Land, CR 303.4b);
@@ -115,6 +116,20 @@ const DAMAGED_PLAYER_HEADS: ReadonlySet<unknown> = new Set([
     "damage-dealt",
 ]);
 
+/** The damage heads whose event names the controller of the source. */
+const DAMAGE_HEADS: ReadonlySet<unknown> = new Set([
+    "damage-dealt",
+    "damage-taken",
+]);
+
+/** The source scopes of a damage head under which the source can be an
+ *  opponent's: any source (a scope left out is any), an opponent's. */
+const OPPONENT_SOURCES: ReadonlySet<unknown> = new Set([
+    undefined,
+    "any",
+    "opponents",
+]);
+
 /** The keys of a trigger's event that name a player. */
 const EVENT_PLAYER_KEYS: ReadonlySet<string> = new Set([
     "$event.activePlayerId",
@@ -122,6 +137,7 @@ const EVENT_PLAYER_KEYS: ReadonlySet<string> = new Set([
     "$event.controllerId",
     "$event.playerId",
     "$event.sourceController",
+    "$event.sourceControllerId",
     "$event.damagedPlayer",
 ]);
 
@@ -149,7 +165,8 @@ function hostReach(holder: Holder): Reach {
 
 /** Whether the player of a trigger's event can be an opponent: by the scope
  *  of its head, or of either head of a union; the player a creature dealt
- *  damage to is its opponent. */
+ *  damage to is its opponent; the controller of a damage source by the
+ *  head's source scope (an Aura's host, as its holder reads it). */
 function eventPlayerReach(
     head: TriggeredAbility["head"],
     key: string,
@@ -165,6 +182,10 @@ function eventPlayerReach(
     }
     if (key === "$event.damagedPlayer" && DAMAGED_PLAYER_HEADS.has(f.kind)) {
         return "opponent";
+    }
+    if (key === "$event.sourceControllerId" && DAMAGE_HEADS.has(f.kind)) {
+        if (OPPONENT_SOURCES.has(f.source)) return "opponent";
+        return f.source === "host" ? hostReach(holder) : "none";
     }
     if (OPPONENT_SCOPES.has(f.scope)) return "opponent";
     if (HOST_SCOPES.has(f.scope)) return hostReach(holder);

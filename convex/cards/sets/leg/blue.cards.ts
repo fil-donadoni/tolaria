@@ -368,6 +368,15 @@ export const backfire = defineCard(() => ({
             // attached-host player (no such EffectPlayerRef selector exists).
             // Blocked on: an event-amount value construct + an attached-host
             // player selector.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: { ref: "$event.amount" },
+                    to: { player: { ref: "$host.controller" } },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "DAMAGE_DEALT") return;
                 const host = ctx.getAttachedToId();

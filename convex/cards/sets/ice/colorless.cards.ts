@@ -1602,6 +1602,10 @@ export const vexingArcanix = defineCard(() => ({
             cost: { mana: { X: 3 }, tap: true },
             useStack: true,
             targetRequirement: { type: "player", count: 1 },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The guess, and the top card going to hand or graveyard, are left out.
+            aiEffects: [{ op: "dealDamage", amount: 2, to: { target: 0 } }],
             resolve: (ctx: SpellContext) => {
                 const t = ctx.targets[0];
                 if (t?.type !== "player") return;

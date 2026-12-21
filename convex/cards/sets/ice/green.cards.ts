@@ -1552,6 +1552,15 @@ export const maddeningWind = defineCard(() => ({
             oracleText:
                 "At the beginning of the upkeep of enchanted creature's controller, this Aura deals 2 damage to that player.",
             head: { kind: "phase", phase: "UPKEEP", scope: "host-controller" },
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: 2,
+                    to: { player: { ref: "$host.controller" } },
+                },
+            ],
             resolve: (ctx) => {
                 // "That player" is the enchanted creature's controller as the
                 // ability resolves (CR 303.4b): read off the live host.

@@ -1182,6 +1182,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // Each of the targets, any target among them.
             "Meteor Blast",
             "Batroc the Leaper",
+            // A closure's `aiEffects` sketch (issue #13768): an upkeep trigger
+            // on an Aura host's controller; a symmetric walk of the players; a
+            // target player; the controller of a damage event's source.
+            "Curse Artifact",
+            "Stench of Evil",
+            "Inquisition",
+            "Justice",
         ],
         // Damage only to creatures, each of two target creatures too; damage
         // or life loss to its controller; combat damage; a planeswalker alone.
@@ -1191,6 +1198,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Swords to Plowshares",
             "Mana Vault",
             "Sorrow's Path",
+            "Fury",
+            "Drain Power",
             "Thoughtseize",
             "Hypnotic Specter",
             "Questing Beast",
