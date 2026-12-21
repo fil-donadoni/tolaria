@@ -289,7 +289,7 @@ export type PreviewLoyaltyDisplay = {
     modified: boolean;
 };
 
-/** CR 306.5b — the Loyalty line of the live text (see
+/** CR 306.5a / 306.5c — the Loyalty line of the live text (see
  *  {@link PreviewBodyContent.loyaltyDisplay}). */
 function buildLoyaltyDisplay(
     startingLoyalty: number | undefined,
@@ -346,7 +346,7 @@ export type PreviewBodyContent = {
     basePower?: number;
     baseToughness?: number;
     ptModified: boolean;
-    /** CR 306.5b — the Loyalty line, printed where the P/T line sits. `current`
+    /** CR 306.5a / 306.5c — the Loyalty line, printed where the P/T line sits. `current`
      *  is the live Loyalty Counter count on the battlefield, else the printed
      *  Starting Loyalty; `base` (the printed value) is set only when `modified`.
      *  Null for a card with neither. Read here, not through `counterDisplays`:

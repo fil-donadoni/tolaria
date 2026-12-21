@@ -330,7 +330,7 @@ describe("CardPreviewBody renders a split card's halves as separate sections (CR
     });
 });
 
-describe("CardPreviewBody renders the Loyalty line (CR 306.5b, issue #13745)", () => {
+describe("CardPreviewBody renders the Loyalty line (CR 306.5a, CR 306.5c, issue #13745)", () => {
     afterEach(cleanup);
 
     it("prints the starting loyalty of a planeswalker built by the real builder", () => {

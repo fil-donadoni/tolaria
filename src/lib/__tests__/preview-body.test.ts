@@ -1415,7 +1415,7 @@ describe("buildPreviewBody — announced X on the stack (CR 601.2b)", () => {
     });
 });
 
-describe("buildPreviewBody — Loyalty line (CR 306.5b, issue #13745)", () => {
+describe("buildPreviewBody — Loyalty line (CR 306.5a, CR 306.5c, issue #13745)", () => {
     const LILIANA = getCardByName("Liliana of the Veil");
 
     function walker(
