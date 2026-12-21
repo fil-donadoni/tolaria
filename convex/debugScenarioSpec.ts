@@ -2493,6 +2493,16 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     creaturesDiedUnderControlThisTurn: v.optional(v.number()),
     // CR 400.7 — cards that left this seat's graveyard this turn.
     leftGraveyardThisTurn: v.optional(v.number()),
+    // CR 701.21a / 400.7 — the last known types and subtypes of each
+    // permanent this seat sacrificed this turn.
+    sacrificedThisTurn: v.optional(
+        v.array(
+            v.object({
+                types: v.array(scenarioCardTypeValidator),
+                subtypes: v.array(v.string()),
+            })
+        )
+    ),
     // CR 702.6a — Equip abilities this seat activated this turn.
     equipActivationsThisTurn: v.optional(v.number()),
     // CR 702.185c — spells this seat cast for their warp cost this turn.
@@ -4479,6 +4489,7 @@ export type ScenarioSeatTurnHistory = {
     nontokenCreaturesToGraveyardThisTurn?: number;
     creaturesDiedUnderControlThisTurn?: number;
     leftGraveyardThisTurn?: number;
+    sacrificedThisTurn?: { types: CardType[]; subtypes: string[] }[];
     equipActivationsThisTurn?: number;
     spellsWarpedThisTurn?: number;
     manaSpentOnSpellsThisTurn?: number;
@@ -5094,6 +5105,21 @@ function normalizeSeatTurnHistory(
             )
             .map((r) => ({
                 cardId: r.cardId as string,
+                subtypes: (r.subtypes as unknown[]).filter(
+                    (s): s is string => typeof s === "string"
+                ),
+            }));
+    }
+    if (Array.isArray(raw.sacrificedThisTurn)) {
+        const knownTypes = new Set<string>(CARD_TYPES);
+        seat.sacrificedThisTurn = raw.sacrificedThisTurn
+            .filter(isRecord)
+            .filter((r) => Array.isArray(r.types) && Array.isArray(r.subtypes))
+            .map((r) => ({
+                types: (r.types as unknown[]).filter(
+                    (t): t is CardType =>
+                        typeof t === "string" && knownTypes.has(t)
+                ),
                 subtypes: (r.subtypes as unknown[]).filter(
                     (s): s is string => typeof s === "string"
                 ),

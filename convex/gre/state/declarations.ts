@@ -2281,6 +2281,14 @@ export type GameCounts = {
     creaturesLost: number;
 };
 
+/** One sacrificed permanent's last known card types and subtypes
+ *  (CR 400.7, CR 205.2a / 205.3a), as `PlayerState.sacrificedThisTurn` keeps
+ *  it. */
+export interface SacrificeRecord {
+    types: CardType[];
+    subtypes: string[];
+}
+
 export type PlayerState = {
     id: string;
     name: string;
@@ -2446,6 +2454,15 @@ export type PlayerState = {
      *  `deathsThisTurn`, reset at turn start. Read by the
      *  `{ creaturesDiedUnderControlThisTurn: { of } }` EffectValue. */
     creaturesDiedUnderControlThisTurn?: number;
+    /** Every permanent THIS player sacrificed this turn (CR 701.21a — the
+     *  controller sacrifices), one record per permanent, its types and
+     *  subtypes as it last existed on the battlefield (CR 400.7). Written in
+     *  `removePermanentTo` for a `"sacrifice"` departure — a CR 614
+     *  replacement that sends it elsewhere does not undo the sacrifice — and
+     *  cleared at the turn boundary. Read by an activation condition's
+     *  `sacrificedThisTurn` operand ("if you've sacrificed a Food this
+     *  turn"). */
+    sacrificedThisTurn?: SacrificeRecord[];
     /** Count of turns this player has taken so far in the game (CR 500.1).
      *  Starting player begins at 1 once UNTAP begins; the non-starting player
      *  reaches 1 when their first turn starts. Extra turns (CR 500.7)

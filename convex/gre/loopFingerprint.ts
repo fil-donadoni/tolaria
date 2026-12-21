@@ -405,6 +405,7 @@ export const PLAYER_SHAPE_RULES: {
     leftGraveyardThisTurn: HASH,
     nontokenCreaturesToGraveyardThisTurn: HASH,
     creaturesDiedUnderControlThisTurn: HASH,
+    sacrificedThisTurn: HASH,
     turnsTaken: HASH,
     grantedAbilities: HASH,
     skipNextTurn: HASH,

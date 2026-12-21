@@ -28,7 +28,7 @@ import { isManaAbilityDefinition } from "../constants";
 import { getLegalTargets, NO_TARGETING_SOURCE } from "../rules";
 import { resolveTopOfStack } from "../state";
 import { compactState, expandState } from "../serialize";
-import type { EffectPredicate } from "../../cards/types";
+import type { ActivationCondition } from "../../cards/types";
 import type { CardInstanceState, GameState } from "../state";
 
 const WOODLAND = getCardByName("Shifting Woodland");
@@ -152,12 +152,12 @@ describe("Delirium activation gate (CR 602.1b)", () => {
 });
 
 describe("activationCondition `countTypes` — the activation-time subset", () => {
-    const tally = (scope: Record<string, unknown>): EffectPredicate =>
+    const tally = (scope: Record<string, unknown>): ActivationCondition =>
         ({
             left: { count: { zone: "graveyard", ...scope, countTypes: true } },
             op: "eq",
             right: 4,
-        }) as EffectPredicate;
+        }) as ActivationCondition;
 
     it("tallies the UNION of the scoped graveyards, not a per-player sum", () => {
         const state = board(

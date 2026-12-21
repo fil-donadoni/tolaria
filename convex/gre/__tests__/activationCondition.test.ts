@@ -23,7 +23,7 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition, EffectPredicate } from "../../cards/types";
+import type { CardDefinition, ActivationCondition } from "../../cards/types";
 import type { CardInstanceState, GameState } from "../state";
 
 const FILLER = getCardByName("Grizzly Bears").id;
@@ -33,7 +33,7 @@ const THRESHOLD_ABILITIES = [
     { card: "Cephalid Coliseum", abilityId: "cephalid-coliseum-threshold" },
 ] as const;
 
-const THRESHOLD: EffectPredicate = {
+const THRESHOLD: ActivationCondition = {
     left: { count: { zone: "graveyard", controller: "controller" } },
     op: "ge",
     right: 7,
@@ -117,7 +117,7 @@ describe("threshold activationCondition — the server gate (CR 602.1b)", () => 
 describe("activationConditionHolds — the activation-time subset", () => {
     const state = board("Barbarian Ring", 3, 4);
     const source = state.players[0].battlefield[0];
-    const holds = (condition: EffectPredicate) =>
+    const holds = (condition: ActivationCondition) =>
         activationConditionHolds(state, source, condition);
 
     it("scopes `controller` to the source's controller and `acrossAllPlayers` to every player", () => {
@@ -165,8 +165,17 @@ describe("activationConditionHolds — the activation-time subset", () => {
     });
 
     it("fails CLOSED on a predicate outside the subset", () => {
-        expect(holds({ binding: "$paid" })).toBe(false);
-        expect(holds({ left: { ref: "$x" }, op: "ge", right: 0 })).toBe(false);
+        // Shapes the type refuses, reached through an unvalidated cast.
+        expect(
+            holds({ binding: "$paid" } as unknown as ActivationCondition)
+        ).toBe(false);
+        expect(
+            holds({
+                left: { ref: "$x" },
+                op: "ge",
+                right: 0,
+            } as unknown as ActivationCondition)
+        ).toBe(false);
         // Shapes the validator refuses, reached unvalidated: a filter is never
         // silently dropped and an unreadable zone never counts as the hand.
         expect(
@@ -287,7 +296,7 @@ describe("activationCondition validation — resolution-only shapes fail at auth
 const LAND = getCardByName("Forest").id;
 const GREEN_BEAR = getCardByName("Grizzly Bears").id;
 
-const lands = (n: number): EffectPredicate => ({
+const lands = (n: number): ActivationCondition => ({
     left: {
         count: {
             zone: "battlefield",
@@ -299,7 +308,7 @@ const lands = (n: number): EffectPredicate => ({
     right: n,
 });
 
-const OPPONENT_MORE_LANDS: EffectPredicate = {
+const OPPONENT_MORE_LANDS: ActivationCondition = {
     left: {
         count: {
             zone: "battlefield",
@@ -350,7 +359,7 @@ function landBoard(mine: number, theirs: number, bears = 0): GameState {
 }
 
 /** Barbarian Ring with its sacrifice ability's condition replaced. */
-function ringWith(activationCondition: EffectPredicate): CardDefinition {
+function ringWith(activationCondition: ActivationCondition): CardDefinition {
     const ring = getCardByName("Barbarian Ring");
     return {
         ...ring,
@@ -391,7 +400,7 @@ describe("battlefield activationCondition — the evaluator (CR 109.5)", () => {
     it("reads \"opponent\" as the controller's opponent and the filter's type", () => {
         const state = landBoard(0, 4, 3);
         const source = state.players[0].battlefield[0];
-        const opponentLands: EffectPredicate = {
+        const opponentLands: ActivationCondition = {
             left: {
                 count: {
                     zone: "battlefield",
@@ -411,7 +420,7 @@ describe("battlefield activationCondition — the evaluator (CR 109.5)", () => {
         const state = landBoard(0, 0, 2);
         const source = state.players[0].battlefield[0];
         // Grizzly Bears is green by its mana cost; a Forest is colourless.
-        const greenAtLeast = (n: number): EffectPredicate => ({
+        const greenAtLeast = (n: number): ActivationCondition => ({
             left: {
                 count: {
                     zone: "battlefield",
