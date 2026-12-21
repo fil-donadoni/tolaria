@@ -371,9 +371,14 @@ export function fixtureForms(
         try {
             // CR 712.8e — a transform back face's triggers are gated when that
             // face compiles, so its fixture clears the forms they exhibit too.
+            // CR 716.2a — a Class level's triggers likewise: each section is
+            // gated as it compiles, alone (`compile.ts`).
             rebuilt = [
                 ...(fixture.expected.triggerDescriptors ?? []),
                 ...(fixture.expected.backFace?.triggerDescriptors ?? []),
+                ...(fixture.expected.classLevelBars ?? []).flatMap(
+                    (bar) => bar.triggerDescriptors ?? []
+                ),
             ].map((descriptor) => ({
                 ability: resolveCompiledTrigger(descriptor),
                 head: descriptor.head,

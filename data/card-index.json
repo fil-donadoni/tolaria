@@ -212,6 +212,16 @@
         "source": "compiled"
     },
     {
+        "name": "Abduction",
+        "scryfallId": "ac81264d-0e03-44ac-8ff5-049b9aaebcca",
+        "oracleId": "d0e1904e-1a37-41f6-8582-b9ea794bb886",
+        "firstSet": "wth",
+        "firstPrintId": "ac81264d-0e03-44ac-8ff5-049b9aaebcca",
+        "firstPrintSet": "wth",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Abeyance",
         "scryfallId": "125a355d-bfcf-4125-aa6c-35e7dea6f63e",
         "oracleId": "6300de53-6e71-4f0e-87e1-b0acd25c59a8",
@@ -44810,6 +44820,16 @@
         "firstSet": "bok",
         "firstPrintId": "3027e6c5-eed3-44e7-bb12-67569721af99",
         "firstPrintSet": "bok"
+    },
+    {
+        "name": "Gossip's Talent",
+        "scryfallId": "b299889a-03d6-4659-b0e1-f0830842e40f",
+        "oracleId": "96e6d220-87db-4dab-abaa-e80c9577d89a",
+        "firstSet": "blb",
+        "firstPrintId": "b299889a-03d6-4659-b0e1-f0830842e40f",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Grabby Giant // That's Mine",

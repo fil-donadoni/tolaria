@@ -4020,6 +4020,29 @@ export function thatCreatureGateRule(
 }
 
 /**
+ * CR 400.7 + CR 608.2h — "exile <object>, then return it / that card to the
+ * battlefield": the returned card is a NEW object, the one the exile moved,
+ * so the return reads the exile's binding, never the object the exile named.
+ * That whole sentence is the `exile` kind's flicker (`effectClause.ts`); a
+ * chain reading the two members apart would name the departed object twice.
+ */
+function isFlickerReturn(
+    previous: FrameIR | undefined,
+    next: readonly FrameIR[]
+): boolean {
+    const returned = next[0];
+    return (
+        previous?.frame === "moveZone" &&
+        previous.to.zone === "exile" &&
+        returned?.frame === "moveZone" &&
+        returned.to.zone === "battlefield" &&
+        returned.object.kind === "subject" &&
+        (returned.object.subject.kind === "pronoun" ||
+            returned.object.subject.kind === "that-card")
+    );
+}
+
+/**
  * Read a whole sentence as a frame chain. `null` when its first member opens
  * no frame (the sentence is the table's to read), or when a sacrifice-only
  * chain meets a tail that is no frame (the `, then` rule's); a refusal when it opens one
@@ -4091,6 +4114,12 @@ export function readFrameChain(
             frames[at] = { ...lastSearch!, reveal: read.reveal };
             continue;
         }
+        if (isFlickerReturn(frames[frames.length - 1], read.frames))
+            return refuse(
+                "an exile, then a return of what it exiled to the battlefield, is the flicker of the exile kind (CR 400.7)",
+                member,
+                i
+            );
         frames.push(...read.frames);
         referent = read.referent;
     }
