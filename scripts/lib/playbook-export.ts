@@ -21,10 +21,17 @@ export type PlaybookExportArgs = {
      *  (issue #12050): `none`, or a comma-separated list. Absent: every
      *  kind. Checked by the engine half. */
     variants?: string;
+    /** Write the suite instead of the store (issue #13842): every original
+     *  `must` and Must-not entry, the held-out fifth included, no variant —
+     *  so none of `store`, `rulings`, `variants`. */
+    suite?: boolean;
 };
 
+/** The flags only the store export reads: refused beside `--suite`. */
+const STORE_ONLY_FLAGS = ["--rulings", "--store", "--variants"] as const;
+
 export const PLAYBOOK_EXPORT_USAGE =
-    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>] [--store <entries.jsonl>[,…]] [--variants none|<kind>[,…]]";
+    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>] [--store <entries.jsonl>[,…]] [--variants none|<kind>[,…]]\n       bun run playbook:export -- --suite [--out <suite.jsonl>]";
 
 /** Where the store's fitted curve is written: beside the entries,
  *  `<name>.calibration.json` (issue #12048). */
@@ -38,7 +45,9 @@ export function parsePlaybookExportArgs(
     const args: PlaybookExportArgs = {};
     for (let i = 0; i < argv.length; i++) {
         const flag = argv[i];
-        if (
+        if (flag === "--suite") {
+            args.suite = true;
+        } else if (
             flag === "--out" ||
             flag === "--rulings" ||
             flag === "--store" ||
@@ -57,6 +66,14 @@ export function parsePlaybookExportArgs(
             i++;
         } else {
             throw new Error(`unknown flag ${flag}\n${PLAYBOOK_EXPORT_USAGE}`);
+        }
+    }
+    if (args.suite) {
+        const storeOnly = STORE_ONLY_FLAGS.find((f) => argv.includes(f));
+        if (storeOnly !== undefined) {
+            throw new Error(
+                `--suite takes no ${storeOnly}: the suite is the must tier's originals alone, no store file, no designated record, no variant\n${PLAYBOOK_EXPORT_USAGE}`
+            );
         }
     }
     return args;
@@ -132,6 +149,32 @@ export type PlaybookExportSourceRow = {
     slope: number;
     bands: { proposals: number; right: number }[];
 };
+
+/** What the engine half reports of the suite (`mustSuiteExport`). */
+export type PlaybookSuiteSummary = {
+    positions: number;
+    entries: number;
+    refusals: { verdictId: string; reason: string; refused: string }[];
+    byReason: { reason: string; count: number }[];
+};
+
+/** The `--suite` report: the counts, the refusals by reason, one line per
+ *  refused original. */
+export function formatPlaybookSuite(
+    summary: PlaybookSuiteSummary,
+    catalogueVersion: string,
+    out: string
+): string {
+    const reasons = summary.byReason
+        .map((r) => `${r.reason} ${r.count}`)
+        .join(", ");
+    return [
+        `playbook:export --suite — catalogue ${catalogueVersion}`,
+        `  must and Must-not originals ${summary.positions}: entries ${summary.entries}, refused ${summary.refusals.length}${reasons.length > 0 ? ` (${reasons})` : ""}`,
+        ...summary.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`),
+        `  → ${out} (the suite: read it with python -m policy.rules --suite)`,
+    ].join("\n");
+}
 
 /** What the engine half reports of the must tier (`mustTierExport`). */
 export type MustTierExportCounts = {

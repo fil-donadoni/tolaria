@@ -14,6 +14,7 @@ import { playbookEntryOf } from "../entry";
 import {
     MUST_TIER_SOURCE,
     brainPlaysExpectedMove,
+    mustSuiteExport,
     mustTierExport,
     mustVariantsOf,
     predicateVerdictOf,
@@ -333,5 +334,67 @@ describe("the must tier's predicate entries (issue #12096)", () => {
         for (const v of mustVariantsOf(predicate)) {
             expect(out.heldOutKeys.has(mustTierKeyOf(v.scenario))).toBe(true);
         }
+    });
+});
+
+describe("the must tier as the suite (issue #13842)", () => {
+    const store = plainEntryOn("store");
+    const heldOut = plainEntryOn("held-out");
+    const mustNot: BladeScenario = {
+        ...store,
+        label: `${store.label} (as a Must-not)`,
+        expect: { mustNot: store.expect.moves! },
+    };
+    const all: BladeScenario = {
+        ...store,
+        label: `${store.label} (accepts all)`,
+        expect: { predicate: () => true, describe: "anything" },
+    };
+    const notMust: BladeScenario = {
+        ...store,
+        label: `${store.label} (a stretch entry)`,
+        tier: "stretch",
+    };
+
+    it("lowers every must and Must-not original, the held-out fifth included, no variant", () => {
+        const out = mustSuiteExport([store, heldOut, mustNot, all, notMust], {
+            catalogueVersion: "test",
+        });
+        expect(out.entries.map((e) => e.verdictId)).toEqual([
+            `registry:${store.label}`,
+            `registry:${heldOut.label}`,
+            `registry:${mustNot.label}`,
+        ]);
+        for (const entry of out.entries) {
+            expect(entry.source).toEqual(MUST_TIER_SOURCE);
+            expect(entry.catalogueVersion).toBe("test");
+            expect(mustTierUnitOf(entry.verdictId)).toBe(entry.verdictId);
+        }
+        expect(out.summary.positions).toBe(4);
+        expect(out.summary.entries).toBe(3);
+        expect(out.summary.refusals).toEqual([
+            {
+                verdictId: `registry:${all.label}`,
+                reason: "unconstraining",
+                refused: expect.stringContaining(
+                    "the predicate lowering is refused (unconstraining)"
+                ),
+            },
+        ]);
+        expect(out.summary.byReason).toEqual([
+            { reason: "unconstraining", count: 1 },
+        ]);
+    });
+
+    it("counts the refusals by reason, the registry's and the predicate's", () => {
+        const none = asPredicate(store, false);
+        const out = mustSuiteExport([none, all, { ...all, label: "all 2" }], {
+            catalogueVersion: "test",
+        });
+        expect(out.entries).toEqual([]);
+        expect(out.summary.byReason).toEqual([
+            { reason: "unconstraining", count: 2 },
+            { reason: "no-match", count: 1 },
+        ]);
     });
 });

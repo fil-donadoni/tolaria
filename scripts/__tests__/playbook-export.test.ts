@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
     formatPlaybookExport,
+    formatPlaybookSuite,
     isInsideCheckout,
     parsePlaybookExportArgs,
     playbookCalibrationPathOf,
@@ -323,5 +324,65 @@ describe("playbook:export must tier (issue #12050)", () => {
         expect(text).toContain(
             "variants 21: admitted 15, dropped 6 (4 the Brain does not answer, 2 that do not lower)"
         );
+    });
+});
+
+describe("playbook:export --suite (issue #13842)", () => {
+    it("reads --suite, and refuses it beside a flag only the store export reads", () => {
+        expect(
+            parsePlaybookExportArgs(["--suite", "--out", "/pb/suite.jsonl"])
+        ).toEqual({ suite: true, out: "/pb/suite.jsonl" });
+        for (const [flag, value] of [
+            ["--store", "/pb/a.jsonl"],
+            ["--rulings", "/pb/moderation"],
+            ["--variants", "none"],
+        ]) {
+            expect(() =>
+                parsePlaybookExportArgs(["--suite", flag, value])
+            ).toThrow(new RegExp(`--suite takes no ${flag}`));
+            expect(() =>
+                parsePlaybookExportArgs([flag, value, "--suite"])
+            ).toThrow(new RegExp(`--suite takes no ${flag}`));
+        }
+    });
+
+    it("counts the originals, the entries and the refusals by reason", () => {
+        const text = formatPlaybookSuite(
+            {
+                positions: 5,
+                entries: 2,
+                refusals: [
+                    {
+                        verdictId: "registry:a",
+                        reason: "unconstraining",
+                        refused: "forced",
+                    },
+                    {
+                        verdictId: "registry:b",
+                        reason: "unconstraining",
+                        refused: "forced",
+                    },
+                    {
+                        verdictId: "registry:c",
+                        reason: "no-match",
+                        refused: "none matches",
+                    },
+                ],
+                byReason: [
+                    { reason: "unconstraining", count: 2 },
+                    { reason: "no-match", count: 1 },
+                ],
+            },
+            "cafe",
+            "/pb/suite.jsonl"
+        );
+        expect(text.split("\n")).toEqual([
+            "playbook:export --suite — catalogue cafe",
+            "  must and Must-not originals 5: entries 2, refused 3 (unconstraining 2, no-match 1)",
+            "    registry:a: forced",
+            "    registry:b: forced",
+            "    registry:c: none matches",
+            "  → /pb/suite.jsonl (the suite: read it with python -m policy.rules --suite)",
+        ]);
     });
 });
