@@ -59,9 +59,10 @@ export type PlaybookProposal = {
     pull: number;
     /** Set when the proposal is the Playbook Policy's (contract 7, issue
      *  #13809): `index` is its top-scored candidate and `pull` is read off
-     *  its margin curve (`playbookPolicyPull`); `support`, `confidence` and
-     *  `nearestDistance` are then the likeness reading's of that candidate,
-     *  read and shown, pulling nothing. */
+     *  its margin curve (`playbookPolicyPull`); `support` and `confidence`
+     *  are then the likeness reading's of that candidate and
+     *  `nearestDistance` the nearest entry it read, shown, pulling
+     *  nothing. */
     policy?: PlaybookPolicyReading;
 };
 

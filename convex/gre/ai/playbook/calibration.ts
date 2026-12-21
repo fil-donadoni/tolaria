@@ -264,21 +264,19 @@ export function playbookPolicyPull(
     return (p - chance) / (1 - chance);
 }
 
-/** The top score less the second among `scores`; 0 with fewer than two, or
- *  on a tie at the top. */
-export function playbookPolicyMargin(scores: readonly number[]): number {
-    let first = -Infinity;
-    let second = -Infinity;
+/** The proposed candidate's score less the best of the others; 0 with
+ *  fewer than two candidates, on a tie, or when `top` is not the top score
+ *  (a malformed answer pulls nothing rather than another pair's margin). */
+export function playbookPolicyMargin(
+    scores: readonly number[],
+    top: number
+): number {
+    if (scores.length < 2 || top < 0 || top >= scores.length) return 0;
+    let other = -Infinity;
     for (let c = 0; c < scores.length; c++) {
-        const score = scores[c];
-        if (score > first) {
-            second = first;
-            first = score;
-        } else if (score > second) {
-            second = score;
-        }
+        if (c !== top && scores[c] > other) other = scores[c];
     }
-    return scores.length < 2 ? 0 : first - second;
+    return Math.max(0, scores[top] - other);
 }
 
 /** The root proposal `answer` makes through the Policy's reading (contract
@@ -312,7 +310,7 @@ export function policyProposalOfAnswer(
             if (list[j].distance < nearest) nearest = list[j].distance;
         }
     }
-    const margin = playbookPolicyMargin(policy.scores);
+    const margin = playbookPolicyMargin(policy.scores, policy.proposal);
     return {
         index: policy.proposal,
         nearestDistance: nearest,
