@@ -6,7 +6,8 @@
 // step that regenerates them together, and the one check that says which lags.
 //
 //   bun run bot:refit            re-fit the weights, then re-record every pin
-//   bun run bot:refit --check    read-only: the same pins, asserting
+//   bun run bot:refit --check    read-only: the weights against the lock's
+//                                fit, and the same pins, asserting
 //   bun run bot:refit --derive   write only, no assertion: what `derive:sync`
 //                                and `derive:regenerate` run (issue #7653)
 //
@@ -101,8 +102,18 @@ export const RECORD_PINS_STEP: RefitStep = {
     onFail: "a pin test failed while recording — a fixture may be half-written",
 };
 
-/** Every pin, asserting. The weights have no guard of their own: the fit
- *  step IS their only check, and the only reader of the private pack. */
+/** The committed weights against the fit of the committed lock, asserting
+ *  (issue #13849): the fit step's run, writing nothing, red when a fittable
+ *  weight lags past `FIT_REPRODUCTION_TOLERANCE`. A reader of the private
+ *  pack, so only where the fit is readable. */
+export const WEIGHTS_CHECK_STEP: RefitStep = {
+    id: "weights-guard",
+    argv: FIT_WRITE_STEP.argv,
+    env: { BLADE_FIT: "1", BLADE_FIT_CHECK: "1" },
+    onFail: "the committed weights lag the fit of the committed lock — `bun run bot:refit` refits them (on the base, `derive:sync` after each merge)",
+};
+
+/** Every pin, asserting. */
 export const VERIFY_STEPS: readonly RefitStep[] = [
     {
         id: "pins-guard",
@@ -126,15 +137,16 @@ export function fitUnreadable(facts: {
 }
 
 /**
- * The steps `bot:refit` runs for `args`: `--check` verifies only; `--derive`
- * writes only — the derived-state writers' mode (issue #7653): a recorded pin
- * is its own assertion, so the verify half would re-run what was just
- * written. The weight fit reads the Verdict Lock's pack
- * and fails loudly when it is unreadable — the refit is the pack's only
- * reader (ADR 0191 §3). `hosted` is `fitUnreadable`'s answer — a hosted
- * runner the read key did not reach (a fork's PR): `--derive` there drops the
- * fit (it would fit the registry alone and write a vector the lock disowns),
- * so the pins are recorded over the committed weights.
+ * The steps `bot:refit` runs for `args`: `--check` verifies only — the
+ * weights against the lock's fit, then the pins; `--derive` writes only — the
+ * derived-state writers' mode (issue #7653): a recorded pin is its own
+ * assertion, so the verify half would re-run what was just written. The
+ * weight fit reads the Verdict Lock's pack and fails loudly when it is
+ * unreadable — the refit is the pack's only reader (ADR 0191 §3). `hosted` is
+ * `fitUnreadable`'s answer — a hosted runner the read key did not reach (a
+ * fork's PR): `--derive` there drops the fit (it would fit the registry alone
+ * and write a vector the lock disowns), so the pins are recorded over the
+ * committed weights, and `--check` checks the pins alone.
  */
 export function refitPlan(
     args: readonly string[],
@@ -146,7 +158,10 @@ export function refitPlan(
     }
     if (args.includes("--check") && args.includes("--derive"))
         throw new Error("bot:refit: --check and --derive are exclusive");
-    if (args.includes("--check")) return VERIFY_STEPS;
+    if (args.includes("--check"))
+        return opts.hosted === true
+            ? VERIFY_STEPS
+            : [WEIGHTS_CHECK_STEP, ...VERIFY_STEPS];
     if (args.includes("--derive"))
         return opts.hosted === true
             ? [RECORD_PINS_STEP]

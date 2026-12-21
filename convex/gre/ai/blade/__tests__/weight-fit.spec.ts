@@ -16,7 +16,8 @@
 //     BLADE_FIT_LAMBDA / BLADE_FIT_MARGIN / BLADE_FIT_TRUST / BLADE_FIT_STEPS
 //     (sweeps — the committed defaults live in `verdicts/fit.ts`),
 //     BLADE_FIT_OUT=<path>.json (write the vector, the movement and both
-//     reports).
+//     reports). BLADE_FIT_CHECK=1 (`bot:refit --check`) reds when the
+//     committed weights lag the fit; BLADE_FIT_WRITE=1 (`bot:refit`) writes it.
 //  3. The GENERATED ARM (`BLADE_FIT_GENERATED=1 bun run fit:weights`, ADR
 //     0186): the same fit with the generated columns priced beside the
 //     hand-written weights, over the fit side alone, reported against the
@@ -39,12 +40,14 @@ import {
     fitInputPairs,
     fitWeights,
     fittableWeightsEqual,
+    fittedWeightsLag,
     formatCardResidualReport,
     formatFittedWeights,
     formatGeneratedWeightFitReport,
     formatScoreComparison,
     formatVerdictReport,
     formatWeightFitReport,
+    formatWeightsLag,
     improvesOnIncumbent,
     pasteInstruction,
     rewriteDefaultEvalWeights,
@@ -121,6 +124,23 @@ describe("weight fit report formatting (issue #3401)", () => {
         expect(formatFittedWeights(result)).toContain("lifeWeight: 8,");
     });
 });
+
+/** A tier filter or a sweep knob fits a corpus or options the refit never
+ *  reads: refused where the fit is written or checked. */
+function refuseSweptKnobs(what: string): void {
+    const swept = [
+        "BLADE_FIT_TIER",
+        "BLADE_FIT_LAMBDA",
+        "BLADE_FIT_MARGIN",
+        "BLADE_FIT_TRUST",
+        "BLADE_FIT_STEPS",
+    ].filter((name) => (ENV[name] ?? "") !== "");
+    if (swept.length > 0) {
+        throw new Error(
+            `${what} the guard's fit; ${swept.join(", ")} would change it`
+        );
+    }
+}
 
 const RUN = ENV.BLADE_FIT === "1" && ENV.BLADE_FIT_GENERATED !== "1";
 const RUN_GENERATED = ENV.BLADE_FIT === "1" && ENV.BLADE_FIT_GENERATED === "1";
@@ -290,23 +310,25 @@ describe.runIf(RUN)("weight fit (runner)", () => {
         ].join("\n");
         console.log(`\n${text}`);
 
+        // `BLADE_FIT_CHECK=1` (`bun run bot:refit --check`, issue #13849):
+        // the committed weights must be this fit, to the refit's own jitter.
+        // Only the guard's own fit is checked, as only it is written.
+        if (ENV.BLADE_FIT_CHECK === "1") {
+            refuseSweptKnobs("BLADE_FIT_CHECK=1 checks");
+            const lag = fittedWeightsLag(DEFAULT_EVAL_WEIGHTS, result.weights);
+            if (lag.length > 0) {
+                throw new Error(
+                    `the committed weights lag the fit of the committed lock in ${lag.length} fittable weight(s) — run \`bun run bot:refit\` (on the base, \`derive:sync\` refits after each merge):\n${formatWeightsLag(lag)}`
+                );
+            }
+        }
+
         // `BLADE_FIT_WRITE=1` (`bun run bot:refit`, issue #6690): the fit IS
         // the committed literal, written in place. Only the guard's own fit may
         // be written — a tier filter or a sweep knob fits a corpus or options
         // the reproducibility guard never reads.
         if (ENV.BLADE_FIT_WRITE === "1") {
-            const swept = [
-                "BLADE_FIT_TIER",
-                "BLADE_FIT_LAMBDA",
-                "BLADE_FIT_MARGIN",
-                "BLADE_FIT_TRUST",
-                "BLADE_FIT_STEPS",
-            ].filter((name) => (ENV[name] ?? "") !== "");
-            if (swept.length > 0) {
-                throw new Error(
-                    `BLADE_FIT_WRITE=1 writes the guard's fit; ${swept.join(", ")} would change it`
-                );
-            }
+            refuseSweptKnobs("BLADE_FIT_WRITE=1 writes");
             const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
                 readFileSync: (p: string, enc: string) => string;
                 writeFileSync: (p: string, d: string) => void;

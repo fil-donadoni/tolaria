@@ -10,14 +10,17 @@
 //    burns it;
 //  - a Minimal Pair is never split by the rule — the lock refuses it;
 //  - the exam step widens the lock on the exam side only: the fit over the
-//    widened lock rewrites the committed weights to the byte, a re-run is a
-//    no-op, a Promotion carries the exam side unchanged, and nothing locked
+//    widened lock is the fit over the committed lock, whatever the committed
+//    weights are, a re-run is a no-op, a Promotion carries the exam side unchanged, and nothing locked
 //    is ever dropped or moved by it.
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
-import { runVerdictPromotionStep } from "../blade/verdictPromotion";
+import {
+    runVerdictPromotionStep,
+    WEIGHTS_LAG_NOTE,
+} from "../blade/verdictPromotion";
 import {
     ATTESTATION_OBJECT_PREFIX,
     RESOLUTION_OBJECT_PREFIX,
@@ -60,6 +63,10 @@ import {
 } from "../verdicts";
 
 const ROOT = resolve(__dirname, "../../../..");
+const COMMITTED_WEIGHTS_SOURCE = readFileSync(
+    join(ROOT, EVAL_WEIGHTS_PATH),
+    "utf8"
+);
 const NO_TEST_POSITIONS: ReadonlySet<string> = new Set();
 const PACK = "0".repeat(64);
 const END_STEP: Discriminant = { kind: "step", detail: "opponent's end step" };
@@ -362,7 +369,9 @@ describe("verdicts:exam — the engine step (issue #10851)", () => {
             base64: Buffer.from(bytes).toString("base64"),
         }));
 
-    it("rewrites the committed weights to the byte: the exam side is invisible to the fit", async () => {
+    /** A Promotion of one fit-side position, then a second one stored: the
+     *  flipped position the exam step must hold out. */
+    async function promotedThenFlipped() {
         const { locked, flipped } = positions();
         const store = createMemoryVerdictStore();
         await stored(store, locked);
@@ -382,18 +391,19 @@ describe("verdicts:exam — the engine step (issue #10851)", () => {
                     seeds: [1],
                     iterations: 30,
                 },
-                evalWeightsSource: readFileSync(
-                    join(ROOT, EVAL_WEIGHTS_PATH),
-                    "utf8"
-                ),
+                evalWeightsSource: COMMITTED_WEIGHTS_SOURCE,
                 ...(await snapshot()),
             },
             []
         );
         if (promoted.mode !== "promote" || promoted.noop)
             throw new Error("expected a promotion that writes");
-
         const flippedId = await stored(store, flipped);
+        return { promoted, flippedId, snapshot };
+    }
+
+    it("widens the lock on the exam side, and a re-run is a no-op: the exam side is invisible to the fit", async () => {
+        const { promoted, flippedId, snapshot } = await promotedThenFlipped();
         const exam = runVerdictPromotionStep(
             {
                 mode: "exam",
@@ -407,6 +417,7 @@ describe("verdicts:exam — the engine step (issue #10851)", () => {
             throw new Error("expected an exam step that writes");
         expect(exam.lock.examIds).toEqual([flippedId]);
         expect(exam.text).toContain("rule side 1");
+        expect(exam.text).not.toContain(WEIGHTS_LAG_NOTE);
         expect(exam).not.toHaveProperty("evalWeightsSource");
 
         const again = runVerdictPromotionStep(
@@ -419,6 +430,28 @@ describe("verdicts:exam — the engine step (issue #10851)", () => {
             []
         );
         expect(again).toMatchObject({ mode: "exam", noop: true });
+    });
+
+    // The committed weights are base-owned derived state (`derive:sync`
+    // refits them after a merge), and the fit reads them on paths that never
+    // take the fit base, so a refit moves the next fit (issue #13849). The
+    // exam's proof is the committed lock's fit, never those bytes.
+    it("runs over committed weights that are not the lock's fit, and says so (issue #13849)", async () => {
+        const { promoted, flippedId, snapshot } = await promotedThenFlipped();
+        expect(promoted.evalWeightsSource).not.toBe(COMMITTED_WEIGHTS_SOURCE);
+        const exam = runVerdictPromotionStep(
+            {
+                mode: "exam",
+                lock: promoted.lockText,
+                evalWeightsSource: COMMITTED_WEIGHTS_SOURCE,
+                ...(await snapshot()),
+            },
+            []
+        );
+        if (exam.mode !== "exam" || exam.noop)
+            throw new Error("expected an exam step that writes");
+        expect(exam.lock.examIds).toEqual([flippedId]);
+        expect(exam.text).toContain(WEIGHTS_LAG_NOTE);
     });
 });
 

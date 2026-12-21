@@ -64,8 +64,14 @@ import {
     parseReferenceJudgeConfig,
     personsOf,
     referenceJudgeOf,
+    createEvalPairsMemo,
+    fittableWeightsEqual,
     type EvalPairsMemo,
     type PromotionStreaks,
+    type RegistryVerdicts,
+    type StoredVerdictPayload,
+    type VerdictLock,
+    type WeightFitResult,
 } from "../verdicts";
 import {
     decodeAliasObject,
@@ -124,7 +130,7 @@ export function runVerdictPromotionStep(
     }
 
     if (input.mode === "exam") {
-        return examStep(input, validation, validationText, scenarios);
+        return examStep(input, validation, validationText, scenarios, memo);
     }
 
     const current = input.lock === null ? null : parseVerdictLock(input.lock);
@@ -259,18 +265,28 @@ export function runVerdictPromotionStep(
     };
 }
 
+/** The exam report's line when the committed weights are not the fit of the
+ *  committed lock: information, never a refusal (issue #13849). */
+export const WEIGHTS_LAG_NOTE =
+    "note: the committed weights are not the fit of the committed lock — `derive:sync` refits them on the base; the held-out block below is read at the fit";
+
 /**
  * `bun run verdicts:exam` (ADR 0186 Decision 7, issue #10851): widen the lock
- * on the exam side only. The fit over the widened lock is RE-RUN and must
- * rewrite the committed weights to the byte — the proof that the rule side is
- * invisible to the fit; anything else throws and nothing is written. The
- * held-out agreement block is read at those weights, over the whole exam.
+ * on the exam side only. The proof that the rule side is invisible to the
+ * fit: the fit over the widened lock IS the fit over the committed lock, both
+ * re-run here in one process on one memo; anything else throws and nothing is
+ * written. Never the committed weights' bytes (issue #13849): they are
+ * base-owned derived state that may lag the lock, and the fit reads them on
+ * paths that never take the fit base, so a refit moves the next fit. A lag is
+ * reported, never refused. The held-out agreement block is read at the fit,
+ * over the whole exam.
  */
 function examStep(
     input: VerdictPromotionInput,
     validation: StoreValidation,
     validationText: string,
-    scenarios: readonly BladeScenario[]
+    scenarios: readonly BladeScenario[],
+    memo: EvalPairsMemo = createEvalPairsMemo()
 ): VerdictPromotionOutput {
     const current = input.lock === null ? null : parseVerdictLock(input.lock);
     const testPositions = testPositionKeysOf(scenarios);
@@ -296,34 +312,32 @@ function examStep(
         };
     }
     const corpus = lockedVerdictCorpus(plan.lock, plan.entries, scenarios);
-    const before = collectVerdictReport(corpus.verdicts, {
-        gaps: corpus.gaps,
-        weights: FIT_BASE_EVAL_WEIGHTS,
+    const result = fitOverCorpus(corpus, testPositions, memo, "widened");
+    const committed = fitOverCorpus(
+        current === null
+            ? verdictsFromRegistry(scenarios)
+            : lockedVerdictCorpus(
+                  current,
+                  lockedPayloadsOf(input, current),
+                  scenarios
+              ),
         testPositions,
-    });
-    if (before.errors.length > 0) {
-        throw new Error(
-            `the widened corpus does not rebuild, so no lock over it could pass the guard:\n${before.errors
-                .map((e) => `  ${e.verdictId}: ${e.error}`)
-                .join("\n")}`
-        );
-    }
-    const result = fitWeights(
-        fitInputPairs(before.pairs, corpus.verdicts, testPositions),
-        FIT_BASE_EVAL_WEIGHTS
+        memo,
+        "committed"
     );
-    if (
-        rewriteDefaultEvalWeights(input.evalWeightsSource, result) !==
-        input.evalWeightsSource
-    ) {
+    if (!fittableWeightsEqual(result.weights, committed.weights)) {
         throw new Error(
-            "the fit over the widened lock does not reproduce the committed weights — the exam side must be invisible to the fit (issue #10851); nothing written"
+            "the fit over the widened lock is not the fit over the committed lock — the exam side must be invisible to the fit (issue #10851); nothing written"
         );
     }
+    const lags =
+        rewriteDefaultEvalWeights(input.evalWeightsSource, result) !==
+        input.evalWeightsSource;
     const after = collectVerdictReport(corpus.verdicts, {
         gaps: corpus.gaps,
         weights: result.weights,
         testPositions,
+        memo,
     });
     return {
         mode: "exam",
@@ -333,6 +347,7 @@ function examStep(
             "",
             formatExamReport(plan, lockedBefore),
             "",
+            ...(lags ? [WEIGHTS_LAG_NOTE, ""] : []),
             formatHeldOutEvalAgreement(
                 heldOutEvalAgreement(after, corpus.verdicts, testPositions)
             ),
@@ -340,6 +355,58 @@ function examStep(
         lock: plan.lock,
         lockText: serializeVerdictLock(plan.lock),
     };
+}
+
+/** The Weight Fit over `corpus`'s fit side, its pairs built at the fit base.
+ *  Throws when the corpus does not rebuild: no fit over it can be read. */
+function fitOverCorpus(
+    corpus: RegistryVerdicts,
+    testPositions: ReadonlySet<string>,
+    memo: EvalPairsMemo,
+    which: "widened" | "committed"
+): WeightFitResult {
+    const before = collectVerdictReport(corpus.verdicts, {
+        gaps: corpus.gaps,
+        weights: FIT_BASE_EVAL_WEIGHTS,
+        testPositions,
+        memo,
+    });
+    if (before.errors.length > 0) {
+        throw new Error(
+            `the ${which} corpus does not rebuild, so no lock over it could pass the guard:\n${before.errors
+                .map((e) => `  ${e.verdictId}: ${e.error}`)
+                .join("\n")}`
+        );
+    }
+    return fitWeights(
+        fitInputPairs(before.pairs, corpus.verdicts, testPositions),
+        FIT_BASE_EVAL_WEIGHTS
+    );
+}
+
+/** The payloads `lock` names, from the snapshot's verdict objects. The lock
+ *  reader re-hashes each against its id. */
+function lockedPayloadsOf(
+    input: VerdictPromotionInput,
+    lock: VerdictLock
+): StoredVerdictPayload[] {
+    const locked = new Set(lock.verdictIds);
+    return decodeObjects(input.verdictObjects).flatMap(({ name, bytes }) => {
+        const verdictId = verdictIdOfObjectName(name);
+        if (verdictId === null || !locked.has(verdictId)) return [];
+        try {
+            return [
+                {
+                    verdictId,
+                    payload: JSON.parse(new TextDecoder().decode(bytes)),
+                },
+            ];
+        } catch (error) {
+            throw new Error(
+                `${name}: the lock names it, but it is not JSON (${error instanceof Error ? error.message : String(error)})`
+            );
+        }
+    });
 }
 
 /**
@@ -360,25 +427,11 @@ function fitReportOverLock(
     if (input.lock === null) return null;
     const lock = parseVerdictLock(input.lock);
     const locked = new Set(lock.verdictIds);
-    const payloads = decodeObjects(input.verdictObjects).flatMap(
-        ({ name, bytes }) => {
-            const verdictId = verdictIdOfObjectName(name);
-            if (verdictId === null || !locked.has(verdictId)) return [];
-            try {
-                return [
-                    {
-                        verdictId,
-                        payload: JSON.parse(new TextDecoder().decode(bytes)),
-                    },
-                ];
-            } catch (error) {
-                throw new Error(
-                    `${name}: the lock names it, but it is not JSON (${error instanceof Error ? error.message : String(error)})`
-                );
-            }
-        }
+    const corpus = lockedVerdictCorpus(
+        lock,
+        lockedPayloadsOf(input, lock),
+        scenarios
     );
-    const corpus = lockedVerdictCorpus(lock, payloads, scenarios);
     const report = collectVerdictReport(corpus.verdicts, {
         gaps: corpus.gaps,
         weights: DEFAULT_EVAL_WEIGHTS,

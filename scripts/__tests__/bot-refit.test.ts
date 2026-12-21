@@ -4,9 +4,11 @@ import { describe, expect, it } from "vitest";
 import { BOT_PINS_TESTS } from "../check-lane";
 import {
     BOT_PIN_TESTS,
+    FIT_WRITE_STEP,
     RECORD_PIN_TEST_TIMEOUT_MS,
     REFIT_ARTIFACT_PATHS,
     VERIFY_STEPS,
+    WEIGHTS_CHECK_STEP,
     fitUnreadable,
     refitPlan,
 } from "../lib/bot-refit";
@@ -28,12 +30,27 @@ describe("bot:refit plan (issue #6690)", () => {
 
     it("--check is the verification alone: nothing it runs records", () => {
         const plan = refitPlan(["--check"]);
-        expect(plan).toEqual(VERIFY_STEPS);
+        expect(plan).toEqual([WEIGHTS_CHECK_STEP, ...VERIFY_STEPS]);
         for (const step of plan) {
             expect(step.env.RECORD_BOT_PINS).toBeUndefined();
             expect(step.env.BLADE_FIT_WRITE).toBeUndefined();
             expect(step.argv).not.toContain("-u");
         }
+    });
+
+    it("--check fits the committed lock and asserts the committed weights reproduce it, wherever the pack is readable (issue #13849)", () => {
+        expect(refitPlan(["--check"]).map((s) => s.id)).toEqual([
+            "weights-guard",
+            "pins-guard",
+        ]);
+        expect(WEIGHTS_CHECK_STEP.argv).toEqual(FIT_WRITE_STEP.argv);
+        expect(WEIGHTS_CHECK_STEP.env).toEqual({
+            BLADE_FIT: "1",
+            BLADE_FIT_CHECK: "1",
+        });
+        expect(
+            refitPlan(["--check"], { hosted: true }).map((s) => s.id)
+        ).toEqual(["pins-guard"]);
     });
 
     it("only a hosted runner WITHOUT the read key drops the fit (ADR 0191 §2: the Bot job refits where the secret reaches)", () => {

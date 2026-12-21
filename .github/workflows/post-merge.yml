@@ -117,6 +117,19 @@ jobs:
                   fetch-depth: 0
                   token: ${{ secrets.STAGING_PUSH_TOKEN }}
             - uses: ./.github/actions/job-setup
+            # The read key of the private Verdict pack, outside the checkout
+            # (scripts/lib/verdict-store.ts): `derive:sync`'s refit fits the
+            # weights with it. Without it the refit fits nothing and
+            # `derive:sync` exits 1 saying so (issue #13849).
+            - name: Verdict pack read key
+              env:
+                  VERDICT_STORE_READER_KEY: ${{ secrets.VERDICT_STORE_READER_KEY }}
+              shell: bash
+              run: |
+                  [ -n "$VERDICT_STORE_READER_KEY" ] || { echo "no read key: derive:sync's refit fits nothing"; exit 0; }
+                  mkdir -p "$HOME/.config/tolaria"
+                  printf '%s' "$VERDICT_STORE_READER_KEY" >"$HOME/.config/tolaria/verdict-store-reader.json"
+                  chmod 600 "$HOME/.config/tolaria/verdict-store-reader.json"
             - name: Commit identity
               shell: bash
               run: |
