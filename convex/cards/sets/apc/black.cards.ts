@@ -31,8 +31,6 @@ import { colorChoiceModes } from "../../abilities/chooseColor";
 // requires information about an illegal target, it fails to determine any such
 // information; any part of the effect that requires that information won't
 // happen".
-//
-// hand-tail: "Destroy two target nonblack creatures unless either one is a color the other isn't. They can't be regenerated." (#4326)
 export const deadRingers = defineCard(() => ({
     id: "9b78028c-3ebd-432d-b628-e1fa284f08f3", // APC 37
     name: "Dead Ringers",

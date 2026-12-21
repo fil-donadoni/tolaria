@@ -3907,6 +3907,13 @@ function lowerSentenceBody(
             ]);
         }
         case "destroy": {
+            if (
+                sentence.sameColorsGate === true &&
+                !isExactGroup(sentence.subject)
+            )
+                return unlowerable(
+                    "a colour-identity gate compares exactly two targets"
+                );
             if (isSwept(sentence.subject))
                 // CR 701.19c — "They can't be regenerated" rides every
                 // destroy the sweep fans out.
@@ -3918,11 +3925,11 @@ function lowerSentenceBody(
                         : {}),
                 }));
             // CR 601.2c — an exact group ("two target artifacts and/or
-            // enchantments"): one destroy per announced slot. A bound or a
-            // regeneration clause over the group is a form nothing prints.
+            // enchantments"): one destroy per announced slot, each carrying
+            // the plural "They can't be regenerated" (CR 701.19c). A mana-value
+            // bound over the group is a form nothing prints.
             if (
                 isExactGroup(sentence.subject) &&
-                !sentence.cantBeRegenerated &&
                 sentence.manaValueAtMost === undefined
             ) {
                 const each = selectorsFor(
@@ -3932,14 +3939,30 @@ function lowerSentenceBody(
                     "battlefield",
                     site
                 );
-                return each.ok
-                    ? lowered(
-                          each.value.map((target) => ({
-                              op: "destroy" as const,
-                              target,
-                          }))
-                      )
-                    : each;
+                if (!each.ok) return each;
+                const destroys = each.value.map((target) => ({
+                    op: "destroy" as const,
+                    target,
+                    ...(sentence.cantBeRegenerated
+                        ? { cantBeRegenerated: true as const }
+                        : {}),
+                }));
+                if (sentence.sameColorsGate !== true) return lowered(destroys);
+                // CR 105.2 — "unless either one is a color the other isn't":
+                // the pair is destroyed only if both are exactly the same
+                // colours, read live at resolution.
+                const [first, second] = each.value;
+                if (each.value.length !== 2 || !first || !second)
+                    return unlowerable(
+                        "a colour-identity gate compares exactly two targets"
+                    );
+                return lowered([
+                    {
+                        op: "if",
+                        predicate: { sameColors: first, with: second },
+                        then: destroys,
+                    },
+                ]);
             }
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
