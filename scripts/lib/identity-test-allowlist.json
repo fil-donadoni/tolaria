@@ -632,7 +632,7 @@
     {
         "file": "scripts/__tests__/check-gaps.test.ts",
         "test": "check:gaps runs in health and in the lane, composed by no package script > runs after check:oracle, which owns the lockfile drift guard",
-        "reason": "Ordering invariant: check:gaps runs after check:all in HEALTH_GUARD_STEPS."
+        "reason": "Ordering invariant: check:gaps runs after check:oracle in HEALTH_GUARD_STEPS."
     },
     {
         "file": "scripts/__tests__/check-guards-scope.test.ts",
