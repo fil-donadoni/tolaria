@@ -81,9 +81,11 @@ function playerLabel(state: GameState, id: string): string {
 export type InstanceNamer = (state: GameState, id: string) => string;
 
 /** The gerund for the permanents a cost gives up, by the action every leg
- *  that names them agrees on (CR 701.21a sacrifice, CR 702.49a return, CR
- *  701.13a exile); legs that disagree — or picks beyond what the legs ask for,
- *  a static sacrifice tax riding the same selection — read "giving up". */
+ *  that names them agrees on: "sacrificing" (CR 701.21a), "exiling"
+ *  (CR 701.13a), "returning" for a return to hand.
+ *  A permanent leg that only turns its picks sideways reads "tapping".
+ *  Legs that disagree — or picks beyond what the legs ask for, a static
+ *  sacrifice tax riding the same selection — read "giving up". */
 function giveUpVerb(actions: readonly string[], extraPicks: boolean): string {
     const kinds = new Set(actions);
     if (kinds.size === 0) return "sacrificing";
