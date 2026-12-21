@@ -12,6 +12,7 @@ import {
     modelCall,
     movedDecisions,
     ownerCall,
+    pairedDifference,
     pairedOwnerSample,
     wilson,
     type PairedLine,
@@ -185,6 +186,76 @@ describe("the paired report (issue #12396)", () => {
         expect(report).toContain(
             "Moved decisions lowered as positions: 1 of 1; 0 of them lowered past a field"
         );
+    });
+});
+
+describe("the paired win rate (issue #13712)", () => {
+    const pair = (w: "win" | "loss", o: "win" | "loss") => ({
+        with: w,
+        without: o,
+    });
+
+    it("reads the pairs' differences, not the two arms' rates", () => {
+        // 3 won only with, 1 only without, 6 alike: +20 points; the pairs'
+        // differences have variance 3.6/9.
+        const read = pairedDifference([
+            ...Array.from({ length: 3 }, () => pair("win", "loss")),
+            pair("loss", "win"),
+            ...Array.from({ length: 3 }, () => pair("win", "win")),
+            ...Array.from({ length: 3 }, () => pair("loss", "loss")),
+        ]);
+        expect(read.n).toBe(10);
+        expect(read.points).toBeCloseTo(20, 10);
+        const half = 100 * 1.96 * Math.sqrt(0.4 / 10);
+        expect(read.interval?.[0]).toBeCloseTo(20 - half, 10);
+        expect(read.interval?.[1]).toBeCloseTo(20 + half, 10);
+    });
+
+    it("gives no interval under two pairs", () => {
+        expect(pairedDifference([]).interval).toBeNull();
+        expect(pairedDifference([pair("win", "loss")])).toEqual({
+            n: 1,
+            points: 100,
+            interval: null,
+        });
+    });
+
+    it("a field round names the decks read and pools the rest", () => {
+        const field = (
+            id: string,
+            focus: string,
+            n: number,
+            withResult: "win" | "loss"
+        ): PairedLine[] =>
+            (["with", "without"] as const).map((arm) => ({
+                ...(game(
+                    id,
+                    arm,
+                    arm === "with" ? withResult : "loss",
+                    Array.from({ length: n }, (_, i) =>
+                        decision(i, "cast", {
+                            moved: i === 0,
+                            ownClass: "pass",
+                        })
+                    )
+                ) as Exclude<PairedLine, { reason: "timeout" }>),
+                focus,
+            }));
+        const report = formatPairedReport({
+            lines: [
+                ...field("g1", "long", 150, "win"),
+                ...field("g2", "short", 149, "loss"),
+                ...field("g3", "tiny", 1, "loss"),
+            ],
+            judged: [],
+        });
+        expect(report).toMatch(
+            /\| long +\| 150 +\| 1\/150 \(0\.7%\) +\| 1 +\| 1\/1 +\| 0\/1 +\|/
+        );
+        expect(report).toMatch(/\| the other 2 decks +\| 150 +\| 2\/150/);
+        expect(report).not.toMatch(/\| short/);
+        expect(report).toMatch(/\| pass → cast +\| 3 +\|/);
+        expect(report).toContain("with − without: +33.3 points");
     });
 });
 

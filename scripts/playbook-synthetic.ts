@@ -641,11 +641,26 @@ function pairedReport(
     run: string,
     args: ReturnType<typeof parsePlaybookSyntheticArgs>
 ): void {
-    const { lines } = readPaired(run);
+    const runs = [run, ...args.also.map((r) => resolve(r))];
+    const lines = runs.flatMap((r) => {
+        const read = readPaired(r).lines;
+        if (read.length === 0) throw new Error(`${r}: no paired games`);
+        return read;
+    });
+    // A game is known by its id: the same one in two runs would be paired
+    // across Policies and counted once.
+    const arms = lines.map((l) => `${l.gameId} ${l.arm}`);
+    if (new Set(arms).size !== arms.length) {
+        throw new Error(
+            "--also: two runs hold the same game — give each run its own --seed"
+        );
+    }
     const moved = movedDecisions(lines);
-    const judgedFile = join(run, "judged.jsonl");
     const answers = new Map(
-        (existsSync(judgedFile) ? readJsonLines<JudgedRow>(judgedFile) : [])
+        runs
+            .map((r) => join(r, "judged.jsonl"))
+            .filter((f) => existsSync(f))
+            .flatMap((f) => readJsonLines<JudgedRow>(f))
             .filter((r) => !r.error)
             .map((r) => [r.position.positionId, r.answer.verdictIndexes])
     );
@@ -685,8 +700,12 @@ function pairedReport(
             };
         });
     const report = formatPairedReport({ lines, judged });
-    writeFileSync(join(run, "report.md"), report + "\n");
+    writeFileSync(
+        join(run, args.also.length > 0 ? "report-pooled.md" : "report.md"),
+        report + "\n"
+    );
     console.log(report);
+    if (args.also.length > 0) return;
     const renderedFile = join(run, "rendered.jsonl");
     if (!existsSync(renderedFile)) {
         console.log(
