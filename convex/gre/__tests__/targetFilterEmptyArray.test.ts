@@ -74,6 +74,7 @@ const SHAPE: Record<FilterKey, "array" | "other"> = {
     zoneOwnerId: "other",
     controlledByPlayerId: "other",
     putIntoGraveyardThisTurn: "other",
+    dealtDamageThisTurn: "other",
     isToken: "other",
     hasCounter: "other",
     mvAtMostControllerGraveyardSize: "other",
