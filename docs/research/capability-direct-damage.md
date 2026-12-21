@@ -84,7 +84,7 @@ change of its own.
 
 ## Second reading: the enabler's recall misses (issue #13740)
 
-> **Measured at `5baeeedf3` (2026-12-21)**, over base `6f897cf72`, by
+> **Measured at `225fa4457` (2026-12-21)**, over base `bb8b39dff`, by
 > `capabilities:derive` and `capability:sample -- draw` (seed 14,
 > `--tagger auto`).
 
