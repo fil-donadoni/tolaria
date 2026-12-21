@@ -8,6 +8,7 @@ import {
     ANCHORED_PREVIEW_VIEWPORT_PAD as VIEWPORT_PAD,
     clampAnchoredPreviewPosition,
 } from "~/lib/card-preview-placement";
+import { initialPreviewFaces } from "~/lib/preview-face-count";
 import { createGuardedResizeObserver } from "~/lib/diagnostics/guardedResizeObserver";
 
 // Beside-the-card preview placement for surfaces that are NOT the in-game board
@@ -35,9 +36,10 @@ export default function CardPreviewAnchored({
 }: CardPreviewAnchoredProps) {
     const [position, setPosition] = useState({ top: 0, left: 0 });
     const [measured, setMeasured] = useState(false);
-    // A copy permanent shows two faces (Current + Original) — double the width;
-    // the viewport-clamp below keeps it on screen.
-    const width = body.originalBody ? DOCK_WIDTH * 2 : DOCK_WIDTH;
+    // One single-card width per face shown in the current mode (issue
+    // #13746); the viewport-clamp below keeps it on screen.
+    const [faces, setFaces] = useState(() => initialPreviewFaces(body));
+    const width = DOCK_WIDTH * faces;
 
     // Callback ref stores the panel node; the layout effect measures it
     // before first paint (no flash at 0,0) and re-clamps on every panel resize
@@ -99,7 +101,7 @@ export default function CardPreviewAnchored({
             {/* Capped by `maxHeight` above: the body shrinks and scrolls
                 instead of being clipped by `overflow-hidden`. */}
             <div data-card-preview-scroll className="min-h-0 overflow-y-auto">
-                <CardPreviewBody {...body} />
+                <CardPreviewBody {...body} onFaceCountChange={setFaces} />
             </div>
         </div>,
         document.body

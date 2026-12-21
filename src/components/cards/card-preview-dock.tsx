@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import CardPreviewBody, {
     type CardPreviewBodyProps,
 } from "./card-preview-body";
 import { dockWidth, type DockSide } from "~/lib/card-preview-placement";
+import { initialPreviewFaces } from "~/lib/preview-face-count";
 import { previewSurfaceIsolationProps } from "./preview-surface-isolation";
 
 // Issue #332 — in-game desktop card preview is a FIXED panel docked to the
@@ -53,8 +55,9 @@ export default function CardPreviewDock({
     side = "left",
     ...props
 }: CardPreviewDockProps) {
-    // A copy permanent shows two faces (Current + Original) — double the width.
-    const width = dockWidth(Boolean(props.originalBody));
+    // One single-card width per face shown in the current mode (issue #13746).
+    const [faces, setFaces] = useState(() => initialPreviewFaces(props));
+    const width = dockWidth(faces);
     return createPortal(
         <div
             data-card-preview-dock
@@ -88,7 +91,7 @@ export default function CardPreviewDock({
                     data-card-preview-scroll
                     className="min-h-0 overflow-y-auto"
                 >
-                    <CardPreviewBody {...props} />
+                    <CardPreviewBody {...props} onFaceCountChange={setFaces} />
                 </div>
             </div>
         </div>,

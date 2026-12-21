@@ -64,9 +64,31 @@ export const DOCK_EDGE_INSET = 8;
 
 export type DockSide = "right" | "left";
 
-/** Dock panel width: a copy permanent shows two faces (Current + Original). */
-export function dockWidth(hasOriginal: boolean): number {
-    return hasOriginal ? DOCK_WIDTH * 2 : DOCK_WIDTH;
+/** Panel width for `faces` printed/text faces: one single-card width each
+ *  (issue #13746). */
+export function dockWidth(faces: number): number {
+    return DOCK_WIDTH * Math.max(1, faces);
+}
+
+export type PreviewFaceShape = {
+    /** A second identity is shown (copy permanent, face-down, full text). */
+    hasOriginal: boolean;
+    /** The presented card is double-faced with a printed back (CR 712). */
+    hasBack: boolean;
+    /** The presented face has a printed image. */
+    hasPrint: boolean;
+};
+
+/** How many single-card widths the preview panel needs in `mode`. Printed card
+ *  shows every printed face (a DFC front + back, a copy's Original); Live text
+ *  keeps a DFC in one column and only a second identity adds a face. */
+export function previewFaceCount(
+    mode: string,
+    { hasOriginal, hasBack, hasPrint }: PreviewFaceShape
+): number {
+    const second = hasOriginal ? 1 : 0;
+    if (mode === "printed" && hasPrint) return 1 + (hasBack ? 1 : 0) + second;
+    return 1 + second;
 }
 
 type Span = Pick<DOMRect, "left" | "right">;

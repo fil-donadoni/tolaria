@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CardPreviewFace from "./card-preview-face";
 import PrintedFaceImage from "./printed-face-image";
 import CardPreviewModeToggle, {
@@ -8,6 +8,8 @@ import CardPreviewPrintedPair from "./card-preview-printed-pair";
 import CardPreviewRulings from "./card-preview-rulings";
 import CardPreviewReportButton from "./card-preview-report-button";
 import type { PreviewBodyContent } from "~/lib/preview-body";
+import { previewFaceCount } from "~/lib/card-preview-placement";
+import { previewFaceShape } from "~/lib/preview-face-count";
 import { getPreviewPreferenceDefault } from "~/lib/preview-preference-store";
 
 // Composes the card-preview content shown by all three surfaces (desktop
@@ -46,6 +48,9 @@ export type CardPreviewBodyProps = PreviewBodyContent & {
      *  Settings at every mount. Omitted: the body owns its mode. */
     view?: CardPreviewView;
     onViewChange?: (view: CardPreviewView) => void;
+    /** Reports how many single-card widths the current mode needs (issue
+     *  #13746) so a host can size its panel; Printed card widens for a DFC. */
+    onFaceCountChange?: (faces: number) => void;
 };
 
 const LABEL_CLASS = "px-3 pt-2 type-label font-semibold text-text-muted";
@@ -61,6 +66,7 @@ export default function CardPreviewBody({
     secondaryFaceLabel = "Original",
     view,
     onViewChange,
+    onFaceCountChange,
     ...content
 }: CardPreviewBodyProps) {
     // Seeded from the user's saved Settings default (issue #2595,
@@ -101,6 +107,13 @@ export default function CardPreviewBody({
                   ? "printed"
                   : "computed"
               : toggledMode;
+    const faceCount = previewFaceCount(
+        mode,
+        previewFaceShape(content, originalBody)
+    );
+    useEffect(() => {
+        onFaceCountChange?.(faceCount);
+    }, [faceCount, onFaceCountChange]);
     // "Report a problem" (issue #9162): every viewer, every mode, every host —
     // it rides the toggle's bottom bar, or stands alone where there is no
     // toggle (token, Manual Game without a print, a copy's two faces).

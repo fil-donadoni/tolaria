@@ -28,6 +28,7 @@ import {
     dockWidth,
     type DockSide,
 } from "~/lib/card-preview-placement";
+import { initialPreviewFaces } from "~/lib/preview-face-count";
 import { dockAnchorOf, litNodeRects } from "~/lib/card-preview-dock-dom";
 import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
 import CardPreviewAnchored from "./card-preview-anchored";
@@ -139,9 +140,9 @@ export default function CardPreview({
         holdPreview &&
         (longPress.phase === "longPressed" || longPress.phase === "locked");
     const sawTouchRef = useRef(false);
-    // Whether the dock will be double width (copy permanent); mirrored from
+    // Faces the dock will show at open (issue #13746); mirrored from
     // render so the dwell timer reads the current value.
-    const hasOriginalRef = useRef(false);
+    const dockFacesRef = useRef(1);
 
     // Latest close handle, read by the singleton (one-open-at-a-time) from a
     // stable identity so open/close don't need it in their dep arrays. Closes
@@ -478,7 +479,7 @@ export default function CardPreview({
                 setDockSide(
                     chooseDockSide(
                         dockAnchorOf(cardEl),
-                        dockWidth(hasOriginalRef.current),
+                        dockWidth(dockFacesRef.current),
                         {
                             width: window.innerWidth,
                             height: window.innerHeight,
@@ -619,11 +620,13 @@ export default function CardPreview({
     const imageSrc = currentBody.imageSrc;
     // Two faces double the surface width; keep the mobile overlay clamped by
     // its max-w so it never exceeds the viewport.
-    const hasOriginal = Boolean(originalBody);
+    const openFaces = initialPreviewFaces({ ...currentBody, originalBody });
     useEffect(() => {
-        hasOriginalRef.current = hasOriginal;
-    }, [hasOriginal]);
-    const overlayFactor = originalBody ? 3 : 1.5;
+        dockFacesRef.current = openFaces;
+    }, [openFaces]);
+    // The overlay widens with the faces its body reports (issue #13746).
+    const [overlayFaces, setOverlayFaces] = useState(openFaces);
+    const overlayFactor = 1.5 * overlayFaces;
 
     return (
         <div
@@ -688,6 +691,7 @@ export default function CardPreview({
                                 secondaryFaceLabel={secondaryFaceLabel}
                                 showCopyBadge={showCopyBadge}
                                 size="md"
+                                onFaceCountChange={setOverlayFaces}
                             />
                             {/* Issue #3616 — the touch home of the card's
                                 Yield reset (a tap never carries it). */}
