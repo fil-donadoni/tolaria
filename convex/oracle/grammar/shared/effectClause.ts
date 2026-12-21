@@ -7609,10 +7609,11 @@ const CHOSEN_PLAYER_DISCARD = "they discard a card";
  * (`choose-target-player`, `chosen-player-if`, `chosen-player-otherwise`),
  * as the roles `assembleSentences` folds; `null` = none of them. Each branch
  * body is one of two closed forms naming the chosen player as "they" — the
- * Duress pick-and-discard (CR 701.20a, CR 701.9b) or a plain one-card discard
- * (CR 701.9a). An "If they <fact>, …" with no row and an "Otherwise, they
- * …" with no closed body are not this reader's spans (`null`), so a later
- * reader still sees them; a tabled fact over an unread body fails the span.
+ * Duress hand reveal (CR 701.20a), then the controller's pick to discard
+ * (CR 701.9b), or a plain one-card discard (CR 701.9a). An "If they
+ * <fact>, …" with no row and an "Otherwise, they …" with no closed body are
+ * not this reader's spans (`null`), so a later reader still sees them; a
+ * tabled fact over an unread body fails the span.
  */
 function chosenPlayerSentence(span: string): RuleResult<SentenceIR> | null {
     const head = span.match(CHOOSE_TARGET_PLAYER);
