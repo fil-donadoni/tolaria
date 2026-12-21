@@ -3,6 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
+import { resolveCompiledStatic } from "../../compiledStatics";
 import { defineCard } from "../../types";
 
 // Crested Sunmare — {3}{W}{W} Creature — Horse, 5/5. The demo consumer of the
@@ -41,17 +42,19 @@ export const crestedSunmare = defineCard(() => ({
     power: 5,
     toughness: 5,
     staticEffects: [
-        {
-            // CR 611 / 613.1f layer 6 — "OTHER Horses you control have
-            // indestructible": every Horse this card's controller controls
-            // except the source itself.
+        // CR 611 / 613.1f layer 6 — "OTHER Horses you control have
+        // indestructible": every Horse this card's controller controls
+        // except the source itself, built through the descriptor path the
+        // Oracle compiler emits, so its reach is a filter, not a closure.
+        resolveCompiledStatic({
             kind: "keyword-grant",
-            applies: (target, source) =>
-                target.id !== source.id &&
-                target.controllerId === source.controllerId &&
-                target.subtypes.includes("Horse"),
+            filter: {
+                subtypes: ["Horse"],
+                controllerRelation: "you",
+                excludeSource: true,
+            },
             keyword: "indestructible",
-        },
+        }),
     ],
     triggerDescriptors: [
         {
