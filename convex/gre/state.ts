@@ -5257,6 +5257,12 @@ function finalizeSpellResolution(
             item.isToken = true;
             delete item.isCopy;
         }
+        // CR 709.5d — a permanent split card enters with the unlocked
+        // designation of the half that was cast, carried in the presented id
+        // (ADR 0123 §3). Layer 1, so before the definition read below and
+        // before every grant of the entry path: the entry fields are the
+        // ones of the identity it enters with, never its stack twin's.
+        revertSplitIdentity(item, "battlefield");
         // Read off the definition the permanent PRESENTS, after any full text
         // above. Unknown ids (synthetic test fixtures) collapse to the vanilla
         // path — same tolerance `resolveTopOfStackInner` applies to its own
@@ -5287,11 +5293,6 @@ function finalizeSpellResolution(
         // instant it resolves as a planeswalker. Before the layer-4 grants
         // below, which own the instance's types from now on.
         clearZoneCharacteristics(item);
-        // CR 709.5d — a permanent split card enters with the unlocked
-        // designation of the half that was cast, carried in the presented id
-        // (ADR 0123 §3). Same window as the line above: layer 1, before every
-        // grant of the entry path.
-        revertSplitIdentity(item, "battlefield");
         // CR 614.1c + 110.5b — a permanent enters tapped if its own card flag
         // says so OR a battlefield-scanned replacement (Kismet — "Artifacts,
         // creatures, and lands your opponents control enter tapped") forces it.
