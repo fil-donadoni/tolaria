@@ -444,8 +444,8 @@ Volatility): 37 cards are left to judge.
 
 ## The owner's second reading of the `ramp` enabler (issue #13739)
 
-> **Measured at `c59ff5843` (2026-12-21)** by a pass of the rules over every
-> catalogue definition, against base `40266126b`, and by
+> **Measured at `0772cdeae` (2026-12-21)** by a pass of the rules over every
+> catalogue definition, against base `189a47295`, and by
 > `capability:sample -- draw` (seed 14, Tagger oracle tags of
 > 2026-12-20T22:00:31Z).
 
