@@ -19,6 +19,7 @@
 import { describe, it, expect } from "vitest";
 import { BAT_TOKEN } from "../../../sharedTokens";
 import { getDefinition } from "../../../index";
+import { liveKeywordTriggerInstances } from "../../../abilities/liveKeywordTriggers";
 import {
     makeInstance,
     makePlayer,
@@ -113,14 +114,14 @@ const bats = (state: GameState): CardInstanceState[] =>
     state.players[0].battlefield.filter((c) => c.id !== "evangelist");
 
 describe("Sanguine Evangelist (LCI, CR 603.2 + CR 702.91)", () => {
-    it("declares battle cry as a bare keyword, and the seam expands it (CR 702.91a)", () => {
-        expect(sanguineEvangelist.staticAbilities).toContain("battle cry");
-        // The trigger enforcing the keyword is injected, never hand-written.
+    it("declares battle cry as a bare keyword, and the live multiset reads it (CR 702.91a)", () => {
+        // The trigger enforcing the keyword comes from the keyword, never a
+        // hand-written ability on the definition.
         expect(
-            sanguineEvangelist.triggeredAbilities?.some(
-                (t) => t.id === "battle-cry"
+            liveKeywordTriggerInstances(sanguineEvangelist.staticAbilities).map(
+                (t) => t.id
             )
-        ).toBe(true);
+        ).toEqual(["battle-cry"]);
     });
 
     it("CR 603.2 — ONE ability answers BOTH events (enters and dies)", () => {

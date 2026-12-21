@@ -1884,26 +1884,24 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.91",
         status: "implemented",
-        enforcement: expandedBy("expandKeywordTriggers", "triggeredAbilities"),
-        // Issue #3222 — expanded from the bare `staticAbilities: ["battle cry"]`
-        // string at the `getDefinition` seam, the exalted/prowess mechanism
-        // (`convex/cards/abilities/keywordTriggers.ts`, ADR 0054): the card
-        // declares only the string and `expandKeywordTriggers` injects the CR
-        // 702.91a triggered ability, so the keyword can never be printed with
-        // nothing enforcing it and the trigger can never be declared without
-        // the keyword. Fully declarative (DSL-first, ADR 0045): an
-        // `attacksTrigger` (ATTACKERS_DECLARED, CR 508.1m) with `scope:
-        // "self"`, body `forEach { set: "permanents", filter: { type:
-        // "Creature", isAttacking: true }, controller: "controller",
-        // excludeSource: true }` → `pump` +1/+0 until end of turn (CR 613.4c).
-        // `excludeSource` is what makes it "each OTHER attacking creature";
-        // the controller scope is redundant under CR 508.1a and kept so the
-        // selector fails closed rather than open. The
+        enforcement: READS_STRING,
+        // A triggered ability (CR 702.91a) derived from the live layer-6
+        // `staticAbilities` multiset (`liveKeywordTriggers.ts`), because a
+        // grant can carry it (Reckless Pyrosurfer's "gains battle cry until end
+        // of turn", a static "have battle cry"); each occurrence is one
+        // CR 702.91b instance and triggers separately. Fully declarative
+        // (DSL-first, ADR 0045): `BATTLE_CRY_TRIGGER` (`battleCry.ts`) is an
+        // `attacksTrigger` (ATTACKERS_DECLARED, CR 508.1m) with `scope: "self"`,
+        // body `forEach { set: "permanents", filter: { type: "Creature",
+        // isAttacking: true }, controller: "controller", excludeSource: true }`
+        // → `pump` +1/+0 until end of turn (CR 613.4c). `excludeSource` is what
+        // makes it "each OTHER attacking creature"; the controller scope is
+        // redundant under CR 508.1a and kept so the selector fails closed. The
         // member set freezes when the TRIGGER RESOLVES (CR 608.2h), so a
-        // creature put onto the battlefield attacking in response is pumped
-        // and one entering after resolution is not. CR 702.91b (multiple
-        // instances trigger separately) is unreachable through a string-set
-        // `staticAbilities` and no card in the pool prints it twice.
+        // creature put onto the battlefield attacking in response is pumped and
+        // one entering after resolution is not. The Bot prices it in
+        // `KEYWORD_BONUS` (`gre/creatureBody.ts`): no definition carries the
+        // script any more.
         binding: "battle cry",
     },
     // 702.92 Living Weapon (issue #1340) — a self-ETB triggered ability
