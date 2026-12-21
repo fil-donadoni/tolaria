@@ -358,7 +358,7 @@ const PLAYING_KINDS: ReadonlySet<string> = new Set([
  * "these are all acceptable best plays" shape), so a card is proved played
  * only when EVERY alternative names it: the intersection over the matchers,
  * where a matcher of a kind that plays nothing (a pass, a block) names no
- * card. A `forbidden` or predicate expectation asserts nothing positive, and a
+ * card. A `mustNot` or predicate expectation asserts nothing positive, and a
  * `stretch` entry is report-only.
  */
 export function mustCoveredCards(

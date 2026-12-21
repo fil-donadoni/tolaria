@@ -43,13 +43,13 @@ describe("buildBladeCardIndex", () => {
         ]);
     });
 
-    it("never indexes a card from a `forbidden` expectation — that asserts what the bot must NOT do", () => {
+    it("never indexes a card from a `mustNot` expectation — that asserts what the bot must NOT do", () => {
         const scenarios: IndexableBladeScenario[] = [
             {
                 label: "dominance: does not cast into an empty board",
                 tier: "must",
                 expect: {
-                    forbidden: [{ kind: "cast-spell", card: "Damnation" }],
+                    mustNot: [{ kind: "cast-spell", card: "Damnation" }],
                 },
             },
         ];

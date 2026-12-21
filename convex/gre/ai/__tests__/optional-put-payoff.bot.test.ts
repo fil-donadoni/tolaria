@@ -52,7 +52,7 @@ function atPick(
         bot: casterPick ? "opp" : "me",
         budget: { iterations: 1 },
         tier: "must",
-        expect: { forbidden: [] },
+        expect: { mustNot: [] },
     });
 }
 

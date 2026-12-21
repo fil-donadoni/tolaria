@@ -20,7 +20,7 @@
 //
 // THE TWO CONSTRAINT SHAPES. A `right` verdict yields one pair per other
 // candidate: right must outrank each. A `forbidden` verdict — the blade
-// `forbidden` expectation, which names no right answer because its author
+// `mustNot` expectation, which names no right answer because its author
 // did not claim to know one — yields the weaker "the best non-forbidden
 // candidate must outrank this forbidden one", one pair per forbidden
 // candidate. "Best" is read under the CURRENT weights, which makes the pair

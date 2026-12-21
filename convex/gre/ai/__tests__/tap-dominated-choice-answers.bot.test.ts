@@ -57,7 +57,7 @@ function position(cards: SpecCard[], setup: BladeScenario["setup"]): GameState {
         budget: { iterations: 1 },
         seeds: [0],
         tier: "must",
-        expect: { forbidden: [] },
+        expect: { mustNot: [] },
     } as unknown as BladeScenario);
 }
 
@@ -180,7 +180,7 @@ describe("tap-dominated choose-permanents answers are pruned (issue #6935)", () 
             budget: { iterations: 1 },
             seeds: [0],
             tier: "must",
-            expect: { forbidden: [] },
+            expect: { mustNot: [] },
         } as unknown as BladeScenario);
         const head = state.pendingChoices![0];
         expect(head.kind).toBe("choose-permanents");

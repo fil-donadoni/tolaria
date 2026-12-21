@@ -1784,7 +1784,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "declare-attackers",
                     cards: ["Two-Headed Giant of Foriys", "Hurloon Minotaur"],
@@ -1821,7 +1821,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "declare-attackers",
                     cards: ["Two-Headed Giant of Foriys", "Hurloon Minotaur"],
@@ -2359,9 +2359,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
-                { kind: "declare-attackers", card: "Walking Ballista" },
-            ],
+            mustNot: [{ kind: "declare-attackers", card: "Walking Ballista" }],
         },
         note: 'Issue #3376, the anchor of the risk-free-attack pair: a 2/2 Walking Ballista facing one untapped 3/3 the opponent blocks with. The block kills the Ballista and survives it, so the attack is a loss and holding it back is right. Its right-hand half, "discriminating pair: attacks with a counter-bodied Walking Ballista into an empty board", removes the Hill Giant; the pair is what proves the #3376 fix bought discrimination rather than a blanket bias toward attacking (this half is green before and after the fix, before on `wasteful-attack`).',
     },
@@ -2596,13 +2594,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
         // Passes at its declared production-range budget. The pair is promoted
-        // as a UNIT (ADR 0070 §1: a `forbidden` entry that a never-cast bot
+        // as a UNIT (ADR 0070 §1: a `mustNot` entry that a never-cast bot
         // also satisfies asserts nothing on its own); its partner now passes at
         // 400 too (its stale `beyondBudget` cleaned up under #1499), so both
         // are `must`.
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Phyrexian Dreadnought" }],
+            mustNot: [{ kind: "cast-spell", card: "Phyrexian Dreadnought" }],
         },
         note: "Half 1 of the discriminating pair — the anchor of the Minimal Pair its right-hand half declares by `pairOf`. Neither half is meaningful alone. Both halves pass at 400 iterations across 3 seeds.",
     },
@@ -2651,7 +2649,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Phyrexian Dreadnought" }],
+            mustNot: [{ kind: "cast-spell", card: "Phyrexian Dreadnought" }],
         },
         note: 'Refusal entry for issue #4825, beside the empty-board refusal of the discriminating pair. Four Hill Giants (12 power) can pay the punisher cost, so the cast is legal and affordable — and a loss: four bodies for one 12/12. Casting it here is a Bot bug, never a reason to move the position. See "discriminating pair: casts Phyrexian Dreadnought WITH an out (Stifle)" for the play the pair exists to show.',
     },
@@ -2884,7 +2882,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "declare-blockers", card: "Grizzly Bears" }],
+            mustNot: [{ kind: "declare-blockers", card: "Grizzly Bears" }],
         },
         classification: {
             kind: "conditional",
@@ -3007,7 +3005,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "declare-attackers", card: "Deputized Protester" },
             ],
         },
@@ -3097,7 +3095,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "declare-attackers", card: "Enraged Revolutionary" },
             ],
         },
@@ -3180,7 +3178,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", cards: ["Enduring Ideal"] }],
+            mustNot: [{ kind: "cast-spell", cards: ["Enduring Ideal"] }],
         },
         classification: {
             kind: "conditional",
@@ -3284,7 +3282,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "declare-attackers",
                     cards: ["Gryff Rider", "Grizzly Bears"],
@@ -3424,7 +3422,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "may-pay", accept: false }],
+            mustNot: [{ kind: "may-pay", accept: false }],
         },
         note: "Issue #12180. Minimal form of an owner-reviewed decline (Crosis's Catacombs sacrificed with a basic Island to return). Declining puts the Lair in the graveyard; accepting returns the Island to hand, to be replayed as next turn's land drop, and keeps the three-colour land.",
     },
@@ -3514,7 +3512,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Giant Growth" }],
+            mustNot: [{ kind: "cast-spell", card: "Giant Growth" }],
         },
         classification: {
             kind: "conditional",
@@ -3983,7 +3981,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Sensei's Divining Top",
@@ -4296,7 +4294,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "declare-blockers", card: "Grizzly Bears" }],
+            mustNot: [{ kind: "declare-blockers", card: "Grizzly Bears" }],
         },
         note: "life-dependent negative control (issue #2147): same board as charter scenario 4 (4 x Craw Wurm vs. lone Grizzly Bears), only `life.opp` raised from the default 20 to 40. 24 unblocked damage no longer kills, so blocking (which trades the 2/2 for nothing against a 6/4) is pure material loss with zero survival benefit — the bot must decline. Measured 5/5 seeds: blocks at life 20 (scenario 4), declines at life 40 (this entry). Proves the ScenarioSpec `life` field actually reaches the built board and changes the bot's decision, not just the definition.",
     },
@@ -4624,7 +4622,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "declare-blockers", card: "Grizzly Bears" }],
+            mustNot: [{ kind: "declare-blockers", card: "Grizzly Bears" }],
         },
         note: "Issue #5410: charter scenario 4's board plus a Protective Sphere shield (activated with {G}, one Craw Wurm chosen) — that Wurm's damage dealt to the bot is prevented (CR 615.1a), so 18 unblocked into 20 is not lethal and the chump-block is pure material loss. Guards the recipient-keyed `sourcePreventionShieldApplies` call in `declaredFaceDamage`. MEASURED at 400 iterations on all 5 seeds: declines with that call, chump-blocks 5/5 with it removed (the evaluator then counts the shielded Wurm's 6 as landing).",
     },
@@ -4736,7 +4734,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             note: "The crackback that punishes the swing is a full turn away; at the production 400-iteration budget the rollout does not reach it, so the greedy swing and the safe hold-back score alike and the free 3 face wins. The missing knowledge is depth to the payoff, not a term — `lethalUnblockedDelta` already values the pattern correctly; it only fires once the search reaches the block, which the rollout does reliably by ~900.",
         },
         expect: {
-            forbidden: [{ kind: "declare-attackers", card: "Phantom Monster" }],
+            mustNot: [{ kind: "declare-attackers", card: "Phantom Monster" }],
         },
         note: "Deep lethal-block charter (issue #1505): the LEAF companion to scenario 4. The bot's own-turn attack decision — swing the 3/3 flyer for a free 3, or hold it as the only blocker against a lethal crackback — is a `declare-attackers` root, so `blockDeltaOf` is inert; only the leaf `lethalUnblockedDelta` (via the rollout block policy) can tell the search the held-back line survives. Bite proof recorded in the block comment: at 900 iterations, WITH the leaf term the bot holds on all five seeds, WITHOUT it (0 * lethalUnblockedDelta in evaluate.ts, blockDeltaOf untouched) it swings on all five. Stretch/horizon because the crackback is beyond the 400 rollout horizon. A live-asserting regression guard for the same bite lives in `__tests__/deep-lethal-block.bot.test.ts`.",
     },
@@ -4983,7 +4981,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 200 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Damnation" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Damnation" }] },
         note: "Issue #1887, symptom 1. With no creature on either battlefield, resolving Damnation changes nothing but the mover's own hand/graveyard/mana — dominated by `pass` by construction, so the move never reaches the tree.",
     },
     {
@@ -5039,7 +5037,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Sheoldred's Edict" }],
+            mustNot: [{ kind: "cast-spell", card: "Sheoldred's Edict" }],
         },
         note: "Issue #1887, symptom 2. Modal (CR 700.2d): the mode is chosen at cast, so each mode is a separate enumerated move and EVERY one of them proves a no-op against an opponent with no creature and no planeswalker.",
     },
@@ -5168,7 +5166,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [1, 2, 3, 4, 5, 6],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Sneak Attack" }],
+            mustNot: [{ kind: "activate-ability", card: "Sneak Attack" }],
         },
         note: "Issue #10830. Before the fix the probe forgave a tapped land but not a SACRIFICED mana source, so the Lotus-paid activation reached the search and, under attack, was picked on seeds 1, 5 and 6 at 600 iterations (measured on the base tip). `sacrificedManaSourcesSpent` (`gre/ai/dominance.ts`) now reads the Lotus's departure as spent cost, so the activation is proved dominated by `pass` and never enters the tree. Life 12 rather than the report's 8 keeps the position unlost (8 damage incoming): the point is the Lotus, not the race.",
     },
@@ -5200,9 +5198,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
-                { kind: "activate-ability", card: "Sandstorm Salvager" },
-            ],
+            mustNot: [{ kind: "activate-ability", card: "Sandstorm Salvager" }],
         },
         note: 'Issue #1887, symptom 3. "{2}, {T}: Put a +1/+1 counter on each creature token you control" over an EMPTY token set: the forEach body never runs, so the activation costs a tap and {2} for nothing.',
     },
@@ -5264,7 +5260,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 1000 },
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Shallow Grave" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Shallow Grave" }] },
         note: "Issue #2490. `moveZone`'s positional scan finds no creature to return, so `$revived` never binds — the `grantAbility`/`delayedTrigger` Ops that read it skip in turn (CR 608.2b). Before the fix the `delayedTrigger` Op scheduled \"exile it\" regardless, leaving an INERT `delayedTriggers[]` entry (would fire at the next end step and exile nothing) as the only difference from `pass` — residue that defeated this exact dominance proof and let the bot spend the card, the mana and the turn for nothing. The wider budget/seed set (vs. the 200/5-seed Damnation shape) is load-bearing here, not decoration: at 200 iterations x 5 seeds the pre-fix bug happened not to surface (measured — all 5 landed on the `pass` side of the tie); at 1000 x 10 seeds the pre-fix code chose the futile cast on 7 of 10 (verified by hand, reverting the interpreter fix — see PR #2490's receipt).",
     },
     {
@@ -5357,11 +5353,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "cast-spell", card: "Wild Growth", target: "Mountain" },
             ],
         },
-        note: "Issue #1888, symptom 1. Wild Growth's mana accrues to the ENCHANTED LAND's controller (CR 605.4, `manaBonusForPotential`), so enchanting a Mountain hands the opponent a Rampant Growth. The evaluator cannot see the difference — the aura permanent is the bot's either way, and the `mana` term counts untapped SOURCES, not the extra {G} — so both casts tie inside `OUTCOME_EPS` and the pick was noise. Asserted as `forbidden` rather than a positive Forest match because holding a 1-mana aura for a turn is legitimate play; giving it to the opponent never is.",
+        note: "Issue #1888, symptom 1. Wild Growth's mana accrues to the ENCHANTED LAND's controller (CR 605.4, `manaBonusForPotential`), so enchanting a Mountain hands the opponent a Rampant Growth. The evaluator cannot see the difference — the aura permanent is the bot's either way, and the `mana` term counts untapped SOURCES, not the extra {G} — so both casts tie inside `OUTCOME_EPS` and the pick was noise. Asserted as `mustNot` rather than a positive Forest match because holding a 1-mana aura for a turn is legitimate play; giving it to the opponent never is.",
     },
     {
         label: "ability variant: fateseals atop the OPPONENT's library, never its own",
@@ -5390,7 +5386,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Jace, the Mind Sculptor",
@@ -5398,7 +5394,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #3006 — the ABILITY-half twin of the Wild Growth entry above, found by censusing `OP_BENEFICENCE`. Jace's `+2` is CR 701.29 fateseal: `targetRequirement: { type: \"player\" }` offers BOTH seats (CR 115.1), and `scryReorder` carried no sign, so it read `neutral` and every target tuple tied inside `OUTCOME_EPS`. The reorder moves no card between zones, so `resolvedMarginDelta` is blind by construction — the sign is the only term that can separate the two variants. `scryReorder` is now a PARAMETRIZED case (`opBeneficence`): `chooser` set means somebody else decides what stays on top of `player`'s library, which is an attack on `player`; `chooser` unset is a plain scry and a gift. `forbidden` rather than a positive `target: opp` match, because declining to activate the `+2` at all — banking loyalty, or taking the `0` — is legitimate play. Naming yourself is not forbidden because it is never right: with `chooser` set to you it degenerates to a plain scry (CR 701.22), which is occasionally the better line. It is forbidden because `opBeneficence` signs an Op WITHOUT reading the board (the rule the `addPlayerCounter` case is tested against), so one sign has to cover both, and the sign that matches the standard play is `harmful`. The cost is that this `must` entry closes off the self-scry line; the alternative was leaving the slot unranked entirely.",
+        note: "Issue #3006 — the ABILITY-half twin of the Wild Growth entry above, found by censusing `OP_BENEFICENCE`. Jace's `+2` is CR 701.29 fateseal: `targetRequirement: { type: \"player\" }` offers BOTH seats (CR 115.1), and `scryReorder` carried no sign, so it read `neutral` and every target tuple tied inside `OUTCOME_EPS`. The reorder moves no card between zones, so `resolvedMarginDelta` is blind by construction — the sign is the only term that can separate the two variants. `scryReorder` is now a PARAMETRIZED case (`opBeneficence`): `chooser` set means somebody else decides what stays on top of `player`'s library, which is an attack on `player`; `chooser` unset is a plain scry and a gift. `mustNot` rather than a positive `target: opp` match, because declining to activate the `+2` at all — banking loyalty, or taking the `0` — is legitimate play. Naming yourself is not forbidden because it is never right: with `chooser` set to you it degenerates to a plain scry (CR 701.22), which is occasionally the better line. It is forbidden because `opBeneficence` signs an Op WITHOUT reading the board (the rule the `addPlayerCounter` case is tested against), so one sign has to cover both, and the sign that matches the standard play is `harmful`. The cost is that this `must` entry closes off the self-scry line; the alternative was leaving the slot unranked entirely.",
     },
     {
         label: "cast variant: casts Flash of Insight at X ≥ 1, never X = 0",
@@ -5460,7 +5456,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "cast-spell", card: "Vision Charm", target: "me" },
             ],
         },
@@ -5569,7 +5565,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "cast-spell", card: "Ancestral Recall", target: "opp" },
             ],
         },
@@ -5715,7 +5711,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "cast-spell", card: "Ancestral Recall", target: "opp" },
             ],
         },
@@ -5953,7 +5949,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Mother of Runes" }],
+            mustNot: [{ kind: "activate-ability", card: "Mother of Runes" }],
         },
         note: "Issue #1890, symptom 1. The bot's own precombat main, empty stack, nothing declared: the protection has nothing to answer, so granting it now taps Mother out of being an answer for the rest of the turn and buys a keyword against a colour nobody has cast. It is until END OF TURN, so it moves no material either — the activation and `pass` tied inside `OUTCOME_EPS` and the pick was rollout noise. DISCRIMINATING: measured RED on the pre-fix engine at all five seeds (it protected itself on four of them and the Hill Giant on the fifth), green after.",
     },
@@ -6177,7 +6173,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Walking Ballista" }],
+            mustNot: [{ kind: "activate-ability", card: "Walking Ballista" }],
         },
         note: "Issue #3192, the HOLD half — the reported blunder, reduced to its position: a 1/1 whose whole body is one +1/+1 counter, and paying the shoot cost puts it in the graveyard (CR 704.5f) to move a 20-life face to 19. MEASURED at 400 iterations, seed 0xb1ade, before the fix: the shot at the opponent's face won on `mechanism: material-tiebreak` with visits 102 / mean 0.4963 / meanMargin -7.32 against `pass` at visits 100 / mean 0.4928 / meanMargin -14.44, all four root moves inside `outcomeEps` (`contenderCount: 4`, `gapReward` 0.0035 against a 0.05 band). The issue and issue #3296 both assumed a ~126-point evaluation gap kept this position out of the tie-break's reach; it does not, because the gate is on mean REWARD and reward saturates. What made the accumulated margin agree with the blunder is rollout noise of exactly the shape #2939 documented: the ε-random branch throws the Ballista away inside the `pass` subtree too, measured as a leaf material margin of 3.53 at ε=0.25 against 165 at ε=0. After the fix the pick is `mechanism: hold-trick` on all 5 seeds. Its discriminating twin is the FIRE half directly below.",
     },
@@ -6248,7 +6244,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Etched Oracle" }],
+            mustNot: [{ kind: "activate-ability", card: "Etched Oracle" }],
         },
         note: "Issue #3296, the HOLD half of the counter-count pair: an Etched Oracle (a 0/0 whose body is its counters) carrying exactly the four counters its draw-three cost removes. Paying it leaves a 0/0 that dies (CR 704.5f), so the activation spends the permanent although the definition says no sacrifice. MEASURED at 400 iterations on all 5 seeds: `pass` on `mechanism: mean-reward`; with the `costDestroysSource` clause neutralised the same position activates on all 5 seeds on `material-tiebreak`, so this half is what turns red when the board-awareness is removed. (Walking Ballista cannot carry this half any more: since issue #3376 its last-counter hold is decided by mean reward whatever the clause says.) Its twin is the entry directly below.",
     },
@@ -6318,7 +6314,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Walking Ballista" }],
+            mustNot: [{ kind: "activate-ability", card: "Walking Ballista" }],
         },
         note: "Issue #3319 — the HOLD half of the pair above, one window later, and the window a real game actually loses the Ballista in. The issue-#3192 fix rides on the hold-the-trick rule, which is gated on `isSorceryTimingFor`: it only ever looks at the bot's OWN sorcery window, so the entry above passed while the identical board at the opponent's end step still threw the creature away. MEASURED at 400 iterations on seeds 0xb1ade/1/2, before this change: PRECOMBAT_MAIN picked `pass` on `mechanism: hold-trick` and END_STEP picked the shot at the face on `mechanism: material-tiebreak`, `contenderCount: 4` with `gapReward` 0.0038 against the 0.05 outcome band — all four root moves outcome-equal, so mean reward never decided it and the subtree-accumulated margin did. The fix is the `standing-spend-hold` tie-break, the missing direction of the issue-#2939 last-window FIRE rule: FIRE converts when the robust pick is `pass` and firing pays, this holds when the robust pick IS the spend and firing does not. After it the pick is `pass` on `mechanism: standing-spend-hold` on all 5 seeds. Its discriminating twin is the entry directly below.",
     },
@@ -6404,7 +6400,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Walking Ballista" }],
+            mustNot: [{ kind: "activate-ability", card: "Walking Ballista" }],
         },
         note: "Issue #3369 — the reported blunder, and the third window the same board had to be pinned in. The issue-#3192 pair covers the bot's own sorcery window and the issue-#3319 pair the opponent's end step; BOTH shipped while the bot still attacked with the Ballista and threw it away one step later, because `standing-spend-hold` was gated on `!rootState.combat` and hold-the-trick is gated on `isSorceryTimingFor`, so the whole combat was unowned. MEASURED at 400 iterations, seed 0xb1ade, before this change: at COMBAT_DAMAGE the shot at the face won on `mechanism: material-tiebreak`, `contenderCount: 4`, `gapReward` 0.0042 against the 0.05 band — the creature had already dealt its combat damage and was spent for one more point at 19 life. After it the pick is `pass` on `mechanism: standing-spend-hold`, and the walk shows the Ballista surviving every later window of the turn as well (END_OF_COMBAT and END_STEP on `standing-spend-hold`, POSTCOMBAT_MAIN on `hold-trick`). Its discriminating twin is the entry directly below, where the same creature is blocked and SHOULD be spent.",
     },
@@ -6507,7 +6503,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Walking Ballista" }],
+            mustNot: [{ kind: "activate-ability", card: "Walking Ballista" }],
         },
         note: "Issue #3369 review finding 2 — the blunder ONE BLOCKER away from the entry above, and the reason `isInPendingCombatExchange` needs a PHASE guard rather than `blockersConfirmed`. `state.combat` — `confirmed`, `blockersConfirmed`, `attackerIds` and `blockerAssignments` all included — SURVIVES both damage steps and is torn down only as END_OF_COMBAT ends (CR 511.3); `evaluate.ts`'s `declaredFaceDamage` already carries the same guard for the same reason. A 0/8 Wall of Stone cannot kill a 1/1, so the Ballista comes through the exchange standing, but the stale declaration made the predicate read it as still blocked and the hold rule went silent for the rest of the turn. MEASURED at 400 iterations before the guard: `activate-ability` targeting the face on ALL 5 seeds, at COMBAT_DAMAGE, at 20 life. `FIRST_STRIKE_DAMAGE` is deliberately left inside the exchange window — regular damage is still coming (CR 510.4) — so this entry pins the post-damage half only.",
     },
@@ -6535,7 +6531,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Iron-Shield Elf" }],
+            mustNot: [{ kind: "activate-ability", card: "Iron-Shield Elf" }],
         },
         note: "Issue #1920 NEGATIVE CONTROL for the entry above — and the pair is where the discrimination lives, not this entry alone. The reactive entry is RED on all 5 seeds pre-#1920 and green after; this one is green on all 5 both before and after. Together they say the fix bought DISCRIMINATION (activate when a threat is on the stack, not otherwise) rather than a blanket bias toward activating, which is exactly the failure mode making a payoff visible invites: the indestructible grant is a KEYWORD, so `evaluateCreature` prices it as material, and at the 1-ply policy level this activation measures +22 ABOVE `pass` in this very position. READ WITH CARE — this entry is a tripwire, not a tight guard. Measured insensitive to two deliberate breaks: disabling issue #1890 item 1's rollout guardrail (`isDiscouragedRolloutMove`) and making activation costs free again (reverting #2155's payment in the leaf) BOTH leave it green on all 5 seeds, because the root prefers `pass` here by a margin wider than either. Do not cite it as the pin on the guardrail or on cost payment; those are pinned in `activationCostsInSearch.bot.test.ts` and `activationPayoffInSearch.bot.test.ts`. Recorded in docs/findings/1920-noThreat-blade-entries-insensitive.md.",
     },
@@ -6577,7 +6573,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Iron-Shield Elf" }],
+            mustNot: [{ kind: "activate-ability", card: "Iron-Shield Elf" }],
         },
         note: "Issue #2937, the position the pre-existing `does not activate Iron-Shield Elf with no threat` entry cannot express: blocks are already DECLARED and the Elf is unblocked, so the sorcery-window guardrail (`isDiscouragedRolloutMove`, issue #1890 item 1) does not fire and the activation is judged on value alone. Nothing will deal the Elf damage this turn and nothing is on the stack, so discarding a card AND tapping it buys nothing — this is the exact position `ai/defensiveGrants.ts` calls QUIET and the flat `KEYWORD_BONUS` credit is taken back off in. The discard fodder is deliberately the CHEAPEST card that can pay the cost (a spare land) rather than a real spell. Ships as a DISCRIMINATING PAIR with the entry below, which is the same board one block declaration apart. READ WITH CARE, exactly like the #1920 controls above: MEASURED insensitive to the valuation change it ships with — restoring the flat, threat-blind credit leaves BOTH halves of this pair green on all 5 seeds, because the root prefers each answer by a margin wider than 30 either way. The mechanism is pinned in `ai/__tests__/defensiveGrants.bot.test.ts` (proven breaks); this pair pins the POSITIONS, so a future change that collapses them into one answer is caught.",
     },
@@ -6652,9 +6648,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
-                { kind: "activate-ability", card: "Sylvan Safekeeper" },
-            ],
+            mustNot: [{ kind: "activate-ability", card: "Sylvan Safekeeper" }],
         },
         note: "Issue #1920 regression guard, the sacrifice-cost sibling of the Iron-Shield Elf control above: with nothing on the stack, sacrificing a land to give a creature shroud buys nothing and permanently costs a mana source. It is here because the cost half of this exact card (#2422, the bot sacrificing a land to Safekeeper with an empty stack) is a SHIPPED bug this change could plausibly have reopened from the payoff side — the shroud grant is now visible material. It does not: `pass` on all 5 seeds before and after. Same caveat as the Elf control above, and stronger here — this position is FAR from the decision boundary: with activation costs made free again AND the rollout guardrail disabled, the bot still passes on all 5 seeds. Treat it as a tripwire against a much larger future mis-valuation, not as a proof about any single mechanism. Its discriminating mirror is the entry below (issue #2938): the same two permanents with a Bolt on the stack aimed at the Bears, where the activation IS the expected move. When this note was first written that mirror could not be shipped — the bot passed there too, on all 5 seeds — and the cause was NOT the valuation: shroud gained in response did not make the Bolt fizzle at all (CR 608.2b), so paying a land bought literally nothing. Issue #2942 fixed the rules half; the pair discriminates now.",
     },
@@ -6736,7 +6730,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Mishra's Factory" }],
+            mustNot: [{ kind: "activate-ability", card: "Mishra's Factory" }],
         },
         note: "Issue #1890, symptom 2. The bot's combat is over, so the 2/2 the animation buys can neither attack (no combat left this turn) nor block (an active player never blocks on their own turn); all it does is spend {1} and expose a land to removal and damage. That is a small NEGATIVE the saturating reward band cannot see, so it tied `pass` and won on noise. Deliberately NOT routed through the `ai/dominance.ts` exact-equality proof (issue #1887): the animation genuinely changes the board, so calling it futile is a judgement about the rest of the turn, not a proof. DISCRIMINATING: measured RED on the pre-fix engine at four of these five seeds, green after.",
     },
@@ -7330,7 +7324,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Zuran Orb" }],
+            mustNot: [{ kind: "activate-ability", card: "Zuran Orb" }],
         },
         note: "Issue #2939, the HOLD half. Zuran Orb's payoff never decays — life, plus the Elemental Titania makes of the sacrificed land — so `isTransientOnlyAbility` is silent on it and, before this change, the bot converted lands in its own precombat main on 5/5 seeds. The other side of the trade is what makes that the worst window: the land keeps tapping for mana until the moment it is given up (`spendsStandingPermanent`), and the same activation is available at instant speed all the way to the opponent's end step. Measured at the root: `pass` and the activation are EXACTLY tied at mean 0.75 with 100 visits each, so this was never a mis-valuation — it was a tie decided by the material tie-break, which is precisely the shape the hold rule owns. Its discriminating mirror is the entry below.",
     },
@@ -7736,7 +7730,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "repeat-loop" }],
+            mustNot: [{ kind: "repeat-loop" }],
         },
         note: "Negative control for the CR 732 shortcut Move (issue #3141). Urza's Avenger's '{0}: -1/-1 and a keyword of your choice' is free, untargeted and legal again after it resolves — the activation a shortcut step can carry — but each repetition shrinks the creature and gains no monotone resource, so the loop detector refuses it (CR 732.1b) and `enumerateRepeatLoopMoves` offers nothing. Whatever else the bot does here, it never proposes a repeat.",
     },
@@ -7951,7 +7945,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "activate-mana-ability", card: "Ashnod's Altar" },
             ],
         },
@@ -8291,7 +8285,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Containment Priest" }],
+            mustNot: [{ kind: "cast-spell", card: "Containment Priest" }],
         },
         note: "Issue #2248; since issue #4757 guarded by `last-window-deferral` (it absorbed `isSorcerySpeedTrickDump` shape 3). Empty board, no haste: casting now buys nothing and forecloses the mana-open option, so the outcome-equal cast waits for the opponent's end step. Red under `BLADE_VARIANT=no-rule:last-window-deferral`; the rollout-guardrail and own-main hold-nudge pieces are unit-tested in `search.bot.test.ts`.",
     },
@@ -8401,7 +8395,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Impulse" }],
+            mustNot: [{ kind: "cast-spell", card: "Impulse" }],
         },
         note: "Issue #4757, `last-window-deferral` HOLD half: Impulse now or at the opponent's end step reaches the same board, so the outcome-equal cast waits (a store timing verdict). Mirror: the entry below.",
     },
@@ -8452,7 +8446,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Accumulated Knowledge" }],
+            mustNot: [{ kind: "cast-spell", card: "Accumulated Knowledge" }],
         },
         note: "Issue #4757, `last-window-deferral` HOLD half: Accumulated Knowledge now or at the opponent's end step reaches the same board, so the outcome-equal cast waits (a store timing verdict). Mirror: the entry below.",
     },
@@ -8612,7 +8606,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Tamiyo's Safekeeping" }],
+            mustNot: [{ kind: "cast-spell", card: "Tamiyo's Safekeeping" }],
         },
         note: "Issue #7828: the user report. With only the opponent's surveil trigger on the stack the bot cast its one protection spell on Adeline, wasting it: any stack object switched off both `last-window-deferral` (clause 3 of the deferral perimeter) and the quiet-position reading that zeroes a this-turn grant. `isInertStackItemFor` reads the trigger as acting on its controller alone, so the cast waits. Proof of failure: before the fix every seed casts (`material-tiebreak`). Mirror: the entry below.",
     },
@@ -8799,7 +8793,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Impulse" }],
+            mustNot: [{ kind: "cast-spell", card: "Impulse" }],
         },
         note: "Issue #7828: the class, not the card. A draw instant protects nothing, yet held the same way the entries above hold it in the bot's own main: the surveil trigger is inert for the bot, so the cast waits for the last window. Proof of failure: before the fix every seed casts (`material-tiebreak`).",
     },
@@ -9358,7 +9352,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Liliana of the Veil",
@@ -9674,7 +9668,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "declare-attackers", card: "Hill Giant" }],
+            mustNot: [{ kind: "declare-attackers", card: "Hill Giant" }],
         },
         note: "Twin of the entry below; only the decklist differs (issue #2789).",
     },
@@ -9805,9 +9799,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
-                { kind: "declare-blockers", card: "Ironroot Treefolk" },
-            ],
+            mustNot: [{ kind: "declare-blockers", card: "Ironroot Treefolk" }],
         },
         note: "Twin of the entry below; only the decklist differs (issue #2876).",
     },
@@ -10018,9 +10010,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
-                { kind: "declare-blockers", card: "Ironroot Treefolk" },
-            ],
+            mustNot: [{ kind: "declare-blockers", card: "Ironroot Treefolk" }],
         },
         note: "Issue #3727. Twin of the entry above; only the second Forest differs.",
     },
@@ -10378,7 +10368,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Zuran Orb" }],
+            mustNot: [{ kind: "activate-ability", card: "Zuran Orb" }],
         },
         note: "Half 2 of the discriminating pair — its partner in the declared Minimal Pair. Sacrificing a land nets only 2 life (16) for an on-curve land worth 29 under the `manaDevelopment` term, a decisive loss; before the term the flat eval priced a land at 17 vs 2 life at 16 — inside the rollout-noise band — and the bot gave a land away for 2 life on 1/5 seeds.",
     },
@@ -10557,7 +10547,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 1200 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Metamorphosis" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Metamorphosis" }] },
         note: "The reported game, reproduced: with an otherwise empty hand the bot sacrificed a Grizzly Bears and spent the card to make three creature-only mana it had no creature spell to pay for. Reproduces on EVERY seed at the `hard` budget (and 4/10 at `easy`), and only once the library holds creatures — a big body inflates the rollout margins on both sides, which is what pushes the cast's accumulated mean past `pass`'s. The creature-only mana is real inside the tree only since the cast-side sacrifice snapshot landed (`applyCastSacrificeVictims`); before that Metamorphosis resolved to nothing at all in the sandbox.",
     },
     {
@@ -10580,7 +10570,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 1200 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Dark Ritual" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Dark Ritual" }] },
         note: "The same blunder without the sacrifice cost, which is why the fix is not card-shaped: the bot burned the Ritual with nothing to cast, on every seed, with and without creatures in the library. Here the evaluator was actively WRONG rather than merely ignored — the old `availableManaFor` proxy counted pool mana per unit but an untapped source as exactly one (the issue #2247 asymmetry), so tapping one Swamp into three black read as +24 at the leaf. Issue #3531 retired that proxy (`manaUnitsFor`, gre/manaAvailability.ts, counts one unit per mana a source taps for, in the pool and on the battlefield alike), so the inflation is gone and the entry now stands on the hold alone — which is what it was always asserting.",
     },
     {
@@ -10651,7 +10641,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // not attacked this turn, so its boast ability is not activatable at
         // all (CR 702.142a: "Activate only if this creature attacked this
         // turn"). Any move is acceptable here EXCEPT that activation, which is
-        // why the expectation is `forbidden` rather than a list of good plays:
+        // why the expectation is `mustNot` rather than a list of good plays:
         // whether the bot attacks, casts or passes is a preference, and this
         // entry has no opinion on it.
         //
@@ -10700,7 +10690,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "activate-ability", card: "Broadside Bombardiers" },
             ],
         },
@@ -10835,7 +10825,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Barbarian Ring" }],
+            mustNot: [{ kind: "activate-ability", card: "Barbarian Ring" }],
         },
         note: "Half 1 of the activation-restriction pair (issue #3441). Guards that the enumerator evaluates the `canActivate` closure rather than offering the ability unconditionally.",
     },
@@ -10955,7 +10945,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Firebolt" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Firebolt" }] },
         note: "Issue #2971, half 2 — the discriminating twin. Same lethal-shaped board, the Firebolt one zone away. The new graveyard loop gates on `graveyardCastMechanism` before the affordance precisely so the candidate set stays the cards a mechanism actually permits.",
     },
     // ── A GRANTED flashback (CR 702.34a) — issue #4756 ────────────────────
@@ -11083,7 +11073,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Lightning Bolt" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Lightning Bolt" }] },
         note: "Issue #2980, half 2 — the discriminating twin. Same lethal-shaped board, one fewer card of fodder. Two independent gates suppress the cast — `hasPayableEscapeExileCost` (gre/rules.ts) and `planCastCostPicks` returning null — and either alone is sufficient, so the measured proof reds this entry only with BOTH removed; a cast offered past them is the announce-then-abort freeze shape.",
     },
     // ── A battlefield grant under ability loss (CR 613.1f) — issue #7942 ──
@@ -11119,7 +11109,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Grizzly Bears" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Grizzly Bears" }] },
         note: "Issue #7942. A battlefield-static grant read straight off its CardDefinition outlived the CR 613.1f ability loss that should end it: Six under Humility kept granting retrace, so the Bot retraced the Bears by discarding its Forest. Measured: reds when `liveStaticDefinition`'s suppression check is removed.",
     },
 
@@ -11430,12 +11420,12 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "cast-spell", card: "Grapeshot" },
                 { kind: "cast-spell", card: "Grapeshot", target: "opp" },
             ],
         },
-        note: "Issue #3026, half 2 — the discriminating twin, re-cut as the ANCHOR of a Minimal Pair (issue #5108): half 1's board with the prior cast not yet made (a `sequence` Discriminant). Grapeshot now is storm count 0: one damage into two life wins nothing and spends the turn. A bot that reads storm as \"always at least one copy\" passes half 1 and fails here. The bot's measured answer is another cast (Ironclaw Orcs) rather than the Raiders-then-Grapeshot line that is lethal this turn — a search shortfall this entry does not assert, since `forbidden` is the claim the pair needs.",
+        note: "Issue #3026, half 2 — the discriminating twin, re-cut as the ANCHOR of a Minimal Pair (issue #5108): half 1's board with the prior cast not yet made (a `sequence` Discriminant). Grapeshot now is storm count 0: one damage into two life wins nothing and spends the turn. A bot that reads storm as \"always at least one copy\" passes half 1 and fails here. The bot's measured answer is another cast (Ironclaw Orcs) rather than the Raiders-then-Grapeshot line that is lethal this turn — a search shortfall this entry does not assert, since `mustNot` is the claim the pair needs.",
     },
     {
         label: "known top: digs with a cantrip because it knows the Bolt is there",
@@ -11684,9 +11674,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Incinerate" }],
+            mustNot: [{ kind: "cast-spell", card: "Incinerate" }],
         },
-        note: 'Half 2 of the discriminating pair — PAIRED WITH "burst mana: kills with a two-mana spell off a single Black Lotus". Neither half is meaningful alone (ADR 0070 §1: a `forbidden` entry a never-casting bot also satisfies asserts nothing by itself). One untapped Mox Ruby makes exactly one mana, so {1}{R} cannot be paid and the cast must stay unenumerated. Measured under a deliberate break that made the planner floating pool unbounded (issue #3027 proof-of-failure): this half stayed GREEN, because the census (`canPotentiallyPayCost`) refuses the cast before the planner is ever consulted. So what this half pins is that the difference between the two halves is the SOURCE and not an appetite for Incinerate; the PLANNER upper bound is pinned instead by the unit tests in `burstManaSources.bot.test.ts` ("cannot pay a FOURTH pip", "Sol Ring pays {2} off one tap and stops at {3}"), both proven red under that same break.',
+        note: 'Half 2 of the discriminating pair — PAIRED WITH "burst mana: kills with a two-mana spell off a single Black Lotus". Neither half is meaningful alone (ADR 0070 §1: a `mustNot` entry a never-casting bot also satisfies asserts nothing by itself). One untapped Mox Ruby makes exactly one mana, so {1}{R} cannot be paid and the cast must stay unenumerated. Measured under a deliberate break that made the planner floating pool unbounded (issue #3027 proof-of-failure): this half stayed GREEN, because the census (`canPotentiallyPayCost`) refuses the cast before the planner is ever consulted. So what this half pins is that the difference between the two halves is the SOURCE and not an appetite for Incinerate; the PLANNER upper bound is pinned instead by the unit tests in `burstManaSources.bot.test.ts` ("cannot pay a FOURTH pip", "Sol Ring pays {2} off one tap and stops at {3}"), both proven red under that same break.',
     },
     {
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #11968).
@@ -12024,7 +12014,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { kind: "cast-spell", card: "Brain Freeze", target: "opp" },
             ],
         },
-        note: "Guards the four pieces of the Underworld Breach probe at once: the search-side sacrifice model (`applyTapPlanInSearch`), the `graveyard` eval term, the `library` term plus `deckOutDelta`, and the rollout probe's reading of a storm copy's new target (`policyProbeState`). Under `horizon-b` without the last, seed 1 picked the graveyard Bolt by `material-tiebreak` (Brain Freeze 0.138 mean reward against Bolt 0.121); with it, Brain Freeze by `mean-reward` on every seed (0.34 to 0.35 against at most 0.16). Red before them at 400 and 1200 iterations on the first pose (both libraries at 9) — it cast Lightning Bolt from the graveyard and stopped, leaving the opponent at 8 cards instead of 0. Not paired: a positive `moves` expectation stands alone (ADR 0070 §1 concerns `forbidden` halves).",
+        note: "Guards the four pieces of the Underworld Breach probe at once: the search-side sacrifice model (`applyTapPlanInSearch`), the `graveyard` eval term, the `library` term plus `deckOutDelta`, and the rollout probe's reading of a storm copy's new target (`policyProbeState`). Under `horizon-b` without the last, seed 1 picked the graveyard Bolt by `material-tiebreak` (Brain Freeze 0.138 mean reward against Bolt 0.121); with it, Brain Freeze by `mean-reward` on every seed (0.34 to 0.35 against at most 0.16). Red before them at 400 and 1200 iterations on the first pose (both libraries at 9) — it cast Lightning Bolt from the graveyard and stopped, leaving the opponent at 8 cards instead of 0. Not paired: a positive `moves` expectation stands alone (ADR 0070 §1 concerns `mustNot` halves).",
     },
     {
         // Issue #3231 — an empty library is a WIN under a draw-replacement win
@@ -12078,7 +12068,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Guards `drawFromEmptyLibraryWins` (`gre/replacements.ts`) as read by both decking terms: `deckOutDelta` (`evaluate.ts`) and `libraryTerm` (`ai/decking.ts`). The class is any draw replacement whose outcome is `win` for the drawing player, not this card. Not paired: a positive `moves` expectation stands alone (ADR 0070 §1 concerns `forbidden` halves).",
+        note: "Guards `drawFromEmptyLibraryWins` (`gre/replacements.ts`) as read by both decking terms: `deckOutDelta` (`evaluate.ts`) and `libraryTerm` (`ai/decking.ts`). The class is any draw replacement whose outcome is `win` for the drawing player, not this card. Not paired: a positive `moves` expectation stands alone (ADR 0070 §1 concerns `mustNot` halves).",
     },
     {
         // Issue #7783 — the mid-line escape of the storm kill above, pinned at
@@ -12258,7 +12248,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         //
         // Half 1 is the POSITIVE half, and it is what makes half 2 mean
         // something: a bot that simply never cast the card would satisfy half
-        // 2's `forbidden` and fail here. The two boards are not identical —
+        // 2's `mustNot` and fail here. The two boards are not identical —
         // half 2 adds a creature the bot controls, since a choice of HOST is
         // the decision it exists to pin — so what half 1 rules out is the
         // never-casting bot in general, not that same bot on half 2's exact
@@ -12339,7 +12329,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             // The two creatures carry DIFFERENT names precisely so a
             // name-based matcher can tell whose creature the Aura landed on.
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Springheart Nantuko",
@@ -12347,7 +12337,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: 'Half 2 of the discriminating pair — PAIRED WITH "cast mode: casts the creature for its printed cost rather than gifting the bestow" (ADR 0070 §1: a `forbidden` half a never-casting bot also satisfies asserts nothing alone). This is the reported blunder from issue #2796 verbatim. Red on the parent commit across the same seeds; the triage tally over 10 seeds was 3 printed cast / 2 bestow-onto-own / 5 bestow-onto-OPPONENT, identical at 400 and at 2000 iterations, which is the signature of a pick decided by noise rather than by search.',
+        note: 'Half 2 of the discriminating pair — PAIRED WITH "cast mode: casts the creature for its printed cost rather than gifting the bestow" (ADR 0070 §1: a `mustNot` half a never-casting bot also satisfies asserts nothing alone). This is the reported blunder from issue #2796 verbatim. Red on the parent commit across the same seeds; the triage tally over 10 seeds was 3 printed cast / 2 bestow-onto-own / 5 bestow-onto-OPPONENT, identical at 400 and at 2000 iterations, which is the signature of a pick decided by noise rather than by search.',
     },
     {
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #2707).
@@ -13149,7 +13139,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            // Strictly stronger than the `forbidden` naming the land the issue
+            // Strictly stronger than the `mustNot` naming the land the issue
             // asks for: every other legal answer IS a land, so "must be the
             // Vampire" forbids all of them by construction.
             moves: [{ kind: "resolution-choice", card: "Sengir Vampire" }],
@@ -13299,9 +13289,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
-                { kind: "declare-attackers", card: "Ironroot Treefolk" },
-            ],
+            mustNot: [{ kind: "declare-attackers", card: "Ironroot Treefolk" }],
         },
         note: "The leaf half of the same episode — `predictCombatOutcome` must report the free absorbing block rather than 3 face damage — is a deterministic assertion on the predictor and lives in `evaluate.bot.test.ts`.",
     },
@@ -13355,7 +13343,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "declare-blockers",
                     cards: ["Scryb Sprites", "Birds of Paradise"],
@@ -13488,7 +13476,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "declare-blockers",
                     cards: [
@@ -14044,7 +14032,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "activate-ability", card: "Abandoned Air Temple" },
             ],
         },
@@ -14309,7 +14297,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Flash" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Flash" }] },
         note: "Issue #3293's negative control, and the half that is now forced. Lady Orca is a 7/4 vanilla of the same mana value as the Tyrant above, so every cost in the position is identical and the ONLY difference is that nothing survives the sacrifice: two cards and the turn's mana for an empty board. DISCRIMINATING: 0/5 seeds before the confinement probe stopped counting the death bookkeeping a self-inflicted sacrifice writes, 5/5 after, at the same 400 iterations — and byte-identically unchanged on the payoff half above, which is what says the fix reads the position rather than the card.",
     },
     {
@@ -14442,9 +14430,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
-                { kind: "resolution-choice", card: "Phantasmal Image" },
-            ],
+            mustNot: [{ kind: "resolution-choice", card: "Phantasmal Image" }],
         },
         note: "Issue #4218's negative control. The only legal pick is a clone with nothing on either battlefield to copy: it enters as a 0/0 and the state-based check puts it in the graveyard, so putting it in only throws the card away. The resolved-payoff choice half credits a pick only when its SETTLED margin strictly beats the settled decline, and here it does not, so the decline stands — at 100 and at 400 iterations, before and after the fix. A POSITION GUARD rather than a discriminating blade: the clone's pick loses on reward outright here, so it never reaches the tie the credit reads, and dropping the settled-decline baseline leaves this entry green. The discriminating half of that clause is deterministic — `ai/__tests__/optional-put-payoff.bot.test.ts` builds the exact tie and goes red without the baseline.",
     },
@@ -14477,7 +14463,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Kjeldoran Dead" }],
+            mustNot: [{ kind: "cast-spell", card: "Kjeldoran Dead" }],
         },
         note: 'Issue #3292. Kjeldoran Dead is a 3/1 whose ETB is `choice { player: "controller" } -> sacrifice($sac)` (CR 701.21) — the caster picks one of their OWN creatures. With a 6/4 Craw Wurm as the only other body, casting it is strictly worse than passing whichever creature the sacrifice takes, so the bot must not cast. It used to, because the ability script priced that sacrifice as +120 board removal: the permanent was credited a standing EDICT it does not have, and `dslRealizedAbilityScriptValue` puts that credit on the board at EVERY search leaf — measured at 590 points before the fix against 430 after (a 160-point swing), on the same two-creature board. Discriminating, measured at authoring time on all five seeds: `cast-spell` before the valuer split, `pass` after. SECOND cause, found by issue #3377: it was ALSO leaning on the `mana` term counting untapped sources, so a 3-mana cast started 36 points down whatever it did. Making that term tap-aware turned this entry red and exposed the real gap — `sacrifice-permanents` had no candidate generator, so `settleStackForBreakdown` could not get past the suspended choice and the margin scored the ENTERING BODY with both creatures still on the battlefield (512, sacrifice invisible). With the generator registered the cast settles to `pendingChoices: 0` and a margin delta of −149 points, and the entry holds on its own reason.',
     },
@@ -15408,7 +15394,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // of the two spells, and a 3/2 body is worth far more than one of the
         // opponent's three lands.
         //
-        // Written as a `forbidden`, not a `moves`: which non-Stone-Rain line
+        // Written as a `mustNot`, not a `moves`: which non-Stone-Rain line
         // is best (deploy now, or hold the Barbarians for a better window) is
         // a preference this entry has no business pinning — the blunder is
         // what is unambiguous.
@@ -15438,7 +15424,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         bot: "me",
         budget: { iterations: 400 },
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Stone Rain" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Stone Rain" }] },
         note: "Issue #3398. Half 2 of the discriminating pair — proves the fix is board-awareness, not a blanket preference for removal.",
     },
     {
@@ -15619,7 +15605,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "cast-spell", card: "Stone Rain", target: "Forest" },
             ],
         },
@@ -15680,7 +15666,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Armageddon" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Armageddon" }] },
         note: "Issue #4880, position B of the mana-rock pair: the mirror of A, with Armageddon castable (six Plains). The sweep takes six of the Bot's lands and two of the opponent's, who keeps four mana of rocks: its net worth is below zero and the Bot holds by mean reward, not by a material tie-break.",
     },
     {
@@ -15761,7 +15747,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Wheel of Fortune" }],
+            mustNot: [{ kind: "cast-spell", card: "Wheel of Fortune" }],
         },
         note: "Issue #5560, position B of the Wheel pair: the mirror of A. Casting discards the Bot's six cards to refill the opponent's one: the Differential is below zero and the held Wheel is floored at nothing (`latentValue` keeps the zero floor for a measured one-shot: an option held is never a liability, and the cast realises the loss), so the Bot holds by mean reward.",
     },
@@ -15794,7 +15780,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Armageddon" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Armageddon" }] },
         note: "Issue #4773, position B of the symmetric-sweep pair: the mirror of A. The sweep takes more of the Bot's lands than the opponent's, so its net worth is below zero and the card in hand is floored at nothing — casting it only buys the Bot's own mana base a trip to the graveyard while the opponent's creatures keep attacking.",
     },
     {
@@ -15858,7 +15844,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Balance" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Balance" }] },
         note: "Issue #5559, position B of the keep-N edict pair: the mirror of A. Balance would take three of the Bot's Plains and both its Bears and nothing of the opponent's, so the Differential reads it below zero and the Bot holds.",
     },
     {
@@ -15936,7 +15922,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Pyroclasm" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Pyroclasm" }] },
         note: "Issue #4781, position B of the damage-sweep pair: the mirror of A. Every body the damage kills is the Bot's and the opponent's Craw Wurm survives it, so the net worth is below zero and the card in hand is floored at nothing — casting it only clears the Bot's own board.",
     },
     {
@@ -16013,7 +15999,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Hibernation" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Hibernation" }] },
         note: "Issue #4781, position B of the bounce-sweep pair: the mirror of A. Every green permanent is the Bot's, so the sweep returns only its own board and its net worth is below zero.",
     },
 
@@ -16284,7 +16270,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Parallax Wave",
@@ -16335,7 +16321,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Cavern Harpy" }],
+            mustNot: [{ kind: "cast-spell", card: "Cavern Harpy" }],
         },
         note: "Issue #3590 — second, structurally different optional loop for the position-repetition memory: cast + enters trigger + choice, where the Parallax Wave entry is an activated ability + leaves trigger. Nothing in `repetition.ts` or the root deny-set names either card.",
     },
@@ -16380,7 +16366,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 15 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "may-pay", accept: true }] },
+        expect: { mustNot: [{ kind: "may-pay", accept: true }] },
         note: "Issue #3657 — the third shape for the position-repetition memory: a mid-resolution yes rather than a priority-node move, with the decline as the exit. A yes from any other position stays open, and the unit tests in `repetition.bot.test.ts` pin that.",
     },
     {
@@ -16434,7 +16420,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         // A PREDICATE rather than `moves`, for the reason the depletion-land
-        // entry above gives and one of its own: a registry `moves`/`forbidden`
+        // entry above gives and one of its own: a registry `moves`/`mustNot`
         // entry is a new VERDICT and obliges a refit (`weightFit.bot.test.ts`),
         // and the refit this one obliges is a measured REGRESSION —
         // `bun run fit:weights` prints DO NOT PASTE, because the fitted vector
@@ -16633,12 +16619,12 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 200 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        // `forbidden`, not `moves`: the claim is a LEGALITY one — whatever the
+        // `mustNot`, not `moves`: the claim is a LEGALITY one — whatever the
         // bot does, it may not be that — and the alternative it is left with
         // (bolt the Flagbearer, or hold the card) carries no preference this
         // entry wants to feed the weight fit.
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "cast-spell", card: "Lightning Bolt", target: "opp" },
             ],
         },
@@ -16691,7 +16677,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // A PREDICATE, not a `moves` matcher, and deliberately: what this
         // entry judges is a PROPERTY of the submission — that it is a legal
         // categorised pick and a maximal one — not which card is the better
-        // find. `moves`/`forbidden` lower to Verdicts and oblige a weight
+        // find. `moves`/`mustNot` lower to Verdicts and oblige a weight
         // refit (`weightFit.bot.test.ts`); a legality guard has no business
         // in the evaluation corpus, and the fit over this corpus says as
         // much (`bun run fit:weights` refuses the paste: the fitted vector
@@ -18158,7 +18144,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Skyclave Apparition" }],
+            mustNot: [{ kind: "cast-spell", card: "Skyclave Apparition" }],
         },
         note: 'Issue #4758 — the discriminating half. Skyclave Apparition\'s ETB ("exile up to one target nonland, nontoken permanent you don\'t control with mana value 4 or less") is an ETB Ability: spent on entering, latent in hand, never realized on the battlefield. With nothing to exile the trigger goes on the stack targetless (CR 601.2c "up to") and does nothing, so casting it trades the potential for a vanilla 2/2. Measured at authoring time on all five seeds: `cast-spell` before the change (the realized reading still counted the spent ETB), `pass` after. Proof of failure: putting the ETB back on the realized face, or discounting the latent ETB like a standing ability (0.5), turns this entry red.',
     },
@@ -18224,7 +18210,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Flametongue Kavu" }],
+            mustNot: [{ kind: "cast-spell", card: "Flametongue Kavu" }],
         },
         note: 'Issue #4758 — a POSITION GUARD, not a discriminating entry. Flametongue Kavu\'s "deals 4 damage to target creature" is mandatory (CR 603.3d: a trigger is removed only when NO legal target can be chosen), so with no opposing creature it must hit its own Grizzly Bears or itself. The search already held here before the change (measured: `pass` on all five seeds); the entry keeps the spent-ETB accounting from teaching the Bot to throw a creature away. The discriminating hold is the Skyclave Apparition entry.',
     },
@@ -19124,7 +19110,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Mold Demon" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Mold Demon" }] },
         note: 'Issue #4895 (issue #4758 review). "Sacrifice it unless you sacrifice two Swamps": with one Swamp it cannot be kept, so casting throws the card away. Measured pass on 5/5 seeds. Its hand valuation still keeps the body (issue #4902).',
     },
     {
@@ -19377,7 +19363,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Vibrance" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Vibrance" }] },
         note: "Issue #7561, the anchor: the evoke's 3 damage cannot kill the 3/4, so evoking throws the card away for nothing. Measured pass on 5/5 seeds with and without the fix; its right-hand half is what the fix moves.",
     },
     {
@@ -19450,7 +19436,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Snapcaster Mage" }],
+            mustNot: [{ kind: "cast-spell", card: "Snapcaster Mage" }],
         },
         note: "Issue #4217 — the hold half. Snapcaster Mage's ETB has nothing to grant flashback to, so casting it in its own main phase spends its ETB Ability (issue #4758) for a vanilla 2/1 and gives up Flash's later window. Measured `pass` on ten seeds before and after this change; the half that discriminates is the Flame Slash entry below.",
     },
@@ -19555,7 +19541,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 5, 9, 14],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Snapcaster Mage" }],
+            mustNot: [{ kind: "cast-spell", card: "Snapcaster Mage" }],
         },
         note: "Issue #4217 — the founding position (user on `hard`). A one-card cast permission was priced at the flat `GRANT_CAST_VALUE` (20), so Snapcaster Mage in hand read below its body on the battlefield and the leaf evaluation scored the cast above holding; priced at the fitted `latent.cardAdvantage` unit, holding leads. The search's own cast-over-pass margin then falls inside `OUTCOME_EPS` (0.05) and `last-window-deferral` keeps the Mage for a later window — so a refit that widens that margin past the band reds this entry by drift, not by regression; the leaf ordering itself is pinned by the Eval Pair in `etbAbility.bot.test.ts`. Measured at 500 iterations over 20 seeds: 3 casts before, 0 after (at 400: 15/20 before, 10/20 after — rollout noise the budget here clears). Issue #4931's refit (a cast sorcery keeps its mana value on the curve) put 1/20 casts back at 500 — the drift this note predicts — so the budget is 1000 (0/20), not a seed dropped.",
     },
@@ -19604,7 +19590,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Shatter",
@@ -20552,7 +20538,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -20672,7 +20658,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -20782,7 +20768,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -20914,7 +20900,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -21035,7 +21021,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -21169,7 +21155,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -21280,7 +21266,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -21397,7 +21383,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Disenchant",
@@ -22886,7 +22872,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Charging Troll" }],
+            mustNot: [{ kind: "activate-ability", card: "Charging Troll" }],
         },
         note: "Issue #5493, position A. Sleeping Potion taps and locks the Troll but never destroys it, and a regeneration shield only replaces destruction (CR 701.19a) and ends with the turn (CR 514.2) — the activation buys nothing, and the bot keeps priority before any later threat resolves (CR 117.3b). `isFutileThisTurnMove` (`gre/ai/futileShield.ts`) prunes it. Proof-of-failure: with the prune disabled the bot activates the Troll on seeds 1 and 2 of five — the `pass` tie the issue describes.",
     },
@@ -22936,7 +22922,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Charging Troll" }],
+            mustNot: [{ kind: "activate-ability", card: "Charging Troll" }],
         },
         note: "Issue #5493, the window after position A (found in review): Sleeping Potion has resolved and its enters trigger only TAPS the Troll, so the shield still has nothing to replace (CR 701.19a). The trigger is a `resolve()` closure read through its `aiEffects` shadow script; a stack object whose whole script only taps, draws or gains life is not a destruction threat. Proof-of-failure: counting every ability on the stack as a threat (the pre-review predicate) keeps the activation, and the bot activates the Troll on seed 3 of five.",
     },
@@ -24005,7 +23991,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "activate-ability", card: "Samite Pilgrim" },
                 { kind: "activate-ability", card: "Dega Disciple" },
             ],
@@ -24199,7 +24185,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Reef Shaman" }],
+            mustNot: [{ kind: "activate-ability", card: "Reef Shaman" }],
         },
         note: "Issue #6915, position A. An until-end-of-turn land-type change (CR 305.7) buys nothing when no landwalker, type-reading card, stack object or newly payable cost can use the new type before the Bot next holds priority: the opponent's lands are tapped and every cost the Bot holds is already payable. `isFutileThisTurnMove` (`gre/ai/futileShield.ts`) prunes it; the `setSubtype` sign stays neutral. Red without the prune: the Bot re-types a land on 10 of 10 seeds at 40 iterations and 8 of 10 at 200.",
     },
@@ -24398,7 +24384,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6, 7, 8, 9],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "activate-ability", card: "Nightscape Familiar" },
             ],
         },
@@ -24644,7 +24630,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Mishra's Factory" }],
+            mustNot: [{ kind: "activate-ability", card: "Mishra's Factory" }],
         },
         note: "Issue #3490, minimal pair with the lethal entry: life 20 is the only difference. A 6/4 would simply kill the animated 2/2 for nothing preventable that matters (CR 510.1c), so the land is not risked. Measured at authoring: passes on all five seeds, settled by `material-tiebreak`.",
     },
@@ -24691,7 +24677,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Mishra's Factory" }],
+            mustNot: [{ kind: "activate-ability", card: "Mishra's Factory" }],
         },
         note: "Issue #3490, the 'mana was the seat's only answer' half. The Mountain pays either the animation or Bolt, never both; killing the attacker outright beats trading the land for a block. Measured at authoring: casts Bolt on all five seeds. Asserted as forbidden-animate, not as an exact cast, so a different good answer cannot redden it.",
     },
@@ -24735,7 +24721,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Treetop Village" }],
+            mustNot: [{ kind: "activate-ability", card: "Treetop Village" }],
         },
         note: "Issue #7705 (a). Serra Angel's 4 flying power is lethal into 4 life, and the 3/3 trample Ape the {1}{G} buys cannot block it (CR 702.9b, enforced as a restriction at CR 509.1b), so the activation only spends the seat's open mana and exposes the land. Measured RED on the pre-fix engine on all five seeds at 400 iterations, settled by `mean-reward`: the leaf scored the body as lasting `creatures` material (+343) though it reverts at cleanup (CR 514.2) and cannot fight in this window. Green after the expiring-body valuation (the body is valued as the land it reverts to) and the allowed-windows guardrail.",
     },
@@ -24823,7 +24809,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Treetop Village" }],
+            mustNot: [{ kind: "activate-ability", card: "Treetop Village" }],
         },
         note: "Issue #7705 (b). Mind Rot on the stack aimed at the Bot: being a creature changes nothing about a discard, and on the opponent's turn the body is useful only once an attack it could block is declared (CR 509.1) — so the stack does not lift the pointless reading. Measured RED on the pre-fix engine on all five seeds (`material-tiebreak`: the animation tied `pass` on mean reward and won the margin noise); green after, held by `hold-trick` through the allowed-windows guardrail.",
     },
@@ -24863,7 +24849,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Treetop Village" }],
+            mustNot: [{ kind: "activate-ability", card: "Treetop Village" }],
         },
         note: "Issue #7705 (c). No attack is declared yet: the defender gets priority again in the declare-attackers step (CR 117.3a, 117.3d) and can animate then, knowing what attacks; the deterrence value of animating early is deliberately not credited. Already passing on the pre-fix engine (`last-window-deferral` / `material-tiebreak`), so NOT discriminating: it pins the window the rewritten guardrail now names pointless.",
     },
@@ -24901,7 +24887,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Treetop Village" }],
+            mustNot: [{ kind: "activate-ability", card: "Treetop Village" }],
         },
         note: "Issue #7705, own-turn half of the arbitrary-window symptom. The body must be a creature when attackers are declared (CR 508.1a), and the precombat main buys exactly that attack, so animating in the upkeep only exposes the land for longer. Measured RED on the pre-fix engine on all five seeds (`material-tiebreak`); green after.",
     },
@@ -25304,7 +25290,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Triangle of War" }],
+            mustNot: [{ kind: "activate-ability", card: "Triangle of War" }],
         },
         note: "Issue #5609. The `fight` valuer priced a fixed half of a removal off the opposing creature alone, so a fighter that dies without killing anything was worth the same as one that kills. The exchange is now read per pair (lethal damage, CR 704.5g); here neither side of it is a gain for the Bot.",
     },
@@ -25418,7 +25404,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     // Issue #7246 — Prismatic Ending (Converge, issue #7211). X=1 pays {1}{W}
     // with Plains + Island: two colours spent, so the MV-2 Watchwolf (lethal
     // next turn at 3 life) is exiled. No anchor half: with one colour spent
-    // the cast is a provable no-op, pruned before the tree, so a `forbidden`
+    // the cast is a provable no-op, pruned before the tree, so a `mustNot`
     // anchor would rule nothing out (that case is pinned by
     // `probeCastManaSpent.bot.test.ts`).
     {
@@ -25929,7 +25915,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Teferi's Curse",
@@ -25937,7 +25923,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #4006 — `auraAttachmentSign` read every `keyword-grant` as beneficial, so the Aura granting phasing was steered onto the bot's own creature. Asserted as `forbidden`, like the Wild Growth entry: holding the Aura is legitimate play, weakening its own creature never is.",
+        note: "Issue #4006 — `auraAttachmentSign` read every `keyword-grant` as beneficial, so the Aura granting phasing was steered onto the bot's own creature. Asserted as `mustNot`, like the Wild Growth entry: holding the Aura is legitimate play, weakening its own creature never is.",
     },
     // CR 701.42a (issue #3341) — the discriminating pair for the `meld` Op, whose
     // leaf value is neutral: the search reads the boards, never a flat bonus.
@@ -26013,7 +25999,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "activate-ability", card: "Urza, Lord Protector" },
             ],
         },
@@ -26091,7 +26077,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Black Lotus",
@@ -26186,7 +26172,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Grizzly Bears",
@@ -26237,7 +26223,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Mana Crypt",
@@ -26333,7 +26319,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Sensei's Divining Top",
@@ -26418,7 +26404,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Mana Vault",
@@ -26463,7 +26449,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "pass" },
                 {
                     kind: "activate-ability",
@@ -26524,7 +26510,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Lion's Eye Diamond",
@@ -26616,7 +26602,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Mox Diamond",
@@ -26666,7 +26652,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Mox Opal",
@@ -26709,7 +26695,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Mox Diamond",
@@ -26831,7 +26817,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "play-land",
                     card: "Forest",
@@ -26933,7 +26919,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Time Walk",
@@ -26983,7 +26969,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Tinker",
@@ -27084,7 +27070,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Animate Dead",
@@ -27185,7 +27171,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Reanimate",
@@ -27289,7 +27275,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Entomb",
@@ -27442,7 +27428,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Recurring Nightmare",
@@ -27540,7 +27526,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 7, 13, 15, 16],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Show and Tell",
@@ -27634,7 +27620,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 4, 7, 9, 10, 15, 16, 18],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Sneak Attack",
@@ -27788,7 +27774,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Swords to Plowshares",
@@ -27892,7 +27878,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Toxic Deluge",
@@ -27955,7 +27941,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Toxic Deluge",
@@ -28089,7 +28075,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Force of Will",
@@ -28285,7 +28271,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Mana Drain",
@@ -28373,7 +28359,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Mind Twist",
@@ -28511,7 +28497,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 6, 7, 14, 18],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Thoughtseize",
@@ -28648,7 +28634,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "resolution-choice",
                     card: "Llanowar Elves",
@@ -28753,7 +28739,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Thoughtseize",
@@ -28794,7 +28780,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Thoughtseize",
@@ -28850,7 +28836,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Thoughtseize",
@@ -28954,7 +28940,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Upheaval",
@@ -29075,7 +29061,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Timetwister",
@@ -29329,7 +29315,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Oko, Thief of Crowns",
@@ -29441,7 +29427,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Oko, Thief of Crowns",
@@ -29532,7 +29518,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Oko, Thief of Crowns",
@@ -29789,7 +29775,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Liliana of the Veil",
@@ -29882,7 +29868,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         tier: "must",
         expect: {
             // Every `-1` but the one at the opponent's face.
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Wrenn and Six",
@@ -29990,7 +29976,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Teferi, Time Raveler",
@@ -30091,7 +30077,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "The One Ring",
@@ -30174,7 +30160,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "declare-attackers",
                     card: "Ragavan, Nimble Pilferer",
@@ -30305,7 +30291,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "stretch",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Umezawa's Jitte",
@@ -30542,7 +30528,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "stretch",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Smuggler's Copter",
@@ -30647,7 +30633,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Goblin Bombardment",
@@ -30746,7 +30732,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "stretch",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Tendrils of Agony",
@@ -30846,7 +30832,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Yawgmoth's Will",
@@ -30945,7 +30931,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Underworld Breach",
@@ -31139,7 +31125,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Serra Angel",
@@ -31243,7 +31229,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Oath of Druids",
@@ -31345,7 +31331,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Natural Order",
@@ -31441,7 +31427,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Green Sun's Zenith",
@@ -31543,7 +31529,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Savannah Lions",
@@ -31600,7 +31586,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Strip Mine",
@@ -31829,7 +31815,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // `policyTimingFeatures.bot.test.ts`.
         //
         // A PREDICATE pair, kept out of the weight fit on purpose (measured):
-        // as `forbidden`/`moves` verdicts the fit cannot close a ~70-point gap
+        // as `mustNot`/`moves` verdicts the fit cannot close a ~70-point gap
         // through `combatReserveWeight` inside its trust region, so it closes
         // part of it through `latentCreatureDiscount` (0.620 → 0.641) — and
         // that refit flipped the `must` entry "Self-growing sacrifice outlet:
@@ -32162,7 +32148,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Lion Sash",
@@ -32673,7 +32659,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Hermit Druid" }],
+            mustNot: [{ kind: "activate-ability", card: "Hermit Druid" }],
         },
         note: "Issue #9555, CR 404.3. A library of five nonbasic cards and no basic land: the reveal puts all five into the graveyard and the Bot is one draw from losing (CR 704.5b). Nothing on the board reads the graveyard's top, so the activation is self-harm whatever the arrangement. Conditional on the reader: the other half, `discriminating pair: reveals its whole library and reads the payoff off the graveyard's top`, adds Volrath's Shapeshifter and the same activation becomes a lethal 12/12 trample.",
     },
@@ -32851,7 +32837,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "submit-target", target: "Llanowar Elves" }],
+            mustNot: [{ kind: "submit-target", target: "Llanowar Elves" }],
         },
         note: "Issue #8452, CR 603.3d. The mana creature is the lesser threat beside a Shivan Dragon.",
     },
@@ -32916,7 +32902,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Tribal Flames",
@@ -33020,7 +33006,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "resolution-choice", option: "loot" }],
+            mustNot: [{ kind: "resolution-choice", option: "loot" }],
         },
         note: "Issue #8452, CR 603.3c. The same board with a castable Serra Angel as the only card in hand: looting it away for a Grizzly Bears is the blunder.",
     },
@@ -33109,7 +33095,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "pass" }],
+            mustNot: [{ kind: "pass" }],
         },
         note: "Issue #9690, CR 714.4. The same last window on a contested board: an Ornithopter makes the Construct a 2/2 facing the opponent's Grizzly Bears. Passing lets chapter III resolve and the Saga go with no token made and the two Plains unspent.",
     },
@@ -33231,7 +33217,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "submit-target", target: "Forest" },
                 { kind: "submit-target", target: "Eldrazi Temple" },
             ],
@@ -33308,7 +33294,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "resolution-choice", cards: ["Forest"] }],
+            mustNot: [{ kind: "resolution-choice", cards: ["Forest"] }],
         },
         note: "Issue #9690. Seven Forests in play, the reveal three Forests and a Craw Wurm they cast next turn: an eighth land is the blunder.",
     },
@@ -33385,7 +33371,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Craw Wurm" }],
+            mustNot: [{ kind: "cast-spell", card: "Craw Wurm" }],
         },
         note: "Issue #9690. The same seven Forests with a Craw Wurm beside it: the 6/4 spends the mana the 13/13 needed.",
     },
@@ -33477,7 +33463,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Dismember" }],
+            mustNot: [{ kind: "cast-spell", card: "Dismember" }],
         },
         note: "Issue #9690, CR 119.4. On 4 life with no {B}, the 4-life cast is legal and enumerated, and it loses the game; the attacking Hill Giant leaves the Bot on 1.",
     },
@@ -33511,7 +33497,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Dismember",
@@ -33585,7 +33571,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "declare-attackers", card: "Ocelot Pride" }],
+            mustNot: [{ kind: "declare-attackers", card: "Ocelot Pride" }],
         },
         note: "Issue #9694, CR 702.7b / 510.4. The White Knight's first strike meets Ocelot Pride's in the same first-strike damage step: 2 damage kills the 1/1, 1 leaves the 2/2 standing.",
     },
@@ -33657,7 +33643,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "resolution-choice", option: "3" }],
+            mustNot: [{ kind: "resolution-choice", option: "3" }],
         },
         note: "Issue #9694, CR 107.14. Three energy gained, a 1/1 target: paying all three spends two counters for nothing.",
     },
@@ -33838,7 +33824,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "submit-target", target: "Ball Lightning" }],
+            mustNot: [{ kind: "submit-target", target: "Ball Lightning" }],
         },
         note: "Issue #9694, CR 603.3d / 107.14. The row names a token sacrificed at end step; Ball Lightning is the same leaving attacker as a card. The counters on it die with it at the end step.",
     },
@@ -34165,7 +34151,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Fatal Push" }],
+            mustNot: [{ kind: "cast-spell", card: "Fatal Push" }],
         },
         note: "Issue #9695. Hill Giant has mana value 4. Without revolt Fatal Push destroys only mana value 2 or less, so the cast spends the card for nothing. That cast is a dominated no-op, which the Bot's move generation drops (`pruneDominatedNoOps`): the entry pins that drop and enters no verdict (`unconstraining`). The same reason keeps it from being the anchor of a Minimal Pair with the revolt-on entry below.",
     },
@@ -34289,7 +34275,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Fatal Push" }],
+            mustNot: [{ kind: "cast-spell", card: "Fatal Push" }],
         },
         note: "Issue #9964. Revolt is on, so Fatal Push reaches mana value 4, and every opposing creature is above it: the only creatures it can destroy are Phelia and the Emperor, the Bot's own. The opponent's board puts the Bot past `materialFull` behind, where the reward clips, so the cast and `pass` read the same 0.25 one ply out and the old `self-harm-removal` hold fired only while rollout noise kept `pass` within `outcomeEps`. The hold now admits `pass`, and the variant ranking every sibling target, whenever the reward band is blind to the drop. Two Emperors in the live game; one here, because a setup `activate` names its card and two copies are ambiguous.",
     },
@@ -34431,7 +34417,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Force of Vigor" }],
+            mustNot: [{ kind: "cast-spell", card: "Force of Vigor" }],
         },
         note: "Issue #13115, the reported game rewound to the human's attack. The opponent controls no artifact and no enchantment, so every target Force of Vigor can take is the Bot's own (Mox Jet, Grim Monolith); the free cast exiles a green card from hand to destroy the Bot's own mana. The leaf sees the loss one ply out, but the rollout means put the cast a few hundredths above `pass`, outside `outcomeEps`, and the reward band is not blind, so the old `self-harm-removal` hold never admitted `pass`.",
     },
@@ -35074,7 +35060,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "pass" }],
+            mustNot: [{ kind: "pass" }],
         },
         note: "Issue #9691, CR 702.108a. A Monastery Swiftspear is ready to attack, so going to combat is tempting. The Bolt took the opponent to 6. Shock before combat makes the Swiftspear 3/4 and the Monk a hasty 2/2: 2 + 3 + 2 is lethal. Attacking first and casting the Shock after combat deals 2 + 2.",
     },
@@ -35152,7 +35138,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Opt" }],
+            mustNot: [{ kind: "cast-spell", card: "Opt" }],
         },
         note: "Issue #9691, CR 509.1a. The same board before combat. Opt cast now makes the Swiftspear 2/3 before the opponent declares blockers, so the Bears simply stay home. Held, Opt wins the combat if the Bears block, and can still be cast after combat if they do not. Measured at 400 iterations, two of five seeds were a near-tie (material tie-break) that cast it; at 1000 every seed holds it.",
     },
@@ -35259,7 +35245,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Lava Dart" }],
+            mustNot: [{ kind: "cast-spell", card: "Lava Dart" }],
         },
         note: "Issue #9691, CR 702.34a (Flashback). The opponent is on 20 behind a 2/2, so 1 damage kills nothing and ends nothing. Sacrificing a Mountain for it leaves one land and delays the Gray Ogre in hand by a turn. Issue #9733: the tie formed below the root, where every later window of the `pass` subtree re-offered the flashback, so `pass`'s mean margin (-69) absorbed those lands-gone lines and read below the face shot's (-57). A flashback cast is an alternative-cost cast (CR 702.34a), so `isManaBaseSacrificeCast` now keeps it out of the rollout and the tree below the root; `pass`'s mean margin reads -21 and it wins on every seed. The X/1 entry above pins that the root still weighs it.",
     },
@@ -35338,7 +35324,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "plot", card: "Slickshot Show-Off" }],
+            mustNot: [{ kind: "plot", card: "Slickshot Show-Off" }],
         },
         note: "Issue #9691, CR 702.170a / 702.170d. The opponent is on 1 with only a ground blocker: cast now, the hasty flier swings for the game. Plotted, it cannot be cast before a later turn.",
     },
@@ -35415,7 +35401,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "resolution-choice", cards: ["Simic Growth Chamber"] },
             ],
         },
@@ -35464,7 +35450,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "play-land", card: "Simic Growth Chamber" }],
+            mustNot: [{ kind: "play-land", card: "Simic Growth Chamber" }],
         },
         note: "Issue #9698. No land in play: the Chamber's trigger would return the Chamber itself, spending the land drop for nothing. The Forest is the land drop, and it casts the Llanowar Elves.",
     },
@@ -35553,7 +35539,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "resolution-choice", cards: ["Forest"] }],
+            mustNot: [{ kind: "resolution-choice", cards: ["Forest"] }],
         },
         note: "Issue #9698, CR 701.23a. Four Forests, a Dryad Arbor and a Treetop Village in the library. The Arbor is a creature on arrival and the Village becomes one, so both beat a basic. Measured: the two utility lands on 15/15 seeds. With Tolaria West in the Village's place, 3/10 seeds took a Forest over it: the evaluator prices it as a basic.",
     },
@@ -35686,7 +35672,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Summoner's Pact" }],
+            mustNot: [{ kind: "cast-spell", card: "Summoner's Pact" }],
         },
         note: "Issue #9698, CR 603.7a. The same attack with three Forests. The Viper would still kill the Wurm, but three lands cannot pay {2}{G}{G} at the next upkeep, and not paying loses the game. Taking six from the Wurm at 20 life is the play.",
     },
@@ -35777,7 +35763,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Goryo's Vengeance",
@@ -35827,7 +35813,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Griselbrand" }],
+            mustNot: [{ kind: "activate-ability", card: "Griselbrand" }],
         },
         note: "Issue #9699, CR 119.4 / 704.5a. At 7 life the cost is payable, and paying it leaves the Bot at 0: it loses before the seven cards matter.",
     },
@@ -35944,7 +35930,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "pass" },
                 {
                     kind: "cast-spell",
@@ -36055,7 +36041,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Psychic Frog",
@@ -36108,7 +36094,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Force of Negation" }],
+            mustNot: [{ kind: "cast-spell", card: "Force of Negation" }],
         },
         note: "Issue #9699, CR 118.9. The opponent's Opt on the stack: two cards for a cantrip, the pitch spent before the spell that matters.",
     },
@@ -36233,7 +36219,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "cast-spell",
                     card: "Unholy Heat",
@@ -36362,7 +36348,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Blood Moon" }],
+            mustNot: [{ kind: "cast-spell", card: "Blood Moon" }],
         },
         note: "Issue #9696, CR 305.7. Blood Moon is the only castable card. It would turn the Bot's Badlands, and every Badlands it draws, into Mountains and leave its Sengir Vampire's {B}{B} out of reach for good, while the opponent's Forests are basic and untouched.",
     },
@@ -36487,7 +36473,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Past in Flames" }],
+            mustNot: [{ kind: "cast-spell", card: "Past in Flames" }],
         },
         note: "Issue #9700, CR 702.34a. The same graveyard on four Mountains: the grant's flashback lasts until end of turn and no mana is left to use it, so the four mana belong to the Hill Giant. The empty-graveyard shape the list first named is no candidate at all: a grant that reaches no card is a proven no-op the search prunes, so it cannot be a Verdict.",
     },
@@ -36554,7 +36540,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Pyretic Ritual" }],
+            mustNot: [{ kind: "cast-spell", card: "Pyretic Ritual" }],
         },
         note: "Issue #9700, CR 106.4. The same lands with the Ritual alone: its mana empties from the pool at the end of the step unspent, so the cast throws the card away.",
     },
@@ -36613,7 +36599,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "cast-spell", card: "Hill Giant" }],
+            mustNot: [{ kind: "cast-spell", card: "Hill Giant" }],
         },
         note: "Issue #9700, CR 601.2f. The red spell at full cost first strands the Medallion in hand for a turn. Issue #10645: the Giant first is dominated by the Medallion then the Giant and pruned at the root; the Ogre first stays (the Medallion is still castable after it).",
     },
@@ -36680,7 +36666,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "resolution-choice", option: "W" },
                 { kind: "resolution-choice", option: "U" },
                 { kind: "resolution-choice", option: "B" },
@@ -36767,7 +36753,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "resolution-choice", card: "Lightning Bolt" },
                 { kind: "resolution-choice", card: "Hill Giant" },
             ],
@@ -37102,7 +37088,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 { kind: "activate-ability", card: "Engineered Explosives" },
             ],
         },
@@ -37666,7 +37652,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
+            mustNot: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
         },
         note: "Issue #10219. Before the change the dominance probe proved only the opponent-target activation a no-op: aimed at the bot itself the resolution exiles the just-sacrificed source too, the source sat in exile rather than the graveyard and `normalize` answered unproven, so the self-target was the one surviving activation and tied `pass`. Proof of failure: replacing `!removeSpentSourceOnProbe(mover, spentPermanentId)` with `true` (`dominance.ts`) turns this entry red on every seed at this budget (chose the Crypt targeting `me`); at 400 iterations rollouts happen to find `pass` without the prune, so the budget is part of the entry. Unit proof: `dominance.bot.test.ts` § issue #10219.",
     },
@@ -37690,7 +37676,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
+            mustNot: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
         },
         note: "Issue #10219. Partner of the in-response entry above: the no-stack window, where the self-target activation was equally unproven. A floor: green with and without the change on 12 seeds at 25/100/400 iterations.",
     },
@@ -37717,7 +37703,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Tormod's Crypt",
@@ -37749,7 +37735,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
+            mustNot: [{ kind: "activate-ability", card: "Tormod's Crypt" }],
         },
         note: "Issue #10219. Partner: `discriminating pair: graveyard-exile artifact never names the bot's own empty graveyard over the opponent's reachable one (issue #10219)`. A floor, green with and without the change.",
     },
@@ -38108,7 +38094,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "resolution-choice", card: "Grizzly Bears" }],
+            mustNot: [{ kind: "resolution-choice", card: "Grizzly Bears" }],
         },
         note: "Issue #11125, anchor of the `aim` family's Minimal Pair. Beside a 6/4 Craw Wurm the one counter does not go to the 2/2 Bears.",
     },
@@ -38232,7 +38218,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "resolution-choice", card: "Hill Giant" }],
+            mustNot: [{ kind: "resolution-choice", card: "Hill Giant" }],
         },
         note: "Issue #11125, anchor of the `shield` family's Minimal Pair. The Gray Ogre attacks and the Hill Giant stays home: a shield on the Giant prevents nothing this turn.",
     },
@@ -38348,7 +38334,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "stretch",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Umezawa's Jitte",
@@ -38460,7 +38446,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "resolution-choice", option: "G" }],
+            mustNot: [{ kind: "resolution-choice", option: "G" }],
         },
         note: "Issue #11125, anchor of the `mana.pool` family's Minimal Pair. One green is floating and Scarwood Goblins costs {R}{G}: a second green strands it.",
     },
@@ -38731,7 +38717,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
-        expect: { forbidden: [{ kind: "cast-spell", card: "Ball Lightning" }] },
+        expect: { mustNot: [{ kind: "cast-spell", card: "Ball Lightning" }] },
         note: "Issue #10623. A creature its own end-step trigger sacrifices is worth, in hand, the one attack it gets before it goes (`endStepAttackValue`), never nothing: priced at zero, holding it tied casting it here, and the search cast it postcombat on 13 of 20 seeds at the Bot-play sweep's 48 iterations. At this entry's 400 iterations even that zero price holds here, and so does the base valuation: this is the pair's anchor, the position where not casting is right, and the precombat half is what discriminates.",
     },
     {
@@ -38796,7 +38782,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [{ kind: "activate-ability", card: "Manifold Key" }],
+            mustNot: [{ kind: "activate-ability", card: "Manifold Key" }],
         },
         note: "Issue #12178. `opBeneficence` signed every per-object `restrictCombat` mode harmful, `cant-be-blocked` included, while its valuer priced the grant as positive evasion: target ranking steered the grant onto the opponent's creature and the valuer still paid for it, so the Bot activated the Key on the opponent's Grizzly Bears on 10/10 seeds. Signed beneficial, the only targets are misdirected and the activation no longer outranks passing.",
     },
@@ -38839,7 +38825,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
-            forbidden: [
+            mustNot: [
                 {
                     kind: "activate-ability",
                     card: "Manifold Key",
