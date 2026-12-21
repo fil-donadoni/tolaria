@@ -8363,8 +8363,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             life: { me: 3 },
         },
         bot: "me",
-        // Only the cast wins: `pass` swings for 18 and dies to the flier's
-        // crack-back before its next turn. With both lines lethal (the Bot
+        // Holding to the end step loses: 18 damage, then the flier's
+        // crack-back before the Bot's next turn. With both lethal (the Bot
         // out of the flier's reach) the gap was tempo alone, inside
         // `outcomeEps`, and the material tie-break held the Kavu on 2 of 10
         // audit seeds even at 3000 iterations.
