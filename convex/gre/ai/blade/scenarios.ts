@@ -23517,17 +23517,22 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // card at the exile's full removal price PLUS a reanimation for the
         // delayed return, more than the creature it becomes on the board.
         //
-        // POSTCOMBAT_MAIN at 800 (the PR #11086 repair, robustness audit
-        // NOISE-PINNED): in the precombat main phase `pass` only moves to
-        // combat and the cast is still open after it, so the two lines tie
-        // and the search drifts to `pass` as it deepens (17/20 at 400, 6/20
-        // at 800). After combat a pass holds Flickerwisp for a turn. The
-        // probe reads 20/20 at 800 and 1600 there, ROBUST on every audit leg,
-        // and 10/20 at 400, below this position's convergence threshold.
+        // POSTCOMBAT_MAIN at 800: in the precombat main phase `pass` only
+        // moves to combat and the cast is still open after it, so the two
+        // lines tie. After combat a pass holds Flickerwisp for a turn — but
+        // this board is past the reward clip, so with ONE copy in hand that
+        // hold cost nothing inside the horizon and the material tie-break
+        // split the lines by a hair (min gap 0.1 on the +1% jitter vector).
+        // A SECOND copy, with mana for only one, makes holding cost
+        // something: each copy held queues the next a turn behind
+        // (`deploymentDelayDecay`), a cost that scales with the card's own
+        // worth. A full hand that pays a cleanup discard does not do: the
+        // broken tree casts there too, so it stops discriminating.
         label: "temporary exile: casts Flickerwisp onto a vanilla board",
         classification: { kind: "absolute" },
         spec: {
             cards: [
+                { name: "Flickerwisp", owner: "me", zone: "hand" },
                 { name: "Flickerwisp", owner: "me", zone: "hand" },
                 { name: "Plains", owner: "me", zone: "battlefield", count: 5 },
                 { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
@@ -23551,7 +23556,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             moves: [{ kind: "cast-spell", card: "Flickerwisp" }],
         },
-        note: "Issue #11026. Proof-of-failure: the `exile` valuer pricing a temporary exile as removal (`temporaryExileValue` unused, `opValuers.ts`) — the held Flickerwisp's enters trigger reads 312 instead of 52, and the Bot passes (`blade:probe`: 0/20 at 800 broken, 20/20 fixed). A `moves` matcher, so `mustCoveredCards` credits Flickerwisp's never-chosen sweep verdict.",
+        note: "Issue #11026. Proof-of-failure: the `exile` valuer pricing a temporary exile as removal (`temporaryExileValue` unused, `opValuers.ts`) — the held Flickerwisp's enters trigger reads 312 instead of 52, and the Bot passes (`blade:probe` with the second copy in hand: 0/20 broken at ½×, 1× and 2×; 20/20 fixed at each, ROBUST, audit min gap 43.2 on the +1% jitter vector, issue #12994). A `moves` matcher, so `mustCoveredCards` credits Flickerwisp's never-chosen sweep verdict.",
     },
     {
         // CR 111.2 — a token is its creator's: Strix Serenade counters the
