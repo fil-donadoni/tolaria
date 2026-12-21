@@ -27,7 +27,9 @@ export interface ZoneRefIR {
      * Whose zone. `"its-owner"` is the CR 400.3 default for a card CHANGING
      * zones ("return it to its owner's hand"), and is deliberately distinct
      * from `"you"`: they differ whenever the object is not yours, which is the
-     * whole point of a bounce spell.
+     * whole point of a bounce spell. On the battlefield, one shared zone, it
+     * is whose CONTROL the object enters under (CR 110.2a): `"its-owner"` is
+     * "under its owner's control", `"any"` the unstated default.
      */
     readonly owner: "you" | "its-owner" | "any";
     /** CR 401.1 — a library is ordered, so a library reference needs an end. */
@@ -36,6 +38,13 @@ export interface ZoneRefIR {
 
 const PHRASES: ReadonlyMap<string, ZoneRefIR> = new Map<string, ZoneRefIR>([
     ["the battlefield", { zone: "battlefield", owner: "any" }],
+    // CR 110.2a — the battlefield is one shared zone, so its "owner" axis is
+    // whose CONTROL the entering permanent comes under: an effect that names
+    // the owner overrides the default (the player who put it there).
+    [
+        "the battlefield under its owner's control",
+        { zone: "battlefield", owner: "its-owner" },
+    ],
     ["your graveyard", { zone: "graveyard", owner: "you" }],
     ["a graveyard", { zone: "graveyard", owner: "any" }],
     ["its owner's graveyard", { zone: "graveyard", owner: "its-owner" }],

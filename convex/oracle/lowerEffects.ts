@@ -4009,6 +4009,18 @@ function lowerSentenceBody(
         // CR 701.13a — exile the announced permanent. `bind` is stamped by
         // `recordActedOn` when a later sentence names it (CR 608.2h).
         case "exile": {
+            // CR 400.7 — "it" behind a head that moved its object off the
+            // battlefield (it died, left, went to a graveyard) names a card,
+            // not a permanent: the `exile` Op's object is a permanent, so the
+            // flicker of a departed object is refused.
+            if (
+                sentence.subject.kind === "pronoun" &&
+                (site.antecedents?.departed === true ||
+                    site.antecedents?.card !== undefined)
+            )
+                return unlowerable(
+                    '"it" names an object that left the battlefield, which the exile Op cannot move (CR 400.7)'
+                );
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
             const exile: Extract<EffectOp, { op: "exile" }> = {
@@ -10014,9 +10026,14 @@ function lowerMoveZone(
         if (zone.zone === "exile")
             return lowered([{ op: "moveZone", target: card, to: "exile" }]);
         // CR 110.2a — "return that card to the battlefield", only behind a
-        // head that makes the card's owner the ability's controller.
+        // head that makes the card's owner the ability's controller — or
+        // "… under its owner's control", which names the owner outright: the
+        // `moveZone` default (no `controller`) is exactly that player.
         if (zone.zone === "battlefield") {
-            if (site.antecedents?.cardOwnedByController !== true)
+            if (
+                zone.owner !== "its-owner" &&
+                site.antecedents?.cardOwnedByController !== true
+            )
                 return unlowerable(
                     '"that card" may be put onto the battlefield only from its controller\'s own graveyard'
                 );
