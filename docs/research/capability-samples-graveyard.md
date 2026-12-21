@@ -336,3 +336,25 @@ Nothing for this wave: the samples are read, the sides that pass admitted, the
 store rebuilt once and the fingerprints exported. The two enablers that missed
 are issues #13235 and #13236, both landed since, each drawn again with seed 13
 after its rule changed.
+
+## The `discard` enabler drawn again, seed 12 (issue #13741)
+
+The Tagger-nominated recall half (PR #13703) missed 14 of 30. The rule now reads
+the discard that casts a card from its graveyard, retrace and jump-start, and a
+trigger on every player's cast that makes the caster discard (Oppression).
+Wrenn and Six's emblem grant of retrace is not read.
+
+At `cdb381a99`, against the base `9c0ee1be9`: the
+`discard` enabler goes from 706 to 723 cards (+17, −0); Oppression also enters
+the `in-graveyard` enablers for any card, creature cards and land cards; no
+other rule's tags move. The tagged population changed, so both halves are drawn
+again with seed 12, `--tagger auto` (Tagger 2026-12-20T22:00:31Z), the model
+nominees every earlier draw holds. Read against the checked-in seed:
+
+| sample            | tagged in the catalogue |    precision wrong |      recall missed |
+| ----------------- | ----------------------: | -----------------: | -----------------: |
+| `discard` enabler |                     723 | 0 / 30 (2 judged) | 2 / 30 (27 judged) |
+
+The two misses are Mind Bomb and Oath of Lim-Dûl, closures with no script.
+Raven's Crime, judged no, is now tagged by its retrace: a line of
+`reviewedDisagreements.ts` until the owner answers it again.
