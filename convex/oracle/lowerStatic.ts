@@ -1324,6 +1324,23 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 119.7 / 611.3a — the each-player life-gain lock is already the
+        // engine's own JSON-pure effect (`StaticPlayerRestriction` carries no
+        // predicate).
+        case "players-cant-gain-life":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "player-restriction",
+                            id: nextId("players-cant-gain-life"),
+                            restriction: "cantGainLife",
+                            appliesTo: "each-player",
+                        },
+                    ],
+                },
+            };
         // CR 402.2 — the hand-size override is already the engine's own
         // JSON-pure effect (`StaticHandSizeOverride` carries no predicate).
         // The controller's form leaves `appliesTo` at its default, the shape
