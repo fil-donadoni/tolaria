@@ -801,6 +801,18 @@ _Avoid_: Vector database, the vector (the **Generated Vector** is the inputs cou
 What the **Playbook** has learned from its own entries, in a form that scores every candidate move of any position, one never seen included: a second way the **Brain** reads the Playbook, beside likeness. It is fitted on the Playbook's entries alone and never on the **Exam Side**. It steers which moves the search weighs first; it does not value a position, which stays the **Evaluation**'s.
 _Avoid_: The model (that is the judge whose answers the entries record), student, network, embedding, weights (those are the **Weight Fit**'s), policy prior
 
+**Must-not**:
+A blade expectation naming the moves the Bot must never play in a position, whatever else it plays — the counterpart of a `must` entry's accepted moves. `mustNot` in TypeScript, `must-not` where the format is kebab-case.
+_Avoid_: Forbidden, forbidden move, never-move
+
+**Rule of Engagement**:
+What a `must` or **Must-not** entry stands for, stated in words that name no card — "never chump-block when the damage is not lethal". Not a rule of the game: something the Bot must or must not do, and the **Playbook Policy** must never propose against. The entry is its test: a given position, a certain answer.
+_Avoid_: Engine rule, Play Guideline (the judge's text), heuristic, constraint
+
+**Parallel Scenario**:
+A position written from a **Rule of Engagement** with other cards and another board, in which the same rule decides the move. The **Playbook Policy** is fitted on Parallel Scenarios, never on the `must` or **Must-not** entry they come from, which stays the test the fit must pass: the Policy learns the concept, not the example.
+_Avoid_: Variant (a `must` variant changes only what does not matter), augmentation, Synthetic Verdict (judged from a played game)
+
 **Separability Gate**:
 The check every entry passes before it enters the **Playbook**: the **Generated Vector** must tell it apart from the entries that say the opposite. An entry that stands as near to an opposing entry as a position stands to a copy of itself changed in a way that does not matter is refused, whatever its source, because the nearer of the two would answer the other's question wrongly and read as sure. A half of a **Minimal Pair** the vector cannot separate from the other half is refused — both are, when each opposes the other — and counted under the pair's **Discriminant**: that count is the list of what the vector must learn to see, and a pair it later separates enters at the next export with no other step.
 _Avoid_: Deduplication (the refused entries disagree, they are not copies), outlier filter, conflict resolution (nothing is resolved: both sides are refused)
