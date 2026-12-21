@@ -305,8 +305,9 @@ damage or life loss dealt to an opponent outside combat, stated by its
 payoff as `discard` is. Its enabler reads damage or a loss of life an
 opponent can be dealt, sharing `removal`'s reading of who a target can be and
 the sites `removal` reads (`effectSitesOf`); its payoff a trigger on an
-opponent dealt damage or losing life, a condition on an opponent having lost
-life this turn (spectacle among them) and start your engines!. The counts and
+opponent dealt damage or losing life, combat damage included (issue #13743),
+a condition on an opponent having lost life this turn (spectacle among them)
+and start your engines!. The counts and
 the samples are `docs/research/capability-direct-damage.md`.
 
 `mass-removal` is a family the owner ruled on 2026-12-19 (issue #13547):
