@@ -22,7 +22,21 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
 } from "../../cards/__tests__/setup.helper";
+import {
+    registerTestRoom,
+    TEST_ROOM,
+} from "../../cards/__tests__/permanentSplitCard.fixture";
+import { tryGetDefinition } from "../../cards";
+import { parentIdOfTwin } from "../../cards/twinId";
+import { applyCopy } from "../copy";
+import {
+    buildSpellContext,
+    putHandCardOntoBattlefield,
+    removePermanentTo,
+    resolveTopOfStack,
+} from "../state";
 import { projectPublicState } from "../../gameProjections";
 import {
     applyCastModeCharacteristics,
@@ -545,5 +559,211 @@ describe("a cast PROHIBITION is asked of the HALF (CR 601.3a / 709.3b)", () => {
         // somehow carried it must not lock a half either.
         const named = withMage("Stand // Deliver");
         expect(optionsLegalUnder(named)).toHaveLength(2);
+    });
+});
+
+// CR 709.5 — a PERMANENT split card (ADR 0123 §§1–3). Its lock state rides
+// the presented definition id, so every assertion reads `card.id` and the
+// definition the registry hands back for it.
+registerTestRoom();
+const P = TEST_ROOM.id;
+const BEARS = getCardByName("Grizzly Bears").id;
+const BOOMERANG = getCardByName("Boomerang").id;
+
+const idOf = (c: { card: unknown }): string | undefined =>
+    (c.card as { id?: string }).id;
+
+/** p1 holds the test Room; p2 controls Grizzly Bears. */
+function roomPosition(): GameState {
+    return makeState({
+        players: [
+            makePlayer("p1", {
+                hand: [
+                    makeInstance(P, {
+                        id: "room",
+                        controllerId: "p1",
+                        ownerId: "p1",
+                        zone: "hand",
+                    }),
+                ],
+            }),
+            makePlayer("p2", {
+                battlefield: [
+                    makeInstance(BEARS, {
+                        id: "bears",
+                        controllerId: "p2",
+                        ownerId: "p2",
+                    }),
+                ],
+            }),
+        ],
+    });
+}
+
+/** A committed cast of one door, built the way `pushHalf` builds one. */
+function pushRoomHalf(state: GameState, side: "left" | "right"): StackItem {
+    const player = state.players[0];
+    const card = player.hand.splice(
+        player.hand.findIndex((c) => c.id === "room"),
+        1
+    )[0];
+    const item: StackItem = {
+        ...card,
+        zone: "stack",
+        castById: "p1",
+        targets: [],
+    };
+    applyCastModeCharacteristics(
+        NO_BOARD_LAYER_VIEW,
+        item,
+        splitCastAltCostId(TEST_ROOM, side)
+    );
+    state.stack.push(item);
+    return item;
+}
+
+const roomOnBattlefield = (state: GameState): CardInstanceState =>
+    state.players[0].battlefield.find((c) => c.id === "room")!;
+
+describe("CR 709.5d — a permanent split card ENTERS with the door that was cast", () => {
+    it("a cast left door resolves into a permanent presenting `#room:left`", () => {
+        const state = roomPosition();
+        const item = pushRoomHalf(state, "left");
+        // CR 709.3b / 709.5b — on the stack it is still the half's twin.
+        expect(idOf(item)).toBe(splitHalfDefinitionId(P, "left"));
+        resolveTopOfStack(state);
+        const room = roomOnBattlefield(state);
+        expect(idOf(room)).toBe(`${P}#room:left`);
+        expect(room.splitHalfOf).toBeUndefined();
+        // Only the unlocked door's rules text functions (CR 709.5).
+        expect(room.staticAbilities).toEqual(["hexproof"]);
+        // CR 709.5a — the shared type line.
+        expect(room.types).toEqual(["Enchantment"]);
+        expect(room.subtypes).toEqual(["Room"]);
+    });
+
+    it("a cast RIGHT door presents `#room:right` — the discriminating pair", () => {
+        const state = roomPosition();
+        pushRoomHalf(state, "right");
+        resolveTopOfStack(state);
+        const room = roomOnBattlefield(state);
+        expect(idOf(room)).toBe(`${P}#room:right`);
+        expect(room.staticAbilities).toEqual(["indestructible"]);
+    });
+
+    it("the client sees the lock state through `projectPublicState` (SURFACE)", () => {
+        const state = roomPosition();
+        pushRoomHalf(state, "left");
+        resolveTopOfStack(state);
+        const projected = projectPublicState(state, 1, "p1");
+        const wire = projected.players[0].battlefield.find(
+            (c) => c.id === "room"
+        )!;
+        const presented = idOf(wire)!;
+        expect(presented).toBe(`${P}#room:left`);
+        // The definition the client resolves from the wire id: one door's
+        // name and cost, the parent's print.
+        const def = tryGetDefinition(presented)!;
+        expect(def.name).toBe("Test Vestibule");
+        expect(def.manaCost).toEqual({ X: 1, W: 1 });
+        expect(def.imagePrintId).toBe(P);
+    });
+
+    it("put onto the battlefield WITHOUT being cast, it enters `#room:` — no name, cost or text", () => {
+        const state = roomPosition();
+        expect(putHandCardOntoBattlefield(state, "p1", "room")).toBe(true);
+        const room = roomOnBattlefield(state);
+        expect(idOf(room)).toBe(`${P}#room:`);
+        expect(room.staticAbilities).toEqual([]);
+        expect(room.types).toEqual(["Enchantment"]);
+        expect(room.subtypes).toEqual(["Room"]);
+        const def = tryGetDefinition(idOf(room)!)!;
+        expect(def.name).toBe("");
+        expect(def.manaCost).toBeUndefined();
+        expect(def.oracleText).toBe("");
+    });
+
+    it("leaving the battlefield, it is the printed card again (CR 709.4)", () => {
+        const state = roomPosition();
+        pushRoomHalf(state, "left");
+        resolveTopOfStack(state);
+        removePermanentTo(state, "room", "graveyard");
+        const card = state.players[0].graveyard.find((c) => c.id === "room")!;
+        expect(idOf(card)).toBe(P);
+        expect(card.staticAbilities).toEqual(["hexproof", "indestructible"]);
+    });
+
+    it("a Room spell leaving the stack for any other zone reverts to the printed card", () => {
+        // Countered, or moved off the stack: CR 709.4, never a lock state —
+        // designations exist only on the battlefield (CR 709.5c).
+        const state = roomPosition();
+        const item = pushRoomHalf(state, "left");
+        revertSplitIdentity(item);
+        expect(idOf(item)).toBe(P);
+    });
+});
+
+describe("CR 709.5 / 707.2 — copies of a permanent split card", () => {
+    it("a copy of a Room SPELL is still a two-doored Room, and its token enters with the cast door (CR 709.5b)", () => {
+        const state = roomPosition();
+        const original = pushRoomHalf(state, "left");
+        const fork = pushSpell(state, BOOMERANG, "p1");
+        const copyId = buildSpellContext(state, fork).copyStackItem(
+            original.id
+        );
+        state.stack = state.stack.filter((s) => s.id !== fork.id);
+        const copy = state.stack.find((s) => s.id === copyId)!;
+        // The twin id carries the parent, and `card.id` is copiable.
+        expect(idOf(copy)).toBe(splitHalfDefinitionId(P, "left"));
+        expect(parentIdOfTwin(idOf(copy)!)).toBe(P);
+        resolveTopOfStack(state);
+        const token = state.players[0].battlefield.find(
+            (c) => c.id === copyId
+        )!;
+        expect(idOf(token)).toBe(`${P}#room:left`);
+    });
+
+    it("a permanent becoming a copy of a half-unlocked Room keeps ITS OWN designations — none", () => {
+        // CR 707.2 copies the values derived from printed text, and CR 709.5c's
+        // designations are not among them: a Clone of a Room with its left
+        // door unlocked is a Room with both doors locked.
+        const state = roomPosition();
+        pushRoomHalf(state, "left");
+        resolveTopOfStack(state);
+        const room = roomOnBattlefield(state);
+        const bears = state.players[1].battlefield.find(
+            (c) => c.id === "bears"
+        )!;
+        applyCopy(state, bears, room);
+        expect(idOf(bears)).toBe(`${P}#room:`);
+        expect(bears.types).toEqual(["Enchantment"]);
+        expect(bears.subtypes).toEqual(["Room"]);
+    });
+
+    it("a fully unlocked Room becoming a copy of a half-unlocked one keeps BOTH designations", () => {
+        const state = roomPosition();
+        pushRoomHalf(state, "right");
+        resolveTopOfStack(state);
+        const source = roomOnBattlefield(state);
+        const unlocked = makeInstance(P, {
+            id: "open-room",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        state.players[1].battlefield.push(unlocked);
+        applyCopy(state, unlocked, source);
+        expect(idOf(unlocked)).toBe(P);
+    });
+});
+
+describe("ADR 0121 unchanged — two instant/sorcery halves cast and resolve as before", () => {
+    it("Stand resolves and reaches the graveyard as the COMBINED card, never a lock state", () => {
+        const state = position(1, 3);
+        pushHalf(state, "left");
+        resolveTopOfStack(state);
+        const card = state.players[0].graveyard.find((c) => c.id === "split")!;
+        expect(idOf(card)).toBe(STAND_DELIVER.id);
+        expect(card.splitHalfOf).toBeUndefined();
+        expect(card.types).toEqual([...STAND_DELIVER.types]);
     });
 });
