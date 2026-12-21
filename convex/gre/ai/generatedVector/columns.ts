@@ -32,8 +32,9 @@
 // on a spell in my hand"), never a priced quantity. What an occurrence is
 // WORTH is the Weight Fit's to say (ADR 0124); how MUCH one deals is a
 // quantity this slice does not read yet. The exceptions are quantities the
-// engine itself computes for the whole board: life, mana units, and the
-// `combat` family's power, toughness and forecast (issue #13540).
+// engine itself computes for the whole board: life, mana units, the
+// `combat` family's power, toughness and forecast (issue #13540), and the
+// `selfHarm` family's life a seat's own step triggers take (issue #13881).
 
 import {
     EFFECT_OP_REGISTRY,
@@ -191,6 +192,17 @@ export const COMBAT_MEASURES = [
     "forecastDead",
 ] as const;
 export type CombatMeasure = (typeof COMBAT_MEASURES)[number];
+
+/** How a seat's own step triggers take life from it (issue #13881), each
+ *  read for the side whose permanents they are:
+ *  - `damage` — the damage they deal it (CR 120.3a), and `lifeLoss` — the
+ *    life they make it lose (CR 119.3), apart: a prevention effect watches
+ *    for damage (CR 615.1), never for life loss;
+ *  - `lifeLeft` — the side's life minus both: what one firing of each leaves
+ *    it. A tree splits on one column at a time and cannot subtract two, so
+ *    the comparison with `life` is a column of its own. */
+export const SELF_HARM_MEASURES = ["damage", "lifeLoss", "lifeLeft"] as const;
+export type SelfHarmMeasure = (typeof SELF_HARM_MEASURES)[number];
 
 /** The kinds of pointer, each with its own grid of columns:
  *  `aim` — an object on the stack targets it (CR 115.1); the last side is the
@@ -361,6 +373,8 @@ const FAMILY_ORDER = [
     "statusHidden",
     // Issue #13540 — what an attack does.
     "combat",
+    // Issue #13881 — the life a seat's own step triggers take from it.
+    "selfHarm",
     // ADR 0192 — derived Capabilities. Last, so admitting a row moves no
     // column above it: every other column keeps its index.
     "capability",
@@ -632,6 +646,12 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // (`COMBAT_MEASURES`) — `combat.attackPower.self`: the total power
         // of my attacking creatures.
         combat: { tag: "combat", axes: [COMBAT_MEASURES, SIDES] },
+        // The most life the side's own permanents' "at the beginning of …"
+        // abilities take from their controller, one firing each, and what
+        // that leaves it (`SELF_HARM_MEASURES`) — `selfHarm.damage.self`:
+        // what my own upkeep may deal me; `selfHarm.lifeLeft.self`: my life
+        // after it.
+        selfHarm: { tag: "selfHarm", axes: [SELF_HARM_MEASURES, SIDES] },
     };
 }
 

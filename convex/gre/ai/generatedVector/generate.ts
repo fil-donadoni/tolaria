@@ -79,6 +79,7 @@ import {
     POINTED_KINDS,
     POINTER_GRIDS,
     READ_ZONES,
+    SELF_HARM_MEASURES,
     STATUS_GRID,
     ZONE_GRID,
     columnAt,
@@ -92,6 +93,7 @@ import {
     type PermanentCounterClass,
     type PointerGrid,
     type ReadZone,
+    type SelfHarmMeasure,
 } from "./columns";
 import { deckNeedMeasures } from "./deckNeeds";
 import {
@@ -953,6 +955,45 @@ function addCombatForecast(
     );
 }
 
+/** The `selfHarm` family (issue #13881): the most life `player`'s own
+ *  permanents' step triggers take from it, by damage and by life loss
+ *  (`profile.ts`, `selfHarmOf`), and its life after both. A face-down
+ *  permanent reads nothing, as it reads no Op. */
+function addSelfHarm(run: Run, player: PlayerState, side: number): void {
+    let damage = 0;
+    let lifeLoss = 0;
+    for (let i = 0; i < player.battlefield.length; i++) {
+        const card = player.battlefield[i];
+        const def = card.faceDown ? null : definitionOf(card);
+        if (!def) continue;
+        const harm = profileOf(def).selfHarm;
+        damage += harm[0];
+        lifeLoss += harm[1];
+    }
+    const { layout } = run;
+    add(
+        run,
+        columnAt(layout, "selfHarm", SELF_HARM_POSITION.damage, side),
+        damage
+    );
+    add(
+        run,
+        columnAt(layout, "selfHarm", SELF_HARM_POSITION.lifeLoss, side),
+        lifeLoss
+    );
+    add(
+        run,
+        columnAt(layout, "selfHarm", SELF_HARM_POSITION.lifeLeft, side),
+        player.life - damage - lifeLoss
+    );
+}
+
+const SELF_HARM_POSITION: Record<SelfHarmMeasure, number> = {
+    damage: SELF_HARM_MEASURES.indexOf("damage"),
+    lifeLoss: SELF_HARM_MEASURES.indexOf("lifeLoss"),
+    lifeLeft: SELF_HARM_MEASURES.indexOf("lifeLeft"),
+};
+
 /** Adds `player`'s columns; returns the mana it can pay with right now. */
 function addPlayer(
     run: Run,
@@ -995,6 +1036,7 @@ function addPlayer(
         addPermanentCounters(run, card, side);
         addStatuses(run, card, side);
     }
+    addSelfHarm(run, player, side);
     for (let i = 0; i < player.graveyard.length; i++) {
         addCard(
             run,
