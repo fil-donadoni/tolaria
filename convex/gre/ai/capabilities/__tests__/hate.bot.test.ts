@@ -96,14 +96,28 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         ],
     },
     // `go-wide`'s reading, shared (an attack tax or cap, a creature sweep),
-    // and life gain, the owner's tentative call (issue #13549): its
-    // controller gains life (CR 119.3), or has lifelink (CR 702.15b).
+    // an attack restriction on every creature, damage prevented at its
+    // attacking source or in combat, and life gain, the owner's tentative
+    // call: its controller gains life (CR 119.3), or has lifelink
+    // (CR 702.15b).
     aggro: {
         tags: [
             "Ghostly Prison",
             "Propaganda",
             "Pyroclasm",
             "Wrath of God",
+            // An overload (CR 702.96a), a static -1/-1 (CR 613.4c).
+            "Electrickery",
+            "Elesh Norn, Grand Cenobite",
+            // Creatures that can't attack (CR 508.1c).
+            "Moat",
+            "Ensnaring Bridge",
+            // All combat damage prevented (CR 615.1a), or a creature's that
+            // may be an opponent's.
+            "Holy Day",
+            "Darkness",
+            "Maze of Ith",
+            "Kor Haven",
             "Absorb",
             "Lightning Helix",
             "Kitchen Finks",
@@ -123,6 +137,20 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Fiery Justice",
             "Armageddon",
             "Llanowar Elves",
+            // Life gained by a token it makes (a Food), or by a keyword
+            // chosen among others.
+            "Hot Dog Cart",
+            "Ezrim, Agency Chief",
+            // An ability any player may activate denies the other deck
+            // nothing it does not deny its controller.
+            "Warmonger",
+            // A sweep of enchantments.
+            "Tranquility",
+            // Combat damage prevented for its controller's own creature, or
+            // for the card itself.
+            "Ebony Horse",
+            "Urborg Phantom",
+            "Loafing Giant",
         ],
     },
     // A removal that can take another player's land, whatever else it
@@ -214,9 +242,15 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
             "in-graveyard staticEffects[0]"
         );
         expect(unread("Moat")).toContain("go-wide staticEffects[0]");
-        // The same reading, shared with `aggro`.
-        expect(unread("Moat")).toContain("aggro staticEffects[0]");
-        expect(unread("Ensnaring Bridge")).toContain("aggro staticEffects[0]");
+        // `aggro` reads it: every creature it stops is one that attacks.
+        expect(unread("Moat")).not.toContain("aggro staticEffects[0]");
+        expect(unread("Ensnaring Bridge")).not.toContain(
+            "aggro staticEffects[0]"
+        );
+        // Whose damage a prevention replacement stops is a closure.
+        expect(unread("Solitary Confinement")).toContain(
+            "aggro replacementEffects[0]"
+        );
         expect(unread("Winter Orb")).toContain("ramp staticEffects[0]");
         // Which creatures a hand-written static -1/-1 lowers is a closure;
         // a compiled one is read off its filter.

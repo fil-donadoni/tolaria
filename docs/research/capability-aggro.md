@@ -156,3 +156,57 @@ others, so it takes the mana value bar.
 The sample drawn again (seed 14): 30 precision cards, none judged yet; the
 recall half keeps the 21 model nominees the rule still does not tag, judged:
 2 missed (Ghor-Clan Wrecker, Okoye), a pass.
+
+## The owner's reading of the hate (issue #13734)
+
+> **Measured at `77a8c680d` (2026-12-21)**, the owner's answers as issue
+> #13734 records them; the sample of issue #13549 (seed 14).
+
+As drawn, the sample misses on both halves: precision 5 wrong of 30 (the
+budget is 3), recall 18 missed of 30 (the budget is 6). `go-wide`'s widened
+reading (issue #13733) already tags the overloads (Damn, Electrickery, Winds
+of Abandon), the static shrinks (Elesh Norn, Night of Souls' Betrayal) and
+Do or Die. The rule now reads, for `aggro` only:
+
+- **An attack restriction on every creature** (CR 508.1c), as a tag: Moat,
+  Ensnaring Bridge, Teferi's Moat, Halls of Mist. Its reach is a closure,
+  so two restrictions of the controller's own side come with it (Akron
+  Legionnaire, Ketramose). `go-wide` still names it unread.
+- **An attacker's damage prevented** (CR 615.1a): all combat damage (Holy
+  Day, Darkness, Fog), or the damage of a creature or a source that may be
+  an opponent's (Maze of Ith, Kor Haven, Restrain). Out: its controller's
+  own attacker (Ebony Horse), the card's own damage (Urborg Phantom,
+  Loafing Giant). A prevention by replacement (Solitary Confinement) is
+  named unread: whose damage it stops is a closure.
+- **Life gain, narrowed**: never a token's own (a Food, a Pest: Hot Dog
+  Cart, Gilded Goose), never a lifelink chosen among other keywords (Ezrim,
+  Agency Chief), never an ability any player may activate (CR 602.2,
+  Warmonger), which leaves its sweep out too.
+
+| Rule           | Cards before | Cards now | Gained | Lost |
+| -------------- | -----------: | --------: | -----: | ---: |
+| `aggro.hate`   |        1,152 |     1,140 |     40 |   52 |
+| `go-wide.hate` |          252 |       252 |      0 |    0 |
+
+Counted over the whole catalogue; the sample counts playable cards only
+(1,127 now).
+
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn (issue #13549)          |         5 of 30 |      18 of 30 |
+| the same answers, the rule today |         2 of 30 |       7 of 30 |
+
+Still wrong: Vault Skirge (a lifelink 1/1; the owner said yes to Knight of
+Meadowgrain, an inconsistency the issue leaves alone) and Nissa's Renewal.
+Still missed: Spore Cloud and Alabaster Potion (closures with no
+`aiEffects`), Solitary Confinement (named unread), The Tabernacle at
+Pendrell Vale (a hand-written grant, named unread), Balance (an edict of a
+number not fixed, `mass-removal`'s reading in issue #13731, not shared),
+Bend or Break (lands only, the owner's doubt) and Emeritus of Truce (its
+prepared spell is Swords to Plowshares, a removal of one creature, which the
+owner answers no).
+
+**Drawn again** at seed 14 on the rule as it stands, with the Tagger file of
+2026-12-20T22:00Z and the ten model nominees of the first draw. The
+population moved, so the shuffle did too: each half keeps 2 cards and brings
+28 new ones, none judged.

@@ -27,12 +27,20 @@
 // takes its bearer (The Tabernacle at Pendrell Vale: whom it reaches is a
 // closure).
 //
-// `aggro` (issue #13549) — `go-wide`'s reading, shared, never copied: an
-// attack tax or cap, a creature sweep (Pyroclasm), the same shapes unread
-// (Moat, Ensnaring Bridge). And life gain, the owner's tentative call that
-// the sample decides: its controller gains life (CR 119.3), a target player
-// who may be its controller or each player included, or lifelink
-// (CR 702.15b). Life given to an opponent denies nothing.
+// `aggro` — `go-wide`'s reading, shared, never copied: an attack tax or cap,
+// a creature sweep (Pyroclasm, an overload, Elesh Norn's static -2/-2).
+// Beside it, an attack restriction on every creature (CR 508.1c, Moat,
+// Ensnaring Bridge): whichever creatures it stops, each would have attacked.
+// The damage of attackers prevented (CR 615.1a): all combat damage (Holy
+// Day), a creature's or a source's that may be an opponent's (Maze of Ith,
+// Kor Haven), never its controller's own creature's or the card's. And life
+// gain, the owner's call: its controller gains life (CR 119.3), a target
+// player who may be its controller or each player included, or lifelink
+// (CR 702.15b). Life given to an opponent denies nothing, nor does a
+// token's (a Food's), nor a lifelink chosen among other keywords, nor an
+// ability any player may activate (CR 602.2, Warmonger). Unread: a
+// prevention by replacement (Solitary Confinement: whose damage it stops is
+// a closure).
 //
 // `ramp` — a removal that can take a land not only its controller's (Stone
 // Rain, Armageddon, and Pillage's "artifact or land", Jokulhaups' sweep: what
@@ -348,6 +356,105 @@ function readGoWideHate(def: ExpandedCardDefinition): FamilyHateReading {
 
 const LIFELINK = "lifelink";
 
+/** `def` without the abilities any player may activate (CR 602.2: "unless
+ *  the object specifically says otherwise", Warmonger): its controller's
+ *  opponent can use them as well, so they deny that deck nothing. */
+function withoutSharedAbilities(
+    def: ExpandedCardDefinition
+): ExpandedCardDefinition {
+    const abilities = def.activatedAbilities;
+    if (abilities === undefined) return def;
+    if (!abilities.some((ability) => ability.activatableByAnyPlayer)) {
+        return def;
+    }
+    return {
+        ...def,
+        activatedAbilities: abilities.filter(
+            (ability) => !ability.activatableByAnyPlayer
+        ),
+    };
+}
+
+/** Whether a static effect stops creatures from attacking, whichever ones:
+ *  each creature it stops is one that would have attacked (CR 508.1c). */
+function forbidsAttacks(effect: unknown): boolean {
+    return fields(effect).kind === "global-attack-restriction";
+}
+
+/** The prevention modes that stop combat damage, or all the damage a
+ *  source deals (CR 615.1a): Fog's, Maze of Ith's, Kor Haven's. Not a
+ *  shield of one recipient (`next-n`), of the next damage of one source, or
+ *  of its controller's creatures. */
+const ATTACK_PREVENTIONS: ReadonlySet<unknown> = new Set([
+    "all-combat",
+    "combat-to-and-by",
+    "all-from-source",
+    "all-from-chosen-source",
+    "all-from-matching",
+]);
+
+/** Whether a selector names an object that may be an opponent's: never the
+ *  card itself, never a target only its controller's. */
+function mayNameAnothers(
+    site: ScriptedSite,
+    op: EffectOp,
+    selector: unknown
+): boolean {
+    if (refOf(selector) === "$source") return false;
+    const index = fields(selector).target;
+    if (typeof index !== "number") return true;
+    const req = targetAt(site, op, index);
+    return req === undefined || req.controller !== "you";
+}
+
+/** Whether a script prevents the damage of attackers not only its
+ *  controller's: all combat damage, or the damage of a creature or a source
+ *  that may be an opponent's (CR 615.1a). */
+function preventsAttacks(site: ScriptedSite): boolean {
+    return site.ops.some((op) => {
+        const f = fields(op);
+        if (f.op !== "preventDamage" || !ATTACK_PREVENTIONS.has(f.mode)) {
+            return false;
+        }
+        const named = f.mode === "combat-to-and-by" ? f.target : f.source;
+        return named === undefined || mayNameAnothers(site, op, named);
+    });
+}
+
+/** The Ops an `optionChoice` picks one of: a keyword chosen among others
+ *  (Ezrim, Agency Chief's "your choice of vigilance, lifelink, or
+ *  hexproof"). */
+function chosenOps(site: ScriptedSite): ReadonlySet<EffectOp> {
+    const chosen: EffectOp[] = [];
+    site.ops.forEach((op) => {
+        if (op.op === "optionChoice") {
+            childOpArrays(op).forEach((ops) => flattenOps(ops, chosen));
+        }
+    });
+    return new Set(chosen);
+}
+
+/** Whether a script gives lifelink: a grant (never one keyword chosen among
+ *  others), or a token made with it (`scriptGivesKeyword`). */
+function givesLifelink(site: ScriptedSite): boolean {
+    const chosen = chosenOps(site);
+    return scriptGivesKeyword(
+        { ...site, ops: site.ops.filter((op) => !chosen.has(op)) },
+        LIFELINK
+    );
+}
+
+/** The sites at which the card's own life gain works: its scripts and the
+ *  abilities it grants — never a token's it makes, whose life gain (a Food's)
+ *  is another object's. */
+function lifeGainSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
+    return [
+        ...scriptedSitesOf(def),
+        ...grantedAbilitySitesOf(def),
+        ...grantedSitesOf(def),
+    ];
+}
+
 /** Whether a player value can be the site's controller: the controller, a
  *  target player not only an opponent, or each player in a walk of the
  *  players (`$each`). */
@@ -365,9 +472,9 @@ function mayBeController(
 }
 
 /** Whether the card gains its controller life (CR 119.3): a script that
- *  does, by the card's own sites, a token's or an ability it grants, or
- *  lifelink (CR 702.15b), its own, granted by a static ability or a script,
- *  or a token's it makes (`scriptGivesKeyword`). */
+ *  does, by the card's own sites or an ability it grants (`lifeGainSitesOf`),
+ *  or lifelink (CR 702.15b), its own, granted by a static ability or a
+ *  script, or a token's it makes (`givesLifelink`). */
 function gainsLife(def: ExpandedCardDefinition): boolean {
     if (hasType(def, "Creature") && hasKeyword(def, LIFELINK)) return true;
     if (
@@ -378,25 +485,50 @@ function gainsLife(def: ExpandedCardDefinition): boolean {
     ) {
         return true;
     }
-    return effectSitesOf(def).some((site) => {
-        if (scriptGivesKeyword(site, LIFELINK)) return true;
-        const ops: EffectOp[] = [];
-        flattenOps(site.ops, ops);
-        return ops.some((op) => {
+    return lifeGainSitesOf(def).some((site) => {
+        if (givesLifelink(site)) return true;
+        return site.ops.some((op) => {
             const f = fields(op);
             return f.op === "gainLife" && mayBeController(site, op, f.player);
         });
     });
 }
 
-/** `go-wide`'s reading, shared (`attackHate`), and life gain: the owner's
- *  tentative call of 2026-12-19, which the sample decides (issue #13549). */
-function readAggroHate(def: ExpandedCardDefinition): FamilyHateReading {
+/** Whether a damage prevention is a replacement effect: whose damage it
+ *  stops is a closure (`appliesTo`, Solitary Confinement's "dealt to you",
+ *  a Phantom's own). */
+function preventsByReplacement(effect: unknown): boolean {
+    const f = fields(effect);
+    return f.eventKind === "damage" && f.damageEffectKind === "prevention";
+}
+
+/** `go-wide`'s reading, shared (`attackHate`), save its attack restriction,
+ *  which `aggro` reads as a tag; an attacker's damage prevented; and life
+ *  gain, the owner's call (issue #13734). An ability any player may activate
+ *  is not read (`withoutSharedAbilities`). */
+function readAggroHate(card: ExpandedCardDefinition): FamilyHateReading {
+    const def = withoutSharedAbilities(card);
+    const statics = def.staticEffects ?? [];
     const { denies, unread } = attackHate(def);
-    return {
-        variants: denies || gainsLife(def) ? [null] : [],
-        unread: [...unread],
-    };
+    const restrictions = new Set(
+        statics.flatMap((effect, i) =>
+            forbidsAttacks(effect) ? [`staticEffects[${i}]`] : []
+        )
+    );
+    const left = unread.filter((shape) => !restrictions.has(shape.site));
+    (def.replacementEffects ?? []).forEach((effect, i) => {
+        if (!preventsByReplacement(effect)) return;
+        left.push({
+            site: `replacementEffects[${i}]`,
+            reason: "a damage prevention by replacement: whose damage it stops is a closure",
+        });
+    });
+    const tags =
+        denies ||
+        statics.some(forbidsAttacks) ||
+        effectSitesOf(def).some(preventsAttacks) ||
+        gainsLife(def);
+    return { variants: tags ? [null] : [], unread: left };
 }
 
 // ── ramp ────────────────────────────────────────────────────────────────

@@ -27,7 +27,8 @@ drawn again after the owner's reading (issue #13733). `direct-damage` has
 rules and both samples drawn (seed 14), not yet judged (issue #13548);
 `mass-removal` has its enabler and hate rules and both samples drawn (seed
 14), not yet judged (issue #13547), the enabler's read once and drawn again
-(issue #13731); so has `aggro` (issue #13549).
+(issue #13731); so has `aggro` (issue #13549), its hate sample drawn again
+after the owner's reading (issue #13734).
 
 **Amended 2026-12-16 (issue #12725): a Capability is a goal with three roles —
 enabler, payoff, hate — grouped in families with a filter.** See § Amendment I,
@@ -390,9 +391,9 @@ provider of land cards in the graveyard, though it is one.
 5. **Hate is the third role of an existing goal, not a row of its own.**
    Graveyard hate denies `in-graveyard`, a Ghostly Prison `go-wide`, a Blood
    Moon or an Armageddon `ramp`, a Selfless Spirit `mass-removal`, a Ghostly
-   Prison `aggro` too. What denies large attackers (Ensnaring Bridge) is
-   named unread by the `aggro` hate rule and nominated to its sample (issue
-   #13549). Hate lives mostly in static effects, so
+   Prison `aggro` too. What denies large attackers (Ensnaring Bridge) the
+   `aggro` hate rule reads as a tag, on the owner's reading (issue #13734);
+   `go-wide` still names it unread. Hate lives mostly in static effects, so
    it will report more unread shapes than the other roles.
 
 6. **How much rides beside the tag, read from structure.** Decision 3's
