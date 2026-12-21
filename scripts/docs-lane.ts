@@ -102,6 +102,8 @@ export const DOC_GATE_TESTS_EXCLUDED: Record<string, string> = {
         "the docs/ paths are a synthetic changed-path fixture and the pointer a refusal text names; it reads no repo document",
     "scripts/__tests__/playbook-synthetic.bot.test.ts":
         "the guidelines/*.md and primers/*.md paths are in-memory guidance fixtures of the private repository's layout; it reads no repo document",
+    "scripts/__tests__/playbook-synthetic-rejudge.bot.test.ts":
+        "the guidelines/pass.md path is an in-memory guidance fixture of the private repository's layout; it reads no repo document",
     "scripts/__tests__/health-evidence.test.ts":
         "the .claude/telemetry path is a synthetic log path inside an evidence fixture; it reads no repo document",
     "scripts/__tests__/convex-heap.test.ts":
