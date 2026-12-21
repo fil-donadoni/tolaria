@@ -8140,6 +8140,11 @@
                 "zone": "hand"
             },
             {
+                "name": "Flickerwisp",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
                 "name": "Plains",
                 "owner": "me",
                 "zone": "battlefield",
