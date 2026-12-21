@@ -68,4 +68,17 @@ describe("a mana float names the mana it makes (CR 605.1a)", () => {
             /mana choice index/
         );
     });
+
+    it("a decision-cost activation's options stay told apart (its label names no mana)", () => {
+        const state = boardWith("Relic of Sauron", "relic");
+        const option = (manaChoiceIndex: number): Move => ({
+            kind: "activate-mana-ability",
+            cardInstanceId: "relic",
+            abilityId: "sac",
+            manaChoiceIndex,
+        });
+        expect(readerMoveDetails(option(0), state)).not.toEqual(
+            readerMoveDetails(option(3), state)
+        );
+    });
 });

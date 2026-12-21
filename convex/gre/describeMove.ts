@@ -292,7 +292,8 @@ function withTargets(
 /** CR 605.1a / 106.1 — the mana a standalone mana-ability activation adds,
  *  as `{U}{B}`: the source's option at `manaChoiceIndex` (the index the tap
  *  mutations resolve, `getProducibleManaSourceView`), or its only option when
- *  the move carries none. `mana` when the source or option is gone. */
+ *  the move carries none (a float carries no index exactly when its source
+ *  has one option, `needIndex`). `mana` when the source or option is gone. */
 function floatManaText(
     state: GameState,
     move: Extract<Move, { kind: "activate-mana-ability" }>
