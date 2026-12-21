@@ -156,6 +156,9 @@ const ANOTHER_HEAD = "another target ";
 
 /** CR 120.3 — the exact damage-recipient union `subjectRule` reads whole. */
 const EACH_CREATURE_AND_EACH_PLAYER = "each creature and each player";
+/** CR 608.2c — an announced own-creature target, named again by its
+ *  descriptor (`announced-by-descriptor`). */
+const ANNOUNCED_OWN_CREATURE = "the creature you control";
 /** CR 120.3 + CR 109.5 — the opponent-scoped recipient union, in the two
  *  spellings the corpus prints it (Tectonic Hazard; Sarkhan, Dragonsoul). */
 const EACH_OPPONENT_AND_THEIR_CREATURES = new Set([
@@ -481,6 +484,19 @@ export type SubjectIR =
      * {@link announcedTargetPronounRule}, never by a card.
      */
     | { readonly kind: "announced-pronoun" }
+    /**
+     * CR 115.1 + CR 608.2c — "the creature you control": an object a target
+     * phrase of the same spell already announced, named again by that
+     * phrase's descriptor ("Choose target creature you control and target
+     * creature you don't control. Put a +1/+1 counter on the creature you
+     * control …"). Announces nothing: the lowering binds it to the ONE
+     * announced group whose requirement is `requirement`, and refuses a walk
+     * with none or several.
+     */
+    | {
+          readonly kind: "announced-by-descriptor";
+          readonly requirement: TargetRequirement;
+      }
     /**
      * CR 110.1 — every permanent a descriptor matches, without announcing a
      * target ("all enchantments"). Read only by the verbs whose lowering fans
@@ -2888,6 +2904,20 @@ export type SentenceIR =
           readonly returned: SubjectIR;
       }
     | { readonly role: "swap-if-both-legal"; readonly noun: string }
+    /**
+     * CR 115.1 + CR 601.2c — "Choose target creature you control and target
+     * creature you don't control.": two announced targets and nothing done
+     * to them yet. The sentences after it name them by descriptor
+     * (`announced-by-descriptor`), and the last of them is the fight they
+     * were chosen for ("Then those creatures fight each other.",
+     * `pair-fight`, CR 701.14a); either alone is refused.
+     */
+    | {
+          readonly role: "choose-target-pair";
+          readonly first: Extract<SubjectIR, { kind: "target" }>;
+          readonly second: Extract<SubjectIR, { kind: "target" }>;
+      }
+    | { readonly role: "pair-fight" }
     | { readonly role: "flashback-cost" }
     /**
      * CR 615.12 + CR 614.9 — "If {self} would deal damage to a creature, that
@@ -3384,6 +3414,10 @@ export function assembleSentences(
         SentenceIR,
         { role: "choose-swap-targets" }
     > | null = null;
+    // CR 115.1 + CR 701.14a — a chosen target pair waits, across the
+    // sentences that name its members, for the fight it was chosen for.
+    let chosenPair: Extract<SentenceIR, { role: "choose-target-pair" }> | null =
+        null;
     // CR 101.4 — a per-land-type pick waits for the sentence that returns it.
     let landTypePick = false;
     // CR 601.2c — a same-controller pair waits for the sentence naming its
@@ -4137,6 +4171,59 @@ export function assembleSentences(
                     reason: "chosen swap targets follow an unfinished sentence run",
                 };
             chosenSwap = sentence;
+            continue;
+        }
+        if (sentence.role === "pair-fight") {
+            if (chosenPair === null)
+                return {
+                    ok: false,
+                    reason: '"those creatures fight each other" follows no chosen pair of creatures',
+                };
+            // CR 701.14a — the two creatures the head announced, each named
+            // by its own descriptor.
+            const pair = chosenPair;
+            effects.push({
+                kind: "fight",
+                creature: {
+                    kind: "announced-by-descriptor",
+                    requirement: pair.first.requirement,
+                },
+                other: {
+                    kind: "announced-by-descriptor",
+                    requirement: pair.second.requirement,
+                },
+            });
+            chosenPair = null;
+            continue;
+        }
+        if (sentence.role === "choose-target-pair") {
+            // CR 601.2c — a spell's announcement: the one site a fixture
+            // shows, opening the text, at most once.
+            if (opts.site !== "spell")
+                return {
+                    ok: false,
+                    reason: "a chosen target pair is read on a spell only",
+                };
+            if (
+                effects.length > 0 ||
+                window !== null ||
+                awaitingColorChoice ||
+                restrictions.length > 0 ||
+                coinFlip.length > 0
+            )
+                return {
+                    ok: false,
+                    reason: "a chosen target pair opens the spell's text",
+                };
+            effects.push({
+                frames: [
+                    {
+                        frame: "announceTargets",
+                        targets: [sentence.first, sentence.second],
+                    },
+                ],
+            });
+            chosenPair = sentence;
             continue;
         }
         if (sentence.role === "choose-graveyard-card") {
@@ -5303,6 +5390,11 @@ export function assembleSentences(
             ok: false,
             reason: "two chosen swap targets are not followed by the swap they feed",
         };
+    if (chosenPair !== null)
+        return {
+            ok: false,
+            reason: "a chosen target pair is not followed by the fight it feeds",
+        };
     if (payVariable !== null)
         return {
             ok: false,
@@ -5556,6 +5648,21 @@ export const subjectRule: Rule<SubjectIR> = rule<SubjectIR>(
             return ok({ kind: "pronoun" as const });
         if (probe === ANNOUNCED_PRONOUN_MARKER)
             return ok({ kind: "announced-pronoun" as const });
+        // CR 115.1 + CR 608.2c — "the creature you control", the target the
+        // same spell announced as "target creature you control", named again
+        // by its descriptor. The one printed phrase only; which group it
+        // names is the lowering's to find (`announced-by-descriptor`).
+        if (probe === ANNOUNCED_OWN_CREATURE) {
+            const requirement = targetFilterRule.run(
+                `target ${ANNOUNCED_OWN_CREATURE.slice("the ".length)}`,
+                ctx
+            );
+            if (!requirement.ok) return requirement;
+            return ok({
+                kind: "announced-by-descriptor" as const,
+                requirement: requirement.value,
+            });
+        }
         // CR 115.3 — "Another target creature …" is an ordinary target phrase
         // under an EXCLUSION the sentence alone cannot resolve (see
         // `SubjectIR`), so the head is peeled off here and the rest is read by
@@ -6298,6 +6405,10 @@ const EXACT_PAIR_CLAUSE =
     /^(?:destroy two target .+|return two target .+ to your hand)$/;
 const GIFT_NOT_PROMISED = /^If the gift wasn(?:'|’)t promised, (.+)$/;
 const GIFT_PROMISED_ADDS = "If the gift was promised, ";
+/** CR 702.174b — the additive clause with its condition printed last:
+ *  "Put a +1/+1 counter on the creature you control if the gift was
+ *  promised." */
+const GIFT_PROMISED_TRAILING = /^(.+) if the gift was promised$/;
 /**
  * "<subject> also <verb> …": the adverb an additive clause prints when it
  * repeats an object the sentence before it acted on — the spell ("{self} also
@@ -6328,7 +6439,8 @@ function withoutAlso(clause: string): string {
  * was promised, instead <effect>" replaces the effect before it, "If the gift
  * wasn't promised, <effect>" does its work only when the promise was not made,
  * and the ADDITIVE "If the gift was promised, <effect>" (CR 702.174b's "if
- * this spell's gift cost was paid, [effect]") adds its effect to the base's.
+ * this spell's gift cost was paid, [effect]") adds its effect to the base's,
+ * its condition printed first or last ("<effect> if the gift was promised").
  * CR 702.174m — a target inside a promised part is chosen only if the gift
  * was promised: the lowering's `announcedOnlyIfKicked`, as for a kicker.
  *
@@ -6338,14 +6450,19 @@ export function giftSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
     return rule(`gift ${inner.label}`, (span, ctx) => {
         const replaces = span.startsWith(GIFT_PROMISED_INSTEAD);
         const unpromised = span.match(GIFT_NOT_PROMISED);
-        const adds = !replaces && span.startsWith(GIFT_PROMISED_ADDS);
+        const trailing = span.match(GIFT_PROMISED_TRAILING);
+        const adds =
+            !replaces &&
+            (span.startsWith(GIFT_PROMISED_ADDS) || trailing !== null);
         if (!replaces && unpromised === null && !adds)
             return inner.run(span, ctx);
         const clause = replaces
             ? span.slice(GIFT_PROMISED_INSTEAD.length)
-            : adds
-              ? withoutAlso(span.slice(GIFT_PROMISED_ADDS.length))
-              : unpromised![1]!;
+            : trailing !== null
+              ? trailing[1]!
+              : adds
+                ? withoutAlso(span.slice(GIFT_PROMISED_ADDS.length))
+                : unpromised![1]!;
         const parsed = inner.run(
             capitalise(clause),
             replaces && EXACT_PAIR_CLAUSE.test(clause)
@@ -7375,6 +7492,12 @@ const CHOOSE_SWAP_TARGETS =
 /** The swap the two chosen targets feed. */
 const SWAP_IF_BOTH_LEGAL =
     /^If both targets are still legal as this ability resolves, that player simultaneously sacrifices the (\w+) and returns the (\w+) card to the battlefield$/;
+/** CR 115.1 + CR 601.2c — the announcing head of a fought pair
+ *  (`choose-target-pair`): the one printed pair of creature targets. */
+const CHOOSE_TARGET_PAIR =
+    /^Choose (target creature you control) and (target creature you don(?:'|’)t control)$/;
+/** CR 701.14a — the fight the chosen pair feeds (`pair-fight`). */
+const PAIR_FIGHT = "Then those creatures fight each other";
 /** CR 614.1 — the exile rider of a graveyard cast grant (`cast-exile-rider`). */
 const CAST_EXILE_RIDER =
     /^If that spell would be put into your graveyard, exile it instead$/;
@@ -8396,6 +8519,27 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 },
             });
         }
+        // CR 115.1 + CR 601.2c + CR 701.14a — "Choose target creature you
+        // control and target creature you don't control." and the fight
+        // that ends its run (the roles' doc comment).
+        const pair = span.match(CHOOSE_TARGET_PAIR);
+        if (pair !== null) {
+            const first = subjectRule.run(pair[1]!, ctx);
+            if (!first.ok) return first;
+            const second = subjectRule.run(pair[2]!, ctx);
+            if (!second.ok) return second;
+            if (first.value.kind !== "target" || second.value.kind !== "target")
+                return fail(
+                    "a chosen pair's halves are announced targets",
+                    span
+                );
+            return ok({
+                role: "choose-target-pair" as const,
+                first: first.value,
+                second: second.value,
+            });
+        }
+        if (span === PAIR_FIGHT) return ok({ role: "pair-fight" as const });
         const swap = span.match(SWAP_IF_BOTH_LEGAL);
         if (swap !== null) {
             if (swap[1] !== swap[2])
