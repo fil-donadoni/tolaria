@@ -341,3 +341,105 @@ describe("the fixed energy payment keeps refusing neighbouring shapes", () => {
         expect(compileCard(creature(text)).state).toBe("unparsed");
     });
 });
+
+describe("a fixed mana payment with a life leg (CR 118.12 + CR 119.4)", () => {
+    it.each([
+        ["{1} and 1 life", { mana: { X: 1 }, life: 1 }],
+        ["{W}{B} and 2 life", { mana: { W: 1, B: 1 }, life: 2 }],
+        ["{4} and 2 life", { mana: { X: 4 }, life: 2 }],
+    ])("reads %s as one mayPay with both legs", (payment, cost) => {
+        const ability = effectsOf(
+            `Whenever this creature attacks, you may pay ${payment}. If you do, draw a card.`
+        );
+        expect(ability.effects).toMatchObject([
+            { op: "mayPay", cost },
+            { op: "if", then: [{ op: "draw" }] },
+        ]);
+        expect(ability.effects[0]).toEqual(expect.objectContaining({ cost }));
+    });
+
+    it.each([
+        // The life leg alone is another payment this rule has no fixture for.
+        "Whenever this creature attacks, you may pay 2 life. If you do, draw a card.",
+        // Life before mana: no printed trigger clause orders the legs so.
+        "Whenever this creature attacks, you may pay 2 life and {1}. If you do, draw a card.",
+        // An energy leg beside life: no printed trigger clause pays one.
+        "Whenever this creature attacks, you may pay {E} and 1 life. If you do, draw a card.",
+        // A variable mana leg beside life: the {X} payment is its own form.
+        "Whenever this creature attacks, you may pay {X} and 1 life. If you do, draw a card.",
+        // A count that is no number.
+        "Whenever this creature attacks, you may pay {1} and X life. If you do, draw a card.",
+        // Zero life is no life leg.
+        "Whenever this creature attacks, you may pay {1} and 0 life. If you do, draw a card.",
+        // A payment that feeds nothing.
+        "Whenever this creature attacks, you may pay {1} and 1 life.",
+    ])("refuses %s", (text) => {
+        expect(compileCard(creature(text)).state).toBe("unparsed");
+    });
+});
+
+describe("golden: a mana-and-life payment gates its payoff (CR 118.12 + CR 119.4)", () => {
+    it("Miara, Thorn of the Glade — {1} and 1 life is one mayPay over both legs", () => {
+        const oracleText =
+            "Whenever Miara or another Elf you control dies, you may pay {1} and 1 life. If you do, draw a card.\nPartner (You can have two commanders if both have partner.)";
+        const outcome = compileCard(
+            oracleCard({
+                name: "Miara, Thorn of the Glade",
+                manaCost: "{1}{B}",
+                typeLine: "Legendary Creature — Elf Scout",
+                oracleText,
+                power: "1",
+                toughness: "2",
+            })
+        );
+        // Partner is a planned keyword: the card stops in quarantine on it,
+        // never on the payment.
+        expect(outcome.state).toBe("quarantine");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Miara, Thorn of the Glade",
+                types: ["Creature"],
+                supertypes: ["Legendary"],
+                subtypes: ["Elf", "Scout"],
+                manaCost: { X: 1, B: 1 },
+                power: 1,
+                toughness: 2,
+                oracleText,
+                staticAbilities: ["partner"],
+                triggerDescriptors: [
+                    {
+                        id: "miara-thorn-of-the-glade-trigger",
+                        oracleText:
+                            "Whenever Miara or another Elf you control dies, you may pay {1} and 1 life. If you do, draw a card.",
+                        head: {
+                            kind: "died",
+                            scope: "yours",
+                            filter: { subtypes: ["Elf"] },
+                        },
+                        effects: [
+                            {
+                                op: "mayPay",
+                                player: "controller",
+                                cost: { mana: { X: 1 }, life: 1 },
+                                prompt: "You may pay {1} and 1 life. If you do, draw a card",
+                                bind: "$paid1",
+                            },
+                            {
+                                op: "if",
+                                predicate: { binding: "$paid1" },
+                                then: [
+                                    {
+                                        op: "draw",
+                                        player: "controller",
+                                        count: 1,
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+});
