@@ -11,6 +11,7 @@
 // base writes it after each merge and a PR never carries it). Everything
 // around the body (the header comment, the file) is left byte for byte.
 
+import type { EvalWeights, LatentWeights } from "../evalWeights";
 import { formatFittedWeights, type WeightFitResult } from "./fit";
 import { EVAL_WEIGHTS_PATH } from "./promotion";
 
@@ -40,4 +41,41 @@ export function rewriteDefaultEvalWeights(
     return (
         source.slice(0, body) + formatFittedWeights(result) + source.slice(end)
     );
+}
+
+const TOP_LEVEL = /^ {4}(\w+): (-?[\d.]+(?:e[-+]?\d+)?),$/;
+const NESTED = /^ {8}(\w+): (-?[\d.]+(?:e[-+]?\d+)?),$/;
+
+/** The weights `source`'s `FITTED_EVAL_WEIGHTS` literal commits, over `base`
+ *  — the vector `DEFAULT_EVAL_WEIGHTS` is when `source` is the committed
+ *  file. A step handed the file as text reads it here, not from the module
+ *  it runs beside (issue #13849). */
+export function readFittedWeights(
+    source: string,
+    base: EvalWeights
+): EvalWeights {
+    const start = source.indexOf(DECLARATION);
+    const end = start < 0 ? -1 : source.indexOf(CLOSE, start);
+    if (end < 0) {
+        throw new Error(
+            `${EVAL_WEIGHTS_PATH}: no FITTED_EVAL_WEIGHTS declaration to read`
+        );
+    }
+    const top: Record<string, number> = {};
+    const latent: Record<string, number> = {};
+    const lines = source.slice(start + DECLARATION.length, end).split("\n");
+    for (let i = 0; i < lines.length; i++) {
+        const nested = NESTED.exec(lines[i]);
+        if (nested) {
+            latent[nested[1]] = Number(nested[2]);
+            continue;
+        }
+        const own = TOP_LEVEL.exec(lines[i]);
+        if (own) top[own[1]] = Number(own[2]);
+    }
+    return {
+        ...base,
+        ...top,
+        latent: { ...base.latent, ...(latent as Partial<LatentWeights>) },
+    } as EvalWeights;
 }

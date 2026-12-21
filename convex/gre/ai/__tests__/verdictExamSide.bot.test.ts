@@ -453,6 +453,30 @@ describe("verdicts:exam — the engine step (issue #10851)", () => {
         expect(exam.lock.examIds).toEqual([flippedId]);
         expect(exam.text).toContain(WEIGHTS_LAG_NOTE);
     });
+
+    it("reads a refit's own jitter as no lag: the note keeps the refit check's tolerance", async () => {
+        const { promoted, snapshot } = await promotedThenFlipped();
+        const line = promoted.evalWeightsSource.match(
+            /^ {4}manaWeight: (-?[\d.]+),$/m
+        )!;
+        const jittered = promoted.evalWeightsSource.replace(
+            line[0],
+            `    manaWeight: ${Number(line[1]) * (1 + 1e-7)},`
+        );
+        expect(jittered).not.toBe(promoted.evalWeightsSource);
+        const exam = runVerdictPromotionStep(
+            {
+                mode: "exam",
+                lock: promoted.lockText,
+                evalWeightsSource: jittered,
+                ...(await snapshot()),
+            },
+            []
+        );
+        if (exam.mode !== "exam" || exam.noop)
+            throw new Error("expected an exam step that writes");
+        expect(exam.text).not.toContain(WEIGHTS_LAG_NOTE);
+    });
 });
 
 describe("a conceded exam Verdict is corrected in place (PRD issue #11330 story 3)", () => {

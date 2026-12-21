@@ -66,6 +66,8 @@ import {
     referenceJudgeOf,
     createEvalPairsMemo,
     fittableWeightsEqual,
+    fittedWeightsLag,
+    readFittedWeights,
     type EvalPairsMemo,
     type PromotionStreaks,
     type RegistryVerdicts,
@@ -330,9 +332,13 @@ function examStep(
             "the fit over the widened lock is not the fit over the committed lock — the exam side must be invisible to the fit (issue #10851); nothing written"
         );
     }
+    // The refit check's measure (`bot:refit --check`): a refit's own jitter
+    // is no lag.
     const lags =
-        rewriteDefaultEvalWeights(input.evalWeightsSource, result) !==
-        input.evalWeightsSource;
+        fittedWeightsLag(
+            readFittedWeights(input.evalWeightsSource, FIT_BASE_EVAL_WEIGHTS),
+            result.weights
+        ).length > 0;
     const after = collectVerdictReport(corpus.verdicts, {
         gaps: corpus.gaps,
         weights: result.weights,
