@@ -40301,6 +40301,7 @@
         {"id":"603.3d","line":"// CR 603.3d — the land is a TARGET, announced as the ability goes on","sites":1,"status":"confirmed","ruleHash":"ebc2c87f28be3a1e"},
         {"id":"603.4","line":"// CR 603.4; issue #7218).","sites":1,"status":"confirmed","ruleHash":"1cf8dd0b467f3ede"},
         {"id":"614.12a","line":"// CR 614.12a — the token has NOT entered: it is on no battlefield.","sites":1,"status":"baseline"},
+        {"id":"105.2","line":"* the spell draws between its targets (the same colours, CR 105.2). `null`","sites":1,"status":"confirmed","ruleHash":"9850b1c075ddb126"},
         {"id":"601.2f","line":"// CR 601.2f / 514.2 (issue #3340, Urza +2) — a floating turn-scoped","sites":1,"status":"confirmed","ruleHash":"0e5bab9baa20723d"},
         {"id":"608.2c","line":"// CR 608.2c — read by the rules of English, each half keeps its own","sites":1,"status":"confirmed","ruleHash":"44f2057e47f7054f"},
         {"id":"602.5","line":"/** CR 602.5 (issue #3448) — carried OPAQUELY, with no input of its own:","sites":1,"status":"baseline"},

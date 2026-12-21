@@ -122,7 +122,7 @@ describe("botReachSpec — a hostile pair of creature targets poses two opposing
     });
 });
 
-describe("playBotReach — destroy two creatures of the same colours (CR 105.2)", () => {
+describe("playBotReach — destroy two creatures of the same colours", () => {
     it("plays it once the opponent holds two same-coloured bodies", () => {
         const def = sorcery([DESTROY_IF_SAME_COLORS]);
         withTemporaryDefinition(def, () => {
