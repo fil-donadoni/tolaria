@@ -252,7 +252,7 @@ function countCostLegs(
  *  turn: `controller`, or the player whose step it is
  *  (`$event.activePlayerId`, "that player" of "at the beginning of each
  *  player's upkeep") — on the controller's own step, that player is the
- *  controller (CR 603.2b). */
+ *  controller. */
 function namesController(player: unknown): boolean {
     if (player === "controller") return true;
     return (
