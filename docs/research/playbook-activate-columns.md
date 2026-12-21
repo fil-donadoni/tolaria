@@ -2,7 +2,7 @@
 
 > **Dated:** 2026-12-21, Rome. Census and pick table run with
 > `bun run playbook:activate-census` at `eaff116d8`, picks written by
-> `python -m policy.picks` at the private repository's `9af7aeb` (LightGBM
+> `python -m policy.picks` at the private repository's `ffc0c3879` (PR #40 there) (LightGBM
 > 4.7.0, the chosen fit: identity none, without the `must` tier, five folds
 > by game, seeds 12505–12509). Current store: `reading-13881` (4,914
 > entries, vectors rebuilt at catalogue `64fef64012f57ac4`, 191 `activate`
