@@ -85,6 +85,7 @@ function violation(state: GameState, condition: ActivationCondition) {
     const source = state.players[0].battlefield.find((c) => c.id === "source")!;
     return activationPreconditionViolation(state, source, {
         id: "tally-draw",
+        useStack: true,
         activationCondition: condition,
     });
 }
