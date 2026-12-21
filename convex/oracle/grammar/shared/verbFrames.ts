@@ -4008,13 +4008,6 @@ export function thatCreatureGateRule(
 }
 
 /**
- * Read a whole sentence as a frame chain. `null` when its first member opens
- * no frame (the sentence is the table's to read), or when a sacrifice-only
- * chain meets a tail that is no frame (the `, then` rule's); a refusal when it opens one
- * and a member fails — attributed to THAT member, with the chain's progress
- * (how many members before it were read) so the deepest failure wins.
- */
-/**
  * CR 400.7 + CR 608.2h — "exile <object>, then return it / that card to the
  * battlefield": the returned card is a NEW object, the one the exile moved,
  * so the return reads the exile's binding, never the object the exile named.
@@ -4037,6 +4030,13 @@ function isFlickerReturn(
     );
 }
 
+/**
+ * Read a whole sentence as a frame chain. `null` when its first member opens
+ * no frame (the sentence is the table's to read), or when a sacrifice-only
+ * chain meets a tail that is no frame (the `, then` rule's); a refusal when it opens one
+ * and a member fails — attributed to THAT member, with the chain's progress
+ * (how many members before it were read) so the deepest failure wins.
+ */
 export function readFrameChain(
     span: string,
     ctx: unknown,
