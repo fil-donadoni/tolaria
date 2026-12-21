@@ -293,6 +293,35 @@ describe("a disagreement with the model (PRD issue #11330)", () => {
         );
     });
 
+    it("at a resolved position, rejects the accepted Verdict once, not twice", () => {
+        const resolution: ResolutionOutboxRow = {
+            _id: "r1",
+            positionKey: KEY,
+            resolutionId: "unused-by-the-read",
+            acceptedVerdictId: verdictIdOf(PASS),
+            rejected: [{ verdictId: verdictIdOf(LAND), reason: "slow" }],
+            resolverAuthor: "local-3210:admin",
+            createdAt: 200,
+            deployment: HERE.name,
+            deploymentKind: "local",
+        };
+        const sources = reviewSourcesOf({
+            stored: null,
+            verdictRows: [row("v1", PASS, "alice"), row("v2", LAND, "bob")],
+            resolutionRows: [resolution],
+            here: HERE,
+        });
+        const concession = concessionAgainst(sources, {
+            verdictId: verdictIdOf(PASS),
+            rightIndexes: [1],
+            reason: "r",
+        });
+        if (typeof concession === "string") throw new Error(concession);
+        expect(concession.rejected.map((r) => r.verdictId)).toEqual(
+            [verdictIdOf(PASS), verdictIdOf(LAND)].sort()
+        );
+    });
+
     it("refuses no reason, a move off the list, the same answer, and an unknown Verdict", () => {
         const sources = sourcesOf(row("v1", PASS, "alice"));
         const draft = {
