@@ -370,7 +370,7 @@ export const svyelunOfSeaAndSky = defineCard(() => ({
         {
             id: "svyelun-of-sea-and-sky-attack-draw",
             oracleText: "Whenever Svyelun attacks, draw a card.",
-            head: { kind: "attacks", scope: "self" },
+            head: { kind: "attacks" },
             effects: [{ op: "draw", player: "controller", count: 1 }],
         },
     ],
