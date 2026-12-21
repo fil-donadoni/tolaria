@@ -480,7 +480,8 @@ where it passes the [separability gate](playbook-export.md) like any entry.
 **The originals stay out.** Once the store holds a Parallel Scenario,
 `playbook:export` writes no `must`-tier entry and no entry of any source
 standing on a `must` position or a variant of one: every original is held
-out of the file the Policy is fitted on. A Parallel Scenario is never one of
+out of the file the Policy is fitted on. `--variants` is then moot: no variant is
+searched. A Parallel Scenario is never one of
 the curve's game questions: like a `must` entry, it only answers.
 
 The report counts each origin's scenarios offered and admitted, then the
