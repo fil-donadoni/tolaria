@@ -283,6 +283,36 @@ export const SPLIT_HALF_LABELS = {
     other: "Other half",
 } as const;
 
+export type PreviewLoyaltyDisplay = {
+    current: number;
+    base: number | undefined;
+    modified: boolean;
+};
+
+/** CR 306.5a / 306.5c — the Loyalty line of the live text (see
+ *  {@link PreviewBodyContent.loyaltyDisplay}). */
+function buildLoyaltyDisplay(
+    startingLoyalty: number | undefined,
+    cardInstance: CardInstance | undefined
+): PreviewLoyaltyDisplay | null {
+    const counted =
+        cardInstance?.zone === "battlefield"
+            ? cardInstance.counters?.loyalty
+            : undefined;
+    if (counted === undefined) {
+        return startingLoyalty === undefined
+            ? null
+            : { current: startingLoyalty, base: undefined, modified: false };
+    }
+    const modified =
+        startingLoyalty !== undefined && counted !== startingLoyalty;
+    return {
+        current: counted,
+        base: modified ? startingLoyalty : undefined,
+        modified,
+    };
+}
+
 export type PreviewBodyContent = {
     cardName: string;
     displayName: string;
@@ -316,6 +346,13 @@ export type PreviewBodyContent = {
     basePower?: number;
     baseToughness?: number;
     ptModified: boolean;
+    /** CR 306.5a / 306.5c — the Loyalty line, printed where the P/T line sits. `current`
+     *  is the live Loyalty Counter count on the battlefield, else the printed
+     *  Starting Loyalty; `base` (the printed value) is set only when `modified`.
+     *  Null for a card with neither. Read here, not through `counterDisplays`:
+     *  the board badge owns the loyalty counter there. Optional so hand-built
+     *  fixtures predating the field keep compiling. */
+    loyaltyDisplay?: PreviewLoyaltyDisplay | null;
     counterDisplays: CounterDisplay[];
     notedMana?: { mana: Record<string, number>; castableCardId?: string };
     colorName: string | null;
@@ -856,6 +893,7 @@ export function buildPreviewBody(
         basePower,
         baseToughness,
         ptModified,
+        loyaltyDisplay: buildLoyaltyDisplay(def?.loyalty, cardInstance),
         counterDisplays,
         notedMana: cardInstance?.notedMana,
         colorName: colorDisplay?.name ?? null,
@@ -990,6 +1028,7 @@ export function buildFaceDownPreviewBody(
         },
         hasBody: false,
         hasPT: false,
+        loyaltyDisplay: null,
         effPower: undefined,
         effToughness: undefined,
         basePower: undefined,
