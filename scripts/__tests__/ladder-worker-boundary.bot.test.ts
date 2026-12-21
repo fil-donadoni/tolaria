@@ -48,6 +48,31 @@ const PLAN: LadderGamePlan = {
 };
 const ITERATIONS = 6;
 
+/** Decimal places a non-integer number must agree to across the boundary.
+ *  The worker runs under Bun (JavaScriptCore), the in-process reference under
+ *  vitest's Node (V8): their `Math.exp` / `Math.log` disagree in the last ulp
+ *  (the opponent-deck posterior `evaluate` reads uses both), so a margin of
+ *  ~-57.7 can come back 6e-14 apart (issue #13817). That is engine rounding,
+ *  not a dropped field; 9 decimals sits far above it and far below any real
+ *  divergence of the record. */
+const FLOAT_DECIMALS = 9;
+
+/** The expected record with every non-integer number loosened to
+ *  `expect.closeTo`; keys, strings, integers and array lengths stay exact, so
+ *  a field dropped at the boundary still fails. */
+function withFloatTolerance(value: unknown): unknown {
+    if (typeof value === "number")
+        return Number.isInteger(value)
+            ? value
+            : expect.closeTo(value, FLOAT_DECIMALS);
+    if (Array.isArray(value)) return value.map(withFloatTolerance);
+    if (value !== null && typeof value === "object")
+        return Object.fromEntries(
+            Object.entries(value).map(([k, v]) => [k, withFloatTolerance(v)])
+        );
+    return value;
+}
+
 async function playViaWorker(): Promise<WorkerResult[]> {
     const out: WorkerResult[] = [];
     await runWorkerPool({
@@ -79,6 +104,8 @@ describe("ladder worker process boundary (issue #1929)", () => {
         // played it. Comparing the whole object (minus the wall-clock `ms`,
         // which legitimately differs) means a FUTURE outcome field dropped at
         // this boundary fails here without anyone remembering to assert it.
+        // Non-integer numbers agree to FLOAT_DECIMALS, not bit for bit: the
+        // two paths run on different JS engines.
         const [viaWorker] = await playViaWorker();
         const outcome = playLadderGame(
             {
@@ -97,7 +124,7 @@ describe("ladder worker process boundary (issue #1929)", () => {
             ms: 0,
         });
         expect(ignoringWallClock(viaWorker)).toEqual(
-            ignoringWallClock(inProcess)
+            withFloatTolerance(ignoringWallClock(inProcess))
         );
     }, 120_000);
 });
