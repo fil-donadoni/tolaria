@@ -383,9 +383,9 @@ describe("the answer's Policy reading", () => {
                 KINDS
             )
         ).toBeNull();
-        expect(
-            clientAnswerOf({ ...LEAKY, contract: 6, policy: undefined }, KINDS)
-        ).toBeNull();
+        // A contract 6 service's answer, well-formed in every other field:
+        // refused only by the bump to 7.
+        expect(clientAnswerOf({ ...LEAKY, contract: 6 }, KINDS)).toBeNull();
     });
 });
 
