@@ -175,6 +175,51 @@ Each was rebuilt and read through the same reading as the census:
 None is left unexplained by the vector, so none goes to issue #13919's
 diagnosis from here.
 
+## After the first family: what a cost really costs (issue #13933)
+
+> **Dated:** 2026-12-22, Rome. Tolaria `55397d7a1c` (branch of issue
+> #13933), catalogue `9b92e3298534c7f1`; private `ffc0c38` for the picks,
+> `e210d8b` for the unserved export. The current store `reading-13881`
+> rebuilt twice with `playbook:rebuild`: once at the base `9e684da44d`
+> (before) and once with the new columns (after). Picks by
+> `python -m policy.picks`, seeds 12505–12509, fingerprints `store-13542`.
+
+**What was added.** The `leaving.*` grid: a permanent that will leave the
+battlefield this turn whatever its controller does — lethal combat damage
+from a block already declared, or a state-based action it already meets —
+is read as the card it is, by cause (`combat`, `sba`) and side, instead of
+on the battlefield. Sacrificing it leaves the battlefield columns as they
+were.
+
+**Before and after**, mean of 5 seeds (range per seed):
+
+| Decisions | count | before | after |
+| --- | ---: | ---: | ---: |
+| right move an activation | 191 | 14.1% (11.0–15.7) | 13.3% (11.5–15.2) |
+| row "cost at full price" | 78 | 6.4% (5.1–7.7) | 7.2% (5.1–10.3) |
+| of the row, the Policy passes | 78 | 68.2% | 67.2% |
+| every read decision | 4,355 | 67.8% (67.5–68.1) | 67.8% (67.5–68.0) |
+
+The map's 7.9% on the row was read at catalogue `64fef64012f57ac4`. The same
+78 decisions read 6.4% at the base of this branch, so the before column is
+re-read here rather than taken from the map.
+
+- **No move on the row.** 6.4% to 7.2% is inside the seed spread.
+- **The fact is absent from the row's decisions.** The new columns are
+  non-zero on 23 of the store's 4,914 entries (14 `cast`, 4 `pass`, 3
+  `activate`, 1 `declare-attackers`, 1 `land-drop`). 8 of them are read
+  decisions, and **none of the row's 78**. In those 78, the object the
+  cost pays with was not leaving anyway. The cost-at-full-price row is a
+  cost read at its full worth because that is its worth.
+- **The `must` floor at weight 1 stays red.** `sacrifice outlet: Goblin
+  Bombardment takes the blocked creature before it dies`, under Brain +
+  Policy at weight 1 (Policy exported `--unserved` on the after store, 401
+  of 668 suite originals green), picks `pass` on 2 of its 5 seeds. Its
+  position now carries `leaving.*.combat.self`, but the fit has one read
+  `activate` decision with such a column to learn from, and the `must` tier
+  stays out of the fit. That is issue #13919's diagnosis (teach the entries
+  red at the measured weight), not a missing column.
+
 ## Reproducing
 
 ```bash
