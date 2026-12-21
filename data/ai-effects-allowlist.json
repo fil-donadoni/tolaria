@@ -79,12 +79,6 @@
     },
     {
         "class": "card",
-        "cardId": "d646feea-3c20-4737-8d20-ffad42258ced",
-        "name": "Eternal Flame",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "31b770cc-09e7-4c0b-b2a4-462ab4f7200d",
         "name": "Expressive Iteration",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -115,12 +109,6 @@
     },
     {
         "class": "card",
-        "cardId": "08265332-2c0e-4c42-8c51-83ac20462eed",
-        "name": "Game of Chaos",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "995486ce-58bb-4753-a812-0ca73ef1a235",
         "name": "Gitaxian Probe",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -147,18 +135,6 @@
         "class": "card",
         "cardId": "c3c8a850-bc99-4679-a316-45ecdea696b2",
         "name": "Holy Light",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
-        "cardId": "5f133f06-6398-4db1-8577-66c16fd3e00d",
-        "name": "Inquisition",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
-        "cardId": "72955141-d990-459f-adbe-7d3d0f5f6c95",
-        "name": "Mana Clash",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
     },
     {
@@ -259,12 +235,6 @@
     },
     {
         "class": "card",
-        "cardId": "3b66d0cc-84d7-41ad-b0e7-74ebf604543f",
-        "name": "Storm Seeker",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
         "cardId": "6eab6765-eba3-4844-81ca-ae37a6e903df",
         "name": "Transmute Artifact",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
@@ -273,12 +243,6 @@
         "class": "card",
         "cardId": "21d00299-e183-4b3d-b015-18808e7135b9",
         "name": "Visions",
-        "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
-    },
-    {
-        "class": "card",
-        "cardId": "a80582b1-09db-45f8-b362-0e5207a5a8e6",
-        "name": "Volcanic Eruption",
         "note": "no honest shadow script: pre-existing resolve() card, backfill tracked by #1436"
     },
     {
@@ -423,23 +387,9 @@
     },
     {
         "class": "ability",
-        "cardId": "04bc57aa-d4d9-4bd9-ba09-984370c7e23b",
-        "name": "Backfire",
-        "abilityId": "backfire-reflect",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "74859723-8ddf-4ee6-a0a7-87192c84e8ad",
         "name": "Balduvian Shaman",
         "abilityId": "balduvian-shaman-grant",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "66eaa7d6-48b2-4b35-a834-790edd679e0e",
-        "name": "Banshee",
-        "abilityId": "banshee-half-x",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -584,13 +534,6 @@
     },
     {
         "class": "ability",
-        "cardId": "9fc0d070-8a42-4d5e-8f2b-ceb59147de6f",
-        "name": "Curse Artifact",
-        "abilityId": "curse-artifact-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "479ccc50-2d72-4adc-901e-fbd4eef2cf92",
         "name": "Cyclopean Mummy",
         "abilityId": "cyclopean-mummy-exile",
@@ -650,13 +593,6 @@
         "cardId": "9dd6a230-6bc0-499c-b7fd-4aaa2569f98f",
         "name": "Deep Water",
         "abilityId": "deep-water-replace",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "65eb6cda-e512-40a8-9c1f-335b713409ff",
-        "name": "Dingus Egg",
-        "abilityId": "dingus-egg-land-dies",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1039,13 +975,6 @@
     },
     {
         "class": "ability",
-        "cardId": "9a6e0c8d-0fc1-4f52-8357-e550b0ac579a",
-        "name": "Justice",
-        "abilityId": "justice-reflect",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "18607bf6-ce11-41cb-b001-0c9538406ba0",
         "name": "Khabál Ghoul",
         "abilityId": "khabal-ghoul-end-step",
@@ -1112,13 +1041,6 @@
         "cardId": "fb1189c9-7842-466e-8238-1e02677d8494",
         "name": "Lutri, the Spellchaser",
         "abilityId": "lutri-etb",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "5277656c-70f5-4660-bd58-7d9261d53fb5",
-        "name": "Maddening Wind",
-        "abilityId": "maddening-wind-upkeep-damage",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1200,13 +1122,6 @@
     },
     {
         "class": "ability",
-        "cardId": "3f3ff5fb-4126-4a18-b540-2beaae382e59",
-        "name": "Mind Whip",
-        "abilityId": "mind-whip-upkeep",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "a8f05d5e-bb7d-4554-b880-f0c6b4688357",
         "name": "Mirror Universe",
         "abilityId": "mirror-universe-exchange",
@@ -1224,13 +1139,6 @@
         "cardId": "4914f6fc-e3e7-426b-8688-12157c7df9e7",
         "name": "Mole Worms",
         "abilityId": "mole-worms-tap-lock",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "254fcc50-79a5-40cd-b028-e78dde3f8480",
-        "name": "Monsoon",
-        "abilityId": "monsoon-end-step",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {
@@ -1389,13 +1297,6 @@
     },
     {
         "class": "ability",
-        "cardId": "62858604-ca5a-4f69-a045-a7515ebfabf2",
-        "name": "Power Surge",
-        "abilityId": "power-surge-damage",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "a46e47e1-8639-48f7-94c4-5f9e9666839a",
         "name": "Primordial Ooze",
         "abilityId": "primordial-ooze-upkeep",
@@ -1494,13 +1395,6 @@
     },
     {
         "class": "ability",
-        "cardId": "d67be074-cdd4-41d9-ac89-0a0456c4e4b2",
-        "name": "Sheoldred, the Apocalypse",
-        "abilityId": "sheoldred-opponent-draw-lose-life",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "788ed793-3993-4a63-b9f9-9ac3947c3108",
         "name": "Snowfall",
         "abilityId": "snowfall-island-mana",
@@ -1592,13 +1486,6 @@
     },
     {
         "class": "ability",
-        "cardId": "9d970195-0a09-4cb4-a2c0-c16fcab5c859",
-        "name": "Thelon's Chant",
-        "abilityId": "thelons-chant-swamp-punish",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "9b868846-cc3c-4756-a5dd-2335bb380567",
         "name": "Thelon's Curse",
         "abilityId": "thelons-curse-untap-escape",
@@ -1662,13 +1549,6 @@
     },
     {
         "class": "ability",
-        "cardId": "06883fd2-eccd-47c6-8c34-10d95e923685",
-        "name": "Tourach's Chant",
-        "abilityId": "tourachs-chant-forest-punish",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "d77f6401-a9fb-449c-b511-6fb837055bb4",
         "name": "Tourach's Gate",
         "abilityId": "tourachs-gate-pump",
@@ -1700,13 +1580,6 @@
         "cardId": "768f3a05-bd06-4a23-b9f2-94f6e618fd9f",
         "name": "Vesuvan Doppelganger",
         "abilityId": "vesuvan-doppelganger-recopy",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
-        "cardId": "0c9ea118-6a19-4e1b-aa5a-9b2729efc096",
-        "name": "Vexing Arcanix",
-        "abilityId": "vexing-arcanix-guess",
         "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
     },
     {

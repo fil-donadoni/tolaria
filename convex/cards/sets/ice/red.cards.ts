@@ -856,6 +856,28 @@ export const gameOfChaos = defineCard(() => ({
     // it un-transcribable — a classifier over-count (PRD #826 FREE is an upper
     // bound). Stays resolve(). Blocked on: an unbounded-loop construct + an
     // arithmetic (doubling) value construct.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    // The first flip; flipping again, at double the stakes, is left out.
+    aiEffects: [
+        {
+            op: "coinFlip",
+            win: {
+                consequence: "You gain 1 life; that opponent loses 1 life.",
+                effects: [
+                    { op: "gainLife", player: "controller", amount: 1 },
+                    { op: "loseLife", player: { target: 0 }, amount: 1 },
+                ],
+            },
+            loss: {
+                consequence: "You lose 1 life; that opponent gains 1 life.",
+                effects: [
+                    { op: "loseLife", player: "controller", amount: 1 },
+                    { op: "gainLife", player: { target: 0 }, amount: 1 },
+                ],
+            },
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "player") return;

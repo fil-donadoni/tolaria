@@ -39,6 +39,15 @@ export const sheoldredTheApocalypse = defineCard(() => ({
             // the firing event. The Effect Script form (`loseLife` on
             // `$event.playerId`) is one the catalogue smoke sweep cannot run
             // yet, so the body stays imperative.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "loseLife",
+                    player: { ref: "$event.playerId" },
+                    amount: 2,
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "CARD_DRAWN") return;
                 ctx.loseLife(event.playerId, 2);

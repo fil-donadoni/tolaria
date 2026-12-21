@@ -129,6 +129,15 @@ export const stormSeeker = defineCard(() => ({
     // (CR 402.2 — hidden zone, public SIZE, the `library` member's twin), so
     // `{ count: { zone: "hand", controller: { target: 0 } } }` expresses this
     // exactly.
+    // What the body does, as the sketch the Bot and the Capability derivator
+    // read; never executed.
+    aiEffects: [
+        {
+            op: "dealDamage",
+            amount: { count: { zone: "hand", controller: { target: 0 } } },
+            to: { target: 0 },
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "player") return;

@@ -379,6 +379,15 @@ export const dingusEgg = defineCard(() => ({
             // imperative: as a script the recipient is an event-field player
             // ref, a form the catalogue smoke sweep does not model, and its
             // unguarded baseline never grows (effectScriptSmoke.baseline.ts).
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: 2,
+                    to: { player: { ref: "$event.controllerId" } },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PERMANENT_LEFT") return;
                 ctx.dealDamage({ type: "player", id: event.controllerId }, 2);

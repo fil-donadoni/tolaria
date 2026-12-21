@@ -944,6 +944,35 @@ export const monsoon = defineCard(() => ({
             // per its registry note, with no output count). Blocked on: a
             // tap-state filter on the `permanents` forEach selector + a
             // tapped-this-way count value.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Each end step, its player is dealt damage for their Islands: the
+            // opponent's, then its controller's own. Only untapped Islands count, a
+            // filter left out.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "opponent",
+                            filter: { subtype: "Island" },
+                        },
+                    },
+                    to: { player: "opponent" },
+                },
+                {
+                    op: "dealDamage",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { subtype: "Island" },
+                        },
+                    },
+                    to: { player: "controller" },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PHASE_BEGIN") return;
                 // "That player": the player whose end step it is.

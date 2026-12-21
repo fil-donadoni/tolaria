@@ -704,6 +704,35 @@ export const powerSurge = defineCard(() => ({
             // count of that player's untapped lands — neither the dynamic player
             // nor an "untapped" filter is expressible. Blocked on: event-player
             // ref + tapped-state count filter.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Each upkeep, its player is dealt damage for their lands: the
+            // opponent's, then its controller's own. Only untapped lands count, a
+            // filter left out.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "opponent",
+                            filter: { type: "Land" },
+                        },
+                    },
+                    to: { player: "opponent" },
+                },
+                {
+                    op: "dealDamage",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: "Land" },
+                        },
+                    },
+                    to: { player: "controller" },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PHASE_BEGIN") return;
                 // "That player" is the active player, whose upkeep it is.

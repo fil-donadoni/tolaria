@@ -1546,6 +1546,23 @@ export const theRack = defineCard(() => ({
             head: { kind: "phase", phase: "UPKEEP", scope: "chosen-player" },
             // protocol card: the damage is 3 minus that player's hand size,
             // dealt only when positive.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // The chosen player is an opponent, the only one in a game of two.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: {
+                        difference: {
+                            from: 3,
+                            minus: {
+                                count: { zone: "hand", controller: "opponent" },
+                            },
+                        },
+                    },
+                    to: { player: "opponent" },
+                },
+            ],
             resolve: (ctx, event) => {
                 if (event.type !== "PHASE_BEGIN") return;
                 const playerId = event.activePlayerId;

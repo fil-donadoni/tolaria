@@ -1177,8 +1177,16 @@ export const icequake = defineCard(() => ({
     // announced target.
     // What the body does, as the sketch the Bot and the Capability derivator
     // read; never executed.
-    // The 1 damage for a snow land is left out.
-    aiEffects: [{ op: "destroy", target: { target: 0 } }],
+    // The land's controller is dealt 1 damage as if it were snow: the snow
+    // condition is left out.
+    aiEffects: [
+        { op: "destroy", target: { target: 0 } },
+        {
+            op: "dealDamage",
+            amount: 1,
+            to: { player: { controllerOf: { target: 0 } } },
+        },
+    ],
     resolve: (ctx: SpellContext) => {
         const target = ctx.targets[0];
         if (target?.type !== "permanent") return;
@@ -1876,6 +1884,17 @@ export const mindWhip = defineCard(() => ({
             // `host-controller`-scoped trigger (scoped player ≠ controller, so
             // `effects` is disallowed on the phaseTrigger).
             // Blocked on: attached-object selector + non-"your" trigger effects.
+            // What the body does, as the sketch the Bot and the Capability derivator
+            // read; never executed.
+            // Its way out, paying {3}, and the tap of the enchanted creature are
+            // left out.
+            aiEffects: [
+                {
+                    op: "dealDamage",
+                    amount: 2,
+                    to: { player: { ref: "$host.controller" } },
+                },
+            ],
             resolve: (ctx) => {
                 // "That player" is the enchanted creature's controller as the
                 // ability resolves (CR 303.4b): read off the live host.
@@ -2979,8 +2998,26 @@ export const stenchOfEvil = defineCard(() => ({
     types: ["Sorcery"],
     // What the body does, as the sketch the Bot and the Capability derivator
     // read; never executed.
-    // The damage unless {2} is paid is left out.
+    // Each player is dealt 1 damage per Plains they control; their way out,
+    // paying {2} for each, is left out.
     aiEffects: [
+        {
+            op: "forEach",
+            select: { set: "players" },
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: { ref: "$each" },
+                            filter: { type: "Land", subtype: "Plains" },
+                        },
+                    },
+                    to: { player: { ref: "$each" } },
+                },
+            ],
+        },
         {
             op: "forEach",
             select: {
