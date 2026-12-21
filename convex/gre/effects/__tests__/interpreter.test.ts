@@ -34160,6 +34160,82 @@ describe("Effect Script Op: revealUntilMatch matchCount + tapped + libraryBottom
     });
 });
 
+// --- revealUntilMatch `matchTotalManaValue` — "exile cards from the top of
+// your library until you exile cards with total mana value 4 or greater"
+// (Improvisation Capstone). CR 202.3 the mana value of each card; CR 202.3a a
+// card with no mana cost (a land) adds 0; CR 609.3 a library that never
+// reaches the total is walked whole.
+
+describe("Effect Script Op: revealUntilMatch matchTotalManaValue (CR 202.3, CR 609.3)", () => {
+    const EXILE_TO_TOTAL: EffectOp[] = [
+        {
+            op: "revealUntilMatch",
+            player: "controller",
+            filter: {},
+            matchTotalManaValue: 4,
+            match: "exile",
+            rest: "exile",
+        },
+    ];
+    /** Resolves the walk over a library listed TOP FIRST; bears are mana
+     *  value 2, lands 0. */
+    const walk = (scriptId: string, entries: [string, string][]) => {
+        const id = registerScript(scriptId, EXILE_TO_TOTAL);
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    library: entries.map(([cid, defId]) =>
+                        makeInstance(defId, {
+                            id: cid,
+                            controllerId: "p1",
+                            ownerId: "p1",
+                            zone: "library",
+                        })
+                    ),
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        return state;
+    };
+
+    it("stops AT the card that brings the total to the threshold, lands adding 0", () => {
+        const state = walk("test-op-rum-total", [
+            ["b1", BEAR_ID],
+            ["land1", LAND_ID],
+            ["b2", BEAR_ID],
+            ["below", BEAR_ID],
+        ]);
+        expect(state.players[0].exile.map((c) => c.id)).toEqual([
+            "b1",
+            "land1",
+            "b2",
+        ]);
+        expect(state.players[0].library.map((c) => c.id)).toEqual(["below"]);
+        // WIRE FORMAT — face up in exile for the opponent (CR 406.3).
+        const oppView = projectPublicState(state, 1, "p2");
+        expect(oppView.players[0].exile.map((c) => c.card.id)).toEqual([
+            BEAR_ID,
+            LAND_ID,
+            BEAR_ID,
+        ]);
+    });
+
+    it("a library that never reaches the total is exiled whole", () => {
+        const state = walk("test-op-rum-total-short", [
+            ["b1", BEAR_ID],
+            ["land1", LAND_ID],
+        ]);
+        expect(state.players[0].exile.map((c) => c.id)).toEqual([
+            "b1",
+            "land1",
+        ]);
+        expect(state.players[0].library).toHaveLength(0);
+    });
+});
+
 // --- revealUntilMatch `attacking` — "put that card onto the battlefield
 // tapped and attacking and the rest on the bottom of your library in a random
 // order" (Raph & Mikey, Troublemakers). CR 508.4: the match enters attacking

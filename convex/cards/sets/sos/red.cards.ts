@@ -116,3 +116,43 @@ export const tabletOfDiscovery = defineCard(() => ({
         },
     ],
 }));
+
+// Improvisation Capstone — {5}{R}{R} Sorcery — Lesson (SOS).
+//
+// The walk is `revealUntilMatch` with `matchTotalManaValue`: every card counts
+// (`filter: {}`) and is exiled face up, up to and including the one that brings
+// the total mana value to 4 (CR 202.3 — a land adds 0). "Any number of spells
+// from among them" is `castDuringResolution { anyNumber }` over the whole
+// exiled set: a land is not a spell and is never offered, and an uncast card
+// stays in exile (CR 608.2g). Paradigm (CR 702.192a) is the keyword string.
+// hand-tail: Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs. (#11568)
+export const improvisationCapstone = defineCard(() => ({
+    id: "d01fe6e9-49ee-4708-833e-75cd5a9f167c", // SOS 120
+    rarity: "mythic",
+    name: "Improvisation Capstone",
+    oracleText:
+        "Exile cards from the top of your library until you exile cards with total mana value 4 or greater. You may cast any number of spells from among them without paying their mana costs.\nParadigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)",
+    manaCost: { X: 5, R: 2 },
+    types: ["Sorcery"],
+    subtypes: ["Lesson"],
+    staticAbilities: ["paradigm"],
+    effects: [
+        {
+            op: "revealUntilMatch",
+            player: "controller",
+            filter: {},
+            matchTotalManaValue: 4,
+            match: "exile",
+            rest: "exile",
+            bind: "$exiled",
+        },
+        {
+            op: "castDuringResolution",
+            player: "controller",
+            card: { ref: "$exiled" },
+            source: "exile",
+            free: true,
+            anyNumber: true,
+        },
+    ],
+}));

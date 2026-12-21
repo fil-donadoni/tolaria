@@ -21671,6 +21671,15 @@ export type EffectOp =
            *  match goes to `match`; a library holding fewer is revealed whole
            *  and the matches it held are still routed (CR 609.3). */
           matchCount?: number;
+          /** The TOTAL mana value of the matching cards that ends the reveal
+           *  — "until you exile cards with total mana value 4 or greater"
+           *  (Improvisation Capstone): the walk stops at the match that
+           *  brings the total to this number or past it (CR 202.3; a land
+           *  adds 0). Every match goes to `match` and into `bind`; a library
+           *  that never reaches it is walked whole (CR 609.3). `filter: {}`
+           *  counts every card. Not valid with `matchCount`
+           *  (validator-enforced). */
+          matchTotalManaValue?: number;
           /** Where the matching card(s) go ("puts that card onto the
            *  battlefield"). */
           match: RevealRouteDestination;
