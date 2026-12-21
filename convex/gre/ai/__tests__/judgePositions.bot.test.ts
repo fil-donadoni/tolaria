@@ -248,3 +248,29 @@ describe("the floating mana pool (issue #12382)", () => {
         expect(manaPoolSymbols({ G: 0, W: 0 })).toBe("");
     }, 600_000);
 });
+
+describe("player counters on the status line (CR 122.1)", () => {
+    it("writes every player counter the state holds, for both seats", () => {
+        const verdict = VERDICTS[0];
+        const state = buildVerdictState(verdict);
+        const seat = seatPlayerId(state, verdict.seat);
+        const withCounters = {
+            ...state,
+            players: state.players.map((p) =>
+                p.id === seat
+                    ? { ...p, energyCounters: 4, experienceCounters: 2 }
+                    : { ...p, poisonCounters: 3, energyCounters: 1 }
+            ),
+        };
+        const board = renderJudgeBoard(withCounters, seat);
+        const statusOf = (who: string) => {
+            const lines = board.split("\n");
+            return lines[lines.findIndex((l) => l.startsWith(`## ${who}`)) + 1];
+        };
+        expect(statusOf("YOU")).toMatch(/energy 4/);
+        expect(statusOf("YOU")).toMatch(/experience 2/);
+        expect(statusOf("OPPONENT")).toMatch(/poison 3/);
+        expect(statusOf("OPPONENT")).toMatch(/energy 1/);
+        expect(statusOf("OPPONENT")).not.toMatch(/experience/);
+    }, 600_000);
+});
