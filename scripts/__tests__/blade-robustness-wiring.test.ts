@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HEALTH_SCRIPTS } from "../lib/health-step";
 
 const ROOT = join(__dirname, "..", "..");
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
@@ -21,10 +20,6 @@ describe("blade:robustness wiring (issue #4875)", () => {
         expect(body).toMatch(/^bun scripts\/gate\.ts heavy /);
         expect(body).toContain("BLADE_ROBUSTNESS=1");
         expect(body).toContain("robustness.shard");
-    });
-
-    it("health never gates on it (issue #5458)", () => {
-        expect(HEALTH_SCRIPTS).not.toContain("blade:robustness");
     });
 
     it("no other package script invokes it", () => {

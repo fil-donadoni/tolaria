@@ -10680,7 +10680,6 @@
         {"key":"c99f7e1b8836","text":"Players can't cycle cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't cycle cards"}},
         {"key":"bdcd9b129bc7","text":"Players can't draw cards or gain life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't draw cards or gain life"}},
         {"key":"b09dbfb7d5a4","text":"Players can't draw cards.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't draw cards"}},
-        {"key":"ac1b724ce583","text":"Players can't gain life.","reason":"no slot consumed the line","cards":11,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't gain life"}},
         {"key":"971ae76111d6","text":"Players can't get counters.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't get counters"}},
         {"key":"f6c39e053f06","text":"Players can't lose the game or win the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't lose the game or win the game"}},
         {"key":"385e16bb1c00","text":"Players can't pay life or sacrifice creatures to cast spells or activate abilities.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't pay life or sacrifice creatures to cast spells or activate abilities"}},
@@ -18710,6 +18709,7 @@
         {"key":"6c5fa571c46e","text":"Whenever another creature enters, its controller loses 1 life.","reason":"\"its controller\" names no single object announced and acted on before it (CR 608.2h)","cards":1},
         {"key":"e1f876d8d4b3","text":"Whenever another creature enters, its controller may draw a card if its power is greater than each other creature's power.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Its controller may draw a card if its power is greater than each other creature's power"}},
         {"key":"ca0b4ff1a299","text":"Whenever another creature enters, this creature becomes a copy of that creature, except it has this ability.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"that creature, except it has this ability"}},
+        {"key":"4c2cc276e51b","text":"Whenever another creature enters, this creature deals 1 damage to that creature's controller.","reason":"\"that creature's controller\" names no single creature target announced before it (CR 608.2h)","cards":1},
         {"key":"c73c02b51110","text":"Whenever another creature enters, you may gain 1 life.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Gain 1 life"}},
         {"key":"75aae4b4dca8","text":"Whenever another creature enters, you may put X +1/+1 counters on this creature, where X is that creature's power.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"this creature, where X is that creature's power"}},
         {"key":"309ffb0b136f","text":"Whenever another creature enters, you may stand up and say in a deep, booming voice, \"Presenting . . . \" and that creature's name. If you do, put a +1/+1 counter on that creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Stand up and say in a deep, booming voice, \"Presenting "}},
@@ -33962,7 +33962,7 @@
 
         {"oracleId":"195c6453-e5cc-4b3b-8518-eaccf29bc4a6","name":"Canopy Claws","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["loseAbility"],"definition":{"name":"Canopy Claws","types":["Instant"],"manaCost":{"G":1},"oracleText":"Target creature loses flying until end of turn.\nFlashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)","effects":[{"op":"loseAbility","target":{"target":0},"ability":"flying","duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1},"flashback":{"G":1}},"botReach":"played"},
 
-        {"oracleId":"195d1f2a-0d71-475b-9dd1-0c8efe64ad8f","name":"Balefang the Unslayable","state":"unparsed","poolIn":["commander"],"gaps":["52b9d49d9c23","ac1b724ce583"]},
+        {"oracleId":"195d1f2a-0d71-475b-9dd1-0c8efe64ad8f","name":"Balefang the Unslayable","state":"unparsed","poolIn":["commander"],"gaps":["52b9d49d9c23"]},
 
         {"oracleId":"195f0d16-691c-4a0c-979b-7c23add615cc","name":"The Mystical Archive","state":"unparsed","gaps":["3ea19e9b7b9e","48f97020f02e","e3545dd12473"]},
 
@@ -37326,7 +37326,7 @@
 
         {"oracleId":"26074e44-cf2b-459f-9a5d-7eed231ed2b4","name":"Desperate Charge","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","pump"],"definition":{"name":"Desperate Charge","types":["Sorcery"],"manaCost":{"X":2,"B":1},"oracleText":"Creatures you control get +2/+0 until end of turn.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":2,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
-        {"oracleId":"2608df54-dfbe-417d-aef5-49afbdfb03da","name":"Leyline of Punishment","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["184faeff57b7","ac1b724ce583"]},
+        {"oracleId":"2608df54-dfbe-417d-aef5-49afbdfb03da","name":"Leyline of Punishment","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["184faeff57b7"]},
 
         {"oracleId":"2608f905-a678-4e40-9e73-cf1c42ec880d","name":"Rageblood Shaman","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7737ab756a58"]},
 
@@ -38916,7 +38916,7 @@
 
         {"oracleId":"2c3ed6b9-1a2b-42ad-baa9-ee2a0ad505a7","name":"Incendiary Oracle","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["c9808532392c"]},
 
-        {"oracleId":"2c42983e-f45a-4d10-afe5-d2234dfae1ee","name":"Overcooked","state":"unparsed","gaps":["a87ebebd9711","ac1b724ce583"]},
+        {"oracleId":"2c42983e-f45a-4d10-afe5-d2234dfae1ee","name":"Overcooked","state":"unparsed","gaps":["a87ebebd9711"]},
 
         {"oracleId":"2c431df9-095a-44f1-993e-74eb215d75fe","name":"Needletooth Raptor","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["dealDamage"],"definition":{"name":"Needletooth Raptor","types":["Creature"],"subtypes":["Dinosaur"],"manaCost":{"X":3,"R":1},"power":2,"toughness":2,"oracleText":"Enrage — Whenever this creature is dealt damage, it deals 5 damage to target creature an opponent controls.","triggerDescriptors":[{"id":"needletooth-raptor-trigger","oracleText":"Enrage — Whenever this creature is dealt damage, it deals 5 damage to target creature an opponent controls.","head":{"kind":"damage-taken","scope":"self"},"targetRequirement":{"type":"Creature","count":1,"controller":"opponent"},"effects":[{"op":"dealDamage","amount":5,"to":{"target":0}}]}]},"botReach":"played"},
 
@@ -43986,7 +43986,7 @@
 
         {"oracleId":"3e5ac76b-08bd-4232-9290-49742b0ff603","name":"Snazzy Aether Homunculus","state":"unparsed","poolIn":["commander"],"gaps":["7800673dd12a"]},
 
-        {"oracleId":"3e5ca524-8dd1-4f7f-a467-5210d768b8a1","name":"Rampaging Ferocidon","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["ac1b724ce583"]},
+        {"oracleId":"3e5ca524-8dd1-4f7f-a467-5210d768b8a1","name":"Rampaging Ferocidon","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4c2cc276e51b"]},
 
         {"oracleId":"3e5cd60f-8fef-4152-a957-0a803997b3da","name":"Invoke Justice","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d354239a98de"]},
 
@@ -46492,7 +46492,7 @@
 
         {"oracleId":"47951720-9584-4ca3-a73d-3d259102b2f8","name":"They Went This Way","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","createToken","draw","libraryLook","moveZone"],"definition":{"name":"They Went This Way","types":["Sorcery"],"manaCost":{"X":2,"G":1},"oracleText":"Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")","effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"type":"Land","supertype":"Basic"},"count":{"min":0,"max":1},"prompt":"Search your library for a basic land card.","bind":"$found1"},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"battlefield","tapped":true},{"op":"libraryLook","action":"shuffle","player":"controller"},{"op":"createToken","token":{"name":"Clue","types":["Artifact"],"subtypes":["Clue"],"activatedAbilities":[{"id":"sacrifice-draw","oracleText":"{2}, Sacrifice this token: Draw a card.","cost":{"mana":{"generic":2},"sacrifice":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}]},"controller":"controller"}]},"botReach":"played"},
 
-        {"oracleId":"479adf64-f42c-4cb6-bf25-648c044bca8b","name":"Sunspine Lynx","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["184faeff57b7","3f681666e734","ac1b724ce583"]},
+        {"oracleId":"479adf64-f42c-4cb6-bf25-648c044bca8b","name":"Sunspine Lynx","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["184faeff57b7","3f681666e734"]},
 
         {"oracleId":"479dd04b-0048-446a-9202-a4dc9472e5c3","name":"Tishana, Voice of Thunder","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5d5cc8b5822f","9e95f16fb4d4"]},
 
@@ -52878,7 +52878,7 @@
 
         {"oracleId":"5eeb1495-4f0c-4920-8cd6-9c9257327e33","name":"Skygames","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":["grantAbility"],"definition":{"name":"Skygames","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":1,"U":1},"oracleText":"Enchant land\nEnchanted land has \"{T}: Target creature gains flying until end of turn. Activate only as a sorcery.\"","compiledStaticEffects":[{"kind":"activated-grant","appliesTo":"host","abilityId":"skygames-granted"}],"grantTemplates":[{"id":"skygames-granted","oracleText":"{T}: Target creature gains flying until end of turn. Activate only as a sorcery.","cost":{"tap":true},"useStack":true,"effects":[{"op":"grantAbility","target":{"target":0},"ability":"flying","duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1},"sorcerySpeedOnly":true}],"targetRequirement":{"type":"Land","count":1}},"botReach":"played"},
 
-        {"oracleId":"5eecbb84-0481-45c9-a138-c7faed6846ad","name":"Kevin, Questing Dragon","state":"unparsed","gaps":["184faeff57b7","4088695921f4","922e9836df6f","a00834be5e63","ac1b724ce583"]},
+        {"oracleId":"5eecbb84-0481-45c9-a138-c7faed6846ad","name":"Kevin, Questing Dragon","state":"unparsed","gaps":["184faeff57b7","4088695921f4","922e9836df6f","a00834be5e63"]},
 
         {"oracleId":"5eee53e8-dd44-4b75-a8eb-18f8721bd6ac","name":"Largepox","state":"unparsed","gaps":["4df4baae1bf4"]},
 
@@ -75076,7 +75076,7 @@
 
         {"oracleId":"af0bf083-0624-4ccd-b282-a35937e925fe","name":"Mycologist","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["counters","createToken","gainLife"],"definition":{"name":"Mycologist","types":["Creature"],"subtypes":["Human","Druid"],"manaCost":{"X":1,"W":1},"power":0,"toughness":2,"oracleText":"At the beginning of your upkeep, put a spore counter on this creature.\nRemove three spore counters from this creature: Create a 1/1 green Saproling creature token.\nSacrifice a Saproling: You gain 2 life.","activatedAbilities":[{"id":"mycologist-ability","oracleText":"Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.","cost":{"removeCounter":{"type":"spore","count":3}},"useStack":true,"effects":[{"op":"createToken","token":{"name":"Saproling","types":["Creature"],"subtypes":["Saproling"],"power":1,"toughness":1,"colors":["G"]},"controller":"controller"}]},{"id":"mycologist-ability-2","oracleText":"Sacrifice a Saproling: You gain 2 life.","cost":{"sacrificeFilter":{"subtypes":["Saproling"]}},"useStack":true,"effects":[{"op":"gainLife","player":"controller","amount":2}]}],"triggerDescriptors":[{"id":"mycologist-trigger","oracleText":"At the beginning of your upkeep, put a spore counter on this creature.","head":{"kind":"phase","phase":"UPKEEP","scope":"your"},"effects":[{"op":"counters","action":"add","counter":"spore","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
-        {"oracleId":"af0dd100-67f0-4d7c-a65b-b2c7149288f7","name":"Havoc Festival","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["06d4480b2eb6","ac1b724ce583"]},
+        {"oracleId":"af0dd100-67f0-4d7c-a65b-b2c7149288f7","name":"Havoc Festival","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["06d4480b2eb6"]},
 
         {"oracleId":"af105cda-1f7c-4868-9407-a97c46bd762d","name":"Black Sun's Twilight","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4ae79a1f3ed5"]},
 
@@ -78068,7 +78068,7 @@
 
         {"oracleId":"b9e5f1dc-359f-4767-9d71-90766d2420b4","name":"Protean War Engine","state":"unparsed","gaps":["140431651069","ababf770fb17"]},
 
-        {"oracleId":"b9e61e68-9dc8-4295-95dc-dd66a0907c8c","name":"Forsaken Wastes","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["ac1b724ce583","e1efea74187c"]},
+        {"oracleId":"b9e61e68-9dc8-4295-95dc-dd66a0907c8c","name":"Forsaken Wastes","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["e1efea74187c"]},
 
         {"oracleId":"b9e93832-93b7-409d-91aa-13757225824d","name":"Citadel Castellan","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["60feb6d2940b"]},
 
@@ -78878,7 +78878,7 @@
 
         {"oracleId":"bd0a7a86-a567-4145-b1d8-e0b72091db84","name":"Weapons Vendor","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["5c30dda0c7ff"]},
 
-        {"oracleId":"bd0c0e85-ff24-46c9-a547-4f633355c131","name":"Giant Cindermaw","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["ac1b724ce583"]},
+        {"oracleId":"bd0c0e85-ff24-46c9-a547-4f633355c131","name":"Giant Cindermaw","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Giant Cindermaw","types":["Creature"],"subtypes":["Dinosaur","Beast"],"manaCost":{"X":2,"R":1},"power":4,"toughness":3,"oracleText":"Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nPlayers can't gain life.","staticAbilities":["trample"],"compiledStaticEffects":[{"kind":"player-restriction","id":"giant-cindermaw-players-cant-gain-life","restriction":"cantGainLife","appliesTo":"each-player"}]},"botReach":"played"},
 
         {"oracleId":"bd0dcb8c-d550-4034-8597-0aba6f6e3b3f","name":"Nemesis Phoenix","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["88e88e172dd7"]},
 
@@ -88204,7 +88204,7 @@
 
         {"oracleId":"de403543-e61a-44fc-85e1-1e621d90ca8b","name":"Steal the Show","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d2f6bc2588b9"]},
 
-        {"oracleId":"de41081e-713c-4005-90f7-65d9426208f1","name":"Everlasting Torment","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["184faeff57b7","ac1b724ce583","c050d8d174f1"]},
+        {"oracleId":"de41081e-713c-4005-90f7-65d9426208f1","name":"Everlasting Torment","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["184faeff57b7","c050d8d174f1"]},
 
         {"oracleId":"de417a82-8f03-4d7e-aee7-48f7d7eba61a","name":"Sandstorm Verge","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","mana-ability"],"opsUsed":["restrictCombat"],"definition":{"name":"Sandstorm Verge","types":["Land"],"subtypes":["Desert"],"oracleText":"{T}: Add {C}.\n{3}, {T}: Target creature can't block this turn. Activate only as a sorcery.","activatedAbilities":[{"id":"sandstorm-verge-mana","oracleText":"{T}: Add {C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":1}},{"id":"sandstorm-verge-ability-2","oracleText":"{3}, {T}: Target creature can't block this turn. Activate only as a sorcery.","cost":{"mana":{"X":3},"tap":true},"useStack":true,"effects":[{"op":"restrictCombat","restriction":"cant-block","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1},"sorcerySpeedOnly":true}]},"botReach":"played"},
 
@@ -91042,7 +91042,7 @@
 
         {"oracleId":"e86a0b64-fe4a-4ea8-99e8-35860dbac765","name":"Turbulent Crater","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["c771854d5003"]},
 
-        {"oracleId":"e86bd38f-7804-449d-af29-21e96a56ab30","name":"Witch Hunt","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["55359d787037","ac1b724ce583"]},
+        {"oracleId":"e86bd38f-7804-449d-af29-21e96a56ab30","name":"Witch Hunt","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["55359d787037"]},
 
         {"oracleId":"e86bd848-d712-47c5-a82b-8fd5ce1de76a","name":"Tempest Technique","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["6dd01a88edb3"]},
 

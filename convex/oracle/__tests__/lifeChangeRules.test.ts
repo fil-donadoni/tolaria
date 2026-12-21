@@ -357,9 +357,8 @@ describe("refused neighbours stay unparsed (ADR 0105 § 2)", () => {
         // The entry rider reads a printed count only, and only "an opponent".
         "This creature enters with X +1/+1 counters on it if an opponent lost life this turn.",
         "This creature enters with a +1/+1 counter on it if you lost life this turn.",
-        // A static lock, a per-opponent count and a conditional keyword grant
-        // need engine surfaces this cluster does not build.
-        "Players can't gain life.",
+        // A per-opponent count and a conditional keyword grant need engine
+        // surfaces this cluster does not build.
         "Other creatures you control enter with an additional +1/+1 counter on them for each opponent who lost life this turn.",
         "As long as you've lost life this turn, this creature has flying and vigilance.",
         "{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.",

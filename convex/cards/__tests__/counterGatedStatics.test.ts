@@ -92,6 +92,7 @@ const KIND_MATERIALIZATION: Record<
     "mana-substitution": "recomputed",
     "permanent-guard": "recomputed",
     "player-guard": "recomputed",
+    "player-restriction": "recomputed",
     "combat-damage-prevention": "recomputed",
     "combat-damage-unpreventable": "recomputed",
     "cast-restriction": "recomputed",

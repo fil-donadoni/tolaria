@@ -604,6 +604,9 @@ export type StaticClauseIR =
     /** CR 702.18 / 115.1 — "You have shroud": the controller can't be the
      *  target of spells or abilities. */
     | { readonly kind: "player-shroud" }
+    /** CR 119.7 / 611.3a — "Players can't gain life": no player gains life
+     *  while the source is on the battlefield. */
+    | { readonly kind: "players-cant-gain-life" }
     /** CR 402.2 / 514.1 — "You have no maximum hand size" / "Players have no
      *  maximum hand size": the cleanup-step discard never applies to the
      *  holder. `holders` is whose maximum hand size is removed — the source's
@@ -4337,6 +4340,29 @@ const playerShroudRule: Rule<StaticClauseIR> = pattern(
     (): RuleResult<StaticClauseIR> => ok({ kind: "player-shroud" as const })
 );
 
+// ── Frame: the each-player life-gain lock (CR 119.7) ───────────────────────
+
+/**
+ * "Players can't gain life." (Giant Cindermaw, Rampaging Ferocidon, Leyline
+ * of Punishment, Sunspine Lynx.) CR 119.7: a player who can't gain life gains
+ * none, and a replacement of that gain does nothing; CR 611.3a: a static
+ * ability's effect applies at any given moment to whatever its text
+ * indicates, so the lock holds exactly while the source does. Every player,
+ * the source's controller included. Another holder ("Your opponents …",
+ * "Enchanted player …"), a duration ("… this turn", a one-shot effect) or a
+ * second rule ("… or remove poison counters") differs from the exact match
+ * and stays refused.
+ */
+const PLAYERS_CANT_GAIN_LIFE = "Players can't gain life";
+
+const playersCantGainLifeRule: Rule<StaticClauseIR> = rule(
+    "players can't gain life",
+    (span): RuleResult<StaticClauseIR> =>
+        span === PLAYERS_CANT_GAIN_LIFE
+            ? ok({ kind: "players-cant-gain-life" as const })
+            : fail("not the each-player life-gain lock template", span)
+);
+
 // ── Frame: no maximum hand size (CR 402.2) ──────────────────────────────────
 
 /**
@@ -4494,6 +4520,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersSacrificeRule,
         asEntersExileFromGraveyardRule,
         playerShroudRule,
+        playersCantGainLifeRule,
         noMaximumHandSizeRule,
         playFromLibraryTopRule,
         flashCastCleanupSacrificeRule,
