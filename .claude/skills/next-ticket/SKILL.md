@@ -135,6 +135,11 @@ label = Sonnet), or the pass has stopped.
 
 ## 2. Claim + worktree
 
+- **Device pre-flight first** (issue #13902): `bun run device:preflight N`.
+  Exit 1 = the issue carries a `device:*` label for another host: **stop**
+  before claiming — no hand-back, no label edit, say which machine it needs.
+  The machine's host is the runner name's `<host>` (`<host>-pass-<n>`); an
+  interactive session sets `TOLARIA_HOST`, unset = unknown = stop.
 - The claim is the label (ADR 0156): `gh issue view N --json labels`; a
   fresh pick already `in-progress` → pick the next. Else
   `gh issue edit N --add-label in-progress --add-assignee @me`.

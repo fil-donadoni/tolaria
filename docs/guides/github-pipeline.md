@@ -881,7 +881,15 @@ HITL excluded):
    branch pushed (or a PR the queue labelled `land-failed`). Pinned to the
    host that ran it (`host` input) while that host has a `pass` runner
    online — it waits there for a free slot; unpinned once the host is
-   offline, since the branch is pushed.
+   offline, since the branch is pushed. **A device label overrides this pin**
+   (issue #13902): an issue carrying a mapped `device:<name>`
+   (`afkDispatch.deviceHosts`) — resume, repair or fresh pick — is dispatched
+   only with `host` set to that device's host, and only when that host has a
+   free slot its load admits; otherwise it waits (a summary line names the
+   issue and the device) and takes no batch place from an issue another host
+   could run. An unmapped `device:*` label, or two device labels, is never
+   dispatched anywhere. `/next-ticket` runs `bun run device:preflight <N>`
+   first and stops on another machine's issue.
 2. **Release** an orphan: a claim whose last `afk-pass` run ended with
    nothing pushed.
 3. **Fresh picks**, in the picker's order, one per remaining slot.

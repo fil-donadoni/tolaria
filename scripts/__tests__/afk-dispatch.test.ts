@@ -30,6 +30,11 @@ import {
     passRunIssue,
     passSlots,
     planDispatch,
+    deviceRoute,
+    devicePreflight,
+    machineHost,
+    devicePlacement,
+    parseDeviceHosts,
     hostAdmission,
     parseHostBudget,
     DEFAULT_HOST_BUDGET,
@@ -2163,5 +2168,225 @@ describe("hostAdmission / planDispatch by host load (issue #12060)", () => {
         );
         expect(plan.dispatch).toMatchObject([{ issue: 1 }]);
         expect(plan.loadHeld).toEqual([]);
+    });
+});
+
+describe("afk-dispatch device labels (issue #13902)", () => {
+    const DEVICES = { "device:mac": "macbook" };
+    const labels: Record<number, string[]> = {
+        1: ["ready-for-agent", "device:mac"],
+        2: ["ready-for-agent"],
+        7: ["ready-for-agent", "in-progress", "device:mac"],
+    };
+    const routeOf = (n: number) => deviceRoute(labels[n] ?? [], DEVICES);
+    const picked = (ids: number[], withResume = false) =>
+        pick({
+            issues: queue(labels).filter((i) => ids.includes(i.number)),
+            config: {
+                ...CONFIG,
+                batchCap: 5,
+                placeRefusal: devicePlacement(DEVICES, ["huawei"], (i) =>
+                    i.labels.map((l) => l.name)
+                ),
+            },
+            port: port(labels),
+            trust: TRUST,
+            provenance: OWNED(ids),
+            claims: withResume
+                ? facts(
+                      [7],
+                      [passRun(1, 7, { conclusion: "failure" })],
+                      ["feat/issue-7"],
+                      []
+                  )
+                : facts([], [], [], []),
+        });
+
+    it("a device issue with no free slot on its host is not dispatched, and another issue takes the slot", () => {
+        const plan = planDispatch(
+            picked([1, 2]),
+            { free: ["huawei"], online: ["huawei"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            undefined,
+            routeOf
+        );
+        expect(plan.dispatch).toMatchObject([{ issue: 2, host: null }]);
+        expect(plan.dispatch.map((d) => d.issue)).not.toContain(1);
+    });
+
+    it("the picker spends no batch place on it: the next issue is admitted under a cap of one", () => {
+        const p = pick({
+            issues: queue(labels).filter((i) => [1, 2].includes(i.number)),
+            config: {
+                ...CONFIG,
+                batchCap: 1,
+                placeRefusal: devicePlacement(DEVICES, ["huawei"], (i) =>
+                    i.labels.map((l) => l.name)
+                ),
+            },
+            port: port(labels),
+            trust: TRUST,
+            provenance: OWNED([1, 2]),
+            claims: facts([], [], [], []),
+        });
+        expect(p.plan.batch.map((b) => b.number)).toEqual([2]);
+        expect(p.plan.deferred.find((d) => d.number === 1)?.reason).toMatch(
+            /device:mac/
+        );
+    });
+
+    it("with a free macbook slot the device issue is dispatched pinned to it", () => {
+        const p = pick({
+            issues: queue(labels).filter((i) => i.number === 1),
+            config: {
+                ...CONFIG,
+                batchCap: 2,
+                placeRefusal: devicePlacement(
+                    DEVICES,
+                    ["huawei", "macbook"],
+                    (i) => i.labels.map((l) => l.name)
+                ),
+            },
+            port: port(labels),
+            trust: TRUST,
+            provenance: OWNED([1]),
+            claims: facts([], [], [], []),
+        });
+        const plan = planDispatch(
+            p,
+            { free: ["huawei", "macbook"], online: ["huawei", "macbook"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            undefined,
+            routeOf
+        );
+        expect(plan.dispatch).toMatchObject([{ issue: 1, host: "macbook" }]);
+    });
+
+    it("a resume whose last host differs goes to the device host, or waits", () => {
+        const both = planDispatch(
+            picked([7], true),
+            { free: ["huawei", "macbook"], online: ["huawei", "macbook"] },
+            () => "huawei",
+            [],
+            undefined,
+            undefined,
+            undefined,
+            routeOf
+        );
+        expect(both.dispatch).toMatchObject([
+            { issue: 7, resume: true, host: "macbook" },
+        ]);
+        const only = planDispatch(
+            picked([7], true),
+            { free: ["huawei"], online: ["huawei"] },
+            () => "huawei",
+            [],
+            undefined,
+            undefined,
+            undefined,
+            routeOf
+        );
+        expect(only.dispatch).toEqual([]);
+        expect(only.deviceLines).toHaveLength(1);
+    });
+
+    it("a repair of a device issue goes to the device host only", () => {
+        const repair = {
+            number: 1,
+            pr: 9001,
+            branch: "feat/issue-1",
+            model: "sonnet",
+        };
+        const empty = picked([]);
+        const wrong = planDispatch(
+            empty,
+            { free: ["huawei"], online: ["huawei"] },
+            () => null,
+            [repair],
+            undefined,
+            undefined,
+            undefined,
+            routeOf
+        );
+        expect(wrong.dispatch).toEqual([]);
+        expect(wrong.deviceLines).toHaveLength(1);
+        const right = planDispatch(
+            empty,
+            { free: ["huawei", "macbook"], online: ["huawei", "macbook"] },
+            () => null,
+            [repair],
+            undefined,
+            undefined,
+            undefined,
+            routeOf
+        );
+        expect(right.dispatch).toMatchObject([{ issue: 1, host: "macbook" }]);
+    });
+
+    it("an unmapped label and two device labels are dispatched nowhere, one line each", () => {
+        const odd: Record<number, string[]> = {
+            3: ["ready-for-agent", "device:typo"],
+            4: ["ready-for-agent", "device:mac", "device:other"],
+        };
+        const route = (n: number) => deviceRoute(odd[n], DEVICES);
+        expect(route(3)).toEqual({ kind: "unmapped", device: "device:typo" });
+        expect(route(4).kind).toBe("several");
+        const plan = planDispatch(
+            pick({
+                issues: queue(odd),
+                config: { ...CONFIG, batchCap: 5 },
+                port: port(odd),
+                trust: TRUST,
+                provenance: OWNED([3, 4]),
+                claims: facts([], [], [], []),
+            }),
+            { free: ["huawei", "macbook"], online: ["huawei", "macbook"] },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            undefined,
+            route
+        );
+        expect(plan.dispatch).toEqual([]);
+        expect(plan.deviceLines).toHaveLength(2);
+    });
+
+    it("parseDeviceHosts keeps only device:* keys naming a host", () => {
+        expect(
+            parseDeviceHosts({
+                "device:mac": "macbook",
+                "device:x": "",
+                other: "huawei",
+            })
+        ).toEqual({ "device:mac": "macbook" });
+        expect(parseAfkDispatchConfig({ afkDispatch: {} }).deviceHosts).toEqual(
+            {}
+        );
+    });
+});
+
+describe("device pre-flight (issue #13902)", () => {
+    const D = { "device:mac": "macbook" };
+    it("stops on a mismatched or unknown host, before any claim", () => {
+        const l = ["ready-for-agent", "device:mac"];
+        expect(devicePreflight(l, D, "huawei")).toMatch(/not claimed/);
+        expect(devicePreflight(l, D, null)).toMatch(/unknown/);
+        expect(devicePreflight(l, D, "macbook")).toBeNull();
+        expect(devicePreflight(["ready-for-agent"], D, "huawei")).toBeNull();
+        expect(devicePreflight(["device:typo"], D, "macbook")).toMatch(
+            /no host/
+        );
+    });
+    it("resolves the host from the runner name, else TOLARIA_HOST", () => {
+        expect(machineHost({ RUNNER_NAME: "huawei-pass-2" })).toBe("huawei");
+        expect(machineHost({ TOLARIA_HOST: " macbook " })).toBe("macbook");
+        expect(machineHost({})).toBeNull();
     });
 });
