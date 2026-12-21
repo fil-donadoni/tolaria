@@ -1,5 +1,9 @@
 # The Playbook's first reading on the exam (issue #11347, ADR 0187 Decision 9)
 
+> **Later reading:** the same exam, on the store the breadth round left, read
+> by likeness and by the Playbook Policy: `playbook-policy-first-reading.md`
+> (issue #12508, 2026-12-21).
+
 > **Measured at** `bbb303863` on 2026-12-07, 18:28–22:53 Rome. That commit is
 > the base `6bea47d75` (`origin/staging`) plus the commit of this note's PR
 > that adds the Playbook arm. It was rebased before landing, so the sha is on
