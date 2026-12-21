@@ -309,6 +309,11 @@ answer than an entry. The export alone keeps the exam side out.
 - It exports no designated record that a [ruling](#g-ruling) does not admit.
 - It exports no position of the [must tier](#g-must-tier)'s held-out fifth,
   no [variant](#g-variant) of one, and no entry of any source standing on one.
+- When a `--store` file holds a Parallel Scenario (`playbook:parallel`,
+  issue #13803), it exports no [must-tier](#g-must-tier) entry at all and no
+  entry of any source standing on a `must` position or a variant of one — a
+  `--store` file's included: every original stays the test the Policy is
+  read against ([Parallel Scenarios](playbook-synthetic.md#parallel-scenarios)).
 - It exports no entry the [separability gate](#g-separability-gate) refuses,
   of any source, and never changes a `--store` file.
 

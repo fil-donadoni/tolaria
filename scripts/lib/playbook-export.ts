@@ -88,8 +88,13 @@ export type PlaybookExportSummary = {
         entries: number;
         refusals: { verdictId: string; refused: string }[];
     };
-    /** The `must` tier as a source (issue #12050). */
+    /** The `must` tier as a source (issue #12050); absent when the store
+     *  holds Parallel Scenarios, which keep every original out. */
     must?: MustTierExportCounts;
+    /** Present when the store holds Parallel Scenarios (issue #13803): how
+     *  many were offered to the gate, and how many store-file entries were
+     *  withheld as originals. */
+    parallel?: { entries: number; withheldFromStoreFiles: number };
     /** The separability gate over the whole store (issue #12172). */
     separability?: PlaybookExportSeparability;
     /** The curve fitted over the whole store (issue #12048). */
@@ -214,6 +219,12 @@ export function formatPlaybookExport(
             `  must-tier entries ${m.entries}, refused ${m.refusals.length}`,
             ...m.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`),
             `  variants ${v.generated}: admitted ${v.admitted}, dropped ${v.droppedByBrain + v.droppedByLowering} (${v.droppedByBrain} the Brain does not answer, ${v.droppedByLowering} that do not lower)`
+        );
+    }
+    const p = summary.parallel;
+    if (p !== undefined) {
+        lines.push(
+            `  Parallel Scenarios ${p.entries}: the must tier is not exported, every original held out (${p.withheldFromStoreFiles} --store entries withheld)`
         );
     }
     const g = summary.separability;

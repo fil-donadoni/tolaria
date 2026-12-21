@@ -85,6 +85,25 @@ describe("playbook:export report", () => {
         expect(text).toContain("v1-abc: no candidate agrees");
     });
 
+    it("says the must tier is held out when the store holds Parallel Scenarios (issue #13803)", () => {
+        const text = formatPlaybookExport(
+            {
+                store: 0,
+                exam: 0,
+                playbookSide: 0,
+                entries: 0,
+                refusals: [],
+                parallel: { entries: 12, withheldFromStoreFiles: 3 },
+            },
+            "cafe",
+            "/tmp/e.jsonl"
+        );
+        expect(text).toContain(
+            "Parallel Scenarios 12: the must tier is not exported, every original held out (3 --store entries withheld)"
+        );
+        expect(text).not.toContain("must positions");
+    });
+
     it("says no designated record was read without --rulings", () => {
         const summary = {
             store: 0,
