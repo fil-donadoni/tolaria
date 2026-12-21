@@ -329,3 +329,25 @@ describe("CardPreviewBody renders a split card's halves as separate sections (CR
         expect(all.split("Return target permanent").length - 1).toBe(1);
     });
 });
+
+describe("CardPreviewBody renders the Loyalty line (CR 306.5b, issue #13745)", () => {
+    afterEach(cleanup);
+
+    it("prints the starting loyalty of a planeswalker built by the real builder", () => {
+        const walker = getCardByName("Liliana of the Veil");
+        const { container } = render(
+            <CardPreviewBody {...buildPreviewBody(walker.id)} size="sm" />
+        );
+        expect(container.textContent).toContain(`Loyalty ${walker.loyalty}`);
+    });
+
+    it("prints no Loyalty line for a creature", () => {
+        const { container } = render(
+            <CardPreviewBody
+                {...buildPreviewBody(getCardByName("Serra Angel").id)}
+                size="sm"
+            />
+        );
+        expect(container.textContent).not.toContain("Loyalty");
+    });
+});

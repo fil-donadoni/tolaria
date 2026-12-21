@@ -1414,3 +1414,78 @@ describe("buildPreviewBody — announced X on the stack (CR 601.2b)", () => {
         expect(body.chosenX).toBeNull();
     });
 });
+
+describe("buildPreviewBody — Loyalty line (CR 306.5b, issue #13745)", () => {
+    const LILIANA = getCardByName("Liliana of the Veil");
+
+    function walker(
+        counters: Record<string, number> | undefined,
+        zone: CardInstance["zone"] = "battlefield"
+    ): CardInstance {
+        return {
+            id: "pw-1",
+            card: { id: LILIANA.id },
+            types: LILIANA.types,
+            subtypes: LILIANA.subtypes ?? [],
+            staticAbilities: [],
+            controllerId: "p1",
+            ownerId: "p1",
+            zone,
+            isTapped: false,
+            isSummoningSick: false,
+            counters,
+        } as unknown as CardInstance;
+    }
+
+    it("off the battlefield prints the Starting Loyalty", () => {
+        const body = buildPreviewBody(LILIANA.id);
+        expect(body.loyaltyDisplay).toEqual({
+            current: LILIANA.loyalty,
+            base: undefined,
+            modified: false,
+        });
+    });
+
+    it("on the battlefield with the starting count shows the value alone", () => {
+        const body = buildPreviewBody(
+            LILIANA.id,
+            walker({ loyalty: LILIANA.loyalty! })
+        );
+        expect(body.loyaltyDisplay).toEqual({
+            current: LILIANA.loyalty,
+            base: undefined,
+            modified: false,
+        });
+    });
+
+    it("on the battlefield with a different count adds the printed value", () => {
+        const body = buildPreviewBody(LILIANA.id, walker({ loyalty: 5 }));
+        expect(body.loyaltyDisplay).toEqual({
+            current: 5,
+            base: LILIANA.loyalty,
+            modified: true,
+        });
+        expect(body.counterDisplays.some((c) => c.type === "loyalty")).toBe(
+            false
+        );
+    });
+
+    it("a non-planeswalker holding loyalty counters shows its current Loyalty", () => {
+        const bear = {
+            ...walker({ loyalty: 2 }),
+            card: { id: SERRA.id },
+            types: SERRA.types,
+            subtypes: SERRA.subtypes ?? [],
+        } as CardInstance;
+        const body = buildPreviewBody(SERRA.id, bear);
+        expect(body.loyaltyDisplay).toEqual({
+            current: 2,
+            base: undefined,
+            modified: false,
+        });
+    });
+
+    it("a creature with no loyalty has no Loyalty line", () => {
+        expect(buildPreviewBody(SERRA.id).loyaltyDisplay).toBeNull();
+    });
+});

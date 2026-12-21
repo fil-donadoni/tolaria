@@ -63,6 +63,7 @@ export default function CardPreviewFace({
     basePower,
     baseToughness,
     ptModified,
+    loyaltyDisplay,
     counterDisplays,
     notedMana,
     colorName,
@@ -277,6 +278,31 @@ export default function CardPreviewFace({
                                 className={`text-danger-strong ${ptBaseSize} font-normal`}
                             >
                                 ({basePower}/{baseToughness})
+                            </span>
+                        )}
+                    </div>
+                )}
+                {loyaltyDisplay && (
+                    <div
+                        className={`text-right font-semibold ${ptSize} border-t border-border-subtle pt-2 flex justify-end items-baseline gap-2`}
+                    >
+                        <span
+                            className={
+                                !loyaltyDisplay.modified
+                                    ? "text-text"
+                                    : loyaltyDisplay.current >
+                                        (loyaltyDisplay.base ?? 0)
+                                      ? "text-success-strong"
+                                      : "text-danger-strong"
+                            }
+                        >
+                            Loyalty {loyaltyDisplay.current}
+                        </span>
+                        {loyaltyDisplay.modified && (
+                            <span
+                                className={`text-danger-strong ${ptBaseSize} font-normal`}
+                            >
+                                ({loyaltyDisplay.base})
                             </span>
                         )}
                     </div>
