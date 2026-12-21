@@ -17,6 +17,7 @@ import { playLandFaceDefinition } from "./modalLandPlay";
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { permanentGiveUpCostLegs } from "./constants";
 import { getAlternativeCost } from "./alternativeCost";
+import { isLoyaltyAbility } from "./loyalty";
 
 type Named = { id: string; card: Record<string, unknown> };
 
@@ -222,6 +223,41 @@ function castCostPhrase(
     );
 }
 
+/** CR 606.2 — a loyalty ability named the way players say it: by its loyalty
+ *  cost, signed as printed (` +2`, ` 0`, ` −5`). Abilities of one permanent
+ *  that share a cost are numbered in printed order (` +1 (1)`, ` +1 (2)`);
+ *  `""` for an ability that is not a loyalty ability. */
+function loyaltyCostLabel(
+    state: GameState,
+    move: Extract<Move, { kind: "activate-ability" }>
+): string {
+    const source = findNamedCard(state, move.cardInstanceId);
+    if (!source) return "";
+    const loyaltyCosts: { id: string; cost: number }[] = [];
+    const abilities = getEffectiveActivatedAbilities(source);
+    for (let i = 0; i < abilities.length; i++) {
+        const { ability } = abilities[i];
+        if (isLoyaltyAbility(ability)) {
+            loyaltyCosts.push({
+                id: ability.id,
+                cost: ability.cost.loyalty ?? 0,
+            });
+        }
+    }
+    const own = loyaltyCosts.find((a) => a.id === move.abilityId);
+    if (!own) return "";
+    const signed =
+        own.cost > 0
+            ? `+${own.cost}`
+            : own.cost < 0
+              ? `\u2212${-own.cost}`
+              : "0";
+    const twins = loyaltyCosts.filter((a) => a.cost === own.cost);
+    return twins.length > 1
+        ? ` ${signed} (${twins.indexOf(own) + 1})`
+        : ` ${signed}`;
+}
+
 /** A target named as a trace reads it: a player by name, a card by its name. */
 export function targetLabel(
     state: GameState,
@@ -407,7 +443,7 @@ export function describeMove(
             const mode = move.chosenModeIds?.length
                 ? ` [${move.chosenModeIds.join(", ")}]`
                 : "";
-            return `activate ${name}${x}${mode}${activationCostPhrase(state, move, nameOf)}${withTargets(state, move.targets, nameOf)}`;
+            return `activate ${name}${loyaltyCostLabel(state, move)}${x}${mode}${activationCostPhrase(state, move, nameOf)}${withTargets(state, move.targets, nameOf)}`;
         }
         case "activate-mana-ability": {
             // CR 605.3a — a decision-cost activation (issue #3990) names what
