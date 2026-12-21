@@ -1009,7 +1009,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Barter in Blood",
             "Demon's Disciple",
             "Keldon Twilight",
-            // -1/-1 counters put on a target creature (CR 704.5f).
+            // -1/-1 counters put on a target creature (CR 122.1a).
             "Contagion Clasp",
             "Grim Poppet",
             // A static -N/-N, or an ability that takes its bearer granted to

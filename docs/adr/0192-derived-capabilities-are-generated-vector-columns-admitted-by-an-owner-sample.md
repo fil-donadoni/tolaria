@@ -21,7 +21,8 @@ firing count and unread shapes, the bodies no rule can read, and where the
 unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Capability as one
 more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
 `ramp` and the hate role have rules (issue #13075); `removal` and `ramp`
-have samples drawn (seed 14), not yet judged; so has the hate role of
+have samples drawn (seed 14), not yet judged, the `removal` enabler's read
+twice and drawn again (issue #13732); so has the hate role of
 `in-graveyard`, `ramp` and `go-wide` (issue #13447), the `go-wide` one
 drawn again after the owner's reading (issue #13733). `direct-damage` has
 rules and both samples drawn (seed 14), not yet judged (issue #13548);
@@ -285,7 +286,8 @@ paying the card back and a Saga chapter stay out. Three samples are drawn —
 (Path to Exile, Fatal Push, Damnation) are among the recall nominees. The
 `ramp` payoff sample is redrawn at the bar of 4, the `ramp` enabler sample
 with the mana once, the `removal` enabler sample after the owner's reading
-(issue #13536), and the `ramp` enabler sample again after the owner's
+(issue #13536) and after the second (issue #13732: untap locks, shrinking
+Auras, each player's edicts, -1/-1 counters, combat partners), and the `ramp` enabler sample again after the owner's
 reading (issue #13538): a land that adds more than a land drop's one mana
 (Ancient Tomb, Gaea's Cradle), an amount read off the game, an untap of any
 permanent its controller may pick among their lands; no filter, no blink.
