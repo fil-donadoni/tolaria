@@ -781,6 +781,14 @@ _Avoid_: Implicit verdict, auto-label, inferred judgement
 A language model's answer to one decision — the position, the candidate moves and the one it picks, as a **Verdict** holds them — given outside any game. Never a **Verdict**, which is a player's, and never an **Attestation**: it is a class of its own, and it enters the **Playbook** as an entry of its own source kind, only in a **Decision Class** where the model's answers, measured on players' **Verdicts** it was never shown, agree with players more often than the **Brain** does. It is never given on a position from the exam side of any source. Players' **Verdicts** are what it is measured against, so they are never replaced by it.
 _Avoid_: LLM verdict, generated verdict, auto-label, **Attestation**
 
+**Suspect Verdict**:
+A **Synthetic Verdict** in the **Playbook** that a cheap signal marks as probably wrong, before anyone has judged it again: the store, asked the entry's own question with the entry's game left out, proposes another move — ranked by how confident that contrary proposal is — or a second judge answers otherwise. A wrong entry with no near neighbour is never a suspect: the signal sees errors only where the store is dense. Only a suspect is ever re-judged — never the whole store. Re-judged three times by its own judge, it is overwritten when all three answers agree on another move, kept when all three confirm it, and becomes an **Unsettled Verdict** otherwise.
+_Avoid_: Flagged verdict, doubtful entry, bad verdict
+
+**Unsettled Verdict**:
+A **Suspect Verdict** whose judge, asked again three times, did not give one answer all three times. It leaves the **Playbook** until the owner has looked: a judgement the model itself is unsure of would steer the **Brain** with a confidence it does not have. The owner reads a sample of them, spread over **Decision Classes** and decks, and decides whether they come back with a ruled answer or by a rule for their class.
+_Avoid_: Quarantined verdict (quarantine is the **Oracle Compiler**'s word), unstable entry
+
 **Eval Pair**:
 Two positions ordered by a **Verdict** — the board after the right move against the board after any other candidate — checked against the **Evaluation** alone: no search, microseconds. The **Evaluation**'s own correctness metric, as the **Test Position** is the search's: a test position proves a forced play is not missed, an eval pair proves the value function orders two boards the way a player would.
 _Avoid_: Eval test, weight test, position test
