@@ -599,14 +599,15 @@ function netsLandFrom(def: ExpandedCardDefinition): NeedHome | null {
 }
 
 /** Whether a land's site spends the land itself: its script sacrifices
- *  it, or it is an ability whose cost does. */
+ *  it, it fires as the land leaves play (Flagstones of Trokair replaces
+ *  itself), or it is an ability whose cost spends it. */
 function spendsTheLand(
     site: ScriptedSite,
     def: ExpandedCardDefinition
 ): boolean {
     if (scriptSpendsItself([site])) return true;
     const match = /^activatedAbilities\[(\d+)\]$/.exec(site.site);
-    if (match === null) return false;
+    if (match === null) return leavesPlay(site, def);
     const cost = (def.activatedAbilities ?? [])[Number(match[1])]?.cost;
     return (
         cost !== undefined &&

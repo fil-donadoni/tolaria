@@ -948,6 +948,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: [
             "Forest",
             "Polluted Delta",
+            // A land that replaces itself as it leaves play nets none.
+            "Flagstones of Trokair",
             "Manamorphose",
             "Rapturous Moment",
             "Deconstruct",
