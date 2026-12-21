@@ -436,6 +436,10 @@ import {
 } from "./layers";
 import type { LayerStateView } from "./layers";
 import {
+    anyDamageUnpreventableStatic,
+    type UnpreventableStateView,
+} from "./combatDamagePrevention";
+import {
     getMadnessCost,
     markMadnessExiled,
     openMadnessCastWindow,
@@ -7715,17 +7719,27 @@ export function anyDamageLockOnBoard(state: GameState): boolean {
     );
 }
 
-/** CR 615.12 (issue #3303) — is the GAME-scoped "damage can't be prevented this
- *  turn" lock up (Stomp)?
+/** CR 615.12 — is the GAME-scoped "damage can't be prevented" lock up right
+ *  now, by either provenance: the turn-scoped flag a resolved spell left
+ *  ("Damage can't be prevented this turn", Stomp, CR 611.2a), or a
+ *  permanent's static ability ("Damage can't be prevented", Leyline of
+ *  Punishment, CR 611.3a), in force while that permanent is.
  *
  *  Recipient-agnostic and source-agnostic by construction, which is exactly
  *  what distinguishes it from its two neighbours: `isDamageLockedTarget`
  *  (Whippoorwill) asks about ONE recipient, and the
  *  `combat-damage-unpreventable` static (Questing Beast) asks about ONE source
  *  in combat only. Every damage sink ORs this into the `unpreventable` boolean
- *  it already computes; nothing reads the raw field. */
-export function isDamageUnpreventableThisTurn(state: GameState): boolean {
-    return state.damageUnpreventableThisTurn === true;
+ *  it already computes; nothing reads the raw field. The view is structural:
+ *  the fat `GameState` and the projected wire state both satisfy it. */
+export function isDamageUnpreventableThisTurn(
+    state: Pick<GameState, "damageUnpreventableThisTurn"> &
+        Pick<UnpreventableStateView, "players">
+): boolean {
+    return (
+        state.damageUnpreventableThisTurn === true ||
+        anyDamageUnpreventableStatic(state)
+    );
 }
 
 /** Deals `amount` damage from an explicit battlefield-permanent source to a

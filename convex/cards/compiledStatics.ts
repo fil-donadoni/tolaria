@@ -68,6 +68,7 @@ import type {
     PTAmount,
     StaticActivationRestriction,
     StaticCastPermission,
+    StaticDamageUnpreventable,
     StaticEffect,
     StaticEffectContext,
     StaticEffectStateView,
@@ -717,6 +718,13 @@ export type CompiledStaticEffect =
      * (`gre/staticPlayerRestrictions.ts`), with no predicate to rebuild.
      */
     | StaticPlayerRestriction
+    /**
+     * CR 615.12 / 611.3a — "Damage can't be prevented": the engine's own
+     * effect verbatim, by the same argument. `StaticDamageUnpreventable`
+     * carries only an id, read live by `isDamageUnpreventableThisTurn`
+     * (`gre/state.ts`), with no predicate to rebuild.
+     */
+    | StaticDamageUnpreventable
     /**
      * CR 602.5 / 605.1a — "Activated abilities of <permanents> can't be
      * activated": the fourth member that is the engine's own effect verbatim.
@@ -1509,6 +1517,9 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
             return descriptor;
         // CR 119.7 — verbatim, by the same argument.
         case "player-restriction":
+            return descriptor;
+        // CR 615.12 — verbatim, by the same argument.
+        case "damage-unpreventable":
             return descriptor;
         // CR 602.5 — verbatim, by the same argument.
         case "activation-restriction":

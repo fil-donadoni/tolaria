@@ -607,6 +607,10 @@ export type StaticClauseIR =
     /** CR 119.7 / 611.3a — "Players can't gain life": no player gains life
      *  while the source is on the battlefield. */
     | { readonly kind: "players-cant-gain-life" }
+    /** CR 615.12 / 611.3a — "Damage can't be prevented": no damage is
+     *  prevented, from any source to any recipient, while the source is on
+     *  the battlefield. */
+    | { readonly kind: "damage-cant-be-prevented" }
     /** CR 402.2 / 514.1 — "You have no maximum hand size" / "Players have no
      *  maximum hand size": the cleanup-step discard never applies to the
      *  holder. `holders` is whose maximum hand size is removed — the source's
@@ -4363,6 +4367,29 @@ const playersCantGainLifeRule: Rule<StaticClauseIR> = rule(
             : fail("not the each-player life-gain lock template", span)
 );
 
+// ── Frame: the game-wide prevention lock (CR 615.12) ───────────────────────
+
+/**
+ * "Damage can't be prevented." (Leyline of Punishment, Sunspine Lynx,
+ * Everlasting Torment, Spider-Punk.) CR 615.12: unpreventable damage passes
+ * every applicable prevention effect, and an existing shield is not reduced by
+ * it; CR 611.3a: a static ability's effect applies at any given moment to
+ * whatever its text indicates, so the lock holds exactly while the source
+ * does. Every source, every recipient, combat or not. A duration ("… this
+ * turn", Stomp's one-shot), a scoped subject ("Combat damage …", "Damage that
+ * would be dealt by …") or a second clause ("… or redirected") differs from
+ * the exact match and stays refused.
+ */
+const DAMAGE_CANT_BE_PREVENTED = "Damage can't be prevented";
+
+const damageCantBePreventedRule: Rule<StaticClauseIR> = rule(
+    "damage can't be prevented",
+    (span): RuleResult<StaticClauseIR> =>
+        span === DAMAGE_CANT_BE_PREVENTED
+            ? ok({ kind: "damage-cant-be-prevented" as const })
+            : fail("not the game-wide prevention lock template", span)
+);
+
 // ── Frame: no maximum hand size (CR 402.2) ──────────────────────────────────
 
 /**
@@ -4521,6 +4548,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersExileFromGraveyardRule,
         playerShroudRule,
         playersCantGainLifeRule,
+        damageCantBePreventedRule,
         noMaximumHandSizeRule,
         playFromLibraryTopRule,
         flashCastCleanupSacrificeRule,

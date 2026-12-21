@@ -93,6 +93,7 @@ const KIND_MATERIALIZATION: Record<
     "permanent-guard": "recomputed",
     "player-guard": "recomputed",
     "player-restriction": "recomputed",
+    "damage-unpreventable": "recomputed",
     "combat-damage-prevention": "recomputed",
     "combat-damage-unpreventable": "recomputed",
     "cast-restriction": "recomputed",
