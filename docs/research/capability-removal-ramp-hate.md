@@ -544,7 +544,7 @@ Twiddle discarded over Sacrifice.
 
 ## The owner's reading of the `ramp` hate (issue #13736)
 
-> **Measured at `ac0c5ac0b` (2026-12-21)**, the owner's answers as issue
+> **Measured at `40266126b` (2026-12-21)**, the owner's answers as issue
 > #13736 records them; the sample of seed 14.
 
 As drawn, recall missed 17 of 30 (the budget is 6); precision passed. The
@@ -582,11 +582,14 @@ rule now reads:
 
 | Rule                   | Cards before | Cards now | Gained | Lost |
 | ---------------------- | -----------: | --------: | -----: | ---: |
-| `ramp.hate`            |          207 |       255 |     48 |    0 |
-| `removal.land.enabler` |           91 |        92 |      1 |    0 |
+| `ramp.hate`            |          215 |       255 |     40 |    0 |
+| `removal.land.enabler` |          106 |       107 |      1 |    0 |
 
-Unread `ramp` hate shapes: 36 → 10 (four enters-tapped restrictions, Tsabo's
-Web, five land type changes by counters or a chosen type).
+Before counts the `removal` edicts and keeps of issue #13732, which already
+reach eight of these cards (Destructive Flow, Mana Vortex, Global Ruin,
+Cataclysm). Unread `ramp` hate shapes: 36 → 10 (four enters-tapped
+restrictions, Tsabo's Web, five land type changes by counters or a chosen
+type).
 
 | reading                          | precision wrong | recall missed |
 | -------------------------------- | --------------: | ------------: |
@@ -597,7 +600,7 @@ The three left are imperative bodies with no script: Kudzu (the Aura moves
 on), Erosion (a payment of {1} or 1 life), Raiding Party.
 
 **Drawn again** at seed 14, `--tagger auto`, with the first draw's 17 model
-nominees. No card left the rule, but 48 joined it, so both halves are drawn
+nominees. No card left the rule, but 40 joined it, so both halves are drawn
 again: precision keeps 3 cards and has 27 new ones; recall keeps the 16
 answered cards the rule still does not tag and adds 8 Tagger nominees. None
 of the new ones is judged yet. The hate question now names the land Auras,
