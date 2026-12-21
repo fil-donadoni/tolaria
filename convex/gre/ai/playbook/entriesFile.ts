@@ -85,3 +85,96 @@ function isVectors(v: unknown): v is PlaybookVectors {
         x.candidates.every(Array.isArray)
     );
 }
+
+// ── The position an entry judges, and the Unsettled set ─────────────────────
+
+/** The position an entry judges: its game and decision index
+ *  (`<gameId>#<seq>`), or — when no game names it — its own Verdict id, a
+ *  position no other source shares. Two entries of one position are two
+ *  judgements of one decision, whatever their sources. */
+export function playbookPositionIdOf(
+    entry: Pick<PlaybookEntry, "game" | "verdictId">
+): string {
+    const game = entry.game;
+    if (game && game.gameId.length > 0 && game.seq !== undefined) {
+        return `${game.gameId}#${game.seq}`;
+    }
+    return entry.verdictId;
+}
+
+/** The Unsettled set's line layout. A reader refuses any other. */
+export const UNSETTLED_VERDICTS_SCHEMA = 1;
+
+/** An Unsettled Verdict (`GLOSSARY.md`): a re-judged position whose three
+ *  answers did not agree, out of the store until the owner has looked. One
+ *  JSON line of the Unsettled set, kept beside the store in the private
+ *  repository; every synthetic entry of `positionId` is left out of the
+ *  entries file the service loads. */
+export type UnsettledVerdict = {
+    schema: typeof UNSETTLED_VERDICTS_SCHEMA;
+    positionId: string;
+    /** The entry the re-judge asked about, and its source. */
+    entryId: string;
+    sourceId: string;
+    decisionClass: string;
+    deck: string | null;
+    /** The store's answer before the re-judge: the entry's right moves. */
+    rightIndexes: number[];
+    /** The re-judge's answers, one per pass, in pass order. */
+    answers: { verdictIndexes: number[]; move: string | null }[];
+    /** Set when the three answers agreed on a move that does not lower. */
+    refused?: string;
+};
+
+/** The Unsettled Verdicts of a set file's text. Refuses a line of another
+ *  layout, naming `name` and the line. */
+export function unsettledVerdictsOfText(
+    text: string,
+    name: string
+): UnsettledVerdict[] {
+    const out: UnsettledVerdict[] = [];
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line === "") continue;
+        const where = `${name}:${i + 1}`;
+        let value: Partial<UnsettledVerdict> | null;
+        try {
+            value = JSON.parse(line) as Partial<UnsettledVerdict> | null;
+        } catch {
+            throw new Error(`${where}: not JSON`);
+        }
+        if (
+            !value ||
+            value.schema !== UNSETTLED_VERDICTS_SCHEMA ||
+            typeof value.positionId !== "string" ||
+            value.positionId === ""
+        ) {
+            throw new Error(
+                `${where}: not an Unsettled Verdict of schema ${UNSETTLED_VERDICTS_SCHEMA}`
+            );
+        }
+        out.push(value as UnsettledVerdict);
+    }
+    return out;
+}
+
+/** `entries` without any synthetic entry standing on an Unsettled Verdict's
+ *  position: those leave the store until the owner has looked. Entries of
+ *  another source kind are kept. */
+export function withoutUnsettled<E extends PlaybookEntry>(
+    entries: readonly E[],
+    unsettled: readonly Pick<UnsettledVerdict, "positionId">[]
+): { kept: E[]; left: E[] } {
+    const positions = new Set(unsettled.map((u) => u.positionId));
+    const kept: E[] = [];
+    const left: E[] = [];
+    for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        const out =
+            e.source.kind === "synthetic" &&
+            positions.has(playbookPositionIdOf(e));
+        (out ? left : kept).push(e);
+    }
+    return { kept, left };
+}

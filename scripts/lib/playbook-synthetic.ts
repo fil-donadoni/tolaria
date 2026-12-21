@@ -210,7 +210,7 @@ export function seededStream(seed: number): () => number {
     };
 }
 
-function shuffled<T>(items: readonly T[], next: () => number): T[] {
+export function shuffled<T>(items: readonly T[], next: () => number): T[] {
     const out = [...items];
     for (let i = out.length - 1; i > 0; i--) {
         const j = Math.floor(next() * (i + 1));
@@ -451,7 +451,7 @@ export type JudgedRow = {
     usage?: JudgeUsage;
 };
 
-async function pool<T>(
+export async function pool<T>(
     jobs: readonly (() => Promise<T>)[],
     concurrency: number
 ): Promise<T[]> {
@@ -467,6 +467,73 @@ async function pool<T>(
         Array.from({ length: Math.max(1, concurrency) }, () => worker())
     );
     return out;
+}
+
+/** Ask `model` one row once, reading `texts`: the answer mapped to the
+ *  Verdict candidates the picked shown candidate stands for, or the error. */
+export async function judgeRow(
+    row: SampledRow,
+    texts: readonly GuidanceText[],
+    model: JudgeModel,
+    options: { model: string; effort: string; promptVersion: string }
+): Promise<JudgedRow> {
+    const shownPosition: JudgePosition = {
+        verdictId: row.position.positionId,
+        decisionClass: row.position.stratumClass,
+        indifferent: false,
+        board: row.judge.board,
+        candidates: row.judge.candidates.map((c) => ({
+            ...c,
+            agrees: false,
+        })),
+    };
+    const base = {
+        model: options.model,
+        effort: options.effort,
+        promptVersion: options.promptVersion,
+        textsRead: texts.map((t) => ({
+            name: t.name,
+            sha256: sha256(t.text),
+        })),
+    };
+    try {
+        const reply = await model({
+            model: options.model,
+            effort: options.effort,
+            system: systemPromptFor(texts),
+            prompt: judgePromptOf(shownPosition),
+            schema: JUDGE_ANSWER_SCHEMA,
+        });
+        const shown = row.judge.candidates[reply.candidate - 1];
+        return {
+            position: row.position,
+            answer: {
+                ...base,
+                reasoning: reply.reasoning,
+                factors: reply.factors,
+                verdictIndexes: shown ? shown.verdictIndexes : [],
+            },
+            move: shown?.label ?? null,
+            usage: reply.usage,
+            ...(shown
+                ? {}
+                : {
+                      error: `candidate ${reply.candidate} is not on the ${row.judge.candidates.length}-candidate list`,
+                  }),
+        };
+    } catch (error) {
+        return {
+            position: row.position,
+            answer: {
+                ...base,
+                reasoning: "",
+                factors: [],
+                verdictIndexes: [],
+            },
+            move: null,
+            error: error instanceof Error ? error.message : String(error),
+        };
+    }
 }
 
 /** Ask `model` every row once, each with its own texts. Refuses the whole
@@ -489,64 +556,7 @@ export async function judgeRows(
     let done = 0;
     const jobs = rows.map((row) => async (): Promise<JudgedRow> => {
         const texts = textsFor(row, options.guidance, options.guidanceMap);
-        const shownPosition: JudgePosition = {
-            verdictId: row.position.positionId,
-            decisionClass: row.position.stratumClass,
-            indifferent: false,
-            board: row.judge.board,
-            candidates: row.judge.candidates.map((c) => ({
-                ...c,
-                agrees: false,
-            })),
-        };
-        const base = {
-            model: options.model,
-            effort: options.effort,
-            promptVersion: options.promptVersion,
-            textsRead: texts.map((t) => ({
-                name: t.name,
-                sha256: sha256(t.text),
-            })),
-        };
-        let judged: JudgedRow;
-        try {
-            const reply = await model({
-                model: options.model,
-                effort: options.effort,
-                system: systemPromptFor(texts),
-                prompt: judgePromptOf(shownPosition),
-                schema: JUDGE_ANSWER_SCHEMA,
-            });
-            const shown = row.judge.candidates[reply.candidate - 1];
-            judged = {
-                position: row.position,
-                answer: {
-                    ...base,
-                    reasoning: reply.reasoning,
-                    factors: reply.factors,
-                    verdictIndexes: shown ? shown.verdictIndexes : [],
-                },
-                move: shown?.label ?? null,
-                usage: reply.usage,
-                ...(shown
-                    ? {}
-                    : {
-                          error: `candidate ${reply.candidate} is not on the ${row.judge.candidates.length}-candidate list`,
-                      }),
-            };
-        } catch (error) {
-            judged = {
-                position: row.position,
-                answer: {
-                    ...base,
-                    reasoning: "",
-                    factors: [],
-                    verdictIndexes: [],
-                },
-                move: null,
-                error: error instanceof Error ? error.message : String(error),
-            };
-        }
+        const judged = await judgeRow(row, texts, model, options);
         options.onAnswer?.(judged, ++done, rows.length);
         return judged;
     });
@@ -766,7 +776,7 @@ export function ownerSampleAgreements(n: number): number {
 
 /** `rows` grouped by `keyOf`, each group shuffled, then dealt one per group
  *  in turn, the largest group first: no single group can fill a short take. */
-function dealtAcross<R>(
+export function dealtAcross<R>(
     rows: readonly R[],
     keyOf: (r: R) => string,
     next: () => number

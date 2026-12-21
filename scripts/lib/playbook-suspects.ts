@@ -34,6 +34,7 @@ import {
     playbookJsonLines,
     playbookLeaveOutAnswer,
 } from "../../convex/gre/ai/playbook/contract";
+import { playbookPositionIdOf } from "../../convex/gre/ai/playbook/entriesFile";
 import type {
     PlaybookEntry,
     PlaybookSourceKind,
@@ -111,16 +112,11 @@ export type PlaybookSuspectCensus = {
     confidence: number[];
 };
 
-/** The position an entry judges: its game and decision index, or — when no
- *  game names it — its own Verdict id, a position no other source shares. */
+/** The position an entry judges (`playbookPositionIdOf`). */
 export function suspectPositionId(
     entry: Pick<PlaybookEntry, "game" | "verdictId">
 ): string {
-    const game = entry.game;
-    if (game && game.gameId.length > 0 && game.seq !== undefined) {
-        return `${game.gameId}#${game.seq}`;
-    }
-    return entry.verdictId;
+    return playbookPositionIdOf(entry);
 }
 
 /** The candidate keys an entry holds right. */

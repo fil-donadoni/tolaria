@@ -5,6 +5,7 @@
 
 import type { ScenarioSpec } from "../../../debugScenarioSpec";
 import type { VerdictCandidate } from "../verdicts/types";
+import type { PlaybookSource } from "./types";
 
 /** Where a position comes from: a Bot-against-Bot game, or an opening hand
  *  dealt from a named deck's list with no game played (`dealt`, issue
@@ -74,3 +75,14 @@ export type SyntheticAnswer = Omit<
     SyntheticProvenance,
     "gameSource" | "pool" | "deck" | "plan" | "botAgrees" | "holeKind"
 > & { verdictIndexes: number[] };
+
+/** The source id of a Synthetic Verdict: the model, its effort and the
+ *  prompt version — one source per way of judging. */
+export function syntheticSourceOf(
+    answer: Pick<SyntheticAnswer, "model" | "effort" | "promptVersion">
+): PlaybookSource {
+    return {
+        id: `synthetic:${answer.model}:${answer.effort}:${answer.promptVersion}`,
+        kind: "synthetic",
+    };
+}

@@ -595,6 +595,100 @@ neighbour stays unseen until coverage grows around it.
   - neighbour suspects per contrary source kind;
   - the confidence distribution, in buckets.
 
+## Re-judging a slice
+
+`playbook:suspects` finds the entries to look at; `rejudge` asks them again
+and settles each by a fixed rule, so the store is cleaned without re-judging
+all of it (about $0.04 a position). Code:
+`scripts/lib/playbook-synthetic-rejudge.ts` (issue #13799).
+
+```bash
+R=~/playbook-runs/rejudge-1             # a new directory outside the checkout
+bun run playbook:synthetic rejudge-plan --run $R --store <synthetic entries.jsonl>[,…] \
+    --from <the runs that judged them>[,…] --guidance ../tolaria-playbook \
+    [--suspects $RUN/suspects.jsonl [--min-confidence 0.5]] [--source <id>] \
+    [--texts-read <name|sha256>] [--class <Decision Class>] [--deck <deck id>]
+bun run playbook:synthetic rejudge --run $R [--concurrency 4] [--sample 75]
+```
+
+- **The slice.** The Synthetic Verdicts of the `--store` files every given
+  filter holds for: in the suspects file (a neighbour suspect below
+  `--min-confidence` left out; a suspect of the judges alone has no
+  confidence and always passes), of a `source.id`, having read a text (by
+  name or content hash), of a Decision Class, of a deck. One question per
+  position, asked of the first entry of the slice on it.
+- **`rejudge-plan` asks nothing.** It prints the slice's size per Decision
+  Class and per deck, the positions it cannot ask and why, and the estimate
+  (three answers per position, list-price equivalent): the numbers to
+  approve. A position is not asked when no `--from` run rendered it
+  (`rendered.jsonl`), when the rendered candidates are not the entry's, or
+  when a text the entry read is no longer in the guidance directory (texts
+  are found by the content hash the entry recorded).
+- **Its own judge, three times.** Each position is asked three times with
+  the entry's model, effort and texts, on the board its run rendered. The
+  prompt is this build's: an entry judged under an earlier prompt version is
+  re-judged under another source, which the plan counts. No other model
+  votes. Answers are kept as they come (`rejudge.partial.jsonl`): a re-run
+  asks only the passes missing.
+- **The settling**, per position:
+
+    | Answers                                   | Outcome                                                                     |
+    | ----------------------------------------- | --------------------------------------------------------------------------- |
+    | 3-0 on another move                       | **overwritten**: the entry is replaced by the new answer's (lowered again)   |
+    | 3-0 on the store's move                   | **confirmed**: the entry unchanged                                          |
+    | 2-1 either way, three different answers   | **Unsettled**: out of the store, listed in the Unsettled set                |
+    | 3-0 on a move that does not lower         | **Unsettled**, with the refusal (a class not admitted, a board that no longer rebuilds) |
+    | a pass with no answer                     | **unanswered**: the entry unchanged; re-run `rejudge`                       |
+
+- **What it writes** in `$R`, all private: `entries.jsonl`, the `--store`
+  files settled (it replaces them); `unsettled.jsonl`, the Unsettled set;
+  `rejudged.jsonl`, the old answer beside the new for every position;
+  `rejudge-report.txt`; `unsettled-sample.md`.
+- **The report** (counts only, may be quoted): per Decision Class and per
+  deck, re-judged, flipped (overwritten), confirmed, Unsettled, unanswered,
+  and the flips read both ways side by side — the largest block of one
+  direction (`attack → pass`: a Guideline's systematic error) beside how
+  many directions they spread over (noise).
+- **The owner's sample.** `unsettled-sample.md` holds `--sample` Unsettled
+  Verdicts (default 75), dealt across Decision Class × deck, in the review
+  file format: upload it to the Playbook review on `/admin/verdicts`. Each
+  position shows the store's answer and the three answers above the board;
+  the board's **model** mark is the store's answer.
+
+### What happens to the earlier Verdict of the same position
+
+An entry id is the digest of the judgement's Verdict id, its `source`
+(`synthetic:<model>:<effort>:<promptVersion>`, kind `synthetic`) and its game
+(`playbookEntryIdOf`); `textsRead` is not in it. A Synthetic Verdict's
+Verdict id holds its position, its candidates **and its answer**. So:
+
+- a confirmed entry is the same entry, same id;
+- an overwritten entry is a **new id** — the same source with another answer
+  is another judgement — and so is one re-judged under another prompt
+  version. `playbook-service load` upserts by id: loading the new entry
+  alone would leave the old one beside it.
+
+Hence **never two synthetic entries side by side on one position**: the
+re-judge writes the whole store file again. On a settled position it keeps
+the one settled entry and drops every other synthetic entry there (another
+source's included); an Unsettled position keeps none. The new file replaces
+the old one in `playbook:export --store`, and the export's file is loaded
+whole with `playbook-service load --replace` (`docs/guides/playbook-repo.md`).
+
+### The Unsettled set
+
+An [Unsettled Verdict](#g-unsettled-verdict) leaves the store until the
+owner has looked. The set is a JSON Lines file kept beside the store in the
+private repository (`unsettled.jsonl`: one line per position — `positionId`,
+the entry and its source, its class and deck, the store's right moves, the
+three answers, and `refused` when a unanimous answer did not lower). Append
+each round's `$R/unsettled.jsonl` to it. `playbook:export --unsettled
+<set>` leaves out every synthetic entry of its `--store` files standing on
+a position of the set, so a store file that still holds one (an older run's
+`entries.jsonl`) cannot bring it back. A position comes back by the owner's
+ruling: its line leaves the set and its entry enters with the answer the
+owner ruled.
+
 ## The rules it keeps
 
 - **The decks.** The in-code presets, every Preset Deck list that is fully
@@ -669,3 +763,9 @@ A Synthetic Verdict that a cheap signal marks as probably wrong before anyone
 judges it again: the store, asked the entry's question with its game left
 out, proposes another move, or a second judge answers otherwise
 (`GLOSSARY.md`).
+
+### <a id="g-unsettled-verdict"></a>Unsettled Verdict
+
+A re-judged Synthetic Verdict whose three answers did not agree on one move
+(or agreed on one that does not lower): it leaves the store and waits in the
+Unsettled set for the owner's diagnosis (`GLOSSARY.md`).

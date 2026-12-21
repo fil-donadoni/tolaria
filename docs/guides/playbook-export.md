@@ -28,6 +28,7 @@ bun run playbook:export -- --out ~/playbook/entries.jsonl --rulings ~/code/mtg/t
 | `--out <file>`    | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout                                                                                                                      |
 | `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read                                            |
 | `--store <files>` | none              | The store's other entries files, comma-separated (the lowered Synthetic Verdicts): read, never written; their entries pass the [gate](#g-separability-gate) with this export's and go to `--out` |
+| `--unsettled <files>` | none          | The [Unsettled sets](playbook-synthetic.md#the-unsettled-set), comma-separated: every synthetic entry of the `--store` files standing on one of their positions is left out of `--out` until the owner has looked; needs `--store` |
 | `--variants <k>`  | every kind        | The [variants](#g-variant) generated around each `must` entry: `none`, or some of `life,hand,land`                                                                                               |
 | `--suite`         | off               | Writes [the suite](#the-suite) instead: every original `must` and Must-not entry, no variant; refused beside `--rulings`, `--store` or `--variants`                                              |
 

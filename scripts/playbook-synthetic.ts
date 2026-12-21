@@ -102,6 +102,31 @@ import { playbookSideOfGame } from "../convex/gre/ai/playbook/split";
 import { CLASS_OF_MOVE_KIND } from "../convex/gre/ai/verdicts/coverage";
 import { parseReviewFile } from "../convex/playbookReviewFile";
 import {
+    playbookEntriesOfFiles,
+    playbookPositionIdOf,
+} from "../convex/gre/ai/playbook/entriesFile";
+import type { PlaybookEntry } from "../convex/gre/ai/playbook/types";
+import {
+    formatRejudgePlan,
+    formatRejudgeReport,
+    guidanceIndexOf,
+    isRejudgeCommand,
+    overwriteRows,
+    parseRejudgeArgs,
+    planRejudge,
+    rejudgeItems,
+    selectRejudgeSlice,
+    settledStore,
+    settleRejudge,
+    suspectEntryIdsOf,
+    unsettledOwnerSample,
+    type RejudgeAnswer,
+    type RejudgeArgs,
+    type RejudgeItem,
+    type RejudgeMissing,
+    type RejudgeStoreEntry,
+} from "./lib/playbook-synthetic-rejudge";
+import {
     formatPairedReport,
     isTimeout,
     modelCall,
@@ -683,8 +708,199 @@ function bottomingReport(root: string, run: string): void {
     }
 }
 
+const REJUDGE_PLAN_FILE = "rejudge-plan.json";
+
+/** Every `.md` file under `dir`, paths relative to it. */
+function markdownFiles(
+    dir: string,
+    rel = ""
+): { path: string; text: string }[] {
+    const out: { path: string; text: string }[] = [];
+    for (const name of readdirSync(join(dir, rel))) {
+        const path = rel ? `${rel}/${name}` : name;
+        if (statSync(join(dir, path)).isDirectory()) {
+            out.push(...markdownFiles(dir, path));
+        } else if (name.endsWith(".md")) {
+            out.push({ path, text: readFileSync(join(dir, path), "utf8") });
+        }
+    }
+    return out;
+}
+
+function writeJsonLines(path: string, rows: readonly unknown[]): void {
+    writeFileSync(path, rows.map((r) => JSON.stringify(r) + "\n").join(""));
+}
+
+/** `rejudge-plan`: the slice, its renderings and texts found, and what it
+ *  would cost — before any question (issue #13799). */
+function rejudgePlan(run: string, args: RejudgeArgs): void {
+    const store = args.store.map((f) => resolve(f));
+    const entries = playbookEntriesOfFiles(
+        store.map((name) => ({ name, text: readFileSync(name, "utf8") }))
+    ) as RejudgeStoreEntry[];
+    const suspects = args.suspects
+        ? suspectEntryIdsOf(
+              readFileSync(resolve(args.suspects), "utf8"),
+              args.suspects,
+              args.minConfidence
+          )
+        : undefined;
+    const slice = selectRejudgeSlice(entries, {
+        ...(suspects ? { suspects } : {}),
+        ...(args.sources ? { sources: args.sources } : {}),
+        ...(args.textsRead ? { textsRead: args.textsRead } : {}),
+        ...(args.classes ? { classes: args.classes } : {}),
+        ...(args.decks ? { decks: args.decks } : {}),
+    });
+    const rendered = args.from.flatMap((dir) => {
+        const file = join(resolve(dir), "rendered.jsonl");
+        if (!existsSync(file))
+            throw new Error(`no rendered positions at ${file}`);
+        return readJsonLines<SampledRow>(file);
+    });
+    const guidance = guidanceIndexOf(
+        markdownFiles(resolve(args.guidance as string))
+    );
+    const { items, missing } = planRejudge(
+        slice,
+        rendered,
+        guidance,
+        JUDGE_PROMPT_VERSION
+    );
+    writeFileSync(
+        join(run, REJUDGE_PLAN_FILE),
+        JSON.stringify({ store, items, missing })
+    );
+    console.log(formatRejudgePlan(items, missing));
+    console.log(`\nthe slice (private): ${join(run, REJUDGE_PLAN_FILE)}`);
+}
+
+/** `rejudge`: three passes per position, the settling, the new answers
+ *  lowered, then the settled store file, the Unsettled set, the old answers
+ *  beside the new, the report and the owner's sample (issue #13799). */
+async function rejudge(
+    root: string,
+    run: string,
+    args: RejudgeArgs,
+    admitted: readonly string[]
+): Promise<void> {
+    const planFile = join(run, REJUDGE_PLAN_FILE);
+    if (!existsSync(planFile)) {
+        throw new Error(`no slice at ${planFile}: run rejudge-plan first`);
+    }
+    const plan = JSON.parse(readFileSync(planFile, "utf8")) as {
+        store: string[];
+        items: RejudgeItem[];
+        missing: RejudgeMissing[];
+    };
+    const partial = join(run, "rejudge.partial.jsonl");
+    const kept = existsSync(partial)
+        ? readJsonLines<RejudgeAnswer>(partial).filter((a) => !a.judged.error)
+        : [];
+    writeJsonLines(partial, kept);
+    if (kept.length > 0)
+        console.log(`  ${kept.length} answers kept from an earlier run`);
+    const answers = await rejudgeItems(plan.items, claudeCliModel, {
+        concurrency: args.concurrency,
+        kept,
+        onAnswer: (a, done, total) => {
+            appendFileSync(partial, JSON.stringify(a) + "\n");
+            if (done % 25 === 0 || done === total || a.judged.error) {
+                console.log(
+                    `  ${done}/${total}${a.judged.error ? ` — ${a.positionId}: ${a.judged.error.slice(0, 120)}` : ""}`
+                );
+            }
+        },
+    });
+    const settlements = settleRejudge(plan.items, answers);
+    const lowered = new Map<string, PlaybookEntry | { refused: string }>();
+    const rows = overwriteRows(settlements);
+    if (rows.length > 0) {
+        const judged = join(run, "rejudge-overwrite.judged.jsonl");
+        const out = join(run, "rejudge-overwrite.entries.jsonl");
+        const summaryPath = join(run, "rejudge-overwrite.summary.json");
+        writeJsonLines(judged, rows);
+        const versionPath = join(root, CATALOGUE_VERSION_FILE);
+        const version = existsSync(versionPath)
+            ? ((
+                  JSON.parse(readFileSync(versionPath, "utf8")) as {
+                      hash?: string;
+                  }
+              ).hash ?? "unknown")
+            : "unknown";
+        const holeKinds = [
+            ...new Set(
+                plan.items.flatMap((i) => (i.holeKind ? [i.holeKind] : []))
+            ),
+        ];
+        const code = await runEngine(
+            root,
+            {
+                PLAYBOOK_SYNTH_PHASE: "lower",
+                PLAYBOOK_SYNTH_JUDGED: judged,
+                PLAYBOOK_SYNTH_OUT: out,
+                PLAYBOOK_SYNTH_SUMMARY: summaryPath,
+                PLAYBOOK_SYNTH_ADMITTED: admitted.join(","),
+                PLAYBOOK_SYNTH_HOLE_KINDS: holeKinds.join(","),
+                PLAYBOOK_CATALOGUE_VERSION: version,
+            },
+            join(run, "rejudge-lower.log")
+        );
+        if (code !== 0) {
+            throw new Error(
+                `the engine half failed — log ${join(run, "rejudge-lower.log")}`
+            );
+        }
+        for (const e of playbookEntriesOfFiles([
+            { name: out, text: readFileSync(out, "utf8") },
+        ])) {
+            lowered.set(playbookPositionIdOf(e), e);
+        }
+        const summary = JSON.parse(
+            readFileSync(summaryPath, "utf8")
+        ) as LowerSummary;
+        for (const r of summary.refusals) {
+            lowered.set(r.positionId, { refused: r.refused });
+        }
+    }
+    const store = playbookEntriesOfFiles(
+        plan.store.map((name) => ({ name, text: readFileSync(name, "utf8") }))
+    ) as RejudgeStoreEntry[];
+    const settled = settledStore(store, settlements, lowered);
+    writeJsonLines(join(run, "entries.jsonl"), settled.entries);
+    writeJsonLines(join(run, "unsettled.jsonl"), settled.unsettled);
+    writeJsonLines(join(run, "rejudged.jsonl"), settled.history);
+    const report = formatRejudgeReport(settled.settlements, plan.missing);
+    writeFileSync(join(run, "rejudge-report.txt"), report + "\n");
+    console.log(report);
+    const samplePath = join(run, "unsettled-sample.md");
+    writeFileSync(
+        samplePath,
+        unsettledOwnerSample(settled.settlements, args.sample, args.seed)
+    );
+    console.log(
+        "\nthe settled store file replaces the --store files in playbook:export --store; load the export's file with playbook-service load --replace — a plain load keeps every old entry beside the new"
+    );
+    console.log(
+        `settled store (private): ${join(run, "entries.jsonl")} — ${settled.entries.length} entries; Unsettled set: ${join(run, "unsettled.jsonl")} — ${settled.unsettled.length}; owner's sample: ${samplePath}`
+    );
+}
+
 async function main(): Promise<void> {
     const root = process.cwd();
+    if (isRejudgeCommand(process.argv[2])) {
+        const args = parseRejudgeArgs(process.argv.slice(2));
+        const run = resolve(args.run);
+        if (isInsideCheckout(root, run)) {
+            throw new Error(
+                `${run} is inside the checkout: positions, answers and entries are the Playbook, never published with the code (ADR 0187)`
+            );
+        }
+        mkdirSync(run, { recursive: true });
+        if (args.command === "rejudge-plan") rejudgePlan(run, args);
+        else await rejudge(root, run, args, admittedClasses(ADMISSION_READING));
+        return;
+    }
     const args = parsePlaybookSyntheticArgs(process.argv.slice(2));
     const run = resolve(args.run);
     if (isInsideCheckout(root, run)) {
