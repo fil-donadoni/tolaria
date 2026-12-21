@@ -74299,6 +74299,7 @@
         {"id":"702.33","line":"// CR 702.33 / 702.27a (issue #2081) — the FORWARDING seam: the Move","sites":1,"status":"baseline"},
         {"id":"723","line":"// Turn Control, the whole path (CR 723, ADR 0181, issue #8446):","sites":1,"status":"confirmed","ruleHash":"ea41fc65c73b0f2c"},
         {"id":"400.2","line":"// CR 400.2 — the looker defaults to the resolving controller),","sites":1,"status":"baseline"},
+        {"id":"305.2","line":"| 17 | `expiring exile land: play the exiled land before the hand land (CR 305.2)` | doubtful | 32 | 26 |","sites":1,"status":"confirmed","ruleHash":"5c0aa702bd595527"},
         {"id":"306.5b","line":"// loyalty 4 (CR 306.5b). Vintage Cube (planeswalker umbrella #1222). Three","sites":1,"status":"baseline"},
         {"id":"508.1c","line":"// (CR 508.1c — a board-wide attack lock; flying is read from the attacker's","sites":1,"status":"baseline"},
         {"id":"104.4a","line":"* not one player at a time. CR 104.4a — if all the players still in the game","sites":1,"status":"baseline"},
