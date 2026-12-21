@@ -541,3 +541,63 @@ Evil 14.22 → −4.17. A `count` read in hand grounds at one card. The last
 value is not a mistake: facing an empty graveyard, Spoils adds nothing. Two
 `must` pairs pin the change: Spoils of Evil discarded over Dark Ritual, and
 Twiddle discarded over Sacrifice.
+
+## The owner's reading of the `ramp` hate (issue #13736)
+
+> **Measured at `ac0c5ac0b` (2026-12-21)**, the owner's answers as issue
+> #13736 records them; the sample of seed 14.
+
+As drawn, recall missed 17 of 30 (the budget is 6); precision passed. The
+rule now reads:
+
+- **Lands held down** (CR 502.3): an untap restriction whose filter lets
+  lands through (Winter Orb, Choke, Curse of Marit Lage, Stasis). Out: one
+  on creatures (Smoke, Blizzard, Thelon's Curse), an Aura's on its creature
+  (Merseine). One whose permanents a predicate picks (Tsabo's Web) is named
+  unread.
+- **A land type changed** (CR 305.7) to basic land types: a static over
+  lands (Glaciers, Conversion, Blood Moon), an Aura's on its land (Sea's
+  Claim, Spreading Seas, Evil Presence), an effect on a target land that
+  may be an opponent's (Jinx, Mystic Compass, Reef Shaman, Kukemssa
+  Serpent). Out: a target land only its controller's (Unstable Frontier),
+  lands of a chosen type walked by a mode (Vision Charm). One whose lands a
+  counter marks (Gaea's Liege, Cyclopean Tomb) or whose types are chosen
+  (Illusionary Terrain) is named unread.
+- **The mana of lands replaced** (CR 106.12b): Infernal Darkness, Reality
+  Twist, Naked Singularity, Ritual of Subdual, Damping Sphere. Out: a colour
+  for its controller's basics (Pulse of Llanowar).
+- **An Aura that takes the land it enchants** (CR 303.4b), when it may
+  enchant an opponent's: Blight, Uncontrolled Infestation, Spreading Algae,
+  Brink of Disaster. Blight's trigger moves from `resolve()` to the script
+  its compiled twin already carries, `destroy` of `$host`.
+- **A land sacrificed by the player a trigger names** (CR 701.21a), unless
+  the trigger is scoped to its controller: each player's upkeep (Destructive
+  Flow, Mana Vortex, Braids), the player a creature damaged (Destructive
+  Urge), the controller of a creature that died (Earthlink).
+- **A keep, a pile, a choice among every player's lands**, then taken:
+  `go-wide`'s sweep reading, shared (Global Ruin, Cataclysm, Liliana of the
+  Veil's piles), and a land chosen among every player's then destroyed
+  (Sundering Titan), which `removal.land` now reads too.
+
+| Rule                   | Cards before | Cards now | Gained | Lost |
+| ---------------------- | -----------: | --------: | -----: | ---: |
+| `ramp.hate`            |          207 |       255 |     48 |    0 |
+| `removal.land.enabler` |           91 |        92 |      1 |    0 |
+
+Unread `ramp` hate shapes: 36 → 10 (four enters-tapped restrictions, Tsabo's
+Web, five land type changes by counters or a chosen type).
+
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn                         |    within budget |      17 of 30 |
+| the same answers, the rule today |    within budget |       3 of 30 |
+
+The three left are imperative bodies with no script: Kudzu (the Aura moves
+on), Erosion (a payment of {1} or 1 life), Raiding Party.
+
+**Drawn again** at seed 14, `--tagger auto`, with the first draw's 17 model
+nominees. No card left the rule, but 48 joined it, so both halves are drawn
+again: precision keeps 3 cards and has 27 new ones; recall keeps the 16
+answered cards the rule still does not tag and adds 8 Tagger nominees. None
+of the new ones is judged yet. The hate question now names the land Auras,
+the edicts, the land type and mana changes, and the owner's NO cases.

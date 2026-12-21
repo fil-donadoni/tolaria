@@ -182,7 +182,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Jinx",
             "Mystic Compass",
             "Reef Shaman",
-            // The mana a land makes replaced (CR 106.6).
+            // The mana a land makes replaced (CR 106.12b).
             "Infernal Darkness",
             "Reality Twist",
             "Damping Sphere",

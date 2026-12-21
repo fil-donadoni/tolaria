@@ -24,7 +24,8 @@ more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
 have samples drawn (seed 14), not yet judged, the `removal` enabler's read
 twice and drawn again (issue #13732); so has the hate role of
 `in-graveyard`, `ramp` and `go-wide` (issue #13447), the `go-wide` one
-drawn again after the owner's reading (issue #13733). `direct-damage` has
+drawn again after the owner's reading (issue #13733), the `ramp` one too
+(issue #13736). `direct-damage` has
 rules and both samples drawn (seed 14), not yet judged (issue #13548);
 `mass-removal` has its enabler and hate rules and both samples drawn (seed
 14), not yet judged (issue #13547), the enabler's read once and drawn again
