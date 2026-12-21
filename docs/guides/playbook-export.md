@@ -227,8 +227,11 @@ them again.
 `convex/gre/ai/playbook/playbook-contract.jsonl` is the
 [contract fixture](#g-contract-fixture): an `entry` line per
 [entry](#g-entry), a `calibration` line (the [curve](#g-curve) file for those
-entries, contract 5), then per question a `request` line and its `answer`
-line, each a canonical JSON encoding. Both answers carry the curve. Its five
+entries, contract 5), a `policyModel` and a `policyCurve` line (the Policy's
+two files, invented trees named by these entries' store, contract 7, issue
+#13808), then per question a `request` line and its `answer` line, each a
+canonical JSON encoding. Both answers carry the curve; the first carries the
+Policy's scores and proposal, the second (uncovered) none. Its five
 entries are three [units](#g-unit): the asked decision written twice by the
 must tier, a nearby one written twice in one game, and a far one alone, so the
 first answer reads one entry of each of the two nearest units (contract 6,
@@ -400,7 +403,8 @@ contract 3 adds the confidence; contract 4 the kinds gate: a request none of
 whose candidates' move kinds any entry offered reads no entry and is
 `uncovered`; contract 5 the store's [curve](#g-curve), carried when the
 answerer holds one fitted on its store at the request's k; contract 6 one
-vote per [unit](#g-unit)). The k units nearest the asked position, each read
+vote per [unit](#g-unit); contract 7 the Policy's reading beside it,
+`docs/guides/playbook-repo.md` § The Policy). The k units nearest the asked position, each read
 by its nearest entry, by unweighted L1 over column names. Each supports the asked candidate whose
 change (after − position) points the way its right move's change did, by
 cosine distance. Each supporter votes 1 / (1 + distance), and the proposal is

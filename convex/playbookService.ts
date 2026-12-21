@@ -12,7 +12,9 @@
 // WHAT REACHES THE BROWSER. Only, per candidate, the support and the
 // identities the trace names: entry id, source id and kind, the two distances;
 // and the store's curve (contract 5), four numbers that are an aggregate of
-// the whole store, never of one entry.
+// the whole store, never of one entry; and the Policy's reading (contract 7,
+// issue #13808): a score per candidate of the browser's own question, the
+// proposal they make, and the margin curve's three numbers — never a tree.
 // The answer is REBUILT field by field from the service's JSON
 // (`clientAnswerOf`), never passed through, so a field the service adds — an
 // entry's position, its candidates, its move — can never ride along.
@@ -27,9 +29,11 @@
 import {
     PLAYBOOK_CONTRACT_VERSION,
     PLAYBOOK_REFERENCE_METRIC,
+    playbookPolicyProposal,
     playbookSupportConfidence,
     type PlaybookAnswer,
     type PlaybookCurve,
+    type PlaybookPolicyAnswer,
     type PlaybookRequest,
 } from "./gre/ai/playbook/contract";
 import type { PlaybookAbsence } from "./gre/ai/playbook/consult";
@@ -204,6 +208,41 @@ function curveOf(raw: unknown, k: number): PlaybookCurve | null | undefined {
     return { k, intercept, slope, candidatesSlope };
 }
 
+/** The answer's `policy` (contract 7): `null`, or one finite score per
+ *  candidate, the proposal those scores make (the top one, ties to the
+ *  lower index — checked, never trusted) and the margin curve's three
+ *  finite coefficients — or `undefined` when it is neither. */
+function policyOf(
+    raw: unknown,
+    candidateCount: number
+): PlaybookPolicyAnswer | null | undefined {
+    if (raw === null) return null;
+    if (!isRecord(raw) || !Array.isArray(raw.scores) || !isRecord(raw.curve))
+        return undefined;
+    if (raw.scores.length !== candidateCount) return undefined;
+    const scores: number[] = [];
+    for (let i = 0; i < raw.scores.length; i++) {
+        const score: unknown = raw.scores[i];
+        if (typeof score !== "number" || !Number.isFinite(score))
+            return undefined;
+        scores.push(score);
+    }
+    const proposal = playbookPolicyProposal(scores);
+    if (raw.proposal !== proposal) return undefined;
+    const { intercept, slope, candidatesSlope } = raw.curve;
+    if (
+        typeof intercept !== "number" ||
+        !Number.isFinite(intercept) ||
+        typeof slope !== "number" ||
+        !Number.isFinite(slope) ||
+        typeof candidatesSlope !== "number" ||
+        !Number.isFinite(candidatesSlope)
+    ) {
+        return undefined;
+    }
+    return { scores, proposal, curve: { intercept, slope, candidatesSlope } };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -301,6 +340,11 @@ export function clientAnswerOf(
     // request's `k` is an answer to it.
     const curve = curveOf(raw.curve, request.k);
     if (curve === undefined) return null;
+    // The Policy's reading (contract 7) is rebuilt too; an uncovered
+    // question carries none.
+    const policy = policyOf(raw.policy, candidateCount);
+    if (policy === undefined) return null;
+    if (uncovered !== null && policy !== null) return null;
     return {
         contract: PLAYBOOK_CONTRACT_VERSION,
         candidates,
@@ -308,6 +352,7 @@ export function clientAnswerOf(
         confidence,
         uncovered,
         curve,
+        policy,
     };
 }
 
