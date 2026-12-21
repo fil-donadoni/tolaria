@@ -110,16 +110,35 @@ beforeEach(() => {
     resolve.mockReset().mockResolvedValue("v1-" + "r".repeat(64));
 });
 
-async function openPosition() {
+/** The panel starts collapsed and reads nothing until it is expanded. */
+function renderExpanded() {
     render(<VerdictReviewPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Expand" }));
+}
+
+async function openPosition() {
+    renderExpanded();
     const row = await screen.findByTestId("verdict-position-row");
     fireEvent.click(row);
     return await screen.findByTestId("verdict-position-detail");
 }
 
 describe("VerdictReviewPanel", () => {
-    it("lists the contested position with both answers", async () => {
+    it("starts collapsed and reads the store only once expanded", async () => {
         render(<VerdictReviewPanel />);
+        expect(screen.queryByTestId("verdict-position-row")).toBeNull();
+        expect(review).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Expand" }));
+        await screen.findByTestId("verdict-position-row");
+        expect(review).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
+        fireEvent.click(screen.getByRole("button", { name: "Expand" }));
+        await screen.findByTestId("verdict-position-row");
+        expect(review).toHaveBeenCalledTimes(1);
+    });
+
+    it("lists the contested position with both answers", async () => {
+        renderExpanded();
         const row = await screen.findByTestId("verdict-position-row");
         expect(row.textContent).toContain("Contested");
         expect(row.textContent).toContain("A — Right: Pass priority");
