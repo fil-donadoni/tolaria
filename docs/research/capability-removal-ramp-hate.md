@@ -661,3 +661,59 @@ again: precision keeps 3 cards and has 27 new ones; recall keeps the 16
 answered cards the rule still does not tag and adds 8 Tagger nominees. None
 of the new ones is judged yet. The hate question now names the land Auras,
 the edicts, the land type and mana changes, and the owner's NO cases.
+
+## The owner's reading of the `in-graveyard` hate (issue #13742)
+
+> **Measured at `b19494424` (2026-12-21)** by a pass of the rule over every
+> catalogue definition (`capabilities:derive`), against base `19096e7c6`,
+> and by `capability:sample -- draw` (seed 14, the first draw's 24 model
+> nominees, `--tagger auto`, Tagger oracle tags of 2026-12-20T22:00:31Z).
+
+As drawn, recall missed 10 of 30 (the bar allows 6); precision passed. The
+hate rule now reads:
+
+- **Announced graveyard targets walked** (CR 701.24a): a `forEach` over the
+  targets that moves each target card in a graveyard not only its
+  controller's into a library or exile — Memory's Journey, Dwell on the
+  Past, Gaea's Blessing, Stream of Consciousness, Krosan Reclamation, and
+  Kozilek's Command's "up to X target cards from graveyards" mode.
+- **A card at random** from a graveyard whose owner is a target opponent
+  (Crabomination): `selectAtRandom` binds the card a move takes, as a
+  `choice` does.
+- **A card put into a graveyard** not only its controller's, exiled by the
+  trigger that saw it (CR 603.6c, Planar Void).
+- **A creature exiled as it dies** by a delayed trigger that captured a
+  target creature that may be an opponent's (CR 603.7a, Whippoorwill):
+  `in-graveyard.creature` only.
+- **A cast restriction** asked of a probe spell of each nonland type cast
+  by an opponent, from a graveyard and from a hand (CR 601.3): a type it
+  forbids from the graveyard only denies `any`, and `creature` for a
+  creature spell. Grafdigger's Cage and Soulless Jailer (noncreature only:
+  `any`). A spell cap, a chosen name or a colour forbids from neither zone
+  or from both (Arcane Laboratory, Gaddock Teeg, Brand of Ill Omen): read,
+  and no hate.
+
+| Rule                         | Cards before | Cards now | Gained | Lost |
+| ---------------------------- | -----------: | --------: | -----: | ---: |
+| `in-graveyard.any.hate`      |          100 |       110 |     10 |    0 |
+| `in-graveyard.land.hate`     |          100 |       108 |      8 |    0 |
+| `in-graveyard.creature.hate` |          104 |       114 |     10 |    0 |
+
+Eleven cards gain a tag: the ten YES cards but Endurance, and Krosan
+Reclamation, the Memory's Journey shape. No tag of any other rule moved.
+Unread `in-graveyard` hate shapes: 29 → 11, the replacements on cards bound
+for a graveyard; every cast restriction is now answered by the probe.
+
+| reading                          | precision wrong | recall missed |
+| -------------------------------- | --------------: | ------------: |
+| as drawn                         |   within budget |      10 of 30 |
+| the same answers, the rule today |   within budget |       1 of 30 |
+
+The one left is Endurance, an imperative body with no script.
+
+**Drawn again** at seed 14, `--tagger auto`, with the first draw's 24 model
+nominees. The rule tags 11 more cards, so both halves are drawn again:
+precision holds 30 of the 115 tagged cards, and recall holds 25 untagged
+nominees — the 21 judged ones the rule still leaves untagged, and 4 new
+Tagger nominees (Dauthi Voidwalker, Misery's Shadow, Night Soil, Valgavoth,
+Terror Eater). None of the new ones is judged yet.

@@ -8,10 +8,17 @@
 // controller's, or shuffles them into a library (CR 406, Tormod's Crypt,
 // Relic of Progenitus), the graveyard of a target's owner included
 // (Surgical Extraction), of the variants its filter lets through: every card
-// denies all three. Unread: a replacement on cards bound for a graveyard
-// (CR 614.1a, Rest in Peace, Leyline of the Void: whose cards, and which, is
-// a closure), a cast restriction (Grafdigger's Cage: from which zone is a
-// closure).
+// denies all three. The cards it takes are picked by a choice or at random
+// (Crabomination), announced as targets and walked (CR 701.24a, Memory's
+// Journey; Kozilek's Command's mode), captured by a delayed trigger that
+// exiles a target creature as it dies (CR 603.7a, Whippoorwill), or the card
+// a trigger saw put into a graveyard not only its controller's (CR 603.6c,
+// Planar Void). Beside it, a cast restriction that forbids a spell cast from
+// a graveyard and not from a hand (CR 601.3, Grafdigger's Cage, Soulless
+// Jailer), asked of a probe spell of each type. Unread: a replacement on
+// cards bound for a graveyard (CR 614.1a, Rest in Peace, Leyline of the
+// Void: whose cards, and which, is a closure), a cast restriction the probe
+// cannot ask.
 //
 // `go-wide` — a tax on each attacker (CR 508.1h, Ghostly Prison,
 // Propaganda), a cap on how many creatures attack, or a sweep that takes or
@@ -70,14 +77,17 @@ import {
     type EffectOp,
     type ExpandedCardDefinition,
     type StaticEffect,
+    type TargetRequirement,
 } from "../../../../cards/types";
 import type { FamilyHateReading, HateRule, UnreadShape } from "../types";
 import {
     asList,
+    excludedTypes,
     fields,
     hasKeyword,
     hasType,
     landCanAnswer,
+    namedTypes,
     refOf,
     scriptGivesKeyword,
     typeCanAnswer,
@@ -93,6 +103,7 @@ import {
     type RemovalReach,
 } from "./removal";
 import { childOpArrays } from "../../effectOpChildren";
+import { graveyardCastsForbidden } from "./staticProbe";
 import {
     effectSitesOf,
     flattenOps,
@@ -149,28 +160,117 @@ function ownsAnotherTarget(
     return req !== undefined && req.controller !== "you";
 }
 
-/** The filter of the cards a graveyard move takes: the choice that picked
- *  them, else its own, else the target card's. */
-function takenFilter(
-    site: ScriptedSite,
-    op: EffectOp,
-    f: Fields
-): { readonly hits: boolean; readonly filter: unknown } {
+/** What a graveyard move takes: whether the graveyard may be another
+ *  player's, and the filter of its cards. */
+interface Taken {
+    readonly hits: boolean;
+    readonly filter: unknown;
+}
+
+const MISSES: Taken = { hits: false, filter: undefined };
+
+/** The card filter a target requirement asks for: none when it lets every
+ *  card through (`card`, `any`). */
+function cardFilterOf(req: unknown): unknown {
+    const types = namedTypes(req);
+    const excluded = excludedTypes(req);
+    if (types === null && excluded.length === 0) return undefined;
+    return { type: types ?? undefined, excludeType: excluded };
+}
+
+/** A target card in a graveyard that may be another player's. */
+function takenTarget(req: TargetRequirement | undefined): Taken {
+    if (req === undefined || req.controller === "you") return MISSES;
+    return { hits: true, filter: cardFilterOf(req) };
+}
+
+/** The cards a `forEach` over the announced targets walks (`$each`), when
+ *  `op` sits in its body: those of its targets in a graveyard (CR 701.24a,
+ *  Memory's Journey's "up to three target cards from their graveyard";
+ *  Kozilek's Command's "up to X target cards from graveyards"). */
+function walkedTargets(site: ScriptedSite, op: EffectOp): Taken {
+    for (let i = 0; i < site.ops.length; i++) {
+        const outer = site.ops[i];
+        const f = fields(outer);
+        if (f.op !== "forEach" || fields(f.select).set !== "targets") continue;
+        const body: EffectOp[] = [];
+        childOpArrays(outer).forEach((ops) => flattenOps(ops, body));
+        if (!body.includes(op)) continue;
+        const reqs = (site.targetsByOp.get(outer) ?? []).filter(
+            (req) => req.zone === "graveyard"
+        );
+        const taken = reqs.map(takenTarget).find((t) => t.hits);
+        return taken ?? MISSES;
+    }
+    return MISSES;
+}
+
+/** The target a delayed trigger captured under `ref` (CR 603.7a): the
+ *  creature Whippoorwill exiles as it dies, when it may be another
+ *  player's. */
+function capturedTarget(site: ScriptedSite, ref: string): Taken {
+    for (let i = 0; i < site.ops.length; i++) {
+        const outer = site.ops[i];
+        const f = fields(outer);
+        if (f.op !== "delayedTrigger" || f.timing !== "dies") continue;
+        const index = fields(fields(f.capture)[ref]).target;
+        if (typeof index !== "number") continue;
+        return takenTarget(targetAt(site, outer, index));
+    }
+    return MISSES;
+}
+
+/** The card a trigger saw put into a graveyard not only its controller's
+ *  (CR 603.6c, Planar Void's "another card is put into a graveyard from
+ *  anywhere"), of the card types its head names. */
+function enteredCard(site: ScriptedSite): Taken {
+    const head = fields(site.head);
+    if (
+        head.kind !== "graveyard-entry" ||
+        head.scope === "self" ||
+        head.graveyard === "yours"
+    ) {
+        return MISSES;
+    }
+    const types = asList(head.cardTypes as string[] | undefined);
+    return {
+        hits: true,
+        filter: types.length > 0 ? { type: types } : undefined,
+    };
+}
+
+/** The ops that pick cards a later move takes by a bound name. */
+const PICKS: ReadonlySet<unknown> = new Set(["choice", "selectAtRandom"]);
+
+/** The filter of the cards a graveyard move takes: the choice or the random
+ *  pick that bound them, the targets a walk names, the creature a delayed
+ *  trigger captured, the card a trigger saw enter a graveyard, else its own,
+ *  else the target card's. */
+function takenFilter(site: ScriptedSite, op: EffectOp, f: Fields): Taken {
     const ref = refOf(f.cards);
     if (ref !== null) {
-        const choice = site.ops
+        const pick = site.ops
             .map(fields)
-            .find((c) => c.op === "choice" && c.bind === ref);
-        if (choice === undefined || choice.zone !== "graveyard") {
-            return { hits: false, filter: undefined };
-        }
+            .find((c) => PICKS.has(c.op) && c.bind === ref);
+        if (pick === undefined || pick.zone !== "graveyard") return MISSES;
         return {
             hits:
-                anotherPlayers(site, op, choice.player) ||
-                ownsAnotherTarget(site, op, choice.zoneOwnerId),
-            filter: choice.filter,
+                anotherPlayers(site, op, pick.player) ||
+                anotherPlayers(site, op, pick.zoneOwnerId) ||
+                ownsAnotherTarget(site, op, pick.zoneOwnerId),
+            filter: pick.filter,
         };
     }
+    const named = fields(f.target).ref;
+    const read =
+        named === "$each"
+            ? walkedTargets(site, op)
+            : named === "$event.card"
+              ? enteredCard(site)
+              : typeof named === "string" && f.from === "graveyard"
+                ? capturedTarget(site, named)
+                : MISSES;
+    if (read.hits) return read;
     const index = fields(f.target).target;
     if (typeof index === "number") {
         const req = targetAt(site, op, index);
@@ -208,6 +308,20 @@ function deniedGraveyardVariants(filter: unknown): string[] {
     }).map(([variant]) => variant);
 }
 
+/** The `in-graveyard` variants a cast restriction denies, from the spell
+ *  types it forbids casting from a graveyard (CR 601.3): `any` for one type
+ *  at least (Soulless Jailer's noncreature spells), a typed variant for its
+ *  own type. A land is played, never cast (CR 305.1): no cast restriction
+ *  denies `land`. */
+function deniedByCastRestriction(types: readonly string[]): string[] {
+    if (types.length === 0) return [];
+    return GRAVEYARD_VARIANTS.filter(([, variant]) => {
+        const wanted = variant.cardTypes;
+        if (wanted === undefined) return true;
+        return wanted.some((type) => types.includes(type));
+    }).map(([variant]) => variant);
+}
+
 function readGraveyardHate(def: ExpandedCardDefinition): FamilyHateReading {
     const denied = new Set<string>();
     const sites = scriptedSitesOf(def);
@@ -235,10 +349,15 @@ function readGraveyardHate(def: ExpandedCardDefinition): FamilyHateReading {
     });
     (def.staticEffects ?? []).forEach((effect, i) => {
         if (fields(effect).kind !== "cast-restriction") return;
-        unread.push({
-            site: `staticEffects[${i}]`,
-            reason: "a cast restriction: the zone it forbids casting from is a closure",
-        });
+        const types = graveyardCastsForbidden(def, effect);
+        if (types === undefined) {
+            unread.push({
+                site: `staticEffects[${i}]`,
+                reason: "a cast restriction the probe cannot ask: the zone it forbids casting from is a closure",
+            });
+            return;
+        }
+        deniedByCastRestriction(types).forEach((v) => denied.add(v));
     });
     return {
         variants: GRAVEYARD_VARIANTS.map(([variant]) => variant).filter(
