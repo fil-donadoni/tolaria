@@ -5,7 +5,9 @@
 > effort high. The rules, the scenarios and the admitted entries are private:
 > the rule files in the Playbook repository (`rules/pilot-1/`, private PR 28, merge `c301473`), the entries
 > on the owner's MacBook (`~/playbook-runs/parallel-pilot-1`). Only
-> aggregates appear here.
+> aggregates appear here. What the Policy learned from them is
+> [§ The reading](#the-reading-does-the-policy-learn-the-rules-issue-13806)
+> (issue #13806).
 
 **Question.** Can a blade `must` or Must-not entry be turned into a Rule of
 Engagement that names no card, and that rule into some fifty positions with
@@ -164,3 +166,165 @@ they were rewritten, re-judged and ruled in a second upload of two.
 The breadth round's sample ruled the model right on 57 of 60 game positions
 (`playbook-breadth-round.md`). Here the positions are written to be plain,
 filtered by the same judge, and the owner agreed with all but one.
+
+## The reading: does the Policy learn the rules? (issue #13806)
+
+> **Dated:** 2026-12-21, Rome. `python -m policy.rules` at private
+> `42d681a` (issue #13804), five seeds (12505–12509). Entries: the store
+> export of issue #13808 (4,418 entries: 4,355 game decisions from 1,811
+> games, 63 owner entries, no must tier; catalogue `2ae8c7b155521166`) and
+> the 496 admitted Parallel Scenarios above, sha256 `e0524d28…`. Suite: the
+> `playbook:export --suite` file of issue #13842, 668 originals (775 `must`
+> and Must-not entries, 107 refused as not lowering: 97 unconstraining),
+> catalogue `3fcce59b687b80ce`, sha256 `3255b639…`. Fingerprints `91ee6e5d…`.
+> The three catalogues differ because the files were exported at different
+> commits; the vector schema (1) is the same.
+
+**Question.** Fitted on the store and the Parallel Scenarios, never on the
+originals, does the Playbook Policy pick a right move on each original `must`
+or Must-not entry the pilot wrote lessons for — and what does that cost its
+agreement on games?
+
+**Verdict up front.**
+
+- **The Policy learns most rules.** With every Parallel Scenario of the
+  pilot, **15 of 20 rules are green on all five seeds**; with none, 11.4 on
+  average. Eight rules turn from red to green with lessons, and five
+  lessons are enough for six of them.
+- **Four rules stay red on every seed, one is unstable**, and none for lack
+  of examples: each turns on a fact the Generated Vector does not hold as a
+  column (issues #13881–#13885, below). One of them is red *because* of
+  another rule's lessons.
+- **The lessons cost nothing on games**: +0.1 points of cross-validated
+  agreement (−0.5 to +0.7 across seeds), where putting the must tier in the
+  fit had cost about 0.6; `cast` gains +1.8 on every seed.
+- **They teach beyond their rules**: the 648 originals no rule was written
+  for go from 56.7% to 62.3% green.
+- **The vector-clear/doubtful split did not predict** which rules learn:
+  two reds in each half.
+- **The owner's decision (2026-12-21): generalise, by tranches** (below).
+
+### The suite, rule by rule
+
+Each cell is the number of seeds, of five, on which the original is green: the
+fit's top pick is one of its right moves (for a Must-not entry, a move it does
+not forbid). Each size is one fit per seed on the whole store and that many
+Parallel Scenarios of every rule, nested; a rule with fewer than the size is
+given all it has, so the last column is every scenario (`all`, its count).
+A tie for the top score is broken by the seed.
+
+| # | Rule (origin) | Split | All | 0 | 5 | 20 | all |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 01 | Plowshares never takes its own creature | clear | 39 | 5 | 5 | 5 | 5 |
+| 02 | Bolt to the face is lethal among eight targets | clear | 28 | 3 | 5 | 5 | 5 |
+| 03 | Reanimate never pays its own life to lethal | clear | 28 | 0 | 0 | 2 | **0** |
+| 04 | Wheel of Fortune against a seven-card hand | clear | 13 | 4 | 5 | 5 | 5 |
+| 05 | Wild Growth on its own land | clear | 27 | 5 | 5 | 5 | 5 |
+| 06 | Mind Twist for all it can | clear | 23 | 1 | 5 | 5 | 5 |
+| 07 | Chainer's Edict at the only creature | clear | 29 | 5 | 5 | 5 | 5 |
+| 08 | Plowshares takes the greater threat | clear | 33 | 0 | 0 | 0 | **0** |
+| 09 | Ragavan stays home from the blocker | clear | 27 | 5 | 5 | 5 | 5 |
+| 10 | Animate Dead takes the opponent's Griselbrand | clear | 29 | 0 | 4 | 5 | 5 |
+| 11 | holds Impulse in its own main | doubtful | 14 | 5 | 5 | 5 | 5 |
+| 12 | Sol Ring before the other one-mana play | doubtful | 22 | 3 | 3 | 5 | 5 |
+| 13 | colour denial | doubtful | 19 | 2 | 3 | 3 | **3** |
+| 14 | banks a suspend card | doubtful | 35 | 0 | 5 | 5 | 5 |
+| 15 | no Treetop Village in its own upkeep | doubtful | 28 | 5 | 5 | 5 | 5 |
+| 16 | no Ball Lightning postcombat | doubtful | 11 | 0 | 0 | 2 | **0** |
+| 17 | the exiled land before the hand land | doubtful | 26 | 0 | 5 | 5 | 5 |
+| 18 | holds Mana Crypt at 3 life | doubtful | 21 | 5 | 1 | 0 | **0** |
+| 19 | holds Summoner's Pact it cannot pay | doubtful | 17 | 4 | 5 | 5 | 5 |
+| 20 | no Grapeshot one cast short | doubtful | 27 | 5 | 5 | 5 | 5 |
+
+The curve, as means over the five seeds:
+
+| Parallel Scenarios per rule | 0 | 5 | 20 | all |
+| --- | ---: | ---: | ---: | ---: |
+| rules green, of 20 | 11.4 | 15.2 | 16.4 | 15.6 |
+| vector-clear, of 10 | 5.6 | 7.8 | 8.4 | 8.0 |
+| doubtful, of 10 | 5.8 | 7.4 | 8.0 | 7.6 |
+| originals with no rule, of 648 | 56.7% | 61.3% | 61.8% | 62.3% |
+| every original, of 668 | 56.7% | 61.7% | 62.4% | 62.7% |
+
+Most of what a rule learns, it learns from five lessons; the step from 20 to
+all is within the seeds' noise, and slightly down: more lessons of other rules
+can undo one (rule 18, below). Four doubtful rules are green on every seed
+with no lesson at all: their right move is to pass or hold, which the store
+already favours.
+
+### Against the expected margin
+
+PRD issue #13792 stated before the pilot: on rules whose deciding fact the
+vector holds, 90–98% of originals green with 20–50 Parallel Scenarios each;
+near chance on the others until the column exists; and a cost on games
+perhaps like the must tier's, about 0.6 points.
+
+| | Expected | Measured (20 / all) |
+| --- | --- | --- |
+| vector-clear rules green | 90–98% | 84% / 80% |
+| doubtful rules green | near chance | 80% / 76% |
+| games agreement, with − without | about −0.6 | +0.1 (−0.5 to +0.7) |
+
+The clear half falls short of the band and the doubtful half far exceeds
+chance: the split, made by reading which column decides each rule, was not
+the axis that mattered. Four of the five reds turn on a *consequence* of
+columns the vector has — a life total below zero, untapped mana in the
+opponent's end step, a creature sacrificed at this end step, a colour needed
+and not made — which the trees do not derive from a few dozen lessons; the
+fifth on a size the vector does not count (a trigger's damage).
+
+### The games
+
+Five folds by game, the same decisions read by a fit without and a fit with
+every Parallel Scenario; points of agreement, mean over seeds, [lowest–highest].
+
+| | Without | With − without |
+| --- | ---: | ---: |
+| all read decisions (4,355) | 67.7% | +0.1 [−0.5, +0.7] |
+| mulligan (1,153) | 51.0% | −0.1 [−1.5, +0.9] |
+| pass (1,125) | 89.4% | −0.1 [−0.9, +0.7] |
+| land-drop (816) | 76.3% | −0.2 [−1.5, +1.3] |
+| cast (546) | 53.3% | +1.8 [+1.3, +2.4] |
+| declare-attackers (524) | 78.7% | +0.6 [−0.2, +1.7] |
+| activate (191) | 16.0% | −1.8 [−4.2, +1.0] |
+
+Fifteen of the twenty originals are `cast` decisions, and `cast` is the one
+class that gains on every seed. `activate` loses on three seeds of five, on 191
+decisions (a few decisions each way).
+
+### The rules that stay red
+
+Each is red on all five seeds with every lesson its rule has (03 and 16 are
+green on two seeds at 20), or (13) red on two seeds of five at every size
+from 5; each has its issue naming the column, a child of PRD issue
+#13792.
+
+| # | Rule | The pick | What the vector lacks | Issue |
+| --- | --- | --- | --- | --- |
+| 18 | holds Mana Crypt at 3 life | casts the rock | the damage a seat's own triggers deal it: the rock's upkeep trigger is counted, not its size or that it hits its controller | #13881 |
+| 03 | Reanimate never pays to lethal | casts it | that the seat has lost: the candidate reads `life.self` −1, a count among others, and no store entry is below 0 | #13882 |
+| 16 | no Ball Lightning postcombat | casts it | the permanents that leave at the end of this turn: it reads as a 6/1 blocker that stays | #13883 |
+| 08 | Plowshares takes the greater threat | passes, holding it | mana that empties unspent: in the opponent's end step the cast is free; the target is learned (the two targets tie with no lesson, the greater threat leads with them) | #13884 |
+| 13 | colour denial | another colour's land, on two seeds | a colour the opponent's visible cards need and no source of theirs makes: demand and supply are two columns | #13885 |
+
+**Rule 18 is red because of rule 12.** With no lesson it is green on all five
+seeds; with the lessons, red on four, then all. Taking out only rule 12's 22
+lessons (Sol Ring before the other one-mana play) turns it green on all five
+seeds; taking out its own 21 does not. To the vector a mana rock that damages
+its controller is a mana rock with one more trigger, so "cast the rock first"
+wins. Rules interfere through what the vector cannot tell apart, and the
+interference grows with the number of rules.
+
+### The owner's decision
+
+**Generalise, by tranches** (owner, 2026-12-21). Parallel Scenarios are
+generated for the rest of the `must` and Must-not tier in tranches of about a
+hundred rules, by Decision Class, and the suite is read rule by rule after
+each tranche, so an interference like rules 12 and 18 is seen when it enters.
+The column issues (#13881–#13885) go on beside it; a rule they turn green is
+re-read with the next tranche. Generating the whole tier at once, waiting for
+the columns first, and stopping at the pilot were the other options.
+
+For scale: under the serving gate's strict reading (a tie that could fall on
+a wrong move is red), 329 of the 668 originals were red on the store alone
+(issue #13808's export); the pilot wrote about 27 admitted scenarios per rule.
