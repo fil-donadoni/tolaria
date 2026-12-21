@@ -37,7 +37,44 @@ import {
 } from "./readerLabel";
 import type { Verdict } from "./types";
 
-/** The shown candidates of `moves`: twins collapsed, labels made distinct.
+/** A doomed-source float: a standalone mana-ability activation with no
+ *  decision cost (`ai/doomedManaFloat.ts`). */
+function isManaFloat(move: Move): boolean {
+    return (
+        move.kind === "activate-mana-ability" && move.abilityId === undefined
+    );
+}
+
+/** The indexes of `moves` the Judge is shown. CR 601.2g: mana abilities are
+ *  activated while a cost is paid, so floating a doomed source's mana and
+ *  spending it is the payment of the spender, not a decision of its own — a
+ *  float competing with what its mana pays for would grade the same play as a
+ *  disagreement. Every float is left out, unless the Verdict's answer or an
+ *  accepted alternative names one: then the float IS the decision taught. The
+ *  Bot's own move set is untouched; this is the reader's list only. */
+function judgeShownIndexes(
+    verdict: Pick<Verdict, "answer" | "reading">,
+    moves: readonly Move[]
+): number[] {
+    const { answer } = verdict;
+    const named = new Set([
+        ...(answer.kind === "right"
+            ? answer.rightIndexes
+            : answer.forbiddenIndexes),
+        ...(verdict.reading?.acceptedIndexes ?? []),
+    ]);
+    const floatNamed = [...named].some(
+        (i) => moves[i] !== undefined && isManaFloat(moves[i])
+    );
+    const out: number[] = [];
+    for (let i = 0; i < moves.length; i++) {
+        if (floatNamed || !isManaFloat(moves[i])) out.push(i);
+    }
+    return out;
+}
+
+/** The shown candidates of `moves`: doomed-source floats left out
+ *  (`judgeShownIndexes`), twins collapsed, labels made distinct.
  *  `sightOf` is what a reader can see of a move (`readerMoveSight`: its
  *  label with every permanent named by its board line, never its id), and
  *  `detailsOf` its human-visible facts (`readerMoveDetails`). Candidates that
@@ -52,8 +89,10 @@ export function judgeCandidatesOf(
     detailsOf: (move: Move) => readonly string[],
     sightOf: (move: Move) => string
 ): JudgeCandidate[] {
+    const shownMoves = judgeShownIndexes(verdict, moves);
     const groups = new Map<string, number[]>();
-    for (let i = 0; i < moves.length; i++) {
+    for (let s = 0; s < shownMoves.length; s++) {
+        const i = shownMoves[s];
         const key = collapse(moves[i]);
         const group = groups.get(key);
         if (group) group.push(i);

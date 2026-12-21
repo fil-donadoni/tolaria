@@ -15,7 +15,9 @@ import { tryGetDefinition } from "../cards";
 import { copyExceptName } from "../cards/cardNames";
 import { playLandFaceDefinition } from "./modalLandPlay";
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
-import { permanentGiveUpCostLegs } from "./constants";
+import { manaGateBattlefields, permanentGiveUpCostLegs } from "./constants";
+import { MANA_COLORS } from "./manaColors";
+import { getProducibleManaSourceView } from "./rules";
 import { getAlternativeCost } from "./alternativeCost";
 import { isLoyaltyAbility } from "./loyalty";
 
@@ -287,6 +289,32 @@ function withTargets(
     return ` → ${targets.map((t) => targetLabel(state, t, nameOf)).join(", ")}`;
 }
 
+/** CR 605.1a / 106.1 — the mana a standalone mana-ability activation adds,
+ *  as `{U}{B}`: the source's option at `manaChoiceIndex` (the index the tap
+ *  mutations resolve, `getProducibleManaSourceView`), or its only option when
+ *  the move carries none (a float carries no index exactly when its source
+ *  has one option, `needIndex`). `mana` when the source or option is gone. */
+function floatManaText(
+    state: GameState,
+    move: Extract<Move, { kind: "activate-mana-ability" }>
+): string {
+    const owner = state.players.find((p) =>
+        p.battlefield.some((c) => c.id === move.cardInstanceId)
+    );
+    const card = owner?.battlefield.find((c) => c.id === move.cardInstanceId);
+    if (!owner || !card) return "mana";
+    const option = getProducibleManaSourceView(
+        { ...card, isTapped: false },
+        owner.id,
+        manaGateBattlefields(state),
+        state
+    ).detailed[move.manaChoiceIndex ?? 0];
+    const text = option
+        ? MANA_COLORS.map((c) => `{${c}}`.repeat(option.mana[c] ?? 0)).join("")
+        : "";
+    return text || "mana";
+}
+
 /** A short, human-readable description of `move` in the context of `state`.
  *  `nameOf` names card instances (default `instanceName`, the trace's own). */
 export function describeMove(
@@ -447,10 +475,11 @@ export function describeMove(
         }
         case "activate-mana-ability": {
             // CR 605.3a — a decision-cost activation (issue #3990) names what
-            // its cost gives up; the doomed-source float (issue #8355) does not.
+            // its cost gives up; the doomed-source float names the mana it
+            // makes (CR 106.1), its option told apart by that alone.
             const source = nameOf(state, move.cardInstanceId);
             if (move.abilityId === undefined)
-                return `float mana from ${source}`;
+                return `float ${floatManaText(state, move)} from ${source}`;
             const given = [
                 ...(move.costPicks?.sacrificeIds ?? []),
                 ...(move.costPicks?.discardIds ?? []),
