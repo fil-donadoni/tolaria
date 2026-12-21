@@ -36,8 +36,9 @@ const RULING_BUTTONS: readonly {
  *
  * With several model moves (one per pass that disagreed), the ones conceded
  * to (or accepted) are ticked, the first by default: one ruling covers them
- * all, the union of their candidate indexes (issue #13820). While a ruling is in flight the form is
- * disabled and the pressed button spins; once it lands, `onRuled` hands the
+ * all, the union of their candidate indexes (issue #13820). With none ticked
+ * every ruling is refused: each one records the moves it is about. While a
+ * ruling is in flight the form is disabled and the pressed button spins; once it lands, `onRuled` hands the
  * ruling back (the panel closes the detail and says what was recorded).
  */
 export default function VerdictDisagreementRuling({
