@@ -2,27 +2,6 @@
 
 import { defineCard } from "../../types";
 
-// TODO(stub — Niv-Mizzet Reborn enters through the Oracle compiler, not a
-// hand-written definition). Its effect body already compiles: the per-color-
-// pair Grammar Rule lowers "For each color pair, choose a card that's exactly
-// those colors from among them" to `revealAndCategorize`, each category an
-// exact pair as `excludeColor` (the other three) + `colorCountAtLeast: 2`
-// (CR 105.5). What still refuses the line is its trigger head, "When
-// Niv-Mizzet enters": the normaliser derives no shortened name for a
-// legendary name with no comma.
-// tracked-by: #11184.
-// export const nivMizzetReborn: CardDefinition = {
-//     id: "56a2609d-b535-400b-81d9-72989a33c70f",
-//     name: "Niv-Mizzet Reborn",
-//     rarity: "mythic",
-//     manaCost: { W: 1, U: 1, B: 1, R: 1, G: 1 },
-//     types: ["Creature"],
-//     supertypes: ["Legendary"],
-//     subtypes: ["Dragon", "Avatar"],
-//     power: 6,
-//     toughness: 6,
-// };
-
 // ─────────────────────────────────────────────────────────────────────────
 // Teferi, Time Raveler — {1}{W}{U} Legendary Planeswalker — Teferi, starting
 // loyalty 4 (CR 306.5b). Vintage Cube (planeswalker umbrella #1222). Three
