@@ -266,6 +266,9 @@ describe("the disagreement review", () => {
             "Cast Lightning Bolt targeting Grizzly Bears"
         );
         expect(move.textContent).toContain("The Bears are the only blocker.");
+        // The Judge's first run, never "pass 1": that reads as the move.
+        expect(move.textContent).toContain("The model's move (run 1)");
+        expect(move.textContent).not.toMatch(/\(pass \d/);
     });
 
     it("concedes to the model only with a reason, sending its move as candidate indexes", async () => {
@@ -661,6 +664,7 @@ describe("the disagreement review", () => {
         fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
         const boxes = screen.getAllByRole("checkbox");
         expect(boxes).toHaveLength(2);
+        expect(screen.getByText("Attack with everything (run 2)")).toBeTruthy();
         fireEvent.click(boxes[1]);
         fireEvent.change(screen.getByLabelText(/Note/), {
             target: { value: "Both lines pressure the planeswalker" },

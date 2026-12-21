@@ -223,6 +223,59 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
     });
 });
 
+// CR 601.2g — mana abilities are activated while a cost is paid: floating a
+// doomed source's mana and then spending it is that payment, not a decision
+// of its own. The Judge is shown the spender; the float stays only when the
+// Verdict's answer names one.
+describe("judgeCandidatesOf — a doomed-source float is no candidate of its own", () => {
+    const float = (i: number) =>
+        ({
+            kind: "activate-mana-ability",
+            cardInstanceId: "relic",
+            manaChoiceIndex: i,
+        }) as Move;
+    const converter = {
+        kind: "activate-ability",
+        cardInstanceId: "converter",
+        abilityId: "draw",
+    } as unknown as Move;
+    const decisionCost = {
+        kind: "activate-mana-ability",
+        cardInstanceId: "altar",
+        abilityId: "sac",
+    } as Move;
+    const pass = { kind: "pass" } as Move;
+    const moves = [float(0), float(1), converter, decisionCost, pass];
+    const named = (m: Move) => `${m.kind} ${moves.indexOf(m)}`;
+    const show = (verdict: Parameters<typeof judgeCandidatesOf>[0]) =>
+        judgeCandidatesOf(verdict, moves, named, named, () => [], named);
+
+    it("hides every float when the answer is the activation its mana pays for", () => {
+        const shown = show({
+            answer: { kind: "right", rightIndexes: [2] },
+        });
+        expect(shown.flatMap((c) => c.verdictIndexes)).toEqual([2, 3, 4]);
+        expect(
+            shown.filter((c) => c.agrees).map((c) => c.verdictIndexes)
+        ).toEqual([[2]]);
+    });
+
+    it("keeps every float when the answer is itself a float", () => {
+        const shown = show({
+            answer: { kind: "right", rightIndexes: [1] },
+        });
+        expect(shown.flatMap((c) => c.verdictIndexes)).toEqual([0, 1, 2, 3, 4]);
+    });
+
+    it("keeps every float when an accepted alternative is one", () => {
+        const shown = show({
+            answer: { kind: "right", rightIndexes: [2] },
+            reading: { grade: "preferred", acceptedIndexes: [0] },
+        });
+        expect(shown.flatMap((c) => c.verdictIndexes)).toEqual([0, 1, 2, 3, 4]);
+    });
+});
+
 describe("the floating mana pool (issue #12382)", () => {
     it("writes the pool as one mana symbol per mana, never a count that reads as a mana cost", () => {
         const verdict = VERDICTS[0];

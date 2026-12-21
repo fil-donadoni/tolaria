@@ -500,6 +500,8 @@ const SAID_ELSEWHERE = new Set([
     "chosenXColors",
     "payLife",
     "phyrexianLifePips",
+    // A float's option: its label names the mana it makes.
+    "manaChoiceIndex",
 ]);
 
 /** The cards a move picks besides its targets — its cost picks, its
