@@ -169,7 +169,7 @@ describe("comma-free shortened name — refusals (CR 201.5c)", () => {
         "Captain James T. Kirk",
         "Dr. Beverly Crusher",
         // an article
-        "The Big Idea",
+        "The Everforger",
         // a connector the shapes do not read
         "Shang-Chi and the Ten Rings",
         "Ezio Auditore da Firenze",
