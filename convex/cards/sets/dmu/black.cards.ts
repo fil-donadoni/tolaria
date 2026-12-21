@@ -41,13 +41,9 @@ export const sheoldredTheApocalypse = defineCard(() => ({
             // yet, so the body stays imperative.
             // What the body does, as the sketch the Bot and the Capability derivator
             // read; never executed.
-            aiEffects: [
-                {
-                    op: "loseLife",
-                    player: { ref: "$event.playerId" },
-                    amount: 2,
-                },
-            ],
+            // The drawing player is an opponent, the only one in a game of
+            // two: `loseLife` reads a bound player ref as its caster.
+            aiEffects: [{ op: "loseLife", player: "opponent", amount: 2 }],
             resolve: (ctx, event) => {
                 if (event.type !== "CARD_DRAWN") return;
                 ctx.loseLife(event.playerId, 2);

@@ -873,7 +873,7 @@ export const gameOfChaos = defineCard(() => ({
                 consequence: "You lose 1 life; that opponent gains 1 life.",
                 effects: [
                     { op: "loseLife", player: "controller", amount: 1 },
-                    { op: "gainLife", player: { target: 0 }, amount: 1 },
+                    { op: "gainLife", player: "opponent", amount: 1 },
                 ],
             },
         },
