@@ -1248,7 +1248,6 @@ export const tangle = defineCard(() => ({
 // CR 613.4c — the anthem covers every Saproling and every OTHER Treefolk.
 // Token art: the Card Prints table's Token Prints keyed by this card's id.
 // compiler-gap: "Saproling creatures and other Treefolk creatures get +1/+1." (#2693)
-// compiler-gap: "When Verdeloth enters, if it was kicked, create X 1/1 green Saproling creature tokens." (#2693)
 export const verdelothTheAncient = defineCard(() => ({
     id: "72d5fab1-fa20-4006-b19d-179d36238c9b",
     name: "Verdeloth the Ancient",
