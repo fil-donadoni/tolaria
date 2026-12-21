@@ -22,7 +22,8 @@ unreviewed Card Capabilities layer disagrees. The Deck Needs read a required Cap
 more requirement (Decision 4, issue #12724), for admitted rows only. `removal`,
 `ramp` and the hate role have rules (issue #13075); `removal` and `ramp`
 have samples drawn (seed 14), not yet judged, the `removal` enabler's read
-twice and drawn again (issue #13732); so has the hate role of
+twice and drawn again (issue #13732), and so is the `ramp` enabler's (issue
+#13739); so has the hate role of
 `in-graveyard`, `ramp` and `go-wide` (issue #13447), the `go-wide` one
 drawn again after the owner's reading (issue #13733), the `ramp` one too
 (issue #13736). `direct-damage` has
@@ -281,8 +282,8 @@ keeps one (a Powerstone). Mana once counts when it nets more than the card
 costs (Black Lotus, Dark Ritual, Simian Spirit Guide, a Treasure made again
 and again): the owner's ruling of 2026-12-18 (issue #13364), over the first
 rule, which left out every card spent for its mana, an exclusion never
-ruled. A filter that nets none (Manamorphose), a mana arrival or death
-paying the card back and a Saga chapter stay out. Three samples are drawn —
+ruled. A filter that nets none (Manamorphose), a mana arrival paying the
+card back and a Saga chapter stay out. Three samples are drawn —
 `removal` enabler, `ramp` enabler and payoff — and the closures no rule reads
 (Path to Exile, Fatal Push, Damnation) are among the recall nominees. The
 `ramp` payoff sample is redrawn at the bar of 4, the `ramp` enabler sample
@@ -291,7 +292,10 @@ with the mana once, the `removal` enabler sample after the owner's reading
 Auras, each player's edicts, -1/-1 counters, combat partners), and the `ramp` enabler sample again after the owner's
 reading (issue #13538): a land that adds more than a land drop's one mana
 (Ancient Tomb, Gaea's Cradle), an amount read off the game, an untap of any
-permanent its controller may pick among their lands; no filter, no blink.
+permanent its controller may pick among their lands; no filter, no blink;
+and after the second (issue #13739): a Treasure or another token sacrificed
+for mana however the card makes it, control of a land, a permanent that
+spends itself or dies for more mana than its ability costs, a storage land.
 The few cards that want a
 small X (Chalice of the Void, Engineered Explosives) and Ensnaring Bridge's
 hate of large attackers are left to the Playbook (point 8), not to a rule.
