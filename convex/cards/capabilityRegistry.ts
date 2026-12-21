@@ -879,7 +879,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
                 example: "Lightning Bolt",
             },
             payoff: {
-                text: "Wants an opponent dealt damage or losing life: a trigger whenever an opponent is dealt damage (Massacre Girl, Most Wanted) or loses life (Exquisite Blood); a trigger whenever this creature, or a creature you control, deals damage or combat damage to a player (Psychic Frog, Questing Beast, Hypnotic Specter, Professional Face-Breaker); or a condition on an opponent having lost life this turn (spectacle, a creature that enters with a counter or triggers only then) or on this creature having dealt damage to an opponent this turn (Whirling Dervish). NO: a trigger on its controller's own life loss, or on damage dealt to a creature (Screaming Nemesis).",
+                text: "Wants an opponent dealt damage or losing life: a trigger whenever an opponent is dealt damage (Massacre Girl, Most Wanted) or loses life (Exquisite Blood); a trigger whenever this creature, or a creature you control, deals damage or combat damage to a player (Psychic Frog, Questing Beast, Professional Face-Breaker); or a condition on an opponent having lost life this turn (spectacle, a creature that enters with a counter or triggers only then) or on this creature having dealt damage to an opponent this turn (Whirling Dervish). NO: a trigger on its controller's own life loss, or on damage dealt to a creature (Screaming Nemesis).",
                 example: "Psychic Frog",
             },
         },
