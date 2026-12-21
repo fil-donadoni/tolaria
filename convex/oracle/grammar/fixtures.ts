@@ -53,6 +53,16 @@ const ASSIMILATION_AEGIS_TEXT =
 const POLLIWALLOP_TEXT =
     "Affinity for Frogs (This spell costs {1} less to cast for each Frog you control.)\nTarget creature you control deals damage equal to twice its power to target creature you don't control.";
 
+const GOSSIPS_TALENT_CARD: OracleCard = {
+    oracleId: "96e6d220-87db-4dab-abaa-e80c9577d89a",
+    name: "Gossip's Talent",
+    manaCost: "{1}{U}",
+    typeLine: "Enchantment — Class",
+    oracleText:
+        "(Gain the next level as a sorcery to add its ability.)\nWhenever a creature you control enters, surveil 1.\n{1}{U}: Level 2\nWhenever you attack, target attacking creature with power 3 or less can't be blocked this turn.\n{3}{U}: Level 3\nWhenever a creature you control deals combat damage to a player, you may exile it, then return it to the battlefield under its owner's control.",
+    layout: "class",
+};
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
@@ -1906,6 +1916,120 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 type: ["Creature", "Enchantment"],
                 count: 1,
             },
+        },
+    },
+    // CR 400.7 + CR 608.2h — the flicker of the permanent a head named: "you
+    // may exile it, then return it to the battlefield under its owner's
+    // control", "it" the creature that dealt the combat damage. The exile of
+    // an `$event` permanent is a form the canned smoke scenario cannot seed.
+    {
+        rule: "effect clause",
+        card: GOSSIPS_TALENT_CARD,
+        expected: {
+            name: "Gossip's Talent",
+            types: ["Enchantment"],
+            subtypes: ["Class"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "(Gain the next level as a sorcery to add its ability.)\nWhenever a creature you control enters, surveil 1.\n{1}{U}: Level 2\nWhenever you attack, target attacking creature with power 3 or less can't be blocked this turn.\n{3}{U}: Level 3\nWhenever a creature you control deals combat damage to a player, you may exile it, then return it to the battlefield under its owner's control.",
+            triggerDescriptors: [
+                {
+                    id: "gossip-s-talent-trigger",
+                    oracleText:
+                        "Whenever a creature you control enters, surveil 1.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { types: ["Creature"] },
+                    },
+                    effects: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 1,
+                            destination: "graveyard",
+                        },
+                    ],
+                },
+            ],
+            classLevelBars: [
+                {
+                    level: 2,
+                    cost: { X: 1, U: 1 },
+                    costLabel: "{1}{U}",
+                    triggerDescriptors: [
+                        {
+                            id: "gossip-s-talent-trigger-level-2",
+                            oracleText:
+                                "Whenever you attack, target attacking creature with power 3 or less can't be blocked this turn.",
+                            head: {
+                                kind: "attacks",
+                                scope: "yours",
+                                oncePerEventBatch: true,
+                            },
+                            targetRequirement: {
+                                type: "Creature",
+                                count: 1,
+                                combatRoleFilter: ["attacking"],
+                                powerFilter: { max: 3 },
+                            },
+                            effects: [
+                                {
+                                    op: "restrictCombat",
+                                    restriction: "cant-be-blocked",
+                                    target: { target: 0 },
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    level: 3,
+                    cost: { X: 3, U: 1 },
+                    costLabel: "{3}{U}",
+                    triggerDescriptors: [
+                        {
+                            id: "gossip-s-talent-trigger-level-3",
+                            oracleText:
+                                "Whenever a creature you control deals combat damage to a player, you may exile it, then return it to the battlefield under its owner's control.",
+                            head: {
+                                kind: "damage-dealt",
+                                source: "yours",
+                                sourceFilter: { types: ["Creature"] },
+                                recipient: "player",
+                                combat: true,
+                            },
+                            effects: [
+                                {
+                                    op: "mayPay",
+                                    player: "controller",
+                                    prompt: "Exile it, then return it to the battlefield under its owner's control?",
+                                    bind: "$may2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: { binding: "$may2" },
+                                    then: [
+                                        {
+                                            op: "exile",
+                                            target: {
+                                                ref: "$event.damageSource",
+                                            },
+                                            bind: "$that1",
+                                        },
+                                        {
+                                            op: "moveZone",
+                                            target: { ref: "$that1" },
+                                            from: "exile",
+                                            to: "battlefield",
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
         },
     },
     // CR 605.1b + CR 303.4b — "Whenever enchanted land is tapped for mana, its

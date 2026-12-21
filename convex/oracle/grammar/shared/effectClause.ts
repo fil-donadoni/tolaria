@@ -11909,9 +11909,15 @@ function effectSentence(
         // Op's: a card in a graveyard, the card a head put there ("that
         // card") and every other object are the moveZone Verb Frame's
         // (`verbFrames.ts`), which lowers to `moveZone`/`to: "exile"`.
+        // CR 608.2h — the flicker also reads "it", the permanent the head
+        // named ("Whenever a creature you control deals combat damage to a
+        // player, you may exile it, then return it …"); the lowering refuses
+        // it behind a head whose object already left the battlefield. A bare
+        // "exile it" stays the moveZone frame's.
         if (
-            subject.value.kind === "target" &&
-            subject.value.requirement.zone === undefined
+            (subject.value.kind === "target" &&
+                subject.value.requirement.zone === undefined) ||
+            (flicker !== null && subject.value.kind === "pronoun")
         )
             return ok({
                 kind: "exile" as const,
