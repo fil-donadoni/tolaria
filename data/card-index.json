@@ -41464,6 +41464,16 @@
         "source": "compiled"
     },
     {
+        "name": "Giant Cindermaw",
+        "scryfallId": "1349465f-d29f-4d4b-a653-f4388574c336",
+        "oracleId": "bd0c0e85-ff24-46c9-a547-4f633355c131",
+        "firstSet": "bro",
+        "firstPrintId": "1349465f-d29f-4d4b-a653-f4388574c336",
+        "firstPrintSet": "bro",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Giant Cockroach",
         "scryfallId": "0521bf0c-9f43-402e-8065-d2fc02e20194",
         "oracleId": "c8b49b28-d364-4cf0-a2a5-56f6f7dc1b22",
