@@ -541,6 +541,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Sorcery target:Creature › destroy+if",
+            "issue": 13873
+        },
+        {
+            "kind": "bot",
             "key": "never-chosen › Sorcery target:Creature › pump",
             "issue": 4270
         },
