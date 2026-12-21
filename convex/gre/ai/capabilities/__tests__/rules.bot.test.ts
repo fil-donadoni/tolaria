@@ -1138,16 +1138,53 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // Overloaded, "target" becomes "each" (CR 702.96a).
             "Cyclonic Rift",
             "Mizzium Mortars",
+            // A static -N/-N (CR 613.4c, 704.5f) on every creature, an
+            // opponent's, or every one of a colour, a kind or a chosen type.
+            "Kaervek, the Spiteful",
+            "Elesh Norn, Grand Cenobite",
+            "Night of Souls' Betrayal",
+            "Dread of Night",
+            "Stronghold Taskmaster",
+            "Illness in the Ranks",
+            "Engineered Plague",
+            // The same, its creatures a hand-written closure.
+            "Urborg Shambler",
+            // Every creature granted an upkeep trigger that takes it
+            // (CR 613.1f).
+            "Magus of the Tabernacle",
+            "The Tabernacle at Pendrell Vale",
+            "Vile Consumption",
+            // Each player, or an opponent, sacrifices a number not fixed
+            // (CR 701.21a), or all but the ones they keep.
+            "Balance",
+            "Tectonic Break",
+            "Global Ruin",
+            // A division into piles, one of them taken.
+            "Do or Die",
+            "Bend or Break",
+            "Liliana of the Veil",
         ],
         // One target, or X chosen ones; its controller's own permanents; an
-        // overload that pumps its controller's creatures.
+        // overload that pumps its controller's creatures; -N/-0 to each; the
+        // one creature an Aura shrinks; an edict of a fixed number; a static
+        // pump; a static -N/-N or a sacrifice of a number not fixed, of its
+        // controller's own.
         not: [
             "Swords to Plowshares",
             "Lightning Bolt",
             "Dregs of Sorrow",
             "Retract",
+            "Part the Veil",
             "Weapon Surge",
             "Ephemeral Shields",
+            "Hell Swarm",
+            "Dead Weight",
+            "Diabolic Edict",
+            "Innocent Blood",
+            "Barter in Blood",
+            "Crusade",
+            "Heartless Summoning",
+            "Scapeshift",
         ],
     },
     // aggro: winning early by attacking (the owner's rulings of 2026-12-19,
