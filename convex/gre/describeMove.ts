@@ -176,7 +176,7 @@ function castCostPhrase(
     if (victims.length > 0) {
         const card = findNamedCard(state, move.cardInstanceId);
         const defId = card ? (card.card as { id?: string }).id : undefined;
-        const def = defId ? tryGetDefinition(defId) : undefined;
+        const def = (defId ? tryGetDefinition(defId) : undefined) ?? undefined;
         const actions: string[] = [];
         const alt = move.alternativeCostId
             ? getAlternativeCost(def, move.alternativeCostId)
