@@ -7046,9 +7046,8 @@ const PAY_FIXED_MANA_AND_LIFE =
 
 /**
  * CR 118.12 — the first sentence of a fixed payment, mana (alone or with a
- * life leg) or energy, read from
- * its lowercase `probe`; `text` is the spelling the prompt carries. Null when
- * the sentence is no fixed payment.
+ * life leg) or energy, read from its lowercase `probe`; `text` is the
+ * spelling the prompt carries. Null when the sentence is no fixed payment.
  */
 function readFixedPayment(
     probe: string,
