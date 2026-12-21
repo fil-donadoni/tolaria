@@ -83,8 +83,6 @@ export const deadRingers = defineCard(() => ({
 // colours for a card to be "of"). That is the empty-set reading the dynamic
 // filter fails CLOSED to, and it is also what the card does: the reveal still
 // happens, the discard finds no matches.
-//
-// hand-tail: "Target player reveals their hand and discards all cards of each of the sacrificed creature's colors." (#4338)
 export const mindExtraction = defineCard(() => ({
     id: "7d77ddcc-e66b-4036-8a55-ec42953918d1", // APC 42
     name: "Mind Extraction",

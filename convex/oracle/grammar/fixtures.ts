@@ -6886,6 +6886,40 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             flashback: { sacrifice: { types: ["Creature"] } },
         },
     },
+    // CR 105.2 + CR 608.2h + CR 701.9a — "Target player reveals their hand and
+    // discards all cards of each of the sacrificed creature's colors": the
+    // discard filter reads the colours of the permanent the spell's own
+    // additional cost sacrificed, off the cost snapshot. The canned smoke
+    // scenario never pays a cost, so no snapshot exists to read (issue #4067).
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "0077740a-528b-4ee3-b331-fac321b95302",
+            name: "Mind Extraction",
+            manaCost: "{2}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "As an additional cost to cast this spell, sacrifice a creature.\nTarget player reveals their hand and discards all cards of each of the sacrificed creature's colors.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mind Extraction",
+            types: ["Sorcery"],
+            manaCost: { X: 2, B: 1 },
+            oracleText:
+                "As an additional cost to cast this spell, sacrifice a creature.\nTarget player reveals their hand and discards all cards of each of the sacrificed creature's colors.",
+            effects: [
+                { op: "reveal", player: { target: 0 }, zone: "hand" },
+                {
+                    op: "discard",
+                    player: { target: 0 },
+                    filter: { color: { sacrificed: { read: "colors" } } },
+                },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+            additionalCosts: { sacrificeFilter: { types: ["Creature"] } },
+        },
+    },
     // CR 201.4 + CR 701.20a — "Choose a card name other than a basic land card
     // name. Reveal the top seven cards ... put all of them with that name into
     // your hand. Exile the rest.": exhibits `nameCard` read back by
