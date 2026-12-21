@@ -814,11 +814,11 @@ A blade expectation naming the moves the Bot must never play in a position, what
 _Avoid_: Forbidden, forbidden move, never-move
 
 **Rule of Engagement**:
-What a `must` or **Must-not** entry stands for, stated in words that name no card — "never chump-block when the damage is not lethal". Not a rule of the game: something the Bot must or must not do, and the **Playbook Policy** must never propose against. The entry is its test: a given position, a certain answer.
+What a `must` or **Must-not** entry stands for, stated in words that name no card — "never chump-block when the damage is not lethal". Not a rule of the game: something the Bot must or must not do, and the **Playbook Policy** must never propose against. The entry is its test: a given position, a certain answer. A rule can also be written for a theme no `must` entry covers (a combat trick, playing around a counterspell): its test is then a `stretch` entry the owner reviewed, promoted to `must` once the Bot plays it.
 _Avoid_: Engine rule, Play Guideline (the judge's text), heuristic, constraint
 
 **Parallel Scenario**:
-A position written from a **Rule of Engagement** with other cards and another board, in which the same rule decides the move. The **Playbook Policy** is fitted on Parallel Scenarios, never on the `must` or **Must-not** entry they come from, which stays the test the fit must pass: the Policy learns the concept, not the example.
+A position written from a **Rule of Engagement** with other cards and another board, in which the same rule decides the move. The **Playbook Policy** is fitted on Parallel Scenarios, never on the `must`, **Must-not** or `stretch` entry they come from, which stays the test the fit must pass: the Policy learns the concept, not the example.
 _Avoid_: Variant (a `must` variant changes only what does not matter), augmentation, Synthetic Verdict (judged from a played game)
 
 **Separability Gate**:
