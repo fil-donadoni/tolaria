@@ -63,6 +63,10 @@ describe("a Verdict as a Playbook entry (ADR 0187)", () => {
             ["cards.library.self", 20],
             ["life.opp", 20],
             ["life.self", 20],
+            // What each side's life is after its own step triggers: no
+            // trigger here, so its life (issue #13881).
+            ["selfHarm.lifeLeft.opp", 20],
+            ["selfHarm.lifeLeft.self", 20],
             ["step.PRECOMBAT_MAIN.self", 1],
         ];
         const before: NamedVector = [
@@ -84,6 +88,8 @@ describe("a Verdict as a Playbook entry (ADR 0187)", () => {
                     ["mana.base.total.self", 1],
                     ["mana.now.G.self", 1],
                     ["mana.now.total.self", 1],
+                    ["selfHarm.lifeLeft.opp", 20],
+                    ["selfHarm.lifeLeft.self", 20],
                     ["step.PRECOMBAT_MAIN.self", 1],
                     ["type.Land.battlefield.self", 1],
                 ],
