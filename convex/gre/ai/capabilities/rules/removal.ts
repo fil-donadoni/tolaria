@@ -13,9 +13,18 @@
 //   to fight (CR 701.14a), a control change (CR 613.1b), an exile until it
 //   leaves; over the permanents a vote picks, or the targets an
 //   overloaded spell sweeps (CR 702.96a); and by an ability the card grants
-//   (CR 613.1f), which a permanent of its controller's uses;
+//   (CR 613.1f), which a permanent of its controller's uses. A -1/-1 counter
+//   lowers toughness (CR 122.1a); each player made to sacrifice, by a walk
+//   of the players or by the player whose step begins, is an opponent made
+//   to; the creature across the combat from the card's own (CR 509.1h) is
+//   an opponent's; a static -N/-N or a granted ability that takes its
+//   bearer, on every creature, is read by its compiled filter or by probing
+//   its closure (`staticProbe.ts`);
 // - an Aura that takes the permanent it enchants (CR 303.4, a control
-//   change) or stops it attacking: by the types it can enchant;
+//   change), stops it attacking, lowers its toughness, or keeps it from
+//   untapping (CR 502.3) or taps it each turn — unless it hands it an
+//   ability that untaps it: by the types it can enchant; a static that keeps
+//   a group of creatures from untapping is a creature removal;
 // - a target spell countered (CR 701.6a): `spell` — never ward's counter of
 //   what targets its own permanent;
 // - a card an opponent discards (CR 701.9), or one taken from their hand:
@@ -38,6 +47,7 @@ import type {
 import { childOpArrays } from "../../effectOpChildren";
 import type { CapabilityRule, FamilyMeetsReading } from "../types";
 import {
+    anyPlayerOf,
     asList,
     fields,
     hasType,
@@ -54,6 +64,7 @@ import {
     targetAt,
     type ScriptedSite,
 } from "./sites";
+import { reachesOpponentCreature } from "./staticProbe";
 
 const FAMILY = "removal";
 
@@ -177,6 +188,10 @@ export function victimOf(f: Fields): unknown {
             return f.other;
         case "pump":
             return lowersToughness(f.toughness) ? f.target : null;
+        case "counters":
+            return f.action === "add" && f.counter === "-1/-1"
+                ? f.target
+                : null;
         case "dealDamage":
             return f.to;
         case "sacrifice":
@@ -211,6 +226,48 @@ export function namesOpponent(
         asList(req.type).includes("player") &&
         req.controller !== "you"
     );
+}
+
+/** Whether a player value may be an opponent of the site's controller: an
+ *  opponent, a target player not only its controller, each player in a walk
+ *  of the players (`$each`), or the player a trigger's event names when its
+ *  head fires for every player alike (`anyPlayerOf`: the one whose step
+ *  begins). */
+export function mayBeOpponent(
+    site: ScriptedSite,
+    op: EffectOp,
+    player: unknown
+): boolean {
+    if (refOf(player) === "$each") return true;
+    const ref = fields(player).ref;
+    if (ref !== undefined && ref === anyPlayerOf(fields(site.head))) {
+        return true;
+    }
+    return namesOpponent(site, op, player);
+}
+
+/** The `$event` fields that name the creature across the combat from the
+ *  card's own (CR 509.1h), by the side of the block its head fires on: the
+ *  pair's complement, or the other side's id. */
+const COMBAT_PARTNER_REFS: Readonly<Record<string, ReadonlySet<string>>> = {
+    blocks: new Set(["$event.otherCombatant", "$event.attackerId"]),
+    "becomes-blocked": new Set(["$event.otherCombatant", "$event.blockerId"]),
+    "blocks-or-becomes-blocked": new Set([
+        "$event.otherCombatant",
+        "$event.attackerId",
+        "$event.blockerId",
+    ]),
+};
+
+/** Whether `ref` names the creature across the combat from the card itself,
+ *  in a trigger on its own block: always a creature of an opponent's. */
+function namesCombatPartner(site: ScriptedSite, victim: unknown): boolean {
+    const ref = fields(victim).ref;
+    if (typeof ref !== "string") return false;
+    const head = fields(site.head);
+    if (head.scope !== undefined && head.scope !== "self") return false;
+    const refs = COMBAT_PARTNER_REFS[head.kind as string];
+    return refs !== undefined && refs.has(ref);
 }
 
 /** Whether a counter is aimed at a target spell (CR 701.6a) — not ward's
@@ -351,7 +408,8 @@ function takesFromHand(site: ScriptedSite, op: EffectOp, f: Fields): boolean {
 }
 
 /** What one removal Op of a site can take, from the permanent it names: a
- *  target, or a permanent a choice on the battlefield picked — by an
+ *  target, the creature across the combat from the card's own, or a
+ *  permanent a choice on the battlefield picked — by a player who may be an
  *  opponent (an edict) or among an opponent's permanents. */
 function reachOfVictim(
     site: ScriptedSite,
@@ -365,12 +423,15 @@ function reachOfVictim(
         if (req === undefined || !aimsAtOpponents(req)) return null;
         return reachOfTarget(req);
     }
+    if (namesCombatPartner(site, victim)) {
+        return { filter: { type: "Creature", controller: "opponent" } };
+    }
     const ref = refOf(victim);
     const choice = ref === null ? undefined : choices.get(ref);
     if (choice === undefined || choice.zone !== "battlefield") return null;
     const filter = fields(choice.filter);
     const opponents =
-        namesOpponent(site, op, choice.player) ||
+        mayBeOpponent(site, op, choice.player) ||
         filter.controller === "opponent" ||
         filter.controllerRelation === "opponents";
     return opponents ? { filter: choice.filter } : null;
@@ -563,7 +624,8 @@ export function overloadReachesOf(def: ExpandedCardDefinition): RemovalReach[] {
 }
 
 /** Every answer one site's script gives: a spell or a hand card in `out`,
- *  each permanent removal as what it can take in `reaches`. */
+ *  each permanent removal as what it can take in `reaches` — its sweeps
+ *  aside, which `sweepReachesOf` reads. */
 function siteAnswers(
     site: ScriptedSite,
     out: Set<RemovalAnswer>,
@@ -589,9 +651,7 @@ function siteAnswers(
             reachesOfTargets(site, op, reaches);
             continue;
         }
-        const sweep = reachOfSweep(op);
-        if (sweep !== null) reaches.push(sweep);
-        else reachesOfWalk(site, op, choices, reaches);
+        reachesOfWalk(site, op, choices, reaches);
         const victim = victimOf(f);
         if (victim === null || victim === undefined) continue;
         const reach = reachOfVictim(site, op, victim, choices);
@@ -606,8 +666,75 @@ const AURA_ANSWERS: ReadonlySet<unknown> = new Set([
     "attack-restriction",
 ]);
 
+/** Whether a static effect keeps every permanent it reaches from untapping
+ *  (CR 502.3): the `does-not-untap` keyword granted, or an untap cap of
+ *  none. */
+function keepsTapped(effect: StaticEffect): boolean {
+    const f = fields(effect);
+    if (f.kind === "keyword-grant") return f.keyword === "does-not-untap";
+    return f.kind === "untap-restriction" && f.maxUntap === 0;
+}
+
+/** Whether an ability the card grants untaps the permanent bearing it
+ *  (`$source`): the lock its controller may lift. */
+function grantsUntap(def: ExpandedCardDefinition): boolean {
+    return grantedAbilitySitesOf(def).some((site) =>
+        site.ops.some((op) => {
+            const f = fields(op);
+            return (
+                f.op === "tapUntap" &&
+                f.action === "untap" &&
+                refOf(f.target) === "$source"
+            );
+        })
+    );
+}
+
+/** Whether one of the Aura's statics grows what it enchants (CR 613.4c): a
+ *  power or toughness raised — an untap lock beside it is the price of a
+ *  pump, never an answer. */
+function growsHost(def: ExpandedCardDefinition): boolean {
+    return (def.staticEffects ?? []).some((effect) => {
+        const f = fields(effect);
+        if (f.kind !== "pt-buff") return false;
+        return (
+            (typeof f.power === "number" && f.power > 0) ||
+            (typeof f.toughness === "number" && f.toughness > 0)
+        );
+    });
+}
+
+/** Whether one of the Aura's statics answers what it enchants: takes it,
+ *  stops it attacking, lowers its toughness (CR 613.4c, 704.5f), or keeps it
+ *  from untapping. */
+function auraStaticAnswers(effect: StaticEffect, untapLock: boolean): boolean {
+    const f = fields(effect);
+    if (AURA_ANSWERS.has(f.kind)) return true;
+    if (f.kind === "pt-buff") return lowersToughness(f.toughness);
+    return untapLock && keepsTapped(effect);
+}
+
+/** Whether one of the Aura's triggered abilities taps what it enchants at
+ *  the beginning of a step: each turn, a creature it can never use. */
+function tapsHostEachTurn(def: ExpandedCardDefinition): boolean {
+    return (def.triggeredAbilities ?? []).some(
+        (ability) =>
+            ability.head?.kind === "phase" &&
+            (ability.effects ?? []).some((op) => {
+                const f = fields(op);
+                return (
+                    f.op === "tapUntap" &&
+                    f.action === "tap" &&
+                    refOf(f.target) === "$host"
+                );
+            })
+    );
+}
+
 /** What an Aura answers: the permanent it enchants, when one of its static
- *  effects takes it or stops it attacking (CR 303.4). */
+ *  effects takes it, stops it attacking, shrinks it or keeps it tapped, or a
+ *  trigger taps it each turn (CR 303.4) — a lock it hands no untap to
+ *  (`grantsUntap`) and pays with no growth (`growsHost`). */
 function auraReach(def: ExpandedCardDefinition): RemovalReach | null {
     const req = def.targetRequirement;
     if (
@@ -617,10 +744,66 @@ function auraReach(def: ExpandedCardDefinition): RemovalReach | null {
     ) {
         return null;
     }
-    const holds = (def.staticEffects ?? []).some((effect) =>
-        AURA_ANSWERS.has(fields(effect).kind)
-    );
+    const untapLock = !grantsUntap(def) && !growsHost(def);
+    const holds =
+        (def.staticEffects ?? []).some((effect) =>
+            auraStaticAnswers(effect, untapLock)
+        ) ||
+        (untapLock && tapsHostEachTurn(def));
     return holds ? reachOfTarget(req) : null;
+}
+
+/** What a static keeps from untapping (CR 502.3) as a group: the creatures
+ *  of its filter, when it reaches every player's and no creature of theirs
+ *  untaps (Meekstone). Null for an Aura's or the card's own, and for a
+ *  filter naming any type but creatures (Stasis' every permanent is a lock,
+ *  not an answer). */
+function untapLockReachOf(effect: StaticEffect): SweepReach | null {
+    const f = fields(effect);
+    if (
+        f.kind !== "untap-restriction" ||
+        !keepsTapped(effect) ||
+        f.appliesToHost === true ||
+        f.appliesToSelf === true
+    ) {
+        return null;
+    }
+    const filter = fields(f.filter);
+    const types = asList(filter.types as string | string[] | undefined);
+    if (types.length !== 1 || types[0] !== "Creature") return null;
+    if (
+        filter.controllerRelation === "you" ||
+        filter.controllerRelation === "self"
+    ) {
+        return null;
+    }
+    return { filter: { type: "Creature" } };
+}
+
+/** Whether a hand-written static of `def` takes creatures an opponent
+ *  controls, by probing its closure (`reachesOpponentCreature`): a static
+ *  -N/-N (CR 613.4c) or an ability granted (CR 613.1f) that takes the
+ *  creature bearing it (`bearerTakingGrantsOf`). An Aura's or an
+ *  Equipment's static reaches only what it is attached to, and the probe's
+ *  creature is attached to nothing. */
+export function takesOpponentCreaturesStatically(
+    def: ExpandedCardDefinition
+): boolean {
+    const shrinks = (def.staticEffects ?? []).some((effect) => {
+        const f = fields(effect);
+        return (
+            f.kind === "pt-buff" &&
+            typeof f.toughness === "number" &&
+            f.toughness < 0 &&
+            reachesOpponentCreature(def, effect)
+        );
+    });
+    return (
+        shrinks ||
+        bearerTakingGrantsOf(def).some(({ effect }) =>
+            reachesOpponentCreature(def, effect)
+        )
+    );
 }
 
 /** Every answer `def` gives, in no order, and what each of its permanent
@@ -637,9 +820,17 @@ export function removalOf(def: ExpandedCardDefinition): {
     for (let s = 0; s < sites.length; s++) {
         siteAnswers(sites[s], answers, reaches);
     }
+    reaches.push(...sweepReachesOf(def));
     if (hasType(def, "Enchantment")) {
         const aura = auraReach(def);
         if (aura !== null) reaches.push(aura);
+    }
+    (def.staticEffects ?? []).forEach((effect) => {
+        const reach = untapLockReachOf(effect);
+        if (reach !== null) reaches.push(reach);
+    });
+    if (takesOpponentCreaturesStatically(def)) {
+        reaches.push({ filter: { type: "Creature" } });
     }
     for (let r = 0; r < reaches.length; r++) {
         const answer = answerOfReach(reaches[r]);

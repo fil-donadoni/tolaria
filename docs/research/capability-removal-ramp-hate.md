@@ -323,6 +323,60 @@ rule leaves untagged), 14 judged and 14 new. On the judged cards it stands at
 0 wrong and 2 missed (Goblin Medics, Season of the Witch): 43 cards are left to
 judge.
 
+## The owner's second reading of the `removal` enabler (issue #13732)
+
+> **Measured at `2b2aff325` (2026-12-21)** by a pass of the rules over every
+> catalogue definition, against base `ac0c5ac0b`, and by
+> `capability:sample -- draw` (seed 14, Tagger oracle tags of
+> 2026-12-20T22:00:31Z).
+
+The owner read the enabler sample of issue #13536: precision 1 wrong of 30
+(Roil Elemental, a steal that lasts while its creature stays), recall 22
+missed of 30 (the bar allows 6). The rule now reads:
+
+- an Aura that keeps what it enchants from untapping (the `does-not-untap`
+  keyword granted, an untap cap of none on its host) or taps it at the
+  beginning of a step (Bonds of Quicksilver, Curse of Chains, Sleeping
+  Potion), unless it grants that creature an ability that untaps it
+  (Immobilizing Ink) or grows it (Leaden Fists' +3/+3);
+- a static that keeps every creature of a filter from untapping, an untap
+  cap of none on creatures only (Meekstone, Blizzard, Juntu Stakes). A cap
+  of one (Smoke) and a filter over every permanent (Stasis) stay out;
+- an Aura whose static lowers toughness (Weight of the Underworld, Cursed
+  Flesh, Stab Wound);
+- each player made to sacrifice: a walk of the players (Barter in Blood,
+  Demon's Disciple), or the player whose step begins (Keldon Twilight);
+- a -1/-1 counter put on a target creature (Contagion Clasp, Necropede,
+  Grim Poppet);
+- a static -N/-N or a granted ability that takes its bearer on every
+  creature, read off a hand-written closure by the probe `mass-removal`
+  reads with (Night of Souls' Betrayal, Vile Consumption), now in
+  `staticProbe.ts`;
+- the creature across the combat from the card's own, in a trigger on its
+  own block (Inferno Elemental, Thicket Basilisk's `aiEffects`);
+- every sweep `go-wide` hate reads (`sweepReachesOf`): beside the sweep Op,
+  damage dealt to each creature (Wildfire Cerberus), the piles, the keeps
+  and the compiled static shrinks and grants.
+
+| Rule                        | Base | Now | Added | Removed |
+| --------------------------- | ---: | --: | ----: | ------: |
+| `removal.creature.enabler`  | 1540 | 1674 |  134 |       0 |
+| `removal.land.enabler`      |   91 |  106 |   15 |       0 |
+| `removal.permanent.enabler` |  656 |  666 |   10 |       0 |
+| `ramp.hate`                 |  207 |  215 |    8 |       0 |
+
+No tag of any other rule moved. The land and permanent rows are the same
+symmetric edicts over lands and other permanents (Global Ruin, Destructive
+Flow, Braids, Cabal Minion, Renounce the Guilds); `ramp.hate` reads the land
+ones. Left unread: Pox, a closure with no script; Roil Elemental's steal,
+not required to change.
+
+**The sample drawn again.** The rule now tags other cards, so both halves
+were drawn again: the population grew from 2,520 to 2,678 cards and the
+Tagger file moved, so the seeded pick is new. Precision: 30 cards, none
+judged before. Recall: 30 cards, 2 judged before (Teferi's Curse and Zephyr
+Net, both NO), 28 to judge.
+
 ## The owner's reading of the `ramp` enabler (issue #13538)
 
 > **Measured at `ae19463a6` (2026-12-19)**, the owner's export of 2026-12-19; the
