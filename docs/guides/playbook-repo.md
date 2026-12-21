@@ -526,15 +526,16 @@ shas.
   Actions runner's environment, pointing at a local Postgres. On the MacBook
   the database `playbook_dev` exists (issue #11338); only the variable is
   missing. The Huawei has no local Postgres yet.
-- **Contract 7 — the Policy served** (issue #13808): rebuild and redeploy
-  the service from the private repository's `main` (every question asked
-  under contract 7 reads absent until then). The stored likeness curve names
-  contract 6 and is not held by the new build: run `playbook:export` again
-  (it writes a contract 7 curve), then `python -m policy.export` on that
-  entries file (`experiments/policy` README), and
-  `playbook-service load --replace --policy <its --out-dir> <entries.jsonl>`
-  against the service's database. `/health` then says `"curve": true` and
-  `"policy": {"held": true, …}`.
+- **Contract 7 — the Policy served** (issue #13808): the service runs only
+  locally until the first deploy below, which ships contract 7 directly;
+  until then Convex prod has no `PLAYBOOK_SERVICE_URL` and every answer is
+  `unconfigured`. On the local service: rebuild it from the private
+  repository's `main`; run `playbook:export` again (the stored likeness curve
+  names contract 6 and the new build does not hold it), then
+  `python -m policy.export` on that entries file (`experiments/policy`
+  README), and `playbook-service load --replace --policy <its --out-dir>
+  <entries.jsonl>` against `playbook_dev`. `/health` then says
+  `"curve": true` and `"policy": {"held": true, …}`.
 - **The first deploy** to [Cloud Run](#g-cloud-run) and the [Neon](#g-neon) project: owner's
   (issues #11338 and #11341 were demonstrated on a local database and a local
   service). With it: a key (`openssl rand -hex 32`) set as
