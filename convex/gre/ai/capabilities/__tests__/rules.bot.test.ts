@@ -1211,15 +1211,28 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // loses life.
             "Muraganda Raceway",
             "Endrider Catalyzer",
+            // A trigger on this creature dealing damage, combat damage or any,
+            // to a player or an opponent (CR 510.2).
+            "Black Widow, Daring Operative",
+            "Psychic Frog",
+            "Questing Beast",
+            "Hypnotic Specter",
+            // On creatures you control dealing combat damage to a player.
+            "Professional Face-Breaker",
+            "Ongoing Investigation",
+            // "if this creature dealt damage to an opponent this turn".
+            "Whirling Dervish",
         ],
-        // A burn spell; a trigger on its own damage to an opponent; one on
-        // its controller's own life loss; a creature damaged by it.
+        // A burn spell; damage to each player at upkeep; a trigger on its
+        // controller's own life loss; a creature damaged by it; damage to
+        // the creature itself; an Aura's host dealing damage to anything.
         not: [
             "Lightning Bolt",
-            "Hypnotic Specter",
-            "Whirling Dervish",
+            "Sulfuric Vortex",
             "Oath of Lim-Dûl",
             "Sengir Vampire",
+            "Screaming Nemesis",
+            "Spirit Link",
         ],
     },
     // mass-removal: a sweep, one role only (the owner's ruling of
@@ -1559,7 +1572,7 @@ describe("direct-damage: a trigger on an opponent dealt damage or losing life", 
         expect(paid(reheaded({ kind: "life-lost", scope: "each" }))).toBe(true);
     });
 
-    it("an opponent dealt damage by any source pays it; combat damage alone, or its own, does not", () => {
+    it("an opponent dealt damage pays it, combat damage and the card's own included; its controller's does not", () => {
         expect(
             paid(
                 reheaded({
@@ -1587,13 +1600,23 @@ describe("direct-damage: a trigger on an opponent dealt damage or losing life", 
                     combat: true,
                 })
             )
-        ).toBe(false);
+        ).toBe(true);
         expect(
             paid(
                 reheaded({
                     kind: "damage-dealt",
                     source: "self",
                     recipient: "opponent",
+                })
+            )
+        ).toBe(true);
+        expect(paid(reheaded({ kind: "combat-damage-to-player" }))).toBe(true);
+        expect(
+            paid(
+                reheaded({
+                    kind: "damage-dealt",
+                    source: "opponents",
+                    recipient: "player",
                 })
             )
         ).toBe(false);

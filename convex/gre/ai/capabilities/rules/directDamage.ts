@@ -33,12 +33,14 @@
 // PAYOFF — a card that wants an opponent dealt damage or losing life:
 //
 // - a trigger whenever an opponent, or any player, loses life (CR 119.3) or
-//   is dealt damage by any source, or by a source of its controller's
-//   (CR 120.3) — not combat damage alone, not the card's own damage
-//   (Hypnotic Specter's), not its controller's own loss;
+//   is dealt damage by any source, a source of its controller's or the card
+//   itself (CR 120.3), combat damage included (CR 510.2): Questing Beast,
+//   Hypnotic Specter, "creatures you control deal combat damage to a
+//   player" — not its controller's own loss;
 // - a condition on an opponent having lost life this turn: a trigger's
 //   (CR 603.4), spectacle's (CR 702.137a), an enters-with count's
-//   (CR 614.1c), a script's;
+//   (CR 614.1c), a script's; or on the card having dealt damage to an
+//   opponent this turn (Whirling Dervish);
 // - start your engines!, whose speed rises as an opponent loses life
 //   (CR 702.179d), read in play.
 //
@@ -370,11 +372,13 @@ const OPPONENT_RELATIONS: ReadonlySet<unknown> = new Set([
     "any",
 ]);
 
-/** The sources a damage trigger may watch that are not the card itself. */
-const OTHER_SOURCES: ReadonlySet<unknown> = new Set([
+/** The sources a damage trigger may watch on its controller's side: any
+ *  source, one of its controller's, the card itself. */
+const PAYING_SOURCES: ReadonlySet<unknown> = new Set([
     undefined,
     "yours",
     "any",
+    "self",
 ]);
 
 /** The recipients of a `damage-dealt` head that may be an opponent. */
@@ -385,7 +389,7 @@ const PLAYER_RECIPIENTS: ReadonlySet<unknown> = new Set([
 ]);
 
 /** Whether a trigger head fires on an opponent losing life or dealt damage,
- *  not by combat alone and not by the card's own damage. */
+ *  combat damage included. */
 function headPays(head: TriggeredAbility["head"]): boolean {
     const f = fields(head);
     switch (f.kind) {
@@ -398,25 +402,27 @@ function headPays(head: TriggeredAbility["head"]): boolean {
         case "damage-taken":
             return (
                 f.scope === "player" &&
-                f.combat !== true &&
-                OTHER_SOURCES.has(f.source) &&
+                PAYING_SOURCES.has(f.source) &&
                 OPPONENT_RELATIONS.has(fields(f.player).relation)
             );
         case "damage-dealt":
             return (
-                f.combat !== true &&
-                OTHER_SOURCES.has(f.source) &&
+                PAYING_SOURCES.has(f.source) &&
                 PLAYER_RECIPIENTS.has(f.recipient)
             );
+        // CR 510.2 — this creature's combat damage dealt to a player.
+        case "combat-damage-to-player":
+            return true;
         default:
             return false;
     }
 }
 
 /** Whether a trigger's intervening-if asks that an opponent lost life this
- *  turn (CR 603.4). */
+ *  turn, or that the card dealt one damage this turn (CR 603.4). */
 function conditionPays(ability: TriggeredAbility): boolean {
     const c = fields(ability.headCondition);
+    if (c.kind === "self-dealt-damage-to-opponent-this-turn") return true;
     return (
         c.kind === "life-changed-this-turn" &&
         c.player === "opponent" &&
