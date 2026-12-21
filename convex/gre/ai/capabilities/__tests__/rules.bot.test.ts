@@ -432,8 +432,8 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // copy the spell, its controller among them.
             "Noxious Vapors",
             "Chain of Smog",
-            // Cast from the graveyard by discarding a land card (retrace,
-            // CR 702.81a) or any card (jump-start, CR 702.133a).
+            // Cast from the graveyard by a discard: retrace (CR 702.81a)
+            // discards a land card, jump-start (CR 702.133a) any card.
             "Flame Jab",
             "Radical Idea",
             // A trigger on every player's cast: the caster discards, its
