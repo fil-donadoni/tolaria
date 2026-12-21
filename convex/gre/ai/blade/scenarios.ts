@@ -8345,36 +8345,36 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     count: 3,
                 },
                 { name: "Raging Kavu", owner: "me", zone: "hand" },
+                // Tapped from its own attack, it cannot block this combat
+                // (CR 509.1a); on the opponent's turn it flies over the
+                // Wurms (CR 702.9b) for the Bot's last 3 life.
+                {
+                    name: "Air Elemental",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                    summoningSick: false,
+                },
             ],
             phase: "PRECOMBAT_MAIN",
             turn: 5,
             landCount: 4,
             libraryCount: 20,
+            life: { me: 3 },
         },
         bot: "me",
-        // Higher than the suite's typical `must` budget on purpose: this is a
-        // genuine TWO-PLY decision (cast, then choose an attacker subset out
-        // of 2^4 declare-attackers combinations once Kavu joins the board),
-        // not the one-shot choices most entries pose. Measured at authoring
-        // time: `cast-spell` is NOT yet the top candidate at 400/800/1200
-        // iterations on any of the 5 seeds (the search simply hasn't found
-        // and confirmed the "cast + attack with everything" line yet — a
-        // budget/branching gap orthogonal to issue #2248), and IS the top
-        // candidate, by a margin of 0.067 mean reward (above `OUTCOME_EPS`),
-        // on all 5 at 2000. This is a budget floor for THIS entry's shape,
-        // not evidence that #2248's fix needs more search generally. By
-        // issue #10331 the 2000-iteration gap had shrunk to 0.008 (inside
-        // `outcomeEps`) and every seed was the material tie-break's: once the
-        // rollout reads the `pass` line's attack against the open board, that
-        // line's margin rises and the tie-break holds the Kavu. At 3000 the
-        // cast wins on mean reward on all 5 seeds.
-        budget: { iterations: 3000 },
+        // Only the cast wins: `pass` swings for 18 and dies to the flier's
+        // crack-back before its next turn. With both lines lethal (the Bot
+        // out of the flier's reach) the gap was tempo alone, inside
+        // `outcomeEps`, and the material tie-break held the Kavu on 2 of 10
+        // audit seeds even at 3000 iterations.
+        budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
             moves: [{ kind: "cast-spell", card: "Raging Kavu" }],
         },
-        note: "Issue #2248 negative control 2 — 'sorcery-speed cast with real reward'. 3 x Craw Wurm already on board is 18 power, short of the opponent's 20 life; Raging Kavu's Flash makes it structurally match `isSorcerySpeedTrickDump` shape 3 (a non-Instant flash permanent, cast by the active player at a main phase) exactly the way the fix entry's Containment Priest does, but Kavu also has HASTE — casting it THIS main phase adds 3 power to THIS combat and crosses lethal (21 into 20), where holding it for the opponent's end step forfeits the attack entirely and pushes the kill a full turn later against an opponent who gets to act in between. That gap is far outside `OUTCOME_EPS`, so the tie-break's own mean-reward gate must not fire: the position proves the fix is a preference among outcome-equal lines, never a rule that redirects a decisively-better cast to `pass`.",
+        note: "Issue #2248 negative control 2 — 'sorcery-speed cast with real reward'. 3 x Craw Wurm is 18 power, short of the opponent's 20 life; Raging Kavu's Flash makes it a deferrable action exactly the way the fix entry's Containment Priest is, but Kavu also has HASTE — casting it THIS main phase adds 3 power to THIS combat and crosses lethal (21 into 20, the Air Elemental tapped and unable to block), while holding it for the opponent's end step leaves the opponent at 2 with an untapped 4-power flier the Wurms cannot block against the Bot's 3 life. Cast wins, pass loses: far outside `outcomeEps`, so `last-window-deferral`'s reward gate must not fire. Red when that rule holds `pass` regardless of reward AND `waitsUnchanged` ignores the attacking roster — the proof the rule is a preference among outcome-equal lines, never a mute button. The issue #11321 rewrite: the earlier board (Bot at 20) left the pass line lethal next turn, a tempo-only gap the material tie-break settled.",
     },
     // --- Keep mana open: the last-window deferral (issue #4757, PRD #4754) --
     // Discriminating pairs: each deferrable action (the perimeter of
