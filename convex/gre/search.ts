@@ -5754,6 +5754,21 @@ export type PlaybookTrace = {
     /** How long asking took before the search, in ms — the time the
      *  search's budget gave up for it (issue #11341). Remote only. */
     ms?: number;
+    /** Set when the proposal is the Playbook Policy's (issue #13809):
+     *  `proposal` and `pull` are then the Policy's, `entries`,
+     *  `nearestDistance` and `confidence` the likeness reading's of the
+     *  Policy's move, and this the rest of the likeness reading beside it,
+     *  which pulls nothing. */
+    policy?: {
+        /** The Policy's top score less its second; 0 on a tie. */
+        margin: number;
+        /** Label of the move the likeness reading proposes, `null` when it
+         *  proposes none. */
+        likeness: string | null;
+        /** The likeness reading's confidence in its own proposal; `null`
+         *  with none. */
+        likenessConfidence: number | null;
+    };
 };
 
 /** Resolve `state`'s stack to a stable point so a one-shot eval breakdown
@@ -10047,6 +10062,10 @@ export type PlaybookConsultation = {
     uncovered?: string[];
     /** How long asking took before the search (issue #11341). */
     ms?: number;
+    /** The move the likeness reading proposes beside a Policy's proposal
+     *  (issue #13809), `null` when it proposes none; unset when the
+     *  proposal is not the Policy's. */
+    likenessMove?: Move | null;
 };
 
 /** Ask `playbook` about the root (ADR 0187 Decision 2), or `null` when there
@@ -10075,11 +10094,22 @@ function consultPlaybook(
     // answer does not fit these candidates (`playbook/remote.ts`).
     const absence = playbook.absence;
     const uncovered = playbook.uncovered;
+    const likeness = move ? asked?.policy?.likeness : undefined;
     return {
         kind: playbook.kind,
         proposal: move ? asked : null,
         move,
         key,
+        ...(likeness !== undefined
+            ? {
+                  likenessMove:
+                      likeness &&
+                      likeness.index >= 0 &&
+                      likeness.index < moves.length
+                          ? moves[likeness.index]
+                          : null,
+              }
+            : {}),
         ...(absence ? { absence } : {}),
         ...(uncovered ? { uncovered: uncovered.slice() } : {}),
         ...(playbook.ms !== undefined ? { ms: playbook.ms } : {}),
@@ -10141,6 +10171,19 @@ function playbookTraceOf(
             ? { uncovered: consulted.uncovered.slice() }
             : {}),
         ...(consulted.ms !== undefined ? { ms: consulted.ms } : {}),
+        ...(consulted.proposal?.policy
+            ? {
+                  policy: {
+                      margin: consulted.proposal.policy.margin,
+                      likeness: consulted.likenessMove
+                          ? describeMove(consulted.likenessMove, state)
+                          : null,
+                      likenessConfidence:
+                          consulted.proposal.policy.likeness?.confidence ??
+                          null,
+                  },
+              }
+            : {}),
     };
 }
 

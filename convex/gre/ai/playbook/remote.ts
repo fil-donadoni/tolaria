@@ -22,12 +22,14 @@
 // must be the same keys in the same order, or the answer is read as none
 // (`mismatch`): an index into another list would propose another move.
 //
-// THE CURVE RIDES IN THE ANSWER (contract 5, issue #12062). The service holds
-// the store's fitted curve when one fitted on exactly its entries was loaded
-// with them, and the answer carries its coefficients; the proposal's pull is
-// read off them here (`calibratedProposalOfAnswer`), exactly as the in-memory
-// Playbook over the same entries and curve reads it. No curve in the answer:
-// pull 0, the proposal is read and recorded only.
+// THE POLICY PROPOSES (contract 7, PRD issue #13792, issue #13809). The root
+// proposal is the Playbook Policy's top-scored candidate, its pull read off
+// the margin curve the answer carries (`policyProposalOfAnswer`), exactly as
+// the in-memory Playbook handed the same Policy reads it. The likeness
+// reading — and the likeness curve of contract 5 — stays in the answer, and
+// in the proposal for the DecisionTrace, pulling nothing. An answer carrying
+// no Policy reading (the service holds none fitted on its store, or answered
+// an older contract) is ABSENT (`no-policy`): the Bot plays as today.
 //
 // AN UNCOVERED KIND IS AN ANSWER TOO (contract 4, ADR 0187 Amendment III): the
 // service read no entry because the store holds none of the question's move
@@ -37,7 +39,7 @@
 // Plain data on the wire (`PlaybookReply`), so it survives `postMessage`.
 
 import { moveKey } from "../../search";
-import { calibratedProposalOfAnswer } from "./calibration";
+import { policyProposalOfAnswer } from "./calibration";
 import type { PlaybookAnswer } from "./contract";
 import type { Playbook, PlaybookAbsence } from "./consult";
 
@@ -85,7 +87,9 @@ export function remotePlaybook(reply: PlaybookReply): Playbook {
                 uncovered = reply.answer.uncovered.slice();
                 return null;
             }
-            return calibratedProposalOfAnswer(reply.answer);
+            const proposal = policyProposalOfAnswer(reply.answer);
+            if (!proposal) absence = "no-policy";
+            return proposal;
         },
     };
 }

@@ -169,8 +169,14 @@ model file by the SHA-256 of its bytes.
   them field by field and checks the proposal against the scores); never a
   tree. The model file never crosses into this repository: the contract
   fixture's trees are invented.
-- **Who reads it.** Nobody yet: the remote Playbook reading the Policy's
-  proposal at the root is issue #13809.
+- **Who reads it.** The Bot (issue #13809): the remote Playbook's root
+  proposal — and the mulligan's — is the Policy's top candidate, its pull
+  read off the margin curve (`policyProposalOfAnswer`,
+  `convex/gre/ai/playbook/calibration.ts`), times `playbookRootWeight`, 0 in
+  the shipped vector. The likeness reading stays in the answer and in the
+  DecisionTrace beside it, pulling nothing. An answer with no Policy (none
+  held, or an older contract) is absent, `no-policy`: the Bot plays as
+  today.
 
 A request may carry one field the contract does not name, `filter`, every part
 optional; an entry is read only when every part given holds:

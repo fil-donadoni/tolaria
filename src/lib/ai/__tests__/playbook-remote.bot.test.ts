@@ -12,7 +12,10 @@ import {
     type RootDecisionRecord,
 } from "@convex/gre/ai/decisionTelemetry";
 import { playbookCurveOfStore } from "@convex/gre/ai/playbook/calibration";
-import { playbookReferenceAnswer } from "@convex/gre/ai/playbook/contract";
+import {
+    playbookReferenceAnswer,
+    type PlaybookPolicy,
+} from "@convex/gre/ai/playbook/contract";
 import { inMemoryPlaybook } from "@convex/gre/ai/playbook/inMemory";
 import { playbookQuestionOf } from "@convex/gre/ai/playbook/question";
 import {
@@ -31,6 +34,7 @@ import {
     type PlaybookFetch,
 } from "@convex/playbookService";
 import { askPlaybook } from "../playbook-ask";
+import { playbookSentence } from "../playbook-phrases";
 
 const CONFIG = { url: "https://playbook.test", key: "k".repeat(40) };
 const BEARS = entryProposing(THREE_CREATURES, {
@@ -38,14 +42,47 @@ const BEARS = entryProposing(THREE_CREATURES, {
     card: "Grizzly Bears",
 });
 
-/** A service holding the one entry, answering the reference answer — and,
- *  as a careless service might, the entry itself beside it. */
+/** An invented Policy (issue #13809) that disagrees with the likeness
+ *  reading: one tree on the change in the deciding seat's hand — a candidate
+ *  that spends a card scores 0, one that keeps the hand (the pass) scores 1 —
+ *  so it proposes the pass while the entry supports Grizzly Bears. Its
+ *  margin curve rises: at a margin of 1 the pass pulls above chance. */
+const POLICY: PlaybookPolicy = {
+    columns: ["cards.hand.self"],
+    trees: [
+        {
+            split_feature: [2],
+            threshold: [-0.5],
+            default_left: [false],
+            missing_type: ["None"],
+            left: [-1],
+            right: [-2],
+            leaf_value: [0, 1],
+        },
+    ],
+    curve: { intercept: 0, slope: 1, candidatesSlope: 0 },
+};
+
+/** A service holding the one entry and the Policy, answering the reference
+ *  answer — and, as a careless service might, the entry itself beside it. */
 const answering: PlaybookFetch = async (_url, init) => ({
     ok: true,
     json: async () => ({
-        ...playbookReferenceAnswer(JSON.parse(init.body), [BEARS]),
+        ...playbookReferenceAnswer(
+            JSON.parse(init.body),
+            [BEARS],
+            null,
+            POLICY
+        ),
         entry: BEARS,
     }),
+});
+
+/** A service holding the one entry and no Policy: its answer carries the
+ *  likeness reading alone. */
+const answeringWithoutPolicy: PlaybookFetch = async (_url, init) => ({
+    ok: true,
+    json: async () => playbookReferenceAnswer(JSON.parse(init.body), [BEARS]),
 });
 
 /** The same entry, as if every one of its candidates had been a may-pay:
@@ -75,15 +112,16 @@ const CURVE_FILE = {
     candidatesSlope: -0.1,
 };
 
-/** A service holding `[BEARS]` and the curve fitted on them: it serves the
- *  curve in its answer (contract 5, issue #12062). */
+/** A service holding `[BEARS]`, the curve fitted on them (contract 5,
+ *  issue #12062) and the Policy. */
 const answeringWithCurve: PlaybookFetch = async (_url, init) => ({
     ok: true,
     json: async () =>
         playbookReferenceAnswer(
             JSON.parse(init.body),
             [BEARS],
-            playbookCurveOfStore(CURVE_FILE, [BEARS])
+            playbookCurveOfStore(CURVE_FILE, [BEARS]),
+            POLICY
         ),
 });
 
@@ -137,24 +175,51 @@ describe("the remote Playbook, through the server", () => {
         );
     });
 
-    it("an answering service: the trace shows the proposal and its entry", async () => {
+    // Issue #13809 — the Policy proposes; the likeness reading stands beside
+    // it in the trace, naming the move it would have proposed.
+    it("an answering service: the trace shows the Policy's proposal and the likeness reading beside it", async () => {
         const reply = await ask(answering);
         expect(reply?.answered).toBe(true);
         // What reached the page carries no entry.
         expect(JSON.stringify(reply)).not.toContain('"vectors"');
         const { response, records } = consult(reply!);
-        expect(response.trace?.playbook).toMatchObject({
+        const trace = response.trace?.playbook;
+        expect(trace).toMatchObject({
             kind: "remote",
             followed: expect.any(Boolean),
         });
-        expect(response.trace?.playbook?.absence).toBeUndefined();
-        expect(response.trace?.playbook?.proposal).toContain("Grizzly Bears");
-        expect(response.trace?.playbook?.entries.map((e) => e.entryId)).toEqual(
-            [BEARS.id]
-        );
-        expect(response.trace?.playbook?.ms).toBe(reply!.ms);
+        expect(trace?.absence).toBeUndefined();
+        expect(trace?.proposal).not.toBeNull();
+        expect(trace?.proposal).not.toContain("Grizzly Bears");
+        expect(trace?.policy?.margin).toBe(1);
+        expect(trace?.policy?.likeness).toContain("Grizzly Bears");
+        // The entry supports the likeness move, not the Policy's.
+        expect(trace?.entries).toEqual([]);
+        expect(trace?.ms).toBe(reply!.ms);
+        const sentence = playbookSentence(trace!);
+        expect(sentence).toContain("Policy");
+        expect(sentence).toContain("Grizzly Bears");
         expect(records[0].playbook?.absence).toBeUndefined();
-        expect(records[0].playbook?.support).toBe(1);
+        expect(records[0].playbook?.proposalKey).not.toBeNull();
+    });
+
+    it("a service holding no Policy: absent (`no-policy`), the move is today's", async () => {
+        const reply = await ask(answeringWithoutPolicy);
+        if (!reply?.answered) throw new Error("expected an answer");
+        expect(reply.answer.proposal).not.toBeNull();
+        expect(reply.answer.policy).toBeNull();
+        const { response, records } = consult(reply);
+        const today = consult();
+        expect(response.move).toEqual(today.response.move);
+        expect(response.trace?.playbook).toMatchObject({
+            kind: "remote",
+            proposal: null,
+            absence: "no-policy",
+        });
+        expect(records[0].playbook).toMatchObject({
+            proposalKey: null,
+            absence: "no-policy",
+        });
     });
 
     it("a stopped service: absent, the move is today's, the record says so", async () => {
@@ -200,10 +265,10 @@ describe("the remote Playbook, through the server", () => {
         expect(records[0].playbook?.absence).toBeUndefined();
     });
 
-    // Issue #12062 — the service serves the store's curve, and the remote
-    // proposal pulls exactly what the in-memory Playbook over the same
-    // entries and curve pulls.
-    it("a service holding the store's curve: the remote proposal pulls as the in-memory one", async () => {
+    // Issue #13809 — the remote proposal is the Policy's and pulls exactly
+    // what the in-memory Playbook handed the same Policy pulls; the likeness
+    // curve the answer also carries pulls nothing.
+    it("a service holding the Policy: the remote proposal pulls as the in-memory one", async () => {
         const reply = await ask(answeringWithCurve);
         if (!reply?.answered) throw new Error("expected an answer");
         expect(reply.answer.curve).not.toBeNull();
@@ -211,20 +276,21 @@ describe("the remote Playbook, through the server", () => {
         expect(moves.map(moveKey)).toEqual(reply.keys);
         const question = { state, seatId: botId, moves };
         const remote = remotePlaybook(reply).propose(question);
-        const local = inMemoryPlaybook([BEARS], 5, CURVE_FILE).propose(
+        const local = inMemoryPlaybook([BEARS], 5, CURVE_FILE, POLICY).propose(
             question
         );
         expect(local?.pull).toBeGreaterThan(0);
         expect(local?.pull).toBeLessThan(1);
         expect(remote?.index).toBe(local?.index);
         expect(remote?.pull).toBe(local?.pull);
-        // With no curve served, the same answer pulls nothing.
+        expect(remote?.index).not.toBe(reply.answer.proposal);
+        // With no likeness curve served, the Policy's pull is the same.
         const bare = remotePlaybook({
             ...reply,
             answer: { ...reply.answer, curve: null },
         }).propose(question);
         expect(bare?.index).toBe(local?.index);
-        expect(bare?.pull).toBe(0);
+        expect(bare?.pull).toBe(local?.pull);
     });
 
     it("an answer about other candidates is read as none (`mismatch`)", async () => {
