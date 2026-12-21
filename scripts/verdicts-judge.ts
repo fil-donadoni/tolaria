@@ -29,6 +29,8 @@ import type {
 import { parseJudgeArgs } from "./lib/verdict-judge-args";
 import {
     armsOf,
+    askedPositions,
+    JUDGE_SYSTEM_PROMPT,
     checkGuidanceNames,
     formatJudgeReport,
     readGuidance,
@@ -39,8 +41,14 @@ import {
     textsOfMap,
     type BrainRow,
     type JudgeResultFile,
+    type JudgeRunOptions,
 } from "./lib/verdict-judge";
-import { claudeCliModel } from "./lib/verdict-judge-model";
+import { openJudgeCheckpoint } from "./lib/verdict-judge-checkpoint";
+import {
+    claudeCliModel,
+    codexCliModel,
+    JUDGE_ANSWER_SCHEMA,
+} from "./lib/verdict-judge-model";
 
 const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/verdict-judge.spec.ts";
 const MAX_BUFFER = 256 * 1024 * 1024;
@@ -90,9 +98,96 @@ function buildPositions(
     return file;
 }
 
+async function runCodexDetector(
+    positions: JudgePositionsFile,
+    options: JudgeRunOptions,
+    executable: string,
+    out: string
+): Promise<void> {
+    const { model, effort, passes, guidance, guidanceMap } = options;
+    const checkpointPath = out + ".partial.jsonl";
+    const checkpoint = openJudgeCheckpoint(
+        checkpointPath,
+        sha256(
+            JSON.stringify({
+                positions,
+                model,
+                effort,
+                passes,
+                system: JUDGE_SYSTEM_PROMPT,
+                schema: JUDGE_ANSWER_SCHEMA,
+                guidance,
+                map: guidanceMap && {
+                    name: guidanceMap.name,
+                    entries: [...guidanceMap.byVerdict],
+                },
+            })
+        )
+    );
+    let quotaReached = false;
+    const answers = await runJudge(positions, codexCliModel(executable), {
+        ...options,
+        saved: checkpoint.rows,
+        onQuota: (error) => {
+            quotaReached = true;
+            console.log(`Codex subscription limit. ${error.message}`);
+        },
+        onAnswer: (answer, done, total) => {
+            checkpoint.save(answer);
+            if (done % 10 === 0 || done === total)
+                console.log(`  ${done}/${total}`);
+        },
+    });
+    const usable = answers.filter(
+        (answer) => !answer.error && answer.pick !== null
+    );
+    const arms = armsOf(guidance, guidanceMap).map((arm) => arm.name);
+    const total =
+        askedPositions(positions.positions).length * passes * arms.length;
+    if (usable.length !== total) {
+        console.log(
+            `Saved ${usable.length}/${total} answers to ${checkpointPath}. Repeat the command to resume.`
+        );
+        if (!quotaReached) {
+            const error = answers.find((answer) => answer.error)?.error;
+            if (error)
+                console.error(`First failed call: ${error.slice(0, 300)}`);
+            process.exitCode = 1;
+        }
+        return;
+    }
+    writeFileSync(
+        out,
+        JSON.stringify(
+            {
+                kind: "codex-detector",
+                model,
+                effort,
+                passes,
+                arms,
+                positions,
+                answers: usable,
+            },
+            null,
+            2
+        ) + "\n",
+        { mode: 0o600 }
+    );
+    console.log(`Saved ${usable.length} detector answers to ${out}`);
+}
+
 async function main(): Promise<void> {
     const root = process.cwd();
     const args = parseJudgeArgs(process.argv.slice(2));
+    const binary =
+        args.codexBin ?? process.env.VERDICT_JUDGE_CODEX_BIN ?? "codex";
+    const executable =
+        args.backend === "codex" && !args.buildOnly ? Bun.which(binary) : null;
+    if (args.backend === "codex" && !args.buildOnly && !executable) {
+        throw new Error(
+            `Codex CLI not found (${binary}); set VERDICT_JUDGE_CODEX_BIN or --codex-bin to its path`
+        );
+    }
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
     const rendered: JudgePositionsFile = args.positions
@@ -125,21 +220,30 @@ async function main(): Promise<void> {
         ? restrictToMap(rendered, guidanceMap)
         : undefined;
     const positions = restricted?.file ?? rendered;
-    const brainRows = args.brain
-        ? ((
-              JSON.parse(readFileSync(args.brain, "utf8")) as {
-                  rows: BrainRow[];
-              }
-          ).rows ?? [])
-        : undefined;
-
-    const answers = await runJudge(positions, claudeCliModel, {
+    const out = resolve(
+        args.out ?? join(tmpdir(), `verdicts-judge-${stamp}.json`)
+    );
+    const options: JudgeRunOptions = {
         model: args.model,
         effort: args.effort,
         passes: args.passes,
         guidance,
         guidanceMap,
         concurrency: args.concurrency,
+    };
+    if (executable) {
+        await runCodexDetector(positions, options, executable, out);
+        return;
+    }
+    const brainRows = args.brain
+        ? ((
+              JSON.parse(readFileSync(args.brain, "utf8")) as {
+                  rows?: BrainRow[];
+              }
+          ).rows ?? [])
+        : undefined;
+    const answers = await runJudge(positions, claudeCliModel, {
+        ...options,
         onAnswer: (a, done, total) => {
             if (done % 10 === 0 || done === total || a.error) {
                 console.log(
@@ -148,7 +252,7 @@ async function main(): Promise<void> {
             }
         },
     });
-    const arms = armsOf(guidance, guidanceMap).map((a) => a.name);
+    const arms = armsOf(guidance, guidanceMap).map((arm) => arm.name);
     const report = formatJudgeReport({
         positions,
         answers,
@@ -189,9 +293,6 @@ async function main(): Promise<void> {
         answers,
         report,
     };
-    const out = resolve(
-        args.out ?? join(tmpdir(), `verdicts-judge-${stamp}.json`)
-    );
     // The disagreement review reads this file: its shape is checked here.
     const read: JudgeResultRead = result satisfies JudgeResultRead;
     writeFileSync(out, JSON.stringify(read, null, 2) + "\n");

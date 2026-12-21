@@ -52,6 +52,36 @@ per [arm](#g-arm) the classes the [admission rule](#g-admission-rule) admits.
 A [guidance text](#g-guidance-text)'s leading `---` header block (its status,
 sources and measured delta) is never read by the model: only the body is.
 
+## Codex subscription detector
+
+Build the exam once, then use an absolute path for the logged-in Codex CLI.
+Choose the model available on your ChatGPT subscription. The comparison in
+issue #13798 used high effort for both models.
+
+```bash
+bun run verdicts:judge -- --side exam --build-only --out /tmp/exam-positions.json
+VERDICT_JUDGE_CODEX_BIN=/absolute/path/to/codex \
+    bun run verdicts:judge -- --backend codex --model gpt-6.3-astra --effort high \
+    --positions /tmp/exam-positions.json --out /tmp/codex-detector.json
+```
+
+`--codex-bin <path>` overrides `VERDICT_JUDGE_CODEX_BIN`. With neither set the
+command checks `PATH`. Sign in to Codex with ChatGPT before running the detector.
+Each call starts an ephemeral, read-only `codex exec` in an empty directory
+and requests the Judge answer schema.
+
+The command checkpoints every usable answer in `<out>.partial.jsonl`. A
+subscription quota refusal stops scheduling new calls and saves any successful
+calls already in flight. Once the quota resets, repeat the same command with
+the same positions and guidance files. It asks only for missing or failed
+answers, and writes the detector result when every question has an answer.
+Use a different output path if you change the input, model, effort, passes,
+or guidance.
+
+Keep the positions, checkpoint and detector result private. The detector
+result is for comparing candidate picks against Opus. The Synthetic Verdict
+pipeline and the re-judge use their own judge answers.
+
 ## <a id="pooled"></a>Guidance per position — the pooled arm
 
 `--guidance-map <file>` gives each position its own text: a deck Primer is
@@ -185,7 +215,8 @@ import the engine.
 
 The one function type (`JudgeModel`) every model call goes through. Its real
 binding spawns `claude -p` from an empty directory with no tools, settings,
-MCP servers or session.
+MCP servers or session. The Codex detector uses the same answer schema
+through `codex exec`.
 
 ### <a id="g-result-file"></a>Result file
 

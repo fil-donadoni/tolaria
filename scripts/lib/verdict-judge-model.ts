@@ -12,9 +12,9 @@
 // reasoning in its own words, and three to five Factors.
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve as resolvePath } from "node:path";
 
 /** One question put to the model. */
 export type JudgeCall = {
@@ -215,4 +215,149 @@ export function claudeCliCall<T>(
         });
         child.stdin.end(call.prompt);
     });
+}
+
+export class JudgeQuotaError extends Error {}
+
+type CodexEvent = {
+    type: string;
+    item?: { type: string; text?: string };
+    usage?: { input_tokens: number; output_tokens: number };
+    error?: { message?: string };
+    message?: string;
+};
+
+/** One subscription-backed Codex call. The schema lives beside the empty
+ *  working directory so the judge starts without project instructions. */
+export function codexCliModel(
+    binary = process.env.VERDICT_JUDGE_CODEX_BIN ?? "codex"
+): JudgeModel {
+    const executable = binary.includes("/") ? resolvePath(binary) : binary;
+    return async (call) => {
+        const dir = mkdtempSync(join(tmpdir(), "verdict-judge-codex-"));
+        try {
+            const cwd = join(dir, "empty");
+            mkdirSync(cwd);
+            const schema = join(dir, "answer.json");
+            writeFileSync(schema, JSON.stringify(call.schema));
+            const env = { ...process.env };
+            delete env.OPENAI_API_KEY;
+            delete env.CODEX_API_KEY;
+            const result = await new Promise<{
+                code: number | null;
+                out: string;
+                err: string;
+            }>((resolve, reject) => {
+                const child = spawn(
+                    executable,
+                    [
+                        "-a",
+                        "never",
+                        "exec",
+                        "--ignore-user-config",
+                        "--ephemeral",
+                        "--sandbox",
+                        "read-only",
+                        "--skip-git-repo-check",
+                        "-m",
+                        call.model,
+                        "-c",
+                        `model_reasoning_effort=${JSON.stringify(call.effort)}`,
+                        "--output-schema",
+                        schema,
+                        "--json",
+                        "-",
+                    ],
+                    {
+                        cwd,
+                        env,
+                        stdio: ["pipe", "pipe", "pipe"],
+                        timeout: JUDGE_CALL_TIMEOUT_MS,
+                    }
+                );
+                let out = "";
+                let err = "";
+                child.stdout
+                    .setEncoding("utf8")
+                    .on("data", (chunk: string) => (out += chunk));
+                child.stderr
+                    .setEncoding("utf8")
+                    .on("data", (chunk: string) => (err += chunk));
+                // A CLI that exits before reading stdin reports the cause on close.
+                child.stdin.on("error", () => {});
+                child.on("error", (error: NodeJS.ErrnoException) => {
+                    reject(
+                        error.code === "ENOENT"
+                            ? new Error(
+                                  `Codex CLI not found (${executable}); set VERDICT_JUDGE_CODEX_BIN or --codex-bin to its path`
+                              )
+                            : error
+                    );
+                });
+                child.on("close", (code) => resolve({ code, out, err }));
+                child.stdin.end(`${call.system}\n\n${call.prompt}`);
+            });
+            return parseCodexResult(result);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    };
+}
+
+function parseCodexResult({
+    code,
+    out,
+    err,
+}: {
+    code: number | null;
+    out: string;
+    err: string;
+}): JudgeReply {
+    const events = out
+        .split("\n")
+        .filter((line) => line.trim())
+        .map((line) => JSON.parse(line) as CodexEvent);
+    const failed = events.findLast((event) => event.type === "turn.failed");
+    const detail =
+        failed?.error?.message ??
+        events.findLast((event) => event.type === "error")?.message ??
+        err.trim();
+    if (failed || code !== 0) {
+        if (/usage[_ ]limit|quota[_ ]exceeded/i.test(detail)) {
+            throw new JudgeQuotaError(detail);
+        }
+        throw new Error(`codex exec exited ${code}: ${detail.slice(0, 300)}`);
+    }
+    const message = events.findLast(
+        (event) =>
+            event.type === "item.completed" &&
+            event.item?.type === "agent_message"
+    )?.item?.text;
+    const complete = events.findLast(
+        (event) => event.type === "turn.completed"
+    );
+    if (!complete || !message)
+        throw new Error("Codex did not return a final answer");
+    const body = JSON.parse(message) as unknown;
+    const reply = parseJudgeReply(body);
+    if (
+        reply.candidate < 1 ||
+        reply.factors.length < 3 ||
+        reply.factors.length > 5 ||
+        Object.keys(body as object).length !==
+            JUDGE_ANSWER_SCHEMA.required.length
+    ) {
+        throw new Error("Codex answer violates the Judge answer schema");
+    }
+    return {
+        ...reply,
+        ...(complete.usage
+            ? {
+                  usage: {
+                      inputTokens: complete.usage.input_tokens,
+                      outputTokens: complete.usage.output_tokens,
+                  },
+              }
+            : {}),
+    };
 }
