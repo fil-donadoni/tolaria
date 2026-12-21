@@ -156,6 +156,81 @@ describe("where-X pump — goldens (CR 107.3 + CR 613.4c)", () => {
     });
 });
 
+describe("where-X pump — the same clause at other sites (CR 107.3)", () => {
+    it("Ghoul's Feast: a spell's announced target gets +X/+0", () => {
+        const text =
+            "Target creature gets +X/+0 until end of turn, where X is the number of creature cards in your graveyard.";
+        const outcome = compileCard(
+            oracleCard({
+                oracleId: "042e0533-faf4-475e-be7b-438d23c6e605",
+                name: "Ghoul's Feast",
+                manaCost: "{1}{B}",
+                typeLine: "Instant",
+                oracleText: text,
+            })
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Ghoul's Feast",
+                types: ["Instant"],
+                manaCost: { X: 1, B: 1 },
+                oracleText: text,
+                targetRequirement: { type: "Creature", count: 1 },
+                effects: [
+                    {
+                        op: "pump",
+                        target: { target: 0 },
+                        power: {
+                            count: {
+                                zone: "graveyard",
+                                controller: "controller",
+                                filter: { type: ["Creature"] },
+                            },
+                        },
+                        toughness: 0,
+                        duration: { phase: "end-of-turn" },
+                    },
+                ],
+            })
+        );
+    });
+
+    it("Hellkite Igniter: the source pumps itself by a counted set", () => {
+        const ability =
+            "{1}{R}: This creature gets +X/+0 until end of turn, where X is the number of artifacts you control.";
+        const outcome = compileCard(
+            oracleCard({
+                oracleId: "12aba1d4-477f-4d36-96bb-c3c7bbd51b75",
+                name: "Hellkite Igniter",
+                manaCost: "{5}{R}{R}",
+                typeLine: "Creature — Dragon",
+                oracleText: `Flying, haste\n${ability}`,
+                power: "5",
+                toughness: "5",
+            })
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        expect(outcome.definition.activatedAbilities?.[0]?.effects).toEqual([
+            {
+                op: "pump",
+                target: { ref: "$source" },
+                power: {
+                    count: {
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: ["Artifact"] },
+                    },
+                },
+                toughness: 0,
+                duration: { phase: "end-of-turn" },
+            },
+        ]);
+    });
+});
+
 describe("where-X pump — refused neighbours (fail-closed)", () => {
     it.each([
         [
