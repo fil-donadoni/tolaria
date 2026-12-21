@@ -134,8 +134,8 @@ closure, a Bot change of its own.
 
 ## The owner's reading of the hate sample (issue #13738)
 
-> **Measured at `3401c6540` (2026-12-21)** by a pass of the rule over every
-> catalogue definition, against base `189a47295`, and by
+> **Measured at `f1ed0237d` (2026-12-21)** by a pass of the rule over every
+> catalogue definition, against base `6f897cf72`, and by
 > `capability:sample -- draw` (seed 14, the 19 model nominees already drawn,
 > `--tagger auto`).
 
