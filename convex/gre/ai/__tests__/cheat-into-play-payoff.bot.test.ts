@@ -82,7 +82,7 @@ function position(
         budget: { iterations: 1 },
         seeds: [0],
         tier: "must",
-        expect: { forbidden: [] },
+        expect: { mustNot: [] },
     } as unknown as BladeScenario;
     const state = buildBladeState(scenario);
     return { state, botId: state.players[0].id };

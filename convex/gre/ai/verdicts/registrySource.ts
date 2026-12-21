@@ -16,10 +16,10 @@
 //                   play the entry means (`VerdictAnswer` in `types.ts` has
 //                   the Stone Rain measurement). The pair builder takes the
 //                   best of the set.
-//   * `forbidden` → one Verdict carrying the WEAKER constraint: the best
+//   * `mustNot`   → one Verdict carrying the WEAKER constraint: the best
 //                   non-forbidden candidate must outrank the forbidden one.
 //                   It names no right answer because the entry does not know
-//                   one — that is why it was written as a `forbidden`.
+//                   one — that is why it was written as a `mustNot`.
 //   * `predicate` → none. A closure cannot be matched against a move list
 //                   without running it, and what it demands is a property of
 //                   the move rather than its shape.
@@ -35,7 +35,11 @@ import { BLADE_SCENARIOS } from "../blade/registry";
 import { BLADE_LINES } from "../blade/lines";
 import { buildLineState, firstMatchingMove, walkLine } from "../blade/line";
 import { buildBladeState, forcedSeatAnswer } from "../blade/runner";
-import { matchesMove, seatPlayerId } from "../blade/matcher";
+import {
+    assertCurrentExpectationKeys,
+    matchesMove,
+    seatPlayerId,
+} from "../blade/matcher";
 import type { Move } from "../../moves";
 import type { BladeLine, BladeScenario, MoveMatcher } from "../blade/types";
 import { verdictIdOf } from "./identity";
@@ -176,6 +180,7 @@ export function verdictFromScenario(
     scenario: BladeScenario
 ): { verdict: Verdict } | { gap: VerdictGap } {
     const gap = scenarioGap(scenario);
+    assertCurrentExpectationKeys(scenario.expect);
 
     if (scenario.expect.predicate) {
         return gap("predicate", scenario.expect.describe);
@@ -222,7 +227,7 @@ export function verdictFromScenario(
     const forbiddenIndexes = indexesMatching(
         state,
         moves,
-        scenario.expect.forbidden ?? []
+        scenario.expect.mustNot ?? []
     );
     if (forbiddenIndexes.length === 0) {
         return gap(
@@ -288,8 +293,8 @@ function linkPairs(
                 "the anchor is not classified conditional with this same Discriminant"
             );
         } else if (
-            anchorScenario.expect.forbidden !== undefined &&
-            !anchorScenario.expect.forbidden.some((forbidden) =>
+            anchorScenario.expect.mustNot !== undefined &&
+            !anchorScenario.expect.mustNot.some((forbidden) =>
                 (scenario.expect.moves ?? []).some(
                     (accepted) =>
                         JSON.stringify(accepted) === JSON.stringify(forbidden)

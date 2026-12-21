@@ -5,7 +5,7 @@
  * `bun run test` because it runs real ISMCTS searches, but the harness's own
  * logic — partial-match semantics, name→instance resolution across every
  * zone INCLUDING the stack, the loud failure on an unresolvable name, and the
- * `forbidden` / `predicate` / multi-seed branches of the runner — is ordinary
+ * `mustNot` / `predicate` / multi-seed branches of the runner — is ordinary
  * pure logic and belongs in the fast suite. Without this file none of it is
  * covered by the mandatory gate at all.
  *
@@ -28,11 +28,13 @@ import type { GameState } from "../../../state";
 import type { Move } from "../../../moves";
 import {
     describeChosenMove,
+    describeExpectation,
     instanceIdsForName,
     matchesMove,
     seatPlayerId,
 } from "../matcher";
 import { BladeDeciderError, runBladeScenario } from "../runner";
+import { verdictFromScenario } from "../../verdicts/registrySource";
 import {
     getSearchVariant,
     LADDER_VARIANTS,
@@ -349,7 +351,7 @@ describe("instanceIdsForName — unresolvable names fail loudly (finding 2, issu
         ).toThrow();
     });
 
-    it("a `forbidden`-style matcher on an absent card can no longer pass vacuously", () => {
+    it("a `mustNot`-style matcher on an absent card can no longer pass vacuously", () => {
         const { state, boltId } = boltVsBearsState();
         // Pre-fix this returned `false` (= "not forbidden" = a green test that
         // asserted nothing). It must now be a hard error — and it must be one
@@ -431,18 +433,18 @@ const ANY_LEGAL: { kind: Move["kind"]; card?: string }[] = [
 ];
 
 describe("runBladeScenario — expectation branches (issue #1427)", () => {
-    it("`forbidden` passes when the chosen move matches none of the matchers", () => {
+    it("`mustNot` passes when the chosen move matches none of the matchers", () => {
         const result = runBladeScenario(
-            landScenario({ forbidden: [{ kind: "declare-attackers" }] })
+            landScenario({ mustNot: [{ kind: "declare-attackers" }] })
         );
         expect(result.ok).toBe(true);
         expect(result.failureMessage).toBe("");
     });
 
-    it("`forbidden` fails, and names the matcher that bit, when it matches", () => {
-        const result = runBladeScenario(landScenario({ forbidden: ANY_LEGAL }));
+    it("`mustNot` fails, and names the matcher that bit, when it matches", () => {
+        const result = runBladeScenario(landScenario({ mustNot: ANY_LEGAL }));
         expect(result.ok).toBe(false);
-        expect(result.failureMessage).toContain("forbidden by");
+        expect(result.failureMessage).toContain("must-not [");
         // The rendering is in the matcher's own vocabulary, not raw ids.
         expect(result.failureMessage).toMatch(/play-land card=Forest|pass/);
     });
@@ -483,6 +485,33 @@ describe("runBladeScenario — expectation branches (issue #1427)", () => {
     });
 });
 
+describe("Must-not — the retired `forbidden` key is refused (issue #13802)", () => {
+    // An entry still spelled `forbidden` would otherwise fall through every
+    // reader of `mustNot` and pass vacuously: the runner to the predicate
+    // branch, the registry lowering to "rules nothing out".
+    const retired = {
+        forbidden: [{ kind: "declare-attackers" }],
+    } as unknown as BladeScenario["expect"];
+
+    it("runBladeScenario throws, naming `mustNot`", () => {
+        expect(() => runBladeScenario(landScenario(retired))).toThrow(
+            /`forbidden`.*`mustNot`/
+        );
+    });
+
+    it("verdictFromScenario throws, naming `mustNot`", () => {
+        expect(() => verdictFromScenario(landScenario(retired))).toThrow(
+            /`forbidden`.*`mustNot`/
+        );
+    });
+
+    it("describeExpectation throws, naming `mustNot`", () => {
+        expect(() => describeExpectation(retired)).toThrow(
+            /`forbidden`.*`mustNot`/
+        );
+    });
+});
+
 describe("runBladeScenario — seeds (issue #1427)", () => {
     it("runs every declared seed and reports one result per seed", () => {
         const result = runBladeScenario(
@@ -516,12 +545,12 @@ describe("runBladeScenario — seeds (issue #1427)", () => {
     });
 
     it("propagates the unresolvable-name error out of the runner (finding 2)", () => {
-        // The exact demonstration from review: a `forbidden` entry naming a
+        // The exact demonstration from review: a `mustNot` entry naming a
         // card no spec placed used to PASS. It must now blow up.
         expect(() =>
             runBladeScenario(
                 landScenario({
-                    forbidden: [{ kind: "play-land", card: mountain().name }],
+                    mustNot: [{ kind: "play-land", card: mountain().name }],
                 })
             )
         ).toThrow(/no instance of it exists/i);

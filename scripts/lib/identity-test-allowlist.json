@@ -451,7 +451,7 @@
     },
     {
         "file": "convex/gre/ai/__tests__/verdicts.bot.test.ts",
-        "test": "verdictsFromRegistry (issue #3400) > turns a `forbidden` entry into the weaker forbidden constraint",
+        "test": "verdictsFromRegistry (issue #3400) > turns a `mustNot` entry into the weaker forbidden constraint",
         "reason": "Non-literal invariant: every forbidden verdict carries at least one forbidden index."
     },
     {

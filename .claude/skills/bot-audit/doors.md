@@ -39,7 +39,7 @@ anchor carries `classification`, the half carries `pairOf` and never its own
         note: "audit <theme>: <seam>:<symbol> does not read <factor>; issue #N",
     },
     audit: { theme: "<theme key, verbatim>" },
-    expect: { forbidden: [{ kind: "<move kind>", card: "<Card>" }] },
+    expect: { mustNot: [{ kind: "<move kind>", card: "<Card>" }] },
     note: "<why this position; the expected move; the measurement that named the cause>",
 },
 {
@@ -199,7 +199,7 @@ reads `AUDIT_ITERS` over `entry.budget.iterations`, so run
 1. File the cause issue first (§ Issue template) so the note can name it.
 2. Append both entries to `BLADE_SCENARIOS` (`convex/gre/ai/blade/scenarios.ts`)
    with the issue number in the anchor's `beyondBudget.note`.
-3. Run what the diff reaches: `bunx vitest run --project bot-node convex/gre/ai/blade/__tests__/registry.bot.test.ts` (`auditEntryProblems` and the pair guards), `bun run test:blade` (the `must` tier — the half sits in whichever shard `bladeShardOf` assigns it) and `bun run test:blade:stretch` (the anchor's report line). **Bite** (ADR 0070 §1): run the half once with `moves` and `forbidden` swapped and see it red; then commit the real one. Delete the scratch spec.
+3. Run what the diff reaches: `bunx vitest run --project bot-node convex/gre/ai/blade/__tests__/registry.bot.test.ts` (`auditEntryProblems` and the pair guards), `bun run test:blade` (the `must` tier — the half sits in whichever shard `bladeShardOf` assigns it) and `bun run test:blade:stretch` (the anchor's report line). **Bite** (ADR 0070 §1): run the half once with `moves` and `mustNot` swapped and see it red; then commit the real one. Delete the scratch spec.
 4. One PR for all forced pairs of the session: the Audit Review table and the
    words in its body, then `bun run land:ready <PR#>` and
    `bun run gate:wait <PR#>` as `/next-ticket` § 5 asks.

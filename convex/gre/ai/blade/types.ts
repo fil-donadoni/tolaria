@@ -80,7 +80,7 @@ export type MoveMatcher = {
      *  the two lists are the whole decision: `cards` checks what was KEPT, this
      *  checks what was BINNED, and an entry that only pinned the kept half
      *  would pass on the exact answer it was written to forbid. Still partial —
-     *  extra binned cards are allowed; use `expect.forbidden` to rule one out.
+     *  extra binned cards are allowed; use `expect.mustNot` to rule one out.
      *
      *  `second: []` is meaningful and asserts the opposite: nothing was sent
      *  away (the keep-everything answer). */
@@ -116,22 +116,24 @@ export type MoveMatcher = {
  * shapes:
  *   - `moves`     — the chosen move must match AT LEAST ONE matcher (the
  *                   "these are all acceptable best plays" shape);
- *   - `forbidden` — the chosen move must match NONE (the "whatever it does,
- *                   not this" shape — cheaper to write when the good play is
- *                   ambiguous but the blunder is not);
+ *   - `mustNot`   — the Must-not: the chosen move must match NONE (the
+ *                   "whatever it does, not this" shape — cheaper to write
+ *                   when the good play is ambiguous but the blunder is not).
+ *                   Formerly `forbidden` (issue #13802); that key is refused
+ *                   at run time (`assertCurrentExpectationKeys`);
  *   - `predicate` — an escape hatch for a position whose correctness is a
  *                   property of the move, not its shape.
  */
 export type BladeExpectation =
-    | { moves: MoveMatcher[]; forbidden?: never; predicate?: never }
-    | { forbidden: MoveMatcher[]; moves?: never; predicate?: never }
+    | { moves: MoveMatcher[]; mustNot?: never; predicate?: never }
+    | { mustNot: MoveMatcher[]; moves?: never; predicate?: never }
     | {
           predicate: (move: Move | null, state: GameState) => boolean;
           /** Human-readable statement of what the predicate demands — printed
            *  on failure, since a closure cannot describe itself. */
           describe: string;
           moves?: never;
-          forbidden?: never;
+          mustNot?: never;
       };
 
 /**

@@ -44,7 +44,7 @@ describe("deep lethal block — leaf lethalUnblockedDelta guard (issue #1505)", 
         expect(entry, `blade entry "${LABEL}" must exist`).toBeDefined();
 
         // Re-run the registry position at the leaf term's decisive budget. The
-        // entry's own `forbidden` expectation (swing the Phantom Monster) is the
+        // entry's own `mustNot` expectation (swing the Phantom Monster) is the
         // blunder; every declared seed must reject it here.
         const result = runBladeScenario({
             ...entry!,

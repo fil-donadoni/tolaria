@@ -245,7 +245,7 @@ describe("the settle gets past a MANDATORY choose-permanents owed to the mover (
             budget: { iterations: 1 },
             seeds: [0],
             tier: "must",
-            expect: { forbidden: [] },
+            expect: { mustNot: [] },
         } as unknown as BladeScenario;
         const state = buildBladeState(scenario);
         const botId = state.players[0].id;

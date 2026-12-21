@@ -16,7 +16,7 @@ The blade suite (`convex/gre/ai/blade/types.ts`) can only express assertions
 about the **chosen move**:
 
 - `moves` — chosen must match one matcher
-- `forbidden` — chosen must match none
+- `mustNot` (formerly `forbidden`) — chosen must match none
 - `predicate: (move: Move | null, state: GameState) => boolean`
 
 None of the three can see the root statistics. `searchWithTrace`

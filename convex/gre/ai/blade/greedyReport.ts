@@ -21,11 +21,10 @@ import type { BladeScenario } from "./types";
 import { runBladeScenario, type BladePick, type BladeResult } from "./runner";
 
 /** The move kind an entry is about — its first positive matcher's kind, or
- *  `forbidden:<kind>` / `predicate` for the other two expectation shapes. */
+ *  `must-not:<kind>` / `predicate` for the other two expectation shapes. */
 export function expectedKind(s: BladeScenario): string {
     if (s.expect.moves) return s.expect.moves[0]?.kind ?? "?";
-    if (s.expect.forbidden)
-        return `forbidden:${s.expect.forbidden[0]?.kind ?? "?"}`;
+    if (s.expect.mustNot) return `must-not:${s.expect.mustNot[0]?.kind ?? "?"}`;
     return "predicate";
 }
 

@@ -49,7 +49,7 @@ store side of the [must tier's cut](#g-must-cut) to an [entry](#g-entry) of
 the `must-tier` source kind, read from the registry in the code: a new `must`
 entry is in the store at the next export with no other step. It is lowered
 through its registry Verdict (`verdictsFromRegistry`): a `moves` expectation
-names its accepted set, a `forbidden` one the moves it rules out. An entry the
+names its accepted set, a `mustNot` (Must-not) one the moves it rules out. An entry the
 registry lowers to no Verdict (a forced or unconstraining position, a refused
 Minimal Pair half) is refused with the registry's reason and counted.
 

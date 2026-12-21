@@ -30,11 +30,11 @@ import {
 
 const BEARS = { kind: "cast-spell", card: "Grizzly Bears" } as const;
 
-/** THREE_CREATURES with the Bears forbidden: the search's own pick is the
+/** THREE_CREATURES with the Bears mustNot: the search's own pick is the
  *  mana dork or, within its tie-break's noise, the Savannah Lions. */
 const NEVER_THE_BEARS: BladeScenario = {
     ...THREE_CREATURES,
-    expect: { forbidden: [BEARS] },
+    expect: { mustNot: [BEARS] },
 };
 
 function bearsPlaybook() {

@@ -110,9 +110,9 @@ describe("verdictsFromRegistry (issue #3400)", () => {
         }
     });
 
-    it("turns a `forbidden` entry into the weaker forbidden constraint", () => {
+    it("turns a `mustNot` entry into the weaker forbidden constraint", () => {
         const forbiddenEntries = BLADE_SCENARIOS.filter(
-            (s) => s.expect.forbidden !== undefined
+            (s) => s.expect.mustNot !== undefined
         );
         expect(forbiddenEntries.length).toBeGreaterThan(0);
         const forbidden = verdicts.filter((v) => v.answer.kind === "forbidden");

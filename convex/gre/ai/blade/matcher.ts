@@ -22,7 +22,7 @@ import type { BladeExpectation, BladeSeat, MoveMatcher } from "./types";
  *  because the archetypal blade position is a RESPONSE — a matcher naming the
  *  spell being answered (`{ kind: "cast-spell", card: "Counterspell", target:
  *  "Lightning Bolt" }`) must resolve the stack-resident name, or the entry
- *  false-fails under `moves` and false-passes under `forbidden`.
+ *  false-fails under `moves` and false-passes under `mustNot`.
  *  (`StackItem extends CardInstanceState`.) */
 export function allInstances(state: GameState): CardInstanceState[] {
     const out: CardInstanceState[] = [];
@@ -58,7 +58,7 @@ export function seatPlayerId(state: GameState, seat: BladeSeat): string {
  *   - the name IS a real card but has zero instances anywhere in the built
  *     state.
  * The second case is the dangerous one: an empty id set silently matches
- * nothing, which under `expect: { forbidden: [...] }` is a VACUOUS GREEN —
+ * nothing, which under `expect: { mustNot: [...] }` is a VACUOUS GREEN —
  * the entry passes while asserting nothing. This suite's whole value is that
  * it cannot pass by accident, so an unresolvable name is a hard authoring
  * error.
@@ -92,7 +92,7 @@ export function instanceIdsForName(
             `Blade matcher names "${name}", but no instance of it exists in ` +
                 `the built state (checked battlefield, hand, graveyard, exile, ` +
                 `library, outside the game and stack of both seats). A matcher name that resolves ` +
-                `to nothing can never match — under \`forbidden\` that is a ` +
+                `to nothing can never match — under \`mustNot\` that is a ` +
                 `vacuous pass. Fix the spec or the matcher.`
         );
     }
@@ -308,11 +308,26 @@ export function matchesMove(
  *  Pure and state-free — a `predicate` entry is a closure that cannot describe
  *  itself, which is exactly what its mandatory `describe` field is for. */
 export function describeExpectation(expect: BladeExpectation): string {
+    assertCurrentExpectationKeys(expect);
     if (expect.moves)
         return `one of: ${expect.moves.map(describeMatcher).join(" | ")}`;
-    if (expect.forbidden)
-        return `never: ${expect.forbidden.map(describeMatcher).join(" | ")}`;
+    if (expect.mustNot)
+        return `never: ${expect.mustNot.map(describeMatcher).join(" | ")}`;
     return expect.describe;
+}
+
+/** Issue #13802 — the Must-not expectation was spelled `forbidden`. Every
+ *  reader now reads `mustNot`, so an entry still carrying the old key would
+ *  fall through each of them and pass VACUOUSLY (the runner to the predicate
+ *  branch, the registry lowering to "rules nothing out"). Refuse it loudly,
+ *  naming the new key. Called by every reader of an expectation. */
+export function assertCurrentExpectationKeys(expect: BladeExpectation): void {
+    if (Object.prototype.hasOwnProperty.call(expect, "forbidden")) {
+        throw new Error(
+            "Blade expectation uses the retired key `forbidden`: the Must-not " +
+                "is now spelled `mustNot` (issue #13802). Rename the key."
+        );
+    }
 }
 
 /** One-line, stable, human-readable rendering of a matcher — used in failure
