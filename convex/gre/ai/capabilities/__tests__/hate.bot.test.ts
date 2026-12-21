@@ -327,7 +327,7 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect([...sides.enabler, ...sides.payoff]).not.toContain("aggro");
     });
 
-    it("in-graveyard: a shape that reaches only its controller's own graveyard denies nothing", () => {
+    it("in-graveyard: a shape that reaches only its controller's own graveyard, or no graveyard, denies nothing", () => {
         const denies = (def: ExpandedCardDefinition): boolean =>
             capabilitiesOf(def).hates.some((goal) =>
                 goal.startsWith("in-graveyard.")
@@ -389,6 +389,19 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         };
         expect(denies(crab)).toBe(true);
         expect(denies(ownPick)).toBe(false);
+        // CR 601.3: a restriction that forbids a spell from every zone names
+        // no graveyard.
+        const jailer = card("Soulless Jailer");
+        const everyZone: ExpandedCardDefinition = {
+            ...jailer,
+            staticEffects: (jailer.staticEffects ?? []).map((effect) => ({
+                ...effect,
+                forbids: (_caster: string, spell: { types: string[] }) =>
+                    !spell.types.includes("Creature"),
+            })) as ExpandedCardDefinition["staticEffects"],
+        };
+        expect(denies(jailer)).toBe(true);
+        expect(denies(everyZone)).toBe(false);
     });
 
     it("ramp: a land edict or a land Aura that reaches only its controller's own lands denies nothing", () => {
