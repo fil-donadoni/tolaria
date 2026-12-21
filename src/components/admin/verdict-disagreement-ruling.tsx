@@ -38,7 +38,7 @@ const RULING_BUTTONS: readonly {
  *   alternative, so every agreement measure counts that move as agreement
  *   from the next promotion on. The note is optional.
  *
- * With several model moves (one per pass that disagreed), the ones conceded
+ * With several model moves (one per Judge run that disagreed), the ones conceded
  * to (or accepted) are ticked, the first by default: one ruling covers them
  * all, the union of their candidate indexes (issue #13820). With none ticked
  * every ruling is refused: each one records the moves it is about. While a
@@ -148,7 +148,7 @@ export default function VerdictDisagreementRuling({
                                 disabled={saving !== null}
                                 onCheckedChange={(on) => toggle(index, on)}
                             />
-                            {m.move} (pass {m.pass})
+                            {m.move} (run {m.pass})
                         </label>
                     ))}
                 </fieldset>

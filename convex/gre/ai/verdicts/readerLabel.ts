@@ -513,6 +513,14 @@ function pickPhrases(state: GameState, move: Move): string[] {
     for (let f = 0; f < fields.length; f++) {
         const [key, value] = fields[f];
         if (SAID_ELSEWHERE.has(key)) continue;
+        // A float's option: its label names the mana it makes. A
+        // decision-cost activation's label does not, so its index stays.
+        if (
+            key === "manaChoiceIndex" &&
+            move.kind === "activate-mana-ability" &&
+            move.abilityId === undefined
+        )
+            continue;
         if (value && typeof value === "object" && !Array.isArray(value)) {
             const innerFields = Object.entries(value);
             for (let g = 0; g < innerFields.length; g++) {

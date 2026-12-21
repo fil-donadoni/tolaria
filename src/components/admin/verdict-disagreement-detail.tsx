@@ -76,7 +76,7 @@ export default function VerdictDisagreementDetail({
                     className="flex min-w-0 flex-col gap-1 rounded-sm border border-border-subtle p-3"
                 >
                     <h3 className="text-sm font-semibold text-text">
-                        The model's move (pass {m.pass}): {m.move}
+                        The model's move (run {m.pass}): {m.move}
                     </h3>
                     <p className="whitespace-pre-wrap break-words text-sm text-text-muted">
                         {m.reasoning || "No reasoning was recorded."}
