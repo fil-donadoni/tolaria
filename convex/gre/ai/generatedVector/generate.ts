@@ -42,8 +42,10 @@ import {
     type PlayerCounterKind,
     type TargetSelection,
 } from "../../../cards/types";
-import { isCreature } from "../../constants";
+import { isCreature, isPlaneswalker } from "../../constants";
 import { predictCombatOutcome } from "../../dangerClock";
+import { declaredBlockOutcome } from "../../evaluate";
+import { isGuardedAgainst } from "../../permanentGuard";
 import { isFaceDownExile } from "../../faceDown";
 import { beginLayer7Pass, getEffectivePT, type Layer7Pass } from "../../layers";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
@@ -71,6 +73,8 @@ import {
     CAPABILITY_ZONES,
     COMBAT_MEASURES,
     COUNT_ZONES,
+    LEAVING_CAUSES,
+    LEAVING_GRID,
     MANA_POOL_KINDS,
     MANA_UNIT_KINDS,
     NEED_MEASURES,
@@ -86,6 +90,7 @@ import {
     columnLayout,
     type CapabilityZone,
     type CardGrid,
+    type LeavingCause,
     type CombatMeasure,
     type ColumnLayout,
     type CountZone,
@@ -994,12 +999,85 @@ const SELF_HARM_POSITION: Record<SelfHarmMeasure, number> = {
     lifeLeft: SELF_HARM_MEASURES.indexOf("lifeLeft"),
 };
 
+const LEAVING_POSITION: Record<LeavingCause, number> = {
+    combat: LEAVING_CAUSES.indexOf("combat"),
+    sba: LEAVING_CAUSES.indexOf("sba"),
+};
+
+/** CR 702.12b — an indestructible permanent can't be destroyed: lethal
+ *  damage leaves it where it is. */
+function isIndestructible(state: GameState, card: CardInstanceState): boolean {
+    return (
+        card.staticAbilities.includes("indestructible") ||
+        isGuardedAgainst(state, card, "indestructible")
+    );
+}
+
+/** The permanents that will leave the battlefield this turn whatever their
+ *  controller does (issue #13933), by id, with the cause
+ *  (`LEAVING_CAUSES`). A state-based action already met wins over combat.
+ *
+ *  Combat: a block already declared, damage not yet dealt — the window
+ *  `declaredBlockOutcome` (`evaluate.ts`) reads, and the only one before
+ *  combat damage in which blockers are confirmed (CR 509 → 510). Once the
+ *  blocks are declared, combat damage is assigned and dealt with no window
+ *  between (CR 510.2); the creatures it kills are destroyed (CR 704.5g,
+ *  704.5h). Before blocks nothing is settled, and the `combat` family's
+ *  forecast reads that. */
+function leavingThisTurn(state: GameState): Map<string, LeavingCause> {
+    const out = new Map<string, LeavingCause>();
+    let pass: Layer7Pass | undefined;
+    for (let i = 0; i < state.players.length; i++) {
+        const bf = state.players[i].battlefield;
+        for (let j = 0; j < bf.length; j++) {
+            const card = bf[j];
+            if (isPlaneswalker(card)) {
+                // CR 704.5i — a planeswalker with loyalty 0.
+                if (
+                    (card.counters?.loyalty ?? 0) <= 0 &&
+                    !isGuardedAgainst(state, card, "survivesZeroLoyalty")
+                ) {
+                    out.set(card.id, "sba");
+                    continue;
+                }
+            }
+            if (!isCreature(card)) continue;
+            pass ??= beginLayer7Pass(state);
+            const toughness = getEffectivePT(state, card, { pass }).toughness;
+            // CR 704.5f — toughness 0 or less; regeneration can't replace it.
+            if (toughness <= 0) {
+                out.set(card.id, "sba");
+                continue;
+            }
+            if (isIndestructible(state, card)) continue;
+            // CR 704.5g / 704.5h — lethal damage marked, or deathtouch damage.
+            if (
+                (card.damageMarked ?? 0) >= toughness ||
+                card.dealtDeathtouchDamage === true
+            ) {
+                out.set(card.id, "sba");
+            }
+        }
+    }
+    if (state.phase !== "DECLARE_BLOCKERS") return out;
+    const outcome = declaredBlockOutcome(state);
+    if (!outcome) return out;
+    const dead = [...outcome.deadAttackers, ...outcome.deadBlockers];
+    for (let i = 0; i < dead.length; i++) {
+        const card = dead[i];
+        if (out.has(card.id) || isIndestructible(state, card)) continue;
+        out.set(card.id, "combat");
+    }
+    return out;
+}
+
 /** Adds `player`'s columns; returns the mana it can pay with right now. */
 function addPlayer(
     run: Run,
     state: GameState,
     player: PlayerState,
-    seatId: string
+    seatId: string,
+    leaving: ReadonlyMap<string, LeavingCause>
 ): ManaUnits {
     const side = player.id === seatId ? SELF : OPP;
     const { layout } = run;
@@ -1032,7 +1110,14 @@ function addPlayer(
     }
     for (let i = 0; i < player.battlefield.length; i++) {
         const card = player.battlefield[i];
-        addCard(run, card, ZONE_GRID, READ_ZONE_POSITION.battlefield, side);
+        // Issue #13933 — a permanent leaving this turn anyway is read in the
+        // leaving grid in place of the battlefield.
+        const cause = leaving.get(card.id);
+        if (cause === undefined) {
+            addCard(run, card, ZONE_GRID, READ_ZONE_POSITION.battlefield, side);
+        } else {
+            addCard(run, card, LEAVING_GRID, LEAVING_POSITION[cause], side);
+        }
         addPermanentCounters(run, card, side);
         addStatuses(run, card, side);
     }
@@ -1155,10 +1240,11 @@ function walk(
     deckKnowledge: DeckKnowledgeBySeat | undefined
 ): void {
     const { layout } = run;
+    const leaving = leavingThisTurn(state);
 
     for (let i = 0; i < state.players.length; i++) {
         const player = state.players[i];
-        const now = addPlayer(run, state, player, seatId);
+        const now = addPlayer(run, state, player, seatId, leaving);
         addNeeds(
             run,
             state,
