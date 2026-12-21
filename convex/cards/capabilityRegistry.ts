@@ -773,7 +773,7 @@ export const CAPABILITY_FAMILIES: readonly CapabilityFamily[] = [
         variants: [],
         hate: true,
         hateQuestion: {
-            text: "Denies the other deck its mana: destroys or removes lands that are not only its controller's, one or all (Stone Rain, Wasteland, Armageddon), turns nonbasic lands into basic land types (Blood Moon), keeps lands or other permanents from untapping (Winter Orb, Static Orb), or makes them enter tapped (Kismet).",
+            text: "Denies the other deck its mana: destroys or removes lands that are not only its controller's, one or all (Stone Rain, Wasteland, Armageddon), by an Aura on the land (Blight) or a sacrifice each player makes (Destructive Flow, Global Ruin); keeps lands from untapping (Winter Orb, Choke); changes the type of lands (Blood Moon, Glaciers, Sea's Claim, Jinx) or the mana they make (Infernal Darkness); or makes them enter tapped (Kismet). NO: creatures kept from untapping (Smoke, Blizzard); lands with an activated ability kept from untapping (Tsabo's Web); damage for nonbasic lands (Price of Progress); a land made a Forest by counters (Gaea's Liege).",
             example: "Blood Moon",
         },
         question: {

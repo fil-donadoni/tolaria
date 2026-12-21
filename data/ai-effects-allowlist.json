@@ -458,13 +458,6 @@
     },
     {
         "class": "ability",
-        "cardId": "9ca19b39-4201-463c-bd40-fbffa31c9eda",
-        "name": "Blight",
-        "abilityId": "blight-destroy-land",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "0a5e3d54-4dc4-482b-8ecc-bb819ba03d2c",
         "name": "Bone Shaman",
         "abilityId": "bone-shaman-grant-rider",
