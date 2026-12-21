@@ -995,6 +995,32 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // trigger's capture); a token's own ability (Munitions).
             "Venomous Breath",
             "Weapons Manufacturing",
+            // An Aura that keeps what it enchants from untapping, or taps it
+            // each upkeep; a static that keeps a group of creatures from
+            // untapping (CR 502.3).
+            "Bonds of Quicksilver",
+            "Curse of Chains",
+            "Meekstone",
+            // An Aura that lowers the toughness of what it enchants.
+            "Weight of the Underworld",
+            "Cursed Flesh",
+            // Each player sacrifices (CR 701.21a): by a walk of the players,
+            // or by the player whose step begins.
+            "Barter in Blood",
+            "Demon's Disciple",
+            "Keldon Twilight",
+            // -1/-1 counters put on a target creature (CR 122.1a).
+            "Contagion Clasp",
+            "Grim Poppet",
+            // A static -N/-N, or an ability that takes its bearer granted to
+            // every creature, read off a hand-written closure.
+            "Night of Souls' Betrayal",
+            "Vile Consumption",
+            // The creature across the combat from it (CR 509.1h), and the
+            // creatures an opponent controls dealt damage each.
+            "Inferno Elemental",
+            "Thicket Basilisk",
+            "Wildfire Cerberus",
         ],
         // Power alone lowered answers nothing; a blink of its own creature
         // neither.
@@ -1005,6 +1031,26 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Stone Rain",
             "Disorient",
             "Ephemerate",
+            // The Aura hands what it enchants an ability that untaps it, or
+            // grows it (+3/+3): a drawback, no lock; a cap of one untap
+            // keeps no creature from untapping.
+            "Immobilizing Ink",
+            "Leaden Fists",
+            "Smoke",
+            // An Aura that gives what it enchants something.
+            "Ghostly Wings",
+            "Zephyr Net",
+            "Teferi's Curse",
+            // A sacrifice only its controller makes.
+            "Lord of the Pit",
+            // A +1/+1 counter; a static that grows every creature.
+            "Battlegrowth",
+            "Glorious Anthem",
+            // What the combat partner loses is no answer: its regeneration.
+            "Lim-Dûl's Cohort",
+            // Its own creatures, made to block; its own permanent destroyed.
+            "Tangle Angler",
+            "Despotic Scepter",
         ],
     },
     "removal.land.enabler": {

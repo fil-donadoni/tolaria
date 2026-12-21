@@ -1457,7 +1457,9 @@ export function sharedSacrificesOf(
 
 /** How a trigger's script names the player its event is about, when the head
  *  fires for every player alike; `null` for any other head. */
-function anyPlayerOf(head: Readonly<Record<string, unknown>>): string | null {
+export function anyPlayerOf(
+    head: Readonly<Record<string, unknown>>
+): string | null {
     if (head.kind === "phase" && head.scope === "each") {
         return "$event.activePlayerId";
     }
