@@ -328,15 +328,22 @@ const SPLIT_HALF_BATTLEFIELD_FIELDS = new Set<string>(
     SPLIT_HALF_BATTLEFIELD_FIELD_LIST
 );
 
+/** A {@link SplitHalf} the compiler built: its trigger descriptors are the
+ *  JSON form only, as on {@link CompiledDefinition}. */
+type CompiledSplitHalf = Omit<SplitHalf, "triggerDescriptors"> &
+    Pick<CompiledDefinition, "triggerDescriptors">;
+
 /** The {@link SPLIT_HALF_BATTLEFIELD_FIELDS} a compiled half carries. */
-function pickBattlefieldFields(half: CompiledDefinition): Partial<SplitHalf> {
+function pickBattlefieldFields(
+    half: CompiledDefinition
+): Partial<CompiledSplitHalf> {
     const out: Record<string, unknown> = {};
     for (let i = 0; i < SPLIT_HALF_BATTLEFIELD_FIELD_LIST.length; i++) {
         const key = SPLIT_HALF_BATTLEFIELD_FIELD_LIST[i];
         const value = (half as Record<string, unknown>)[key];
         if (value !== undefined) out[key] = value;
     }
-    return out as Partial<SplitHalf>;
+    return out as Partial<CompiledSplitHalf>;
 }
 
 const INSET_SPELL_FIELDS = new Set<string>([
@@ -1301,7 +1308,7 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
             unparsedFaces.flatMap((c) => (c.state === "unparsed" ? c.gaps : []))
         );
     }
-    const halves: SplitHalf[] = [];
+    const halves: CompiledSplitHalf[] = [];
     for (const [index, outcome] of compiled.entries()) {
         if (outcome.state === "unparsed") continue;
         const carried = Object.keys(outcome.definition).filter(

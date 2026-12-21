@@ -231,12 +231,13 @@ export function defineSplitCard(
  *  has both names, the combined cost and both text boxes — the printed card
  *  (ADR 0123 §1). The rules text stays the AUTHORED `oracleText` (a fuse
  *  line lives on the card and on neither half), so it is not returned. */
-export function deriveSplitCombination(
-    halves: readonly [SplitHalf, SplitHalf]
-): Pick<CardDefinition, "name" | "types" | "splitHalves"> &
-    HalfBattlefieldFields & {
+export function deriveSplitCombination<H extends SplitHalf>(
+    halves: readonly [H, H]
+): Pick<CardDefinition, "name" | "types"> &
+    Pick<H, keyof HalfBattlefieldFields> & {
         manaCost?: ManaCost;
         subtypes?: string[];
+        splitHalves: readonly [H, H];
     } {
     const all = deriveUnlockedCharacteristics(halves, SPLIT_HALF_SIDES);
     const shared = hasSharedTypeLine(halves);
@@ -247,7 +248,7 @@ export function deriveSplitCombination(
         // union over the halves, and no subtype is the card's.
         types: shared ? all.types : combineSplitTypes(halves),
         ...(shared && all.subtypes ? { subtypes: all.subtypes } : {}),
-        ...mergeBattlefieldFields(halves),
+        ...mergeBattlefieldFields<H>(halves),
         splitHalves: halves,
     };
 }
@@ -295,16 +296,16 @@ const HALF_BATTLEFIELD_FIELDS = [
     "activatedAbilities",
 ] as const satisfies readonly (keyof HalfBattlefieldFields)[];
 
-function mergeBattlefieldFields(
-    halves: readonly SplitHalf[]
-): HalfBattlefieldFields {
+function mergeBattlefieldFields<H extends SplitHalf>(
+    halves: readonly H[]
+): Pick<H, keyof HalfBattlefieldFields> {
     const out: Record<string, unknown[]> = {};
     for (let i = 0; i < HALF_BATTLEFIELD_FIELDS.length; i++) {
         const key = HALF_BATTLEFIELD_FIELDS[i];
         const merged = halves.flatMap((h) => (h[key] ?? []) as unknown[]);
         if (merged.length > 0) out[key] = merged;
     }
-    return out as HalfBattlefieldFields;
+    return out as Pick<H, keyof HalfBattlefieldFields>;
 }
 
 /** CR 709.5a — "each half of a split card with a shared type line shares the
