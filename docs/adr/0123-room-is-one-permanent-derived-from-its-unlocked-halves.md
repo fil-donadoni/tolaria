@@ -1,6 +1,6 @@
 # A PERMANENT split card is one permanent whose characteristics are DERIVED from its unlocked-designation set (CR 709.5 — every Room), and that set is CARRIED IN THE PRESENTED DEFINITION ID (amends ADR 0041, extends ADR 0121)
 
-**accepted, not built as of 2026-11-07** (issue #8725).
+**accepted; slice 1 built 2026-12-21** (issue #3363) — slices 2–3 not built.
 
 ## Status
 
@@ -116,6 +116,9 @@ registered, so 30 Rooms do not put 90 entries into the catalogue, the card index
 or any census. Each carries `imagePrintId` from the parent for the reason the
 split twin does (issue #3321: a `#`-bearing id reaching the Scryfall URL builder
 truncates at the fragment into a 404).
+
+**Amended in slice 1 — see [Copies keep their own designations](#copies-keep-their-own-designations).**
+The paragraph below was the original reading.
 
 **This is what makes CR 709.5's copiable-values sentence free.** `CopySource` is
 `Pick<CardInstanceState, "card" | "faceDown" | "copyExcept">` (`convex/gre/copy.ts`)
@@ -252,6 +255,38 @@ derived from CR 613.1a rather than from the shape of the rule's prose.
 
 The slicing shrank from four slices to three as a result. No acceptance
 criterion was dropped; two of them stopped needing their own diff.
+
+## Copies keep their own designations
+
+Slice 1 corrected §1's copy reading. CR 709.5 puts the two lock abilities, and
+which half a characteristic is in, among the copiable values. The unlocked
+designations are not among them. CR 709.5c calls them designations "a
+permanent on the battlefield can have", and CR 707.2 copies only the values
+derived from printed text: "status, counters, and stickers are not copied". So
+a Clone of a Room with one door unlocked is a two-doored Room with both doors
+locked. That is also CR 709.5d's answer for a copy that enters: neither half
+was cast. A permanent that becomes a copy keeps the designations it already
+had.
+
+Because the lock state rides the presented id, `applyCopy` copying a Room id
+verbatim would have copied the designations. One normalization in
+`gre/copy.ts` (`copiedLockStateId`) re-presents the copied parent under the
+recipient's own unlocked set. `CopySource` and the LKI store are still
+untouched.
+
+A copy of a Room SPELL is different, and needs nothing. The stack item is
+cloned whole, `splitHalfOf` with it, so the token it becomes enters with the
+cast door unlocked. That matches the published Duskmourn ruling.
+
+The codebase walk for slice 1 added two more things:
+
+- **The battlefield departure reverts the lock state.** `removePermanentTo`
+  calls `revertSplitIdentity`, beside the transform revert. A Room that leaves
+  with a door locked reaches the graveyard as the printed card (CR 709.4).
+- **The swap re-seats the layer bases.** The zone funnels reset layers 4 and 6
+  to `baseTypes` / `baseSubtypes` / `baseStaticAbilities` after the identity
+  write. So the write sets those bases too, or a Room would keep a locked
+  door's keywords.
 
 ## Consequences
 
