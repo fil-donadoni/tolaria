@@ -1452,8 +1452,10 @@ describe("ramp: a token sacrificed for mana (CR 111.10a)", () => {
                 ? ({
                       ...op,
                       controller,
-                      token: change(op.token as Record<string, unknown>),
-                  } as EffectOp)
+                      token: change(
+                          op.token as unknown as Record<string, unknown>
+                      ),
+                  } as unknown as EffectOp)
                 : op
         ),
     });
