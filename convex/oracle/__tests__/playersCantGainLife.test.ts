@@ -156,7 +156,11 @@ describe("a compiled Players-can't-gain-life permanent (CR 119.7, CR 611.3a)", (
                           controllerId: "p2",
                           ownerId: "p2",
                           ...(opts.suppressed
-                              ? { abilitiesSuppressedBy: ["humility"] }
+                              ? {
+                                    abilitiesSuppressedBy: [
+                                        { sourceId: "humility", seq: 1 },
+                                    ],
+                                }
                               : {}),
                       }),
                   ];
