@@ -1053,6 +1053,12 @@ export interface TargetRequirement {
      *  `CardInstanceState.putIntoGraveyardThisTurn` stamp, whatever zone they
      *  came from. Meaningful only with `zone: "graveyard"`. */
     putIntoGraveyardThisTurn?: true;
+    /** CR 120.3 — "target creature … that was dealt damage this turn": keeps
+     *  only permanents some source dealt damage to this turn, read off the
+     *  permanent's turn-scoped `damagedBySources` history (CR 400.7 — a new
+     *  object has none), never off `damageMarked`: regeneration removes the
+     *  marking, and infect/wither damage never marks at all. */
+    dealtDamageThisTurn?: true;
     /** Restricts legal targets by relationship to the chooser ("you" =
      *  caster controls; "opponent" = opponent controls; "any" = either).
      *  Default "any". Honored for graveyard targets (Regrowth), for

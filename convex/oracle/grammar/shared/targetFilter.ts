@@ -159,6 +159,10 @@ export interface DescriptorIR {
          *  announced, resolved when the target is chosen. */
         readonly equals?: "X";
     };
+    /** CR 120.3 — "that was dealt damage this turn": a look-back at the
+     *  permanent's own damage history (`TargetRequirement.dealtDamageThisTurn`).
+     *  Only the target reader lowers it; every other reader refuses it. */
+    readonly dealtDamageThisTurn?: true;
     /** CR 400.1 — the zone the described objects live in. Absent = battlefield. */
     readonly zone?: "graveyard";
     /** Whose graveyard, when `zone` is set (CR 115.2 "from your graveyard"). */
@@ -318,6 +322,8 @@ export interface DescriptorState {
     powerFilter?: { min?: number; max?: number };
     toughnessFilter?: { min?: number; max?: number };
     mvFilter?: { min?: number; max?: number | "X"; equals?: "X" };
+    /** See `DescriptorIR.dealtDamageThisTurn`. */
+    dealtDamageThisTurn?: true;
     zone?: "graveyard";
     zoneOwner?: "you" | "any";
     singleZone?: true;
@@ -593,6 +599,18 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
         (noun) => [` other than this ${noun}`, setExcludeSource] as const
     ),
     [` other than ${SELF_MARKER}`, setExcludeSource],
+    // CR 120.3 — "that was dealt damage this turn": singular only, the one
+    // form the corpus prints on a target ("target creature an opponent
+    // controls that was dealt damage this turn").
+    [
+        " that was dealt damage this turn",
+        (into) => {
+            if (into.dealtDamageThisTurn === true)
+                return "two damage-history clauses";
+            into.dealtDamageThisTurn = true;
+            return null;
+        },
+    ],
     [" of that type", setChosenType],
     [" of the chosen type", setChosenType],
     [" from your graveyard", (into) => setGraveyard(into, "you")],
@@ -1337,6 +1355,18 @@ function finish(
     if (state.toughnessFilter !== undefined)
         out.toughnessFilter = state.toughnessFilter;
     if (state.mvFilter !== undefined) out.mvFilter = state.mvFilter;
+    if (state.dealtDamageThisTurn === true) {
+        // A permanent's history: a card in a zone or a player has none, so
+        // each is refused where both halves are known.
+        if (
+            state.card === true ||
+            state.zone !== undefined ||
+            state.player !== undefined ||
+            state.anyTarget === true
+        )
+            return fail("a damage history names a permanent", span);
+        out.dealtDamageThisTurn = true;
+    }
     if (state.zone !== undefined) out.zone = state.zone;
     if (state.zoneOwner !== undefined) out.zoneOwner = state.zoneOwner;
     if (state.singleZone === true) out.singleZone = true;
@@ -1530,6 +1560,9 @@ export function targetRequirementFromDescriptor(
     if (descriptor.token === true) requirement.isToken = true;
     // CR 201.5 — "other creature" / "creature other than this creature".
     if (descriptor.excludeSource === true) requirement.excludeSource = true;
+    // CR 120.3 — "that was dealt damage this turn": the permanent's history.
+    if (descriptor.dealtDamageThisTurn === true)
+        requirement.dealtDamageThisTurn = true;
     if (descriptor.zone !== undefined) {
         // CR 404.1 — the graveyard's owner is named by `zoneOwner` alone; a
         // trailing "you control" would be dropped here, so it is refused.
