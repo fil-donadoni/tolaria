@@ -510,6 +510,33 @@ describe("the disagreement review", () => {
         ).toContain("I was right");
     });
 
+    it('lists a noted "The model was right" as Guideline material with its kind, reasoning and corrected Verdict', async () => {
+        rulings = [
+            {
+                _id: "r1" as JudgeRuling["_id"],
+                verdictId: ID_A,
+                ruling: "model",
+                note: "Standing still loses to the lock",
+                modelMove: "Cast Lightning Bolt targeting Grizzly Bears",
+                modelReasoning: "The bears are the only clock",
+                model: "claude-opus-5-5",
+                promptVersion: "judge-2",
+                correctedVerdictId: "corrected-verdict-id",
+                resolutionId: "resolution-id",
+                author: "Owner",
+                createdAt: Date.parse("2026-11-30T10:00:00Z"),
+            },
+        ];
+        await loadFile();
+        const row = screen.getByTestId("verdict-guideline-material-row");
+        expect(row.textContent).toContain("The model was right");
+        expect(row.textContent).toContain("Standing still loses to the lock");
+        expect(row.textContent).toContain("The bears are the only clock");
+        expect(row.textContent).toContain(
+            "Corrected Verdict: corrected-verdict-id"
+        );
+    });
+
     it("lists the ones to rule open and the ruled ones folded", async () => {
         rulings = [
             {
