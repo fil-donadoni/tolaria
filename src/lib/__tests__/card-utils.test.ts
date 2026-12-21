@@ -2752,6 +2752,14 @@ describe("getTriggeredAbilityOracleText — persist and undying (CR 702.79a, CR 
     });
 });
 
+describe("getTriggeredAbilityOracleText — battle cry (CR 702.91a)", () => {
+    it("names the trigger of a keyword no definition lists as an ability", () => {
+        expect(
+            getTriggeredAbilityOracleText("any-card", "battle-cry")
+        ).toContain("each other attacking creature gets +1/+0");
+    });
+});
+
 describe("getTriggeredAbilityOracleText — emblem source (CR 114)", () => {
     // Regression: an emblem-sourced trigger's `card.id` is an emblem KEY, not a
     // card registry id, so a hard `getDefinition` threw "Card not found" and

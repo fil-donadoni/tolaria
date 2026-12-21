@@ -243,7 +243,7 @@ describe("prowess: the grant census (CR 702.108a)", () => {
 
     it("a sibling keyword with no grant twin stays quarantined", () => {
         const outcome = compileCard(
-            bria("Other creatures you control have battle cry.")
+            bria("Other creatures you control have mentor.")
         );
         expect(outcome.state).toBe("quarantine");
     });

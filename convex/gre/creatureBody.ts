@@ -74,6 +74,9 @@ const KEYWORD_BONUS: Record<string, (power: number) => number> = {
     // (`dslRealizedAbilityValueById`).
     persist: () => 140,
     undying: () => 140,
+    // Battle cry (CR 702.91): same reason; +1/+0 to each other attacker on every
+    // swing, the in-play price its pump script had (`dslRealizedAbilityValueById`).
+    "battle cry": () => 9,
     // Provoke (CR 702.39): same reason; a removal-shaped lever on each swing,
     // worth little on a small body, which a block kills first.
     provoke: (p) => 3 * p,
@@ -114,7 +117,7 @@ const KEYWORD_BONUS: Record<string, (power: number) => number> = {
     hexproof: () => 15,
     // NOT here (priced once, by their expanded trigger script via
     // `dslRealizedAbilityValueById`, so a row would count twice): exalted,
-    // prowess, battle cry, annihilator, ward, fading, echo. Only a keyword whose
+    // prowess, annihilator, ward, fading, echo. Only a keyword whose
     // expansion or companion ability carries no `effects`/`aiEffects` script
     // is priced in this table — guarded by `creatureKeywordBonus.bot.test.ts`.
     // Negative rows: a permanent that stays tapped or leaves is worth less.

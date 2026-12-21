@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 488;
+export const UNGUARDED_SMOKE_SITES_CEILING = 487;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -364,7 +364,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Sanctum Lurker (2185c08f-bb4d-49d5-8b6c-c629a48bb61c) ability "sanctum-lurker-etb-empower"',
     'Sandals of Abdallah (8f99a520-b8a9-40b0-9854-48aac297c5ee) ability "sandals-of-abdallah-islandwalk"',
     'Sandstorm Salvager (13b0f27c-a359-4702-833a-82fec161eeec) ability "sandstorm-salvager-token-buff"',
-    'Sanguine Evangelist (269ddd84-fdc4-4c94-b183-32ecec56967c) ability "battle-cry"',
     'Satya, Aetherflux Genius (3b964bbe-54cc-425c-9cc6-c877f82af7ba) ability "satya-aetherflux-genius-attack"',
     'Screaming Nemesis (ce35e6fb-ff54-44c4-a216-7ddd37f46882) ability "screaming-nemesis-redirect"',
     "Sea Kings' Blessing (11d1f02d-533e-4b77-a72a-ff5f91ae0626)",

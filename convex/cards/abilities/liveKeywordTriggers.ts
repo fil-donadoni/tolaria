@@ -11,6 +11,7 @@
 // auto-orders them: their order cannot change the outcome (ADR 0003).
 
 import type { TriggeredAbility } from "../types";
+import { BATTLE_CRY_KEYWORD, BATTLE_CRY_TRIGGER } from "./battleCry";
 import { DETHRONE_KEYWORD, DETHRONE_TRIGGER } from "./dethrone";
 import { ENLIST_KEYWORD, ENLIST_TRIGGER } from "./enlist";
 import { FLANKING_KEYWORD, FLANKING_TRIGGER } from "./flanking";
@@ -42,6 +43,7 @@ const LIVE_KEYWORD_TRIGGERS: ReadonlyArray<{
     { keyword: MYRIAD_KEYWORD, ability: MYRIAD_TRIGGER },
     { keyword: PERSIST_KEYWORD, ability: PERSIST_TRIGGER },
     { keyword: UNDYING_KEYWORD, ability: UNDYING_TRIGGER },
+    { keyword: BATTLE_CRY_KEYWORD, ability: BATTLE_CRY_TRIGGER },
 ];
 
 /** The table's keywords, for the no-occurrence early exit below. */
@@ -56,7 +58,7 @@ const LIVE_TRIGGER_KEYWORDS: ReadonlySet<string> = new Set(
  *  Every trigger scan asks this of every permanent (CR 603.2, and the CR 603.8
  *  state-trigger scan at every state-based-action check, issue #10097), and
  *  almost no permanent has any of these keywords. A multiset with none of them
- *  has no instance to return, so it returns before the nine per-keyword passes
+ *  has no instance to return, so it returns before the per-keyword passes
  *  below. */
 export function liveKeywordTriggerInstances(
     staticAbilities: ReadonlyArray<string> | undefined
