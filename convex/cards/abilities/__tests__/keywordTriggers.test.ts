@@ -1,5 +1,5 @@
-// Capability tests for the Exalted (CR 702.83), Prowess (CR 702.108) & Battle
-// cry (CR 702.91) keyword expansions
+// Capability tests for the Exalted (CR 702.83) and Prowess (CR 702.108) keyword
+// expansions, and for Battle cry's (CR 702.91) live-multiset trigger
 // (convex/cards/abilities/keywordTriggers.ts, issues #699 / #3222). Built
 // once here and reused by every card that declares the keyword — the two
 // Vintage Cube Hierarchs (Noble/Ignoble) declare `staticAbilities: ["exalted"]`
@@ -32,6 +32,7 @@ import { getEffectivePower, getEffectiveToughness } from "../../../gre/layers";
 import { projectPublicState } from "../../../gameProjections";
 import { getCardByName, getDefinition } from "../..";
 import { getEventFieldRow } from "../../mechanicsRegistry";
+import { BATTLE_CRY_TRIGGER } from "../battleCry";
 import { expandKeywordTriggers } from "../keywordTriggers";
 
 // Noble Hierarch lives on the registry seam (oracle-compiled), no export.
@@ -244,7 +245,7 @@ describe("Prowess keyword expansion (CR 702.108)", () => {
     });
 });
 
-describe("Battle cry keyword expansion (CR 702.91)", () => {
+describe("Battle cry, on the live keyword multiset (CR 702.91)", () => {
     /** Three attackers under p1 — the battle-cry source plus two 2/2 Grizzly
      *  Bears — with a fourth Bears sitting home, untapped and not attacking.
      *  Returns the state and the instances so each test asserts on the same
@@ -254,9 +255,9 @@ describe("Battle cry keyword expansion (CR 702.91)", () => {
         source: CardInstanceState;
         ids: { ally: string; ally2: string; homebody: string };
     } {
-        // Sanguine Evangelist (2/1, `staticAbilities: ["battle cry"]`) is the
-        // registered card the seam expands — a synthetic definition is not in
-        // the registry, so the engine could not resolve its instances.
+        // Sanguine Evangelist (2/1, `staticAbilities: ["battle cry"]`) is a
+        // registered card — a synthetic definition is not in the registry, so
+        // the engine could not resolve its instances.
         const def = getCardByName("Sanguine Evangelist");
         const source = makeInstance(def.id, {
             id: "crier",
@@ -314,23 +315,8 @@ describe("Battle cry keyword expansion (CR 702.91)", () => {
         } as StackItem["triggerEvent"]);
     }
 
-    it("injects a single ATTACKERS_DECLARED triggered ability from the bare keyword", () => {
-        const def = expandedWith("battle cry");
-        const trig = def.triggeredAbilities ?? [];
-        expect(trig).toHaveLength(1);
-        expect(trig[0].id).toBe("battle-cry");
-        expect(trig[0].event).toBe("ATTACKERS_DECLARED");
-    });
-
-    it("is idempotent — re-expanding never double-injects", () => {
-        const once = expandedWith("battle cry");
-        const twice = expandKeywordTriggers(once);
-        expect(twice.triggeredAbilities ?? []).toHaveLength(1);
-    });
-
     it("fires only when the source itself attacks (CR 702.91a scope self)", () => {
-        const def = expandedWith("battle cry");
-        const trig = def.triggeredAbilities![0];
+        const trig = BATTLE_CRY_TRIGGER;
         const self = { id: "src", controllerId: "p1" } as PermanentView;
         const withSource: GameEvent = {
             type: "ATTACKERS_DECLARED",

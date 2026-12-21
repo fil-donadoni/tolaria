@@ -35,6 +35,7 @@ import {
     hasChoiceCandidateGenerator,
 } from "../choiceCandidates";
 import { getDefinition } from "../../../cards";
+import { liveKeywordTriggerInstances } from "../../../cards/abilities/liveKeywordTriggers";
 
 const SANGUINE_EVANGELIST_ID = "269ddd84-fdc4-4c94-b183-32ecec56967c";
 /** Sentinel of the Nameless City — "whenever this creature enters or attacks,
@@ -114,7 +115,7 @@ describe("trigger-order as a search node (CR 603.3b, issue #3222)", () => {
         // keyword must actually produce an ATTACKERS_DECLARED ability, or the
         // position above would be an exalted-only test wearing its name.
         const def = getDefinition(SANGUINE_EVANGELIST_ID);
-        const battleCry = def.triggeredAbilities?.find(
+        const battleCry = liveKeywordTriggerInstances(def.staticAbilities).find(
             (t) => t.id === "battle-cry"
         );
         expect(battleCry?.event).toBe("ATTACKERS_DECLARED");

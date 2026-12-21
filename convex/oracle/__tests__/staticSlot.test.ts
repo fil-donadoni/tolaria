@@ -693,16 +693,16 @@ describe("lowering", () => {
     });
 
     it("QUARANTINES a grant of a keyword only PRINTED implementations honour", () => {
-        // `expandKeywordTriggers` injects the CR 702.91a trigger by reading the
+        // `expandMentor` injects the CR 702.134a trigger by reading the
         // DEFINITION's `staticAbilities`; a grant writes the target INSTANCE's,
-        // which trigger collection never consults. The registry says battle cry is
+        // which trigger collection never consults. The registry says mentor is
         // `implemented` — true of the PRINTED keyword, and reading that as a
         // claim about the granted one is the defect. Quarantined rather than
         // refused: the sentence was read correctly, so it must not enter the
         // gap histogram that ranks the next grammar rule.
         const outcome = compileCard(
             oracle({
-                oracleText: "Sliver creatures you control have battle cry.",
+                oracleText: "Sliver creatures you control have mentor.",
             })
         );
         expect(outcome.state).toBe("quarantine");
