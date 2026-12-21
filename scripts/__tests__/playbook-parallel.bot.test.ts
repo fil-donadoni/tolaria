@@ -188,6 +188,47 @@ describe("playbook:parallel — a rule and its Specs in, entries out (issue #138
         ]);
     });
 
+    it("refuses a spec `scenarioSpecValidator` rejects as unbuildable, naming the path (issue #13879)", () => {
+        const [card, ...rest] = ORIGIN.spec.cards;
+        const written = (id: string, spec: unknown) => ({
+            id,
+            spec: spec as BladeScenario["spec"],
+            bot: ORIGIN.bot,
+            expect: ORIGIN.expect as never,
+        });
+        const built = parallelCandidatesOf(
+            {
+                ...RULE,
+                scenarios: [
+                    written("top", {
+                        ...otherBoard(31),
+                        players: { me: { life: 3 } },
+                    }),
+                    written("card", {
+                        ...otherBoard(37),
+                        cards: [
+                            { ...card, castableFromExileBy: "me" },
+                            ...rest,
+                        ],
+                    }),
+                ],
+            },
+            BLADE_SCENARIOS,
+            { source: SOURCE, catalogueVersion: "test" }
+        );
+        expect(built.candidates).toEqual([]);
+        expect(
+            built.refusals.map((r) => [r.scenarioId, r.reason, r.detail])
+        ).toEqual([
+            ["top", "unbuildable", "spec.players: extra field"],
+            [
+                "card",
+                "unbuildable",
+                "spec.cards[0].castableFromExileBy: extra field",
+            ],
+        ]);
+    });
+
     it("refuses every scenario of a rule naming no must entry", async () => {
         const stretch = BLADE_SCENARIOS.find((s) => s.tier === "stretch");
         for (const origin of ["no such entry", stretch?.label ?? "-"]) {
