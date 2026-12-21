@@ -920,6 +920,47 @@ function lowerActedOnCharacteristic(
  * destroys everything the sweep names.
  */
 /**
+ * CR 107.3 + CR 613.4c — "<subject> gets +X/+0 until end of turn, where X is
+ * <amount>": the one-object pump with its power read from the amount as the
+ * Op applies (CR 608.2h). Two amounts are read: the source's power (its live
+ * value, or last known information once it has left — the `$source.power`
+ * ref) and a counted set; any other amount is refused rather than lowered
+ * without a fixture. The subject is announced before the amount is lowered,
+ * so the pumped creature is target slot 0.
+ */
+function lowerWhereXPump(
+    sentence: Extract<EffectSentenceIR, { kind: "pump" }>,
+    amount: AmountIR,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    if (sentence.subject.kind === "mass")
+        return unlowerable('"+X/+0, where X is …" pumps one object');
+    if (amount.kind !== "source-power" && amount.kind !== "counted")
+        return unlowerable(
+            `a ${amount.kind} amount has no fixture as a pump's X (CR 107.3)`
+        );
+    const target = objectSelector(sentence.subject, walk.targets, site);
+    if (!target.ok) return target;
+    const x =
+        amount.kind === "source-power"
+            ? lowered<EffectValue>({ ref: "$source.power" })
+            : lowerCounterAmount(amount, walk.targets, site);
+    if (!x.ok) return x;
+    const step = (n: number): EffectSignedValue =>
+        n === 0 ? 0 : n > 0 ? x.value : { negate: x.value };
+    return lowered([
+        {
+            op: "pump",
+            target: target.value,
+            power: step(sentence.power),
+            toughness: step(sentence.toughness),
+            duration: durationSpec(sentence.duration),
+        },
+    ]);
+}
+
+/**
  * CR 613.4c + CR 207.2c — one stat of a pump: the printed number, or that step
  * per basic land type among the controller's lands (`domain`), negated for a
  * shrink. A zero stat has no step to scale.
@@ -3021,6 +3062,8 @@ function lowerSentenceBody(
                     },
                 ]);
             }
+            if (sentence.perX !== undefined)
+                return lowerWhereXPump(sentence, sentence.perX, walk, site);
             const power = pumpStep(sentence.power, sentence.perDomain === true);
             const toughness = pumpStep(
                 sentence.toughness,
