@@ -108351,6 +108351,16 @@
         "source": "compiled"
     },
     {
+        "name": "Thought-Stalker Warlock",
+        "scryfallId": "42e80284-d489-493b-ae92-95b742d07cb3",
+        "oracleId": "25a63171-a1a0-4c61-ac61-49bb59fe83c1",
+        "firstSet": "blb",
+        "firstPrintId": "42e80284-d489-493b-ae92-95b742d07cb3",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Thoughtbind",
         "scryfallId": "7919cf41-67bb-4dc4-90de-cf3fa2096c2e",
         "oracleId": "f31bb2b4-061c-4ba6-9f91-374f40fe6b05",
