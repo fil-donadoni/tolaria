@@ -16,7 +16,10 @@
 // Brain + Policy arm the `must` floor is read under
 // (`BLADE_PLAYBOOK_POLICY`). It is held only over the store both files name,
 // the curve only beside the model whose bytes it names, as the service holds
-// them; otherwise the run stops rather than read nothing.
+// them; otherwise the run stops rather than read nothing. A directory holding
+// only the measurement export (`policy.export --unserved`: the
+// `unserved-policy-*.json` pair, written through a red suite, never served)
+// is read too, and the run's header says so.
 //
 // `node:fs` is imported dynamically, as `verdict-search.spec.ts` writes its
 // report: the blade module graph is typed for the browser.
@@ -49,12 +52,15 @@ export type EnvPlaybook = {
 /** The Policy the export wrote in `dir`, held over `entries`, or a thrown
  *  error naming why not. */
 function policyOfDir(
-    fs: { readFileSync: (p: string, e: "utf8") => string },
+    fs: NodeFs,
     dir: string,
     entries: Parameters<typeof playbookPolicyOfStore>[2]
-): PlaybookPolicy {
-    const modelPath = `${dir.replace(/\/+$/, "")}/policy-model.json`;
-    const curvePath = `${dir.replace(/\/+$/, "")}/policy-curve.json`;
+): { policy: PlaybookPolicy; unserved: boolean } {
+    const base = dir.replace(/\/+$/, "");
+    const unserved = !fs.existsSync(`${base}/policy-model.json`);
+    const prefix = unserved ? `${base}/unserved-` : `${base}/`;
+    const modelPath = `${prefix}policy-model.json`;
+    const curvePath = `${prefix}policy-curve.json`;
     const modelText = fs.readFileSync(modelPath, "utf8");
     const curve = JSON.parse(
         fs.readFileSync(curvePath, "utf8")
@@ -72,8 +78,13 @@ function policyOfDir(
     if ("refused" in held) {
         throw new Error(`the Policy in ${dir} is not held: ${held.refused}`);
     }
-    return held.policy;
+    return { policy: held.policy, unserved };
 }
+
+type NodeFs = {
+    readFileSync: (p: string, e: "utf8") => string;
+    existsSync: (p: string) => boolean;
+};
 
 export async function playbookOfEnv(
     value: string | undefined,
@@ -82,9 +93,7 @@ export async function playbookOfEnv(
 ): Promise<EnvPlaybook> {
     const files = (value ?? "").split(",").filter(Boolean);
     if (files.length === 0) return { line: "" };
-    const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
-        readFileSync: (p: string, e: "utf8") => string;
-    };
+    const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as NodeFs;
     const entries = playbookEntriesOfFiles(
         files.map((name) => ({ name, text: fs.readFileSync(name, "utf8") }))
     );
@@ -103,9 +112,10 @@ export async function playbookOfEnv(
             `${calibrationPath} was fitted on another store than ${files.join(", ")}: name the entries file that export wrote (its --out, which holds the whole store since issue #12172) and nothing else`
         );
     }
-    const policy = policyDir ? policyOfDir(fs, policyDir, entries) : undefined;
+    const held = policyDir ? policyOfDir(fs, policyDir, entries) : undefined;
+    const policy = held?.policy;
     const reading = policy
-        ? `Policy ${policyDir} (${policy.trees.length} trees, margin slope ${policy.curve.slope.toFixed(3)}): the Policy proposes, the likeness reading pulls nothing`
+        ? `Policy ${policyDir}${held?.unserved ? " (UNSERVED: a measurement export through a red suite)" : ""} (${policy.trees.length} trees, margin slope ${policy.curve.slope.toFixed(3)}): the Policy proposes, the likeness reading pulls nothing`
         : calibration
           ? `curve ${calibrationPath} (slope ${calibration.slope.toFixed(3)}, fitted on ${calibration.counts.entries} entries)`
           : "no curve: proposals pull nothing";
