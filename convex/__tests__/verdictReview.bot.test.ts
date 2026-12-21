@@ -130,6 +130,22 @@ describe("the review corpus — store and outbox merged", () => {
         ]);
     });
 
+    it("never reads a retired verdict from an outbox row either (issue #13839)", () => {
+        const sources = reviewSourcesOf({
+            stored: null,
+            verdictRows: [row("v1", PASS, "alice"), row("v2", BOLT, "bob")],
+            resolutionRows: [],
+            here: HERE,
+            retired: new Map([
+                [verdictIdOf(PASS), "spec is not the answered position"],
+            ]),
+        });
+        expect(sources.verdicts.map(verdictIdOf)).toEqual([verdictIdOf(BOLT)]);
+        expect(sources.attestations.map((a) => a.verdictId)).toEqual([
+            verdictIdOf(BOLT),
+        ]);
+    });
+
     it("collapses a judgement present in both the store and a row not yet slimmed", async () => {
         const store = createMemoryVerdictStore();
         await putVerdict(store, PASS);

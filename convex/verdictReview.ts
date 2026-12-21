@@ -40,6 +40,7 @@ import type {
     VerdictResolution,
 } from "./gre/ai/verdicts/types";
 import type { StoredVerdictCorpus } from "./verdictStore";
+import { RETIRED_VERDICTS } from "./gre/ai/verdicts/retired";
 import {
     attestationOfRow,
     attributionOfRow,
@@ -66,7 +67,11 @@ export function reviewSourcesOf(args: {
     verdictRows: readonly OutboxRow[];
     resolutionRows: readonly ResolutionOutboxRow[];
     here: VerdictDeployment;
+    /** Retired Verdicts, never read (issue #13839); the store's own read
+     *  already drops them, an outbox row not yet stored is dropped here. */
+    retired?: ReadonlyMap<string, string>;
 }): ReviewSources {
+    const retired = args.retired ?? RETIRED_VERDICTS;
     const sources: ReviewSources = {
         verdicts: [...(args.stored?.verdicts ?? [])],
         attestations: [...(args.stored?.attestations ?? [])],
@@ -78,6 +83,7 @@ export function reviewSourcesOf(args: {
         if (judgement === null) continue;
         try {
             const { verdictHash } = verdictStampOf(judgement);
+            if (retired.has(verdictHash)) continue;
             sources.verdicts.push(judgement);
             sources.attestations.push(
                 attestationOfRow(
