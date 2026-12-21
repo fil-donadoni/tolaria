@@ -6850,18 +6850,29 @@ const OP_SCHEMAS: OpSchemaTable = {
         optional: {
             bind: bindingDeclaration("picks"),
             matchCount: isPositiveInt,
+            // "until you exile cards with total mana value 4 or greater": the
+            // other stop condition, so never beside `matchCount`.
+            matchTotalManaValue: isPositiveInt,
             tapped: isBoolean,
             attacking: isBoolean,
         },
-        check: (entry) =>
-            entry.match === "battlefield"
-                ? []
-                : (["tapped", "attacking"] as const)
-                      .filter((field) => field in entry)
-                      .map(
-                          (field) =>
-                              `field "${field}" is only valid with match: "battlefield"`
-                      ),
+        check: (entry) => {
+            const errors: string[] =
+                entry.match === "battlefield"
+                    ? []
+                    : (["tapped", "attacking"] as const)
+                          .filter((field) => field in entry)
+                          .map(
+                              (field) =>
+                                  `field "${field}" is only valid with match: "battlefield"`
+                          );
+            if ("matchTotalManaValue" in entry && "matchCount" in entry) {
+                errors.push(
+                    'field "matchTotalManaValue" is not valid with "matchCount"'
+                );
+            }
+            return errors;
+        },
     },
     // CR 701.44 (issue #2376) — the Explore keyword action. ONE field: the
     // exploring permanent (`target`), an object selector like `counters`'
