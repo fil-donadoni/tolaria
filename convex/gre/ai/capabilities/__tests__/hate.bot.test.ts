@@ -26,13 +26,27 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Relic of Progenitus",
             "Bojuka Bog",
             "Rest in Peace",
+            // Target cards in a target player's graveyard shuffled into a
+            // library (CR 701.24a), or exiled from any graveyard by a mode.
+            "Memory's Journey",
+            "Kozilek's Command",
+            // A card at random from a target opponent's graveyard.
+            "Crabomination",
+            // A trigger on a card put into any graveyard exiles it.
+            "Planar Void",
+            // Spells cast from a graveyard forbidden (CR 601.3).
+            "Soulless Jailer",
+            "Grafdigger's Cage",
         ],
-        // Its controller's own graveyard shuffled back: no hate.
+        // Its controller's own graveyard shuffled back: no hate. Every
+        // player's hand and graveyard shuffled back, a spell cap: no hate.
         not: [
             "Faithless Looting",
             "Swords to Plowshares",
             "Raise Dead",
             "Feldon's Cane",
+            "Timetwister",
+            "Arcane Laboratory",
         ],
     },
     "in-graveyard.land": {
@@ -41,8 +55,17 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
     },
     "in-graveyard.creature": {
         // Surgical Extraction: the graveyard of its target's owner.
-        tags: ["Tormod's Crypt", "Relic of Progenitus", "Surgical Extraction"],
-        not: ["Raise Dead"],
+        tags: [
+            "Tormod's Crypt",
+            "Relic of Progenitus",
+            "Surgical Extraction",
+            // A delayed trigger exiles the target creature as it dies
+            // (CR 603.7a).
+            "Whippoorwill",
+            "Grafdigger's Cage",
+        ],
+        // Only noncreature spells are kept from being cast.
+        not: ["Raise Dead", "Soulless Jailer"],
     },
     // CR 508.1h: a cost to attack; a cap on attackers; a creature sweep.
     "go-wide": {
@@ -304,6 +327,83 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect([...sides.enabler, ...sides.payoff]).not.toContain("aggro");
     });
 
+    it("in-graveyard: a shape that reaches only its controller's own graveyard, or no graveyard, denies nothing", () => {
+        const denies = (def: ExpandedCardDefinition): boolean =>
+            capabilitiesOf(def).hates.some((goal) =>
+                goal.startsWith("in-graveyard.")
+            );
+        // The target cards in its controller's own graveyard.
+        const journey = card("Memory's Journey");
+        const ownCards: ExpandedCardDefinition = {
+            ...journey,
+            additionalTargetRequirements: (
+                journey.additionalTargetRequirements ?? []
+            ).map((req) => ({ ...req, controller: "you" as const })),
+        };
+        expect(denies(journey)).toBe(true);
+        expect(denies(ownCards)).toBe(false);
+        // CR 603.6c: a card put into its controller's own graveyard.
+        const voidCard = card("Planar Void");
+        const ownGraveyard: ExpandedCardDefinition = {
+            ...voidCard,
+            triggeredAbilities: (voidCard.triggeredAbilities ?? []).map(
+                (ability) => ({
+                    ...ability,
+                    head: { kind: "graveyard-entry", graveyard: "yours" },
+                })
+            ),
+        };
+        expect(denies(voidCard)).toBe(true);
+        expect(denies(ownGraveyard)).toBe(false);
+        // CR 603.7a: a delayed trigger on its controller's own creature.
+        const whippoorwill = card("Whippoorwill");
+        const ownCreature: ExpandedCardDefinition = {
+            ...whippoorwill,
+            activatedAbilities: (whippoorwill.activatedAbilities ?? []).map(
+                (ability) => ({
+                    ...ability,
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                })
+            ),
+        };
+        expect(denies(whippoorwill)).toBe(true);
+        expect(denies(ownCreature)).toBe(false);
+        // A card at random from its controller's own graveyard.
+        const crab = card("Crabomination");
+        const ownPick: ExpandedCardDefinition = {
+            ...crab,
+            triggeredAbilities: (crab.triggeredAbilities ?? []).map(
+                (ability) => ({
+                    ...ability,
+                    targetRequirement: {
+                        type: "player",
+                        count: 1,
+                        controller: "you",
+                    },
+                })
+            ),
+        };
+        expect(denies(crab)).toBe(true);
+        expect(denies(ownPick)).toBe(false);
+        // CR 601.3: a restriction that forbids a spell from every zone names
+        // no graveyard.
+        const jailer = card("Soulless Jailer");
+        const everyZone: ExpandedCardDefinition = {
+            ...jailer,
+            staticEffects: (jailer.staticEffects ?? []).map((effect) => ({
+                ...effect,
+                forbids: (_caster: string, spell: { types: string[] }) =>
+                    !spell.types.includes("Creature"),
+            })) as ExpandedCardDefinition["staticEffects"],
+        };
+        expect(denies(jailer)).toBe(true);
+        expect(denies(everyZone)).toBe(false);
+    });
+
     it("ramp: a land edict or a land Aura that reaches only its controller's own lands denies nothing", () => {
         // CR 701.21a: "that player" of its controller's own upkeep only.
         const flow = card("Destructive Flow");
@@ -407,7 +507,12 @@ describe("the hate role (ADR 0192 Amendment I, point 5)", () => {
         expect(unread("Rest in Peace")).toContain(
             "in-graveyard replacementEffects[0]"
         );
-        expect(unread("Grafdigger's Cage")).toContain(
+        // CR 601.3: a cast restriction is read by asking it of a spell in a
+        // graveyard and in a hand.
+        expect(unread("Grafdigger's Cage")).not.toContain(
+            "in-graveyard staticEffects[0]"
+        );
+        expect(unread("Arcane Laboratory")).not.toContain(
             "in-graveyard staticEffects[0]"
         );
         expect(unread("Moat")).toContain("go-wide staticEffects[0]");
