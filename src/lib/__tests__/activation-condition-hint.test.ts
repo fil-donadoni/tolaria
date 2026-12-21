@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "@convex/cards";
 import { withTemporaryDefinition } from "@convex/cards/registry";
-import type { CardDefinition, EffectPredicate } from "@convex/cards/types";
+import type { CardDefinition, ActivationCondition } from "@convex/cards/types";
 import type { CardInstance } from "../../types/game";
 import { buildTriggerStateView, getStackAbilities } from "../card-utils";
 
@@ -87,7 +87,7 @@ describe("threshold activationCondition — client hint (CR 602.1b)", () => {
 // `types` or `colors` would close the gate forever.
 const FOREST = getCardByName("Forest");
 
-const OPPONENT_MORE_LANDS: EffectPredicate = {
+const OPPONENT_MORE_LANDS: ActivationCondition = {
     left: {
         count: {
             zone: "battlefield",
@@ -105,7 +105,7 @@ const OPPONENT_MORE_LANDS: EffectPredicate = {
     },
 };
 
-const OPPONENT_TWO_GREEN: EffectPredicate = {
+const OPPONENT_TWO_GREEN: ActivationCondition = {
     left: {
         count: {
             zone: "battlefield",
@@ -117,7 +117,7 @@ const OPPONENT_TWO_GREEN: EffectPredicate = {
     right: 2,
 };
 
-function ringWith(activationCondition: EffectPredicate): CardDefinition {
+function ringWith(activationCondition: ActivationCondition): CardDefinition {
     return {
         ...RING,
         activatedAbilities: RING.activatedAbilities!.map((a) =>
@@ -129,7 +129,7 @@ function ringWith(activationCondition: EffectPredicate): CardDefinition {
 /** The viewer holds the Ring; the opponent holds `forests` Forests and
  *  `bears` Grizzly Bears. */
 function offeredOnBoard(
-    condition: EffectPredicate,
+    condition: ActivationCondition,
     forests: number,
     bears: number
 ): string[] {
