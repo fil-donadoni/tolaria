@@ -10,6 +10,17 @@ is weakest. The decision record is ADR 0187 Decision 5; the ticket is issue
 
 ## Before a batch
 
+**Read the classes that trail the Brain before planning a round** (issue
+#13713, PRD issue #13792 Decision 3). The private experiment's
+`python -m policy.trailing` prints, per Decision Class, the Playbook Policy's
+cross-validated agreement against the Brain's on five seeds, admitted or
+trailing, and the trailing classes worst first with what is known about why
+and the next round or issue aimed at them (`none filed` is a gap). Every
+`policy.export` writes the same report (`policy-trailing.json`); its table
+and its trend across exports are on the Playbook Policy dashboard. A round
+goes where the report says the Policy trails; a round aimed elsewhere says
+why.
+
 **The owner approves the volume and the usage first, on the ticket**, for a
 class round; a hole round needs no approval (ADR 0187 Amendment IV) and is
 read through its sample instead. The
