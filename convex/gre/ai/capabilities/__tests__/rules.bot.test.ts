@@ -579,7 +579,13 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
         not: ["Griselbrand", "Tireless Tracker"],
     },
     "go-wide.payoff": {
-        tags: ["Gaea's Cradle", "Craterhoof Behemoth", "Chord of Calling"],
+        tags: [
+            "Gaea's Cradle",
+            "Craterhoof Behemoth",
+            "Chord of Calling",
+            // Its team pump comes from the keyword, never the definition.
+            "Sanguine Evangelist",
+        ],
         not: ["Tolarian Academy"],
     },
     "sacrifice-fodder.enabler": {
