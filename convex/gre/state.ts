@@ -388,10 +388,8 @@ import {
     liveStaticDefinition,
 } from "./constants";
 import { PLAYER_COUNTER_FIELD, readPlayerCounters } from "./playerCounters";
-import {
-    addPlayerRestriction,
-    playerHasRestriction,
-} from "./playerRestrictions";
+import { addPlayerRestriction } from "./playerRestrictions";
+import { playerIsRestricted } from "./staticPlayerRestrictions";
 import {
     ZONE_TO_FIELD,
     allPermanents,
@@ -11292,7 +11290,9 @@ export function gainLifeEmitting(
     // CR 119.7 — a player who can't gain life gains none, and "a replacement
     // effect that would replace a life gain event affecting that player won't
     // do anything": checked BEFORE the replacement pass, so Lich draws nothing.
-    if (playerHasRestriction(state, playerId, "cantGainLife")) return;
+    // Either provenance locks: an entry a resolved effect left (CR 611.2a) or
+    // a permanent's "Players can't gain life" static ability (CR 611.3a).
+    if (playerIsRestricted(state, playerId, "cantGainLife")) return;
     // CR 614 — Lich's "if you would gain life, draw cards instead" intercepts
     // here. The replacement consumes the event (no actual life gain) and runs
     // `drawCards` via its apply ctx.

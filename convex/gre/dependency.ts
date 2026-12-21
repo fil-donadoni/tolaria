@@ -147,6 +147,7 @@ export const STATIC_EFFECT_READS: Record<
     "mana-substitution": [],
     "permanent-guard": [],
     "player-guard": [],
+    "player-restriction": [],
     "combat-damage-prevention": [],
     "combat-damage-unpreventable": [],
     "cast-restriction": [],

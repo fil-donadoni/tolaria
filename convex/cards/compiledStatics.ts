@@ -74,6 +74,7 @@ import type {
     StaticHandSizeOverride,
     StaticKeywordGrant,
     StaticPlayerGuard,
+    StaticPlayerRestriction,
     StaticTargetChoiceRequirement,
     StaticTriggerSuppression,
 } from "./types";
@@ -709,6 +710,13 @@ export type CompiledStaticEffect =
      * only an id and a boolean — so there is nothing to rebuild.
      */
     | StaticPlayerGuard
+    /**
+     * CR 119.7 / 611.3a — "Players can't gain life": the engine's own effect
+     * verbatim, by the same argument. `StaticPlayerRestriction` names a rule
+     * and a holder, read live by `playerIsRestricted`
+     * (`gre/staticPlayerRestrictions.ts`), with no predicate to rebuild.
+     */
+    | StaticPlayerRestriction
     /**
      * CR 602.5 / 605.1a — "Activated abilities of <permanents> can't be
      * activated": the fourth member that is the engine's own effect verbatim.
@@ -1498,6 +1506,9 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
             return descriptor;
         // CR 702.18a — verbatim, by the same argument.
         case "player-guard":
+            return descriptor;
+        // CR 119.7 — verbatim, by the same argument.
+        case "player-restriction":
             return descriptor;
         // CR 602.5 — verbatim, by the same argument.
         case "activation-restriction":
