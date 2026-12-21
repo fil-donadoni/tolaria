@@ -14,6 +14,10 @@
 import { liveKeywordTriggerInstances } from "../cards/abilities/liveKeywordTriggers";
 import { meldResultParentId } from "../cards/meld";
 import {
+    lockStateDefinitionId,
+    unlockedSidesOfPresentedId,
+} from "../cards/splitCard";
+import {
     getDefinition,
     isFaceDownSentinelId,
     tryGetDefinition,
@@ -277,6 +281,35 @@ function applyCopyLayer(
     );
 }
 
+/** CR 709.5 / 707.2 — the id a copy of a PERMANENT split card presents.
+ *
+ *  CR 709.5 puts the two lock abilities and "which half of that permanent a
+ *  characteristic is in" among the copiable values, so the copy is a
+ *  two-doored Room. The unlocked DESIGNATIONS are not among them: CR 709.5c
+ *  makes them designations "a permanent on the battlefield can have", and
+ *  CR 707.2 copies only the values derived from printed text — "status,
+ *  counters, and stickers are not copied". So the copy keeps the designations
+ *  it ALREADY had: none for a Clone, which is CR 709.5d's "enters with
+ *  neither" as well. The lock state rides the presented id (ADR 0123 §1), so
+ *  the copied parent is re-presented under the recipient's own unlocked set.
+ *  Every other source id passes through unchanged. */
+function copiedLockStateId(
+    sourceDefId: string,
+    recipient: CardInstanceState
+): string {
+    const source = unlockedSidesOfPresentedId(
+        sourceDefId,
+        tryGetDefinition(sourceDefId) ?? undefined
+    );
+    if (!source) return sourceDefId;
+    const ownId = presentedDefId(recipient);
+    const own = unlockedSidesOfPresentedId(
+        ownId,
+        tryGetDefinition(ownId) ?? undefined
+    );
+    return lockStateDefinitionId(source.parentId, own?.unlocked ?? []);
+}
+
 function applyCopyEffect(
     state: LayerStateView,
     recipient: CardInstanceState,
@@ -300,7 +333,7 @@ function applyCopyEffect(
                 recipient.copyOptions.copyColor === false));
     // CR 707.2 — "text-changing effects … are not copied": a source under a
     // full-text effect contributes its layer-1 identity, not the text it shows.
-    const sourceDefId = copiableDefId(source);
+    const sourceDefId = copiedLockStateId(copiableDefId(source), recipient);
     const def = getDefinition(sourceDefId);
 
     // CR 707.3 — "the copy's copiable values become the copied information.

@@ -4,8 +4,9 @@
 // cannot tell them apart: two instant/sorcery halves (84 cards in the
 // vendored corpus), a PERMANENT face (30 — every one an `Enchantment — Room`,
 // CR 709.5), and Fuse (23, CR 702.102). The gate is CR-shaped: a permanence
-// test on the type line, never a card-name list that rots as sets ship; a Fuse
-// card compiles like the instant/sorcery class plus its `fuse` keyword.
+// test on the type line, never a card-name list that rots as sets ship; a
+// permanent split card's halves carry their battlefield text (ADR 0123); a
+// Fuse card compiles like the instant/sorcery class plus its `fuse` keyword.
 //
 // Asserted on SYNTHESIZED rows in the exact shape `scripts/oracle-corpus.ts`
 // reduces the real ones to, because the corpus cache is gitignored and a test
@@ -15,7 +16,9 @@
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
-import { deriveSplitCombination } from "../../cards/splitCard";
+import { defineSplitCard, deriveSplitCombination } from "../../cards/splitCard";
+import { expandDefinition } from "../../cards/registry";
+import { roundTripCard } from "../gold";
 import type { OracleCard, OracleFace } from "../types";
 
 function face(overrides: Partial<OracleFace>): OracleFace {
@@ -76,32 +79,75 @@ describe("CR 709.1–709.4 — two instant/sorcery halves are ADMITTED", () => {
     });
 });
 
-describe("CR 709.5 — a split card with a PERMANENT face is refused", () => {
-    it("refuses a Room (the whole 30-card class), naming the type", () => {
-        const room = splitCard([
-            face({
-                name: "Walk-In Closet",
-                manaCost: "{2}{B}",
-                typeLine: "Enchantment — Room",
-                oracleText:
-                    "When you unlock this door, return target creature card from your graveyard to your hand.",
-            }),
-            face({
-                name: "Forgotten Cellar",
-                manaCost: "{4}{B}",
-                typeLine: "Enchantment — Room",
-                oracleText:
-                    "At the beginning of your end step, return target creature card from your graveyard to the battlefield.",
-            }),
+describe("CR 709.5 — a split card with a SHARED permanent type line is ADMITTED", () => {
+    const room = splitCard([
+        face({
+            name: "Test Vestibule",
+            manaCost: "{1}{W}",
+            typeLine: "Enchantment — Room",
+            oracleText: "Hexproof",
+        }),
+        face({
+            name: "Test Archive",
+            manaCost: "{3}{U}",
+            typeLine: "Enchantment — Room",
+            oracleText: "Indestructible",
+        }),
+    ]);
+
+    it("compiles, each half carrying its battlefield text, through the derivation", () => {
+        const outcome = compileCard(room);
+        if (outcome.state === "unparsed") {
+            throw new Error(outcome.gaps.map((g) => g.reason).join(" | "));
+        }
+        const halves = outcome.definition.splitHalves!;
+        expect(halves.map((h) => h.staticAbilities)).toEqual([
+            ["hexproof"],
+            ["indestructible"],
         ]);
-        expect(reasonsOf(room)).toContain("CR 709.5");
-        expect(reasonsOf(room)).toContain("Enchantment");
+        // CR 709.5a — the SHARED type line, subtype included.
+        expect(outcome.definition.types).toEqual(["Enchantment"]);
+        expect(outcome.definition.subtypes).toEqual(["Room"]);
+        const derived = deriveSplitCombination(halves);
+        expect(outcome.definition.name).toBe(derived.name);
+        expect(outcome.definition.manaCost).toEqual(derived.manaCost);
+        expect(outcome.definition.staticAbilities).toEqual(
+            derived.staticAbilities
+        );
     });
 
-    it("refuses on PERMANENCE, not on a card name — one permanent half is enough", () => {
-        // The property that makes the gate 30-for-30 with no list to
-        // maintain: an ordinary instant half beside ANY permanent half is
-        // still 709.5's shape.
+    it("round-trips through the derivation (Guard C)", () => {
+        // The hand-written side is authored through `defineSplitCard`, the
+        // set files' seam; the gold harness rebuilds the Oracle row from it
+        // and compiles it back.
+        const definition = defineSplitCard({
+            id: "test-room-round-trip",
+            rarity: "common",
+            oracleText: "Hexproof\nIndestructible",
+            halves: [
+                {
+                    name: "Test Vestibule",
+                    manaCost: { X: 1, W: 1 },
+                    types: ["Enchantment"],
+                    subtypes: ["Room"],
+                    oracleText: "Hexproof",
+                    staticAbilities: ["hexproof"],
+                },
+                {
+                    name: "Test Archive",
+                    manaCost: { X: 3, U: 1 },
+                    types: ["Enchantment"],
+                    subtypes: ["Room"],
+                    oracleText: "Indestructible",
+                    staticAbilities: ["indestructible"],
+                },
+            ],
+        });
+        const { verdict } = roundTripCard(expandDefinition(definition));
+        expect(verdict).toEqual({ ok: true, kind: "equal" });
+    });
+
+    it("refuses a permanent half beside a half with a DIFFERENT type line — no shared line", () => {
         const oneSided = splitCard([
             face({ name: "Left", typeLine: "Instant" }),
             face({
@@ -111,7 +157,7 @@ describe("CR 709.5 — a split card with a PERMANENT face is refused", () => {
             }),
         ]);
         expect(reasonsOf(oneSided)).toContain("CR 709.5");
-        expect(reasonsOf(oneSided)).toContain("Artifact");
+        expect(reasonsOf(oneSided)).toContain("shared type line");
     });
 });
 

@@ -5257,6 +5257,12 @@ function finalizeSpellResolution(
             item.isToken = true;
             delete item.isCopy;
         }
+        // CR 709.5d — a permanent split card enters with the unlocked
+        // designation of the half that was cast, carried in the presented id
+        // (ADR 0123 §3). Layer 1, so before the definition read below and
+        // before every grant of the entry path: the entry fields are the
+        // ones of the identity it enters with, never its stack twin's.
+        revertSplitIdentity(item, "battlefield");
         // Read off the definition the permanent PRESENTS, after any full text
         // above. Unknown ids (synthetic test fixtures) collapse to the vanilla
         // path — same tolerance `resolveTopOfStackInner` applies to its own
@@ -9298,6 +9304,12 @@ export function removePermanentTo(
     // this revert: it fires here on the way out, the stamp runs afterwards on
     // the exiled card, and the stamp is what the returning permanent shows.
     revertTransform(state, creature);
+    // CR 709.4 — the lock-state sibling of the transform revert directly
+    // above, at the same site for the same reason: off the battlefield a
+    // permanent split card is its two halves combined again, so a Room that
+    // left with a door locked reaches the graveyard as the printed card
+    // (ADR 0123). A no-op on every permanent not presenting a lock state.
+    revertSplitIdentity(creature);
     if (toZone === "hand" || toZone === "library") {
         resetBattlefieldTransientState(creature, state);
     } else {
@@ -12951,6 +12963,9 @@ function stageReanimatedOnBattlefield(
     // CR 113.6c — see the spell-resolution twin: the off-battlefield ability
     // switches off on arrival, before the entry path's layer-4 grants.
     clearZoneCharacteristics(card);
+    // CR 709.5d — "if it's entering the battlefield and neither half was cast
+    // as a spell, it enters with neither unlocked designation" (ADR 0123 §3).
+    revertSplitIdentity(card, "battlefield");
     // CR 205.1a / 613.1d / 603.6a (issue #2993) — "return it to the
     // battlefield. It's an enchantment." The permanent ENTERS with that type
     // line, so the stamp is consumed HERE, in the one window that works: after
@@ -26239,8 +26254,11 @@ export function moveCard(
     // to be restored. Safe for the layer-4 ordering `clearZoneCharacteristics`
     // warns about: the move happens before the caller's `settleEnteredLand`,
     // hence before any entry-path `type-add` grant exists to clobber.
-    if (to === "battlefield") clearZoneCharacteristics(card);
-    else applyZoneCharacteristics(card);
+    if (to === "battlefield") {
+        clearZoneCharacteristics(card);
+        // CR 709.5d — the uncast entry, as in `stageReanimatedOnBattlefield`.
+        revertSplitIdentity(card, "battlefield");
+    } else applyZoneCharacteristics(card);
 
     return card;
 }

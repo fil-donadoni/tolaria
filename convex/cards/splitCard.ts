@@ -29,6 +29,7 @@
 // offering surface.
 
 import type { CardDefinition, CardType, ManaCost, SplitHalf } from "./types";
+import { PERMANENT_TYPES } from "./types";
 import { isTwinDefinitionId, parentIdOfTwin, twinDefinitionId } from "./twinId";
 
 /** Printed left, printed right — the order CR 709 speaks in, and the order the
@@ -215,7 +216,7 @@ export function defineSplitCard(
     return { ...rest, ...deriveSplitCombination(halves) };
 }
 
-/** THE derivation, as a spreadable record: the three fields CR 709.4 makes a
+/** THE derivation, as a spreadable record: the fields CR 709.4 makes a
  *  function of the halves, plus the halves themselves.
  *
  *  Split out of {@link defineSplitCard} so the Oracle compiler's lowering can
@@ -223,21 +224,240 @@ export function defineSplitCard(
  *  minus `id`, `rarity` and every closure field, so the compiler cannot call
  *  the authoring helper — and a second copy of the combination in the lowering
  *  is exactly what would let Guard C round-trip AROUND the derivation rather
- *  than through it (ADR 0121 §5). */
-export function deriveSplitCombination(
-    halves: readonly [SplitHalf, SplitHalf]
-): Pick<CardDefinition, "name" | "types" | "splitHalves"> & {
-    manaCost?: ManaCost;
-} {
-    const manaCost = combineSplitManaCosts(
-        halves[0].manaCost,
-        halves[1].manaCost
-    );
+ *  than through it (ADR 0121 §5).
+ *
+ *  It is {@link deriveUnlockedCharacteristics} with BOTH halves unlocked: with
+ *  neither of CR 709.5's two static abilities applying, a permanent split card
+ *  has both names, the combined cost and both text boxes — the printed card
+ *  (ADR 0123 §1). The rules text stays the AUTHORED `oracleText` (a fuse
+ *  line lives on the card and on neither half), so it is not returned. */
+export function deriveSplitCombination<H extends SplitHalf>(
+    halves: readonly [H, H]
+): Pick<CardDefinition, "name" | "types"> &
+    Pick<H, keyof HalfBattlefieldFields> & {
+        manaCost?: ManaCost;
+        subtypes?: string[];
+        splitHalves: readonly [H, H];
+    } {
+    const all = deriveUnlockedCharacteristics(halves, SPLIT_HALF_SIDES);
+    const shared = hasSharedTypeLine(halves);
     return {
-        name: combineSplitNames(halves),
-        ...(manaCost ? { manaCost } : {}),
-        types: combineSplitTypes(halves),
+        name: all.name,
+        ...(all.manaCost ? { manaCost: all.manaCost } : {}),
+        // CR 709.4c — without a shared type line, the card types are the
+        // union over the halves, and no subtype is the card's.
+        types: shared ? all.types : combineSplitTypes(halves),
+        ...(shared && all.subtypes ? { subtypes: all.subtypes } : {}),
+        ...mergeBattlefieldFields<H>(halves),
         splitHalves: halves,
+    };
+}
+
+/** CR 709.5 — "some split cards are permanent cards with a single shared type
+ *  line." `true` when `halves` are such a card's: a half carries a permanent
+ *  type (CR 110.4). Keyed on permanence, the rule's own word, never on the
+ *  `Room` subtype — 30 of 30 in the vendored corpus, with no list to rot. */
+export function hasSharedTypeLine(
+    halves: readonly [SplitHalf, SplitHalf] | undefined
+): boolean {
+    if (!halves) return false;
+    return halves.some((half) =>
+        half.types.some((t) =>
+            (PERMANENT_TYPES as readonly string[]).includes(t)
+        )
+    );
+}
+
+/** `true` when `def` is a PERMANENT split card (CR 709.5) — the class whose
+ *  battlefield object presents a lock-state definition. */
+export function isPermanentSplitCard(def: CardDefinition | undefined): boolean {
+    return hasSharedTypeLine(def?.splitHalves);
+}
+
+/** The battlefield fields a half contributes while unlocked (CR 709.5 / 709.4c
+ *  — "each ability in the text box of each half"). */
+type HalfBattlefieldFields = Pick<
+    SplitHalf,
+    | "staticAbilities"
+    | "staticEffects"
+    | "compiledStaticEffects"
+    | "triggerDescriptors"
+    | "activatedAbilities"
+>;
+
+/** The list fields of {@link HalfBattlefieldFields}, in one place: the merge
+ *  below and the twin builder iterate it rather than naming each a second
+ *  time. */
+const HALF_BATTLEFIELD_FIELDS = [
+    "staticAbilities",
+    "staticEffects",
+    "compiledStaticEffects",
+    "triggerDescriptors",
+    "activatedAbilities",
+] as const satisfies readonly (keyof HalfBattlefieldFields)[];
+
+function mergeBattlefieldFields<H extends SplitHalf>(
+    halves: readonly H[]
+): Pick<H, keyof HalfBattlefieldFields> {
+    const out: Record<string, unknown[]> = {};
+    for (let i = 0; i < HALF_BATTLEFIELD_FIELDS.length; i++) {
+        const key = HALF_BATTLEFIELD_FIELDS[i];
+        const merged = halves.flatMap((h) => (h[key] ?? []) as unknown[]);
+        if (merged.length > 0) out[key] = merged;
+    }
+    return out as Pick<H, keyof HalfBattlefieldFields>;
+}
+
+/** CR 709.5a — "each half of a split card with a shared type line shares the
+ *  types and subtypes listed on that card's shared type line." Read off the
+ *  halves (each records the shared line), deduplicated in declaration order. */
+function sharedTypeLine(halves: readonly [SplitHalf, SplitHalf]): {
+    types: CardType[];
+    subtypes: string[];
+} {
+    return {
+        types: [...new Set(halves[0].types.concat(halves[1].types))],
+        subtypes: [
+            ...new Set(
+                (halves[0].subtypes ?? []).concat(halves[1].subtypes ?? [])
+            ),
+        ],
+    };
+}
+
+/** The sides in `unlocked`, in printed order and deduplicated — so
+ *  `["right", "left"]` and `["left", "right"]` name one lock state. */
+function normalizeSides(unlocked: Iterable<SplitHalfSide>): SplitHalfSide[] {
+    const set = new Set(unlocked);
+    return SPLIT_HALF_SIDES.filter((side) => set.has(side));
+}
+
+/** CR 709.5 — the characteristics of a split card given its UNLOCKED set.
+ *
+ *  The shared type line "represents two static abilities": as long as the
+ *  permanent lacks a half's unlocked designation, "it doesn't have the name,
+ *  mana cost, or rules text of" that half. So the unlocked halves alone
+ *  contribute the name (CR 709.4a's two names, or one, or none), the mana cost
+ *  (CR 709.4b's combination, a half's own, or none) and the rules text and its
+ *  abilities; the types and subtypes are the SHARED type line whatever the lock
+ *  state (CR 709.5a), never CR 709.4c's union.
+ *
+ *  Zero unlocked halves is CR 709.5d's "neither half was cast" — a permanent
+ *  with the shared type line and no name, no mana cost and no rules text. It
+ *  is what the rule says the object is, not a degenerate case.
+ *
+ *  These abilities are layer 1 (CR 613.1a — "which half of that permanent a
+ *  characteristic is in" is a copiable value), so this is the INPUT to the
+ *  layer series and the layer system does not change (ADR 0123 §2). */
+export function deriveUnlockedCharacteristics(
+    halves: readonly [SplitHalf, SplitHalf],
+    unlocked: Iterable<SplitHalfSide>
+): Pick<CardDefinition, "name" | "types"> &
+    HalfBattlefieldFields & {
+        manaCost?: ManaCost;
+        subtypes?: string[];
+        oracleText: string;
+    } {
+    const sides = normalizeSides(unlocked);
+    const chosen = sides.map((side) => halves[side === "left" ? 0 : 1]);
+    const manaCost =
+        chosen.length === 2
+            ? combineSplitManaCosts(chosen[0].manaCost, chosen[1].manaCost)
+            : chosen[0]?.manaCost;
+    const line = sharedTypeLine(halves);
+    return {
+        name: chosen.map((h) => h.name).join(SPLIT_NAME_SEPARATOR),
+        ...(manaCost ? { manaCost } : {}),
+        types: line.types,
+        ...(line.subtypes.length > 0 ? { subtypes: line.subtypes } : {}),
+        oracleText: chosen.map((h) => h.oracleText).join("\n"),
+        ...mergeBattlefieldFields(chosen),
+    };
+}
+
+/** The twin suffix naming a permanent split card's LOCK STATE (ADR 0123 §1).
+ *  Joins the twin namespace without joining its vocabulary:
+ *  {@link splitSideOfDefinitionId} keys on the whole suffix and answers
+ *  `undefined` for it, as it does for `#adventure`. */
+export const LOCK_STATE_SUFFIX_PREFIX = "room:";
+
+/** CR 709.5c — the definition id a permanent split card with `unlocked`
+ *  presents. Both unlocked is the PARENT id: neither of CR 709.5's static
+ *  abilities applies, so the object is the printed card (ADR 0123 §1).
+ *
+ *  ```
+ *  neither → `${parent}#room:`
+ *  left    → `${parent}#room:left`
+ *  right   → `${parent}#room:right`
+ *  both    → `${parent}`
+ *  ``` */
+export function lockStateDefinitionId(
+    parentId: string,
+    unlocked: Iterable<SplitHalfSide>
+): string {
+    const sides = normalizeSides(unlocked);
+    if (sides.length === SPLIT_HALF_SIDES.length) return parentId;
+    return twinDefinitionId(
+        parentId,
+        `${LOCK_STATE_SUFFIX_PREFIX}${sides.join("")}`
+    );
+}
+
+/** The parent and unlocked set a LOCK-STATE id names, or `undefined` for
+ *  every other id — the parent id itself included, so a caller asks
+ *  {@link unlockedSidesOfPresentedId} when "both" must count. */
+export function lockStateOfDefinitionId(
+    cardId: string
+): { parentId: string; unlocked: SplitHalfSide[] } | undefined {
+    if (!isTwinDefinitionId(cardId)) return undefined;
+    const parentId = parentIdOfTwin(cardId);
+    if (parentId === undefined) return undefined;
+    const suffix = cardId.slice(parentId.length + 1);
+    if (!suffix.startsWith(LOCK_STATE_SUFFIX_PREFIX)) return undefined;
+    const rest = suffix.slice(LOCK_STATE_SUFFIX_PREFIX.length);
+    const unlocked = SPLIT_HALF_SIDES.filter((side) => side === rest);
+    if (rest !== "" && unlocked.length === 0) return undefined;
+    return { parentId, unlocked };
+}
+
+/** The parent and unlocked set of an id a PERMANENT split card can present:
+ *  a lock-state id, or the parent's own id (both unlocked). `undefined` for
+ *  any id that is not a permanent split card's — `def` is the definition the
+ *  id resolves to, passed in because this module never reads the registry. */
+export function unlockedSidesOfPresentedId(
+    cardId: string,
+    def: CardDefinition | undefined
+): { parentId: string; unlocked: SplitHalfSide[] } | undefined {
+    const lockState = lockStateOfDefinitionId(cardId);
+    if (lockState) return lockState;
+    if (!isPermanentSplitCard(def)) return undefined;
+    return { parentId: cardId, unlocked: [...SPLIT_HALF_SIDES] };
+}
+
+/** CR 709.5 — the definition a PERMANENT split card presents with `unlocked`,
+ *  or `undefined` when `parent` has no shared type line. Both unlocked is
+ *  `parent` itself (ADR 0123 §1); otherwise a definition SYNTHESIZED from the
+ *  derivation, never registered — 30 Rooms put no 90 entries into the
+ *  catalogue, the card index or any census.
+ *
+ *  It carries no `splitHalves`: a locked half's name is not the object's
+ *  (CR 709.5), so CR 709.4a's "choose one of those names" reader must not
+ *  offer it. `rarity` and `imagePrintId` are the PRINT's, as for the stack
+ *  twin, and `?? parent.id` keeps the `#`-bearing id out of the Scryfall URL
+ *  builder (the fragment would truncate it into a 404). */
+export function lockStateDefinition(
+    parent: CardDefinition,
+    unlocked: Iterable<SplitHalfSide>
+): CardDefinition | undefined {
+    const halves = parent.splitHalves;
+    if (!halves || !hasSharedTypeLine(halves)) return undefined;
+    const sides = normalizeSides(unlocked);
+    if (sides.length === SPLIT_HALF_SIDES.length) return parent;
+    return {
+        id: lockStateDefinitionId(parent.id, sides),
+        rarity: parent.rarity,
+        ...deriveUnlockedCharacteristics(halves, sides),
+        imagePrintId: parent.imagePrintId ?? parent.id,
     };
 }
 
