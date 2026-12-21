@@ -690,6 +690,20 @@ function grantsUntap(def: ExpandedCardDefinition): boolean {
     );
 }
 
+/** Whether one of the Aura's statics grows what it enchants (CR 613.4c): a
+ *  power or toughness raised — an untap lock beside it is the price of a
+ *  pump, never an answer. */
+function growsHost(def: ExpandedCardDefinition): boolean {
+    return (def.staticEffects ?? []).some((effect) => {
+        const f = fields(effect);
+        if (f.kind !== "pt-buff") return false;
+        return (
+            (typeof f.power === "number" && f.power > 0) ||
+            (typeof f.toughness === "number" && f.toughness > 0)
+        );
+    });
+}
+
 /** Whether one of the Aura's statics answers what it enchants: takes it,
  *  stops it attacking, lowers its toughness (CR 613.4c, 704.5f), or keeps it
  *  from untapping. */
@@ -720,7 +734,7 @@ function tapsHostEachTurn(def: ExpandedCardDefinition): boolean {
 /** What an Aura answers: the permanent it enchants, when one of its static
  *  effects takes it, stops it attacking, shrinks it or keeps it tapped, or a
  *  trigger taps it each turn (CR 303.4) — a lock it hands no untap to
- *  (`grantsUntap`). */
+ *  (`grantsUntap`) and pays with no growth (`growsHost`). */
 function auraReach(def: ExpandedCardDefinition): RemovalReach | null {
     const req = def.targetRequirement;
     if (
@@ -730,7 +744,7 @@ function auraReach(def: ExpandedCardDefinition): RemovalReach | null {
     ) {
         return null;
     }
-    const untapLock = !grantsUntap(def);
+    const untapLock = !grantsUntap(def) && !growsHost(def);
     const holds =
         (def.staticEffects ?? []).some((effect) =>
             auraStaticAnswers(effect, untapLock)

@@ -1031,9 +1031,11 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Stone Rain",
             "Disorient",
             "Ephemerate",
-            // The Aura hands what it enchants an ability that untaps it; a
-            // cap of one untap keeps no creature from untapping.
+            // The Aura hands what it enchants an ability that untaps it, or
+            // grows it (+3/+3): a drawback, no lock; a cap of one untap
+            // keeps no creature from untapping.
             "Immobilizing Ink",
+            "Leaden Fists",
             "Smoke",
             // An Aura that gives what it enchants something.
             "Ghostly Wings",
