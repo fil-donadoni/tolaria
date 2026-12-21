@@ -14,7 +14,7 @@ this guide was written by issue #11333.
 | [Primary checkout](#g-primary-checkout)     | `tolaria-playbook/`, a sibling of Tolaria's [primary checkout](#g-primary-checkout) (on the MacBook `~/code/mtg/tolaria-playbook`)                                     |
 | The service                                 | `crates/playbook-service/` — Rust; on `$PORT` (default 8080) it answers `GET /health` and [the question](#the-services-question)                                       |
 | The entries                                 | One Postgres table, each entry kept whole; the [exact index](#g-exact-index) is rebuilt from it at every start                                                         |
-| Loading entries                             | `playbook-service load [--replace] <file>` — stores a [`playbook:export`](playbook-export.md) file and its curve beside it; a running service reads them at next start |
+| Loading entries                             | `playbook-service load [--replace] [--policy <dir>] <file>` — stores a [`playbook:export`](playbook-export.md) file, its curve beside it, and the [Policy](#the-policy) the private export wrote in `<dir>`; a running service reads them at next start |
 | Play Guidelines                             | `guidelines/<decision-class>.md`, conventions in `guidelines/README.md`                                                                                                |
 | Archetype Primers                           | `primers/<archetype>.md`, conventions in `primers/README.md`                                                                                                           |
 | [The gate](#g-gate)                         | `./scripts/check.sh` — `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`                                                                          |
@@ -128,6 +128,50 @@ four numbers (`remote.ts`), exactly as the in-memory Playbook over the same
 entries and curve does. The curve is an
 aggregate of the whole store, so its numbers may cross into Tolaria.
 
+### The Policy
+
+Written by issue #13808 (contract 7, PRD issue #13792). The Playbook Policy
+is the ranking model fitted on the store's entries in the
+[private repository](#g-private-repository) (`experiments/policy`); its
+export (issue #13807) writes two files into a directory: `policy-model.json`,
+the fitted trees in a plain format with the columns they read and the store
+they were fitted on, and `policy-curve.json`, the curve of the pull on the
+margin between the first and second score, naming the same store and the
+model file by the SHA-256 of its bytes.
+
+- **Loading.** `playbook-service load --replace --policy <dir> <entries>`
+  stores both files beside the entries in one transaction; a pair whose
+  curve names other bytes, or a model this build cannot walk, refuses the
+  `load`, entries and all. `--replace` without `--policy` drops the stored
+  Policy (it was fitted on the old entries); a `load` without `--replace`
+  keeps it.
+- **Holding.** At start the service holds the Policy only when both files
+  name exactly the store it indexed: the same digest of entry ids
+  (`playbookStoreDigest`), the same catalogues, the same entry count — and a
+  model that reads no deck identity column, since the question carries none.
+  It says which in its log, and `/health` says it too: `policy` is
+  `{"held": true, "trees": n}` or `{"held": false, "reason": …}` (none
+  loaded, unreadable, or fitted on another store).
+- **Answering.** With a Policy held, every answer to a question whose kinds
+  the store holds also carries `policy`: each candidate's score, the proposal
+  (the top score, ties to the lower index) and the margin curve's three
+  coefficients. A candidate's row is the fit's — the position's count of each
+  model column, the count after the candidate, the change between them — and
+  its score the trees' leaves summed in order from 0. `k` and `filter` leave
+  it alone. No Policy, one fitted on another store, or an `uncovered`
+  question: `policy` is `null`, never an error, and the likeness reading
+  beside it is unchanged. The reference is `playbookPolicyScores`
+  (`contract.ts`); the private repository ties it to the fit to the last bit
+  (a LightGBM fit's own scores, and its Python evaluator on the
+  [contract fixture](#g-contract-fixture)).
+- **What crosses.** The browser receives, per asked candidate, its score, the
+  proposal and the three coefficients (`convex/playbookService.ts` rebuilds
+  them field by field and checks the proposal against the scores); never a
+  tree. The model file never crosses into this repository: the contract
+  fixture's trees are invented.
+- **Who reads it.** Nobody yet: the remote Playbook reading the Policy's
+  proposal at the root is issue #13809.
+
 A request may carry one field the contract does not name, `filter`, every part
 optional; an entry is read only when every part given holds:
 
@@ -174,8 +218,10 @@ vs-Bot game:
    (contract 5, issue #12062) — rebuilt field by field, never passed
    through, the confidence recomputed from the support and the answer
    refused when the two differ, `uncovered` refused unless it names only
-   kinds asked about, sorted, with no support, and the curve refused unless
-   it is four finite numbers fitted at the request's `k`
+   kinds asked about, sorted, with no support, the curve refused unless
+   it is four finite numbers fitted at the request's `k`, and the Policy's
+   reading (contract 7, issue #13808) refused unless it is one finite score
+   per candidate, the proposal those scores make, and three finite numbers
    (`convex/playbookService.ts`);
 4. the consult carries the reply, and the search reads it as the remote
    Playbook (`convex/gre/ai/playbook/remote.ts`), the proposal's pull read
@@ -480,6 +526,15 @@ shas.
   Actions runner's environment, pointing at a local Postgres. On the MacBook
   the database `playbook_dev` exists (issue #11338); only the variable is
   missing. The Huawei has no local Postgres yet.
+- **Contract 7 — the Policy served** (issue #13808): rebuild and redeploy
+  the service from the private repository's `main` (every question asked
+  under contract 7 reads absent until then). The stored likeness curve names
+  contract 6 and is not held by the new build: run `playbook:export` again
+  (it writes a contract 7 curve), then `python -m policy.export` on that
+  entries file (`experiments/policy` README), and
+  `playbook-service load --replace --policy <its --out-dir> <entries.jsonl>`
+  against the service's database. `/health` then says `"curve": true` and
+  `"policy": {"held": true, …}`.
 - **The first deploy** to [Cloud Run](#g-cloud-run) and the [Neon](#g-neon) project: owner's
   (issues #11338 and #11341 were demonstrated on a local database and a local
   service). With it: a key (`openssl rand -hex 32`) set as

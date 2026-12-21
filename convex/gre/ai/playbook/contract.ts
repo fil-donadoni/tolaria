@@ -70,6 +70,23 @@
 //      (`playbookPull`): the coefficients are copied, never recomputed, so
 //      the pull is computed on one side only, in one language.
 //
+//   7. THE POLICY (contract 7, PRD issue #13792, issue #13808): when the
+//      answerer holds the Playbook Policy — the ranking model fitted on the
+//      store's entries in the private repository, exported as plain trees
+//      with the margin curve beside it (issue #13807) — and fitted on exactly
+//      these entries (`playbookPolicyOfStore`, `./policyStore`), the answer
+//      carries its reading too: every candidate's SCORE, the PROPOSAL (the
+//      top score, ties to the lower index) and the margin CURVE's three
+//      coefficients, copied. A candidate's row is the fit's: the position's
+//      count of each model column, the count after the candidate, and the
+//      change between them (`playbookPolicyRow`); its score is the trees'
+//      leaves summed in order from 0 (`playbookPolicyScores`). The Policy
+//      reads no entry, so `filter` and `k` leave it alone; an uncovered
+//      question (point 0) carries none — the store never judged its kind —
+//      and neither does an answerer with no Policy, or one fitted on another
+//      store: `policy` is `null`, never an error. The likeness reading above
+//      is answered beside it, unchanged.
+//
 // EXACT ON BOTH SIDES. Counts are whole numbers, so every L1, dot product and
 // squared norm is an exact `f64` whatever the summation order while it stays
 // below 2^53 (counts below about 2^26 — every count a board holds); the cosine
@@ -77,6 +94,8 @@
 // rounded in IEEE 754 — the same value in TypeScript and in Rust (the JSON
 // spelling of a very small one may differ; both sides compare parsed
 // values). The vote is a float sum and is summed in one order, nearest first.
+// A Policy score is a float sum too, over the trees in their order: the same
+// leaves in the same order are the same `f64` in TypeScript, Rust and Python.
 
 import { canonicalJson } from "../verdicts/identity";
 import type { PlaybookProposal } from "./consult";
@@ -89,8 +108,8 @@ import type { NamedVector, PlaybookEntry } from "./types";
  *  confidence (ADR 0187 Amendment III, issue #12048); 4 = the kinds gate
  *  (Amendment III point 4, issue #12049); 5 = the store's curve
  *  (point 6); 6 = one vote per unit (point 2, ADR 0187 Amendment V, issue
- *  #12172). */
-export const PLAYBOOK_CONTRACT_VERSION = 6;
+ *  #12172); 7 = the Policy's reading (point 7, issue #13808). */
+export const PLAYBOOK_CONTRACT_VERSION = 7;
 
 /** The distance the reference reads positions by (unweighted L1). */
 export const PLAYBOOK_REFERENCE_METRIC = "l1-unweighted";
@@ -122,6 +141,51 @@ export type PlaybookCurve = {
     candidatesSlope: number;
 };
 
+/** One tree of the Policy, in the export's plain format
+ *  (`experiments/policy/policy/trees.py`), LightGBM's numbering: per
+ *  internal node `0..n-1` (node 0 the root) its split, per leaf its value. A
+ *  child `c >= 0` is node `c`, `c < 0` the leaf `-c - 1`. A row goes left
+ *  when its feature is `<= threshold`, or, for `missing_type` `Zero`, when
+ *  the feature is zero and `default_left` holds. A tree with no split is its
+ *  one leaf. */
+export type PlaybookPolicyTree = {
+    split_feature: number[];
+    threshold: number[];
+    default_left: boolean[];
+    missing_type: ("None" | "Zero" | "NaN")[];
+    left: number[];
+    right: number[];
+    leaf_value: number[];
+};
+
+/** The Policy's margin curve as an answer carries it (point 7):
+ *  `p = σ(intercept + slope · margin + candidatesSlope · ln(n))`, the margin
+ *  the top score less the second. */
+export type PlaybookPolicyCurve = {
+    intercept: number;
+    slope: number;
+    candidatesSlope: number;
+};
+
+/** A Policy the answerer holds, already checked against its store
+ *  (`playbookPolicyOfStore`): the columns its trees read, once per family
+ *  (position, candidate, change), the trees, and its margin curve. */
+export type PlaybookPolicy = {
+    columns: readonly string[];
+    trees: readonly PlaybookPolicyTree[];
+    curve: PlaybookPolicyCurve;
+};
+
+/** The Policy's reading of a request (point 7). */
+export type PlaybookPolicyAnswer = {
+    /** Per request candidate, in its order. */
+    scores: number[];
+    /** The top-scored candidate, ties to the lower index; `null` with no
+     *  candidate. */
+    proposal: number | null;
+    curve: PlaybookPolicyCurve;
+};
+
 /** The answer to one request. */
 export type PlaybookAnswer = {
     contract: typeof PLAYBOOK_CONTRACT_VERSION;
@@ -139,6 +203,9 @@ export type PlaybookAnswer = {
     /** The store's curve (point 6), or `null` when the answerer holds none
      *  fitted on its store, or one fitted at another `k`. */
     curve: PlaybookCurve | null;
+    /** The Policy's reading (point 7), or `null` when the answerer holds
+     *  none fitted on its store, or the question is uncovered. */
+    policy: PlaybookPolicyAnswer | null;
 };
 
 /** The request for a position, its candidates' after-states and their
@@ -433,13 +500,128 @@ export function playbookServedCurve(
     };
 }
 
+/** Point 7: one candidate's row as the fit reads it — feature `c` the
+ *  position's count of `columns[c]`, `n + c` the count after the candidate,
+ *  `2n + c` the change between them (nonzero only) — as a map from feature
+ *  to value. A column the model does not read is left out; one a vector
+ *  does not name counts 0. (`experiments/policy/policy/features.py`.) */
+export function playbookPolicyRow(
+    index: ReadonlyMap<string, number>,
+    position: NamedVector,
+    after: NamedVector
+): Map<number, number> {
+    const n = index.size;
+    const before = new Map<number, number>();
+    for (let i = 0; i < position.length; i++) {
+        const c = index.get(position[i][0]);
+        if (c !== undefined) before.set(c, position[i][1]);
+    }
+    const next = new Map<number, number>();
+    for (let i = 0; i < after.length; i++) {
+        const c = index.get(after[i][0]);
+        if (c !== undefined) next.set(c, after[i][1]);
+    }
+    const row = new Map<number, number>();
+    before.forEach((v, c) => row.set(c, v));
+    next.forEach((v, c) => row.set(n + c, v));
+    const changed = new Set<number>([...before.keys(), ...next.keys()]);
+    changed.forEach((c) => {
+        const change = (next.get(c) ?? 0) - (before.get(c) ?? 0);
+        if (change !== 0) row.set(2 * n + c, change);
+    });
+    return row;
+}
+
+/** LightGBM's `kZeroThreshold`: at or below it, a `Zero` split reads zero. */
+const POLICY_ZERO_THRESHOLD = 1e-35;
+
+/** The leaf value `row` reaches in `tree` (`trees.py`'s `Tree.leaf`). */
+export function playbookPolicyLeaf(
+    tree: PlaybookPolicyTree,
+    row: ReadonlyMap<number, number>
+): number {
+    if (tree.split_feature.length === 0) return tree.leaf_value[0];
+    let node = 0;
+    while (node >= 0) {
+        let value = row.get(tree.split_feature[node]) ?? 0;
+        const missing = tree.missing_type[node];
+        if (Number.isNaN(value) && missing !== "NaN") value = 0;
+        const goLeft =
+            (missing === "Zero" && Math.abs(value) <= POLICY_ZERO_THRESHOLD) ||
+            (missing === "NaN" && Number.isNaN(value))
+                ? tree.default_left[node]
+                : value <= tree.threshold[node];
+        node = goLeft ? tree.left[node] : tree.right[node];
+    }
+    return tree.leaf_value[-node - 1];
+}
+
+/** Point 7: each candidate's score — its leaves summed, the trees in order,
+ *  from 0. */
+export function playbookPolicyScores(
+    policy: PlaybookPolicy,
+    position: NamedVector,
+    candidates: readonly NamedVector[]
+): number[] {
+    const index = new Map<string, number>();
+    for (let c = 0; c < policy.columns.length; c++) {
+        index.set(policy.columns[c], c);
+    }
+    return candidates.map((after) => {
+        const row = playbookPolicyRow(index, position, after);
+        let score = 0;
+        for (let t = 0; t < policy.trees.length; t++) {
+            score += playbookPolicyLeaf(policy.trees[t], row);
+        }
+        return score;
+    });
+}
+
+/** The top score's candidate, ties to the lower index; `null` for none. */
+export function playbookPolicyProposal(
+    scores: readonly number[]
+): number | null {
+    let best: number | null = null;
+    for (let c = 0; c < scores.length; c++) {
+        if (best === null || scores[c] > scores[best]) best = c;
+    }
+    return best;
+}
+
+/** Point 7: the Policy's reading of a covered `request`, or `null` with no
+ *  Policy. (An uncovered request carries none: `playbookReferenceAnswer`
+ *  answers it before reading the Policy.) */
+export function playbookPolicyAnswer(
+    request: Pick<PlaybookRequest, "position" | "candidates">,
+    policy: PlaybookPolicy | null
+): PlaybookPolicyAnswer | null {
+    if (policy === null) return null;
+    const scores = playbookPolicyScores(
+        policy,
+        request.position,
+        request.candidates
+    );
+    return {
+        scores,
+        proposal: playbookPolicyProposal(scores),
+        curve: {
+            intercept: policy.curve.intercept,
+            slope: policy.curve.slope,
+            candidatesSlope: policy.curve.candidatesSlope,
+        },
+    };
+}
+
 /** The exact reference answer to `request` over `entries`, carrying `curve`
  *  — the curve the answerer holds, already checked against `entries`
- *  (`playbookCurveOfStore`) — as point 6 says. */
+ *  (`playbookCurveOfStore`) — as point 6 says, and the reading of `policy`
+ *  — the Policy it holds, checked the same way (`playbookPolicyOfStore`) —
+ *  as point 7 says. */
 export function playbookReferenceAnswer(
     request: PlaybookRequest,
     entries: readonly PlaybookEntry[],
-    curve: PlaybookCurve | null = null
+    curve: PlaybookCurve | null = null,
+    policy: PlaybookPolicy | null = null
 ): PlaybookAnswer {
     const served = playbookServedCurve(request, curve);
     const uncovered = playbookUncoveredKinds(
@@ -457,6 +639,7 @@ export function playbookReferenceAnswer(
             confidence: null,
             uncovered,
             curve: served,
+            policy: null,
         };
     }
     const nearest = playbookNearestUnits(request.position, entries, request.k);
@@ -523,6 +706,7 @@ export function playbookReferenceAnswer(
                 : playbookSupportConfidence(candidates[proposal].support),
         uncovered: null,
         curve: served,
+        policy: playbookPolicyAnswer(request, policy),
     };
 }
 
@@ -539,23 +723,29 @@ export function playbookJsonLines(records: readonly unknown[]): string {
 
 /** The contract fixture both repositories test against: the entries the
  *  service is loaded with, the curve fitted on them (the calibration file
- *  `playbook-service load` stores beside them, point 6), and each request
- *  with the reference answer to it — the first one answered, the second at
- *  a kind the store does not hold (point 0). The calibration is typed
- *  loosely here: `./calibration` imports this module. */
+ *  `playbook-service load` stores beside them, point 6), the Policy's model
+ *  file and margin curve file fitted on them (point 7, loaded with
+ *  `--policy`), and each request with the reference answer to it — the
+ *  first one answered, the second at a kind the store does not hold (point
+ *  0). The files are typed loosely here: `./calibration` and
+ *  `./policyStore` import this module. */
 export type PlaybookContractFixture = {
     entries: PlaybookEntry[];
     calibration: object;
+    policyModel: object;
+    policyCurve: object;
     questions: { request: PlaybookRequest; answer: PlaybookAnswer }[];
 };
 
 /** The fixture's committed text: an `entry` line per entry, a
- *  `calibration` line, then per question its `request` line and its
- *  `answer` line. */
+ *  `calibration` line, a `policyModel` and a `policyCurve` line, then per
+ *  question its `request` line and its `answer` line. */
 export function playbookContractText(fixture: PlaybookContractFixture): string {
     return playbookJsonLines([
         ...fixture.entries.map((entry) => ({ kind: "entry", entry })),
         { kind: "calibration", calibration: fixture.calibration },
+        { kind: "policyModel", policyModel: fixture.policyModel },
+        { kind: "policyCurve", policyCurve: fixture.policyCurve },
         ...fixture.questions.flatMap(({ request, answer }) => [
             { kind: "request", request },
             { kind: "answer", answer },

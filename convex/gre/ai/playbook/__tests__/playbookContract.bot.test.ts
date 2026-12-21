@@ -25,13 +25,25 @@ import {
     namedL1,
     playbookContractText,
     playbookEntryUnit,
+    playbookJsonLines,
+    playbookPolicyScores,
     playbookReferenceAnswer,
     playbookRequestOf,
     type PlaybookContractFixture,
 } from "../contract";
 import { playbookEntryOf } from "../entry";
+import {
+    PLAYBOOK_POLICY_CURVE_FORMAT,
+    PLAYBOOK_POLICY_FORMAT_VERSION,
+    PLAYBOOK_POLICY_MODEL_FORMAT,
+    playbookPolicyOfStore,
+    playbookPolicyStoreOf,
+    type PlaybookPolicyCurveFile,
+    type PlaybookPolicyModelFile,
+} from "../policyStore";
 import { MUST_TIER_SOURCE } from "../mustTier";
 import { mustVariantVerdictIdOf } from "../split";
+import { sha256Hex } from "../../verdicts/sha256";
 import type {
     NamedVector,
     PlaybookEntry,
@@ -148,22 +160,110 @@ function fixtureCalibration(
     };
 }
 
+/** The fixture's Policy (contract 7): a model file in the export's format
+ *  (`tolaria-playbook/experiments/policy`, issue #13807) with three
+ *  invented trees over three of the fixture's columns — one split on a
+ *  candidate's change; one `Zero` split on the position after it whose
+ *  default sends a zero RIGHT although zero is below its threshold, with a
+ *  second split under it on the position; one tree that is a single leaf —
+ *  and leaf values that are not dyadic, so the sum's order shows in its last
+ *  bit. Named by the fixture's own store. */
+const POLICY_COLUMNS = [
+    "cards.battlefield.self",
+    "cards.hand.self",
+    "life.self",
+];
+
+function fixturePolicyModel(
+    entries: readonly PlaybookEntry[]
+): PlaybookPolicyModelFile {
+    const n = POLICY_COLUMNS.length;
+    const position = (c: number) => c;
+    const candidate = (c: number) => n + c;
+    const change = (c: number) => 2 * n + c;
+    return {
+        format: PLAYBOOK_POLICY_MODEL_FORMAT,
+        version: PLAYBOOK_POLICY_FORMAT_VERSION,
+        inputs: {
+            families: ["position", "candidate", "change"],
+            columns: POLICY_COLUMNS,
+            identity: [],
+            width: 3 * n,
+        },
+        store: playbookPolicyStoreOf(entries),
+        trees: [
+            {
+                split_feature: [change(0)],
+                threshold: [0.5],
+                default_left: [true],
+                missing_type: ["None"],
+                left: [-1],
+                right: [-2],
+                leaf_value: [-0.1, 0.7],
+            },
+            {
+                split_feature: [candidate(1), position(2)],
+                threshold: [1.5, 10.5],
+                default_left: [false, false],
+                missing_type: ["Zero", "None"],
+                left: [-1, -2],
+                right: [1, -3],
+                leaf_value: [0.2, -0.3, 0.1],
+            },
+            {
+                split_feature: [],
+                threshold: [],
+                default_left: [],
+                missing_type: [],
+                left: [],
+                right: [],
+                leaf_value: [0.07],
+            },
+        ],
+    };
+}
+
+/** The margin curve the export writes beside the model, naming it by the
+ *  SHA-256 of its line as this fixture writes it. */
+function fixturePolicyCurve(
+    model: PlaybookPolicyModelFile
+): PlaybookPolicyCurveFile {
+    return {
+        format: PLAYBOOK_POLICY_CURVE_FORMAT,
+        version: PLAYBOOK_POLICY_FORMAT_VERSION,
+        store: model.store,
+        modelSha256: sha256Hex(playbookJsonLines([model])),
+        curve: { intercept: -0.5, slope: 1.25, candidatesSlope: -0.75 },
+    };
+}
+
 function buildFixture(): PlaybookContractFixture & {
     calibration: PlaybookCalibration;
+    policyModel: PlaybookPolicyModelFile;
+    policyCurve: PlaybookPolicyCurveFile;
 } {
     const entries = fixtureEntries();
     const calibration = fixtureCalibration(entries);
     const curve = playbookCurveOfStore(calibration, entries);
+    const policyModel = fixturePolicyModel(entries);
+    const policyCurve = fixturePolicyCurve(policyModel);
+    const held = playbookPolicyOfStore(policyModel, policyCurve, entries);
+    if (!("policy" in held)) throw new Error(`policy: ${held.refused}`);
     const questions = [entries[0], entryOfLabel(UNCOVERED_LABEL)].map(
         (asked) => {
             const request = requestOfEntry(asked);
             return {
                 request,
-                answer: playbookReferenceAnswer(request, entries, curve),
+                answer: playbookReferenceAnswer(
+                    request,
+                    entries,
+                    curve,
+                    held.policy
+                ),
             };
         }
     );
-    return { entries, calibration, questions };
+    return { entries, calibration, policyModel, policyCurve, questions };
 }
 
 const ENV: Record<string, string | undefined> =
@@ -254,6 +354,149 @@ describe("playbook contract fixture (ADR 0187)", () => {
         ).toBeGreaterThan(0);
         // A curve fitted on another store is not served.
         expect(playbookCurveOfStore(calibration, entries.slice(1))).toBeNull();
+    });
+});
+
+describe("the fixture's Policy (contract 7, issue #13808)", () => {
+    it("scores every candidate of the first question with the trees and proposes the top one", () => {
+        const {
+            questions: [{ answer }],
+        } = buildFixture();
+        expect(answer.policy).not.toBeNull();
+        const policy = answer.policy!;
+        expect(policy.scores).toHaveLength(answer.candidates.length);
+        // Pass leaves the land in hand and the battlefield unchanged; the
+        // land drop empties the hand and moves the battlefield.
+        expect(policy.scores[1]).toBeGreaterThan(policy.scores[0]);
+        expect(policy.proposal).toBe(1);
+        expect(policy.curve).toEqual({
+            intercept: -0.5,
+            slope: 1.25,
+            candidatesSlope: -0.75,
+        });
+    });
+
+    it("a score is the trees' leaves summed in order from 0, each row built as the fit built it", () => {
+        // By hand, the export's evaluator (`policy/trees.py`): the land drop
+        // moves the battlefield by 1 (0.7); it empties the hand, and a zero
+        // at the Zero split takes its default, right, though 0 <= 1.5, to
+        // the life split: 20 > 10.5 (0.1); the single leaf adds 0.07.
+        const { policyModel, entries, questions } = buildFixture();
+        const held = playbookPolicyOfStore(
+            policyModel,
+            fixturePolicyCurve(policyModel),
+            entries
+        );
+        if (!("policy" in held)) throw new Error(held.refused);
+        const { request } = questions[0];
+        const scores = playbookPolicyScores(
+            held.policy,
+            request.position,
+            request.candidates
+        );
+        expect(scores[1]).toBe(0 + 0.7 + 0.1 + 0.07);
+        // Summed in another order, the last bit differs: the order is part
+        // of the contract.
+        expect(scores[1]).not.toBe(0.7 + (0.1 + 0.07));
+        // Pass: battlefield unchanged (-0.1), hand 1 <= 1.5 (0.2).
+        expect(scores[0]).toBe(0 + -0.1 + 0.2 + 0.07);
+        // A count equal to a threshold goes left: at threshold 1, the land
+        // drop's change of 1 reads the left leaf.
+        const atThreshold = structuredClone(
+            held.policy.trees
+        ) as typeof held.policy.trees;
+        (atThreshold[0] as { threshold: number[] }).threshold[0] = 1;
+        expect(
+            playbookPolicyScores(
+                { ...held.policy, trees: atThreshold },
+                request.position,
+                request.candidates
+            )[1]
+        ).toBe(0 + -0.1 + 0.1 + 0.07);
+    });
+
+    it("the uncovered question carries no Policy reading: the store never judged its kind", () => {
+        const {
+            questions: [, { answer }],
+        } = buildFixture();
+        expect(answer.uncovered).toEqual(["may-pay"]);
+        expect(answer.policy).toBeNull();
+    });
+
+    it("a Policy fitted on another store, or under other catalogues, is not held", () => {
+        const { entries, policyModel } = buildFixture();
+        const curve = fixturePolicyCurve(policyModel);
+        expect(
+            playbookPolicyOfStore(policyModel, curve, entries.slice(1))
+        ).toEqual({ refused: expect.stringMatching(/another store/) });
+        // As many entries, the same catalogues, one id another: the digest
+        // alone tells the stores apart.
+        const renamed = entries.map((e, i) =>
+            i === 0 ? { ...e, id: `${e.id}-other` } : e
+        );
+        expect(playbookPolicyOfStore(policyModel, curve, renamed)).toEqual({
+            refused: expect.stringMatching(/another store/),
+        });
+        const otherCatalogue = entries.map((e) => ({
+            ...e,
+            catalogueVersion: "other",
+        }));
+        expect(
+            playbookPolicyOfStore(policyModel, curve, otherCatalogue)
+        ).toEqual({ refused: expect.stringMatching(/another store/) });
+        expect(
+            playbookPolicyOfStore(
+                policyModel,
+                { ...curve, store: playbookPolicyStoreOf(entries.slice(1)) },
+                entries
+            )
+        ).toEqual({ refused: expect.stringMatching(/curve/) });
+    });
+
+    it("a model this build cannot score is not held, naming why", () => {
+        const { entries, policyModel } = buildFixture();
+        const curve = fixturePolicyCurve(policyModel);
+        const refused = (model: PlaybookPolicyModelFile) => {
+            const held = playbookPolicyOfStore(model, curve, entries);
+            return "refused" in held ? held.refused : "held";
+        };
+        expect(
+            refused({
+                ...policyModel,
+                inputs: { ...policyModel.inputs, identity: ["deck.cards"] },
+            })
+        ).toMatch(/identity/);
+        expect(refused({ ...policyModel, version: 2 as 1 })).toMatch(/version/);
+        const loop = structuredClone(policyModel);
+        loop.trees[1].right[1] = 0;
+        expect(refused(loop)).toMatch(/tree 1/);
+        const wide = structuredClone(policyModel);
+        wide.trees[0].split_feature[0] = 9;
+        expect(refused(wide)).toMatch(/tree 0/);
+    });
+
+    it("candidates of one vector score alike, and the proposal is the lowest of them", () => {
+        const { entries, policyModel } = buildFixture();
+        const held = playbookPolicyOfStore(
+            policyModel,
+            fixturePolicyCurve(policyModel),
+            entries
+        );
+        if (!("policy" in held)) throw new Error(held.refused);
+        const { position, candidates } = entries[0].vectors;
+        const answer = playbookReferenceAnswer(
+            playbookRequestOf(
+                position,
+                [candidates[0], candidates[1], candidates[1]],
+                K,
+                ["pass", "play-land", "play-land"]
+            ),
+            entries,
+            null,
+            held.policy
+        );
+        expect(answer.policy?.scores[1]).toBe(answer.policy?.scores[2]);
+        expect(answer.policy?.proposal).toBe(1);
     });
 });
 

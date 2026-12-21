@@ -41,7 +41,9 @@ const vSupport = v.object({
 });
 
 /** The only shape that leaves this action: no entry's position, candidates or
- *  move can be in it (the curve is four numbers about the whole store) — Convex refuses a return value with any other field. */
+ *  move can be in it (the curve is four numbers about the whole store; the
+ *  Policy's reading, a score per asked candidate and three numbers, never a
+ *  tree) — Convex refuses a return value with any other field. */
 const vAskResult = v.union(
     v.object({
         answered: v.literal(true),
@@ -59,6 +61,18 @@ const vAskResult = v.union(
                     intercept: v.number(),
                     slope: v.number(),
                     candidatesSlope: v.number(),
+                }),
+                v.null()
+            ),
+            policy: v.union(
+                v.object({
+                    scores: v.array(v.number()),
+                    proposal: v.union(v.number(), v.null()),
+                    curve: v.object({
+                        intercept: v.number(),
+                        slope: v.number(),
+                        candidatesSlope: v.number(),
+                    }),
                 }),
                 v.null()
             ),

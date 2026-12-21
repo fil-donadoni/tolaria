@@ -46,6 +46,7 @@ const ANSWER: PlaybookAskResult = {
         confidence: null,
         uncovered: null,
         curve: null,
+        policy: null,
     },
 };
 
