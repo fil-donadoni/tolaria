@@ -400,14 +400,20 @@ describe("the census of the store's activate decisions (issue #13539)", () => {
         const earlier = new Set([entries[0].verdictId, cast.verdictId]);
         const picks: PolicyPicks = {
             seeds: [1],
-            picks: all.map((e) => ({
-                seed: 1,
-                entryId: e.id,
-                pick: e.rightIndexes[0],
-                tied: false,
-            })),
+            picks: [
+                ...all.map((e) => ({
+                    seed: 1,
+                    entryId: e.id,
+                    pick: e.rightIndexes[0],
+                    tied: false,
+                })),
+                // A pick over another store: named in the whole store's
+                // section, never in a split one.
+                { seed: 1, entryId: "not-in-this-store", pick: 0, tied: false },
+            ],
         };
         const report = activateCensusReport(all, { picks, earlier });
+        expect(report.sections.map((s) => s.picks?.unknown)).toEqual([1, 0, 0]);
         expect(report.sections.map((s) => s.name)).toEqual([
             "all",
             "earlier",

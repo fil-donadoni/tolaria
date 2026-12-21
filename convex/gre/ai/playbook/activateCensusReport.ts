@@ -49,27 +49,30 @@ function pickDecisionOf(r: Read): PickDecision {
     };
 }
 
+/** One section of the report. `whole`: the section holds every entry, so
+ *  a pick naming none of them is counted as unknown (a picks file over
+ *  another store); a split section reads only its own decisions' picks. */
 function sectionOf(
     name: string,
     reads: readonly Read[],
-    picks: PolicyPicks | undefined
+    picks: PolicyPicks | undefined,
+    whole: boolean
 ): ActivateCensusSection {
     const census = playbookActivateCensus(
         reads.flatMap((r) => (r.readings === null ? [] : [r.readings]))
     );
-    return picks === undefined
-        ? { name, census }
-        : {
-              name,
-              census,
-              picks: playbookActivatePicks(reads.map(pickDecisionOf), {
-                  seeds: picks.seeds,
-                  // A section reads only its own decisions' picks.
-                  picks: picks.picks.filter((p) =>
-                      reads.some((r) => r.entry.id === p.entryId)
-                  ),
-              }),
-          };
+    if (picks === undefined) return { name, census };
+    const ids = new Set(reads.map((r) => r.entry.id));
+    return {
+        name,
+        census,
+        picks: playbookActivatePicks(reads.map(pickDecisionOf), {
+            seeds: picks.seeds,
+            picks: whole
+                ? picks.picks
+                : picks.picks.filter((p) => ids.has(p.entryId)),
+        }),
+    };
 }
 
 /** The report over `entries`; `earlier` = the Verdict ids of an earlier
@@ -93,16 +96,17 @@ export function activateCensusReport(
             };
         }
     });
-    const sections = [sectionOf("all", reads, opts.picks)];
+    const sections = [sectionOf("all", reads, opts.picks, true)];
     const earlier = opts.earlier;
     if (earlier !== undefined) {
         const held = (r: Read) => earlier.has(r.entry.verdictId);
         sections.push(
-            sectionOf("earlier", reads.filter(held), opts.picks),
+            sectionOf("earlier", reads.filter(held), opts.picks, false),
             sectionOf(
                 "added",
                 reads.filter((r) => !held(r)),
-                opts.picks
+                opts.picks,
+                false
             )
         );
     }
