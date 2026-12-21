@@ -73,7 +73,10 @@ function mismatchOf(
         case "object": {
             if (!isPlainObject(value)) return expected("an object");
             for (const [key, entry] of Object.entries(value)) {
-                if (entry !== undefined && !Object.hasOwn(json.value, key)) {
+                if (
+                    entry !== undefined &&
+                    !Object.prototype.hasOwnProperty.call(json.value, key)
+                ) {
                     return {
                         path: [...path, `.${key}`],
                         problem: "extra field",
