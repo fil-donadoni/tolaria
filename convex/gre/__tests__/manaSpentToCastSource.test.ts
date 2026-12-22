@@ -27,6 +27,7 @@ import {
     processPendingActionTriggers,
     putReanimatedSetOnBattlefield,
     removeFromZone,
+    removePermanentTo,
     resolveTopOfStack,
     type CardInstanceState,
     type GameState,
@@ -181,10 +182,7 @@ describe("the amount of mana spent to cast the source (CR 400.7d)", () => {
         resolveTopOfStack(state);
         processPendingActionTriggers(state);
         raiseTriggerTargetSelection(state);
-        const player = state.players[0];
-        player.graveyard.push(
-            removeFromZone(state, player, "subject", "battlefield", player.id)
-        );
+        removePermanentTo(state, "subject", "graveyard");
         resolveTopOfStack(state);
         expect(land(state).counters?.["+1/+1"]).toBe(4);
     });
