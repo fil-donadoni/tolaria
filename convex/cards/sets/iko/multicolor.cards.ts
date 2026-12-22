@@ -129,7 +129,7 @@ export const lutri = defineCard(() => ({
 // declarative field as Icetill Explorer's, not an activated/triggered ability
 // or an Effect Script Op. Lifelink is a standard implemented keyword
 // (Mechanics Registry, CR 702.15).
-// hand-tail: Companion — Each permanent card in your starting deck has mana value 2 or less. (#8505)
+// hand-tail: Companion — Each permanent card in your starting deck has mana value 2 or less. (#11592)
 export const lurrus = defineCard(() => ({
     // Kept as a literal (not imported from `gre/companion.ts`'s `LURRUS_ID`):
     // same import-cycle rationale as `lutri` above (multicolor.ts →
@@ -214,9 +214,9 @@ export const lurrus = defineCard(() => ({
 // Op and no hand-written test beyond the catalogue's static sweep + smoke
 // test (per-Op regime, `.claude/rules/gre-development.md`).
 //
-// hand-tail: "Companion — Each permanent card in your starting deck has an activated ability." (#8505)
-// hand-tail: "Abilities you activate that aren't mana abilities cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana." (#8505)
-// hand-tail: "{1}, {T}: Target creature can't block this turn." (#8505)
+// hand-tail: "Companion — Each permanent card in your starting deck has an activated ability." (#11592)
+// hand-tail: "Abilities you activate that aren't mana abilities cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana." (#11592)
+// hand-tail: "{1}, {T}: Target creature can't block this turn." (#11592)
 export const zirda = defineCard(() => ({
     // Kept as a literal (not imported from `gre/companion.ts`'s `ZIRDA_ID`) —
     // same anti-cycle rationale as `lutri`/`lurrus` above (multicolor.ts →
@@ -291,8 +291,8 @@ export const zirda = defineCard(() => ({
 // CR 603.6a) under their owner's control.
 // Battlefield permanents are chosen from the controller's side only, so a
 // permanent merely controlled (stolen) is offered although not owned.
-// hand-tail: Companion — Your starting deck contains at least twenty cards more than the minimum deck size. (#8505)
-// hand-tail: When {self} enters, exile any number of other nonland permanents you own and control. Return those cards to the battlefield at the beginning of the next end step. (#8505)
+// hand-tail: Companion — Your starting deck contains at least twenty cards more than the minimum deck size. (#11592)
+// hand-tail: When {self} enters, exile any number of other nonland permanents you own and control. Return those cards to the battlefield at the beginning of the next end step. (#11592)
 export const yorion = defineCard(() => ({
     // Literal copy of `gre/companion.ts`'s `YORION_ID` (import-cycle rationale
     // as for `lutri` above).
