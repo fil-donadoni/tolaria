@@ -101,6 +101,27 @@ function equippedCreaturePlusOnePlusOne(): StaticPTBuff {
     };
 }
 
+/** CR 303.4b / 613.4c — "Enchanted creature gets +1/+1." (an Aura token's own
+ *  static, the Monster Role's): a layer-7c buff on the token's host. */
+function enchantedCreaturePlusOnePlusOne(): StaticPTBuff {
+    return {
+        kind: "pt-buff",
+        applies: AURA_AFFECTS_HOST,
+        power: 1,
+        toughness: 1,
+    };
+}
+
+/** CR 303.4b / 613.1f — "Enchanted creature has trample.": a layer-6 grant to
+ *  the token's host. */
+function enchantedCreatureTrample(): StaticKeywordGrant {
+    return {
+        kind: "keyword-grant",
+        applies: AURA_AFFECTS_HOST,
+        keyword: "trample",
+    };
+}
+
 /** The oracle text both halves of the Spirit token's combat restriction reject
  *  a block with (issue #3242). */
 const SPIRIT_ONLY_COMBAT_TEXT =
@@ -189,6 +210,8 @@ export const TOKEN_STATIC_EFFECT_FACTORIES: Record<
     "opponents-cant-cast-during-your-turn": () =>
         opponentsCantCastDuringYourTurn("opponents-cant-cast-during-your-turn"),
     "equipped-creature-plus-one-plus-one": equippedCreaturePlusOnePlusOne,
+    "enchanted-creature-plus-one-plus-one": enchantedCreaturePlusOnePlusOne,
+    "enchanted-creature-trample": enchantedCreatureTrample,
 };
 
 /** The rules text each token static effect displays — the SAME wording as the
@@ -210,6 +233,8 @@ export const TOKEN_STATIC_EFFECT_TEXT: Record<TokenStaticEffectKey, string> = {
     "opponents-cant-cast-during-your-turn":
         "Your opponents can't cast spells during your turn.",
     "equipped-creature-plus-one-plus-one": "Equipped creature gets +1/+1.",
+    "enchanted-creature-plus-one-plus-one": "Enchanted creature gets +1/+1.",
+    "enchanted-creature-trample": "Enchanted creature has trample.",
 };
 
 /** Legacy ids written before the keys existed encoded effect KINDS in the same

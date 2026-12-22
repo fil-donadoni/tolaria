@@ -7480,6 +7480,19 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                 );
                 return;
             }
+            // CR 303.4i — an Aura token is created only when the object it
+            // enters attached to is there, so that object is seeded.
+            if (op.attachTo !== undefined) {
+                if (!subjectModelled(req, op.attachTo)) {
+                    skipBecause(
+                        req,
+                        "source-or-each-subject",
+                        `Op "createToken" attaches the token to a $source/$each the canned generator does not seed — covered by the Op's interpreter tests`
+                    );
+                    return;
+                }
+                recordSubject(req, op.attachTo);
+            }
             return;
         case "emblem":
             // CR 114 (issue #1221) — creating an emblem appends one command-zone
@@ -12629,7 +12642,14 @@ const OP_ASSERTORS: AssertorTable = {
             return null;
         }
         const pid = assertionPlayerId(op.controller);
-        const matches = tokenMatcher(op.token);
+        const hostId =
+            op.attachTo === undefined
+                ? undefined
+                : subjectPermanentId(scenario, op.attachTo);
+        if (op.attachTo !== undefined && hostId === undefined) return null;
+        const isToken = tokenMatcher(op.token);
+        const matches = (c: CardInstanceState) =>
+            isToken(c) && c.attachedTo === hostId;
         const before = findPlayer(pre, pid).battlefield.filter(matches).length;
         const expected = before + count;
         return {

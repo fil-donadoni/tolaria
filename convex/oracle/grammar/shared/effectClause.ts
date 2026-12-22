@@ -133,10 +133,12 @@ import {
 import {
     createTokenRule,
     investigateRule,
+    roleTokenRule,
     linkedExileTokenRule,
     type CreateTokenIR,
     type LinkedExileTokenIR,
 } from "./tokenSpec";
+import type { RoleTokenName } from "../../../cards/sharedTokens";
 import {
     printsAmongPick,
     printsCategoryPick,
@@ -1782,6 +1784,17 @@ export type EffectSentenceIR =
            */
           readonly kind: "create-token";
           readonly linkedExileToken: LinkedExileTokenIR;
+      }
+    | {
+          /**
+           * CR 111.10k + CR 303.4i — "Create a <Name> Role token attached to
+           * <object>": an Aura token, named by its Role, that enters attached
+           * to the object. Read by `tokenSpec.ts` (the Role) and
+           * `subjectRule` (the object).
+           */
+          readonly kind: "create-token";
+          readonly role: RoleTokenName;
+          readonly attachedTo: SubjectIR;
       }
     | {
           /**
@@ -12547,6 +12560,26 @@ function effectSentence(
         return ok({
             kind: "create-token" as const,
             linkedExileToken: created.value,
+        } satisfies EffectSentenceIR);
+    }
+
+    // ── create a Role attached to an object (CR 111.10k, CR 303.4i) ─────────
+    const role = roleTokenRule(span);
+    if (role !== null) {
+        if (!role.ok) return role;
+        // "it" only: no compiling corpus card pins another object
+        // ("target creature you control", "that creature").
+        if (role.value.object !== "it")
+            return fail(
+                `"${role.value.object}" is not an object a Role is read attached to`,
+                span
+            );
+        const attachedTo = subjectRule.run(role.value.object, ctx);
+        if (!attachedTo.ok) return attachedTo;
+        return ok({
+            kind: "create-token" as const,
+            role: role.value.role,
+            attachedTo: attachedTo.value,
         } satisfies EffectSentenceIR);
     }
 
