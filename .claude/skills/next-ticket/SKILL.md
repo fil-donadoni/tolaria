@@ -145,13 +145,7 @@ label = Sonnet), or the pass has stopped.
   `gh issue edit N --add-label in-progress --add-assignee @me`.
 - `cd "$(bun run --silent wt:new N)"` (`--fix` for bugs): a fresh worktree
   branched from `origin/<base>`, never a standing one.
-- **Label the session** (attended only, `--resume` too: skip when
-  `GITHUB_ACTIONS=true` or when the owner's `mcp__session-label__label_session`
-  tool is absent): call it with `title` = `<N> <summary>`, the summary the
-  issue title in AT MOST three words, and `color` by the first match:
-  `health-red` or `area:workflow` → `red`; `area:game-bot` → `pink`;
-  `area:mechanics` or `area:cards` → `green`; `area:ui-ux` → `cyan`; else
-  no `color`. It queues `/rename` and `/color`, run once the session is idle.
+- **Label the session** (attended only, never in a job): `session-label.md`.
 
 **Done when:** the issue wears `in-progress` and the shell is in
 the issue's worktree (fresh, or the dead pass's branch on `--resume`).
