@@ -219,6 +219,21 @@ export const LAND_DROPS_PER_TURN = 1;
  *  `extraLandDrops`): a limit this far above one is no limit a player meets. */
 export const ANY_NUMBER_OF_EXTRA_LAND_DROPS = 999;
 
+/** CR 305.2 + CR 113.1 — the ability string a resolving effect GRANTS to one
+ *  permanent for "You may play an additional land on each of your turns"
+ *  (`grantAbility`'s keyword leg). Each occurrence in the recipient's live
+ *  ability multiset is one more land drop for its controller
+ *  (`getExtraLandDrops`, `rules.ts`). A printed card declares
+ *  `extraLandDrops` instead. */
+export const ADDITIONAL_LAND_DROP_ABILITY = "additional-land-drop";
+
+/** CR 305.1 + CR 113.1 — the ability string a resolving effect GRANTS to one
+ *  permanent for "You may play lands from your graveyard": while the
+ *  recipient has it, its controller holds an unlimited `play-land` graveyard
+ *  permission sourced at the recipient (`getGraveyardPlayPermissions`,
+ *  `rules.ts`). A printed card declares `graveyardPlayPermission` instead. */
+export const GRAVEYARD_LAND_PLAY_ABILITY = "play-lands-from-graveyard";
+
 /** Default maximum hand size (CR 402.2). Enforced by the cleanup-step discard
  *  (CR 514.1) — the active player discards down to this number unless their
  *  `PlayerState.maxHandSizeOverride` says otherwise (Library of Leng sets it
