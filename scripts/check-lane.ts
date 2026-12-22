@@ -1126,7 +1126,7 @@ function revertPlan(
  *     ~2, 4.5–9.2 s wall at load 33 (2026-10-18). Without it a registry entry
  *     landed with a stale index and the base went RED (PR #5868); with it
  *     the old PR fixup's `blade-index` row regenerated the index on the PR.
- *   - `check:baseline-shrink` (issue #5942) refuses a row ADDED to Guard C's
+ *   - `check:baseline-shrink` refuses a row ADDED to Guard C's
  *     baseline — a graduated card coming back — which only the diff can see.
  *     Admitted by the baseline file alone; ~0.3 s (two `git show`s). A
  *     `diffOnly` guard: on the base tip there is no diff, so no health step.

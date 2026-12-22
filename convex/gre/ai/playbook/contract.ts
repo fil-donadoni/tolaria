@@ -51,10 +51,9 @@
 //      empty, there is no proposal, and `uncovered` names the request's
 //      kinds, sorted and distinct. Otherwise `uncovered` is `null`. A
 //      neighbour's move would otherwise be mapped onto whichever candidate
-//      points the same way — 25 of the first reading's 84 `must` reds
-//      (issue #11347).
+//      points the same way — 25 of the first reading's 84 `must` reds.
 //
-//   5. THE CONFIDENCE of the proposal (contract 3, issue #12048): each of its
+//   5. THE CONFIDENCE of the proposal (contract 3): each of its
 //      supporters, nearest first, adds its vote times how well its right move
 //      maps onto the candidate — `1 / (1 + distance) · (1 − moveDistance / 2)`
 //      (`playbookSupportConfidence`), so a near entry whose move points the
@@ -70,10 +69,10 @@
 //      (`playbookPull`): the coefficients are copied, never recomputed, so
 //      the pull is computed on one side only, in one language.
 //
-//   7. THE POLICY (contract 7, PRD issue #13792, issue #13808): when the
+//   7. THE POLICY (contract 7): when the
 //      answerer holds the Playbook Policy — the ranking model fitted on the
 //      store's entries in the private repository, exported as plain trees
-//      with the margin curve beside it (issue #13807) — and fitted on exactly
+//      with the margin curve beside it — and fitted on exactly
 //      these entries (`playbookPolicyOfStore`, `./policyStore`), the answer
 //      carries its reading too: every candidate's SCORE, the PROPOSAL (the
 //      top score, ties to the lower index) and the margin CURVE's three
@@ -108,7 +107,7 @@ import type { NamedVector, PlaybookEntry } from "./types";
  *  confidence (ADR 0187 Amendment III, issue #12048); 4 = the kinds gate
  *  (Amendment III point 4, issue #12049); 5 = the store's curve
  *  (point 6); 6 = one vote per unit (point 2, ADR 0187 Amendment V, issue
- *  #12172); 7 = the Policy's reading (point 7, issue #13808). */
+ *  #12172); 7 = the Policy's reading (point 7). */
 export const PLAYBOOK_CONTRACT_VERSION = 7;
 
 /** The distance the reference reads positions by (unweighted L1). */

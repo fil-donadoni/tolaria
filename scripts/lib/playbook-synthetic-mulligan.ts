@@ -28,7 +28,7 @@
 // the Bot's view does (`mulliganCardFieldsOf`). The report compares the
 // model's answer with it, as it compares a game's with the Bot's.
 //
-// THE BOTTOMING READING (`playbook:synthetic bottoming`, issue #13676). A
+// THE BOTTOMING READING (`playbook:synthetic bottoming`). A
 // judged round read back: how often a bottoming rule names a candidate the
 // Verdict names, and how the rest differ from it (lands or spells, more or
 // fewer lands). Aggregates only: the positions stay in the run directory.

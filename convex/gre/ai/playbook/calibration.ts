@@ -50,7 +50,7 @@
 // The service holds the curve the same way and serves it in its answer
 // (contract 5); the pull is read off it here, on Tolaria's side only.
 //
-// THE POLICY'S PROPOSAL (contract 7, issue #13809). When the answer carries
+// THE POLICY'S PROPOSAL (contract 7). When the answer carries
 // the Playbook Policy's reading, the root proposal is the Policy's top-scored
 // candidate, and its pull is read off the Policy's MARGIN curve — the top
 // score less the second, `p = σ(intercept + slope · margin + candidatesSlope ·

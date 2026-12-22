@@ -18,7 +18,7 @@
  * and the fix (delete it, or allow-list a census / partition / domain pin by
  * name with its reason). The `convex/cards/sets/**`
  * identity guard that predates it (`scripts/__tests__/
- * identity-only-card-tests.test.ts`, issue #2363) stays where it is, in the
+ * identity-only-card-tests.test.ts`) stays where it is, in the
  * PR-phase suite, at its original scope.
  *
  * Scoped through the content-hash guard cache (`lib/guard-cache.ts`): the

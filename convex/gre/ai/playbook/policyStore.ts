@@ -2,7 +2,7 @@
 // them (contract 7, PRD issue #13792, issue #13808).
 //
 // The private repository's export (`experiments/policy`, `python -m
-// policy.export`, issue #13807) writes two files beside the store:
+// policy.export`) writes two files beside the store:
 //
 // - THE MODEL FILE (`policy-model.json`): the fitted ranking model as plain
 //   trees (`PlaybookPolicyTree`), the columns they read once per family
@@ -21,7 +21,7 @@
 // whose trees this build cannot walk to a leaf (a child out of range, a loop,
 // a feature past the columns) is refused whole, with the reason. A model
 // that reads deck identity columns is refused too: the question carries no
-// deck (the chosen fit reads none, issue #12508).
+// deck (the chosen fit reads none).
 //
 // No model file ever crosses into this repository but the contract fixture's,
 // whose trees are invented (`docs/guides/playbook-repo.md` § What never

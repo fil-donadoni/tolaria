@@ -11,7 +11,7 @@
  *
  * Since the cut (ADR 0191 §3, issue #12645) `trusted-author` is the only
  * status posted: `base-health`, the RED hold and the declared-repair status
- * were deleted with the old pipeline (issue #12440).
+ * were deleted with the old pipeline.
  */
 import { HELD_LABEL, READY_LABEL } from "./land-labels";
 
