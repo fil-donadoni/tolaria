@@ -36,7 +36,7 @@ function view(p1: Seat, p2: Seat = {}) {
     const find = (id: string): CardInstance => {
         for (const p of projected.players) {
             for (const c of [...p.hand, ...p.battlefield]) {
-                if (c.id === id) return c as unknown as CardInstance;
+                if (c?.id === id) return c as unknown as CardInstance;
             }
         }
         throw new Error(`no ${id}`);
@@ -54,7 +54,6 @@ const inst = (name: string, id: string, extra = {}) =>
 
 function previewOf(
     name: string,
-    id: string,
     ctx: ReturnType<typeof view>["ctx"],
     c: CardInstance
 ) {
@@ -69,7 +68,7 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         });
         const bolt = inst("Lightning Bolt", "bolt", { zone: "hand" });
         const { ctx, find } = view({ hand: [bolt] }, { battlefield: [thalia] });
-        const body = previewOf("Lightning Bolt", "bolt", ctx, find("bolt"));
+        const body = previewOf("Lightning Bolt", ctx, find("bolt"));
         expect(body.manaCost).toBe("{R}");
         expect(body.liveManaCost).toBe("{1}{R}");
     });
@@ -80,7 +79,6 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         const two = view({ hand: [emry], battlefield: arts });
         const reduced = previewOf(
             "Emry, Lurker of the Loch",
-            "emry",
             two.ctx,
             two.find("emry")
         );
@@ -90,7 +88,6 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         const none = view({ hand: [inst("Emry, Lurker of the Loch", "emry")] });
         const plain = previewOf(
             "Emry, Lurker of the Loch",
-            "emry",
             none.ctx,
             none.find("emry")
         );
@@ -103,7 +100,7 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
             inst("Thalia, Guardian of Thraben", `leg${i}`)
         );
         const { ctx, find } = view({ hand: [land], battlefield: legends });
-        const body = previewOf("Boseiju, Who Endures", "bos", ctx, find("bos"));
+        const body = previewOf("Boseiju, Who Endures", ctx, find("bos"));
         expect(body.abilityCostChanges).toEqual([
             expect.objectContaining({
                 abilityId: "boseiju-channel",
@@ -117,7 +114,7 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         const mill = inst("Millstone", "mill");
         const aura = inst("Power Artifact", "pa", { attachedTo: "mill" });
         const { ctx, find } = view({ battlefield: [mill, aura] });
-        const body = previewOf("Millstone", "mill", ctx, find("mill"));
+        const body = previewOf("Millstone", ctx, find("mill"));
         expect(body.abilityCostChanges).toEqual([
             expect.objectContaining({ live: "{1}", printed: "{2}" }),
         ]);
@@ -127,12 +124,7 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         const emry = inst("Emry, Lurker of the Loch", "emry", { zone: "hand" });
         const arts = [1, 2, 3, 4].map((i) => inst("Millstone", `art${i}`));
         const { ctx, find } = view({ hand: [emry], battlefield: arts });
-        const body = previewOf(
-            "Emry, Lurker of the Loch",
-            "emry",
-            ctx,
-            find("emry")
-        );
+        const body = previewOf("Emry, Lurker of the Loch", ctx, find("emry"));
         expect(body.liveManaCost).toBe("{U}");
     });
 
@@ -145,7 +137,7 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
             { battlefield: [inst("Millstone", "mill")] },
             { battlefield: [thalia] }
         );
-        const body = previewOf("Millstone", "mill", ctx, find("mill"));
+        const body = previewOf("Millstone", ctx, find("mill"));
         expect(body.liveManaCost).toBeNull();
     });
 
@@ -153,7 +145,7 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         const mill = inst("Millstone", "mill", { zone: "hand" });
         const aura = inst("Power Artifact", "pa", { attachedTo: "mill" });
         const { ctx, find } = view({ hand: [mill], battlefield: [aura] });
-        const body = previewOf("Millstone", "mill", ctx, find("mill"));
+        const body = previewOf("Millstone", ctx, find("mill"));
         expect(body.abilityCostChanges).toEqual([]);
     });
 
@@ -170,16 +162,14 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
                 ],
             }
         );
-        expect(() =>
-            previewOf("Millstone", "mill", ctx, find("mill"))
-        ).not.toThrow();
+        expect(() => previewOf("Millstone", ctx, find("mill"))).not.toThrow();
     });
 
     it("a target-conditioned self-reduction in hand prices without a stack", () => {
         const { ctx, find } = view({
             hand: [inst("Mystical Dispute", "md", { zone: "hand" })],
         });
-        const body = previewOf("Mystical Dispute", "md", ctx, find("md"));
+        const body = previewOf("Mystical Dispute", ctx, find("md"));
         expect(body.liveManaCost).toBeNull();
     });
 
@@ -192,7 +182,7 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
             { hand: [inst("Spectral Procession", "sp", { zone: "hand" })] },
             { battlefield: [thalia] }
         );
-        const body = previewOf("Spectral Procession", "sp", ctx, find("sp"));
+        const body = previewOf("Spectral Procession", ctx, find("sp"));
         expect(body.liveManaCost).toBeNull();
     });
 
