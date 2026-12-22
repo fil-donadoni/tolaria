@@ -69,7 +69,7 @@
 //      (`playbookPull`): the coefficients are copied, never recomputed, so
 //      the pull is computed on one side only, in one language.
 //
-//   7. THE POLICY (contract 7, PRD #13792): when the
+//   7. THE POLICY (contract 7,): when the
 //      answerer holds the Playbook Policy — the ranking model fitted on the
 //      store's entries in the private repository, exported as plain trees
 //      with the margin curve beside it — and fitted on exactly

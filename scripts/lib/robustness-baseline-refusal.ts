@@ -1,14 +1,14 @@
 // The robustness-baseline owner gate (issue #4980).
 //
 // WHY THIS EXISTS. `ROBUSTNESS_BASELINE` (`convex/gre/ai/blade/
-// robustnessBaseline.ts`, #4875) is shrink-only: the audit reds on a
+// robustnessBaseline.ts`) is shrink-only: the audit reds on a
 // listed entry that has become robust. The audit itself is health-only — ~15
 // min of search, far over the lane budget — so nothing at `land`
 // ever asked the one question a PR can answer for free: does it close the
 // issue that OWNS a row? PR #4933 closed issue #4917, the owner of the
 // "Discard sorcery with a sacrifice cost" row, fixed the search defect that
 // pinned the entry, and left the row; the next health run went RED on
-// "is robust now — delete its baseline row" (#4980).
+// "is robust now — delete its baseline row".
 //
 // A row's owner closing is the event that should move the row, and it is
 // visible in the PR body. So: a PR that closes a row's owner while the row is

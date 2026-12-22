@@ -1,5 +1,5 @@
 /**
- * The blade robustness audit's wiring (#4875): run WEEKLY by
+ * The blade robustness audit's wiring: run WEEKLY by
  * the old nightly health run (deleted with the old pipeline), never by
  * `check:pr`, the Batch Gate or `land`. Minutes of search is not a cost any gate pays. What its failure means to the batch — RED only for an
  * entry failing its own seeds, drift filed as an issue — is
