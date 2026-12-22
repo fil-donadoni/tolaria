@@ -2019,6 +2019,12 @@ function selectorsFor(
     // only the verbs that fan out (`sweepOps`) read one.
     if (subject.kind === "mass")
         return unlowerable("a sweep is not a single object (CR 110.1)");
+    // CR 608.2d — an own-permanent pick is raised as the effect applies, so
+    // there is no selector to point at; only the counters verb reads one.
+    if (subject.kind === "own-permanent-choice")
+        return unlowerable(
+            "a permanent picked as the effect applies is read only by the counters verb (CR 608.2d)"
+        );
     // CR 601.2c — an X-wide group has no positional slot for the same
     // reason: only the verbs that fan out (`sweepOps`) read one.
     if (subject.kind === "target-group")
@@ -4547,6 +4553,41 @@ function lowerSentenceBody(
                     target,
                     count: each.value,
                 }));
+            }
+            // CR 608.2d — "on a creature you control": the controller picks
+            // one of their own permanents as the effect applies and the
+            // counters go on it. The pick is routed through `forEach { set:
+            // "bound" }`, as the own-permanent bounce routes it: a `choice`
+            // Op's `bind` holds the raw picks, `counters.target` a selector.
+            if (sentence.subject.kind === "own-permanent-choice") {
+                const count = lowerCounterAmount(sentence.count, slots, site);
+                if (!count.ok) return count;
+                const bind = walk.nextBind("chosen");
+                return lowered([
+                    {
+                        op: "choice",
+                        kind: "choose-permanents",
+                        player: "controller",
+                        zone: "battlefield",
+                        filter: sentence.subject.filter,
+                        count: 1,
+                        prompt: sentence.subject.prompt,
+                        bind,
+                    },
+                    {
+                        op: "forEach",
+                        select: { set: "bound", ref: bind },
+                        effects: [
+                            {
+                                op: "counters",
+                                action: "add",
+                                counter: sentence.counter,
+                                target: { ref: "$each" },
+                                count: count.value,
+                            },
+                        ],
+                    },
+                ]);
             }
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;

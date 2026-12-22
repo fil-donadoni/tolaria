@@ -10692,6 +10692,16 @@
         "source": "compiled"
     },
     {
+        "name": "Blood Curdle",
+        "scryfallId": "4184c851-1419-476c-ba9c-9f0cb1137114",
+        "oracleId": "8b50de69-121a-48c4-bd7c-c8858f35f6ed",
+        "firstSet": "iko",
+        "firstPrintId": "4184c851-1419-476c-ba9c-9f0cb1137114",
+        "firstPrintSet": "iko",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Blood Divination",
         "scryfallId": "6fe72bd9-825e-4451-9314-826882f75c85",
         "oracleId": "c1cf9d74-e700-456a-9e5a-1c4df22db268",
@@ -17442,6 +17452,16 @@
         "firstSet": "tmp",
         "firstPrintId": "e2f85205-3c4f-4411-b09c-d1271be56dde",
         "firstPrintSet": "tmp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Choking Miasma",
+        "scryfallId": "ba537452-3dab-4ecd-b65f-9e311a130d31",
+        "oracleId": "158aaeab-1646-4160-9615-bc8747620a03",
+        "firstSet": "dmu",
+        "firstPrintId": "ba537452-3dab-4ecd-b65f-9e311a130d31",
+        "firstPrintSet": "dmu",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -50797,6 +50817,16 @@
         "firstPrintId": "3a84c3f8-0030-4653-880e-b2d19272f5fa",
         "firstPrintSet": "tdm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Humiliate",
+        "scryfallId": "dc3ae8cb-fbdb-45a8-83c2-cbf4aff01f90",
+        "oracleId": "cf18a1ca-1fb5-4c90-b20a-6ae2fb54a9bb",
+        "firstSet": "stx",
+        "firstPrintId": "dc3ae8cb-fbdb-45a8-83c2-cbf4aff01f90",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -91649,6 +91679,16 @@
         "source": "compiled"
     },
     {
+        "name": "Settle the Score",
+        "scryfallId": "1b18558f-6b40-4d1d-859a-3ba68950f064",
+        "oracleId": "2f18bb2d-249f-4d7a-a0f7-8a285d365777",
+        "firstSet": "dom",
+        "firstPrintId": "1b18558f-6b40-4d1d-859a-3ba68950f064",
+        "firstPrintSet": "dom",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Settlement Blacksmith",
         "scryfallId": "301310b3-c031-4fd3-a47e-9645b6177329",
         "oracleId": "f98d0f8a-c8b5-4fb8-b598-e70ffab3c0ff",
@@ -104661,6 +104701,16 @@
         "firstSet": "fut",
         "firstPrintId": "e9f13705-6ede-4c29-a2b4-a082bf69e9c5",
         "firstPrintSet": "fut"
+    },
+    {
+        "name": "Sword of Truth and Justice",
+        "scryfallId": "2be8d24e-1370-4e85-90f2-66b6d6e9c4a4",
+        "oracleId": "7a8baaf9-e21f-41a0-9f15-80764f6e5e68",
+        "firstSet": "mh1",
+        "firstPrintId": "2be8d24e-1370-4e85-90f2-66b6d6e9c4a4",
+        "firstPrintSet": "mh1",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Sword of Vengeance",
