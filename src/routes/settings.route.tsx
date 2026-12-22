@@ -9,6 +9,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import SettingsAvatarSection from "@/components/settings/settings-avatar-section";
 import SettingsAutoOrderSection from "@/components/settings/settings-auto-order-section";
 import SettingsBoardSection from "@/components/settings/settings-board-section";
+import SettingsControlsSection from "@/components/settings/settings-controls-section";
 import SettingsDensitySection from "@/components/settings/settings-density-section";
 import SettingsMotionSection from "@/components/settings/settings-motion-section";
 import SettingsPhaseStopsSection from "@/components/settings/settings-phase-stops-section";
@@ -28,6 +29,7 @@ export default function SettingsRoute() {
             <SettingsPhaseStopsSection />
             <SettingsBoardSection />
             <SettingsAutoOrderSection />
+            <SettingsControlsSection />
             <SettingsPreviewSection />
         </PageContainer>
     );

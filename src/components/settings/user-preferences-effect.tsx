@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useUserPreferences } from "~/hooks/useUserPreferences";
 import { applyDocumentPreferences } from "~/lib/user-preferences";
 import { setPreviewPreferenceDefault } from "~/lib/preview-preference-store";
+import { setHotkeyOverrides } from "~/lib/hotkeys";
 import { setMotionPreference } from "~/lib/motion-allowed";
 
 /**
@@ -28,7 +29,8 @@ import { setMotionPreference } from "~/lib/motion-allowed";
  * writes into.
  */
 export default function UserPreferencesEffect() {
-    const { density, motion, previewPreference } = useUserPreferences();
+    const { density, motion, previewPreference, hotkeys } =
+        useUserPreferences();
 
     useEffect(() => {
         applyDocumentPreferences(document.documentElement, density, motion);
@@ -38,6 +40,10 @@ export default function UserPreferencesEffect() {
     useEffect(() => {
         setPreviewPreferenceDefault(previewPreference);
     }, [previewPreference]);
+
+    useEffect(() => {
+        setHotkeyOverrides(hotkeys);
+    }, [hotkeys]);
 
     return null;
 }
