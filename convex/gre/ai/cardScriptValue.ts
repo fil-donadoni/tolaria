@@ -1869,9 +1869,15 @@ function collectOps(node: unknown, out: EffectOp[]): void {
  *  (`preventDamage` `"next-from-source"`), so the stake is the shield's. It
  *  keeps the Circle of Protection cycle exactly as complete as it was while
  *  a one-Op `aiEffects` shadow priced that same shield. The other free-pick
- *  kinds are not looked through: their readers are not one shape. */
+ *  kinds are not looked through: their readers are not one shape.
+ *
+ *  A `reveal` (CR 701.20a) shows cards to all players and moves nothing:
+ *  its valuer prices it at zero, and what it makes readable (a filtered
+ *  count of a hidden hand, a revealed card a later Op routes) carries the
+ *  stake. Priced, not unread, so it never holds the reading at the floor. */
 function isPricedNeutralOp(op: EffectOp): boolean {
     if (BINDING_ONLY_OPS.has(op.op)) return true;
+    if (op.op === "reveal") return true;
     if (op.op === "choice" && op.kind === "pick-source") return true;
     return (
         op.op === "sacrifice" &&
