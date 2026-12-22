@@ -115,3 +115,66 @@ export const witherbloomApprentice = defineCard(() => ({
         },
     ],
 }));
+
+// Culling Ritual — {2}{B}{G} Sorcery (STX, issue #11593, Pioneer Abzan
+// Greasefang). "Destroy each nonland permanent with mana value 2 or less. Add
+// {B} or {G} for each permanent destroyed this way."
+//
+// CR 701.8 / CR 608.2c: one `forEach` sweep over every nonland permanent with
+// mana value 2 or less (both players, token mana value 0 — CR 202.3), each
+// `destroy` binding `$destroyed` ONLY when the permanent actually died, so an
+// indestructible or regenerated one is not counted (CR 701.8a: destroying
+// moves it to the graveyard; CR 701.19c: a regeneration shield is not that).
+// CR 106.1a / CR 106.4: the mana is one independent {B}-or-{G} choice per
+// permanent destroyed — the counted repetition `forEach { set: "times" }`
+// (Manamorphose's shape) around a two-mode `optionChoice`, the count read off
+// the sweep with `boundCount`. It lands in the caster's pool as the sorcery
+// resolves and empties at the end of the phase (CR 500.5).
+// hand-tail: Destroy each nonland permanent with mana value 2 or less. Add {B} or {G} for each permanent destroyed this way. (#11593)
+export const cullingRitual = defineCard(() => ({
+    id: "8f6f91d3-cc07-4a42-99a0-5fb83b29cc25",
+    name: "Culling Ritual",
+    rarity: "rare",
+    oracleText:
+        "Destroy each nonland permanent with mana value 2 or less. Add {B} or {G} for each permanent destroyed this way.",
+    manaCost: { X: 2, B: 1, G: 1 },
+    types: ["Sorcery"],
+    effects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { excludeType: "Land", manaValueAtMost: 2 },
+            },
+            effects: [
+                { op: "destroy", target: { ref: "$each" }, bind: "$destroyed" },
+            ],
+        },
+        {
+            op: "forEach",
+            select: {
+                set: "times",
+                count: { boundCount: { of: { ref: "$destroyed" } } },
+            },
+            effects: [
+                {
+                    op: "optionChoice",
+                    prompt: "Add {B} or {G}.",
+                    modes: [
+                        {
+                            label: "{B}",
+                            color: "B",
+                            effects: [{ op: "addMana", mana: { B: 1 } }],
+                        },
+                        {
+                            label: "{G}",
+                            color: "G",
+                            effects: [{ op: "addMana", mana: { G: 1 } }],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));

@@ -22238,6 +22238,14 @@
         "source": "compiled"
     },
     {
+        "name": "Culling Ritual",
+        "scryfallId": "8f6f91d3-cc07-4a42-99a0-5fb83b29cc25",
+        "oracleId": "15e5136e-ed15-49a8-b027-e09436673fb4",
+        "firstSet": "stx",
+        "firstPrintId": "8f6f91d3-cc07-4a42-99a0-5fb83b29cc25",
+        "firstPrintSet": "stx"
+    },
+    {
         "name": "Culling Sun",
         "scryfallId": "5ec5a956-c846-46b6-91bd-37e4db542280",
         "oracleId": "e41d9b3a-0712-4174-8c5c-224065a63b16",
