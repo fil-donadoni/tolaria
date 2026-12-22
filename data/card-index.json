@@ -32142,6 +32142,14 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Emptiness",
+        "scryfallId": "c6409eca-bef6-4f3a-8bbb-d69ec5dbfc13",
+        "oracleId": "dc5dd7f7-375e-4d51-85cb-1abf16ca3854",
+        "firstSet": "ecl",
+        "firstPrintId": "c6409eca-bef6-4f3a-8bbb-d69ec5dbfc13",
+        "firstPrintSet": "ecl"
+    },
+    {
         "name": "Empty the Warrens",
         "scryfallId": "952bb27c-c58a-478a-b637-eb4f7e1e0ab4",
         "oracleId": "3a59c882-8bb8-49ba-862f-125020dd5bec",

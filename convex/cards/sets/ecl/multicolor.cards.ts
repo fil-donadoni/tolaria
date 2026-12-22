@@ -450,4 +450,89 @@ export const wistfulness = defineCard(() => ({
     ],
 }));
 
+// Emptiness — {4}{W/B}{W/B} Creature — Elemental Incarnation, 3/5 (ECL,
+// Vintage Cube / Pioneer Abzan Greasefang, issue #11594). "When this creature
+// enters, if {W}{W} was spent to cast it, return target creature card with
+// mana value 3 or less from your graveyard to the battlefield. When this
+// creature enters, if {B}{B} was spent to cast it, put three -1/-1 counters on
+// up to one target creature. Evoke {W/B}{W/B}"
+//
+// Same Incarnation shape as Deceit/Vibrance above (see the cycle header): two
+// independent mana-spent descriptors plus the evoke sacrifice trigger. The white
+// target is a graveyard-card requirement (CR 115.1 / 603.3d) restricted to
+// "your" graveyard and mana value <= 3 (CR 202.3); the black one is "up to one"
+// (`count { min: 0, max: 1 }`) so zero targets is legal.
+// compiler-gap: When this creature enters, if {W}{W} was spent to cast it, return target creature card with mana value 3 or less from your graveyard to the battlefield. (#8496)
+// compiler-gap: When this creature enters, if {B}{B} was spent to cast it, put three -1/-1 counters on up to one target creature. (#8496)
+// compiler-gap: Evoke {W/B}{W/B} (#8497)
+export const emptiness = defineCard(() => ({
+    id: "c6409eca-bef6-4f3a-8bbb-d69ec5dbfc13",
+    name: "Emptiness",
+    rarity: "mythic",
+    oracleText:
+        "When this creature enters, if {W}{W} was spent to cast it, return target creature card with mana value 3 or less from your graveyard to the battlefield.\nWhen this creature enters, if {B}{B} was spent to cast it, put three -1/-1 counters on up to one target creature.\nEvoke {W/B}{W/B}",
+    manaCost: {
+        generic: 4,
+        hybrid: [
+            ["W", "B"],
+            ["W", "B"],
+        ],
+    },
+    types: ["Creature"],
+    subtypes: ["Elemental", "Incarnation"],
+    power: 3,
+    toughness: 5,
+    noteManaSpent: true,
+    evoke: {
+        id: "evoke",
+        description: "Evoke {W/B}{W/B}",
+        mana: {
+            hybrid: [
+                ["W", "B"],
+                ["W", "B"],
+            ],
+        },
+    },
+    triggerDescriptors: [
+        {
+            id: "emptiness-etb-reanimate",
+            oracleText:
+                "When this creature enters, if {W}{W} was spent to cast it, return target creature card with mana value 3 or less from your graveyard to the battlefield.",
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "W", atLeast: 2 },
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+                mvFilter: { max: 3 },
+            },
+            effects: [
+                { op: "moveZone", target: { target: 0 }, to: "battlefield" },
+            ],
+        },
+        {
+            id: "emptiness-etb-shrink",
+            oracleText:
+                "When this creature enters, if {B}{B} was spent to cast it, put three -1/-1 counters on up to one target creature.",
+            head: { kind: "entered", scope: "self" },
+            condition: { kind: "mana-spent-to-cast", color: "B", atLeast: 2 },
+            targetRequirement: {
+                type: "Creature",
+                count: { min: 0, max: 1 },
+            },
+            effects: [
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "-1/-1",
+                    target: { target: 0 },
+                    count: 3,
+                },
+            ],
+        },
+        evokeTriggerDescriptor("Emptiness"),
+    ],
+}));
+
 export {};
