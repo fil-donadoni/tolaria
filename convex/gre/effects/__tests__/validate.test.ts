@@ -9493,7 +9493,43 @@ describe("validateEffectScript — face-down whole-zone exile + bound list captu
             })
         );
         expect(errors.join("\n")).toMatch(
-            /"faceDown" \/ "bindAll" are only valid for the whole-zone bulk mode/
+            /"faceDown" is only valid for the whole-zone bulk mode or the "cards" shape/
+        );
+    });
+
+    // CR 406.3 — "Search your library for a card, exile it face down": the
+    // `cards` shape's face-down exile, of a searched card only.
+    it("accepts faceDown on the cards shape from the library to exile, and nowhere else", () => {
+        const searched = (from: string, to: string) =>
+            validateEffectScript(
+                host({
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            count: 1,
+                            prompt: "Search your library for a card.",
+                            bind: "$found",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found" },
+                            player: "controller",
+                            from,
+                            to,
+                            faceDown: true,
+                        } as EffectOp,
+                    ],
+                })
+            ).join("\n");
+        expect(searched("library", "exile")).toBe("");
+        expect(searched("library", "hand")).toMatch(
+            /"faceDown" requires from: "library" and to: "exile"/
+        );
+        expect(searched("graveyard", "exile")).toMatch(
+            /"faceDown" requires from: "library" and to: "exile"/
         );
     });
 
