@@ -1978,6 +1978,11 @@ export default defineSchema({
         // arrangement prompts with the engine's own order instead of raising
         // them. Absent = false (the prompts stay).
         autoOrderPrompts: v.optional(v.boolean()),
+        // Remapped board hotkeys (issue #7426): action id → key, ONLY the
+        // actions that differ from their default. Keys are `v.string()`, not
+        // a union: the client reads tolerantly (`sanitizeHotkeyOverrides`),
+        // so an action or key retired later never fails validation.
+        hotkeys: v.optional(v.record(v.string(), v.string())),
     }).index("by_user", ["userId"]),
 
     // Preferred printing per card (issue #8755): the Print ID a user last

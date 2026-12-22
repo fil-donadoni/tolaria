@@ -8,6 +8,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "~/components/ui/popover";
+import { useHotkeyOverrides } from "~/hooks/useHotkeyOverrides";
 import { hotkeysForScope, type HotkeyScope } from "~/lib/hotkeys";
 
 /** The hotkeys legend (issue #9833): every binding DECLARED live on this
@@ -21,6 +22,7 @@ export default function HotkeysLegend({
      *  Board's (`ControllerState.hotkeyScope`). */
     scope?: HotkeyScope;
 }) {
+    useHotkeyOverrides(); // redraw when a remap lands (issue #7426)
     const rows = hotkeysForScope(scope);
     return (
         <Popover>

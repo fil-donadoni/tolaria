@@ -37,6 +37,11 @@ describe("projectUserSettings", () => {
         });
     });
 
+    it("projects saved hotkey remaps (issue #7426)", () => {
+        const row = makeRow({ hotkeys: { passTurn: "T" } });
+        expect(projectUserSettings(row)?.hotkeys).toEqual({ passTurn: "T" });
+    });
+
     it("passes through an unset field as undefined (partial save)", () => {
         const row = makeRow({
             motion: undefined,

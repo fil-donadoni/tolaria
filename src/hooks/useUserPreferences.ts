@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { sanitizeHotkeyOverrides, type HotkeyOverrides } from "~/lib/hotkeys";
 import {
     DEFAULT_AUTO_ORDER_PROMPTS,
     DEFAULT_DENSITY_PREFERENCE,
@@ -35,7 +36,10 @@ export function useUserPreferences() {
     const autoOrderPrompts: boolean =
         saved?.autoOrderPrompts ?? DEFAULT_AUTO_ORDER_PROMPTS;
 
+    const hotkeys: HotkeyOverrides = sanitizeHotkeyOverrides(saved?.hotkeys);
+
     return {
+        hotkeys,
         density,
         autoOrderPrompts,
         motion,
@@ -49,5 +53,7 @@ export function useUserPreferences() {
             update({ previewPreference: value }),
         setAutoOrderPrompts: (value: boolean) =>
             update({ autoOrderPrompts: value }),
+        /** Replaces the whole remap record (an empty one resets to defaults). */
+        setHotkeys: (value: HotkeyOverrides) => update({ hotkeys: value }),
     };
 }
