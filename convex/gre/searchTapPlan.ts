@@ -304,7 +304,8 @@ const GENERIC_LEG_DRAIN_ORDER = [...MANA_COLORS].reverse();
  *  cost passes no `printed` (its price is not the printed one), so it reads
  *  the taps alone. Colour presence and per-colour counts come from the sources
  *  the plan really taps; a read of the TOTAL (`$source.manaSpentOnCast`,
- *  CR 400.7d) is over by that surplus and by nothing else. */
+ *  CR 400.7d) is an estimate with every one of those errors, plus the
+ *  restricted mana the shortfall never draws. */
 export function searchCastManaSpent(
     state: GameState,
     playerId: string,
