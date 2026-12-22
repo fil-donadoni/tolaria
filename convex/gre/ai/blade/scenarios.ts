@@ -40044,4 +40044,47 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #13240, half of the counter-placement pair. Michelangelo, Weirdness to 11 under the searcher makes Battlegrowth's one +1/+1 counter two (CR 614.1a, CR 122.1). The `counters` valuer priced the Op's own count, so the card in hand read as one counter with the replacement out; it now asks the engine's counter-placement replacements how many the placement puts on (`LatentLens.counterYield`). Measured with `blade:probe`: Shock on every seed of every leg before the fix, Battlegrowth on every seed after (ROBUST); the anchor takes Shock on every seed either way. The lands are tapped on purpose, as in the token-doubler pair: with mana open, the rollouts cast the pump and the engine rewrites the count.",
     },
+    {
+        label: "copy-spell ETB: flashes the creature in to copy its own lethal burn spell",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Lutri, the Spellchaser", owner: "me", zone: "hand" },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                },
+            ],
+            stack: [
+                {
+                    kind: "spell",
+                    name: "Lightning Bolt",
+                    controller: "me",
+                    targets: [{ kind: "player", seat: "opp" }],
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 6 },
+            priority: "me",
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Lutri, the Spellchaser" }],
+        },
+        note: "Issue #14023. The Bolt and Lutri's copy of it deal 6 to an opponent on 6 (CR 707.10, CR 704.5a): flashing now wins. Once the Bolt resolves the copy has no target and the opponent is left on 3.",
+    },
 ];

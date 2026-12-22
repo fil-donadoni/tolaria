@@ -64,6 +64,35 @@ describe("stackPose", () => {
         ]);
     });
 
+    // CR 603.6a, CR 603.3d — a flash creature's ETB trigger names its target
+    // on the stack, so the stack is shaped by the TRIGGER's requirement.
+    it("stacks an ability for a flash creature whose ETB counters one", () => {
+        const pose = stackPose(
+            getCardByName("Tishana's Tidebinder")!,
+            "Island"
+        );
+        expect(pose?.stack[0]).toMatchObject({
+            kind: "ability",
+            controller: "opp",
+        });
+    });
+
+    // CR 109.5, CR 707.10 — "target instant or sorcery spell you control".
+    it("stacks the holder's own instant for a flash creature that copies it", () => {
+        const pose = stackPose(
+            getCardByName("Lutri, the Spellchaser")!,
+            "Island"
+        );
+        expect(pose?.stack).toEqual([
+            {
+                kind: "spell",
+                name: "Lightning Bolt",
+                controller: "me",
+                targets: [{ kind: "player", seat: "opp" }],
+            },
+        ]);
+    });
+
     it("poses nothing for a card with no spell target", () => {
         expect(stackPose(getCardByName("Lightning Bolt")!, "Mountain")).toBe(
             undefined
@@ -105,4 +134,15 @@ describe("playBotReach on narrowed counterspells", () => {
         const verdict = playBotReach(getCardByName("Teferi's Response")!);
         expect(verdict.cause).not.toBe("position-unmodelled");
     });
+});
+
+describe("playBotReach on flash creatures whose ETB targets the stack", () => {
+    it.each(["Tishana's Tidebinder", "Lutri, the Spellchaser"])(
+        "%s is posed and played",
+        (name) => {
+            expect(playBotReach(getCardByName(name)!)).toEqual({
+                outcome: "played",
+            });
+        }
+    );
 });
