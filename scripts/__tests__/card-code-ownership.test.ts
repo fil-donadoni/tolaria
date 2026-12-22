@@ -95,12 +95,14 @@ describe("card code ownership (issue #4489)", () => {
                 },
             ],
         });
-        const mill = card({
-            id: "t-mill",
-            effects: [{ op: "mill", player: { target: 0 }, count: 2 }],
+        const exileTop = card({
+            id: "t-exile-top",
+            effects: [
+                { op: "exileTopOfLibrary", player: { target: 0 }, count: 2 },
+            ],
             targetRequirement: { type: "player", count: 1 },
         });
-        const { skipped, run } = smokeCoverage([PURE, refSpell, mill]);
+        const { skipped, run } = smokeCoverage([PURE, refSpell, exileTop]);
         expect([...skipped.keys()]).toEqual(["t-ref"]);
         expect(skipped.get("t-ref")).toMatch(/^runtime-amount: /);
         expect([...run]).toEqual(["t-bolt"]);

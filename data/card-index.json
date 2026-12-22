@@ -35154,6 +35154,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fascination",
+        "scryfallId": "37c96615-0dcb-4108-978a-b41b43e12f38",
+        "oracleId": "28f0765a-de09-4be3-b952-aee75b9ede03",
+        "firstSet": "frf",
+        "firstPrintId": "37c96615-0dcb-4108-978a-b41b43e12f38",
+        "firstPrintSet": "frf",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Fast // Furious",
         "scryfallId": "5b209759-6215-49e8-a6a0-a6c94040adb2",
         "oracleId": "62411ced-843e-4b63-bdf6-dafb2ac27047",
@@ -87845,6 +87855,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sands of Delirium",
+        "scryfallId": "78c9d3bf-c858-42f4-bb61-3292f9a7141b",
+        "oracleId": "c2cc67bf-59c5-4e06-93a3-dcaa1bf276ba",
+        "firstSet": "m13",
+        "firstPrintId": "78c9d3bf-c858-42f4-bb61-3292f9a7141b",
+        "firstPrintSet": "m13",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sandsteppe Citadel",
         "scryfallId": "2dd40d90-c939-458a-9a98-27d10da6ff2f",
         "oracleId": "544dbabd-cbfc-40da-a5ba-2fea9cddb453",
@@ -120583,6 +120603,16 @@
         "firstSet": "usg",
         "firstPrintId": "627805a0-535f-4cba-8176-a4de290b9c15",
         "firstPrintSet": "usg",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Whetwheel",
+        "scryfallId": "dc6040b6-cf02-4f7e-a275-177c3a6415aa",
+        "oracleId": "c5b0cd1c-6f9b-4b48-9430-af78731e1a45",
+        "firstSet": "fut",
+        "firstPrintId": "dc6040b6-cf02-4f7e-a275-177c3a6415aa",
+        "firstPrintSet": "fut",
         "rarity": "rare",
         "source": "compiled"
     },

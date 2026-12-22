@@ -9593,51 +9593,52 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 101.4 + CR 701.17a — "each player mills three cards": the mill fanned
-    // out over the players, its player the iterated `$each`.
+    // CR 101.4 + CR 701.17a — "each player mills two cards" beside another
+    // clause: the fanned-out mill does not run in the canned scenario there,
+    // so this fixture exhibits its `$each` subject form.
     {
         rule: "effect clause",
         card: {
-            oracleId: "11776f73-f504-4f19-b5b6-2f58279f8b15",
-            name: "Sibsig Host",
-            manaCost: "{4}{B}",
-            typeLine: "Creature — Zombie",
+            oracleId: "6840a63d-d627-4a18-afa9-018406767642",
+            name: "Winds of Rebuke",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
             oracleText:
-                "When this creature enters, each player mills three cards.",
-            power: "2",
-            toughness: "6",
+                "Return target nonland permanent to its owner's hand. Each player mills two cards.",
             layout: "normal",
         },
         expected: {
-            name: "Sibsig Host",
-            types: ["Creature"],
-            subtypes: ["Zombie"],
-            manaCost: { X: 4, B: 1 },
-            power: 2,
-            toughness: 6,
+            name: "Winds of Rebuke",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 1 },
             oracleText:
-                "When this creature enters, each player mills three cards.",
-            triggerDescriptors: [
+                "Return target nonland permanent to its owner's hand. Each player mills two cards.",
+            effects: [
+                { op: "moveZone", target: { target: 0 }, to: "hand" },
                 {
-                    id: "sibsig-host-trigger",
-                    oracleText:
-                        "When this creature enters, each player mills three cards.",
-                    head: { kind: "entered", scope: "self" },
+                    op: "forEach",
+                    select: { set: "players" },
                     effects: [
                         {
-                            op: "forEach",
-                            select: { set: "players" },
-                            effects: [
-                                {
-                                    op: "mill",
-                                    player: { ref: "$each" },
-                                    count: 3,
-                                },
-                            ],
+                            op: "mill",
+                            player: { ref: "$each" },
+                            count: 2,
                         },
                     ],
                 },
             ],
+            targetRequirement: {
+                type: [
+                    "Artifact",
+                    "Battle",
+                    "Creature",
+                    "Enchantment",
+                    "Land",
+                    "Planeswalker",
+                ],
+                count: 1,
+                excludeTypes: ["Land"],
+            },
         },
     },
     // CR 201.2 + CR 404.1 — "Draw a card, then draw cards equal to the number

@@ -3,9 +3,9 @@
 // player" is a `forEach` over the players naming `$each` (a discard is
 // `simultaneous`, CR 101.4a); "each opponent" is the one opponent of the
 // two-player engine. Golden fixtures (`GOLDEN_FIXTURES`, the `$each` smoke
-// forms): Sibsig Icebreakers (discard), Sibsig Host (mill); the life and draw
-// sweeps the smoke scenario stages are the last describe (Maggot Carrier,
-// Vision Skeins).
+// forms): Sibsig Icebreakers (discard), Winds of Rebuke (a mill beside
+// another clause); the life and draw sweeps the smoke scenario stages are the
+// last describe (Maggot Carrier, Vision Skeins).
 //
 //  1. GOLDENS — "each opponent" for a drain and for a discard.
 //  2. REFUSALS — the player verbs outside the four, which keep refusing the
