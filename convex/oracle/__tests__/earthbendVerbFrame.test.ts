@@ -146,6 +146,13 @@ describe("earthbend Verb Frame (CR 701.66a)", () => {
         expect(compileCard(oracleCard(sorcery(text))).state).toBe("unparsed");
     });
 
+    // Under an {X} cost the lowering could read X as the announced one, so only
+    // the frame keeps this unprinted form out.
+    it("refuses a bare X even where the cost announces one", () => {
+        const card = { ...sorcery("Earthbend X."), manaCost: "{X}{G}" };
+        expect(compileCard(oracleCard(card)).state).toBe("unparsed");
+    });
+
     it("refuses the mana spent to cast the source on a trigger that is not its own entry", () => {
         expect(
             compileCard(
