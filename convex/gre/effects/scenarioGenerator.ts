@@ -1243,6 +1243,10 @@ interface Requirements {
     /** Players an Op discards from at random: their hand is seeded with
      *  `SMOKE_HAND_SIZE` filler cards (`discardAtRandom`). */
     discardingPlayers: Set<string>;
+    /** Players a script that only mills mills (`recordSeededMill`, a players
+     *  sweep's `mill` body): their library is stocked with `LIBRARY_DEPTH`
+     *  filler cards for the mill to take. */
+    millingPlayers: Set<string>;
     /** Players whose graveyard-bound cards an Op redirects this turn
      *  (`armGraveyardRedirect`): a discard of theirs never reaches the
      *  graveyard the assertion reads. */
@@ -1516,6 +1520,114 @@ function recordMilledSet(
         claimed: false,
     });
     return true;
+}
+
+/**
+ * CR 701.17a — a script whose ONE Op is "<player> mills N cards": held
+ * WITHOUT the `mill` row's skip, so the real mill runs on a library seeded
+ * `LIBRARY_DEPTH` deep and `seededMillAssertion` reads the top N cards into
+ * the graveyard. Only on the top-level walk, for the controller, an opponent
+ * or a targeted player, and a literal count the seeded library holds or an
+ * announced X (CR 107.3a). Any other shape — another Op beside it, a binding,
+ * a runtime player or amount — returns false and keeps the row's skip, whose
+ * argument walk still names a runtime count.
+ */
+function recordSeededMill(
+    op: Extract<EffectOp, { op: "mill" }>,
+    req: Requirements
+): boolean {
+    // `in` reads no field: the op/skip snapshot's bare stub stays a skip.
+    if (
+        !req.sweepsRun ||
+        req.scriptLength !== 1 ||
+        !("player" in op) ||
+        !("count" in op) ||
+        !holdsOnlyKeys(op, ["player", "count"]) ||
+        !isSeededMillPlayer(op.player) ||
+        !isSeededMillCount(op.count, req)
+    )
+        return false;
+    analysePlayer(op.player, req, false);
+    analyseValue(op.count, req);
+    req.millingPlayers.add(assertionPlayerId(op.player));
+    return true;
+}
+
+/** The players a seeded mill names: the controller, an opponent, a targeted
+ *  player — each one seat of the canned scenario. */
+function isSeededMillPlayer(player: EffectPlayerRef): boolean {
+    return (
+        player === "controller" ||
+        player === "opponent" ||
+        (typeof player === "object" &&
+            "target" in player &&
+            holdsOnlyKeys(player, ["target"]))
+    );
+}
+
+/** A mill count the seeded library sizes: a literal it holds, or a chosen-cost
+ *  X the host announces (`SMOKE_CHOSEN_X`, below `LIBRARY_DEPTH`). */
+function isSeededMillCount(count: EffectValue, req: Requirements): boolean {
+    if (typeof count === "number")
+        return Number.isInteger(count) && count >= 1 && count <= LIBRARY_DEPTH;
+    return (
+        req.host.xAnnounced &&
+        typeof count === "object" &&
+        "X" in count &&
+        holdsOnlyKeys(count, ["X"])
+    );
+}
+
+/** CR 701.17a — the top `count` cards of the seeded library left it and are in
+ *  its owner's graveyard, and nothing else left it. Null for any Op but a
+ *  seeded mill (`recordSeededMill`). */
+function seededMillAssertion(
+    op: EffectOp,
+    scenario: Scenario,
+    pre: GameState
+): Assertion | null {
+    if (op.op !== "mill" || op.bindAll !== undefined) return null;
+    const count = predictAmount(op.count, scenario);
+    if (count === null) return null;
+    const pid = assertionPlayerId(op.player);
+    return libraryMillAssertion(`mill ${count}`, [pid], count, pre);
+}
+
+/** CR 701.17a — each of `pids` had the top `count` cards of its pre-resolution
+ *  library (read off `pre` now, top first: resolution mutates it) put into its
+ *  graveyard; the rest of the library stayed. */
+function libraryMillAssertion(
+    label: string,
+    pids: readonly string[],
+    count: number,
+    pre: GameState
+): Assertion {
+    const before = new Map(
+        pids.map((pid) => [
+            pid,
+            findPlayer(pre, pid).library.map((c) => c.id),
+        ])
+    );
+    const libraryIds = (pid: string): readonly string[] => before.get(pid)!;
+    return {
+        label: `${label} puts the top ${count} library card(s) of [${pids.join(", ")}] into the graveyard`,
+        check: (post) => {
+            const bad = pids.filter((pid) => {
+                const ids = libraryIds(pid);
+                const owner = findPlayer(post, pid);
+                const graveyard = new Set(owner.graveyard.map((c) => c.id));
+                const library = owner.library.map((c) => c.id);
+                return (
+                    !ids.slice(0, count).every((id) => graveyard.has(id)) ||
+                    library.join() !== ids.slice(count).join()
+                );
+            });
+            return {
+                ok: bad.length === 0,
+                detail: `library/graveyard wrong for [${bad.join(", ")}]`,
+            };
+        },
+    };
 }
 
 /** CR 305.1 — a `grantCastFromGraveyard { includesLand }` whose `card` is the
@@ -6571,6 +6683,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         if (op.op === "mill") req.milledOps.push(op);
         // A mill a pick from among its cards may claim holds its skip back.
         if (op.op === "mill" && recordMilledSet(op, req)) return;
+        if (op.op === "mill" && recordSeededMill(op, req)) return;
         const row: ScenarioSkipRow = SCENARIO_SKIPS[op.op];
         skipBecause(req, row.code, row.reason);
         return;
@@ -7716,10 +7829,12 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     const p2Hand = seededHand(OPPONENT_ID);
 
     // Libraries for drawing players.
-    const p1Library = req.drawingPlayers.has(CASTER_ID)
+    const stocked = (pid: string): boolean =>
+        req.drawingPlayers.has(pid) || req.millingPlayers.has(pid);
+    const p1Library = stocked(CASTER_ID)
         ? spawnFiller(CASTER_ID, "library", LIBRARY_DEPTH, "gen-lib")
         : [];
-    const p2Library = req.drawingPlayers.has(OPPONENT_ID)
+    const p2Library = stocked(OPPONENT_ID)
         ? spawnFiller(OPPONENT_ID, "library", LIBRARY_DEPTH, "gen-lib")
         : [];
 
@@ -8369,6 +8484,8 @@ type SweepOutcome =
       }
     /** CR 121.1 — each player draws `amount` cards. */
     | { readonly kind: "draw"; readonly amount: EffectValue }
+    /** CR 701.17a — each player mills `amount` cards. */
+    | { readonly kind: "mill"; readonly amount: EffectValue }
     /** CR 119.7 — each player can't gain life, for the rest of the game or,
      *  with a "this turn" duration (CR 514.2), until the cleanup step. */
     | { readonly kind: "lifeLock"; readonly gameLong: boolean }
@@ -8672,7 +8789,10 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
  *  and nothing else. */
 function playerBodyOutcome(
     body: EffectOp
-): Extract<SweepOutcome, { kind: "life" | "draw" | "lifeLock" }> | null {
+): Extract<
+    SweepOutcome,
+    { kind: "life" | "draw" | "mill" | "lifeLock" }
+> | null {
     switch (body.op) {
         case "dealDamage":
             return "player" in body.to &&
@@ -8702,6 +8822,17 @@ function playerBodyOutcome(
                 ) &&
                 holdsOnlyKeys(body, ["player", "count"])
                 ? { kind: "draw", amount: body.count }
+                : null;
+        // A literal count past the seeded library would mill it out, not
+        // show the mill.
+        case "mill":
+            return isEachRef(body.player) &&
+                isLiteralOrX(body.count) &&
+                !(
+                    typeof body.count === "number" && body.count > LIBRARY_DEPTH
+                ) &&
+                holdsOnlyKeys(body, ["player", "count"])
+                ? { kind: "mill", amount: body.count }
                 : null;
         // CR 119.7 — the lock is a `cantGainLife` restriction on each seat,
         // read back off `state.playerRestrictions`.
@@ -9023,12 +9154,20 @@ function planSweep(
         if (destroyed !== null) return null;
         const outcome = playerBodyOutcome(body);
         if (outcome === null) return null;
+        // CR 701.17a — a mill only as the script's one Op, so nothing else
+        // moves a library or graveyard card the assertion reads.
+        if (outcome.kind === "mill" && req.scriptLength !== 1) return null;
         if (outcome.kind !== "lifeLock")
             analyseValue(outcome.amount, req, true);
         // CR 121.1 — every seat draws, so every seat's library is stocked.
         if (outcome.kind === "draw") {
             req.drawingPlayers.add(CASTER_ID);
             req.drawingPlayers.add(OPPONENT_ID);
+        }
+        // CR 701.17a — every seat mills its own stocked library.
+        if (outcome.kind === "mill") {
+            req.millingPlayers.add(CASTER_ID);
+            req.millingPlayers.add(OPPONENT_ID);
         }
         return { op, outcome, seats: [], excludesSource: false };
     }
@@ -9900,6 +10039,7 @@ function sweepCheckFor(
         }
         case "life":
         case "draw":
+        case "mill":
         case "lifeLock":
         case "returnFromExile":
             return () => false;
@@ -10112,7 +10252,8 @@ function sweepAssertion(
     const amount =
         outcome.kind === "damage" ||
         outcome.kind === "life" ||
-        outcome.kind === "draw"
+        outcome.kind === "draw" ||
+        outcome.kind === "mill"
             ? predictAmount(outcome.amount, scenario)
             : null;
     if (outcome.kind === "life") {
@@ -10178,6 +10319,16 @@ function sweepAssertion(
                 };
             },
         };
+    }
+    // CR 701.17a — each seat's top cards went to its own graveyard.
+    if (outcome.kind === "mill") {
+        if (amount === null) return null;
+        return libraryMillAssertion(
+            `forEach player mills ${amount}:`,
+            [CASTER_ID, OPPONENT_ID],
+            amount,
+            pre
+        );
     }
     // CR 121.1 — each seat's hand grows by the count, drawn off its library.
     if (outcome.kind === "draw") {
@@ -12828,6 +12979,12 @@ function planWith(
             assertions.push(milledBy);
             continue;
         }
+        // A seeded mill (`recordSeededMill`), the other table row that runs.
+        const seededMill = seededMillAssertion(op, built, built.state);
+        if (seededMill !== null) {
+            assertions.push(seededMill);
+            continue;
+        }
         const copied = tokenCopyAssertion(op, built, built.state);
         if (copied !== null) {
             assertions.push(copied);
@@ -12965,6 +13122,7 @@ function emptyRequirements(
         drawingPlayers: new Set(),
         floatingManaPlayers: new Set(),
         discardingPlayers: new Set(),
+        millingPlayers: new Set(),
         redirectedPlayers: new Set(),
         countSets: [],
         skips: [],
