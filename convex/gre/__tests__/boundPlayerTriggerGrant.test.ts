@@ -24,8 +24,10 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
+import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { validateEffectScript } from "../effects/validate";
 import { compactState, expandState } from "../serialize";
+import { specFromState } from "../scenarioBuilder";
 import {
     applyControlChange,
     getPlayer,
@@ -36,7 +38,6 @@ import {
 } from "../state";
 
 const GRANTER_ID = "00000000-0000-4000-8000-00003379a001";
-const BEAR_ID = "00000000-0000-4000-8000-00003379a002";
 const GRANT_ID = "bound-player-upkeep-ping";
 
 const TEMPLATE = phaseTrigger({
@@ -71,20 +72,8 @@ function granter(capture?: Record<string, unknown>): CardDefinition {
     } as CardDefinition;
 }
 
-preloadDefinitions([
-    granter({ $p: { target: 1 } }),
-    {
-        id: BEAR_ID,
-        name: "Synthetic Bear",
-        rarity: "common",
-        oracleText: "",
-        manaCost: { G: 1 },
-        types: ["Creature"],
-        subtypes: ["Bear"],
-        power: 2,
-        toughness: 2,
-    } as CardDefinition,
-]);
+preloadDefinitions([granter({ $p: { target: 1 } })]);
+const BEAR_ID = grizzlyBears().id;
 
 /** p1 casts the granter on their OWN bear, freezing p2: the frozen player is
  *  neither the granting object's controller nor the permanent's. */
@@ -187,6 +176,14 @@ describe("a granted trigger reads a player frozen when the grant was created (CR
         const reloaded = expandState(compactState(state));
         resolveTopOfStack(reloaded);
         expect(life(reloaded, "p2")).toBe(19);
+    });
+
+    it("the scenario lowering reports the frozen payload as dropped, never rebuilds it unbound (ADR 0189)", () => {
+        const state = grantedBoard();
+        // The synthetic granter is no catalogue name; the grant outlives it.
+        getPlayer(state, "p1").graveyard = [];
+        const { dropped } = specFromState(state, { mySeatId: "p1" });
+        expect(dropped.join("\n")).toContain("frozen payload");
     });
 
     it("a grant without the payload fires on no step — fail closed, never the controller", () => {
