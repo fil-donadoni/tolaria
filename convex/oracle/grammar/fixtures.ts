@@ -33,6 +33,9 @@ export interface GoldenFixture {
 const TOLARIA_WEST_TEXT =
     "This land enters tapped.\n{T}: Add {U}.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with mana value 0, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)";
 
+const BLOOD_CURDLE_TEXT =
+    "Destroy target creature. Put a menace counter on a creature you control. (It can't be blocked except by two or more creatures.)";
+
 const VEIL_OF_SUMMER_TEXT =
     "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.)";
 
@@ -18858,6 +18861,55 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
+        },
+    },
+    // CR 608.2d + CR 122.1 — "Put a <kind> counter on a creature you
+    // control": the controller picks one of their own creatures as the spell
+    // resolves and the counter goes on it. The pick lowers to a `choice` and a
+    // `forEach` over its bound result, a runtime-selected set the canned
+    // smoke scenario does not model.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "8b50de69-121a-48c4-bd7c-c8858f35f6ed",
+            name: "Blood Curdle",
+            manaCost: "{3}{B}",
+            typeLine: "Instant",
+            oracleText: BLOOD_CURDLE_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Blood Curdle",
+            types: ["Instant"],
+            manaCost: { X: 3, B: 1 },
+            oracleText: BLOOD_CURDLE_TEXT,
+            effects: [
+                { op: "destroy", target: { target: 0 } },
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                    count: 1,
+                    prompt: "Put a menace counter on a creature you control.",
+                    bind: "$chosen1",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$chosen1" },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "menace",
+                            target: { ref: "$each" },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
         },
     },
 ]);

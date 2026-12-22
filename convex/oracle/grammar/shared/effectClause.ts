@@ -505,6 +505,19 @@ export type SubjectIR =
      */
     | ({ readonly kind: "mass" } & MassSubjectIR)
     /**
+     * CR 608.2d — "a creature you control": ONE untargeted permanent of the
+     * controller's, picked as the effect applies (the filter is
+     * `readOwnPermanentChoice`'s). Read only by the counters verb, whose
+     * lowering raises the pick and puts the counters on it; every other verb
+     * keeps reading `subjectRule` and so never sees one. `prompt` is the
+     * sentence the pick is asked for.
+     */
+    | {
+          readonly kind: "own-permanent-choice";
+          readonly filter: EffectCardFilter;
+          readonly prompt: string;
+      }
+    /**
      * CR 601.2c + CR 107.3a — "X target nonland permanents": ONE announced
      * group whose width is the cast's X ("the number of targets will be
      * defined by the spell's text"), every member a battlefield permanent the
@@ -5849,6 +5862,29 @@ function equippedHostSubject(
     if (uncapitalise(span) !== "equipped creature") return null;
     if ((ctx as ParseContext).equipmentHost !== true) return null;
     return ok({ kind: "host" as const });
+}
+
+/**
+ * CR 608.2d — "a creature you control" as the object of the counters verb: ONE
+ * untargeted permanent of the controller's, picked as the effect applies.
+ * Like {@link equippedHostSubject}, deliberately NOT a branch of
+ * {@link subjectRule}; only the counters verb asks for it. A phrase that is
+ * not one own permanent ("two creatures you control") is not this reader's.
+ */
+function ownPermanentChoiceSubject(
+    span: string,
+    sentence: string,
+    ctx: unknown
+): RuleResult<SubjectIR> | null {
+    // A phrase the reader refuses falls through to `subjectRule`, which
+    // keeps the refusal it always gave.
+    const filter = readOwnPermanentChoice(span, ctx);
+    if (filter === null || !filter.ok) return null;
+    return ok({
+        kind: "own-permanent-choice" as const,
+        filter: filter.value,
+        prompt: `${sentence}.`,
+    });
 }
 
 /** A target requirement's card types, the one-type spelling widened. */
@@ -12107,6 +12143,7 @@ function effectSentence(
             eachOfTargetsSubject(counters[3]!, ctx) ??
             equippedHostSubject(counters[3]!, ctx) ??
             hostSubject(counters[3]!, ctx, EITHER_SITE) ??
+            ownPermanentChoiceSubject(counters[3]!, span, ctx) ??
             subjectRule.run(counters[3]!, ctx);
         if (!subject.ok) return subject;
         return ok({
