@@ -259,6 +259,13 @@
             "needsSetup": false
         }
     ],
+    "Creeping Tar Pit": [
+        {
+            "label": "dead-step animation: animates Creeping Tar Pit before its own attack",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Damnation": [
         {
             "label": "dominance NEGATIVE CONTROL: still casts Damnation into a real board",
@@ -634,6 +641,13 @@
             "needsSetup": false
         }
     ],
+    "Great Hall of the Biblioplex": [
+        {
+            "label": "dead-step animation: animates Great Hall of the Biblioplex at the opponent's end step",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Green Sun's Zenith": [
         {
             "label": "X spell: Green Sun's Zenith finds the Bears at X = 2",
@@ -967,6 +981,13 @@
     "Loot, the Pathfinder": [
         {
             "label": "Exhaust: Loot, the Pathfinder activates its damage ability for lethal (CR 702.177a)",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Lutri, the Spellchaser": [
+        {
+            "label": "copy-spell ETB: flashes the creature in to copy its own lethal burn spell",
             "tier": "must",
             "needsSetup": false
         }
