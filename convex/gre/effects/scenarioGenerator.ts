@@ -2784,6 +2784,8 @@ const EVENT_PLAYER_ID = OPPONENT_ID;
 /** The spell a seeded `SPELL_CAST` names: an id on no stack. Nothing reads it —
  *  a script reading `$event.spell` has no builder here. */
 const EVENT_SPELL_ID = "gen-event-spell";
+/** The tapped permanent a seeded PERMANENT_TAPPED event names (on no board). */
+const EVENT_TAPPED_PERMANENT_ID = "gen-tapped-permanent";
 
 /**
  * The firing events the canned scenario can build to name a PLAYER
@@ -2822,6 +2824,20 @@ const EVENT_PLAYER_BUILDERS: Partial<
             target: { type: "player", id: playerId },
             amount: SMOKE_EVENT_AMOUNT,
             isCombat: true,
+        }),
+    },
+    // CR 106.12 + CR 605.4a — "that player" / "its controller" behind a
+    // tapped-for-mana head: the tapped permanent's controller. The permanent
+    // is an id on no board; it produced one {G}.
+    PERMANENT_TAPPED: {
+        controllerId: (playerId) => ({
+            type: "PERMANENT_TAPPED",
+            permanentId: EVENT_TAPPED_PERMANENT_ID,
+            controllerId: playerId,
+            permanentTypes: ["Land"],
+            permanentSubtypes: ["Forest"],
+            forMana: true,
+            manaProduced: { G: 1 },
         }),
     },
     // CR 603.10a — "that creature's controller": the player who controlled
@@ -3049,14 +3065,6 @@ const SCENARIO_SKIPS = {
     // the departure event), and the canned generator seeds neither: its
     // filler permanents carry no counters and it fires no departure. Covered
     // by the Op's hand-written interpreter test (`moveCounters.test.ts`).
-    // CR 106.1b + CR 605.4a — the Op reads the firing PERMANENT_TAPPED
-    // event's `manaProduced`, which the canned generator never seeds (its
-    // tap events carry no produced mana), so the run would add nothing.
-    // Covered by the Op's interpreter test (`addManaOfProducedType.test.ts`).
-    addManaOfProducedType: {
-        code: "op-own-tests",
-        reason: `Op "addManaOfProducedType" reads the mana the firing tap produced, which the canned generator never seeds — covered by the Op's interpreter test`,
-    },
     moveCounters: {
         code: "op-own-tests",
         reason: `Op "moveCounters" reads counters on its source / departed object that the canned generator never seeds — covered by the Op's interpreter test`,
@@ -6958,6 +6966,25 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                 }
             }
             return;
+        case "addManaOfProducedType": {
+            // CR 106.1b + CR 605.4a — the Op reads the mana the FIRING tap
+            // produced, so the scenario fires a seeded tap event (one {G})
+            // even when the recipient is the controller and no `$event`
+            // field names it. A host that fires no tap has none to seed.
+            const recipient = op.player ?? "controller";
+            analysePlayer(recipient, req, false);
+            if (req.eventPlayer === undefined) {
+                const tap = eventPlayerFor(req, "$event.controllerId");
+                if (tap === undefined)
+                    skipBecause(
+                        req,
+                        "unmodelled-object-or-zone",
+                        `Op "addManaOfProducedType" reads a tap event this host does not fire`
+                    );
+                else recordEventPlayer(req, tap);
+            }
+            return;
+        }
         case "drainManaPool": {
             // CR 106.4 (issue #5260) — the pool empties. The recipient is
             // seeded with floating mana so the emptying is observable; a ref
@@ -11543,6 +11570,23 @@ const OP_ASSERTORS: AssertorTable = {
                 return {
                     ok: before > 0 && after === 0 && restricted === 0,
                     detail: `pool ${before} → ${after}, ${restricted} restricted unit(s)`,
+                };
+            },
+        };
+    },
+    // addManaOfProducedType: the seeded tap produced one {G}, the only type,
+    // so the recipient's green pool grows by one with no choice (CR 106.1b).
+    addManaOfProducedType(rawOp, _scenario, pre) {
+        const op = rawOp as Extract<EffectOp, { op: "addManaOfProducedType" }>;
+        const pid = assertionPlayerId(op.player ?? "controller");
+        const before = findPlayer(pre, pid).manaPool.G ?? 0;
+        return {
+            label: `addManaOfProducedType {G} to player ${pid}`,
+            check: (post) => {
+                const after = findPlayer(post, pid).manaPool.G ?? 0;
+                return {
+                    ok: after === before + 1,
+                    detail: `G pool ${before} → ${after}`,
                 };
             },
         };
