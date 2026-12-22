@@ -140,6 +140,15 @@ describe("generated vector — a seat that has lost the game (issue #13882)", ()
         expect(
             spellOnStack(1, [{ ...loss, player: "opponent" } as EffectOp])
         ).toEqual(lostNone);
+        // "That player" of a trigger may be the other seat: not read.
+        expect(
+            spellOnStack(1, [
+                {
+                    ...loss,
+                    player: { ref: "$event.activePlayerId" },
+                } as EffectOp,
+            ])
+        ).toEqual(lostNone);
         expect(
             spellOnStack(1, [
                 {
