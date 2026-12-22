@@ -1263,6 +1263,9 @@ export function tokenDefinitionId(spec: TokenSpec): string {
         spec.copiableEntersWithCounters.length > 0
             ? spec.copiableEntersWithCounters
             : undefined;
+    // 21st segment (index 20, CR 702.5a) — an Aura token's enchant ability
+    // (`TokenSpec.enchant`), comma-joined card types. Appended only when
+    // present, like the four before it.
     // The trailing optional segments, in index order: each is written only
     // when it or a LATER one is present (earlier absent ones hold their slot
     // empty), so an id minted without any of them stays byte-identical.
@@ -1273,11 +1276,33 @@ export function tokenDefinitionId(spec: TokenSpec): string {
         copiableCounters
             ? encodeURIComponent(JSON.stringify(copiableCounters))
             : "",
+        (spec.enchant ?? []).join(","),
     ];
     let lastPresent = optionalTail.length - 1;
     while (lastPresent >= 0 && optionalTail[lastPresent] === "") lastPresent--;
     parts.push(...optionalTail.slice(0, lastPresent + 1));
     return `token:${parts.join("|")}`;
+}
+
+/** CR 702.5a — a token's enchant ability as its synthesized definition carries
+ *  it: the `targetRequirement` a printed Aura declares, the one field
+ *  `resolveEnchantRestriction` reads a printed enchant clause from. Shared by
+ *  the registration (`createTokenPermanents`) and the cold decode. */
+export function tokenEnchantRequirement(
+    enchant: readonly CardType[] | undefined
+): Pick<ExpandedCardDefinition, "targetRequirement"> {
+    if (!enchant?.length) return {};
+    return {
+        targetRequirement: {
+            type: enchant.length === 1 ? enchant[0] : enchant.slice(),
+            count: 1,
+        },
+    };
+}
+
+/** The enchant types a token id encodes (its 21st segment). */
+function tokenEnchantOfParts(parts: readonly string[]): CardType[] {
+    return (parts[20] ?? "").split(",").filter(Boolean) as CardType[];
 }
 
 /** Sentinel definition id for a face-down permanent (CR 708.2): a 2/2
@@ -1720,6 +1745,7 @@ function maybeSynthesizeToken(cardId: string): ExpandedCardDefinition | null {
             ? { triggeredAbilities }
             : {}),
         ...(chapterAbilities ? { chapterAbilities } : {}),
+        ...tokenEnchantRequirement(tokenEnchantOfParts(parts)),
         ...(copiableEntersWithCounters
             ? { entersWith: { counters: copiableEntersWithCounters } }
             : {}),
@@ -1783,6 +1809,7 @@ function decodeTokenSpec(defId: string): TokenSpec | undefined {
     const copiableEntersWithCounters = decodeJson<
         NonNullable<TokenSpec["copiableEntersWithCounters"]>
     >(parts[19]);
+    const enchant = tokenEnchantOfParts(parts);
     const spec: TokenSpec = {
         name: def.name,
         types: def.types.slice(),
@@ -1818,6 +1845,7 @@ function decodeTokenSpec(defId: string): TokenSpec | undefined {
         ...(copiableEntersWithCounters?.length
             ? { copiableEntersWithCounters }
             : {}),
+        ...(enchant.length > 0 ? { enchant } : {}),
     };
     return tokenDefinitionId(spec) === defId ? spec : undefined;
 }

@@ -46,9 +46,14 @@
  *    is the creating effect modifying the token as it is created (CR 111.10:
  *    "The effect that creates a predefined token may also modify or add to
  *    the predefined characteristics"). A name the table does not define
- *    (Vibranium, Incubator, a Role) is refused, never read as a creature subtype. The
+ *    (Vibranium, Incubator) is refused, never read as a creature subtype. The
  *    count is a printed cardinal or the announced X (CR 107.3); "that many",
  *    "half X" and every other count are refused.
+ *
+ *  - `Create a <Name> Role token attached to <object>` — a ROLE token
+ *    (CR 111.10j…r), an Aura that enters attached (CR 303.4i). The Role is
+ *    looked up in the engine's Role table (`ROLE_TOKEN_SPECS`); the object is
+ *    returned as printed for `effectClause.ts` to read.
  *
  * Singular and plural must agree with the count ("a … token", "two …
  * tokens"): a disagreement is a line we have misread, not a typo to forgive.
@@ -56,7 +61,9 @@
 
 import {
     predefinedTokenName,
+    roleTokenName,
     type PredefinedTokenName,
+    type RoleTokenName,
 } from "../../../cards/sharedTokens";
 import type { Color } from "../../../cards/types";
 import type { KeywordIR } from "../ir";
@@ -346,6 +353,25 @@ function readPredefined(
         count: { kind: "fixed" as const, value: count },
         tapped,
     });
+}
+
+const CREATE_ROLE = /^Create a (.+) Role token attached to (.+)$/;
+
+/**
+ * CR 111.10k + CR 303.4i — "Create a <Name> Role token attached to <object>":
+ * the Role must be one the engine defines, the object is left for the caller's
+ * subject rule. `null` = not a Role sentence.
+ */
+export function roleTokenRule(span: string): RuleResult<{
+    readonly role: RoleTokenName;
+    readonly object: string;
+}> | null {
+    const match = span.match(CREATE_ROLE);
+    if (match === null) return null;
+    const role = roleTokenName(match[1]!);
+    if (role === null)
+        return fail(`"${match[1]}" is not a Role the engine defines`, span);
+    return ok({ role, object: match[2]! });
 }
 
 /**

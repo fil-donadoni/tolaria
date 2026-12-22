@@ -1450,6 +1450,7 @@ function isEffectTokenSpec(value: unknown): boolean {
         "colors",
         "staticAbilities",
         "staticEffectKeys",
+        "enchant",
         "imagePrintId",
         "activatedAbilities",
         "triggeredAbilities",
@@ -1488,6 +1489,15 @@ function isEffectTokenSpec(value: unknown): boolean {
     if (
         "staticEffectKeys" in s &&
         !isStringArray(s.staticEffectKeys, TOKEN_STATIC_EFFECT_KEYS)
+    ) {
+        return false;
+    }
+    // CR 702.5a — only an Aura has an enchant ability.
+    if (
+        "enchant" in s &&
+        (!isNonEmptyStringArray(s.enchant, TOKEN_CARD_TYPES) ||
+            !Array.isArray(s.subtypes) ||
+            !s.subtypes.includes("Aura"))
     ) {
         return false;
     }
@@ -6313,6 +6323,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             count: isEffectValue,
             bind: bindingDeclaration("snapshot"),
             bindAll: bindingDeclaration("picks"),
+            // CR 303.4i — what an Aura token enters attached to.
+            attachTo: isObjectSelector,
+        },
+        check: (entry) => {
+            const token = entry.token as Record<string, unknown> | undefined;
+            const isAuraToken = token?.enchant !== undefined;
+            return isAuraToken === (entry.attachTo !== undefined)
+                ? []
+                : [
+                      'field "attachTo" and "token.enchant" require each other: an Aura token enters attached to an object (CR 303.4i)',
+                  ];
         },
     },
     // CR 707.2 + CR 111.1 (issue #1459) — create token COPIES of a runtime

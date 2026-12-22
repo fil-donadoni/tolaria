@@ -74,6 +74,7 @@ import {
     registerTokenDefinition,
     tokenCostAndColors,
     tokenDefinitionId,
+    tokenEnchantRequirement,
     tryGetDefinition,
     isPrintedInSet as isCardPrintedInSet,
 } from "../cards";
@@ -20099,7 +20100,13 @@ export function buildSpellContext(
         // sources' lord-style grants reach the new token via
         // `applyExistingGrantsTo` (CR 611). CR 704.5d cleanup is handled by
         // `checkTokenExistenceSBA` if the token ever leaves the battlefield.
-        createToken(spec, controllerId, count = 1, createdBy): string[] {
+        createToken(
+            spec,
+            controllerId,
+            count = 1,
+            createdBy,
+            attachTo
+        ): string[] {
             // ADR 0140 §6 (issue #4120) — the engine is blind to prints: it
             // stamps the printing the token came from (the creating object's
             // chosen `imagePrintId`, else its Card ID) as the opaque cosmetic
@@ -20128,7 +20135,8 @@ export function buildSpellContext(
                 sourcePrintId ? { ...spec, sourcePrintId } : spec,
                 controllerId,
                 count,
-                createdBy
+                createdBy,
+                attachTo !== undefined ? { attachTo } : undefined
             );
         },
         createEmblem(emblemId, ownerId): string {
@@ -25159,6 +25167,9 @@ export function createTokenPermanents(
          *  entry, and `specFromState` → reload doubles it again on every round
          *  trip. Every real creation leaves it unset. */
         placement?: boolean;
+        /** CR 303.4i — the permanent an Aura token enters attached to. When
+         *  the token can't legally enchant it, no token is created. */
+        attachTo?: string;
     }
 ): string[] {
     // CR 702.73a — a token created "with changeling" is every creature type, and
@@ -25249,6 +25260,8 @@ export function createTokenPermanents(
         ...(entryStaticEffects.length > 0
             ? { staticEffects: entryStaticEffects }
             : {}),
+        // CR 702.5a — an Aura token's enchant ability.
+        ...tokenEnchantRequirement(spec.enchant),
         // CR 712 (issue #1210, ADR 0067) — a double-faced token's back face
         // (the Incubator's "{2}: Transform this artifact" → a Construct
         // creature token). `transformPermanent` (`gre/transform.ts`) reads
@@ -25355,6 +25368,14 @@ export function createTokenPermanents(
         // CR 702.145b / 707.8a — a token copy of a daybound creature is itself
         // double-faced. A PLACED token already shows the face its board says.
         if (!opts?.placement) enterNightFaceUp(state, token);
+        // CR 303.4i — "attached to <object>": the host is settled before the
+        // token enters, by the one predicate every non-cast Aura entry uses,
+        // and a token that can't enchant it isn't created.
+        if (opts?.attachTo !== undefined) {
+            const host = resolveAuraHostCandidate(state, token, opts.attachTo);
+            if (!host) break;
+            token.attachedTo = host.id;
+        }
         // CR 614.12 — a token copy of a full-text permanent enters presenting
         // the text it will have on the battlefield, so the entry counters
         // below and the chokepoint read the presented card.
@@ -25558,12 +25579,14 @@ export function createTokenPermanents(
             permanentId: ids[i],
         });
     }
-    if (effectiveCount > 0) {
+    // `ids` holds every created token; it is shorter than `effectiveCount` only
+    // when an Aura token could not be created (CR 303.4i).
+    if (ids.length > 0) {
         state.pendingEvents = (state.pendingEvents ?? []).concat([
             {
                 type: "TOKENS_CREATED",
                 controllerId,
-                count: effectiveCount,
+                count: ids.length,
                 types: spec.types.slice(),
                 subtypes: tokenSubtypes.slice(),
             },

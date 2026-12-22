@@ -94,7 +94,10 @@ import type {
     CreatePredefinedTokenIR,
     LinkedExileTokenIR,
 } from "./grammar/shared/tokenSpec";
-import { PREDEFINED_TOKEN_SPECS } from "../cards/sharedTokens";
+import {
+    PREDEFINED_TOKEN_SPECS,
+    ROLE_TOKEN_SPECS,
+} from "../cards/sharedTokens";
 import type { ZoneRefIR } from "./grammar/shared/zoneRef";
 import type { QuotedAbilityIR } from "./grammar/shared/staticClause";
 
@@ -4707,6 +4710,20 @@ function lowerSentenceBody(
         case "create-token":
             if ("linkedExileToken" in sentence)
                 return lowerLinkedExileToken(sentence.linkedExileToken, site);
+            if ("role" in sentence) {
+                // CR 303.4i — the Role enters attached to the object, so the
+                // sentence is one Op, never a creation and an attachment.
+                const host = objectSelector(sentence.attachedTo, slots, site);
+                if (!host.ok) return host;
+                return lowered([
+                    {
+                        op: "createToken",
+                        token: structuredClone(ROLE_TOKEN_SPECS[sentence.role]),
+                        controller: "controller",
+                        attachTo: host.value,
+                    },
+                ]);
+            }
             return "predefined" in sentence
                 ? lowerPredefinedToken(sentence, site)
                 : lowerCreateToken(sentence, walk, site);

@@ -380,6 +380,39 @@ export function checkAttachmentSBA(state: GameState): boolean {
     return toDetach.length > 0;
 }
 
+/**
+ * CR 704.5z / CR 303.7a — if a permanent has more than one Role controlled by
+ * the same player attached to it, each of those Roles except the one with the
+ * most recent timestamp is put into its owner's graveyard. The timestamp is
+ * `staticSeq` (CR 613.7): minted as the Role starts applying to its host, and
+ * again if it is moved to another one (CR 701.3c). A tie keeps the later one
+ * on the battlefield, which entered last.
+ */
+export function checkRoleUniquenessSBA(state: GameState): boolean {
+    let newest: Map<string, CardInstanceState> | undefined;
+    const doomed: string[] = [];
+    for (let i = 0; i < state.players.length; i++) {
+        const cardList = state.players[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const role = cardList[j];
+            if (!role.attachedTo || !role.subtypes.includes("Role")) continue;
+            newest ??= new Map();
+            const key = `${role.controllerId}|${role.attachedTo}`;
+            const kept = newest.get(key);
+            if (kept && (kept.staticSeq ?? 0) > (role.staticSeq ?? 0)) {
+                doomed.push(role.id);
+                continue;
+            }
+            if (kept) doomed.push(kept.id);
+            newest.set(key, role);
+        }
+    }
+    for (let i = 0; i < doomed.length; i++) {
+        removePermanentTo(state, doomed[i], "graveyard");
+    }
+    return doomed.length > 0;
+}
+
 /** CR 702.16c with the 702.16n exemption: true when the aura's color matches
  *  a protection the host has AND the aura does not carry the self-remove
  *  exemption. */
@@ -1279,6 +1312,8 @@ function checkStateBasedActionsInner(state: GameState): void {
                 // of the Aura attachment SBA above: detach-in-place instead of
                 // graveyard-bound.
                 zoneActed = checkAttachmentSBA(state) || zoneActed;
+                // CR 704.5z — one Role per controller on each permanent.
+                zoneActed = checkRoleUniquenessSBA(state) || zoneActed;
                 zoneActed = checkConditionalControlChanges(state) || zoneActed;
                 // CR 611.2b — a "for as long as <it> remains attached" copy
                 // ends once the attachment SBA above (or any earlier action)
