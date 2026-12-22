@@ -6395,7 +6395,11 @@ function samePayload(
     a: TriggerGrantPayload | undefined,
     b: TriggerGrantPayload | undefined
 ): boolean {
-    return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+    const left = Object.keys(a ?? {});
+    if (left.length !== Object.keys(b ?? {}).length) return false;
+    return left.every(
+        (key) => JSON.stringify(a![key]) === JSON.stringify(b?.[key])
+    );
 }
 
 /** The next free CR 613.7 timestamp: one past every stamp on the board. The
