@@ -72,7 +72,10 @@ const LAND_DROP =
 
 /** The board after the bot's land drop and after its pass, as the Playbook
  *  reads them, with the bot at `life`. */
-function landDropBoards(life: number): { drop: number; pass: number } {
+function landDropBoards(
+    life: number,
+    column: string
+): { drop: number; pass: number } {
     const scenario = findBladeScenario(LAND_DROP);
     if (!scenario) throw new Error("blade entry not found");
     const state = buildBladeState({
@@ -84,7 +87,7 @@ function landDropBoards(life: number): { drop: number; pass: number } {
         const move = enumerateMoves(state, botId).find((m) => m.kind === kind);
         if (!move) throw new Error(`no ${kind} move`);
         const after = candidateSettledState(state, botId, move);
-        return countOf(generatedVector(after, botId), "lostGame.self");
+        return countOf(generatedVector(after, botId), column);
     };
     return { drop: read("play-land"), pass: read("pass") };
 }
@@ -161,7 +164,21 @@ describe("generated vector — a seat that has lost the game (issue #13882)", ()
     });
 
     it("the must position: the land drop that kills the bot reads as a loss, the pass does not", () => {
-        expect(landDropBoards(1)).toEqual({ drop: 1, pass: 0 });
-        expect(landDropBoards(2)).toEqual({ drop: 0, pass: 0 });
+        expect(landDropBoards(1, "lostGame.self")).toEqual({
+            drop: 1,
+            pass: 0,
+        });
+        expect(landDropBoards(2, "lostGame.self")).toEqual({
+            drop: 0,
+            pass: 0,
+        });
+    });
+
+    it("the life a seat has left counts what its own trigger on the stack takes", () => {
+        // The store holds no loss still on the stack, so a fit learns none:
+        // `selfHarm.lifeLeft` is where it has learned that nothing is left.
+        const column = "selfHarm.lifeLeft.self";
+        expect(landDropBoards(1, column)).toEqual({ drop: 0, pass: 1 });
+        expect(landDropBoards(12, column)).toEqual({ drop: 11, pass: 12 });
     });
 });

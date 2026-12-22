@@ -543,7 +543,7 @@ the forecast of a declared attack before blocks, read off
 family (issue #13881) says what a side's own permanents' "at the beginning of"
 triggers take from it, one firing each: the damage and the life loss they aim
 at their controller (Mana Crypt's 3 on a lost flip, Sulfuric Vortex's 2 on its
-controller's upkeep), and `selfHarm.lifeLeft`, the side's life after both — a
+controller's upkeep), and `selfHarm.lifeLeft`, the side's life after both and after what its own objects on the stack are sure to take — a
 tree splits on one column at a time, so the comparison with `life` is a
 column of its own. The `leaving.*` grid (issue #13933) reads a permanent that
 will leave the battlefield this turn whatever its controller does — lethal

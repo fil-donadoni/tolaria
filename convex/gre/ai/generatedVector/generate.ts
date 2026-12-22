@@ -969,9 +969,16 @@ function addCombatForecast(
 
 /** The `selfHarm` family (issue #13881): the most life `player`'s own
  *  permanents' step triggers take from it, by damage and by life loss
- *  (`profile.ts`, `selfHarmOf`), and its life after both. A face-down
- *  permanent reads nothing, as it reads no Op. */
-function addSelfHarm(run: Run, player: PlayerState, side: number): void {
+ *  (`profile.ts`, `selfHarmOf`), and its life after both and after
+ *  `onStack`, what its own objects on the stack are sure to take
+ *  (`selfHarmOnStack`, issue #13882). A face-down permanent reads nothing, as
+ *  it reads no Op. */
+function addSelfHarm(
+    run: Run,
+    player: PlayerState,
+    onStack: number,
+    side: number
+): void {
     let damage = 0;
     let lifeLoss = 0;
     for (let i = 0; i < player.battlefield.length; i++) {
@@ -996,7 +1003,7 @@ function addSelfHarm(run: Run, player: PlayerState, side: number): void {
     add(
         run,
         columnAt(layout, "selfHarm", SELF_HARM_POSITION.lifeLeft, side),
-        player.life - damage - lifeLoss
+        player.life - damage - lifeLoss - onStack
     );
 }
 
@@ -1025,19 +1032,22 @@ function selfHarmOnStack(state: GameState, player: PlayerState): number {
 /** Issue #13882 — whether `player` has lost the game on this board: the
  *  engine recorded it (a draw is no loss, CR 104.4a); or the player meets a
  *  loss condition the state-based actions have not been asked about yet
- *  (CR 704.5a, 704.5b, 704.5c); or its own objects on the stack are sure to
- *  take its last life — a move's trigger waits on the stack when the board
- *  after the move is read, and the life total still shows what it had. The
- *  engine's own check answers, on a copy, so an effect that says the player
- *  doesn't lose (CR 614.1) is respected; the copy is made only for a player
- *  who meets a condition. Not read: a shield that would prevent the damage,
- *  an answer the player could still give, life it gains before the loss, and
- *  what an opponent's object on the
- *  stack will do to the player. */
-function hasLostGameOnBoard(state: GameState, player: PlayerState): boolean {
+ *  (CR 704.5a, 704.5b, 704.5c); or `harm` — what its own objects on the
+ *  stack are sure to take (`selfHarmOnStack`) — is its last life: a move's
+ *  trigger waits on the stack when the board after the move is read, and the
+ *  life total still shows what it had. The engine's own check answers, on a
+ *  copy, so an effect that says the player doesn't lose (CR 614.1) is
+ *  respected; the copy is made only for a player who meets a condition. Not
+ *  read: a shield that would prevent the damage, an answer the player could
+ *  still give, life it gains before the loss, and what an opponent's object
+ *  on the stack will do to the player. */
+function hasLostGameOnBoard(
+    state: GameState,
+    player: PlayerState,
+    harm: number
+): boolean {
     const over = state.gameOver;
     if (over) return over.isDraw !== true && over.loserId === player.id;
-    const harm = selfHarmOnStack(state, player);
     if (
         player.life - harm > 0 &&
         player.hasDrawnFromEmpty !== true &&
@@ -1177,8 +1187,9 @@ function addPlayer(
         addPermanentCounters(run, card, side);
         addStatuses(run, card, side);
     }
-    addSelfHarm(run, player, side);
-    if (hasLostGameOnBoard(state, player)) {
+    const onStack = selfHarmOnStack(state, player);
+    addSelfHarm(run, player, onStack, side);
+    if (hasLostGameOnBoard(state, player, onStack)) {
         add(run, columnAt(layout, "lostGame", side), 1);
     }
     for (let i = 0; i < player.graveyard.length; i++) {

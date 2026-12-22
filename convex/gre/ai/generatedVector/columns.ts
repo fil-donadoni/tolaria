@@ -198,8 +198,9 @@ export type CombatMeasure = (typeof COMBAT_MEASURES)[number];
  *  - `damage` — the damage they deal it (CR 120.3a), and `lifeLoss` — the
  *    life they make it lose (CR 119.3), apart: a prevention effect watches
  *    for damage (CR 615.1), never for life loss;
- *  - `lifeLeft` — the side's life minus both: what one firing of each leaves
- *    it. A tree splits on one column at a time and cannot subtract two, so
+ *  - `lifeLeft` — the side's life minus both, and minus what its own objects
+ *    on the stack are sure to take from it (issue #13882): what one firing of
+ *    each leaves it. A tree splits on one column at a time and cannot subtract two, so
  *    the comparison with `life` is a column of its own. */
 export const SELF_HARM_MEASURES = ["damage", "lifeLoss", "lifeLeft"] as const;
 export type SelfHarmMeasure = (typeof SELF_HARM_MEASURES)[number];
