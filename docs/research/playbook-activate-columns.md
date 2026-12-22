@@ -319,6 +319,44 @@ ones, so the rows are indicative against each other. The section above reads
 the entry green on one fit; that is not evidence that it holds. Issue #13935
 is now a lesson, after issue #13934 rebuilds the store.
 
+### The other reds of the floor (issue #13919)
+
+Each red left by the first lesson was read the same way, the right move's
+vector against the picked move's (owner-confirmed diagnoses, 2026-12-22):
+
+- **`reanimation: Goryo's Vengeance returns the strongest legend before
+  combat`** — a lesson. The Policy passed on 5 of 5 seeds, and the vector
+  holds the fact: 40 columns between the cast and `pass`, 22 between the two
+  targets. Rule: a reanimation spell whose creature can act this turn (haste
+  granted, precombat main) is cast now, at the strongest creature it can
+  return. 40 scenarios, 35 admitted; the judge refused the ones where the
+  creature is worth more kept (Elesh Norn, Avacyn on a quiet board), and the
+  Sheoldreds were dropped for an even split.
+- **`decision-cost mana: converts two creatures into a lethal Lava Axe
+  (#3990)`** — a column, issue #13936. One activation leaves 3 mana against
+  the Axe's 5; the vector does not see the second activation's lethal line,
+  and the 20-life sibling differs only by the opponent's life.
+- **`Self-damaging land drop: passes instead of a Fastbond land drop at 1
+  life`** — a column. The land drop's probe stops with the trigger on the
+  stack, so `selfHarm.lifeLeft.self` stays 1. Issue #13882 (PR #13994)
+  landed the remedy the same day, subtracting the stack's pending damage
+  from `selfHarm.lifeLeft`, and reads Fastbond green; the reading below
+  predates it.
+
+With both lessons in the fit (`275f81e68b`, Policy `--unserved`, weight 1):
+
+| | without | with both lessons |
+| --- | ---: | ---: |
+| `must` tier red (of 813) | 5 | 3 |
+| all read decisions (4,355, 5 seeds) | 67.8% (67.5–68.0) | 67.8% (67.7–67.9) |
+| right activations (191) | 13.3% (11.5–15.2) | 14.9% (13.1–16.2) |
+| owner's sample, lesson right | — | 16 of 16 |
+
+The three reds are each a column: Sneak Attack (issue #13935), Lava Axe
+(issue #13936), Fastbond (issue #13882, landed after this reading). Sneak Attack read green with the
+first lesson alone and red with both: it moves with the fit, and its remedy
+is its column.
+
 ## Reproducing
 
 ```bash
