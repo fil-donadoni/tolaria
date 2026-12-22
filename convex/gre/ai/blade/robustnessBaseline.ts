@@ -28,4 +28,9 @@ import type { RobustnessBaselineRow } from "./robustness";
 // per tree, and a fragile entry flips between ROBUST and NOISE-PINNED as
 // unrelated Bot changes move its root visits. History of each row lives in
 // git and in its owning issue.
-export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [];
+export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
+    {
+        label: "lethal next turn: Oko elks the attacker an artifact makes unblockable",
+        issue: 14095,
+    },
+];
