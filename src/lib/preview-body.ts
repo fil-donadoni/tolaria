@@ -38,6 +38,11 @@ import {
 } from "~/lib/card-utils";
 import { effectivePower, effectiveToughness } from "~/lib/effective-stats";
 import {
+    liveAbilityCosts,
+    liveSpellCost,
+    type AbilityCostChange,
+} from "~/lib/preview-live-cost";
+import {
     EMPTY_TOKEN_PRINT_INDEX,
     resolveArtPrintId,
     type TokenPrintIndex,
@@ -123,6 +128,12 @@ export type PreviewInsetHalf = {
     label: string;
     name: string;
     manaCost: string | null;
+    /** CR 601.2f (issue #2291) — the cost a cast would be charged right now,
+     *  when it differs from the printed `manaCost`; null otherwise. */
+    liveManaCost?: string | null;
+    /** CR 602.2b / 601.2f — each activated ability whose live cost differs
+     *  from its printed one. */
+    abilityCostChanges?: AbilityCostChange[];
     typeLine: string;
     oracleParagraphs: string[];
 };
@@ -733,6 +744,16 @@ export function buildPreviewBody(
         ? getDisplayAbilities(defId, cardInstance)
         : { keywords: [], statics: [], activated: [], triggered: [] };
     const manaCost = manaCostToString(def?.manaCost);
+    // CR 601.2f — live cost beside the printed one, only under a game context
+    // (the printed ORIGINAL face and the deck builder pass none).
+    const liveManaCost =
+        cardInstance && gameCtx
+            ? liveSpellCost(gameCtx, cardInstance, def?.manaCost)
+            : null;
+    const abilityCostChanges =
+        cardInstance && gameCtx
+            ? liveAbilityCosts(gameCtx, cardInstance, def)
+            : [];
     const typeLine = formatTypeLine(
         cardInstance?.types ?? def?.types,
         cardInstance?.subtypes ?? def?.subtypes,
@@ -888,6 +909,8 @@ export function buildPreviewBody(
         staticAbilities:
             cardInstance?.staticAbilities ?? def?.staticAbilities ?? [],
         manaCost,
+        liveManaCost,
+        abilityCostChanges,
         typeLine,
         oracleParagraphs,
         bodyAbilities,

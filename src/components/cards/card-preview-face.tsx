@@ -1,10 +1,11 @@
 import ColorRingOverlay from "./color-ring-overlay";
 import { useState } from "react";
 import { ART_CROP_RATIO } from "~/lib/images";
-import { formatOracleText } from "~/lib/oracle-text";
 import CardImageLoader from "./card-image-loader";
 import TokenPlaceholder from "./token-placeholder";
 import CardPreviewAbilities from "./card-preview-abilities";
+import CardPreviewAbilityCosts from "./card-preview-ability-costs";
+import CardPreviewManaCost from "./card-preview-mana-cost";
 import CardPreviewCapabilities from "./card-preview-capabilities";
 import CardPreviewBackFace from "./card-preview-back-face";
 import CardPreviewCounters from "./card-preview-counters";
@@ -53,6 +54,8 @@ export default function CardPreviewFace({
     subtypes,
     staticAbilities,
     manaCost,
+    liveManaCost,
+    abilityCostChanges,
     typeLine,
     oracleParagraphs,
     bodyAbilities,
@@ -195,9 +198,11 @@ export default function CardPreviewFace({
                         {displayName}
                     </span>
                     {manaCost && (
-                        <span className={`shrink-0 ${manaSize} leading-none`}>
-                            {formatOracleText(manaCost)}
-                        </span>
+                        <CardPreviewManaCost
+                            printed={manaCost}
+                            live={liveManaCost}
+                            className={`shrink-0 ${manaSize} leading-none`}
+                        />
                     )}
                 </div>
                 <div className="text-text-muted">{typeLine}</div>
@@ -233,6 +238,7 @@ export default function CardPreviewFace({
                         counters={abilityWordCounters}
                     />
                 )}
+                <CardPreviewAbilityCosts changes={abilityCostChanges ?? []} />
                 <CardPreviewCapabilities
                     capabilities={capabilities}
                     compact={compactEngineView}
