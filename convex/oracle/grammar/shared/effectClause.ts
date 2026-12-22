@@ -1031,6 +1031,12 @@ export type EffectSentenceIR =
            * the sentence resolves. Absent for a plain grant.
            */
           readonly orKeywords?: readonly KeywordIR[];
+          /**
+           * CR 613.1f — "gains flying and indestructible", "gains reach,
+           * trample, and hexproof": the keywords printed after the first,
+           * EACH granted by the sentence. Absent for a one-keyword grant.
+           */
+          readonly andKeywords?: readonly KeywordIR[];
           /** CR 611.2a — absent: no duration printed, the grant is indefinite. */
           readonly duration?: DurationIR;
       }
@@ -6957,6 +6963,29 @@ function pumpGrantedKeywords(span: string): readonly KeywordIR[] | undefined {
     }
     return pairs.length === 1 ? pairs[0] : undefined;
 }
+/**
+ * CR 613.1f — the keywords a plain grant ("<one object> gains … until end of
+ * turn") names: one registry keyword, a pair (`pumpGrantedKeywords`), or a
+ * serial list "<keyword>, <keyword>, and <keyword>" whose every comma-split
+ * member is one. Each keyword is granted once: a repeated member is a line we
+ * have misread, and an "or" list is the controller's pick, read by its own
+ * branch ("your choice of …").
+ */
+function grantedKeywordList(span: string): readonly KeywordIR[] | undefined {
+    const serial = span.match(/^(.+), and ([^,]+)$/);
+    const keywords =
+        serial === null
+            ? pumpGrantedKeywords(span)
+            : [...serial[1]!.split(", "), serial[2]!].map((member) =>
+                  KEYWORDS.get(member.toLowerCase())
+              );
+    if (keywords === undefined || keywords.some((k) => k === undefined))
+        return undefined;
+    const read = keywords as readonly KeywordIR[];
+    return new Set(read.map((k) => k.ability)).size === read.length
+        ? read
+        : undefined;
+}
 /** CR 207.2c — the Domain tally a per-step pump scales by. */
 const PUMP_PER_DOMAIN = / for each basic land type among lands you control$/;
 /** CR 508.1 — the attacking-creature tally a pump scales by. */
@@ -8137,6 +8166,16 @@ function isAnnouncedCreature(subject: SubjectIR): boolean {
         subject.requirement.type === "Creature" &&
         subject.another === undefined
     );
+}
+
+/**
+ * The subject a one-creature turn lock reads: an announced creature, or the
+ * pronoun naming the one target an earlier sentence announced ("… deals 1
+ * damage to target creature. It can't block this turn."). Whether that target
+ * IS a creature the lowering checks, which sees the announcement.
+ */
+function isAnnouncedCreatureOrPronoun(subject: SubjectIR): boolean {
+    return isAnnouncedCreature(subject) || subject.kind === "announced-pronoun";
 }
 
 /**
@@ -10703,18 +10742,20 @@ function effectSentence(
                 keyword: indefinite,
             } satisfies EffectSentenceIR);
         }
-        const keyword = KEYWORDS.get(rest.slice(0, untilAt).toLowerCase());
-        if (keyword === undefined)
+        const keywords = grantedKeywordList(rest.slice(0, untilAt));
+        if (keywords === undefined)
             return fail(
-                `"${rest.slice(0, untilAt)}" is not a Mechanics Registry keyword`,
+                `"${rest.slice(0, untilAt)}" is not a Mechanics Registry keyword or a list of them`,
                 span
             );
         const duration = durationRule.run(rest.slice(untilAt + 1), ctx);
         if (!duration.ok) return duration;
+        const [keyword, ...andKeywords] = keywords;
         return ok({
             kind: "grant-ability" as const,
             subject: subject.value,
-            keyword,
+            keyword: keyword!,
+            ...(andKeywords.length > 0 ? { andKeywords } : {}),
             duration: duration.value,
         } satisfies EffectSentenceIR);
     }
@@ -11809,7 +11850,7 @@ function effectSentence(
     if (combat !== null) {
         const subject = subjectRule.run(combat[1]!, ctx);
         if (!subject.ok) return subject;
-        if (!isAnnouncedCreature(subject.value))
+        if (!isAnnouncedCreatureOrPronoun(subject.value))
             return fail(
                 "a combat restriction names one announced creature (a sweep also binds later arrivals)",
                 span
@@ -11848,7 +11889,7 @@ function effectSentence(
     if (noRegen !== null) {
         const subject = subjectRule.run(noRegen[1]!, ctx);
         if (!subject.ok) return subject;
-        if (!isAnnouncedCreature(subject.value))
+        if (!isAnnouncedCreatureOrPronoun(subject.value))
             return fail(
                 "a regeneration lock names one announced creature",
                 span

@@ -411,7 +411,10 @@ function censusGrantedKeywords(
         if (granted === undefined) continue;
         censusGrantedKeyword(granted, acc);
         if (sentence.kind === "grant-ability")
-            for (const keyword of sentence.orKeywords ?? [])
+            for (const keyword of [
+                ...(sentence.orKeywords ?? []),
+                ...(sentence.andKeywords ?? []),
+            ])
                 censusGrantedKeyword(keyword, acc);
     }
 }

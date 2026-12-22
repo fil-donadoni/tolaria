@@ -13,7 +13,6 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 // (CR 702.11 hexproof, CR 702.12 indestructible, until end of turn per CR
 // 611.2a) on the one target, then `gainLife` (precedent Arwen, Mortal Queen,
 // `ltr/multicolor.cards.ts`). The reminder text is not rules text.
-// hand-tail: Target permanent you control gains hexproof and indestructible until end of turn (#7254)
 export const tamiyosSafekeeping = defineCard(() => ({
     id: "fd4b7ee2-de65-4288-872d-486065a4f226",
     name: "Tamiyo's Safekeeping",
