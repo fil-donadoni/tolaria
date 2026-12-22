@@ -136,6 +136,27 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         expect(body.liveManaCost).toBe("{U}");
     });
 
+    it("a permanent already on the battlefield shows no cast cost", () => {
+        const thalia = inst("Thalia, Guardian of Thraben", "thalia", {
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const { ctx, find } = view(
+            { battlefield: [inst("Millstone", "mill")] },
+            { battlefield: [thalia] }
+        );
+        const body = previewOf("Millstone", "mill", ctx, find("mill"));
+        expect(body.liveManaCost).toBeNull();
+    });
+
+    it("a hand card lists only its hand-activated abilities", () => {
+        const mill = inst("Millstone", "mill", { zone: "hand" });
+        const aura = inst("Power Artifact", "pa", { attachedTo: "mill" });
+        const { ctx, find } = view({ hand: [mill], battlefield: [aura] });
+        const body = previewOf("Millstone", "mill", ctx, find("mill"));
+        expect(body.abilityCostChanges).toEqual([]);
+    });
+
     it("without a game context the printed cost stands", () => {
         const body = buildPreviewBody(getCardByName("Lightning Bolt").id);
         expect(body.liveManaCost).toBeNull();
