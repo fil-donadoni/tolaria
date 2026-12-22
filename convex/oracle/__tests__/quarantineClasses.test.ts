@@ -90,6 +90,14 @@ const MILL_X = oracleCard({
     power: undefined,
     toughness: undefined,
 });
+const MILL_X_THEN_DRAW = oracleCard({
+    name: "Mill Draw Probe",
+    manaCost: "{X}{U}",
+    typeLine: "Sorcery",
+    oracleText: "Target player mills X cards. Draw a card.",
+    power: undefined,
+    toughness: undefined,
+});
 const MAY_DRAW = oracleCard({
     name: "Shoreline Salvager",
     manaCost: "{3}{B}",
@@ -251,11 +259,19 @@ describe("card-dependent smoke skips quarantine until a fixture exhibits the for
         ]);
     });
 
-    it("an op-covered Op does not hide a cast-time X in its own arguments", () => {
-        // The spell announces its X (issue #4022), but the op-covered mill
-        // never runs in the canned scenario, so its X `count` is never
-        // exercised: the fail-closed argument walk withholds the card.
+    it("a mill of an announced X runs, so it withholds nothing (CR 701.17a)", () => {
+        // A script that only mills runs on a seeded library and asserts the
+        // top cards' move to the graveyard: the X count is exercised.
         const outcome = compileCard(MILL_X);
+        expect(smokeReasons(outcome)).toEqual([]);
+        expect(outcome.state).toBe("ready");
+    });
+
+    it("an op-covered Op does not hide a cast-time X in its own arguments", () => {
+        // Beside another Op the mill keeps its op-covered skip and never runs,
+        // so its X `count` is never exercised: the fail-closed argument walk
+        // withholds the card.
+        const outcome = compileCard(MILL_X_THEN_DRAW);
         expect(outcome.state).toBe("quarantine");
         expect(smokeReasons(outcome)).toEqual([
             expect.stringContaining(`Op "mill" reads a runtime "count" amount`),
