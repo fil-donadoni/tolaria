@@ -337,9 +337,11 @@ vector against the picked move's (owner-confirmed diagnoses, 2026-12-22):
   the Axe's 5; the vector does not see the second activation's lethal line,
   and the 20-life sibling differs only by the opponent's life.
 - **`Self-damaging land drop: passes instead of a Fastbond land drop at 1
-  life`** — a column, issue #13993. The land drop's probe stops with the
-  trigger on the stack; the vector reads `op.dealDamage.triggered.stack.self`
-  but not whom it hits, so `selfHarm.lifeLeft.self` stays 1.
+  life`** — a column. The land drop's probe stops with the trigger on the
+  stack, so `selfHarm.lifeLeft.self` stays 1. Issue #13882 (PR #13994)
+  landed the remedy the same day, subtracting the stack's pending damage
+  from `selfHarm.lifeLeft`, and reads Fastbond green; the reading below
+  predates it.
 
 With both lessons in the fit (`275f81e68b`, Policy `--unserved`, weight 1):
 
@@ -351,7 +353,7 @@ With both lessons in the fit (`275f81e68b`, Policy `--unserved`, weight 1):
 | owner's sample, lesson right | — | 16 of 16 |
 
 The three reds are each a column: Sneak Attack (issue #13935), Lava Axe
-(issue #13936), Fastbond (issue #13993). Sneak Attack read green with the
+(issue #13936), Fastbond (issue #13882, landed after this reading). Sneak Attack read green with the
 first lesson alone and red with both: it moves with the fit, and its remedy
 is its column.
 
