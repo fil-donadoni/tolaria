@@ -1042,7 +1042,7 @@
         {
             "kind": "grammar",
             "key": "(no slot) › Swampcycling {…}",
-            "issue": 8503
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -1247,12 +1247,12 @@
         {
             "kind": "grammar",
             "key": "activated › effect clause › It",
-            "issue": 8501
+            "issue": 14047
         },
         {
             "kind": "grammar",
             "key": "activated › effect clause › Look at the top card of target player's library",
-            "issue": 8502
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -1617,7 +1617,7 @@
         {
             "kind": "grammar",
             "key": "keyword-line › keyword ability › Affinity for artifacts",
-            "issue": 8497
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -1647,7 +1647,7 @@
         {
             "kind": "grammar",
             "key": "keyword-line › keyword ability › Dash {…}",
-            "issue": 8497
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -1667,7 +1667,7 @@
         {
             "kind": "grammar",
             "key": "keyword-line › keyword ability › Escape—{…}",
-            "issue": 8497
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -2102,7 +2102,7 @@
         {
             "kind": "grammar",
             "key": "spell › effect clause › If that spell is countered this way, exile it instead of putting it into its owner's graveyard",
-            "issue": 8500
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -3697,7 +3697,7 @@
         {
             "kind": "grammar",
             "key": "triggered › condition › you gained life this turn",
-            "issue": 8496
+            "issue": 14041
         },
         {
             "kind": "grammar",
@@ -3952,7 +3952,7 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › It",
-            "issue": 8496
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -4372,7 +4372,7 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › target filter › type",
-            "issue": 8496
+            "issue": 14052
         },
         {
             "kind": "grammar",
@@ -4427,7 +4427,7 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › verb frame › Attach this Equipment to it",
-            "issue": 8496
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -4677,7 +4677,7 @@
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever a player casts their second spell each turn",
-            "issue": 8494
+            "issue": 14052
         },
         {
             "kind": "grammar",
@@ -4747,7 +4747,7 @@
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever one or more +N/+N counters are put on this creature",
-            "issue": 8495
+            "issue": 14056
         },
         {
             "kind": "grammar",
@@ -4812,7 +4812,7 @@
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever this creature deals combat damage to a player or planeswalker",
-            "issue": 8495
+            "issue": 14056
         },
         {
             "kind": "grammar",
