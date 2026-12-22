@@ -357,7 +357,7 @@ export function summaryLines(reports: readonly DeckReport[]): string[] {
 export const MODERN_METAGAME_DECKS_PATH = "data/modern-metagame-decks.json";
 
 /** Path of the owner's further modern Preset Deck lists (issue #10515): each
- *  deck an UNRANKED Target of its own, banded by its PRD, never by a rank. */
+ *  deck an UNRANKED Target of its own, prioritised by its PRD, never by a rank. */
 export const MODERN_PRESET_DECKS_PATH = "data/modern-preset-decks.json";
 
 /** Path of the owner's Pioneer metagame lists (issue #11545). */

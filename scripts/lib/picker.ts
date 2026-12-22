@@ -87,7 +87,7 @@ export interface PickerInput {
 export interface PickResult {
     /** `planBatch`'s plan over the trusted, unclaimed issues. */
     plan: BatchPlan;
-    /** Dead passes' pushed work, band-ordered; take `resume[0]` before `plan.batch[0]`. */
+    /** Dead passes' pushed work, priority-ordered; take `resume[0]` before `plan.batch[0]`. */
     resume: ResumeItem[];
     /** Orphan claims: `classifyClaim` proved nothing will release them. */
     release: number[];

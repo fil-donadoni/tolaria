@@ -15,7 +15,7 @@ import {
     planFilename,
     priorityRank,
     effectivePriority,
-    bandIsInherited,
+    priorityIsInherited,
     lineageRefusal,
     repairItems,
     parkedPrItems,
@@ -95,7 +95,7 @@ function issue(
         labels?: string[];
         parent?: number | null;
         /** The parent's lifecycle — OPEN unless a case is about an orphan or a
-         *  dead umbrella's band (issue #4105). */
+         *  dead umbrella's priority (issue #4105). */
         parentState?: "OPEN" | "CLOSED";
         assignees?: string[];
         updatedAt?: string;
@@ -340,17 +340,17 @@ describe("priority axis — the rank table and its sentinel (issue #4051)", () =
     });
 });
 
-describe("priority axis — the parent PRD governs the band (issue #3212, issue #4051, issue #4371)", () => {
+describe("priority axis — the parent PRD governs the priority (issue #3212, issue #4051, issue #4371)", () => {
     const P3_CHILD = {
         number: 20,
         parent: { number: 100, state: "OPEN" as const },
     };
 
     /**
-     * The band, AND that every value the case names is a RANKED one.
+     * The priority, AND that every value the case names is a RANKED one.
      *
      * The label alone does not discriminate (PR #4059 review, finding 4): a
-     * `P3` missing from `PRIORITY_RANK` ranks `undefined`, and a band rule
+     * `P3` missing from `PRIORITY_RANK` ranks `undefined`, and a priority rule
      * that consults the rank table can fall through to a branch that returns
      * the expected LABEL anyway while the comparator it feeds has already
      * stopped ordering. Asserting the rank keeps the table and its sentinel
@@ -367,7 +367,7 @@ describe("priority axis — the parent PRD governs the band (issue #3212, issue 
         }
     }
 
-    it("lifts a P3 child of a P1 parent into the P1 band", () => {
+    it("lifts a P3 child of a P1 parent to P1", () => {
         expectBand({ 100: "P1", 20: "P3" }, "P1");
     });
 
@@ -379,7 +379,7 @@ describe("priority axis — the parent PRD governs the band (issue #3212, issue 
         expectBand({ 100: "P3", 20: "P1" }, "P3");
     });
 
-    it("keeps a P3 child of a P3 parent in the P3 band, NOT unprioritized", () => {
+    it("keeps a P3 child of a P3 parent at P3, NOT unprioritized", () => {
         expectBand({ 100: "P3", 20: "P3" }, "P3");
     });
 
@@ -391,15 +391,17 @@ describe("priority axis — the parent PRD governs the band (issue #3212, issue 
         expectBand({ 100: "P3" }, "P3");
     });
 
-    it("reports the band as inherited only when the parent carries a value", () => {
-        // The key that puts a standalone ahead of a slice in the same band.
+    it("reports the priority as inherited only when the parent carries a value", () => {
+        // The key that puts a standalone ahead of a slice in the same priority.
         // An unprioritised umbrella governs nothing, so its children compete
-        // as standalones — the same degradation the band itself makes.
-        expect(bandIsInherited(P3_CHILD, { 100: "P0", 20: "P1" })).toBe(true);
-        expect(bandIsInherited(P3_CHILD, { 20: "P1" })).toBe(false);
-        expect(bandIsInherited({ number: 20 }, { 20: "P1" })).toBe(false);
+        // as standalones — the same degradation the priority itself makes.
+        expect(priorityIsInherited(P3_CHILD, { 100: "P0", 20: "P1" })).toBe(
+            true
+        );
+        expect(priorityIsInherited(P3_CHILD, { 20: "P1" })).toBe(false);
+        expect(priorityIsInherited({ number: 20 }, { 20: "P1" })).toBe(false);
         expect(
-            bandIsInherited({ number: 20, parent: null }, { 20: "P1" })
+            priorityIsInherited({ number: 20, parent: null }, { 20: "P1" })
         ).toBe(false);
     });
 
@@ -407,7 +409,7 @@ describe("priority axis — the parent PRD governs the band (issue #3212, issue 
     //
     // `gh issue list --json parent` returns the parent whether it is open or
     // closed, and the board map keeps carrying a closed umbrella's value. So
-    // an orphan under a dead P0 epic went on competing in the P0 band — and
+    // an orphan under a dead P0 epic went on competing as P0 — and
     // since issue #4371 made the parent GOVERN, its own value could no longer
     // outrank the corpse.
     const DEAD_PARENT = {
@@ -415,13 +417,13 @@ describe("priority axis — the parent PRD governs the band (issue #3212, issue 
         parent: { number: 100, state: "CLOSED" as const },
     };
 
-    it("degrades the band to the child's own value when the parent is CLOSED", () => {
+    it("degrades the priority to the child's own value when the parent is CLOSED", () => {
         expect(effectivePriority(DEAD_PARENT, { 100: "P0", 20: "P3" })).toBe(
             "P3"
         );
     });
 
-    it("does not LIFT a child into a closed parent's band", () => {
+    it("does not LIFT a child into a closed parent's priority", () => {
         // The symmetric half: with no value of its own, a child of a dead P0
         // umbrella is unprioritized, not P0.
         expect(effectivePriority(DEAD_PARENT, { 100: "P0" })).toBe(null);
@@ -430,7 +432,7 @@ describe("priority axis — the parent PRD governs the band (issue #3212, issue 
         ).toBe(UNPRIORITIZED);
     });
 
-    it("does not DEMOTE a child into a closed parent's weaker band", () => {
+    it("does not DEMOTE a child into a closed parent's weaker priority", () => {
         // Demotion is the live-umbrella rule (issue #4371) and it must not
         // survive the umbrella: a P0 child of a closed P3 tracker competes as
         // a P0.
@@ -439,8 +441,8 @@ describe("priority axis — the parent PRD governs the band (issue #3212, issue 
         );
     });
 
-    it("reports a closed parent's band as NOT inherited — the child competes as a standalone", () => {
-        expect(bandIsInherited(DEAD_PARENT, { 100: "P0", 20: "P3" })).toBe(
+    it("reports a closed parent's priority as NOT inherited — the child competes as a standalone", () => {
+        expect(priorityIsInherited(DEAD_PARENT, { 100: "P0", 20: "P3" })).toBe(
             false
         );
     });
@@ -646,7 +648,7 @@ describe("queue planner — board priority (GitHub Project `Priority` field)", (
     });
 });
 
-describe("queue planner — the PRD-governed priority band (issue #3212, issue #4371)", () => {
+describe("queue planner — the PRD-governed priority (issue #3212, issue #4371)", () => {
     const disjoint = (...ns: number[]) =>
         Object.fromEntries(
             ns.map((n) => [
@@ -655,7 +657,7 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
             ])
         );
 
-    it("clears every child of a P0 PRD before the P1 band opens", () => {
+    it("clears every child of a P0 PRD before any P1 starts", () => {
         // The rule's whole point. #20 is a P1 slice of a P0 umbrella; #30 is a
         // standalone P1. Without inheritance they tie on priority and #20 —
         // the thing standing between a P0 epic and its close — loses the
@@ -672,7 +674,7 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
         expect(numbers(plan)).toEqual([20, 30]);
     });
 
-    it("orders INSIDE the band: standalone first, then the slices by their own priority", () => {
+    it("orders INSIDE the priority: standalone first, then the slices by their own priority", () => {
         // The maintainer's enumeration (issue #4371), read off one batch:
         // no PRD + P0, then PRD P0 + P0, then PRD P0 + anything weaker.
         const issues = [
@@ -692,7 +694,7 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
             })
         );
         // #40 leads on standalone-before-slice, not on the lineage tie-break:
-        // its band is its own, #50's is the umbrella's. Then the slices by
+        // its priority is its own, #50's is the umbrella's. Then the slices by
         // own priority — P0, P1, unprioritized.
         expect(numbers(plan)).toEqual([40, 50, 20, 30]);
     });
@@ -712,7 +714,7 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
         expect(numbers(plan)).toEqual([40, 50]);
     });
 
-    it("DEMOTES: a P0 child of a P2 umbrella competes in the P2 band (issue #4371)", () => {
+    it("DEMOTES: a P0 child of a P2 umbrella competes as P2 (issue #4371)", () => {
         // The bug that filed issue #4371, in the small: the child's `P0` is a
         // per-slice value nobody re-reads, the umbrella's `P2` is the ruling
         // that gets maintained, and under "the stronger wins" the stale value
@@ -752,9 +754,9 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
     });
 
     it("keeps bug-first BELOW all three priority keys", () => {
-        // The band, the standalone key and own priority are the maintainer's;
+        // The priority, the standalone key and own priority are the maintainer's;
         // `bug` is the default for what nobody ruled on. A P1 slice of a P0
-        // PRD outranks a standalone P1 bug, and inside the band the bug still
+        // PRD outranks a standalone P1 bug, and inside the priority the bug still
         // leads.
         const issues = [
             issue(30, { labels: ["bug", "ready-for-agent"] }), // standalone P1 bug
@@ -774,9 +776,9 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
         expect(numbers(plan)).toEqual([40, 20, 30]);
     });
 
-    it("echoes `priorityBand` only when the parent MOVED the issue off its own value", () => {
+    it("echoes `competedPriority` only when the parent MOVED the issue off its own value", () => {
         // Present means "this did not compete on its own priority, here is the
-        // band it competed in". Absent means the two agree and there is
+        // priority it competed in". Absent means the two agree and there is
         // nothing to explain — echoing it always would make the interesting
         // case invisible.
         const plan = planBatch(
@@ -787,14 +789,14 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
         expect(plan.batch[0]).toMatchObject({
             number: 20,
             priority: "P1",
-            priorityBand: "P0",
+            competedPriority: "P0",
         });
-        expect(plan.batch[1]).not.toHaveProperty("priorityBand");
+        expect(plan.batch[1]).not.toHaveProperty("competedPriority");
     });
 
-    it("echoes `priorityBand` on a DEMOTION too — the reading that most needs it (issue #4371)", () => {
+    it("echoes `competedPriority` on a DEMOTION too — the reading that most needs it (issue #4371)", () => {
         // A P0 slice planned behind a P1 standalone reads as a planner bug
-        // until the band is on the row beside it. Under the lift-only echo
+        // until the priority is on the row beside it. Under the lift-only echo
         // this row said `priority: P0` and nothing else.
         const plan = planBatch(
             [issue(20, { parent: 100 }), issue(30)],
@@ -802,11 +804,11 @@ describe("queue planner — the PRD-governed priority band (issue #3212, issue #
             makePort(disjoint(20, 30), [], { 100: "P2", 20: "P0", 30: "P1" })
         );
         expect(plan.batch[0]).toMatchObject({ number: 30, priority: "P1" });
-        expect(plan.batch[0]).not.toHaveProperty("priorityBand");
+        expect(plan.batch[0]).not.toHaveProperty("competedPriority");
         expect(plan.batch[1]).toMatchObject({
             number: 20,
             priority: "P0",
-            priorityBand: "P2",
+            competedPriority: "P2",
         });
     });
 });
@@ -2676,7 +2678,7 @@ describe("board priority — readBoardPriorityCache / writeBoardPriorityCache (i
         expect(readBoardPriorityCache(cachePath)).toBeUndefined();
     });
 
-    it("accepts a snapshot carrying P3 — the fourth band is a ranked value, not an unknown one (issue #4051)", () => {
+    it("accepts a snapshot carrying P3 — the fourth priority is a ranked value, not an unknown one (issue #4051)", () => {
         const cachePath = tmpCachePath();
         const snapshot = {
             fetchedAt: "2026-09-18T12:00:00Z",
@@ -2845,15 +2847,15 @@ describe("board priority — liveFetchBoardPriority (issue #2520)", () => {
     });
 });
 
-describe("planBatch — a blocker competes in the band of what it blocks (issue #4752)", () => {
-    // Observed 2026-09-27: a P0-band issue waited on a prerequisite outside
-    // the band, so the prerequisite queued behind every P1 and the P0 band
+describe("planBatch — a blocker competes in the priority of what it blocks (issue #4752)", () => {
+    // Observed 2026-09-27: a P0 issue waited on a prerequisite outside
+    // the priority, so the prerequisite queued behind every P1 and the P0
     // could not drain — "no P1 until every P0 is done" was false.
     const files = (n: number, blockedBy: number[] = []) => ({
         body: body({ targetFiles: [`src/f${n}.ts`], blockedBy }),
     });
 
-    it("lifts an unprioritized blocker of a P0-band issue ahead of every P1, and names the lift", () => {
+    it("lifts an unprioritized blocker of a P0 issue ahead of every P1, and names the lift", () => {
         // #20: child of P0 umbrella #100, blocked by #50 (unprioritized).
         // #30: standalone P1, older than #50.
         const plan = planBatch(
@@ -2868,8 +2870,8 @@ describe("planBatch — a blocker competes in the band of what it blocks (issue 
         expect(numbers(plan)).toEqual([50]);
         expect(plan.batch[0]).toMatchObject({
             number: 50,
-            priorityBand: "P0",
-            bandLiftedBy: 20,
+            competedPriority: "P0",
+            priorityLiftedBy: 20,
         });
         expect(plan.batch[0]).not.toHaveProperty("priority");
         expect(plan.deferred).toContainEqual(
@@ -2877,8 +2879,8 @@ describe("planBatch — a blocker competes in the band of what it blocks (issue 
         );
     });
 
-    it("lifts transitively through the native graph — a blocker's blocker joins the band too", () => {
-        // #20 (P0 band) ← #50 ← #60 (native edge only), #30 standalone P1.
+    it("lifts transitively through the native graph — a blocker's blocker joins the priority too", () => {
+        // #20 (P0) ← #50 ← #60 (native edge only), #30 standalone P1.
         const plan = planBatch(
             [issue(20, { parent: 100 }), issue(30), issue(50), issue(60)],
             { ...CONFIG, batchCap: 1 },
@@ -2895,12 +2897,12 @@ describe("planBatch — a blocker competes in the band of what it blocks (issue 
         );
         expect(numbers(plan)).toEqual([60]);
         expect(plan.batch[0]).toMatchObject({
-            priorityBand: "P0",
-            bandLiftedBy: 50,
+            competedPriority: "P0",
+            priorityLiftedBy: 50,
         });
     });
 
-    it("never DEMOTES a blocker — a stronger own band is kept, with no lift named", () => {
+    it("never DEMOTES a blocker — a stronger own priority is kept, with no lift named", () => {
         const plan = planBatch(
             [issue(20), issue(50)],
             { ...CONFIG, batchCap: 1 },
@@ -2910,12 +2912,12 @@ describe("planBatch — a blocker competes in the band of what it blocks (issue 
             })
         );
         expect(numbers(plan)).toEqual([50]);
-        expect(plan.batch[0]).not.toHaveProperty("bandLiftedBy");
-        expect(plan.batch[0]).not.toHaveProperty("priorityBand");
+        expect(plan.batch[0]).not.toHaveProperty("priorityLiftedBy");
+        expect(plan.batch[0]).not.toHaveProperty("competedPriority");
     });
 
-    it("names no lift when the blocker already competes in that band through its own umbrella", () => {
-        // #50 is a P1 slice of P0 umbrella #100: its `priorityBand` is the
+    it("names no lift when the blocker already competes in that priority through its own umbrella", () => {
+        // #50 is a P1 slice of P0 umbrella #100: its `competedPriority` is the
         // parent's, and crediting #20 for it would misname the reason.
         const plan = planBatch(
             [issue(20, { parent: 100 }), issue(50, { parent: 100 })],
@@ -2927,8 +2929,8 @@ describe("planBatch — a blocker competes in the band of what it blocks (issue 
             })
         );
         expect(numbers(plan)).toEqual([50]);
-        expect(plan.batch[0]).toMatchObject({ priorityBand: "P0" });
-        expect(plan.batch[0]).not.toHaveProperty("bandLiftedBy");
+        expect(plan.batch[0]).toMatchObject({ competedPriority: "P0" });
+        expect(plan.batch[0]).not.toHaveProperty("priorityLiftedBy");
     });
 
     it("terminates on a blocker cycle, and every issue still lands exactly once", () => {
@@ -3016,7 +3018,7 @@ describe("resumeItems — dead passes' claims go to the next pass (issue #4763, 
         ]);
     });
 
-    it("orders by BAND before issue number — a dead P0 claim is never resumed after a P1 (issue #5174)", () => {
+    it("orders by priority before issue number — a dead P0 claim is never resumed after a P1 (issue #5174)", () => {
         // The incident: P0 issue #4862's pass died with a local branch while
         // the loop picked P1 work past it. Once it is resumable it must also
         // be FIRST: the dispatcher takes `resume[0]`.

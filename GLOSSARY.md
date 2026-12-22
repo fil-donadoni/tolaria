@@ -1285,16 +1285,16 @@ _Avoid_: Launch, release (that is the branch operation), go-live, v1 alone (the 
 Anything the tooling computed to be missing and files as an issue — never a person's observation. Six kinds, one filer (`gaps:sync`), one allowlist, a stable key each: **Grammar Gap** (a missing **Grammar Rule**); Mechanic Gap (a keyword the **Mechanics Registry** lists as planned, holding compiled cards in `quarantine`); Scenario Gap (a form the generated smoke scenario cannot exercise); Bot Gap (a compiled card the Bot ignores); **Hand Tail** (a card below the floor); Migration (hand-written cards a landed rule now compiles, clustered by that rule). Every kind is ranked per **Target List**; an issue closes through its PR, never because the gap disappeared.
 _Avoid_: Bug (a Gap is an absence, not a defect), TODO, backlog item, finding (that is the drawer for what a person noticed and was not asked to fix)
 
-**Priority Band**:
-The rung of the board's `Priority` axis an issue competes in when the queue picks work — `P0`, `P1`, `P2`, `P3`, or none — and the zeroth key of that pick. The owner sets it by hand on top-level issues only; every descendant carries its root's through the **Priority Mirror**. No rule computes one (issue #13737). Not the combat **Band** of CR 702.22, which shares the word and nothing else.
-_Avoid_: Band alone (ambiguous with the combat term), priority (the field; the band is what the field means for the pick), tier (that is **Format Tier**)
+**Priority**:
+The rung of the board's `Priority` axis an issue competes at when the queue picks work — `P0`, `P1`, `P2`, `P3`, or none — and the zeroth key of that pick. The owner sets it by hand on top-level issues only; every descendant carries its root's through the **Priority Mirror**. No rule computes one (issue #13737).
+_Avoid_: Priority band, band (retired; **Band** is only the combat term of CR 702.22), tier (that is **Format Tier**)
 
 **Umbrella**:
-A PRD whose open children are the work it names — a bounded, ordered slice of the backlog — and whose board `Priority`, hand-set by the owner, is the **Priority Band** every open child carries (**Priority Mirror**). Named after its **Target List** or its purpose, never after a band letter. Each computed **Gap** kind files under one umbrella of its own. Closes when its last child does.
+A PRD whose open children are the work it names — a bounded, ordered slice of the backlog — and whose board `Priority`, hand-set by the owner, is the **Priority** every open child carries (**Priority Mirror**). Named after its **Target List** or its purpose, never after a priority. Each computed **Gap** kind files under one umbrella of its own. Closes when its last child does.
 _Avoid_: Epic, tracker (a roll-up issue that enumerates gaps, retired by audit), parent alone (the edge; the umbrella is what the edge points at)
 
 **Slice**:
-An atomic work issue with a native parent **Umbrella**. One PR, one landing; it inherits the umbrella's **Priority Band** and its place in the queue's lineage, and is detached from the umbrella once it closes.
+An atomic work issue with a native parent **Umbrella**. One PR, one landing; it inherits the umbrella's **Priority** and its place in the queue's lineage, and is detached from the umbrella once it closes.
 _Avoid_: Sub-issue (the platform's word for the edge), child alone, task, ticket (any issue)
 
 **Priority Mirror**:
@@ -1321,17 +1321,9 @@ _Avoid_: Lane (the retired per-PR gate), full gate, CI alone
 The full test suite run every three hours on the base branch when it has moved. It reports: one issue per failure family, never a held queue, a revert or a stopped release.
 _Avoid_: Batch health (the retired verdict that held the queue), nightly (the UI walk's schedule), health gate
 
-**Residue**:
-RETIRED with the band rule (issue #13737). Was an open issue the computed band rule could place in no **Priority Band**. No rule computes a band now: an unprioritised top-level issue is simply one the owner has not ruled on.
-_Avoid_: Backlog (everything open), leftovers
-
-**Origin Band**:
-RETIRED (issue #5871, 2026-10-18). Was the **Priority Band** of the work a landing closed, handed to the gap filer (`gaps:sync --band P0`) so a gap born of P0 work filed under its family's P0 umbrella rather than the band its Target computes. One P0 PR in a batch filed every gap of that hour under P0, and nothing moves out of P0. Every computed band followed it (issue #13737).
-_Avoid_: Source band, landing priority, `--band` (refused by `gaps:sync`)
-
 **Hand Ruling**:
-The owner's board `Priority` on a top-level issue — the only source of a **Priority Band** (issue #13737). A value set on a child is overwritten by the **Priority Mirror**: to move one slice, move it out of its umbrella or re-rule the umbrella. No `## Band` body line exists any more.
-_Avoid_: Override (it does not override an umbrella), fiat (the retired name of the source), `## Band` (retired)
+The owner's board `Priority` on a top-level issue — the only source of a **Priority** (issue #13737). A value set on a child is overwritten by the **Priority Mirror**: to move one slice, move it out of its umbrella or re-rule the umbrella. No issue body states one.
+_Avoid_: Override (it does not override an umbrella), fiat (the retired name of the source)
 
 **Bot**:
 The engine-driven opponent a player can face in a Match. "Bot" in every user-facing label (Play vs Bot, Bot deck, Bots: Expert), never "AI": the word sets the expectation of a search-and-evaluation player, not a conversational one (grilled 2026-10-09).

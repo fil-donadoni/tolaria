@@ -81,14 +81,14 @@ export interface QueueParent {
     number: number;
     /**
      * The parent's lifecycle, which `gh issue list --json parent` already
-     * returns alongside its number and title — so both the band degradation
+     * returns alongside its number and title — so both the priority degradation
      * and the orphan refusal below cost zero extra round-trips (issue #4105).
      *
      * REQUIRED, not optional: `effectivePriority` must treat a CLOSED parent
      * as no parent at all, and a field that may be missing degrades that rule
      * to "unless the caller forgot", silently. Making it required puts the
      * enforcement in `tsc` — a new call site that builds a parent without its
-     * state goes red instead of inheriting a dead umbrella's band.
+     * state goes red instead of inheriting a dead umbrella's priority.
      */
     state: IssueState;
     [key: string]: unknown;
@@ -183,7 +183,7 @@ const PRIORITY_RANK: Record<BoardPriority, number> = {
 /** Where an issue sits on the board's priority axis. Unprioritized sorts LAST
  *  — below every explicit value, including `P3`.
  *
- *  ONE PAST THE LAST NAMED RANK, and it moves whenever a band is added. Left
+ *  ONE PAST THE LAST NAMED RANK, and it moves whenever a priority is added. Left
  *  at `3` when `P3: 3` joined the table, `priorityRank` would return the same
  *  number for "deliberately last" and "never ruled on", the comparator would
  *  stop distinguishing them, and nothing would go red (issue #4051). */
@@ -195,22 +195,22 @@ export function priorityRank(p: BoardPriority | null | undefined): number {
     return p == null ? UNPRIORITIZED : PRIORITY_RANK[p];
 }
 
-/** The minimum a band computation needs: the issue's own number and its
+/** The minimum a priority computation needs: the issue's own number and its
  *  native sub-issue parent, both already on every `QueueIssue` and on the
  *  ready-queue rows the planner gathers. */
-export interface BandedIssue {
+export interface PrioritizedIssue {
     number: number;
     parent?: { number: number; state: IssueState } | null;
 }
 
 /**
- * Whether the parent edge is one that GOVERNS the child's band.
+ * Whether the parent edge is one that GOVERNS the child's priority.
  *
  * A CLOSED parent governs nothing (issue #4105). `gh issue list --json parent`
  * returns the parent whether it is open or closed, and the board map can still
  * carry a closed umbrella's `Priority` — so before this, an orphan under a
- * dead P0 epic kept competing in the P0 band, and because the parent GOVERNS
- * (issue #4371) the child's own value could no longer outrank it. The band a
+ * dead P0 epic kept competing as P0, and because the parent GOVERNS
+ * (issue #4371) the child's own value could no longer outrank it. The priority a
  * maintainer maintains is the one on an OPEN umbrella; a closed one is a
  * ruling nobody is re-reading.
  *
@@ -225,7 +225,7 @@ function parentGoverns(
 }
 
 /**
- * The priority BAND an issue competes in: its parent PRD's board `Priority`
+ * The priority an issue competes in: its parent PRD's board `Priority`
  * when the parent carries one, else its own (issue #3212, issue #4371).
  *
  * A P0 PRD is P0 because it must CLOSE soon, and an umbrella closes only when
@@ -241,22 +241,22 @@ function parentGoverns(
  * mis-marked `P0` under a correctly-`P1` PRD were outranking unprioritized
  * children of a `P0` umbrella. Taking the stronger of the two makes every such
  * slip a board-wide override that nobody rules on again. The child's own value
- * is not discarded: it is the comparator key right below the band, ordering
+ * is not discarded: it is the comparator key right below the priority, ordering
  * the slices INSIDE their umbrella's turn.
  *
- * A parent with no board value makes no statement, so the band degrades to the
+ * A parent with no board value makes no statement, so the priority degrades to the
  * child's own — an unprioritized umbrella must not bury its children. A CLOSED
  * parent makes no statement either (issue #4105, `parentGoverns`): it is a
- * ruling nobody re-reads, and an orphan under a dead P0 epic must not hold the
- * P0 band against the live queue.
+ * ruling nobody re-reads, and an orphan under a dead P0 epic must not hold
+ * P0 against the live queue.
  *
  * ONE level. `gh issue list --json parent` carries the parent's number and
  * title and nothing else — no grandparent, no priority of its own — and the
- * band is a lookup into the board map already in hand, so it costs no extra
+ * priority is a lookup into the board map already in hand, so it costs no extra
  * API call.
  */
 export function effectivePriority(
-    issue: BandedIssue,
+    issue: PrioritizedIssue,
     priority: Record<number, BoardPriority>
 ): BoardPriority | null {
     const own = priority[issue.number] ?? null;
@@ -266,11 +266,11 @@ export function effectivePriority(
     return parent ?? own;
 }
 
-/** True when the BAND came from the parent PRD rather than the issue itself —
- *  the comparator key right under the band (issue #4371).
+/** True when the priority came from the parent PRD rather than the issue itself —
+ *  the comparator key right under the priority (issue #4371).
  *
- *  Inside one band, a standalone issue leads the children of a PRD that landed
- *  in the same band: `P0` set on an issue with no umbrella is the maintainer
+ *  Inside one priority, a standalone issue leads the children of a PRD that landed
+ *  in the same priority: `P0` set on an issue with no umbrella is the maintainer
  *  pointing at that issue and nothing else, while a `P0` slice is one of many
  *  ways into the same epic. Without this key the two tie on own priority and
  *  the order falls to the lineage tie-break, which is a creation date.
@@ -278,8 +278,8 @@ export function effectivePriority(
  *  A parent that carries no board value governs nothing, so its children are
  *  `false` here and compete as standalones — the same degradation
  *  `effectivePriority` makes. */
-export function bandIsInherited(
-    issue: BandedIssue,
+export function priorityIsInherited(
+    issue: PrioritizedIssue,
     priority: Record<number, BoardPriority>
 ): boolean {
     return parentGoverns(issue.parent) && priority[issue.parent.number] != null;
@@ -453,19 +453,19 @@ export interface PlannedIssue {
      *  says WHY an issue jumped the queue — an unexplained reordering reads as
      *  a planner bug and gets "fixed". */
     priority?: BoardPriority;
-    /** The band the issue actually competed in, echoed ONLY when it DIFFERS
+    /** The priority the issue actually competed in, echoed ONLY when it DIFFERS
      *  from `priority` — i.e. when the parent PRD moved it, in either
      *  direction (issue #3212, issue #4371). Present means "this did not
      *  compete on its own priority, and here is the value it competed on";
      *  absent means the two agree and there is nothing to explain. The
      *  demotion case is the one that now most needs saying: a `P0` slice
-     *  planned under a `P1` band looks like a planner bug until the band is on
+     *  planned at `P1` looks like a planner bug until the priority is on
      *  the row beside it. */
-    priorityBand?: BoardPriority;
-    /** The issue this one BLOCKS, when `priorityBand` came from it rather than
-     *  from a parent PRD (issue #4752): a prerequisite competes in the band of
+    competedPriority?: BoardPriority;
+    /** The issue this one BLOCKS, when `competedPriority` came from it rather than
+     *  from a parent PRD (issue #4752): a prerequisite competes in the priority of
      *  the work it holds up. */
-    bandLiftedBy?: number;
+    priorityLiftedBy?: number;
     targetFiles: string[];
     blastRadius: BlastRadius;
     /**
@@ -600,13 +600,13 @@ export interface PriorityHold {
     /** The holder's own deferral reason. */
     reason: string;
     /** Set for a P1 holder (issue #14058); absent = P0. */
-    band?: "P1";
+    priority?: "P1";
 }
 
 /** The dispatcher's line for a P0 hold (issue #8920), so a quiet
  *  `dispatch: none` with free slots explains itself. */
 export function priorityHoldLine(h: PriorityHold): string {
-    return `held for ${h.band ?? "P0"} #${h.number} (${h.reason})`;
+    return `held for ${h.priority ?? "P0"} #${h.number} (${h.reason})`;
 }
 
 /** A P0 deferred only by overlap with in-flight PRs that wait on the owner
@@ -733,7 +733,7 @@ export interface BatchPlan {
     /** Stalled PRs (issue #8258): a warning, never a block — they occupy
      *  nothing. Each names its issue, hours stalled and overlapping candidates. */
     stalledPrs?: Omit<StalledPr, "files">[];
-    /** A P0 waiting on in-flight work (issue #8920): every lower band is
+    /** A P0 waiting on in-flight work (issue #8920): every lower priority is
      *  deferred behind it. Absent = no such P0. */
     priorityHold?: PriorityHold;
     /** The first P0 deferred by overlap with `merge:manual` PRs only (issue
@@ -1153,7 +1153,7 @@ export function planBatch(
                 (p) => !appendOnly.some((a) => isAppendOnlyPath(p, a))
             ),
         }));
-    // Files a higher band waits on (issue #6897), filled as candidates are
+    // Files a higher priority waits on (issue #6897), filled as candidates are
     // deferred for in-flight overlap, in plan order. `all` is a P0's hold
     // (issue #8920): every slot, not only its files.
     const reserved: {
@@ -1238,7 +1238,7 @@ export function planBatch(
               );
 
     // ── Stage 1: order ──────────────────────────────────────────────────────
-    // Priority BAND first, then standalone-before-slice, then own priority,
+    // Priority first, then standalone-before-slice, then own priority,
     // then bugs, then oldest LINEAGE, then the issue's own number so the order
     // is total (a comparator with ties is not reproducible).
     //
@@ -1248,42 +1248,42 @@ export function planBatch(
     // human looked at the board and said so. Every key below it is a default
     // for the issues nobody has ruled on, which is the vast majority.
     //
-    // The band is the parent PRD's (`effectivePriority`, issue #3212, issue
+    // The priority is the parent PRD's (`effectivePriority`, issue #3212, issue
     // #4371): a P0 umbrella closes only when its last child does, so its
-    // children clear before the P1 band opens — and a child's own value never
-    // moves the band, because the umbrella is the ruling that gets maintained
+    // children clear before any P1 starts — and a child's own value never
+    // moves the priority, because the umbrella is the ruling that gets maintained
     // and a per-slice `Priority` is the one that rots.
     //
     // The three keys, in the order the maintainer enumerated them (issue
     // #4371): no PRD + `P0` · PRD `P0` + `P0` · PRD `P0` + anything weaker ·
-    // `P1` with no PRD · PRD `P1` + … `bandIsInherited` is what separates the
+    // `P1` with no PRD · PRD `P1` + … `priorityIsInherited` is what separates the
     // first two, and own priority is what orders the slices inside one
     // umbrella's turn. `bug` sits below all three — it is the default for what
     // nobody ruled on, and a ruling outranks a default.
     //
-    // A BLOCKER competes in the band of what it blocks (issue #4752), when
-    // that is stronger than its own: a P0-band issue waiting on an
+    // A BLOCKER competes in the priority of what it blocks (issue #4752), when
+    // that is stronger than its own: a P0 issue waiting on an
     // unprioritized prerequisite would otherwise wait behind the whole P1
-    // band, and "no P1 until every P0 is done" would be false. The edges are
+    // priority, and "no P1 until every P0 is done" would be false. The edges are
     // Stage-2 data (one read per candidate), so the lift is discovered where
     // they are read — the blocked issue's deferral below — and the rest of the
     // order is re-sorted then. Every issue is visited once, so a cycle
     // terminates; a lifted blocker's own blockers lift in turn, transitively.
-    const lifted = new Map<number, { band: BoardPriority; by: number }>();
-    const competedBand = (issue: QueueIssue): BoardPriority | null => {
+    const lifted = new Map<number, { priority: BoardPriority; by: number }>();
+    const priorityCompetedAt = (issue: QueueIssue): BoardPriority | null => {
         const base = effectivePriority(issue, port.priority);
-        const lift = lifted.get(issue.number)?.band ?? null;
+        const lift = lifted.get(issue.number)?.priority ?? null;
         return priorityRank(lift) < priorityRank(base) ? lift : base;
     };
-    const band = (issue: QueueIssue): number =>
-        priorityRank(competedBand(issue));
+    const competedRank = (issue: QueueIssue): number =>
+        priorityRank(priorityCompetedAt(issue));
     const inherited = (issue: QueueIssue): number =>
-        bandIsInherited(issue, port.priority) ? 1 : 0;
+        priorityIsInherited(issue, port.priority) ? 1 : 0;
     const own = (issue: QueueIssue): number =>
         priorityRank(port.priority[issue.number]);
     const order = (a: QueueIssue, b: QueueIssue): number => {
-        const bandDelta = band(a) - band(b);
-        if (bandDelta !== 0) return bandDelta;
+        const rankDelta = competedRank(a) - competedRank(b);
+        if (rankDelta !== 0) return rankDelta;
         const inheritedDelta = inherited(a) - inherited(b);
         if (inheritedDelta !== 0) return inheritedDelta;
         const ownDelta = own(a) - own(b);
@@ -1300,34 +1300,34 @@ export function planBatch(
     // A P0 deferred for a reason draining clears reserves EVERYTHING below P0
     // (issue #8920). Left to the file rule, a no-files or `*` P0 reserved
     // nothing and a declared one only its files, so in a busy queue — where
-    // something is always in flight — the lower bands kept every slot and the
+    // something is always in flight — the lower priorities kept every slot and the
     // P0 starved overnight. Deferrals draining cannot clear (a `Blocked by`
     // edge, a claim, HITL, lint) never call this: they must not freeze the
     // queue. Returns whether the hold was taken.
     //
     // A P1 does the same (issue #14058): with an unknown blast radius it runs
     // solo, so something in flight deferred it, and P2/P3 issues kept every
-    // slot while eight Health reds waited. The reservation is below ITS band
-    // (`r.rank < band`), so another P1 with disjoint files is still admitted.
-    const holdLowerBands = (
+    // slot while eight Health reds waited. The reservation is below ITS priority
+    // (`r.rank < competedRank(issue)`), so another P1 with disjoint files is still admitted.
+    const holdLowerPriorities = (
         issue: QueueIssue,
         reason: string,
         unknownRadius = false
     ): boolean => {
         // Only an unknown blast radius holds from P1: a declared or `*` P1
         // reserves its own files as before.
-        const p1 = unknownRadius && band(issue) === priorityRank("P1");
-        if (band(issue) !== priorityRank("P0") && !p1) return false;
+        const p1 = unknownRadius && competedRank(issue) === priorityRank("P1");
+        if (competedRank(issue) !== priorityRank("P0") && !p1) return false;
         reserved.push({
             number: issue.number,
-            rank: band(issue),
+            rank: competedRank(issue),
             files: [],
             all: true,
         });
         priorityHold ??= {
             number: issue.number,
             reason,
-            ...(p1 ? { band: "P1" as const } : {}),
+            ...(p1 ? { priority: "P1" as const } : {}),
         };
         return true;
     };
@@ -1499,14 +1499,14 @@ export function planBatch(
             (n) => port.issueDetail(n).state === "OPEN"
         );
         if (openBlocker !== undefined) {
-            const blocking = competedBand(issue);
+            const blocking = priorityCompetedAt(issue);
             const pending = candidates.slice(at + 1);
             let moved = false;
             for (const waiting of pending) {
                 if (!blockers.includes(waiting.number)) continue;
-                if (priorityRank(blocking) >= band(waiting)) continue;
+                if (priorityRank(blocking) >= competedRank(waiting)) continue;
                 lifted.set(waiting.number, {
-                    band: blocking as BoardPriority,
+                    priority: blocking as BoardPriority,
                     by: issue.number,
                 });
                 moved = true;
@@ -1564,8 +1564,9 @@ export function planBatch(
             );
             const blocker = drainable ?? othersInFlight[0];
             const reason = `no declared target files and none inferred — an unknown blast radius runs solo, and #${blocker.number} is in flight`;
-            if (drainable !== undefined) holdLowerBands(issue, reason, true);
-            else if (band(issue) === priorityRank("P0"))
+            if (drainable !== undefined)
+                holdLowerPriorities(issue, reason, true);
+            else if (competedRank(issue) === priorityRank("P0"))
                 ownerWaitP0 ??= {
                     number: issue.number,
                     pr: blocker.awaitsOwnerPr!,
@@ -1591,24 +1592,24 @@ export function planBatch(
         const busy = drainable ?? busyAll[0];
         if (busy) {
             // The deferred issue keeps its files (issue #6897): left free, the
-            // slot goes to a lower band on the same hot file, whose PR then
+            // slot goes to a lower priority on the same hot file, whose PR then
             // occupies it for the whole queue wait — and the next one after.
             // A `*` radius reserves nothing below P0: it would hold the whole
             // repo. A P0 holds every slot whatever its radius (issue #8920).
             const reason = `target files overlap in-flight #${busy.number}`;
             const ownerOnly = drainable === undefined;
-            if (ownerOnly && band(issue) === priorityRank("P0"))
+            if (ownerOnly && competedRank(issue) === priorityRank("P0"))
                 ownerWaitP0 ??= {
                     number: issue.number,
                     pr: busy.awaitsOwnerPr!,
                 };
             if (
-                !(ownerOnly ? false : holdLowerBands(issue, reason)) &&
+                !(ownerOnly ? false : holdLowerPriorities(issue, reason)) &&
                 batchable
             )
                 reserved.push({
                     number: issue.number,
-                    rank: band(issue),
+                    rank: competedRank(issue),
                     files: comparable,
                     all: false,
                 });
@@ -1620,10 +1621,10 @@ export function planBatch(
             continue;
         }
 
-        // Priority reservation (issue #6897): a strictly higher band waiting
+        // Priority reservation (issue #6897): a strictly higher priority waiting
         // on these files gets them first. An unknown or `*` radius overlaps
-        // every reservation, so it waits while any higher band does — bounded
-        // by the in-flight PR's life, which is the point. An equal band keeps
+        // every reservation, so it waits while any higher priority does — bounded
+        // by the in-flight PR's life, which is the point. An equal priority keeps
         // the order it already has; a repair (its own PR in flight) already
         // holds its files, so deferring it frees nothing — and holding it
         // behind a P0's drain would deadlock the drain (issue #8920).
@@ -1636,7 +1637,7 @@ export function planBatch(
             !repairing &&
             reserved.find(
                 (r) =>
-                    r.rank < band(issue) &&
+                    r.rank < competedRank(issue) &&
                     (r.all ||
                         touchesAll ||
                         r.files.some((a) =>
@@ -1660,7 +1661,7 @@ export function planBatch(
                     blastRadius === "unknown"
                         ? "no declared target files and none inferred — an unknown blast radius overlaps everything, so it runs solo"
                         : "declares `*` — it runs solo";
-                holdLowerBands(issue, reason, blastRadius === "unknown");
+                holdLowerPriorities(issue, reason, blastRadius === "unknown");
                 deferred.push({
                     number: issue.number,
                     reason,
@@ -1684,7 +1685,7 @@ export function planBatch(
             // never been in the queue (acceptance criterion 2).
             if (batch[0].lane !== lane) {
                 const reason = `lane mismatch — batch is ${batch[0].lane} (from #${batch[0].number}), this issue's target files land in ${lane}`;
-                holdLowerBands(issue, reason);
+                holdLowerPriorities(issue, reason);
                 deferred.push({
                     number: issue.number,
                     reason,
@@ -1700,7 +1701,7 @@ export function planBatch(
             );
             if (clash) {
                 const reason = `target files overlap #${clash.number}`;
-                holdLowerBands(issue, reason);
+                holdLowerPriorities(issue, reason);
                 deferred.push({
                     number: issue.number,
                     reason,
@@ -1725,8 +1726,8 @@ export function planBatch(
         }
 
         const { model, ambiguity, routedBy } = resolveModel(issue, config);
-        const competed = competedBand(issue);
-        const movedBand =
+        const competed = priorityCompetedAt(issue);
+        const movedPriority =
             competed !== null &&
             competed !== (port.priority[issue.number] ?? null)
                 ? competed
@@ -1743,9 +1744,11 @@ export function planBatch(
             ...(port.priority[issue.number]
                 ? { priority: port.priority[issue.number] }
                 : {}),
-            ...(movedBand !== null ? { priorityBand: movedBand } : {}),
-            ...(liftedBy !== undefined && liftedBy.band === movedBand
-                ? { bandLiftedBy: liftedBy.by }
+            ...(movedPriority !== null
+                ? { competedPriority: movedPriority }
+                : {}),
+            ...(liftedBy !== undefined && liftedBy.priority === movedPriority
+                ? { priorityLiftedBy: liftedBy.by }
                 : {}),
             targetFiles: comparable,
             blastRadius,
@@ -1881,11 +1884,11 @@ export interface ResumeItem {
  * claim missing from the queue read (label dropped meanwhile) has no labels to
  * route by and is left out rather than guessed.
  *
- * Ordered by BAND first (`effectivePriority`, the batch's own key), then
+ * Ordered by priority first (`effectivePriority`, the batch's own key), then
  * oldest issue: the dispatcher takes `resume` before a fresh pick, and a dead
  * P0 claim waiting behind a resumed P2 is the inversion issue #5174 is about.
  * An `orphan` is not here: nothing to resume, `afk-dispatch` drops
- * its label and it competes in its band like any unclaimed issue.
+ * its label and it competes in its priority like any unclaimed issue.
  *
  * `--exclude-hitl` holds here too: a resumed pass ends in `land`, which
  * merges, so an HITL issue a dead pass left is for its human exactly as an

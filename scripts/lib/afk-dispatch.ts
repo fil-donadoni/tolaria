@@ -1644,7 +1644,7 @@ export interface DispatchPlan {
 }
 
 /**
- * The dispatches for this run. Dead passes' work first, in the picker's band
+ * The dispatches for this run. Dead passes' work first, in the picker's priority
  * order: pinned to the host of their last run while that host is online and
  * has a free slot (its worktree may hold unpushed work), unpinned when the
  * host is offline (the branch is pushed). Then the `land-failed` repairs

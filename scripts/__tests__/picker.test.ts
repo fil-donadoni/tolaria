@@ -364,7 +364,7 @@ describe("planner — in-flight overlap (issue #6195)", () => {
     });
 });
 
-describe("planner — a deferred higher band reserves its files (issue #6897)", () => {
+describe("planner — a deferred higher priority reserves its files (issue #6897)", () => {
     const prio = (
         files: Record<number, string>,
         priority: QueuePort["priority"]
@@ -373,7 +373,7 @@ describe("planner — a deferred higher band reserves its files (issue #6897)", 
     const reason = (plan: ReturnType<typeof planBatch>, n: number) =>
         plan.deferred.find((d) => d.number === n)?.reason;
 
-    it("a lower band on the reserved file waits; a disjoint one is admitted", () => {
+    it("a lower priority on the reserved file waits; a disjoint one is admitted", () => {
         // #2 waits on `types.ts` and also touches `layers.ts`, which nothing
         // occupies: without the reservation #3 would take it first.
         const plan = planBatch(
@@ -395,7 +395,7 @@ describe("planner — a deferred higher band reserves its files (issue #6897)", 
         expect(plan.batch.map((b) => b.number)).toEqual([4]);
     });
 
-    it("an unknown-radius lower band waits while a higher band holds a reservation", () => {
+    it("an unknown-radius lower priority waits while a higher priority holds a reservation", () => {
         const base = prio({ 2: "convex/cards/types.ts" }, { 2: "P1", 3: "P3" });
         const noFiles: QueuePort = {
             ...base,
@@ -419,7 +419,7 @@ describe("planner — a deferred higher band reserves its files (issue #6897)", 
         expect(plan.batch).toEqual([]);
     });
 
-    it("an equal band on the same file is not held back", () => {
+    it("an equal priority on the same file is not held back", () => {
         const plan = planBatch(
             [issue(2), issue(3)],
             { ...CONFIG, inFlight },
@@ -515,7 +515,7 @@ describe("planner — a waiting P0 holds every lower slot (issue #8920)", () => 
         expect(reason(plan, 2)).toMatch(/runs solo, and #1 is in flight/);
         expect(reason(plan, 3)).toMatch(/reserved by higher-priority #2/);
         expect(reason(plan, 4)).toMatch(/reserved by higher-priority #2/);
-        expect(plan.priorityHold).toMatchObject({ number: 2, band: "P1" });
+        expect(plan.priorityHold).toMatchObject({ number: 2, priority: "P1" });
         expect(plan.batch.map((b) => b.number)).toEqual([5]);
     });
 
@@ -544,7 +544,7 @@ describe("planner — a waiting P0 holds every lower slot (issue #8920)", () => 
     });
 
     // Issue #9137: an in-flight PR labelled `merge:manual` is landed only by
-    // the owner, so a P0 behind it must not freeze the lower bands.
+    // the owner, so a P0 behind it must not freeze the lower priorities.
     const ownerWait = [
         { number: 1, files: ["convex/cards/types.ts"], awaitsOwnerPr: 77 },
     ];
@@ -675,7 +675,7 @@ describe("planner — a waiting P0 holds every lower slot (issue #8920)", () => 
         expect(plan.batch).toEqual([]);
     });
 
-    it("a `*` P0 waiting on in-flight work holds a lower band", () => {
+    it("a `*` P0 waiting on in-flight work holds a lower priority", () => {
         const plan = planBatch(
             [issue(2), issue(3)],
             { ...CONFIG, inFlight },
