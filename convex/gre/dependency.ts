@@ -152,6 +152,7 @@ export const STATIC_EFFECT_READS: Record<
     "combat-damage-prevention": [],
     "combat-damage-unpreventable": [],
     "cast-restriction": [],
+    "cast-count-cap": [],
     "cast-timing-lock": [],
     "cast-permission": [],
     "target-choice-requirement": [],

@@ -97,6 +97,7 @@ const KIND_MATERIALIZATION: Record<
     "combat-damage-prevention": "recomputed",
     "combat-damage-unpreventable": "recomputed",
     "cast-restriction": "recomputed",
+    "cast-count-cap": "recomputed",
     "cast-timing-lock": "recomputed",
     "activation-restriction": "recomputed",
     "spell-counter-immunity": "recomputed",
