@@ -508,6 +508,8 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "the crown-change count is the game's crowning history — captured, never generated",
     monarchReturnWatch:
         "a monarch watch must name the permanent holding a card it exiled — captured, never generated",
+    dayNight:
+        "day or night comes from a daybound permanent and the spells cast each turn — captured, never generated",
     cityBlessing:
         "the city's blessing is earned by a resolved Ascend check — captured, never generated",
     // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions are each

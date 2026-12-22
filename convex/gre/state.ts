@@ -146,6 +146,12 @@ setControlRelocation((state, card, previousControllerId, nextControllerId) => {
     // combat" reminder is this rule made explicit). No-op outside combat.
     removePermanentFromCombat(state, card.id);
 });
+import {
+    checkDayNight,
+    enterNightFaceUp,
+    leaveNightFace,
+    transformsOnlyWithDayNight,
+} from "./dayNight";
 import { isFaceDownExile, turnFaceDown, turnFaceUp } from "./faceDown";
 import { revertAdventureIdentity, wasCastAsAdventure } from "./adventure";
 import { commitCast } from "./castCommit";
@@ -5133,6 +5139,9 @@ function finalizeSpellResolution(
         // (`stageReanimatedOnBattlefield`) and token creation
         // (`createToken`).
         //
+        // CR 702.145b — a daybound permanent enters transformed at night, so the
+        // chokepoint and every entry read below see its back face.
+        enterNightFaceUp(state, item);
         // CR 614.12 — the chokepoint and the entry reads below see the full
         // text this permanent will present once it is on the battlefield.
         presentFullTextOnEntry(state, item, item.castById);
@@ -5151,6 +5160,7 @@ function finalizeSpellResolution(
         );
         if (enterDestination === "exile") {
             withdrawFullText(state, item);
+            leaveNightFace(state, item);
             // CR 707.10a — off the stack a copy ceases to exist.
             if (isCopyOfSpell) return;
             item.zone = "exile";
@@ -5979,6 +5989,10 @@ export function emitPermanentEntered(
     // entry half of the attach choke point (`queuePermanentAttached`).
     if (entered?.attachedTo !== undefined)
         queuePermanentAttached(state, entered);
+    // CR 702.145c/d/f/g — "any time a player controls a permanent with
+    // daybound …": after the entry is announced, so the face that entered is
+    // the one the entry triggers read.
+    checkDayNight(state);
 }
 
 /** Returns the effective static effects for a card, merging card-level and
@@ -6653,6 +6667,41 @@ export function beginApplyingStaticEffects(
  *  module. Returns whether any permanent changed form. */
 function syncFullText(state: GameState): boolean {
     return syncFullTextEffects(state, () => allocStaticTimestamp(state));
+}
+
+/** CR 701.27a — turns a double-faced permanent over in place and settles what
+ *  follows from it: the CR 701.27f counts, the new timestamp, the statics of
+ *  the face now up, and the "transforms into" event. Nothing happens when the
+ *  permanent has no other face to show. The one body behind an effect's
+ *  "transform" and the daybound / nightbound turn (`gre/dayNight.ts`). */
+export function turnPermanentOver(
+    state: GameState,
+    card: CardInstanceState
+): void {
+    const faceBefore = (card.card as { id?: string }).id;
+    transformPermanent(state, card);
+    if ((card.card as { id?: string }).id === faceBefore) return;
+    card.transformedAtDelayedSeq = state.nextDelayedSeq ?? 0;
+    card.transformCount = (card.transformCount ?? 0) + 1;
+    // CR 613.7g — "A double-faced permanent receives a new timestamp each time
+    // it transforms", and CR 613.7a gives its static abilities that timestamp.
+    // Without it a permanent whose FRONT face declared no static effect never
+    // had a layer timestamp at all (`beginApplyingStaticEffects` stamps only a
+    // face with effects), so its back face's grants were skipped by every
+    // derivation (issue #3249, Aang, Destined Savior's "Land creatures you
+    // control have vigilance"). The recompute brings the new face's statics in
+    // and the old face's out, in either direction.
+    card.staticSeq = allocStaticTimestamp(state);
+    recomputeContinuousEffects(state);
+    // CR 701.27e — queued after the flip, so the face now up is the one whose
+    // "transforms into" ability is collected.
+    state.pendingEvents = (state.pendingEvents ?? []).concat([
+        {
+            type: "PERMANENT_TRANSFORMED",
+            permanentId: card.id,
+            controllerId: card.controllerId,
+        },
+    ]);
 }
 
 /** CR 611.3a — a graveyard funnel changed what a full-text effect may name.
@@ -9817,6 +9866,8 @@ export function phaseInBundle(state: GameState, bundleId: string): boolean {
     // CR 702.131b — continuous Ascend check (`gre/cityBlessing.ts`): a phased-in
     // bundle is back on the battlefield and counts again (CR 702.26b).
     checkStaticDesignationGrants(state);
+    // CR 702.145c / 702.145f — it may have missed a change of designation.
+    checkDayNight(state);
     if (bundle.onPhaseIn?.tap && bundle.cards[0]) {
         bundle.cards[0].isTapped = true;
     }
@@ -12912,6 +12963,8 @@ function stageReanimatedOnBattlefield(
     // those call sites passes `wasCast: false` here. A redirected permanent
     // never touches the battlefield — none of the ETB machinery below runs.
     //
+    // CR 702.145b — see the spell-resolution twin.
+    enterNightFaceUp(state, card);
     // CR 614.12 — the chokepoint reads the full text this permanent will
     // present once it is on the battlefield.
     presentFullTextOnEntry(state, card, controllerId);
@@ -12930,6 +12983,7 @@ function stageReanimatedOnBattlefield(
     );
     if (enterDestination === "exile") {
         withdrawFullText(state, card);
+        leaveNightFace(state, card);
         resetBattlefieldTransientState(card, state);
         // CR 614 — same as the land block above: nothing entered, so nothing
         // may carry the pending line into exile (PR #3023 review, B1).
@@ -18064,34 +18118,10 @@ export function buildSpellContext(
             // instruction is ignored.
             if (transformedSinceDelayedOrigin(item, found.card)) return;
             if (transformedSincePutOnStack(item, found.card)) return;
-            const faceBefore = (found.card.card as { id?: string }).id;
-            transformPermanent(state, found.card);
-            if ((found.card.card as { id?: string }).id !== faceBefore) {
-                found.card.transformedAtDelayedSeq = state.nextDelayedSeq ?? 0;
-                found.card.transformCount =
-                    (found.card.transformCount ?? 0) + 1;
-                // CR 613.7g — "A double-faced permanent receives a new
-                // timestamp each time it transforms", and CR 613.7a gives its
-                // static abilities that timestamp. Without it a permanent whose
-                // FRONT face declared no static effect never had a layer
-                // timestamp at all (`beginApplyingStaticEffects` stamps only a
-                // face with effects), so its back face's grants were skipped by
-                // every derivation (issue #3249, Aang, Destined Savior's
-                // "Land creatures you control have vigilance"). The recompute
-                // brings the new face's statics in and the old face's out, in
-                // either direction.
-                found.card.staticSeq = allocStaticTimestamp(state);
-                recomputeContinuousEffects(state);
-                // CR 701.27e — queued after the flip, so the face now up is
-                // the one whose "transforms into" ability is collected.
-                state.pendingEvents = (state.pendingEvents ?? []).concat([
-                    {
-                        type: "PERMANENT_TRANSFORMED",
-                        permanentId: found.card.id,
-                        controllerId: found.card.controllerId,
-                    },
-                ]);
-            }
+            // CR 702.145b / 702.145e — "This permanent can't transform except
+            // due to its daybound (nightbound) ability."
+            if (transformsOnlyWithDayNight(found.card)) return;
+            turnPermanentOver(state, found.card);
         },
         // CR 712 / 400.7 (issue #2380) — "exile it, then return it to the
         // battlefield transformed under its owner's control": the ORI
@@ -25322,6 +25352,9 @@ export function createTokenPermanents(
             // it names nothing about the placeholder — it is what a later
             // TIMED copy effect on this token reverts to (`applyTimedCopy`).
         }
+        // CR 702.145b / 707.8a — a token copy of a daybound creature is itself
+        // double-faced. A PLACED token already shows the face its board says.
+        if (!opts?.placement) enterNightFaceUp(state, token);
         // CR 614.12 — a token copy of a full-text permanent enters presenting
         // the text it will have on the battlefield, so the entry counters
         // below and the chokepoint read the presented card.

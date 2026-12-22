@@ -612,6 +612,7 @@ export default function Board({
                     phasedOutCards,
                     monarchId: state.monarchId,
                     cityBlessingIds: state.cityBlessingIds,
+                    dayNight: state.dayNight,
                     playerRestrictions: state.playerRestrictions,
                     pendingReveals: state.pendingReveals,
                     feedback,

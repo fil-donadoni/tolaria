@@ -357,6 +357,8 @@ export const GAME_STATE_SHAPE_RULES: {
     monarchCrownings: HASH,
     monarchReturnWatch: HASH,
     cityBlessingIds: HASH,
+    dayNight: HASH,
+    previousTurnActiveSpells: HASH,
     speedTriggeredOnTurn: HASH,
     stagedEntries: HASH,
     expectedInput: HASH,

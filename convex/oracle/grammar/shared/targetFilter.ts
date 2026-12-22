@@ -615,6 +615,9 @@ const QUALIFIERS: readonly (readonly [string, Qualifier])[] = [
     [" of the chosen type", setChosenType],
     [" from your graveyard", (into) => setGraveyard(into, "you")],
     [" from a graveyard", (into) => setGraveyard(into, "any")],
+    // CR 404.1 — the plural names no single graveyard: "up to two target cards
+    // from graveyards" may take one from each.
+    [" from graveyards", (into) => setGraveyard(into, "any")],
     [" in your graveyard", (into) => setGraveyard(into, "you")],
     [" in a graveyard", (into) => setGraveyard(into, "any")],
     [

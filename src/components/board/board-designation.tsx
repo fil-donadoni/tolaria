@@ -31,6 +31,7 @@ export default function BoardDesignation({
     const { slotRef, attrs, onError, onLoad } =
         usePrintedFaceSource<HTMLDivElement>({
             imageId,
+            face: designation.imagePrintFace,
             fallbackSizes: "200px",
             fallbackIncludeThumb: false,
             onLoad: () => setLoaded(true),

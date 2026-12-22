@@ -243,6 +243,10 @@ _Avoid_: Side, face, mode, room (a Room is the whole permanent, its doors are th
 A designation a **Room** permanent can have, one per **Door** — "left half unlocked" and "right half unlocked" (CR 709.5c). Unlike the **Monarch** and the city's blessing, which a PLAYER holds, these are held by a permanent, and they are part of its **Copiable Values**, so a copy of a half-open Room is half-open the same way. A permanent enters with the designation of the door that was cast, and with neither if neither was (CR 709.5d). A player may pay a locked door's mana cost as a **Special Action** to gain the matching designation, only in their own main phase with an empty **Stack** while they hold **Priority** (CR 709.5e).
 _Avoid_: Unlock counter, door flag, room state, "opened"
 
+**Day / Night**:
+The two designations the GAME itself can have (CR 731.1): neither at the start, then exactly one of the two for the rest of the game. Unlike the **Monarch**, no player holds it. **Daybound** and nightbound (CR 702.145) set it and turn their permanents with it; a turn-based check at the start of each turn (CR 502.2) changes it from how many spells the previous turn's active player cast.
+_Avoid_: Day phase, time of day, "a player's night"
+
 **Modal Double-Faced Card (MDFC)**:
 A card with a Magic card face on each side whose faces are independent of one another (CR 712.3), unlike a transforming card, whose back face is reached by an ability. Outside the **Battlefield** and the **Stack** it has ONLY its front face's characteristics (CR 712.8a), so in a **Hand**, **Graveyard** or **Library** it is simply its front face — Sink into Stupor is a blue instant card with mana value 3, and no **Land** tutor can find its back face. Which face is up is decided by the player before the object exists: at announcement when casting (CR 712.11b) or before the permanent enters when playing it as a land (CR 712.12). Modelled as the flat front-face definition plus a registered **Back Face** twin (ADR 0122).
 _Avoid_: Transforming card, **Split Card** (that is one object with combined characteristics in every zone, CR 709.4), flip card, "double-sided card"

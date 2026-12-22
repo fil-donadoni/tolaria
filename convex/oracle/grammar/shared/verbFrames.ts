@@ -497,6 +497,20 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 608.2c + CR 608.2h — "Exile <target cards from a graveyard>."
+           * and the sentence reading what it exiled: "If a creature card was
+           * exiled this way, <effect>" (`each: false`, over one target) or
+           * "For each creature card exiled this way, <effect>" (`each:
+           * true`). Folded by `assembleSentences` from the two sentences; the
+           * second alone names no exiled card.
+           */
+          readonly frame: "exiledCreatureCards";
+          readonly exile: EffectSentenceIR;
+          readonly each: boolean;
+          readonly effect: EffectSentenceIR;
+      }
+    | {
+          /**
            * CR 500.7 — "Take an extra turn after this one" / "Target player
            * takes an extra turn after this one": `player` is the one who
            * takes the turn. A count ("two extra turns") and a rider on the

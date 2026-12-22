@@ -448,6 +448,11 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     monarchReturnWatch: LOWERED,
     // CR 702.131c — `spec.cityBlessing`, per seat.
     cityBlessingIds: LOWERED,
+    // CR 731.1 — `spec.dayNight`.
+    dayNight: LOWERED,
+    previousTurnActiveSpells: inert(
+        "recorded and consumed inside one turn change (`advanceTurn` → `untapStep`): no stable position carries it"
+    ),
     // CR 702.179d (issue #12463) — lowered into `turnHistory` when it names
     // the current turn; an older stamp reads as none (its only reader compares
     // it with `turn`), so it is left out.

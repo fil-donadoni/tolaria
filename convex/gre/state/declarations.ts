@@ -6660,6 +6660,15 @@ export type GameState = {
      *  read through `hasCityBlessing` (`gre/cityBlessing.ts`). Undefined /
      *  empty means no one has the blessing yet (every game starts that way). */
     cityBlessingIds?: string[];
+    /** CR 731.1 — the day/night designation of the GAME itself. Absent while
+     *  it is neither (every game starts that way); once set it is always one
+     *  of the two. Written only by `becomeDayOrNight` (`gre/dayNight.ts`). */
+    dayNight?: "day" | "night";
+    /** CR 731.2 — the spells the previous turn's active player cast during
+     *  that turn, recorded by `advanceTurn` before it resets the tallies and
+     *  consumed by the untap step that follows in the same transition, so it
+     *  never exists at a stable point. */
+    previousTurnActiveSpells?: number;
     /** CR 702.179d — the turn on which the inherent speed trigger last
      *  triggered ("This ability triggers only once each turn"). It triggers
      *  only on its controller's own turn, so one turn number serves both

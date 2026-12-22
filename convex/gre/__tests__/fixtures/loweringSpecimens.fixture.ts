@@ -135,6 +135,7 @@ const STANDING_EFFECTS: ScenarioSpec = {
     monarch: "me",
     monarchCrownings: 1,
     monarchReturnWatch: [{ source: onMine(BEARS), controller: "me" }],
+    dayNight: "night",
     cityBlessing: { opp: true },
     cannotCastSpellsThisTurn: [{ player: "opp", cardTypes: ["Creature"] }],
     cannotActivateAbilitiesThisTurn: { opp: true },

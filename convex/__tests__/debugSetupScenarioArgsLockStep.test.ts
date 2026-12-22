@@ -210,6 +210,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     controller: "me",
                 },
             ],
+            dayNight: "night",
             cityBlessing: { me: true },
             cannotCastSpellsThisTurn: [
                 { player: "opp", cardTypes: ["Instant", "Sorcery"] },

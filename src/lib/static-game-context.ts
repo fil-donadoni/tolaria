@@ -32,6 +32,7 @@ export type StaticBoardState = {
     phasedOut?: readonly { cards: CardInstance[] }[];
     monarchId?: string;
     cityBlessingIds?: string[];
+    dayNight?: "day" | "night";
     /** Turn-scoped extra land drops a resolved effect granted. */
     extraLandDropsThisTurn?: { playerId: string; count: number }[];
 };
@@ -83,6 +84,7 @@ export function makeStaticGameContext(
         phasedOutCards: (state.phasedOut ?? []).flatMap((b) => b.cards),
         monarchId: state.monarchId,
         cityBlessingIds: state.cityBlessingIds,
+        dayNight: state.dayNight,
         showAllCards: false,
         debugAllActions: false,
         onSwitchGame: NO_SWITCH_GAME,

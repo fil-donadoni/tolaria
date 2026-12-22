@@ -1137,18 +1137,20 @@ export function buildDesignationPreviewBody(designation: {
     name: string;
     text: string;
     imagePrintId: string;
+    imagePrintFace?: CardImageFace;
 }): PreviewBodyContent {
     const id = designation.imagePrintId;
+    const face = designation.imagePrintFace ?? "front";
     const oracleParagraphs = designation.text
         .split("\n")
         .filter((p) => p.length > 0);
     return {
         cardName: designation.name,
         displayName: designation.name,
-        imageSrc: getArtImageUrl(id),
-        imageFallbackSrc: getArtCropImageUrl(id),
-        printedImageSrc: getPrintedCardImageUrl(id),
-        printedImageId: { id, face: "front" },
+        imageSrc: getArtImageUrl(id, face),
+        imageFallbackSrc: getArtCropImageUrl(id, face),
+        printedImageSrc: getPrintedCardImageUrl(id, face),
+        printedImageId: { id, face },
         types: [],
         subtypes: [],
         staticAbilities: [],

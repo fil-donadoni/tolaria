@@ -195,6 +195,9 @@ type GameContext = {
      *  {@link PlayerCityBlessingTile} to render the marker tile beside the
      *  pile column. */
     cityBlessingIds?: string[];
+    /** CR 731.1 — the game's day/night designation, mirrored from the wire
+     *  `GameState.dayNight`. Undefined while it is neither. */
+    dayNight?: "day" | "night";
     /** CR 611.2a — player-scoped "for the rest of the game" locks (CR 119.7:
      *  can't gain life), forwarded from the wire
      *  `GameState.playerRestrictions`. Never removed once granted.
