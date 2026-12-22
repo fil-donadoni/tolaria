@@ -81,3 +81,32 @@ describe("sanitizeHotkeyOverrides", () => {
         expect(sanitizeHotkeyOverrides(null)).toEqual({});
     });
 });
+
+describe("review fixes (issue #7426)", () => {
+    it("keeps a chained remap whose key a later action vacated", () => {
+        const saved = { passTurn: "Space", passPriority: "P" };
+        expect(sanitizeHotkeyOverrides(saved)).toEqual(saved);
+    });
+
+    it("keeps passPriority→P with passTurn→T (order-independent read)", () => {
+        const saved = { passPriority: "P", passTurn: "T" };
+        expect(sanitizeHotkeyOverrides(saved)).toEqual(saved);
+    });
+
+    it("a remapped letter does not fire on a Ctrl/Cmd chord", () => {
+        setHotkeyOverrides({ passPriority: "K" });
+        expect(matchesHotkey(press("k"), HOTKEYS.passPriority)).toBe(true);
+        expect(
+            matchesHotkey(
+                { ...press("k"), ctrlKey: true },
+                HOTKEYS.passPriority
+            )
+        ).toBe(false);
+        expect(
+            matchesHotkey(
+                { ...press("k"), metaKey: true },
+                HOTKEYS.passPriority
+            )
+        ).toBe(false);
+    });
+});

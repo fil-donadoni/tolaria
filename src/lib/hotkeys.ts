@@ -198,7 +198,8 @@ function isGesture(key: string): key is HotkeyGesture {
  *  the pointer event. Guards (repeat, modifiers, typing target) are the
  *  caller's. */
 export function matchesHotkey(
-    event: Pick<KeyboardEvent, "key" | "code">,
+    event: Pick<KeyboardEvent, "key" | "code"> &
+        Partial<Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey">>,
     declared: Hotkey
 ): boolean {
     const hotkey = effectiveHotkey(declared);
@@ -216,6 +217,9 @@ export function matchesHotkey(
         case "scroll":
             return false;
         default:
+            // A remapped letter never fires on a chord (Cmd/Ctrl+K is the
+            // card search, not "pass priority"): issue #7426.
+            if (event.ctrlKey || event.metaKey || event.altKey) return false;
             // `key` can be absent on a synthetic keydown (Chrome autofill).
             return event.key?.toUpperCase() === key;
     }
@@ -371,14 +375,27 @@ export function bindHotkey(
  *  with another is dropped — a stale or hand-edited row never breaks play. */
 export function sanitizeHotkeyOverrides(raw: unknown): HotkeyOverrides {
     if (!raw || typeof raw !== "object") return {};
-    let out: HotkeyOverrides = {};
+    // Judge every candidate against the WHOLE record, not the prefix read so
+    // far: a remap onto a key a later action has moved away from is valid.
+    const cur: HotkeyOverrides = {};
     for (const id of REMAPPABLE_HOTKEYS) {
         const key = (raw as Record<string, unknown>)[id];
-        if (!isRemapKey(key)) continue;
-        const bound = bindHotkey(out, id, key);
-        if (bound.ok) out = bound.overrides;
+        if (isRemapKey(key) && HOTKEYS[id].keys[0] !== key) cur[id] = key;
     }
-    return out;
+    for (const id of REMAPPABLE_HOTKEYS) {
+        const key = cur[id];
+        if (!key) continue;
+        const holder = findHotkeyConflict(id, key, cur);
+        if (!holder) continue;
+        // Two remaps onto one key: the earlier action keeps it.
+        const later =
+            isRemappable(holder) &&
+            cur[holder] === key &&
+            REMAPPABLE_HOTKEYS.indexOf(holder) > REMAPPABLE_HOTKEYS.indexOf(id);
+        if (later) delete cur[holder as RemappableHotkeyId];
+        else delete cur[id];
+    }
+    return cur;
 }
 
 let currentOverrides: HotkeyOverrides = {};
