@@ -5455,6 +5455,12 @@ const OP_SCHEMAS: OpSchemaTable = {
     drainManaPool: {
         required: { player: isPlayerRef },
     },
+    // CR 106.1b — one mana of a type the firing tap produced. `player`
+    // (optional) names whose pool (default the resolving controller).
+    addManaOfProducedType: {
+        required: {},
+        optional: { player: isPlayerRef },
+    },
     destroy: {
         required: { target: isObjectSelector },
         optional: {

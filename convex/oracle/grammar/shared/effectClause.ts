@@ -844,6 +844,13 @@ export type EffectSentenceIR =
            */
           readonly anyOneColor?: AmountIR;
           /**
+           * CR 106.1b + CR 605.4a — "one mana of any type that land |
+           * permanent produced": `mana` is empty, the type is one the
+           * permanent the head tapped for mana produced, picked as the
+           * ability resolves. The noun must be the one the head named.
+           */
+          readonly producedBy?: "land" | "permanent";
+          /**
            * CR 500.5 + CR 514.2 — "Until end of turn, you don't lose this mana
            * as steps and phases end" (Brazen Collector): the produced mana's
            * lifetime, folded from the `mana-lifetime` sentence behind it by
@@ -4832,6 +4839,11 @@ export function assembleSentences(
             // CR 608.2c + CR 400.2 — "them" after a mill is the cards it
             // milled; after anything else it names no set this grammar reads.
             const previous = effects[effects.length - 1];
+            if (sentence.pick.to === "battlefield")
+                return {
+                    ok: false,
+                    reason: '"You may put … from among them onto the battlefield" follows no look',
+                };
             if (
                 previous === undefined ||
                 previous.kind !== "mill" ||
@@ -5724,7 +5736,15 @@ function foldLibraryRoute(
     // plain "put"; a look's pick shows the one card taken ("reveal it"). The
     // crossed pairs — a second reveal, and a private pick no fixture pins —
     // are refused.
-    if (route.kind === "pick-from-among" && window.reveal === route.pick.reveal)
+    // CR 110.1 — a pick onto the battlefield shows its card by putting it
+    // there; only a looked-at window has a fixture.
+    if (route.kind === "pick-from-among" && route.pick.to === "battlefield") {
+        if (window.reveal)
+            return "a pick onto the battlefield from a revealed window is not in this grammar";
+    } else if (
+        route.kind === "pick-from-among" &&
+        window.reveal === route.pick.reveal
+    )
         return window.reveal
             ? '"reveal it" picks from a window that was looked at, not revealed'
             : "a pick from a looked-at window reveals the card it takes";
@@ -7344,6 +7364,11 @@ const ADD_X_MANA_OF_ANY_ONE_COLOR = /^Add X mana of any one color$/;
  *  case of "any one color". Exact span: "two mana of any color", "one mana of
  *  any color that …" and "…in any combination of colors" are other reads. */
 const ADD_ONE_MANA_OF_ANY_COLOR = /^Add one mana of any color$/;
+/** CR 106.1b + CR 605.4a — "Add one mana of any type that permanent
+ *  produced", "That player adds one mana of any type that land produced": one
+ *  mana of a type the permanent a tapped-for-mana head named produced. */
+const ADD_ONE_MANA_OF_PRODUCED_TYPE =
+    /^(That player adds|Add) one mana of any type that (land|permanent) produced$/;
 /** CR 608.2c — the replacement sentence of a conditional ritual, whole. */
 /**
  * CR 500.5 + CR 514.2 — the mana-lifetime sentence after an "Add …": the mana
@@ -10609,6 +10634,16 @@ function effectSentence(
             kind: "add-mana" as const,
             mana: {},
             anyOneColor: { kind: "fixed" as const, value: 1 },
+        });
+    const producedType = span.match(ADD_ONE_MANA_OF_PRODUCED_TYPE);
+    if (producedType !== null)
+        return ok({
+            kind: "add-mana" as const,
+            mana: {},
+            producedBy: producedType[2] as "land" | "permanent",
+            ...(producedType[1] === "That player adds"
+                ? { thatPlayer: true as const }
+                : {}),
         });
 
     // ── pump (CR 613.4c, layer 7c) ─────────────────────────────────────────

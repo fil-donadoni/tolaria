@@ -542,7 +542,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Magus of the Unseen",
     "Malicious Advice",
     "Mana Clash",
-    "Mana Flare",
     "Mana Vortex",
     "Marauding Knight",
     "Marauding Mako",

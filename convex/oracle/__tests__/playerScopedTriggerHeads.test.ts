@@ -334,11 +334,6 @@ describe("player-scoped trigger heads — refused neighbours", () => {
             "'untap all lands its controller controls'",
             "Whenever a land enters, untap all lands its controller controls.",
         ],
-        // issue #3742 — the produced mana is no Effect Script value.
-        [
-            "'adds one mana of any type that land produced'",
-            "Whenever a player taps a land for mana, that player adds one mana of any type that land produced.",
-        ],
     ])("anaphora: %s", (_form, text) => {
         expect(compileCard(artifact(text)).state).toBe("unparsed");
     });

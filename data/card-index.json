@@ -26622,6 +26622,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dictate of Karametra",
+        "scryfallId": "d5114607-df8f-4e44-8ef5-b6af89964bbc",
+        "oracleId": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
+        "firstSet": "jou",
+        "firstPrintId": "d5114607-df8f-4e44-8ef5-b6af89964bbc",
+        "firstPrintSet": "jou",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Didgeridoo",
         "scryfallId": "828f8f68-abe2-4e39-b3e4-991dceacd5d9",
         "oracleId": "e9a2cb10-6526-4a5c-bda7-e2f328b377dc",
@@ -31739,6 +31749,16 @@
         "firstPrintId": "2694e3cd-26ed-4a10-ae55-fb84d7800253",
         "firstPrintSet": "fdn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Elvish Rejuvenator",
+        "scryfallId": "d0299b00-b16c-4e7d-b67a-ec160ea81a54",
+        "oracleId": "71d14755-b81d-4aec-b94d-1637884a5844",
+        "firstSet": "m19",
+        "firstPrintId": "d0299b00-b16c-4e7d-b67a-ec160ea81a54",
+        "firstPrintSet": "m19",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -46630,6 +46650,16 @@
         "source": "compiled"
     },
     {
+        "name": "Groundchuck & Dirtbag",
+        "scryfallId": "1563592e-0f21-4488-a3ec-ca766386e423",
+        "oracleId": "da344e46-6bdf-4032-8590-bac850d5713d",
+        "firstSet": "tmt",
+        "firstPrintId": "1563592e-0f21-4488-a3ec-ca766386e423",
+        "firstPrintSet": "tmt",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Groundshaker Sliver",
         "scryfallId": "712f0ce4-9189-4c75-9c2b-d370bce89052",
         "oracleId": "106e343f-c6f4-4155-ad01-63e482d4d38e",
@@ -48717,6 +48747,16 @@
         "firstPrintId": "96e42dbe-3eeb-4367-bb6d-0f5c71f5da80",
         "firstPrintSet": "uds",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Heartbeat of Spring",
+        "scryfallId": "6be3ba05-dce0-463b-bfe6-d51df63cc1a8",
+        "oracleId": "f15911a5-f597-452e-a015-b115339f28fc",
+        "firstSet": "chk",
+        "firstPrintId": "6be3ba05-dce0-463b-bfe6-d51df63cc1a8",
+        "firstPrintSet": "chk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -57195,6 +57235,16 @@
         "firstPrintId": "fc4c527c-6963-47f4-bcad-841d06bb2211",
         "firstPrintSet": "lci",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Kinnan, Bonder Prodigy",
+        "scryfallId": "63cda4a0-0dff-4edb-ae67-a2b7e2971350",
+        "oracleId": "8d11aa49-d4cd-48b1-aa0f-8548fa733416",
+        "firstSet": "iko",
+        "firstPrintId": "63cda4a0-0dff-4edb-ae67-a2b7e2971350",
+        "firstPrintSet": "iko",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -66803,6 +66853,16 @@
         "firstSet": "hou",
         "firstPrintId": "29148d7e-b398-4e19-a29e-d9a660ad5016",
         "firstPrintSet": "hou",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Mirari's Wake",
+        "scryfallId": "b5ddad46-5e2e-43c9-8c91-7aca6ca23562",
+        "oracleId": "852657c0-18a4-4b28-b9ae-7728acdb5044",
+        "firstSet": "jud",
+        "firstPrintId": "b5ddad46-5e2e-43c9-8c91-7aca6ca23562",
+        "firstPrintSet": "jud",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -115244,6 +115304,16 @@
         "firstPrintSet": "plc"
     },
     {
+        "name": "Ureni of the Unwritten",
+        "scryfallId": "f54ecbf1-83df-4486-bd6a-7d1f173b6863",
+        "oracleId": "99c2d3ef-e5b4-48cd-b3f5-de9b02c7c36a",
+        "firstSet": "tdc",
+        "firstPrintId": "f54ecbf1-83df-4486-bd6a-7d1f173b6863",
+        "firstPrintSet": "tdc",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Ureni, the Song Unending",
         "scryfallId": "227802c0-4ff6-43a8-a850-ed0f546dc5ac",
         "oracleId": "1c995c80-3301-409b-822b-9297aa260823",
@@ -121007,6 +121077,16 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Web of Life and Destiny",
+        "scryfallId": "3b3c609e-f7c9-4fe5-84d9-4f4c76020a4b",
+        "oracleId": "33d556c5-1bb4-49bb-88c2-627311eb8c9b",
+        "firstSet": "spm",
+        "firstPrintId": "3b3c609e-f7c9-4fe5-84d9-4f4c76020a4b",
+        "firstPrintSet": "spm",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Web Up",
         "scryfallId": "1ab7c1e6-54af-4002-8a81-23a1ccafa3ff",
         "oracleId": "9b9b086c-d201-4574-a1e9-0d6f8de53d7d",
@@ -124715,6 +124795,16 @@
         "source": "compiled"
     },
     {
+        "name": "Zendikar Resurgent",
+        "scryfallId": "67f02bc3-b565-4a38-8313-eb47ff31db8d",
+        "oracleId": "a0af158b-f42a-4022-a438-e0a2e1fd6d9e",
+        "firstSet": "ogw",
+        "firstPrintId": "67f02bc3-b565-4a38-8313-eb47ff31db8d",
+        "firstPrintSet": "ogw",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Zendikar's Roil",
         "scryfallId": "f75c0783-936d-4fa2-bdcb-01dae7a67fdb",
         "oracleId": "a842cc2b-52eb-4dc5-86c6-6575c2ed913d",
@@ -124941,6 +125031,16 @@
         "firstSet": "ptk",
         "firstPrintId": "6e2cf83b-417d-41ca-8e65-86aa65180c40",
         "firstPrintSet": "ptk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Zhur-Taa Ancient",
+        "scryfallId": "2076308f-0f4e-4b31-9e75-c2965942e7d1",
+        "oracleId": "6543b60c-12b0-4e69-9074-6a2b468c5234",
+        "firstSet": "dgm",
+        "firstPrintId": "2076308f-0f4e-4b31-9e75-c2965942e7d1",
+        "firstPrintSet": "dgm",
         "rarity": "rare",
         "source": "compiled"
     },

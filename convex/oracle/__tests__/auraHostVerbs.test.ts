@@ -32,7 +32,7 @@ import { resolveTopOfStack } from "../../gre/state";
 import type { CardInstanceState, GameState, StackItem } from "../../gre/state";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
-import { GOLDEN_FIXTURES } from "../grammar/fixtures";
+import { GOLDEN_FIXTURES, type GoldenFixture } from "../grammar/fixtures";
 import type { CompiledDefinition, OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
 
@@ -48,8 +48,56 @@ function aura(name: string, oracleText: string): OracleCard {
     });
 }
 
+/**
+ * Goldens of forms the smoke sweep runs on its own (no card-dependent form to
+ * clear), so they live here rather than in GOLDEN_FIXTURES. CR 701.26a + CR
+ * 303.4b — Insolence's host-scoped tap head; "that creature's controller" is
+ * read off the tap event (`$event.controllerId`), so a host or Aura gone by
+ * resolution still names that player.
+ */
+const HEAD_GOLDENS: readonly GoldenFixture[] = [
+    {
+        rule: "trigger head",
+        card: {
+            name: "Insolence",
+            manaCost: "{2}{R}",
+            typeLine: "Enchantment — Aura",
+            oracleText:
+                "Enchant creature\nWhenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
+            oracleId: "33a6d78a-a3c7-44f1-8ce9-d6632123fec1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Insolence",
+            types: ["Enchantment"],
+            subtypes: ["Aura"],
+            manaCost: { X: 2, R: 1 },
+            oracleText:
+                "Enchant creature\nWhenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
+            triggerDescriptors: [
+                {
+                    id: "insolence-trigger",
+                    oracleText:
+                        "Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
+                    head: { kind: "tapped", scope: "host" },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: 2,
+                            to: { player: { ref: "$event.controllerId" } },
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+];
+
 function fixture(name: string) {
-    const found = GOLDEN_FIXTURES.find((f) => f.card.name === name);
+    const found = [...GOLDEN_FIXTURES, ...HEAD_GOLDENS].find(
+        (f) => f.card.name === name
+    );
     if (found === undefined) throw new Error(`no golden fixture for ${name}`);
     return found;
 }
