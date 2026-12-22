@@ -122,13 +122,13 @@ export const witherbloomApprentice = defineCard(() => ({
 //
 // CR 701.8 / CR 608.2c: one `forEach` sweep over every nonland permanent with
 // mana value 2 or less (both players, token mana value 0 — CR 202.3), each
-// `destroy` binding `$destroyed` ONLY when the permanent actually died, so an
-// indestructible or regenerated one is not counted (CR 701.8a: destroying
-// moves it to the graveyard; CR 701.19c: a regeneration shield is not that).
-// CR 106.1a / CR 106.4: the mana is one independent {B}-or-{G} choice per
-// permanent destroyed — the counted repetition `forEach { set: "times" }`
-// (Manamorphose's shape) around a two-mode `optionChoice`, the count read off
-// the sweep with `boundCount`. It lands in the caster's pool as the sorcery
+// `destroy` followed by an `if { objectMatchesFilter }` on the SAME `$each`
+// ref (the March of Souls idiom): a permanent that actually died has left the
+// battlefield (CR 701.8a), so the ref resolves to nothing and the `else`
+// branch runs; an indestructible or regenerated one (CR 701.19c) is still
+// there and adds nothing.
+// CR 106.1a / CR 106.4: the mana is one independent {B}-or-{G} `optionChoice`
+// per permanent destroyed, made inside that `else` branch. It lands in the caster's pool as the sorcery
 // resolves and empties at the end of the phase (CR 500.5).
 // hand-tail: Destroy each nonland permanent with mana value 2 or less. Add {B} or {G} for each permanent destroyed this way. (#11593)
 export const cullingRitual = defineCard(() => ({
@@ -148,29 +148,36 @@ export const cullingRitual = defineCard(() => ({
                 filter: { excludeType: "Land", manaValueAtMost: 2 },
             },
             effects: [
-                { op: "destroy", target: { ref: "$each" }, bind: "$destroyed" },
-            ],
-        },
-        {
-            op: "forEach",
-            select: {
-                set: "times",
-                count: { boundCount: { of: { ref: "$destroyed" } } },
-            },
-            effects: [
+                { op: "destroy", target: { ref: "$each" } },
                 {
-                    op: "optionChoice",
-                    prompt: "Add {B} or {G}.",
-                    modes: [
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$each" },
+                        filter: { excludeType: "Land" },
+                    },
+                    then: [],
+                    else: [
                         {
-                            label: "{B}",
-                            color: "B",
-                            effects: [{ op: "addMana", mana: { B: 1 } }],
-                        },
-                        {
-                            label: "{G}",
-                            color: "G",
-                            effects: [{ op: "addMana", mana: { G: 1 } }],
+                            op: "optionChoice",
+                            prompt: "Add {B} or {G}.",
+                            modes: [
+                                {
+                                    id: "B",
+                                    label: "{B}",
+                                    color: "B",
+                                    effects: [
+                                        { op: "addMana", mana: { B: 1 } },
+                                    ],
+                                },
+                                {
+                                    id: "G",
+                                    label: "{G}",
+                                    color: "G",
+                                    effects: [
+                                        { op: "addMana", mana: { G: 1 } },
+                                    ],
+                                },
+                            ],
                         },
                     ],
                 },
