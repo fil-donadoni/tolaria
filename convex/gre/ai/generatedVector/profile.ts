@@ -351,11 +351,11 @@ function selfHarmOf(def: ExpandedCardDefinition): SelfHarm {
  *  aimed at `controller` with a numeric amount, damage and life loss
  *  together. Ops nested in an Op (a coin flip's sides, an `if`'s branches, a
  *  choice's options) may not happen, and modes depend on the choice made:
- *  neither is read. Where `selfHarmOf` reads the most a trigger can take, this
+ *  neither is read. Nor is an `aiEffects` shadow: it says what a closure is
+ *  worth, not what it is sure to do. Where `selfHarmOf` reads the most a trigger can take, this
  *  reads the least, because the column it feeds says the game IS lost. */
 export function certainSelfHarm(site: object): number {
-    const { effects, aiEffects } = site as ScriptSite;
-    const script = effects && effects.length > 0 ? effects : (aiEffects ?? []);
+    const script = (site as ScriptSite).effects ?? [];
     let life = 0;
     for (let i = 0; i < script.length; i++) {
         const op = script[i];

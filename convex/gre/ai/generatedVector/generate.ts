@@ -1031,7 +1031,8 @@ function selfHarmOnStack(state: GameState, player: PlayerState): number {
  *  engine's own check answers, on a copy, so an effect that says the player
  *  doesn't lose (CR 614.1) is respected; the copy is made only for a player
  *  who meets a condition. Not read: a shield that would prevent the damage,
- *  an answer the player could still give, and what an opponent's object on the
+ *  an answer the player could still give, life it gains before the loss, and
+ *  what an opponent's object on the
  *  stack will do to the player. */
 function hasLostGameOnBoard(state: GameState, player: PlayerState): boolean {
     const over = state.gameOver;
