@@ -220,6 +220,36 @@ re-read here rather than taken from the map.
   stays out of the fit. That is issue #13919's diagnosis (teach the entries
   red at the measured weight), not a missing column.
 
+## A lesson on the same fact (issue #13919)
+
+Measured at `275f81e68b`, the store after issue #13933 plus the Parallel
+Scenarios of one owner-approved Rule of Engagement: a permanent of one's own
+that will leave the battlefield anyway (lethal damage coming, or an
+opponent's spell about to destroy, exile or bounce it) is cashed in through a
+sacrifice cost first, when what the cost buys is worth something now.
+
+- **Scenarios.** 45, all admitted by the judge; the store keeps 43 (two are
+  refused by the separability gate, one against the other). Twenty-two of them
+  are combats (a creature blocked or blocking, read under
+  `leaving.*.combat`), eleven are removal or land destruction on the stack,
+  eight are artifacts and enchantments under removal, four are `mustNot`
+  controls with nothing leaving.
+- **Size.** At the first 29 scenarios (six combats) the suite read the
+  original red at 0, 5, 20 and 29 per rule; at 45 it reads it green. The
+  combats carry the original's fact; the removal scenarios teach a response
+  through the `aim.*` columns, a different one.
+- **The floor at weight 1**, the Policy exported `--unserved` on that store:
+  `sacrifice outlet: Goblin Bombardment takes the blocked creature before it
+  dies` turns green. The whole `must` tier reads 3 red of 813 (Lava Axe,
+  Goryo's Vengeance, Fastbond); the five of issue #13809 were read on an
+  earlier store, so Sneak Attack's turn is not this lesson's to claim.
+- **Games.** Agreement on the 4,355 read decisions, 5 seeds: 67.8% (67.5–68.0)
+  without, 67.6% (67.3–68.0) with; on the 191 right activations 13.3% and
+  14.2%. Both inside the seeds' spread.
+- **The owner's sample.** Eight of the 45, every one with setup steps, drawn
+  after them on the Playbook review (issue #13988): the lesson right on all
+  eight (`model` 8, `both` 0, `other` 0).
+
 ## Reproducing
 
 ```bash
