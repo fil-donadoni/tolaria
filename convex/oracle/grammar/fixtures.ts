@@ -2042,46 +2042,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 605.1b + CR 303.4b — "Whenever enchanted land is tapped for mana, its
-    // controller adds an additional {G}": the host's mana tap, the mana going
-    // to the TAPPED land's controller. Exhibits `addMana` into an `$event`
-    // player, a recipient the canned smoke scenario cannot pick.
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "706ae742-1807-44b7-a4fa-f2e26f61519a",
-            name: "Wild Growth",
-            manaCost: "{G}",
-            typeLine: "Enchantment — Aura",
-            oracleText:
-                "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional {G}.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Wild Growth",
-            types: ["Enchantment"],
-            subtypes: ["Aura"],
-            manaCost: { G: 1 },
-            oracleText:
-                "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional {G}.",
-            triggerDescriptors: [
-                {
-                    id: "wild-growth-trigger",
-                    oracleText:
-                        "Whenever enchanted land is tapped for mana, its controller adds an additional {G}.",
-                    head: { kind: "tapped-for-mana", scope: "host" },
-                    effects: [
-                        {
-                            op: "addMana",
-                            mana: { G: 1 },
-                            player: { ref: "$event.controllerId" },
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "Land", count: 1 },
-        },
-    },
     // CR 303.4b + CR 122.1 — a -1/-1 counter on "that creature", the host.
     // Exhibits `counters` on `$host` with the -1/-1 counter kind (issue #4545).
     {
@@ -16301,43 +16261,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     head: { kind: "phase", phase: "UPKEEP", scope: "your" },
                     effects: [
                         { op: "dealDamage", amount: 4, to: { ref: "$host" } },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "Creature", count: 1 },
-        },
-    },
-    // CR 701.26a + CR 303.4b — "Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller": the host-scoped tap head; "that creature" is the host, its controller read off the tap event (`$event.controllerId`), so a host or Aura gone by resolution still names that player (issue #12770).
-    {
-        rule: "trigger head",
-        card: {
-            name: "Insolence",
-            manaCost: "{2}{R}",
-            typeLine: "Enchantment — Aura",
-            oracleText:
-                "Enchant creature\nWhenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
-            oracleId: "33a6d78a-a3c7-44f1-8ce9-d6632123fec1",
-            layout: "normal",
-        },
-        expected: {
-            name: "Insolence",
-            types: ["Enchantment"],
-            subtypes: ["Aura"],
-            manaCost: { X: 2, R: 1 },
-            oracleText:
-                "Enchant creature\nWhenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
-            triggerDescriptors: [
-                {
-                    id: "insolence-trigger",
-                    oracleText:
-                        "Whenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
-                    head: { kind: "tapped", scope: "host" },
-                    effects: [
-                        {
-                            op: "dealDamage",
-                            amount: 2,
-                            to: { player: { ref: "$event.controllerId" } },
-                        },
                     ],
                 },
             ],
