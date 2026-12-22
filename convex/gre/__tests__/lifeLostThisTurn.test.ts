@@ -85,9 +85,14 @@ describe("lifeLostThisTurn — every life-lowering path feeds it (CR 119.3 / 119
 
 /** The engine modules that may lower a life total directly: the tally's own
  *  writers (`state.ts`: `payLifeCost`, `loseLifeEmitting`,
- *  `reduceLifeFromDamage`) and the Bot's benchmark fixture, which builds a
- *  position rather than playing a move. */
-const LIFE_WRITER_ALLOWLIST = new Set(["gre/state.ts", "gre/searchBench.ts"]);
+ *  `reduceLifeFromDamage`), the Bot's benchmark fixture, which builds a
+ *  position rather than playing a move, and the Generated Vector's "would this
+ *  seat lose?" probe, which lowers a life total on a clone it throws away. */
+const LIFE_WRITER_ALLOWLIST = new Set([
+    "gre/state.ts",
+    "gre/searchBench.ts",
+    "gre/ai/generatedVector/generate.ts",
+]);
 
 function engineSources(dir: string, root: string, out: string[]): string[] {
     for (const name of readdirSync(dir)) {

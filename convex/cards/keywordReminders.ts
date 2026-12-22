@@ -614,6 +614,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.136a",
         text: "This permanent enters with your choice of a +1/+1 counter or haste.",
     },
+    "daybound-and-nightbound": {
+        source: "702.145b",
+        text: "This permanent turns to its nightbound face as it becomes night and back to its daybound face as it becomes day: it becomes night after a turn whose player cast no spells, and day after one whose player cast two or more.",
+    },
     spectacle: {
         source: "702.137a",
         text: "You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.",
@@ -755,6 +759,7 @@ export function keywordReminderText(mechanicId: string): string | undefined {
 export const KEYWORD_REMINDER_PATTERNS: Readonly<Record<string, RegExp>> = {
     "hexproof-from":
         /^hexproof from (white|blue|black|red|green|monocolored|multicolored)$/,
+    "daybound-and-nightbound": /^(?:daybound|nightbound)$/,
     landwalk:
         /^(snow )?(plains|island|swamp|mountain|forest|desert)walk$|^legendary landwalk$/,
     protection: /^protection from /,

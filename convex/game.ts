@@ -16548,6 +16548,8 @@ export const debugSetupScenario = mutation({
         ...scenarioPlayerRestrictionFields,
         ...scenarioClientAutomationFields,
         ...scenarioCastPermissionFields,
+        /** CR 731.1 — the game's day/night designation. */
+        dayNight: v.optional(v.union(v.literal("day"), v.literal("night"))),
         /** CR 702.131c — the seats that have the city's blessing. */
         cityBlessing: v.optional(
             v.object({

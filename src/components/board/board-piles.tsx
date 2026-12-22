@@ -10,6 +10,7 @@ import PlayerExile from "./player-exile";
 import PlayerCompanion from "./player-companion";
 import PlayerOutsideGamePlays from "./player-outside-game-plays";
 import PlayerEmblems from "./player-emblems";
+import DayNightTile from "./day-night-tile";
 import PlayerMonarchTile from "./player-monarch-tile";
 import PlayerCityBlessingTile from "./player-city-blessing-tile";
 import PlayerEnduringStoryTile from "./player-enduring-story-tile";
@@ -125,6 +126,7 @@ export default function BoardPiles({
                     <PlayerCompanion player={me} />
                     <PlayerOutsideGamePlays player={me} />
                     <PlayerEmblems player={me} />
+                    <DayNightTile />
                     <PlayerMonarchTile player={me} />
                     <PlayerCityBlessingTile player={me} />
                     <PlayerEnduringStoryTile player={me} />

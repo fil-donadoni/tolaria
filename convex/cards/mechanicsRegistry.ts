@@ -2498,7 +2498,12 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         name: "Daybound and Nightbound",
         kind: "keyword-ability",
         cr: "702.145",
-        status: "planned",
+        status: "implemented",
+        enforcement: READS_STRING,
+        // One CR section naming two keywords, one per face; a card declares
+        // the one its face prints.
+        bindingPattern: /^(?:daybound|nightbound)$/,
+        note: 'Day/night designation on the game (`GameState.dayNight`, CR 731), `gre/dayNight.ts`: the "any time" checks run at every permanent entry (`emitPermanentEntered`), at a phase-in and in the SBA sweep; the untap step\'s second part (CR 502.2) reads the previous turn\'s active player\'s spell count; a daybound double-faced card enters back face up at night; no other instruction transforms the permanent (`SpellContext.transform`). `becomeDayOrNight` is the seam an "it becomes night" effect would call; no shipped card needs its Op yet.',
     },
     // 702.146 Disturb
     {

@@ -45,6 +45,7 @@ import {
     getEffectiveToughness,
     isSourceTappedLive,
 } from "./layers";
+import { checkDayNight } from "./dayNight";
 import { checkStaticDesignationGrants } from "./designationGrants";
 import { checkStartYourEnginesSBA } from "./speed";
 import { checkCardCopySBA } from "./castCopy";
@@ -1378,6 +1379,9 @@ function checkStateBasedActionsInner(state: GameState): void {
     // Pride, `gre/cityBlessing.ts`). This call is the stable-point BACKSTOP for
     // any entry path that does not (a deserialized state, a hand-built board).
     checkStaticDesignationGrants(state);
+    // CR 702.145c/d/f/g — the same backstop for daybound and nightbound, which
+    // also covers a keyword gained or regained without an entry.
+    checkDayNight(state);
     // CR 603.3b — triggered abilities that triggered from the SBA-driven zone
     // changes above (an Aura's "when this leaves" LTB, a creature's death
     // trigger from an SBA-lethal move, ...) are put on the stack now, before any

@@ -31,6 +31,18 @@ const LANDWALK_SPELLINGS: readonly string[] = Object.values(
     LANDWALK_KEYWORD_BY_BASIC_TYPE
 );
 
+/**
+ * CR 702.145 — one rule section, and one registry row, for the two keywords
+ * printed on opposite faces of a card: each face prints its own word.
+ */
+const DAY_NIGHT_SPELLINGS: readonly string[] = ["daybound", "nightbound"];
+
+/** Printed spellings of a row whose name is not itself what a card prints. */
+const SPELLINGS_BY_ROW: Readonly<Record<string, readonly string[]>> = {
+    landwalk: LANDWALK_SPELLINGS,
+    "daybound-and-nightbound": DAY_NIGHT_SPELLINGS,
+};
+
 /** name (lowercased) → the keyword it denotes. Built once, from the registry. */
 const KEYWORD_VOCABULARY: ReadonlyMap<string, KeywordIR> = (() => {
     const table = new Map<string, KeywordIR>();
@@ -45,8 +57,7 @@ const KEYWORD_VOCABULARY: ReadonlyMap<string, KeywordIR> = (() => {
             ability: spelling,
             status: row.status,
         });
-        if (row.id !== "landwalk") continue;
-        for (const variant of LANDWALK_SPELLINGS) {
+        for (const variant of SPELLINGS_BY_ROW[row.id] ?? []) {
             table.set(variant, {
                 registryId: row.id,
                 ability: variant,

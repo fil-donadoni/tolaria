@@ -178,6 +178,9 @@ const NOT_A_BODY_KEYWORD = new Set([
     // CR 702.179a — sets a number on the player, never a quality of the body;
     // its worth is what a max speed ability grants, read at that ability.
     "start-your-engines",
+    // CR 702.145 — says which face is up; the face that is up is the body the
+    // evaluator already prices.
+    "daybound-and-nightbound",
     "firebending",
     // CR 702.116a — no token in a two-player game, so nothing to price.
     "myriad",

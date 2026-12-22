@@ -144,6 +144,7 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     monarch: "preserved",
     monarchCrownings: "preserved",
     monarchReturnWatch: "preserved",
+    dayNight: "preserved",
     cityBlessing: "preserved",
     // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
     // effect left behind: the cast locks carry type filters and the

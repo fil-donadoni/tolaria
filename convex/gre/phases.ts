@@ -19,6 +19,7 @@ import type {
     GameState,
     PlayerState,
 } from "./state";
+import { dayNightUntapCheck } from "./dayNight";
 import { phasingTurnBasedAction } from "./phasing";
 import type { ContinuousEffect } from "./continuousEffects";
 import {
@@ -523,6 +524,8 @@ export function untapStep(state: GameState): void {
     // it re-enters with `restrictionCursor` still 0).
     if (!state.pendingUntapStep && !stepSkipped) {
         phasingTurnBasedAction(state, state.activePlayerId);
+        // CR 502.2 / 731.2 — second, the day/night check, before anything untaps.
+        dayNightUntapCheck(state);
         // CR 502.3 / 502.4 (issue #5509) — "during your next untap step, as
         // you untap your permanents, return it to its owner's hand": part of
         // the untap turn-based action itself (no stack, no priority; the
@@ -537,6 +540,8 @@ export function untapStep(state: GameState): void {
         // mark waits for the first untap step that is not skipped.
         returnMarkedPermanentsToHand(state, state.activePlayerId);
     }
+    // CR 731.2 — read by that check only; a skipped step reads it never.
+    state.previousTurnActiveSpells = undefined;
 
     // Data-driven dispatcher loop. `state.pendingUntapStep.restrictionCursor`
     // is set when a prior call enqueued an `untap-pick` prompt; resumption
@@ -904,12 +909,14 @@ export function untapStep(state: GameState): void {
     // they sit on the stack until the upkeep priority window. So do the
     // departure events of the untap-step return above (CR 502.4 / 503.1a,
     // issue #5509: PERMANENT_LEFT, and CARDS_EXILED when a replacement
-    // redirects it). Any other event is left in the queue.
+    // redirects it), and the day/night check's transforms. Any other event is left in the queue.
     const pending = state.pendingEvents ?? [];
     const isUntapStepEvent = (e: (typeof pending)[number]): boolean =>
         e.type === "PERMANENT_UNTAPPED" ||
         e.type === "PERMANENT_LEFT" ||
-        e.type === "CARDS_EXILED";
+        e.type === "CARDS_EXILED" ||
+        // CR 502.2 / 701.27e — a permanent turned by the day/night check.
+        e.type === "PERMANENT_TRANSFORMED";
     const untapEvents = pending.filter(isUntapStepEvent);
     if (untapEvents.length > 0) {
         const rest = pending.filter((e) => !isUntapStepEvent(e));
@@ -4130,6 +4137,10 @@ function advanceTurn(state: GameState): void {
     const outgoing = getPlayer(state, state.activePlayerId);
     outgoing.qualifyingActionLastTurn = outgoing.qualifyingActionThisTurn;
     outgoing.qualifyingActionThisTurn = undefined;
+    // CR 731.2 — what the next untap step reads as "the previous turn", before
+    // the per-turn tallies reset below.
+    const spellsCastByOutgoing = outgoing.spellsCastThisTurn ?? 0;
+    state.previousTurnActiveSpells = spellsCastByOutgoing;
     if (state.extraTurns && state.extraTurns.length > 0) {
         const nextActive = state.extraTurns[state.extraTurns.length - 1];
         state.extraTurns = state.extraTurns.slice(0, -1);
@@ -4148,6 +4159,9 @@ function advanceTurn(state: GameState): void {
         candidate.skipNextTurn -= 1;
         if (candidate.skipNextTurn <= 0) candidate.skipNextTurn = undefined;
         advanceTurn(state);
+        // CR 614.10 — a skipped turn never happened, so it is not the previous
+        // turn CR 731.2 asks about.
+        state.previousTurnActiveSpells = spellsCastByOutgoing;
         return;
     }
     // CR 500.1: bump the new active player's per-player turn counter. Extra

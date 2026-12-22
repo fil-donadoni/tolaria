@@ -199,6 +199,7 @@ const STORED: Required<ScenarioSpec> = {
             controller: "me",
         },
     ],
+    dayNight: "night",
     cityBlessing: { opp: true },
     // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
     // effect left behind, all `preserved`.

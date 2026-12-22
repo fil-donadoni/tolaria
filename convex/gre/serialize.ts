@@ -1886,6 +1886,9 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // a player is in the set they stay for the rest of the game — so it must
     // survive every DB write, exactly like `monarchId`.
     "cityBlessingIds",
+    // CR 731.1 — the game's day/night designation, a plain string kept for the
+    // rest of the game once set.
+    "dayNight",
     // CR 702.179d — the once-each-turn stamp of the inherent speed trigger; a
     // plain turn number, and a save between two life losses must not re-arm it.
     "speedTriggeredOnTurn",
@@ -2015,6 +2018,9 @@ export const TRANSIENT_KEYS = new Set<string>([
     // around one CR 615.5 prevention rider's damage (`firePreventionRider`);
     // never present at a stable point.
     "damageSourceLki",
+    // CR 731.2 — recorded and consumed inside one turn change (`advanceTurn` →
+    // `untapStep`); never present at a stable point.
+    "previousTurnActiveSpells",
     // PRD #11621 § A — the Feedback Events accumulated since load; the save
     // seals them into the persisted `feedbackEvents` (`gre/feedbackEvents.ts`).
     "feedbackDraft",
