@@ -6,7 +6,7 @@
  * Officer and gains \"You may play lands from your graveyard\" and \"You may
  * play an additional land on each of your turns.\"".
  *
- * CR 205.1b — the printed creature types are the object's new creature types
+ * CR 205.1a — the printed creature types are the object's new creature types
  * whole; CR 613.4b — the base P/T is set; CR 113.1a — each quoted ability is
  * granted; CR 611.2a — no duration is printed, so the change lasts.
  *

@@ -1,4 +1,4 @@
-// The level ladder (CR 608.2c + CR 205.1b + CR 613.4b + CR 113.1a): an
+// The level ladder (CR 608.2c + CR 205.1a + CR 613.4b + CR 113.1a): an
 // activated ability gated on the source's own creature type ("If this
 // creature is a Spirit, …", the `self is gate`) whose body is the
 // `becomeSubtypes` Verb Frame — the source's creature types replaced, its
@@ -42,7 +42,7 @@ function refused(oracleText: string): boolean {
 
 const SOURCE = { ref: "$source" };
 
-describe("level ladder — forms (CR 608.2c, CR 205.1b, CR 611.2a)", () => {
+describe("level ladder — forms (CR 608.2c, CR 205.1a, CR 611.2a)", () => {
     it("the bare rung: types replaced, base P/T set, no duration", () => {
         const def = compiled(
             "{R/W}: This creature becomes a Kithkin Spirit with base power and toughness 2/2."

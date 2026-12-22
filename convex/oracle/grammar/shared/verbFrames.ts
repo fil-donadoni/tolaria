@@ -1089,7 +1089,7 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 205.1b + CR 613.1d/f + CR 611.2a — the SOURCE's own lasting
+           * CR 205.1a + CR 613.1d/f + CR 611.2a — the SOURCE's own lasting
            * change: "<this creature> becomes a <creature types>[ with base
            * power and toughness N/N][ and gains <quoted ability>[ and
            * <quoted ability>]]". The printed types REPLACE its creature types
@@ -4108,11 +4108,11 @@ const IF_SELF_IS =
 /**
  * CR 608.2c — the rung gate of a level ladder: "If this creature is a Spirit,
  * it becomes a Kithkin Spirit Warrior …". The condition is the ability's own
- * source having the creature type as the ability resolves (an activation
- * whose condition is false still resolves and does nothing, CR 602.2 — the
- * gate is no activation restriction). The body's leading "it" / "he" / "she"
- * names what the condition names (CR 608.2c — the text read as English): the
- * source, rewritten to its marker so the body reads it as one.
+ * source having the creature type as the ability resolves — no activation
+ * restriction: an activation whose condition is false still resolves and
+ * does nothing. The body's leading "it" / "he" / "she" names what the
+ * condition names (the text read as English): the source, rewritten to its
+ * marker so the body reads it as one.
  *
  * Fail-closed: any other head goes to `inner` whole; a type outside CR
  * 205.3m, a disagreeing article, or a body `inner` refuses fails the span.

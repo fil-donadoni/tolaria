@@ -19411,7 +19411,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 608.2c + CR 205.1b + CR 113.1a — Nog, Ambitious Cadet: a level
+    // CR 608.2c + CR 205.1a + CR 113.1a — Nog, Ambitious Cadet: a level
     // ladder. Each rung is gated on the source's own creature type, replaces
     // its creature types, and grants quoted abilities indefinitely (CR
     // 611.2a): a triggered one as a template, and the two land-play statics

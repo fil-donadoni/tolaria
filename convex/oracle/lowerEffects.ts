@@ -8203,7 +8203,7 @@ function lowerFrameChain(
                 return unlowerable(
                     '"new targets for the copy" follows no copy of a target spell'
                 );
-            // CR 205.1b + CR 613.4b + CR 113.1a — a level-ladder rung: the
+            // CR 205.1a + CR 613.4b + CR 113.1a — a level-ladder rung: the
             // source's creature types are replaced, its base P/T set and each
             // quoted ability granted, all with no duration (CR 611.2a).
             case "becomeSubtypes": {
