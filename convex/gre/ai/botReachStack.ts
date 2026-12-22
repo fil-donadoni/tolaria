@@ -17,6 +17,8 @@
  */
 
 import { tryGetCardByName } from "../../cards/catalogue";
+import { hasInstantSpeed } from "../constants";
+import { expandedTriggeredAbilities } from "./botReachTriggers";
 import type {
     CardDefinition,
     CardType,
@@ -67,13 +69,36 @@ export interface StackPose {
 const asArray = <T>(v: T | readonly T[] | undefined): readonly T[] =>
     v === undefined ? [] : Array.isArray(v) ? v : [v as T];
 
-/** The card's own spell-target requirement, if it has one. */
-function spellRequirement(def: CardDefinition): TargetRequirement | undefined {
+/**
+ * The requirement of `def` that names a stacked object, if it has one.
+ *
+ * The target may be the card's own (a counterspell) or a trigger's (a flash
+ * creature that counters on entering, CR 603.6a): the trigger's target needs
+ * the object on the stack when the trigger is put there (CR 603.3d), so the
+ * creature has to be cast in response to it. That is only possible at instant
+ * speed (CR 117.1a, CR 702.8a), so a trigger's requirement counts only for a
+ * card that has it — a sorcery-speed permanent cannot be cast onto a non-empty
+ * stack, and posing one would make it unplayable, not pose it.
+ */
+export function spellRequirement(
+    def: CardDefinition
+): TargetRequirement | undefined {
+    const triggerReqs = hasInstantSpeed({
+        types: def.types,
+        staticAbilities: def.staticAbilities ?? [],
+    })
+        ? // Off the EXPANDED definition: the caller may hand this module
+          // either form, and a raw one keeps its triggers as descriptors.
+          expandedTriggeredAbilities(def).flatMap((a) =>
+              a.targetRequirement ? [a.targetRequirement] : []
+          )
+        : [];
     return (def.targetRequirement ? [def.targetRequirement] : [])
         .concat(
             (def.modes ?? []).flatMap((m) =>
                 m.targetRequirement ? [m.targetRequirement] : []
-            )
+            ),
+            triggerReqs
         )
         .find((r) =>
             asArray(r.type).some(
@@ -108,7 +133,8 @@ function spellFits(name: string, req: TargetRequirement): boolean {
 }
 
 /**
- * The opponent's stack for `def`, or `undefined` when the card needs none.
+ * The stack for `def`, or `undefined` when the card needs none. It is the
+ * opponent's, except for a requirement on a spell the holder controls.
  * `holderLand` is a land the holder controls, for a requirement on what the
  * stacked object targets.
  */
@@ -173,9 +199,14 @@ export function stackPose(
             ],
         };
     }
-    const candidates = givesAnotherPlayerAToken(def.effects ?? [])
-        ? [THREAT_SPELL, ...SPELL_CANDIDATES]
-        : SPELL_CANDIDATES;
+    // "Spell you control" (CR 109.5): the holder's own spell, one worth
+    // copying first, aimed at the opponent.
+    const own = req.controller === "you";
+    const candidates = own
+        ? [CREATURE_TARGETING_SPELL, ...SPELL_CANDIDATES]
+        : givesAnotherPlayerAToken(def.effects ?? [])
+          ? [THREAT_SPELL, ...SPELL_CANDIDATES]
+          : SPELL_CANDIDATES;
     const name = candidates.find((n) => spellFits(n, req)) ?? BASE_SPELL;
     return {
         cards: [],
@@ -183,11 +214,16 @@ export function stackPose(
             {
                 kind: "spell",
                 name,
-                controller: "opp",
+                controller: own ? "me" : "opp",
                 ...(name === CREATURE_TARGETING_SPELL
                     ? {
                           targets: [
-                              { kind: "player" as const, seat: "me" as const },
+                              {
+                                  kind: "player" as const,
+                                  seat: own
+                                      ? ("opp" as const)
+                                      : ("me" as const),
+                              },
                           ],
                       }
                     : {}),
