@@ -160,6 +160,67 @@ describe("exile the top, then play those cards (CR 601.2 + CR 305.1 + CR 608.2c)
     });
 });
 
+describe("exile the top, then play those cards until your next end step (CR 513.1 + CR 305.1 + CR 608.2c)", () => {
+    const spellText =
+        "Exile the top two cards of your library. Until your next end step, you may play those cards.";
+
+    it("Questing Druid // Seek the Beast compiles ready, the Adventure granting both cards", () => {
+        const outcome = compileCard(
+            oracleCard({
+                oracleId: "555df32f-f8e9-49af-bc4a-1194ea325a97",
+                name: "Questing Druid // Seek the Beast",
+                manaCost: "{1}{G} // {1}{R}",
+                typeLine: "Creature — Human Druid // Instant — Adventure",
+                layout: "adventure",
+                power: "1",
+                toughness: "1",
+                faces: [
+                    {
+                        name: "Questing Druid",
+                        manaCost: "{1}{G}",
+                        typeLine: "Creature — Human Druid",
+                        oracleText:
+                            "Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.",
+                        power: "1",
+                        toughness: "1",
+                    },
+                    {
+                        name: "Seek the Beast",
+                        manaCost: "{1}{R}",
+                        typeLine: "Instant — Adventure",
+                        oracleText: spellText,
+                    },
+                ],
+            })
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "ready") return;
+        expect(outcome.definition.insetSpell).toEqual({
+            kind: "adventure",
+            name: "Seek the Beast",
+            manaCost: { X: 1, R: 1 },
+            types: ["Instant"],
+            subtypes: ["Adventure"],
+            oracleText: spellText,
+            effects: [
+                {
+                    op: "exileTopOfLibrary",
+                    player: "controller",
+                    count: 2,
+                    bindAll: "$exiled1",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$exiled1" },
+                    player: "controller",
+                    window: "until-next-end-step",
+                    includesLand: true,
+                },
+            ],
+        });
+    });
+});
+
 describe("exile the top of a library — refusals (fail-closed)", () => {
     it.each([
         // "those cards" is read only in the leading next-turn window
@@ -174,8 +235,17 @@ describe("exile the top of a library — refusals (fail-closed)", () => {
         "Exile the top two cards of your library. Until the end of your next turn, you may play those cards without paying their mana costs.",
         // "that card" after an exile of several cards names no ONE card
         "Exile the top two cards of your library. You may play that card this turn.",
-        // a window the grant Op has no value for
+        // the next-end-step window is read only with the leading plural
         "Exile the top card of your library. You may play that card until your next end step.",
+        "Exile the top card of your library. Until your next end step, you may play that card.",
+        "Exile the top two cards of your library. You may play those cards until your next end step.",
+        "Exile the top two cards of your library. Until your next end step, you may play them.",
+        // one card exiled, several named
+        "Exile the top card of your library. Until your next end step, you may play those cards.",
+        // a rider the grant does not read
+        "Exile the top two cards of your library. Until your next end step, you may play those cards, and mana of any type can be spent to cast those spells.",
+        // a window no Op value names
+        "Exile the top two cards of your library. Until your next upkeep, you may play those cards.",
         // "play that card" with no exile before it
         "You may play that card this turn.",
         // two exiles: "that card" is ambiguous between them

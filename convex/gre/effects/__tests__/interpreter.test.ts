@@ -39884,3 +39884,96 @@ describe("Effect Script Op: animate grantedStaticId (CR 113.1 / 611.2a / 613.4c,
         expect(getEffectivePower(state, armor)).toBe(6);
     });
 });
+
+describe("grantCastFromExile window: until-next-end-step (CR 513.1 / 514.2)", () => {
+    const script = (window: string): EffectOp[] =>
+        [
+            {
+                op: "exileTopOfLibrary",
+                player: "controller",
+                count: 2,
+                bindAll: "$exiled",
+            },
+            {
+                op: "grantCastFromExile",
+                card: { ref: "$exiled" },
+                player: "controller",
+                window,
+                includesLand: true,
+            },
+        ] as EffectOp[];
+
+    /** Resolves the exile-two + grant script for `p1` at `phase` on `active`'s
+     *  turn 5 and returns the two exiled cards. */
+    function granted(
+        id: string,
+        active: "p1" | "p2",
+        phase: GameState["phase"]
+    ): { state: GameState; cards: () => CardInstanceState[] } {
+        registerScript(id, script("until-next-end-step"));
+        const library = ["a", "b", "c"].map((suffix) =>
+            makeInstance(BEAR_ID, {
+                id: `eot-${suffix}`,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "library",
+            })
+        );
+        const state = makeState({
+            players: [makePlayer("p1", { library }), makePlayer("p2")],
+            activePlayerId: active,
+            priorityPlayerId: active,
+            phase,
+            turn: 5,
+        });
+        pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        const cards = () =>
+            state.players[0].exile.filter((c) => c.id.startsWith("eot-"));
+        return { state, cards };
+    }
+
+    it("is a window the Op's validator admits", () => {
+        expect(
+            validateEffectScript({
+                effects: script("until-next-end-step"),
+            } as never)
+        ).toEqual([]);
+    });
+
+    it("granted on the grantee's own turn before its end step: expires at THIS turn's cleanup", () => {
+        const { cards } = granted("test-eot-own-main", "p1", "PRECOMBAT_MAIN");
+        expect(cards()).toHaveLength(2);
+        for (const card of cards()) {
+            expect(card.castableFromExileBy).toBe("p1");
+            expect(card.castableFromExileIncludesLand).toBe(true);
+            expect(card.castableFromExileUntilTurn).toBe(5);
+            expect(card.castableFromExileUntilOwnTurn).toBeUndefined();
+        }
+    });
+
+    it("granted on an opponent's turn: survives that turn's cleanup, reaches the grantee's next end step", () => {
+        const { state, cards } = granted(
+            "test-eot-opp-turn",
+            "p2",
+            "POSTCOMBAT_MAIN"
+        );
+        for (const card of cards())
+            expect(card.castableFromExileUntilTurn).toBe(6);
+        finalizeCleanup(state);
+        for (const card of cards()) expect(card.castableFromExileBy).toBe("p1");
+        state.turn = 6;
+        state.activePlayerId = "p1";
+        finalizeCleanup(state);
+        for (const card of cards()) {
+            expect(card.castableFromExileBy).toBeUndefined();
+            expect(card.zone).toBe("exile");
+        }
+    });
+
+    it("granted during the grantee's own end step: 'next' skips the one in progress", () => {
+        const { cards } = granted("test-eot-own-end", "p1", "END_STEP");
+        for (const card of cards())
+            expect(card.castableFromExileUntilTurn).toBe(7);
+    });
+});

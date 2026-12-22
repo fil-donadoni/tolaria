@@ -402,6 +402,18 @@ export function fixtureForms(
             : fixture.expected;
         for (const { form } of cardDependentSkips(expected, rebuilt))
             forms.add(form);
+        // CR 715.2 — an inset spell (an Adventure, an Omen) is its own face,
+        // compiled and gated as a card of its own (`compileInsetLayout`), so
+        // a fixture clears the forms its inset spell's script exhibits too.
+        const inset = fixture.expected.insetSpell;
+        if (inset?.effects !== undefined) {
+            const { kind: _kind, ...face } = inset;
+            for (const { form } of cardDependentSkips(
+                face as CompiledDefinition,
+                []
+            ))
+                forms.add(form);
+        }
     }
     fixtureFormsCache.set(fixtures, forms);
     return forms;
