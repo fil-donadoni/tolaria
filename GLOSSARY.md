@@ -244,7 +244,7 @@ A designation a **Room** permanent can have, one per **Door** — "left half unl
 _Avoid_: Unlock counter, door flag, room state, "opened"
 
 **Day / Night**:
-The two designations the GAME itself can have (CR 731.1): neither at the start, then exactly one of the two for the rest of the game. Unlike the **Monarch**, no player holds it. **Daybound** and nightbound (CR 702.145) set it and turn their permanents with it; the untap step's second part (CR 502.2) changes it from how many spells the previous turn's active player cast.
+The two designations the GAME itself can have (CR 731.1): neither at the start, then exactly one of the two for the rest of the game. Unlike the **Monarch**, no player holds it. **Daybound** and nightbound (CR 702.145) set it and turn their permanents with it; a turn-based check at the start of each turn (CR 502.2) changes it from how many spells the previous turn's active player cast.
 _Avoid_: Day phase, time of day, "a player's night"
 
 **Modal Double-Faced Card (MDFC)**:
