@@ -74,7 +74,7 @@ export function playbookQuestionKinds(
  *
  *  Handed `policy` — the Playbook Policy, already checked against these
  *  entries (`playbookPolicyOfStore`) — it proposes as the remote Playbook
- *  does (issue #13809): the Policy's top candidate, pulling what its margin
+ *  does: the Policy's top candidate, pulling what its margin
  *  curve says, the likeness reading beside it pulling nothing. Without one it
  *  is the likeness reading's Playbook, the arm the earlier readings measured
  *  (ADR 0187 Amendment III). */

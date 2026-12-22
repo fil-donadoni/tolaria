@@ -37,7 +37,7 @@ import pins from "./fixtures/searchCost.pins.json";
  * Every counter is a `vi.spyOn` on the callee module's NAMESPACE, never a
  * `vi.mock`: the bot suite runs `isolate: false`, so a module mock is only as
  * good as the import order of the files sharing the worker — measured, a
- * `vi.mock` counted zero beside `search.bot.test.ts` (issue #4460). A spy
+ * `vi.mock` counted zero beside `search.bot.test.ts`. A spy
  * patches the shared namespace object at run time, which every importer reads
  * through, and `afterEach` restores it. Like a module mock, it sees calls
  * from OTHER modules only; a callee module's calls into itself are not
@@ -47,7 +47,7 @@ import pins from "./fixtures/searchCost.pins.json";
  * `applyMoveInSearch` is a module-internal call the test cannot wrap without a
  * production hook, and every applier that changes the position ends in an SBA
  * sweep (CR 704.3) — EXCEPT a rollout's hand-off pass on a settled world, which
- * only hands priority over and skips the sweep (issue #4460). It is a proxy
+ * only hands priority over and skips the sweep. It is a proxy
  * for applications, named for what it counts. `enumerations` likewise counts
  * `enumerateMoves` calls only: a rollout ply that `onlyPassIsLegal` proves is
  * a forced pass never reaches the enumerator.
@@ -55,10 +55,10 @@ import pins from "./fixtures/searchCost.pins.json";
  * `evaluations` counts every call the search makes into `evaluate.ts` that
  * scores BOTH players' material — `evaluate`, `materialMargin` and
  * `evaluateWithMargin` alike
- * (issue #4459): the leaf used to pay one of each, and the counter has to see
+ * — the leaf used to pay one of each, and the counter has to see
  * both for the merge into one call to show up as a delta.
  *
- * `ptWalkVisits` (issue #4462) counts the permanents the layer-7 SOURCE walk
+ * `ptWalkVisits` counts the permanents the layer-7 SOURCE walk
  * visits: one `declaresLayer7StaticEffect` precheck per battlefield permanent
  * per walk (`collectLayer7Sources`, `gre/layers.ts`; emblems are walked but
  * not prechecked, so they are not counted). It is the term that was quadratic
@@ -69,7 +69,7 @@ import pins from "./fixtures/searchCost.pins.json";
  * positions read 12710 / 0 / 107879; the medium board has no creature, so
  * nothing is ever walked on it.
  *
- * `censuses` (issue #4461) counts the mana censuses computed — every call
+ * `censuses` counts the mana censuses computed — every call
  * from outside `gre/manaAvailability.ts` into `manaCensusFor`, `manaUnitsFor`
  * or `boardCensusFor`, each of which walks a battlefield once (their calls
  * into one another inside the module are one census, and are not seen). An
@@ -87,7 +87,7 @@ import pins from "./fixtures/searchCost.pins.json";
  *
  * `searchDraws` is that private stream's length, counted by wrapping `makeRng`
  * (every stream the search opens: its own and the salted block-lens one). It
- * is the forced-pass fast path's RNG contract (issue #4460): the values below
+ * is the forced-pass fast path's RNG contract: the values below
  * were recorded BEFORE the fast path existed, and a path that drops or adds
  * one draw shifts every later rollout and moves this number first.
  *

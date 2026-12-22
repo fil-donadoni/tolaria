@@ -4,7 +4,7 @@
 // PR by conclusion, `pr-refresh` runs per merged PR, Mergify dequeues by
 // cause. Read-only. The arithmetic is `lib/queue-churn.ts`; this file is the
 // I/O. The draft lane was its own workflow until the cut (issue #12433); its
-// file is gone (issue #12440) but GitHub keeps its runs, so a window before
+// file is gone but GitHub keeps its runs, so a window before
 // the cut still reads them by that name: `QUEUE_LANE_WORKFLOW`.
 
 import { gh } from "./lib/gh";

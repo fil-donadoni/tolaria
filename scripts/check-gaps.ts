@@ -27,7 +27,7 @@
  * the file has no predecessor, and there the shrink check is announced as
  * skipped rather than passed silently.
  *
- * ── Bot Gaps are filed (issue #4061, PRD issue #3820 story 12) ─────────
+ * ── Bot Gaps are filed (PRD issue #3820 story 12) ─────────
  *
  * Every Bot Gap key a RANKED Target card carries (`inScopeBotGapKeys` —
  * priority ∪ enforced, the same scope `gaps:sync` files by) must have its
@@ -36,7 +36,7 @@
  * played, and the allowlist must say which issue owns that. A key no ranked
  * card carries is reported in the lockfile's table and owed nothing here.
  *
- * ── Hand-tail markers name their claim (issue #4514, PRD issue #4509) ──
+ * ── Hand-tail markers name their claim (PRD issue #4509) ──
  *
  * A card carrying a `hand-tail:` marker AND a `hand-tail` claim row must name
  * the claim's issue in its marker: the marker names the claim, the writing PR
@@ -45,7 +45,7 @@
  *
  * Offline and ~1s: the committed lockfile, the registry, the Target Lists and
  * the card set sources, no network, no corpus. Under the ≤ 10 s lane budget,
- * so `CHEAP_GUARDS` admits it on any diff that can move it (issue #4963) and
+ * so `CHEAP_GUARDS` admits it on any diff that can move it and
  * Scheduled Health runs it (`HEALTH_GUARD_STEPS`, `scripts/lib/health-step.ts`), and is never
  * composed into `check:all` or `check:pr`, which every diff pays whole
  * (asserted by `check-gaps.test.ts`).

@@ -27,7 +27,7 @@
  * landed. Liveness of the issues the claims name is the network sweep's
  * question, as for Guard B — never health's.
  *
- * Offline, ~1 s. Admitted by `CHEAP_GUARDS` on a diff that can move it (issue #4963) and run by
+ * Offline, ~1 s. Admitted by `CHEAP_GUARDS` on a diff that can move it and run by
  * Scheduled Health (`HEALTH_GUARD_STEPS`), never
  * composed into `check:all` or `check:pr` — asserted by
  * `check-targets.test.ts`.
