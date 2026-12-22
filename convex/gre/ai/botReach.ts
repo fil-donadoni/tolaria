@@ -955,8 +955,8 @@ const TARGET_LIBRARY = 12;
  *  every zone a target requirement names. */
 const FILLER_CREATURE = "Grizzly Bears";
 
-/** The stack of a card whose spell target is an ENTERS trigger's, not its
- *  own: the opponent's plain filler spell. */
+/** The fallback stack of a card with a spell target `stackPose` builds no
+ *  shape for: the opponent's plain filler spell. */
 const DEFAULT_STACK_POSE: StackPose = {
     cards: [],
     stack: [{ kind: "spell", name: FILLER_CREATURE, controller: "opp" }],
