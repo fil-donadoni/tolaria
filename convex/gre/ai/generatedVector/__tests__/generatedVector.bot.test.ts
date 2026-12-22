@@ -45,6 +45,7 @@ import {
     CARRIERS,
     COMBAT_MEASURES,
     COUNT_ZONES,
+    LEAVING_CAUSES,
     MANA_POOL_KINDS,
     MANA_SYMBOLS,
     MANA_UNIT_KINDS,
@@ -333,6 +334,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "combat",
         // the life a seat's own step triggers take from it (issue #13881)
         "selfHarm",
+        // the permanents leaving the battlefield this turn anyway (issue #13933)
+        "leaving",
         // the derived-Capability family (ADR 0192)
         "cap",
         "enabler",
@@ -369,6 +372,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         ...COMBAT_MEASURES,
         // Issue #13881: how a seat's own step triggers take life from it.
         ...SELF_HARM_MEASURES,
+        // Issue #13933: why a permanent leaves the battlefield this turn.
+        ...LEAVING_CAUSES,
     ]);
 
     const segments = new Set<string>();

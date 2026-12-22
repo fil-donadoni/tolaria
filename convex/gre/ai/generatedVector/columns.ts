@@ -204,6 +204,22 @@ export type CombatMeasure = (typeof COMBAT_MEASURES)[number];
 export const SELF_HARM_MEASURES = ["damage", "lifeLoss", "lifeLeft"] as const;
 export type SelfHarmMeasure = (typeof SELF_HARM_MEASURES)[number];
 
+/** Why a permanent will leave the battlefield this turn whatever its
+ *  controller does (issue #13933):
+ *  - `combat` — lethal combat damage is coming to it from a block already
+ *    declared (CR 509.1h, 510.1c): combat damage is then dealt with no
+ *    window between assignment and dealing (CR 510.2), and the creature is
+ *    destroyed (CR 704.5g, 704.5h);
+ *  - `sba` — it already meets a state-based action that puts it into a
+ *    graveyard at the next check: toughness 0 or less (CR 704.5f), lethal
+ *    damage marked (CR 704.5g), deathtouch damage (CR 704.5h), loyalty 0
+ *    (CR 704.5i).
+ *  An indestructible permanent is not destroyed (CR 702.12b), so it never
+ *  reads as leaving by destruction. A regeneration shield, or an answer the
+ *  controller could still give, is not read. */
+export const LEAVING_CAUSES = ["combat", "sba"] as const;
+export type LeavingCause = (typeof LEAVING_CAUSES)[number];
+
 /** The kinds of pointer, each with its own grid of columns:
  *  `aim` — an object on the stack targets it (CR 115.1); the last side is the
  *  stack object's controller.
@@ -375,6 +391,14 @@ const FAMILY_ORDER = [
     "combat",
     // Issue #13881 — the life a seat's own step triggers take from it.
     "selfHarm",
+    // Issue #13933 — the permanents leaving the battlefield this turn anyway.
+    "leavingOp",
+    "leavingKw",
+    "leavingType",
+    "leavingCostMana",
+    "leavingCostManaValue",
+    "leavingCostActivation",
+    "leavingHidden",
     // ADR 0192 — derived Capabilities. Last, so admitting a row moves no
     // column above it: every other column keeps its index.
     "capability",
@@ -453,6 +477,22 @@ export const STATUS_GRID: CardGrid = {
     costManaValue: "statusCostManaValue",
     costActivation: "statusCostActivation",
     hidden: "statusHidden",
+};
+
+/** The grid of the permanents that will leave the battlefield this turn
+ *  whatever their controller does (issue #13933): the last two axes are the
+ *  cause (`LEAVING_CAUSES`) and the side of the permanent. Such a permanent
+ *  is read here INSTEAD of the zone grid's battlefield, so a cost paid with
+ *  it — a sacrifice, a discard of what was going anyway — leaves the
+ *  battlefield reading as it was: what it costs is this grid, not the board. */
+export const LEAVING_GRID: CardGrid = {
+    op: "leavingOp",
+    kw: "leavingKw",
+    type: "leavingType",
+    costMana: "leavingCostMana",
+    costManaValue: "leavingCostManaValue",
+    costActivation: "leavingCostActivation",
+    hidden: "leavingHidden",
 };
 
 /** The seven families that read one card — its Ops, keywords, types, costs,
@@ -543,6 +583,13 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
     const status = cardGridFamilies(
         "status",
         [OBJECT_STATUSES, SIDES],
+        ops,
+        keywords,
+        costLegs
+    );
+    const leaving = cardGridFamilies(
+        "leaving",
+        [LEAVING_CAUSES, SIDES],
         ops,
         keywords,
         costLegs
@@ -652,6 +699,17 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // what my own upkeep may deal me; `selfHarm.lifeLeft.self`: my life
         // after it.
         selfHarm: { tag: "selfHarm", axes: [SELF_HARM_MEASURES, SIDES] },
+        // A permanent leaving the battlefield this turn anyway, read as the
+        // card it is, by cause and by its side, in place of its battlefield
+        // reading — `leaving.type.Creature.combat.self`: one of my creatures
+        // is dealt lethal combat damage this turn.
+        leavingOp: leaving.op,
+        leavingKw: leaving.kw,
+        leavingType: leaving.type,
+        leavingCostMana: leaving.costMana,
+        leavingCostManaValue: leaving.costManaValue,
+        leavingCostActivation: leaving.costActivation,
+        leavingHidden: leaving.hidden,
     };
 }
 

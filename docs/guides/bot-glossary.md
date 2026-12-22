@@ -545,7 +545,12 @@ triggers take from it, one firing each: the damage and the life loss they aim
 at their controller (Mana Crypt's 3 on a lost flip, Sulfuric Vortex's 2 on its
 controller's upkeep), and `selfHarm.lifeLeft`, the side's life after both — a
 tree splits on one column at a time, so the comparison with `life` is a
-column of its own. The columns come from
+column of its own. The `leaving.*` grid (issue #13933) reads a permanent that
+will leave the battlefield this turn whatever its controller does — lethal
+combat damage from a block already declared (`declaredBlockOutcome`), or a
+state-based action it already meets — as the card it is, by cause (`combat`,
+`sba`) and side, INSTEAD of on the battlefield: sacrificing such a creature
+leaves the battlefield columns as they were. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
 them; none names a card. The seat reads only what its own view of the game
 shows: an opponent's hidden hand is a count. One family, `need.*`, is read
