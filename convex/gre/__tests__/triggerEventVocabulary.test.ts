@@ -299,7 +299,8 @@ describe("which abilities can read their firing event (issue #9868)", () => {
         }
         // `resolveEventRef` (the `$event.` ref) + `selectForEachMembers`'
         // `eventAttackers` and `exiledWithSource` + `moveCounters`'
-        // `{ departed: true }` (issue #11428).
-        expect(reads).toEqual({ "effects/interpreter.ts": 4 });
+        // `{ departed: true }` (issue #11428) + `addManaOfProducedType`'s
+        // produced mana.
+        expect(reads).toEqual({ "effects/interpreter.ts": 5 });
     });
 });
