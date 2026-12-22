@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Button } from "~/components/ui/button";
 import { Keycap } from "~/components/ui/keycap";
 import { keyFromEvent, type Hotkey } from "~/lib/hotkeys";
 
@@ -52,15 +53,16 @@ export default function SettingsControlsRow({
             data-hotkey-action={label}
         >
             <span className="text-sm">{label}</span>
-            <button
+            <Button
                 type="button"
+                variant="secondary"
                 aria-label={`Change key for ${label}`}
                 disabled={disabled}
                 onClick={capturing ? onCancel : onStart}
-                className="inline-flex min-w-24 items-center justify-center rounded-md border border-[var(--hairline-strong)] px-2 py-1 text-sm text-text-muted"
+                className="min-w-24"
             >
                 {capturing ? "Press a key…" : <Keycap hotkey={hotkey} />}
-            </button>
+            </Button>
         </div>
     );
 }
