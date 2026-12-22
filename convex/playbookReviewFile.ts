@@ -6,10 +6,11 @@
 // The file stays a document a person can read: each position is a section in
 // prose, and beside it ONE fenced block of the `playbook-position` kind holds
 // what the page needs to draw it — the scenario spec, any setup steps walked
-// from it (issue #13988), the deciding seat, the candidates as the model was shown them, the model's pick and the Bot's. A
-// ruling is a `playbook-ruling` block written right after its position's
-// block, so the ruled file is the original text plus the rulings, and a file
-// ruled in part resumes where it stopped when uploaded again.
+// from it (issue #13988), the deciding seat, the candidates as the model was
+// shown them, the model's pick and the Bot's. A ruling is a `playbook-ruling`
+// block written right after its position's block, so the ruled file is the
+// original text plus the rulings, and a file ruled in part resumes where it
+// stopped when uploaded again.
 //
 // Pure: no Convex runtime, no DOM — the script, the page and the tests read
 // the same parser and writer (ADR 0074: the page holds no authority, and
