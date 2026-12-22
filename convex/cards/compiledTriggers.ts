@@ -3061,12 +3061,20 @@ function resolveTriggerHead(
             // declared; the predictive models are not told of an unfiltered
             // any-land one (the corpus prints none), so they under- rather
             // than over-count.
+            const producedType = producedTypeExtraMana(
+                common.effects,
+                head.scope === "yours"
+            );
+            // CR 605.4 — a produced-type bonus over every land is stated: its
+            // unit is the land's own colours, so it never over-counts.
             const appliesTo =
                 head.scope === "host"
                     ? ("host" as const)
                     : head.filter !== undefined
                       ? { filter: head.filter }
-                      : undefined;
+                      : producedType && filter !== undefined
+                        ? { filter }
+                        : undefined;
             return tappedTrigger({
                 ...common,
                 scope: head.scope,
@@ -3097,7 +3105,17 @@ function resolveTriggerHead(
                                     },
                                 },
                             }
-                          : {}
+                          : producedType
+                            ? {
+                                  manaBonusForPotential: {
+                                      appliesTo,
+                                      amount: {
+                                          kind: "perProducedColor" as const,
+                                          count: 1,
+                                      },
+                                  },
+                              }
+                            : {}
                     : {}),
             });
         }
@@ -3921,7 +3939,7 @@ export function expandCompiledTriggers(
  * any color" is one `optionChoice` over the colours).
  */
 function addsManaOnly(op: EffectOp): boolean {
-    if (op.op === "addMana") return true;
+    if (op.op === "addMana" || op.op === "addManaOfProducedType") return true;
     return (
         op.op === "optionChoice" &&
         op.modes.length > 0 &&
@@ -3929,6 +3947,27 @@ function addsManaOnly(op: EffectOp): boolean {
             (mode) =>
                 mode.effects.length > 0 && mode.effects.every(addsManaOnly)
         )
+    );
+}
+
+/**
+ * CR 605.4 — "one mana of any type that land produced" to the tapper: ONE
+ * `addManaOfProducedType` Op whose recipient is the tapped permanent's
+ * controller. The predictive models read it as `perProducedColor`.
+ */
+function producedTypeExtraMana(
+    effects: EffectOp[] | undefined,
+    tapperIsController: boolean
+): boolean {
+    if (effects === undefined || effects.length !== 1) return false;
+    const op = effects[0];
+    if (op.op !== "addManaOfProducedType") return false;
+    return (
+        (typeof op.player === "object" &&
+            "ref" in op.player &&
+            op.player.ref === "$event.controllerId") ||
+        (tapperIsController &&
+            (op.player === undefined || op.player === "controller"))
     );
 }
 

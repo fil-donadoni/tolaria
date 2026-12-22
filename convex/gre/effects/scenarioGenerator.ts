@@ -3049,6 +3049,14 @@ const SCENARIO_SKIPS = {
     // the departure event), and the canned generator seeds neither: its
     // filler permanents carry no counters and it fires no departure. Covered
     // by the Op's hand-written interpreter test (`moveCounters.test.ts`).
+    // CR 106.1b + CR 605.4a — the Op reads the firing PERMANENT_TAPPED
+    // event's `manaProduced`, which the canned generator never seeds (its
+    // tap events carry no produced mana), so the run would add nothing.
+    // Covered by the Op's interpreter test (`addManaOfProducedType.test.ts`).
+    addManaOfProducedType: {
+        code: "op-own-tests",
+        reason: `Op "addManaOfProducedType" reads the mana the firing tap produced, which the canned generator never seeds — covered by the Op's interpreter test`,
+    },
     moveCounters: {
         code: "op-own-tests",
         reason: `Op "moveCounters" reads counters on its source / departed object that the canned generator never seeds — covered by the Op's interpreter test`,

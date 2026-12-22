@@ -20111,6 +20111,24 @@ export type EffectOp =
      *  the primitive's returned record is dropped here, so a "you add the mana
      *  lost this way" clause stays a `resolve()` card's business. */
     | { op: "drainManaPool"; player: EffectPlayerRef }
+    /** CR 106.1b + CR 605.4a — "add one mana of any type that land produced"
+     *  (Mana Flare, Kinnan): one mana of a TYPE (the five colours and
+     *  colorless) the firing PERMANENT_TAPPED event's `manaProduced` carries.
+     *  A tap trigger's Effect Script reads the produced mana only through this
+     *  Op; nothing else in the DSL sees the event's mana map.
+     *
+     *  One produced type adds that type with no choice; several (a Karoo's
+     *  {W}{U}, a Signet's) raise an option pick for the RECIPIENT, offering
+     *  only the produced types, as the ability resolves. A tap that produced
+     *  nothing, or a trigger that fired on another event, adds nothing.
+     *
+     *  A thin skin over the SpellContext primitives `requestOptionChoice` and
+     *  `addManaTo`, one execution path (ADR 0045). `player` names whose pool
+     *  receives it — the resolving `"controller"` by default ("add one mana",
+     *  Kinnan), or `$event.controllerId` ("that player adds", Mana Flare).
+     *  Skipped when the player cannot be resolved (CR 608.2b). It adds exactly
+     *  one mana; "that much" / "twice" forms are not this Op. */
+    | { op: "addManaOfProducedType"; player?: EffectPlayerRef }
     /** CR 701.8 — destroy the announced target permanent, or the current
      *  `forEach` member (`{ ref: "$each" }`, issue #807). Routes through
      *  `SpellContext.destroy`, so regeneration / indestructible / destroy

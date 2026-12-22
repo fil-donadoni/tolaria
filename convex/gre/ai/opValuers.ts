@@ -2759,6 +2759,13 @@ const addMana: Valuer<"addMana"> = (op, ctx) => {
     return { points: priced(ctx, "ramp", total), tags };
 };
 
+// CR 106.1b — one mana of a type the firing tap produced: one mana of ramp,
+// whichever type the recipient picks.
+const addManaOfProducedType: Valuer<"addManaOfProducedType"> = (_op, ctx) => ({
+    points: priced(ctx, "ramp", 1),
+    tags: ["ramp"],
+});
+
 // CR 106.4 (issue #5260) — a player's unspent mana is lost. The feature basis
 // has no dimension for floating mana, so the drain prices at zero, like a pure
 // enabler such as `setColor`. The sign (harmful to the recipient) is
@@ -4185,6 +4192,7 @@ export const OP_VALUERS: {
     becomeSaddled,
     // Backfilled Ops (issue #1430).
     addMana,
+    addManaOfProducedType,
     drainManaPool,
     addSubtype,
     animate,
@@ -4461,6 +4469,7 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     returnSelfToHand: "beneficial",
     gainLife: "beneficial",
     addMana: "beneficial",
+    addManaOfProducedType: "beneficial",
     createToken: "beneficial",
     createTokenCopy: "beneficial",
     extraTurn: "beneficial",
