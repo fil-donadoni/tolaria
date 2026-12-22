@@ -64955,6 +64955,16 @@
         "source": "compiled"
     },
     {
+        "name": "Memory Erosion",
+        "scryfallId": "26fcee4c-58f4-43c6-832b-ca04ded704c7",
+        "oracleId": "f4a96881-586d-44ad-b427-5cdf8988f9a1",
+        "firstSet": "ala",
+        "firstPrintId": "26fcee4c-58f4-43c6-832b-ca04ded704c7",
+        "firstPrintSet": "ala",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Memory Jar",
         "scryfallId": "a15d33d6-7213-4482-a1be-ac0a73644af6",
         "oracleId": "eb9c9a34-88a8-4afe-a053-806f6b29834f",
