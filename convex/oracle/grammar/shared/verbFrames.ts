@@ -1354,7 +1354,7 @@ export const VERB_FRAMES: readonly {
     { name: "adapt", opens: /^adapt \S+$/i },
     {
         name: "doubleCounters",
-        opens: /^double the number of \S+ counters? on /i,
+        opens: /^double the number of \S+ counters on /i,
     },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
