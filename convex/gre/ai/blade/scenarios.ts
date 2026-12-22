@@ -24919,6 +24919,248 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #7705 (a), right-hand half: the same board with a blockable lethal attacker. Craw Wurm's 6 power is lethal into 4 life and only the animated 3/3 can block it (CR 509.1), so the opponent's declare-attackers window with a body that can legally block a declared attacker stays an allowed window and the expiring body keeps its creature value there. Measured at authoring: animates on all five seeds (`mean-reward`).",
     },
     {
+        label: "dead-step animation: does NOT animate Creeping Tar Pit at the opponent's end step",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "step",
+                detail: "the opponent's end step, where the body can neither attack nor block, in place of the bot's own beginning of combat with the opponent at 3 behind a blocker",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Creeping Tar Pit", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Divination", owner: "me", zone: "hand" },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [{ kind: "activate-ability", card: "Creeping Tar Pit" }],
+        },
+        note: 'Playbook rule 15, position 15-24. The 3/2 the {1}{U}{B} buys reverts at cleanup (CR 514.2) with no combat left in the turn. The `last-window-deferral` fire half replaced an outcome-equal `pass` with it: its only animation filter was `isTransientOnlyAction`, and the "can\'t be blocked this turn" `restrictCombat` Op carries no `duration`, so the script read as lasting. The fire half now asks `isPointlessSelfActivation`, as `hold-trick` does.',
+    },
+    {
+        label: "dead-step animation: animates Creeping Tar Pit for lethal before its own attack",
+        pairOf: {
+            anchor: "dead-step animation: does NOT animate Creeping Tar Pit at the opponent's end step",
+            discriminant: {
+                kind: "step",
+                detail: "the opponent's end step, where the body can neither attack nor block, in place of the bot's own beginning of combat with the opponent at 3 behind a blocker",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Creeping Tar Pit", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Divination", owner: "me", zone: "hand" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "BEGINNING_OF_COMBAT",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 3 },
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "activate-ability", card: "Creeping Tar Pit" }],
+        },
+        note: "Right-hand half of the 15-24 entry: the same land and mana on the bot's own turn, an attack declaration still ahead (CR 508.1a). The 3/2 can't be blocked and the opponent is at 3, so the animation wins the game: the window where the same land should animate. A control, not a guard of the predicate: the lethal attack leads on mean reward, so even a pointless-animation reading that called every window dead leaves it green (measured). It reds if the animation stops being enumerated or priced in this window.",
+    },
+    {
+        label: "dead-step animation: does NOT animate a manland in the opponent's second main with a spare source",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "step",
+                detail: "the opponent's second main, its combat over, in place of the bot's own beginning of combat",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Hall of Storm Giants",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                {
+                    name: "Restless Anchorage",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Island", owner: "me", zone: "battlefield", count: 5 },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 2 },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [
+                { kind: "activate-ability", card: "Hall of Storm Giants" },
+                { kind: "activate-ability", card: "Restless Anchorage" },
+            ],
+        },
+        note: "Stands in for the reported production position (the opponent's second main, white-blue, the two lands the report named), which can no longer be replayed. Seven other sources pay either animation without tapping the land it animates. The opponent's combat is over and it is not the bot's turn, so either body reverts at cleanup (CR 514.2) having done nothing.",
+    },
+    {
+        label: "dead-step animation: does NOT animate Hall of Storm Giants in the opponent's second main as its own source",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "step",
+                detail: "the opponent's second main, its combat over, in place of the bot's own beginning of combat",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Hall of Storm Giants",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Island", owner: "me", zone: "battlefield", count: 5 },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [
+                { kind: "activate-ability", card: "Hall of Storm Giants" },
+            ],
+        },
+        note: "The reported shape: six lands for a {5}{U} animation, so the Hall must tap itself to pay and the 7/7 arrives tapped, in a window where it could neither attack nor block anyway.",
+    },
+    {
+        label: "dead-step animation: does NOT animate a manland at the opponent's end step with a spare source",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "step",
+                detail: "the opponent's end step, in place of the bot's own beginning of combat",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Hall of Storm Giants",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                {
+                    name: "Restless Anchorage",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Island", owner: "me", zone: "battlefield", count: 5 },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 2 },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [
+                { kind: "activate-ability", card: "Hall of Storm Giants" },
+                { kind: "activate-ability", card: "Restless Anchorage" },
+            ],
+        },
+        note: "The last window of the opponent's turn, the one the `last-window-deferral` fire half acts in. Both animations end at cleanup (CR 514.2) with no combat left, so firing either one spends the mana on nothing.",
+    },
+    {
+        label: "dead-step animation: animates Great Hall of the Biblioplex at the opponent's end step",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a land whose animation has no duration, in place of one that ends at cleanup",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Great Hall of the Biblioplex",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Island", owner: "me", zone: "battlefield", count: 5 },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "activate-ability",
+                    card: "Great Hall of the Biblioplex",
+                },
+            ],
+        },
+        note: 'Great Hall\'s {5} animation has no "until end of turn": the 2/4 Wizard stays a creature (CR 611.2a reads no end), so it is lasting material bought with mana that would otherwise empty at the end of the step. The pointless-animation reading assumed every self-animation ends at cleanup; `selfAnimationOutlivesTurn` now exempts this one, the only lasting self-animation in the catalogue. Measured: animates on all five seeds; with the exemption removed the new fire-half guard refuses it and the bot passes on all five.',
+    },
+    {
         label: "pointless self-animation: does NOT animate Treetop Village in response to a discard spell",
         classification: {
             kind: "conditional",

@@ -237,6 +237,7 @@ import {
 import {
     animatedBodyCannotFight,
     animationHasCombatWindow,
+    selfAnimationOutlivesTurn,
     costShrinksSource,
     effectiveAbilityOf,
     effectiveActivatedAbilityEntryOf,
@@ -2493,6 +2494,9 @@ function isPointlessSelfAnimation(
     if (!mover || !moverAbility || moverAbility.animatesSelf !== true) {
         return false;
     }
+    // A body that outlives the turn is lasting material: no window of this
+    // turn decides its worth.
+    if (selfAnimationOutlivesTurn(moverAbility)) return false;
     // Issue #4238 — a body that can do nothing in ANY window it is bought in
     // (tapped, or summoning-sick on the mover's own turn), or whose sole
     // source of the activation's mana is the land it animates.
@@ -8913,7 +8917,9 @@ export function selectRootMove(
     // deferrable action — the `pass` subtree holds the same action one window
     // later, so the material tie-break reads noise. Refused: standing spends
     // (`last-window-fire` owns them), effects that expire this turn
-    // (`isTransientOnlyAction`, CR 514.2), a second activation of one ability
+    // (`isTransientOnlyAction`, CR 514.2), an animation whose body has no
+    // combat left this turn (`isPointlessSelfActivation`, the reading
+    // `hold-trick` asks), a second activation of one ability
     // this turn (the `isDeferredEngineActivation` floor), and anything
     // `waitsUnchanged` refuses. No immediate-position probe: it would read the
     // tapped lands as lost and refuse every draw instant.
@@ -8933,6 +8939,9 @@ export function selectRootMove(
             if (!isDeferrableAction(rootState, botId, e.move)) continue;
             if (isStandingSpendActivation(rootState, botId, e.move)) continue;
             if (isTransientOnlyAction(rootState, botId, e.move)) continue;
+            // The pointless-activation reading `hold-trick` asks: a body
+            // with no combat left this turn, whatever else the script reads.
+            if (isPointlessSelfActivation(rootState, botId, e.move)) continue;
             if (!isFirstActivationThisTurn(rootState, botId, e.move)) continue;
             if (!waitsUnchanged(rootState, botId, e.move, weights, before))
                 continue;
