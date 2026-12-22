@@ -127,7 +127,7 @@ the Policy's on that row's decisions, mean of 5 seeds.
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
 | Cost at full price (mana abilities apart) | the cost: the sacrificed, tapped or discarded object at full worth | that the object was leaving anyway | what a cost really costs | 78 (41%) | 7.9% | Goblin Bombardment | #13933 |
 | Hidden-zone effect | the zone counts, and in 64–100% of `libraryLook`, `reveal`, `scryReorder` nothing but the cost | the card found, the cards now known on top | the hidden-zone outcome | 48 (25%) | 9.2% | — | #13934 |
-| Value in a later step (`animate`, `grantAbility`, `pump`, characteristics) | the readied body (cost-only 4%) | the attack it makes possible this turn | the attack readied | 33 (17%) | 4.8% | Sneak Attack | #13935 |
+| Value in a later step (`animate`, `grantAbility`, `pump`, characteristics) | the readied body and its power, through `combat.blockPower.self` (cost-only 4%) | nothing found: the Policy does not use the fact (§ The attack readied) | none: a duplicate | 33 (17%) | 4.8% | Sneak Attack | #13935 |
 | Suspended in the probe | the announcement only | the effect, never resolved in the probe | none: the probe, not a column | 21 (11%) | 13.3% | — | none (below) |
 | Mana ability | the pool (cost-only 0%), but the source outweighs it in 94% | what the mana pays for | what the available mana buys | 21 (11%) | 41.0% | Lava Axe | #13936 |
 | Equal to another candidate | nothing that tells the targets apart | which target | — | 17 (9%) | 0.0% | — | none, below the bar |
@@ -249,6 +249,42 @@ sacrifice cost first, when what the cost buys is worth something now.
 - **The owner's sample.** Eight of the 45, every one with setup steps, drawn
   after them on the Playbook review (issue #13988): the lesson right on all
   eight (`model` 8, `both` 0, `other` 0).
+
+## The attack readied is already in the vector (issue #13935)
+
+> **Dated:** 2026-12-22, Rome. Tolaria `8817f2e301` for the row, on store
+> `reading-13933` and its picks (seeds 12505–12509); `5e4c3fb556` for the
+> `must` entry. Throwaway scripts, no fit run.
+
+The map proposed a column for the power able to attack this turn, read before
+attackers are declared. It would repeat two columns the vector has.
+
+- **The fact is present** on 28 of the row's 33 decisions: the right
+  activation raises the power able to attack.
+- **`combat.blockers.self` and `combat.blockPower.self` rise by the same
+  amount** on 28 of 29 right activation candidates and 148 of 149 wrong ones.
+  They count the seat's untapped creatures, which before the declaration are
+  the ones that can attack. The two exceptions grant haste to a creature
+  already on the battlefield. On the Sneak Attack entry both go from 0 to 6.
+- **The fact does not decide alone**: 149 wrong candidates raise it too.
+
+So no column is built. The effect of one on a fit was not measured.
+
+**`cheat into play: activates Sneak Attack at the beginning of combat`**, under
+Brain + Policy at weight 1, changes from fit to fit:
+
+| Store and Policy | Reading |
+| --- | --- |
+| `store-13808-pilot` (issue #13809) | red, `pass` on 3 of 5 search seeds |
+| `reading-13933` | red, `pass` on 1 of 5 |
+| `reading-13882b`, fits 12505, 12506, 12507 | green on all three |
+| `lesson-13919b`, the store of the section above | green |
+| `lesson-13919c`, that store plus 35 Goryo's Vengeance scenarios (not merged) | red, `pass` on 5 of 5 |
+
+All were run on one Tolaria tree although the stores were built on different
+ones, so the rows are indicative against each other. The section above reads
+the entry green on one fit; that is not evidence that it holds. Issue #13935
+is now a lesson, after issue #13934 rebuilds the store.
 
 ## Reproducing
 
