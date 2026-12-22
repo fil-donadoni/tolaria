@@ -1885,7 +1885,6 @@ export class SentenceWalk {
  */
 type SlotReach = "battlefield" | "zone-change" | "damage";
 
-/** The card types a slot announces, however many the requirement lists. */
 /**
  * CR 509.1b + CR 701.19c — a creature-only turn lock ("can't block this turn",
  * "can't be regenerated this turn") on its subject. Behind the pronoun, the one
@@ -1910,6 +1909,7 @@ function announcedCreatureSelector(
     return objectSelector(subject, slots, site);
 }
 
+/** The card types a slot announces, however many the requirement lists. */
 function announcedTypes(requirement: TargetRequirement): ReadonlyArray<string> {
     return Array.isArray(requirement.type)
         ? requirement.type
