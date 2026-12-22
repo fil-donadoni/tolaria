@@ -23,7 +23,7 @@ export function earthbendOps(
     land: EffectObjectSelector
 ): EffectOp[] {
     // CR 603.7c + CR 400.7 — exactly one of the two returns can find the card:
-    // the zone the land was put into. The other does nothing (CR 608.2b).
+    // the zone the land was put into. The other does nothing.
     const returnFrom = (from: "graveyard" | "exile"): EffectOp => ({
         op: "moveZone",
         target: { ref: "$land" },
