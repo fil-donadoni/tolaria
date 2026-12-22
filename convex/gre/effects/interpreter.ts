@@ -438,6 +438,30 @@ function resolveNameRef(ctx: SpellContext, ref: string): string | undefined {
  *  author binding name. */
 export const OPTION_CHOICE_ID = "optionChoiceMode";
 
+/** The fixed `choiceId` of `addManaOfProducedType`'s type pick. */
+const PRODUCED_TYPE_CHOICE_ID = "producedManaType";
+
+/** CR 106.1b — the six types of mana, in the order a pick offers them. */
+type ManaType = "W" | "U" | "B" | "R" | "G" | "C";
+const MANA_TYPES: readonly ManaType[] = ["W", "U", "B", "R", "G", "C"];
+const MANA_TYPE_LABELS: Record<ManaType, string> = {
+    W: "White",
+    U: "Blue",
+    B: "Black",
+    R: "Red",
+    G: "Green",
+    C: "Colorless",
+};
+
+/** CR 106.1b — the types of mana a firing PERMANENT_TAPPED event produced,
+ *  in WUBRGC order; empty for any other event or a tap that produced none. */
+function producedManaTypes(event: SpellContext["triggerEvent"]): ManaType[] {
+    if (event?.type !== "PERMANENT_TAPPED") return [];
+    const produced = event.manaProduced;
+    if (produced === undefined) return [];
+    return MANA_TYPES.filter((type) => (produced[type] ?? 0) > 0);
+}
+
 /** Set ONLY when `mode` is a genuine "protection from the colour of your
  *  choice" pick (CR 702.16a) — issue #2306 review finding 1. `EffectMode.color`
  *  is a UI RENDERING tag (`cards/types.ts`'s own doc: "so the frontend renders
@@ -4887,6 +4911,44 @@ export const OP_EXECUTORS: {
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.drainManaPool(playerId);
+    },
+    // CR 106.1b + CR 605.4a — one mana of a type the firing tap produced.
+    // The types are the firing PERMANENT_TAPPED event's `manaProduced` entries
+    // (the five colours and colorless, never the X slot); one type is no
+    // choice, several are an option pick for the recipient as the ability
+    // resolves. Skipped when the recipient cannot be resolved (CR 608.2b).
+    addManaOfProducedType(ctx, op) {
+        const playerId = resolvePlayerRef(ctx, op.player ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
+        if (playerId === undefined) return;
+        const types = producedManaTypes(ctx.triggerEvent);
+        // no-op (CR 609.3): the tap produced no mana of any type.
+        if (types.length === 0) return;
+        const chosen =
+            types.length === 1
+                ? types[0]
+                : ctx.requestOptionChoice({
+                      playerId,
+                      // `requestOptionChoice` folds this Op's checkpointed
+                      // position into the key, so a fixed id is unique.
+                      choiceId: PRODUCED_TYPE_CHOICE_ID,
+                      options: types.map((type) => ({
+                          id: type,
+                          label: MANA_TYPE_LABELS[type],
+                          ...(type === "C" ? {} : { color: type }),
+                      })),
+                      prompt: "Add one mana of which type?",
+                  });
+        if (chosen === undefined) return "suspend"; // enqueued — wait
+        if (!types.includes(chosen as ManaType)) {
+            unsupportedEffectShape(
+                ctx,
+                "addManaOfProducedType",
+                "a recorded mana type the tap did not produce"
+            );
+            return;
+        }
+        ctx.addManaTo(playerId, { [chosen]: 1 });
     },
     // CR 701.8 — destroy, through the replacement layer (regeneration /
     // indestructible / destroy replacements, ADR 0125).

@@ -460,7 +460,17 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     : {}),
             };
         case "tapped-for-mana":
-            return { kind: "tapped-for-mana", scope: head.scope };
+            // CR 106.12 — "you tap a land | nonland permanent": the tapped
+            // permanent's kind, as the filter the factory narrows by.
+            return {
+                kind: "tapped-for-mana",
+                scope: head.scope,
+                ...(head.object === "land"
+                    ? { filter: { types: "Land" as const } }
+                    : head.object === "nonland-permanent"
+                      ? { filter: { excludeTypes: "Land" as const } }
+                      : {}),
+            };
         case "becomes-target":
             return {
                 kind: "became-target",
@@ -675,6 +685,16 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         // (`PERMANENT_ENTERED.controllerId`), not the source's.
         ...(head.kind === "enters" && head.permanentType === "Land"
             ? { landController: { ref: "$event.controllerId" } }
+            : {}),
+        // CR 106.1b — "that land | that permanent produced": the permanent a
+        // tapped-for-mana head named, whose produced mana the body reads.
+        ...(head.kind === "tapped-for-mana"
+            ? {
+                  tappedForMana:
+                      head.object === "nonland-permanent"
+                          ? ("permanent" as const)
+                          : ("land" as const),
+              }
             : {}),
         // CR 106.12 + CR 602.2 — "whenever a player taps a land for mana"
         // names the player who tapped it, the land's controller.

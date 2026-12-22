@@ -299,6 +299,12 @@ export interface SiteAntecedents {
      * (CR 303.4b) or a land entering (CR 603.6a). Set only by those heads.
      */
     readonly landController?: EffectPlayerRef;
+    /**
+     * CR 106.1b — "that land | that permanent produced": the kind of
+     * permanent a tapped-for-mana head named, whose produced mana the body
+     * may read. Set only by that head.
+     */
+    readonly tappedForMana?: "land" | "permanent";
     /** "that opponent" — set only by a head that names an OPPONENT. */
     readonly opponent?: EffectPlayerRef;
     /**
@@ -6750,6 +6756,34 @@ function lowerSentenceBody(
                 return unlowerable(
                     "a mana lifetime is read on a fixed or one-mana-of-any-color deposit to the controller only"
                 );
+            if (sentence.producedBy !== undefined) {
+                // CR 106.1b + CR 605.4a — the types are the ones the permanent
+                // the head tapped for mana produced; "that land" needs a head
+                // that tapped a land, "that permanent" one that tapped a
+                // nonland permanent.
+                if (sentence.persistsUntil !== undefined)
+                    return unlowerable(
+                        "a mana lifetime is not read on a produced-type deposit"
+                    );
+                if (site.antecedents?.tappedForMana !== sentence.producedBy)
+                    return unlowerable(
+                        `"that ${sentence.producedBy} produced" names no permanent this head tapped for mana`
+                    );
+                if (sentence.thatPlayer !== true)
+                    return lowered([{ op: "addManaOfProducedType" }]);
+                const recipient = playerRef(
+                    { kind: "that-player" },
+                    slots,
+                    site
+                );
+                if (!recipient.ok) return recipient;
+                return lowered([
+                    {
+                        op: "addManaOfProducedType",
+                        player: recipient.value,
+                    },
+                ]);
+            }
             if (sentence.anyOneColor !== undefined) {
                 // CR 106.1a + CR 107.3 — the colour is picked as the effect
                 // resolves: one `optionChoice` mode per colour, each adding
@@ -10109,15 +10143,22 @@ function lowerLookDistribute(
         // the controller may decline ("You may"). CR 701.20a — a revealed
         // window shows every card; a look shows only the card "reveal it"
         // names, after the pick. `foldLibraryRoute` admits only those two.
+        // CR 110.1 — a pick onto the battlefield PUTS the card there (never
+        // casts it), and shows it by doing so: no reveal is lowered.
+        const onto = route.pick.to === "battlefield";
         const op: Extract<EffectOp, { op: "lookDistribute" }> = {
             op: "lookDistribute",
-            keepTo: "hand",
+            keepTo: onto ? "battlefield" : "hand",
             player: "controller",
             look: look.value,
             take: 1,
             filter: route.pick.pick.filter,
             optional: true,
-            reveal: sentence.reveal ? "window" : "kept",
+            ...(onto
+                ? route.pick.tapped === true
+                    ? { tapped: true }
+                    : {}
+                : { reveal: sentence.reveal ? "window" : "kept" }),
         };
         return lowered([withLibraryRest(op, route.rest)]);
     }

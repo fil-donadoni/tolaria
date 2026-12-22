@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 485;
+export const UNGUARDED_SMOKE_SITES_CEILING = 478;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -40,7 +40,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Archon of Cruelty (1be9d9a4-d7ee-4854-abc2-85cabf993ec9) ability "archon-of-cruelty-enters"',
     'Armageddon Clock (44a31889-6a8d-450c-a73d-381a7ff28bf9) ability "armageddon-clock-remove-doom"',
     "Artifact Mutation (d5eef49c-a80f-4622-ba77-999f9151c841)",
-    'Artifact Possession (587d6ac8-fad8-49e0-862e-636e06628ff9) ability "artifact-possession-tapped"',
     'Artist\'s Talent (8b9e51d9-189b-4dd6-87cb-628ea6373e81) ability "artists-talent-loot"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-granted-counter"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "job-select"',
@@ -190,7 +189,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Gangrenous Zombies (08be4d83-99be-4360-90f1-104dee1c3c2f) ability "gangrenous-zombies-blast"',
     'Garruk, Curse Breaker (90ca5812-ceb5-46bd-b049-aed7ff10e6af) ability "garruk-curse-breaker-minus4"',
     'Gau, Feral Youth (89175ce1-0746-4ba1-970e-617d134b0527) ability "gau-feral-youth-end-step"',
-    'Gauntlet of Might (da248001-ed75-4b68-9532-37d3cd5afc4c) ability "gauntlet-mana-bonus"',
     'Generous Plunderer (4c6cf93a-d073-48ac-88db-c46bf3e10beb) ability "generous-plunderer-upkeep-treasure"',
     "Gerrard's Verdict (583740c0-68cf-4205-b682-2f97c0880d42)",
     "Get Lost (522aa72b-2b8c-484c-872b-f082101cee35)",
@@ -214,7 +212,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Gut, True Soul Zealot (3d8ca18d-9099-4f1e-95c1-f04da58a26bd) ability "gut-true-soul-zealot-attack-sacrifice"',
     'Haliya, Guided by Light (6f7c63ae-5df3-410f-8643-b8c69133ca9d) ability "haliya-end-step-draw"',
     "Haunting Echoes (aca4c571-48b8-4150-93f8-4cb5c8e797c4)",
-    'Haunting Wind (a2f6ef2f-a3a2-4e1f-b7eb-59abc8414114) ability "haunting-wind-tapped"',
     "Hex Magic (259bed47-1950-43ae-8efd-3009537529a8)",
     'Homarid (d6ffeab4-83b1-4414-ae72-e59a2354ea15) ability "homarid-tide-shed"',
     'Honorable Scout (bd311758-0352-4b7d-a24f-7f3f2b5d7b0f) ability "honorable-scout-etb"',
@@ -227,7 +224,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Infinite Hourglass (f9a42152-32c0-47ff-aaac-8deaf01873ca) ability "infinite-hourglass-remove"',
     "Innocent Blood (d26af8f6-df64-4027-880c-f2fae2d8103f)",
     "Inquisition of Kozilek (6a3ff5c3-0fdb-4d54-b4e5-ce7bad9953f0)",
-    'Insolence (d8009a37-f966-4a71-9a2a-469127758dc6) ability "insolence-tapped"',
     'Inti, Seneschal of the Sun (fa7a55aa-ae61-4933-b7a4-dcc55dac6fcd) ability "inti-attack-discard"',
     'Iron Man Armor (361c2f3b-f04e-446b-a683-9195e238daf0) ability "iron-man-armor-animate"',
     'Island Fish Jasconius (8537cb0f-4821-417b-80cc-ea57d51ee9b8) ability "island-fish-untap-option"',
@@ -274,7 +270,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Lobotomy (ee7ba92d-d327-4b1c-be40-708c5abb27df)",
     'Malcolm, Alluring Scoundrel (19d6834d-afa3-4747-a62d-0654f4d9729f) ability "malcolm-chorus"',
     'Mana Vault (19499cb7-eccb-4e69-af32-6002d447a160) ability "mana-vault-upkeep"',
-    'Manabarbs (6121f72f-680f-4bb4-ae4d-37ee4ebed4d8) ability "manabarbs-damage"',
     'Manacles of Decay (f3da5010-78b6-426f-aeb4-73c21d2af581) ability "manacles-of-decay-cant-block"',
     'Manacles of Decay (f3da5010-78b6-426f-aeb4-73c21d2af581) ability "manacles-of-decay-shrink"',
     "Manamorphose (50283122-b8c4-4fb3-8eba-6252b72222f4)",
@@ -337,7 +332,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Proft\'s Eidetic Memory (af5b29b3-974c-4200-8df8-b072c11e1600) ability "profts-eidetic-memory-combat"',
     'Protective Sphere (ef5ef13e-1cf0-42a9-95d0-30ade254d6a8) ability "protective-sphere-prevent"',
     'Psionic Entity (ec082062-5394-4340-bc29-0efd2af4b822) ability "psionic-entity-zap"',
-    'Psychic Venom (f3f5b68a-6b0e-431e-89f0-ff60f17687a5) ability "psychic-venom-damage"',
     'Pygmy Kavu (b31c69ec-feb5-430a-a3e9-3a6f3fb8ee1c) ability "pygmy-kavu-etb-draw"',
     'Pyre Zombie (6c030108-2995-4fb0-9b80-efdfdd0f11e0) ability "pyre-zombie-upkeep-return"',
     'Questing Phelddagrif (cea4cfef-6736-42a5-9f3e-10de8d0cd8d3) ability "questing-phelddagrif-green"',
@@ -484,7 +478,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Whippoorwill (e56146bf-5db0-4bef-83bb-efa5ebec6684) ability "whippoorwill-doom"',
     'Whirlpool Warrior (01f891ca-4e6a-4710-b1cf-5dabb5e1ad93) ability "whirlpool-warrior-each-player-redraw"',
     'Whirlpool Warrior (01f891ca-4e6a-4710-b1cf-5dabb5e1ad93) ability "whirlpool-warrior-etb-redraw"',
-    'Wild Growth (fd896dfa-66c0-4327-8e5b-489bbe350c95) ability "wild-growth-extra-green"',
     'Wild Research (8f00e6f1-e854-40b0-855d-7e0d7d233850) ability "wild-research-enchantment"',
     'Wild Research (8f00e6f1-e854-40b0-855d-7e0d7d233850) ability "wild-research-instant"',
     "Winds of Change (186fd917-8d65-4de5-8546-a32a5f6d3bab)",

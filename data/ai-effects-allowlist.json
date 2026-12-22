@@ -1066,13 +1066,6 @@
     },
     {
         "class": "ability",
-        "cardId": "7fb99a26-beeb-4aca-bb02-b2d2ce0595f9",
-        "name": "Mana Flare",
-        "abilityId": "mana-flare-extra",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "f857a00a-82e0-4227-86ee-1f9c7ca232ae",
         "name": "Mana Vortex",
         "abilityId": "mana-vortex-cast-counter",

@@ -4,6 +4,7 @@
         "reason": "Op \"addCardType\" adds a card type to a permanent (CR 205.1b) — covered by the Op's own interpreter + wire-format tests"
     },
     "addMana": "runs",
+    "addManaOfProducedType": "runs",
     "addPlayerCounter": "runs",
     "addSubtype": "runs",
     "airbend": "runs",

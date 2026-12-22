@@ -120,6 +120,8 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     // derived from.
     explore: true,
     scryReorder: true,
+    // CR 106.1b — a tap that produced several types raises an option pick.
+    addManaOfProducedType: true,
     // --- resolves without input -----------------------------------------
     addMana: false,
     drainManaPool: false,

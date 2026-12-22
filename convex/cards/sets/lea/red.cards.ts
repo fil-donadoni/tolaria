@@ -7,7 +7,7 @@
 // of their mana cost (CR 202.2); lands and artifacts (no coloured cost) live in
 // colorless.ts.
 
-import type { ManaCost, SpellContext } from "../../types";
+import type { SpellContext } from "../../types";
 import {
     defineCard,
     AURA_AFFECTS_HOST,
@@ -558,10 +558,9 @@ export const lightningBolt = defineCard(() => ({
 
 // Mana Flare — "Whenever a player taps a land for mana, that player adds one
 // mana of any type that land produced." (CR 603.2 PERMANENT_TAPPED trigger,
-// 605 mana ability). Doubles the land's first produced color — current
-// PERMANENT_TAPPED.manaProduced carries the activated ability's output, and
-// we add one mana of the first non-zero color found there. Lands with only a
-// single produced color (the LEA basics) hit the canonical case exactly.
+// CR 605.4a triggered mana ability.) The tapping player picks among the types
+// the land produced (`addManaOfProducedType`); a basic land's single type is
+// no choice.
 export const manaFlare = defineCard(() => ({
     id: "7fb99a26-beeb-4aca-bb02-b2d2ce0595f9",
     rarity: "rare",
@@ -571,11 +570,6 @@ export const manaFlare = defineCard(() => ({
     manaCost: { X: 2, R: 1 },
     types: ["Enchantment"],
     triggerDescriptors: [
-        // NOT DSL-migratable (ADR 0045): the recipient is reachable
-        // (`$event.controllerId`), but "one mana of any type that land
-        // produced" reads the event's `manaProduced` map, which no Effect
-        // Script value reaches. Blocked on: a produced-mana value in the DSL.
-        // tracked-by: #3742
         {
             id: "mana-flare-extra",
             oracleText:
@@ -583,30 +577,12 @@ export const manaFlare = defineCard(() => ({
             // CR 106.12a — "a player taps a land for mana": every land,
             // whoever controls it.
             head: { kind: "tapped-for-mana", scope: "any" },
-            manaAbility: true, // CR 605.1b / 605.4 — resolves without the stack
-            // CR 605.4 — predictive extra-mana descriptor: any land tapped for
-            // mana yields one additional mana of a colour it produced (Mana
-            // Flare doubles the land's first produced colour).
-            manaBonusForPotential: {
-                appliesTo: { filter: { types: "Land" } },
-                amount: { kind: "perProducedColor", count: 1 },
-            },
-            resolve: (ctx, event) => {
-                if (event.type !== "PERMANENT_TAPPED") return;
-                const produced = event.manaProduced ?? {};
-                for (const [color, amount] of Object.entries(produced)) {
-                    if (
-                        color === "X" ||
-                        typeof amount !== "number" ||
-                        amount <= 0
-                    )
-                        continue;
-                    ctx.addManaTo(event.controllerId, {
-                        [color]: 1,
-                    } as ManaCost);
-                    return;
-                }
-            },
+            effects: [
+                {
+                    op: "addManaOfProducedType",
+                    player: { ref: "$event.controllerId" },
+                },
+            ],
         },
     ],
 }));

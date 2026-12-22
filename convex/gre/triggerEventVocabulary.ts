@@ -463,14 +463,17 @@ export type TriggerEventLowering =
  *  event rather than from the board (`selectForEachMembers`,
  *  `effects/interpreter.ts`): CR 508.3b "those creatures" and the CR 607.2a
  *  pile a departed source held — and `moveCounters`' `{ departed: true }`,
- *  the object whose departure fired the trigger (CR 122.8, issue #11428).
- *  Matched as a string wherever it sits in the script, key or value, so the
+ *  the object whose departure fired the trigger (CR 122.8, issue #11428) —
+ *  and the `addManaOfProducedType` Op, which reads the mana the firing tap
+ *  produced. Matched as a string wherever it sits in the script, key or value, so the
  *  object-selector spelling `{ exiledWithSource: true }` is caught by the
  *  same test. */
 const EVENT_READING_SCRIPT_WORDS: ReadonlySet<string> = new Set([
     "eventAttackers",
     "exiledWithSource",
     "departed",
+    // CR 106.1b — the Op reads the tap event's `manaProduced`.
+    "addManaOfProducedType",
 ]);
 
 /** The reserved ref prefix the interpreter resolves from the firing event
