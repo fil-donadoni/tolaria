@@ -13,7 +13,7 @@
 //
 // SCOPE (ADR 0082 decision 2): characteristic-changing effects only. The
 // rules-modifying effects of CR 611.3 (`attack-restriction`,
-// `block-requirement`, `cost-modifier`, `cast-restriction`,
+// `block-requirement`, `cost-modifier`, `cast-restriction`, `cast-count-cap`,
 // `cast-timing-lock`, `untap-restriction`, `hand-size-override`,
 // `loyalty-activation-allowance`, `loyalty-activation-timing`,
 // `permanent-guard`, `mana-substitution`,

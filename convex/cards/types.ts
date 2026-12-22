@@ -10109,10 +10109,6 @@ export interface StaticEffectStateView {
          *  no call site that would have to fabricate one. */
         id: string;
         battlefield: ReadonlyArray<PermanentView>;
-        /** Spells this player has cast this turn (`PlayerState`, CR 601.2i),
-         *  read by a per-turn spell cap at the cast gate (CR 601.3). Optional:
-         *  only the full `GameState` the gate receives carries it. */
-        readonly spellsCastThisTurn?: number;
         /** Cards in this player's graveyard, exposed for graveyard-counting
          *  characteristic-defining abilities (CR 604.3) — e.g. Lhurgoyf, whose
          *  power equals "the number of creature cards in all graveyards".
@@ -12410,6 +12406,48 @@ export interface StaticCastRestriction {
     oracleText: string;
 }
 
+/** Battlefield-scanned, PLAYER-scoped spell-count cap (CR 601.3 — "no rule or
+ *  effect prohibits that player from casting it"): "You can't cast more than
+ *  one spell each turn", "Each player can't cast more than one nonartifact
+ *  spell each turn". Data, never a closure: the shared cast gate
+ *  (`castProhibitionReason`, `./castRestrictions.ts`) reads it beside the
+ *  `cast-restriction` scan, so server, client and Bot share one evaluator.
+ *
+ *  The count is the caster's own `PlayerState.spellsCastThisTurn` (CR 601.2i),
+ *  so a spell cast before the source entered counts, a countered spell counts
+ *  (it was cast), and a copy never does (CR 707.10 — a copy isn't cast). Read
+ *  live from the battlefield, so the cap ends the moment its source leaves
+ *  (CR 611.3b). */
+export interface StaticCastCountCap {
+    kind: "cast-count-cap";
+    id: string;
+    /** How many spells (matching `spells`) the capped player may cast each
+     *  turn; the (max+1)th is refused. */
+    max: number;
+    /** Who is capped, relative to the source's controller (CR 109.5): "you",
+     *  each "opponent", or "any" player. */
+    players: { relation: CastCountCapRelation };
+    /** Narrows the cap to one card-type class: `types: T` caps T spells,
+     *  `excludeTypes: T` caps non-T spells ("nonartifact"). Single-type on
+     *  purpose: both the spell being cast and the prior count are read off the
+     *  per-type tally (`PlayerState.spellTypesCastThisTurn`, CR 205.2b), which
+     *  answers exactly for one type and not for a union of overlapping types.
+     *  Omitted = every spell. */
+    spells?: CastCountCapSpellFilter;
+    /** Oracle text displayed as the rejection reason. */
+    oracleText: string;
+}
+
+/** The player relations a `cast-count-cap` names (a subset of
+ *  `PlayerFilter.relation`). */
+export type CastCountCapRelation = "you" | "opponent" | "any";
+
+/** The one-type spell selector of a `cast-count-cap` — the `types` /
+ *  `excludeTypes` fields of `SpellFilter`, one of them, one type. */
+export type CastCountCapSpellFilter =
+    | { types: CardType; excludeTypes?: never }
+    | { excludeTypes: CardType; types?: never };
+
 /** Battlefield-scanned, PLAYER-scoped casting-TIMING lock (CR 601.3a —
  *  "a player can cast spells only any time they could cast a sorcery"). The
  *  timing analogue of `StaticCastRestriction`: rather than forbidding a CLASS
@@ -12957,6 +12995,7 @@ export type StaticEffect =
         | StaticCombatDamagePrevention
         | StaticCombatDamageUnpreventable
         | StaticCastRestriction
+        | StaticCastCountCap
         | StaticCastTimingLock
         | StaticCastPermission
         | StaticActivationRestriction
