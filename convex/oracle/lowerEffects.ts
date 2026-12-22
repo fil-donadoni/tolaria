@@ -9086,21 +9086,6 @@ export function laterAntecedents(
     return later;
 }
 
-/**
- * CR 608.2c — a gate's condition as an `if` predicate, read as the spell
- * resolves.
- *
- * - CR 601.2i + CR 202.2 — "an opponent has cast a blue or black spell this
- *   turn" is at least one spell of those colours in the opponent's cast
- *   tally. `"opponent"` is the one opponent the interpreter resolves, which
- *   is every opponent in the two-player and solo games this engine runs.
- * - CR 109.5 — "you control a Rabbit" is a `count` of the controller's
- *   matching permanents, at least the clause's own threshold.
- * - CR 400.7 + CR 205.3 — "that creature is a Bird, …" reads the creature the
- *   sentence before put onto the battlefield (`SentenceWalk.introduced`) as
- *   it is NOW: a live match, false once it is gone (a token exiled never
- *   returns). With no such creature the gate names nothing and is refused.
- */
 /** The Ops of a `becomeSubtypes` frame, every one on `$source`. */
 function lowerBecomeSubtypes(
     frame: Extract<FrameIR, { frame: "becomeSubtypes" }>,
@@ -9160,6 +9145,21 @@ function lowerBecomeSubtypes(
     return lowered(ops);
 }
 
+/**
+ * CR 608.2c — a gate's condition as an `if` predicate, read as the spell
+ * resolves.
+ *
+ * - CR 601.2i + CR 202.2 — "an opponent has cast a blue or black spell this
+ *   turn" is at least one spell of those colours in the opponent's cast
+ *   tally. `"opponent"` is the one opponent the interpreter resolves, which
+ *   is every opponent in the two-player and solo games this engine runs.
+ * - CR 109.5 — "you control a Rabbit" is a `count` of the controller's
+ *   matching permanents, at least the clause's own threshold.
+ * - CR 400.7 + CR 205.3 — "that creature is a Bird, …" reads the creature the
+ *   sentence before put onto the battlefield (`SentenceWalk.introduced`) as
+ *   it is NOW: a live match, false once it is gone (a token exiled never
+ *   returns). With no such creature the gate names nothing and is refused.
+ */
 function gatePredicate(
     condition: GateConditionIR,
     walk: SentenceWalk,
