@@ -336,6 +336,8 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "selfHarm",
         // the permanents leaving the battlefield this turn anyway (issue #13933)
         "leaving",
+        // a seat that has lost the game (issue #13882)
+        "lostGame",
         // the derived-Capability family (ADR 0192)
         "cap",
         "enabler",

@@ -357,6 +357,64 @@ On games the lessons cost −0.1 points of agreement (−0.6 to +0.4 across seed
 down on every seed where it was −0.1 before: a few decisions each way on
 1,153.
 
+### A seat that has lost the game (issue #13882)
+
+> **Dated:** 2026-12-22, Rome. Tolaria `44e00a5cd3` (branch of issue #13882),
+> catalogue `fe39c23917835340`; private `e210d8b`. Entries: the store
+> `reading-13933` rebuilt (4,914, none refused), sha256 `e0064ef5…`; suite
+> re-exported, the same 668 originals, sha256 `a64d783c…`; fingerprints
+> `91ee6e5d…`. MacBook, under load: the readings count iterations, not time.
+
+**The columns.** `lostGame.<side>` is 1 on a side that has lost the game on
+the board read: a recorded loss, a loss condition already met, or its own
+object on the stack that is sure to take its last life. `selfHarm.lifeLeft`
+now also subtracts what the side's own objects on the stack are sure to take.
+
+**The first step, a reading.** The `selfHarm` columns of issue #13881 did not
+turn the entry: `Self-damaging land drop: passes instead of a Fastbond land
+drop at 1 life` was still red on five seeds of five under Brain + Policy at
+weight 1 (run of issue #13919, the same columns). The land drop's trigger is
+still on the stack when the candidate's board is read, so `life.self` and
+`lifeLeft` both read 1.
+
+**`lostGame` alone did not turn it either.** Fitted on three seeds, the entry
+was red on 4, 2 and 4 of its five blade seeds, against 1 of 5 for a fit on the
+same store without the column (one fit seed). The trees split on
+`lostGame.opp` and never on `lostGame.self`: in the store every one of the 82
+candidates that lose the game (81 of them wrong moves) already reads
+`life.self` at 0 or less, so the column repeats one the fit had, and no
+decision shows a loss still on the stack. The trees had learned "nothing left"
+on `selfHarm.lifeLeft`, and that column missed the trigger. With the stack
+counted in it, which changes 6 entries of the store and 4 originals, the
+land drop scores below the pass.
+
+**The floor at weight 1**, `must` tier under Brain + Policy:
+
+| | Red of 813 |
+| --- | --- |
+| Issue #13809's store | 5: Sneak Attack, Lava Axe, the Fastbond land drop, Goryo's Vengeance, Goblin Bombardment |
+| With both columns, fit seed 12505 | 3: Lava Axe, Goryo's Vengeance, Goblin Bombardment |
+
+The land drop is green on its five blade seeds under each of three fits
+(12505–12507). No entry green before is red after. The full tier was read on
+one fit seed. Sneak Attack was already green in issue #13919's run, which had
+no column of this issue, so its turn is not this issue's. The three left are
+issue #13919's.
+
+**The Policy alone** (a report, not a gate), five seeds, against the reading
+of issue #13881; the store also gained the `leaving` grid of issue #13933 in
+between, so the difference is not this issue's alone:
+
+| Parallel Scenarios per rule | 0 | 5 | 20 | all |
+| --- | ---: | ---: | ---: | ---: |
+| rules green, of 20 | 12.0 → 12.2 | 16.8 → 16.6 | 17.6 → 18.4 | 17.6 → 17.8 |
+| rule 03, seeds green of 5 | 0 → 0 | 2 → 2 | 4 → 5 | 5 → 4 |
+| originals with no rule, of 648 | 56.1% → 56.6% | 61.6% → 61.6% | 62.7% → 62.2% | 63.3% → 63.4% |
+| every original, of 668 | 56.2% → 56.7% | 62.3% → 62.2% | 63.5% → 63.1% | 64.0% → 64.1% |
+
+Every move is within the seeds' noise. On games the lessons cost 0.0 points
+of agreement (−0.5 to +0.8 across seeds).
+
 ### The owner's decision
 
 **Generalise, by tranches** (owner, 2026-12-21). Parallel Scenarios are
