@@ -9640,6 +9640,54 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 101.4 + CR 701.17a — "each player mills two cards" beside another
+    // clause: the fanned-out mill does not run in the canned scenario there,
+    // so this fixture exhibits its `$each` subject form.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "6840a63d-d627-4a18-afa9-018406767642",
+            name: "Winds of Rebuke",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Return target nonland permanent to its owner's hand. Each player mills two cards.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Winds of Rebuke",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "Return target nonland permanent to its owner's hand. Each player mills two cards.",
+            effects: [
+                { op: "moveZone", target: { target: 0 }, to: "hand" },
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "mill",
+                            player: { ref: "$each" },
+                            count: 2,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: [
+                    "Artifact",
+                    "Battle",
+                    "Creature",
+                    "Enchantment",
+                    "Land",
+                    "Planeswalker",
+                ],
+                count: 1,
+                excludeTypes: ["Land"],
+            },
+        },
+    },
     // CR 201.2 + CR 404.1 — "Draw a card, then draw cards equal to the number
     // of cards named {self} in all graveyards": a count over every player's
     // graveyard filtered by an exact name, neither of which the canned smoke
