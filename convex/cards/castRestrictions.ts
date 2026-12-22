@@ -31,6 +31,7 @@ import type {
     CardType,
     CastCondition,
     PermanentView,
+    StaticCastCountCap,
     StaticEffectContext,
 } from "./types";
 
@@ -103,11 +104,25 @@ export const CAST_RESTRICTION_CTX: StaticEffectContext = {
     getDevotion: countDevotion,
 };
 
+/** One player as the cast gate reads it: the battlefield the static scan walks,
+ *  and the CR 601.2i spell tally a `cast-count-cap` compares against. `id` is
+ *  required — both real constructors (the server's `GameState`, the client's
+ *  projected players, which spread every non-zone `PlayerState` field) carry
+ *  it. The two tallies are optional only because `PlayerState` stores them
+ *  that way: absent IS zero there (`advanceTurn` resets them to undefined), so
+ *  reading absent as 0 is the engine's own convention, not a fallback. */
+export interface CastRestrictionPlayerView {
+    id: string;
+    battlefield: ReadonlyArray<PermanentView>;
+    spellsCastThisTurn?: number;
+    spellTypesCastThisTurn?: Readonly<Partial<Record<CardType, number>>>;
+}
+
 /** Minimal board view the scan needs — each player's battlefield as
  *  `PermanentView`-compatible instances. Both `GameState` (server) and the
  *  client's `Player[]` satisfy this structurally. */
 export interface CastRestrictionStateView extends SplitSecondStackView {
-    players: ReadonlyArray<{ battlefield: ReadonlyArray<PermanentView> }>;
+    players: ReadonlyArray<CastRestrictionPlayerView>;
     /** CR 601.3a / 514.2 — players under a turn-scoped "can't cast spells this
      *  turn" lock (Xantid Swarm, issue #1057; Abeyance narrows it via
      *  `cardTypes`, issue #1124). A per-player turn flag set by an effect and
@@ -442,6 +457,20 @@ export function castProhibitionReason(
             const effectList = def.staticEffects;
             for (let k = 0; k < effectList.length; k++) {
                 const effect = effectList[k];
+                if (effect.kind === "cast-count-cap") {
+                    if (
+                        castCountCapReached(
+                            effect,
+                            casterId,
+                            spell,
+                            source,
+                            state
+                        )
+                    ) {
+                        return effect.oracleText;
+                    }
+                    continue;
+                }
                 if (effect.kind !== "cast-restriction") continue;
                 if (
                     effect.forbids(
@@ -458,4 +487,48 @@ export function castProhibitionReason(
         }
     }
     return undefined;
+}
+
+/** CR 601.3 — whether `cap` (a `cast-count-cap` static on `source`) forbids
+ *  `casterId` from casting `spell` now: the caster is one the cap names
+ *  (CR 109.5, relative to the source's controller), the spell is of the capped
+ *  class, and the caster has already cast `max` spells of that class this turn
+ *  (CR 601.2i — the tally counts every cast spell, countered or not, and no
+ *  copy, CR 707.10). An unknown caster fails CLOSED: a gate that cannot find
+ *  the player cannot prove the cap is unmet. */
+export function castCountCapReached(
+    cap: StaticCastCountCap,
+    casterId: string,
+    spell: PermanentView,
+    source: PermanentView,
+    state: CastRestrictionStateView
+): boolean {
+    const relation = cap.players.relation;
+    if (relation === "you" && casterId !== source.controllerId) return false;
+    if (relation === "opponent" && casterId === source.controllerId) {
+        return false;
+    }
+    // CR 205.2b — the spell's live card types, the same read the per-type
+    // tally (`emitSpellCastEvent`) records at the cast.
+    const filter = cap.spells;
+    if (filter?.types !== undefined && !spell.types.includes(filter.types)) {
+        return false;
+    }
+    if (
+        filter?.excludeTypes !== undefined &&
+        spell.types.includes(filter.excludeTypes)
+    ) {
+        return false;
+    }
+    const caster = state.players.find((p) => p.id === casterId);
+    if (!caster) return true;
+    const total = caster.spellsCastThisTurn ?? 0;
+    const byType = caster.spellTypesCastThisTurn ?? {};
+    const counted =
+        filter?.types !== undefined
+            ? (byType[filter.types] ?? 0)
+            : filter?.excludeTypes !== undefined
+              ? total - (byType[filter.excludeTypes] ?? 0)
+              : total;
+    return counted >= cap.max;
 }

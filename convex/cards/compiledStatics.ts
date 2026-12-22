@@ -1342,18 +1342,15 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
             if (descriptor.maxSpellsEachTurn !== undefined) {
                 const cap = descriptor.maxSpellsEachTurn;
                 const controllerOnly = descriptor.controllerOnly === true;
+                // CR 601.3 — the data-only spell-count cap the shared cast
+                // gate evaluates (`castCountCapReached`). CR 109.5 — "you"
+                // is the source's controller.
                 return {
-                    kind: "cast-restriction",
+                    kind: "cast-count-cap",
                     id: descriptor.id,
                     oracleText: descriptor.oracleText,
-                    // CR 601.3 — the count is the caster's own tally this turn
-                    // (read pre-increment at the cast gate), so a spell cast
-                    // before the source entered still counts. CR 109.5 —
-                    // "you" is the source's controller.
-                    forbids: (caster, _spell, source, state) =>
-                        (!controllerOnly || caster === source.controllerId) &&
-                        (state.players.find((p) => p.id === caster)
-                            ?.spellsCastThisTurn ?? 0) >= cap,
+                    max: cap,
+                    players: { relation: controllerOnly ? "you" : "any" },
                 };
             }
             return {
