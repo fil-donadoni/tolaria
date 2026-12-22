@@ -302,8 +302,9 @@ const GENERIC_LEG_DRAIN_ORDER = [...MANA_COLORS].reverse();
  *  reduction, delve or life-paid Phyrexian pips can make the shortfall
  *  over-draw the pool, and hybrid pips draw it in WUBRG order; an alternative
  *  cost passes no `printed` (its price is not the printed one), so it reads
- *  the taps alone. The reads that matter are colour presence and per-colour
- *  counts, and both come from the sources the plan really taps. */
+ *  the taps alone. Colour presence and per-colour counts come from the sources
+ *  the plan really taps; a read of the TOTAL (`$source.manaSpentOnCast`,
+ *  CR 400.7d) is over by that surplus and by nothing else. */
 export function searchCastManaSpent(
     state: GameState,
     playerId: string,
