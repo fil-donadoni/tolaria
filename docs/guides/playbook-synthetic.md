@@ -510,7 +510,14 @@ refusals by reason, one line each:
 
 `--rule` takes several files, comma-separated or repeated. The command
 writes no owner sample: the owner's ruling on a sample of the admitted
-scenarios (PRD issue #13792) reads the entries file.
+scenarios (PRD issue #13792) reads the entries file. The private repository's
+`rules/tools/owner-sample.ts` writes it, in the format the Playbook review of
+`/admin/verdicts` reads. **A sample may hold positions with setup steps** (issue
+#13988): the position block carries them as `setup`, and the review draws the
+board after them, with the attackers and blockers declared and the opponent's
+spell on the stack. The candidates are the moves of that board. Steps that no
+longer build show the text board of the spec before them, with the builder's
+reason.
 
 ## Revising a guidance text from the owner's rulings
 

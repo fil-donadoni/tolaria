@@ -5,8 +5,8 @@
 //
 // The file stays a document a person can read: each position is a section in
 // prose, and beside it ONE fenced block of the `playbook-position` kind holds
-// what the page needs to draw it — the scenario spec, the deciding seat, the
-// candidates as the model was shown them, the model's pick and the Bot's. A
+// what the page needs to draw it — the scenario spec, any setup steps walked
+// from it (issue #13988), the deciding seat, the candidates as the model was shown them, the model's pick and the Bot's. A
 // ruling is a `playbook-ruling` block written right after its position's
 // block, so the ruled file is the original text plus the rulings, and a file
 // ruled in part resumes where it stopped when uploaded again.
@@ -16,7 +16,7 @@
 // writes nothing but the file it hands back).
 
 import type { ScenarioSpec } from "./debugScenarioSpec";
-import type { BladeSeat } from "./gre/ai/blade/types";
+import type { BladeSeat, BladeSetupStep } from "./gre/ai/blade/types";
 
 export const REVIEW_POSITION_FENCE = "playbook-position";
 export const REVIEW_RULING_FENCE = "playbook-ruling";
@@ -34,6 +34,10 @@ export type ReviewPosition = {
     plan: string;
     opponentDeck: string;
     spec: ScenarioSpec;
+    /** The steps walked from `spec` to the decision (a combat declared, an
+     *  opponent's spell on the stack). Absent: the spec IS the position. The
+     *  candidates are the moves of the board after them. */
+    setup?: BladeSetupStep[];
     seat: BladeSeat;
     candidates: ReviewCandidate[];
     model: {
@@ -84,6 +88,17 @@ function isIndexList(v: unknown): v is number[] {
     return Array.isArray(v) && v.every((x) => Number.isInteger(x) && x >= 0);
 }
 
+/** A list of steps, each naming its kind. What a step means is the board
+ *  builder's to say: one it cannot walk falls back to the text board. */
+function isSetup(v: unknown): v is BladeSetupStep[] {
+    return (
+        Array.isArray(v) &&
+        v.every(
+            (s) => typeof (s as { kind?: unknown } | null)?.kind === "string"
+        )
+    );
+}
+
 function checkPosition(value: unknown, at: number): ReviewPosition {
     const p = value as Partial<ReviewPosition>;
     const problems: string[] = [];
@@ -92,6 +107,7 @@ function checkPosition(value: unknown, at: number): ReviewPosition {
     if (typeof p.decisionClass !== "string") problems.push("decisionClass");
     if (!p.spec || !Array.isArray((p.spec as ScenarioSpec).cards))
         problems.push("spec");
+    if (p.setup !== undefined && !isSetup(p.setup)) problems.push("setup");
     if (p.seat !== "me" && p.seat !== "opp") problems.push("seat");
     if (
         !Array.isArray(p.candidates) ||
