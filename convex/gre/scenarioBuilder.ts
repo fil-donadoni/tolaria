@@ -334,6 +334,7 @@ import { openPeekTopCount } from "./libraryKnownRuns";
 import { beginLifeSeries } from "./gameRecord";
 import {
     CARD_STATE_ALLOWLIST,
+    CARD_STATE_WIRE_ONLY_KEYS,
     COMBAT_STATE_ALLOWLIST,
     GAME_STATE_ALLOWLIST,
     GAME_STATE_DISPOSITIONS,
@@ -9329,6 +9330,9 @@ const STACK_CLONE_DIVERGENCE_IGNORED = new Set<string>([
     // ask the difference.
     "putIntoGraveyardThisTurn",
     ...Object.keys(wireOnlyDerivedKeys()),
+    // The viewer's affordances (`unaffordableAbilityIds`, `mustAttack`): the
+    // projection writes them on the permanent and never on the item.
+    ...CARD_STATE_WIRE_ONLY_KEYS,
     ...LAYER_DERIVED_INSTANCE_KEYS,
 ]);
 
