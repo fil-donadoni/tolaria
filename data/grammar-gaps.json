@@ -1941,6 +1941,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › Change the text of target spell or permanent by replacing all instances of one color word with another or one basic land type with another until end of turn",
+            "issue": 2763
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › Choose a land type and a basic land type",
             "issue": 5173
         },
@@ -2251,6 +2256,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › Its controller sacrifices it at the beginning of the next end step",
+            "issue": 14061
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › Look at target player's hand",
             "issue": 4566
         },
@@ -2496,6 +2506,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › You and target spell's controller bid life",
+            "issue": 14065
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › You gain life equal to the number of creature cards in your graveyard",
             "issue": 4574
         },
@@ -2716,6 +2731,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › mass subject › object descriptor › artifacts or creatures with mana value equal to that number",
+            "issue": 14065
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › mass subject › object descriptor › lands target player controls and that player loses all unspent mana",
             "issue": 5260
         },
@@ -2871,6 +2891,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › zone reference › your hand at the beginning of the next end step",
+            "issue": 14061
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › {self} deals N damage instead",
             "issue": 8500
         },
@@ -3001,6 +3026,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › As long as enchanted permanent is red or green, it has \"At the beginning of your upkeep, sacrifice this permanent unless you pay its mana cost.\"",
+            "issue": 14062
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › As long as the top card of your graveyard is a creature card, this creature has the full text of that card and has the text \"{…}: Discard a card.\"",
             "issue": 7168
         },
@@ -3126,6 +3156,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › Each permanent with an hourglass counter on it doesn't untap during its controller's untap step",
+            "issue": 14063
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Each player can't cast more than one spell each turn",
             "issue": 8582
         },
@@ -3143,6 +3178,11 @@
             "kind": "grammar",
             "key": "static › static clause › Enchanted creature doesn't untap during its controller's untap step",
             "issue": 4583
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › Enchanted creature has protection from each color among permanents you control. This effect doesn't remove this Aura",
+            "issue": 14062
         },
         {
             "kind": "grammar",
@@ -3178,6 +3218,11 @@
             "kind": "grammar",
             "key": "static › static clause › If a card or token would be put into your graveyard from anywhere, exile it instead",
             "issue": 10365
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › If a card would be put into your graveyard from anywhere, exile it instead",
+            "issue": 14064
         },
         {
             "kind": "grammar",
@@ -3271,6 +3316,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › Other Bird creatures get +N/+N for each feather counter on {self}",
+            "issue": 14063
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Other Frogs you control have ward {…}",
             "issue": 14043
         },
@@ -3308,6 +3358,11 @@
             "kind": "grammar",
             "key": "static › static clause › Play with the top card of your library revealed",
             "issue": 5693
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › Players can't cast spells that share a color with the spell most recently cast this turn",
+            "issue": 14064
         },
         {
             "kind": "grammar",
@@ -3496,6 +3551,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › Until end of turn, target creature becomes black, gets +N/-N, and gains \"{…}: Regenerate this creature.\"",
+            "issue": 14062
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Ward—Discard a card",
             "issue": 10363
         },
@@ -3553,6 +3613,11 @@
             "kind": "grammar",
             "key": "static › static clause › You may play lands and cast spells from the top of your library",
             "issue": 5695
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › You may play lands and cast spells from your graveyard",
+            "issue": 14064
         },
         {
             "kind": "grammar",
@@ -3996,6 +4061,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Remove all hourglass counters from permanents that player controls",
+            "issue": 14063
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Reveal a creature card with mana value N or less from among them",
             "issue": 14051
         },
@@ -4093,6 +4163,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › That player adds one mana of any type that land produced",
             "issue": 3742
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › That player adds one mana of any type that land produced, and this enchantment deals N damage to the player",
+            "issue": 14066
         },
         {
             "kind": "grammar",
@@ -4638,6 +4713,11 @@
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever a Forest you control enters",
             "issue": 8587
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › trigger head › Whenever a creature or land becomes tapped",
+            "issue": 14063
         },
         {
             "kind": "grammar",
@@ -5341,11 +5421,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Crystal Spray",
-            "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
             "key": "Cultivator Colossus",
             "issue": 8611
         },
@@ -5382,11 +5457,6 @@
         {
             "kind": "hand-tail",
             "key": "Death or Glory",
-            "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Defiling Tears",
             "issue": 4596
         },
         {
@@ -5546,11 +5616,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Essence Leak",
-            "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
             "key": "Exotic Curse",
             "issue": 4596
         },
@@ -5667,7 +5732,7 @@
         {
             "kind": "hand-tail",
             "key": "Goblin Game",
-            "issue": 4595
+            "issue": 14068
         },
         {
             "kind": "hand-tail",
@@ -5826,11 +5891,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Kangee, Aerie Keeper",
-            "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
             "key": "Kavu Lair",
             "issue": 4596
         },
@@ -5921,11 +5981,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Mages' Contest",
-            "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
             "key": "Magma Burst",
             "issue": 4595
         },
@@ -5938,11 +5993,6 @@
             "kind": "hand-tail",
             "key": "Malicious Advice",
             "issue": 4595
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Mana Maze",
-            "issue": 4596
         },
         {
             "kind": "hand-tail",
@@ -6166,11 +6216,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Pledge of Loyalty",
-            "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
             "key": "Portent of Calamity",
             "issue": 13514
         },
@@ -6197,7 +6242,7 @@
         {
             "kind": "hand-tail",
             "key": "Psychic Battle",
-            "issue": 4596
+            "issue": 14067
         },
         {
             "kind": "hand-tail",
@@ -6656,11 +6701,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Temporal Distortion",
-            "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
             "key": "Temporal Spring",
             "issue": 4323
         },
@@ -6843,11 +6883,6 @@
             "kind": "hand-tail",
             "key": "Violent Urge",
             "issue": 8816
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Void",
-            "issue": 4596
         },
         {
             "kind": "hand-tail",
