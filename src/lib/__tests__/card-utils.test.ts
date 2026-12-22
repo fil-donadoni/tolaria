@@ -4330,6 +4330,18 @@ describe("matchesPermanentFilter / toMatchablePermanent — MIRROR_CENSUS parity
                 expected: true,
             },
         ],
+        requireTypes: [
+            {
+                card: makeCardInstance({ types: ["Creature"] }),
+                filter: { types: "Creature", requireTypes: "Land" },
+                expected: false,
+            },
+            {
+                card: makeCardInstance({ types: ["Land", "Creature"] }),
+                filter: { types: "Creature", requireTypes: ["Land"] },
+                expected: true,
+            },
+        ],
         subtypes: [
             {
                 card: makeCardInstance({

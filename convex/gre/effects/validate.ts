@@ -58,7 +58,10 @@ import {
     parseTargetNameRef,
     parseTargetPowerRef,
     SOURCE_CHOSEN_SUBTYPE_REF,
+    SOURCE_CAST_NUMBER_REFS,
     SOURCE_CHOSEN_X_ON_CAST_REF,
+    SOURCE_MANA_SPENT_ON_CAST_REF,
+    readsSourceManaSpentOnCast,
 } from "./targetRef";
 import { SCRIPT_HOST_FIELDS } from "../ai/effectOpChildren";
 import type { BindingFieldName } from "./bindingFields";
@@ -9515,10 +9518,10 @@ function checkRefUse(
         );
         return;
     }
-    // CR 400.7d — the reserved cast-time X read, numeric and off `$source`
-    // alone: no other snapshot carries it. The family check above has already
-    // refused it at a spell site, where `$source` is undeclared.
-    if (use.kind === "number" && use.ref === SOURCE_CHOSEN_X_ON_CAST_REF) {
+    // CR 400.7d — the reserved cast-time reads, numeric and off `$source`
+    // alone: no other snapshot carries them. The family check above has already
+    // refused them at a spell site, where `$source` is undeclared.
+    if (use.kind === "number" && SOURCE_CAST_NUMBER_REFS.has(use.ref)) {
         return;
     }
     const legal =
@@ -11759,6 +11762,23 @@ export function validateEffectScript(def: EffectScriptHost): string[] {
     // supplies the payload. Checked before the `effects` early return: the
     // grant can sit on any of the card's ability sites.
     grantPayloadErrors(def, label, errors);
+
+    // CR 400.7d — `$source.manaSpentOnCast` reads a record the cast payment
+    // takes only for a card declaring `noteManaSpent: true`; without it every
+    // read is a silent 0. Checked before the `effects` early return: the ref
+    // lives on the card's ability sites.
+    if (
+        def.noteManaSpent !== true &&
+        readsSourceManaSpentOnCast([
+            def.triggeredAbilities,
+            def.activatedAbilities,
+            def.triggeredGrantTemplates,
+        ])
+    ) {
+        errors.push(
+            `${label}: reads "${SOURCE_MANA_SPENT_ON_CAST_REF}" but does not declare noteManaSpent: true — the mana spent to cast it is never recorded, so the value always reads 0`
+        );
+    }
 
     // CR 603.11 — an as-enters copy's linked trigger is an Effect Script too,
     // reading the copied card as `$copied` (`AsEntersChoice.whenCopied`).

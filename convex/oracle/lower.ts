@@ -69,6 +69,7 @@ import { linkedTokenRefusal } from "./linkToken";
 import { sortKeys } from "./gates";
 import { readManaCost } from "./manaCost";
 import { manaValue } from "../gre/constants";
+import { readsSourceManaSpentOnCast } from "../gre/effects/targetRef";
 import { spliceCardIsSupported } from "../gre/splice";
 import type { Phase } from "../gre/types";
 import type { CompiledDefinition, OracleCard, ParsedTypeLine } from "./types";
@@ -1882,6 +1883,10 @@ export function lowerCard(
     // sees this field — `expandDefinition` consumes it.
     if (acc.triggerDescriptors.length > 0)
         definition.triggerDescriptors = acc.triggerDescriptors;
+    // CR 400.7d — a body reading the mana spent to cast its source asks the
+    // cast payment to record it.
+    if (readsSourceManaSpentOnCast(acc.triggerDescriptors))
+        definition.noteManaSpent = true;
     // CR 714.2 — plain data: `expandChapterAbilities` derives the triggers.
     if (acc.chapterAbilities.length > 0)
         definition.chapterAbilities = acc.chapterAbilities;

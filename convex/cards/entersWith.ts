@@ -64,7 +64,12 @@
 import { MANA_COLORS } from "../gre/manaColors";
 import { tryGetDefinition } from ".";
 import { ATTACK_RESTRICTION_CTX } from "./attackRestrictions";
-import type { CardType, PermanentView, StaticEffectStateView } from "./types";
+import type {
+    CardDefinition,
+    CardType,
+    PermanentView,
+    StaticEffectStateView,
+} from "./types";
 
 /** The card-definition surface that declares the replacement. Structurally
  *  identical to `CardDefinition.entersWith` — restated as a bare shape so this
@@ -216,6 +221,25 @@ export function countCardsExiledWithIt(
     return exiled.filter((c) =>
         c.types.some((t) => types.includes(t as CardType))
     ).length;
+}
+
+/** CR 400.7d — whether the cast payment of this card records the mana spent on
+ *  it: the card reads the record itself (`noteManaSpent`), or it may enter as a
+ *  copy (CR 707.5). A permanent that entered as a copy has the copied card's
+ *  abilities, and one of them reading "the mana spent to cast it" means the
+ *  mana spent on THIS spell, which no declaration on the copied card can ask
+ *  the payment to record. */
+export function recordsManaSpentToCast(
+    def:
+        | Partial<Pick<CardDefinition, "noteManaSpent" | "entersWith">>
+        | null
+        | undefined
+): boolean {
+    if (!def) return false;
+    return (
+        def.noteManaSpent === true ||
+        (def.entersWith?.asEnters?.some((c) => c.kind === "copy") ?? false)
+    );
 }
 
 /** CR 702.44a + CR 105.1 — how many DISTINCT COLORS of mana a record of spent

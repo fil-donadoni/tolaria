@@ -757,6 +757,7 @@ const SHORTHAND_ARRAY_KEYS: ReadonlySet<string> = new Set([
     "subtypeFilter",
     "supertypeFilter",
     "excludeTypes",
+    "requireTypes",
     "excludeSubtypes",
     "excludeSupertypes",
     "excludeColors",

@@ -5162,6 +5162,13 @@ export interface SpellContext {
      *  permanent that was not cast, or whose cost had no {X}. Read by the
      *  Effect Script's reserved `$source.chosenXOnCast` ref. */
     getSourceChosenXOnCast: () => number;
+    /** CR 400.7d — the total amount of mana spent to cast the spell the source
+     *  permanent was, every colour and colourless summed
+     *  (`CardInstanceState.notedManaSpentOnCast`). Same last-known reach as
+     *  `getSourceChosenXOnCast`. 0 for a permanent that was not cast, or whose
+     *  spell was cast without paying mana. Read by the Effect Script's
+     *  reserved `$source.manaSpentOnCast` ref. */
+    getSourceManaSpentOnCast: () => number;
     /** CR 608.2h / 400.7 — whether the resolving ability's SOURCE, as it last
      *  existed on the battlefield, matches `filter` (and, when given, was
      *  controlled by `controllerId`). Answers only when the source has LEFT
@@ -17089,9 +17096,11 @@ export type EffectLibraryPosition =
  *  creature's power. `validateEffectScript` statically rejects an undefined
  *  binding or an unknown property path.
  *
- *  `$source.chosenXOnCast` is the one numeric path that reads no snapshot: the
- *  X its ability's source permanent was cast with (CR 400.7d), reserved in
- *  `gre/effects/targetRef.ts`. A permanent that was not cast reads 0. */
+ *  Two numeric paths read no snapshot, both reserved in
+ *  `gre/effects/targetRef.ts` and both about the spell the ability's source
+ *  permanent was (CR 400.7d): `$source.chosenXOnCast`, the X it was cast with,
+ *  and `$source.manaSpentOnCast`, the amount of mana spent to cast it. A
+ *  permanent that was not cast reads 0. */
 export type EffectRef = { ref: string };
 
 /** CR 607 linked abilities (issue #783) — "the card(s) exiled with this

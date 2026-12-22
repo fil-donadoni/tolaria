@@ -21074,6 +21074,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cracked Earth Technique",
+        "scryfallId": "cfcd77b0-0081-4146-880f-71c51e78bfad",
+        "oracleId": "d5314006-afe0-4cdc-88f0-ff1f7d85fba9",
+        "firstSet": "tle",
+        "firstPrintId": "cfcd77b0-0081-4146-880f-71c51e78bfad",
+        "firstPrintSet": "tle",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Crackling Club",
         "scryfallId": "0810f7e3-03ff-4c46-a88f-2f8144540780",
         "oracleId": "876affb5-155d-4268-9e46-4437a9fbccc7",
@@ -30372,6 +30382,16 @@
         "source": "compiled"
     },
     {
+        "name": "Earth Village Ruffians",
+        "scryfallId": "56d4e0b7-232f-4953-84a3-e6f17781aa45",
+        "oracleId": "0380e99c-18f9-4472-8223-bb208e5f0963",
+        "firstSet": "tla",
+        "firstPrintId": "56d4e0b7-232f-4953-84a3-e6f17781aa45",
+        "firstPrintSet": "tla",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Earth-Origin Yak",
         "scryfallId": "abcde784-d0cd-4bac-b1bf-bd686ac2f73d",
         "oracleId": "c2b659ef-68f6-452c-94b5-2872f4e7b069",
@@ -30389,6 +30409,26 @@
         "firstPrintId": "5278d354-97c4-4c21-a902-2f9252b151eb",
         "firstPrintSet": "trk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Earthbending Lesson",
+        "scryfallId": "eccd63b3-3a3a-4661-9d6e-fb8152429bdb",
+        "oracleId": "5e113f0f-4469-4276-82e1-0a804f3de444",
+        "firstSet": "tla",
+        "firstPrintId": "eccd63b3-3a3a-4661-9d6e-fb8152429bdb",
+        "firstPrintSet": "tla",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Earthbending Student",
+        "scryfallId": "1f068ce9-f4c2-4d40-bfa3-7f21f6d3b0b7",
+        "oracleId": "8f8fd2ba-df0e-49bd-a916-cc4f50b9fa24",
+        "firstSet": "tle",
+        "firstPrintId": "1f068ce9-f4c2-4d40-bfa3-7f21f6d3b0b7",
+        "firstPrintSet": "tle",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -47450,6 +47490,16 @@
         "source": "compiled"
     },
     {
+        "name": "Halimar Tidecaller",
+        "scryfallId": "dc3e3b18-bf00-4f1a-9918-9a0e9d75b747",
+        "oracleId": "3aa709b5-0465-4103-aea1-8cfb15086f76",
+        "firstSet": "bfz",
+        "firstPrintId": "dc3e3b18-bf00-4f1a-9918-9a0e9d75b747",
+        "firstPrintSet": "bfz",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Haliya, Guided by Light",
         "scryfallId": "6f7c63ae-5df3-410f-8643-b8c69133ca9d",
         "oracleId": "9b0af3ad-1b4d-4480-af91-fe9baee5d1c5",
@@ -48027,6 +48077,16 @@
         "firstPrintId": "770d60a0-23fc-4224-873c-2e5549b3a816",
         "firstPrintSet": "frf",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Haru, Hidden Talent",
+        "scryfallId": "9657a0c0-2c26-4331-8e62-f032265a01af",
+        "oracleId": "7488ce54-37c6-475c-b327-59f52f2b1424",
+        "firstSet": "tla",
+        "firstPrintId": "9657a0c0-2c26-4331-8e62-f032265a01af",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -82877,6 +82937,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rebellious Captives",
+        "scryfallId": "e64a4a8b-323c-4c8b-92af-1a3295799e65",
+        "oracleId": "70401db7-edbc-402f-98ef-be74bd316273",
+        "firstSet": "tla",
+        "firstPrintId": "e64a4a8b-323c-4c8b-92af-1a3295799e65",
+        "firstPrintSet": "tla",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Rebellious Strike",
         "scryfallId": "c9bafe19-3bd6-4da0-b3e5-e0b89262504c",
         "oracleId": "4f3d7102-f8ce-42d4-94eb-f69b695773d1",
@@ -85925,6 +85995,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rockalanche",
+        "scryfallId": "52b213d3-6f68-43e6-91e9-435d8fe1f34c",
+        "oracleId": "d1ecfad3-e79a-447b-a932-68ef728eaf1f",
+        "firstSet": "tla",
+        "firstPrintId": "52b213d3-6f68-43e6-91e9-435d8fe1f34c",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rockcaster Platoon",
         "scryfallId": "4ab62812-acc5-4b4b-97d3-106e399d69da",
         "oracleId": "3bc82914-1524-4d57-8b38-9788867a4046",
@@ -88338,6 +88418,16 @@
         "firstPrintId": "b3b430ec-28e1-4b2c-bea8-3bfd3a0e8cf8",
         "firstPrintSet": "usg",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sandbenders' Storm",
+        "scryfallId": "b3bf4a25-4329-4318-870a-2b06aa620dc4",
+        "oracleId": "dfc8b8de-be1d-4f7f-bb21-4761a0e7db4e",
+        "firstSet": "tla",
+        "firstPrintId": "b3bf4a25-4329-4318-870a-2b06aa620dc4",
+        "firstPrintSet": "tla",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -108181,6 +108271,16 @@
         "firstPrintSet": "leg"
     },
     {
+        "name": "The Cave of Two Lovers",
+        "scryfallId": "50bf5c8b-f218-46b7-843c-8d8083f02fd2",
+        "oracleId": "c2df54f1-a2db-4de3-bc96-5c07f4594752",
+        "firstSet": "tla",
+        "firstPrintId": "50bf5c8b-f218-46b7-843c-8d8083f02fd2",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "The Chase Is On",
         "scryfallId": "1d54d596-f7aa-4b05-ab13-19b246698c04",
         "oracleId": "789899eb-3a33-4a41-b6b5-5e2f55a9af51",
@@ -111112,6 +111212,16 @@
         "firstPrintId": "783adffd-449f-44a6-8faf-3e38a201b05b",
         "firstPrintSet": "clb",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Toph, Greatest Earthbender",
+        "scryfallId": "b15acc09-dd32-4e93-a788-7c0ae965a0c8",
+        "oracleId": "3741206f-8ef5-4b8f-ae4c-df3ab0a17683",
+        "firstSet": "tle",
+        "firstPrintId": "b15acc09-dd32-4e93-a788-7c0ae965a0c8",
+        "firstPrintSet": "tle",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

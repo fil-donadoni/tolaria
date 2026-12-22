@@ -377,6 +377,17 @@ export type FrameIR =
           readonly subject: SubjectIR;
       }
     | {
+          /**
+           * CR 701.66a — "earthbend N": the keyword action, whose rule text
+           * announces a target ("target land you control") the printed line
+           * leaves to the reminder. Read whole and lowered by the factory a
+           * hand-written definition may splice (`earthbendOps`).
+           */
+          readonly frame: "earthbend";
+          readonly subject: SubjectIR;
+          readonly count: AmountIR;
+      }
+    | {
           readonly frame: "sacrifice";
           /** CR 701.21a — who sacrifices: the controller for the imperative
            *  ("Sacrifice a creature"), the named player otherwise ("Target
@@ -1384,6 +1395,7 @@ export const VERB_FRAMES: readonly {
     { name: "transform", opens: /^transform \S/i },
     { name: "tapOrUntap", opens: /^you may tap or untap /i },
     { name: "airbend", opens: /^airbend \S/i },
+    { name: "earthbend", opens: /^earthbend \S/i },
     // Listed BEFORE `addSubtype`, whose opener also matches the timeless
     // "becomes an artifact in addition to its other types" (`frameOf` takes
     // the first opener that matches).
@@ -1585,6 +1597,11 @@ const CAST_FROM_GRAVEYARD_THIS_TURN =
 /** CR 608.2g + CR 118.9 — the windowless grant, its mana cost waived. */
 const CAST_FROM_GRAVEYARD_FREE =
     /^you may cast target (.+?) from your graveyard without paying its mana cost$/;
+/** CR 701.66a — "earthbend N", a printed count, or "earthbend X, where X is
+ *  <quantity>" (CR 107.3). */
+const EARTHBEND = /^earthbend (\S+?)(?:, where X is (.+))?$/i;
+/** CR 701.66a — the target the keyword action's own rule text announces. */
+const EARTHBENT_LAND = "target land you control";
 /**
  * CR 701.71a — "empower Jace N", a printed count, or "empower Jace X, where X
  * is <quantity>" (CR 107.3): the tail defining X is the shared one.
@@ -3555,6 +3572,43 @@ function readMember(
             };
         return {
             frames: [{ frame: "airbend", subject: subject.value }],
+            referent,
+        };
+    }
+    if (opensFrame("earthbend", lower)) {
+        const earthbend = lower.match(EARTHBEND);
+        if (earthbend === null)
+            return {
+                refused: `"${member}" — only "Earthbend N" and "Earthbend X, where X is <quantity>" are read`,
+            };
+        let count: AmountIR | null;
+        if (earthbend[2] === undefined) {
+            count = readAmount(earthbend[1]!);
+            if (count?.kind !== "fixed")
+                return {
+                    refused: `"${member}" — an X no "where X is" tail defines`,
+                };
+        } else {
+            // CR 107.3 — only the head's own X is bound by the tail.
+            if (earthbend[1]!.toLowerCase() !== "x")
+                return {
+                    refused: `"${member}" — a "where X is" tail defines an X the head prints`,
+                };
+            const tail = whereXAmount(earthbend[2], ctx);
+            if (!tail.ok) return { refused: tail.reason, failure: tail };
+            count = tail.value;
+            if (
+                count.kind !== "counted" &&
+                count.kind !== "mana-spent-on-source"
+            )
+                return {
+                    refused: `"${member}" — only a counted set or the mana spent on the source defines the X`,
+                };
+        }
+        const land = subjectRule.run(EARTHBENT_LAND, ctx);
+        if (!land.ok) return { refused: land.reason, failure: land };
+        return {
+            frames: [{ frame: "earthbend", subject: land.value, count }],
             referent,
         };
     }

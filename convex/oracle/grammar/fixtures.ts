@@ -19316,4 +19316,99 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.66a + CR 400.7d — earthbend X, X the mana spent to cast the source
+    // (`$source.manaSpentOnCast`), a number the canned run takes no payment for;
+    // and the return leg of the delayed trigger, which it does not model.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Toph, Greatest Earthbender",
+            manaCost: "{2}{R}{G}",
+            typeLine: "Legendary Creature — Human Warrior Ally",
+            oracleText:
+                "When Toph enters, earthbend X, where X is the amount of mana spent to cast her.\nLand creatures you control have double strike.",
+            power: "3",
+            toughness: "3",
+            oracleId: "3741206f-8ef5-4b8f-ae4c-df3ab0a17683",
+            layout: "normal",
+        },
+        expected: {
+            name: "Toph, Greatest Earthbender",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Warrior", "Ally"],
+            manaCost: { X: 2, R: 1, G: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "When Toph enters, earthbend X, where X is the amount of mana spent to cast her.\nLand creatures you control have double strike.",
+            triggerDescriptors: [
+                {
+                    id: "toph-greatest-earthbender-trigger",
+                    oracleText:
+                        "When Toph enters, earthbend X, where X is the amount of mana spent to cast her.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Land",
+                        count: 1,
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "animate",
+                            target: { target: 0 },
+                            power: 0,
+                            toughness: 0,
+                            grantedAbilities: ["haste"],
+                        },
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            count: { ref: "$source.manaSpentOnCast" },
+                            target: { target: 0 },
+                        },
+                        {
+                            op: "delayedTrigger",
+                            timing: "leaves-battlefield-indefinite",
+                            oracleText:
+                                "When it dies or is exiled, return it to the battlefield tapped.",
+                            watch: { target: 0 },
+                            capture: { $land: { target: 0 } },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$land" },
+                                    from: "graveyard",
+                                    to: "battlefield",
+                                    tapped: true,
+                                    controller: "controller",
+                                },
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$land" },
+                                    from: "exile",
+                                    to: "battlefield",
+                                    tapped: true,
+                                    controller: "controller",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            noteManaSpent: true,
+            compiledStaticEffects: [
+                {
+                    kind: "keyword-grant",
+                    filter: {
+                        types: ["Creature"],
+                        controllerRelation: "you",
+                        requireTypes: ["Land"],
+                    },
+                    keyword: "double strike",
+                },
+            ],
+        },
+    },
 ]);

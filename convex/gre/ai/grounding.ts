@@ -35,7 +35,7 @@ import type { Feature } from "./featureBasis";
 import type { LatentWeights } from "./evalWeights";
 import type { TokenYieldProbe } from "./tokenYield";
 import { DEFAULT_EVAL_WEIGHTS } from "./evalWeights";
-import { SOURCE_CHOSEN_X_ON_CAST_REF } from "../effects/targetRef";
+import { SOURCE_CAST_NUMBER_REFS } from "../effects/targetRef";
 
 /** Representative magnitudes used in CONTEXT-FREE grounding (PRD #1423). Not
  *  tuned per card — a coarse "typical" value so a variable-amount card is
@@ -498,9 +498,10 @@ export function contextFreeGrounding(
     const value = (v: EffectValue): GroundedAmount => {
         if (typeof v === "number") return { amount: v, scaling: false };
         if ("X" in v) return { amount: CF_ASSUMED_X, scaling: true };
-        // The source's cast-time X is an X, not a bound object's stat: it grows
-        // with the mana paid, so it is priced and flagged the way `X` is.
-        if ("ref" in v && v.ref === SOURCE_CHOSEN_X_ON_CAST_REF) {
+        // The source's cast-time X, and the mana spent to cast it, are an X,
+        // not a bound object's stat: they grow with the mana paid, so they are
+        // priced and flagged the way `X` is.
+        if ("ref" in v && SOURCE_CAST_NUMBER_REFS.has(v.ref)) {
             return { amount: CF_ASSUMED_X, scaling: true };
         }
         if ("ref" in v) return { amount: CF_ASSUMED_REF, scaling: false };
