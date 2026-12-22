@@ -9439,7 +9439,8 @@ function filterClausesWithin(
 }
 
 /** "Add {B} or {G}": a mode pick whose every mode adds one mana of one colour
- *  to the caster. The canned run picks the first. */
+ *  to the caster. The canned run picks the last, so an engine that ignored the
+ *  answer and ran the first mode mispredicts. */
 function manaPayoff(
     op: Extract<EffectOp, { op: "optionChoice" }>
 ): SweepPayoff | null {
@@ -9455,10 +9456,11 @@ function manaPayoff(
         if (pips.length !== 1 || pips[0]![1] !== 1) return null;
         colors.push(pips[0]![0]);
     }
+    const last = op.modes.length - 1;
     return {
         kind: "mana",
-        color: colors[0]!,
-        optionId: op.modes[0]!.id ?? "0",
+        color: colors[last]!,
+        optionId: op.modes[last]!.id ?? String(last),
     };
 }
 
@@ -13072,8 +13074,9 @@ function flattenSourceKindGates(
  *
  * The library is seeded with three creatures of mana value N/2 (rounded up),
  * so exactly the top two are exiled. The run stops at the cast's first pick:
- * the assertions read that the third card stayed, and that the pick offers
- * the two exiled cards and nothing else. Null for any other script.
+ * the assertions read that the third card stayed, and that of the three
+ * seeded cards the pick offers exactly the two exiled. Null for any other
+ * script.
  */
 function planExileAndCast(effects: readonly EffectOp[]): Plan | null {
     const [reveal, cast] = effects;

@@ -268,7 +268,7 @@ describe("mana for each permanent destroyed this way (CR 701.8a / 106.4)", () =>
     ];
 
     it("counts one mana per destroyed member", () => {
-        expect(labelsOf(sweep("Land"), SPELL_HOST)).toMatch(/adds \d+ B to/);
+        expect(labelsOf(sweep("Land"), SPELL_HOST)).toMatch(/adds \d+ G to/);
     });
 
     it("skips a gate the selector does not spell: a survivor could pay", () => {
