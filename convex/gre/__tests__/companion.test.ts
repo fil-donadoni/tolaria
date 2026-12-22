@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
     canSummonCompanion,
+    deckHasTwentyOverMinimum,
     everyPermanent,
     permanentHasActivatedAbility,
     permanentManaValueAtMost2,
@@ -19,9 +20,14 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import type { PlayerState } from "../state";
 import { lightningBolt } from "../../cards/sets/lea/index.cards";
-import { lutri, lurrus, zirda } from "../../cards/sets/iko/multicolor.cards";
+import {
+    lutri,
+    lurrus,
+    yorion,
+    zirda,
+} from "../../cards/sets/iko/multicolor.cards";
 
-import { getDefinition } from "../../cards/index";
+import { getDefinition, preloadDefinitions } from "../../cards/index";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
@@ -125,6 +131,30 @@ describe("companion.ts — everyPermanent / permanentHasActivatedAbility (CR 702
 
     it("passes an empty deck vacuously", () => {
         expect(permanentHasActivatedAbility([])).toBe(true);
+    });
+});
+
+preloadDefinitions([yorion()]);
+
+describe("companion.ts — deckHasTwentyOverMinimum (CR 702.139a + CR 100.2a, Yorion, Sky Nomad)", () => {
+    const deckOf = (n: number) => Array.from({ length: n }, () => mountain());
+
+    it("passes an 80-card deck (the 60-card constructed minimum plus twenty)", () => {
+        expect(deckHasTwentyOverMinimum(deckOf(80))).toBe(true);
+    });
+
+    it("fails a 79-card deck", () => {
+        expect(deckHasTwentyOverMinimum(deckOf(79))).toBe(false);
+    });
+
+    it("fails a plain 60-card deck", () => {
+        expect(deckHasTwentyOverMinimum(deckOf(60))).toBe(false);
+    });
+
+    it("auto-declares Yorion for an 80-card maindeck and not for a 60-card one", () => {
+        const ids = (n: number) => deckOf(n).map((d) => d.id);
+        expect(selectCompanion([yorion().id], ids(80))?.id).toBe(yorion().id);
+        expect(selectCompanion([yorion().id], ids(60))).toBeUndefined();
     });
 });
 

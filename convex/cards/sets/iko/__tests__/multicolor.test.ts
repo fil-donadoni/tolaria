@@ -27,6 +27,15 @@ import {
     getLegalActions,
 } from "../../../../gre/rules";
 import { getDefinition } from "../../../index";
+import { preloadDefinitions } from "../../../registry";
+import { resolveCardExport } from "../../../defineCard";
+import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import { fireDelayedTriggers } from "../../../../gre/phases";
+import { getPlayer } from "../../../../gre/state";
+import { yorion as yorionExport } from "../multicolor.cards";
+
+// The PR head carries no catalogue row for the card (ADR 0157).
+preloadDefinitions([resolveCardExport(yorionExport)!]);
 
 const lutri = getDefinition("fb1189c9-7842-466e-8238-1e02677d8494");
 const lurrus = getDefinition("5ad36fb2-c44e-4085-ba0d-54277841ad3a");
@@ -350,5 +359,95 @@ describe("Zirda, the Dawnwaker (Companion, activated-ability cost reduction excl
                 "dragon-engine-ability"
             )
         ).toEqual({ X: 1 });
+    });
+});
+
+// Yorion, Sky Nomad — ETB: exile any number of other nonland permanents you
+// own and control, return them at the beginning of the next end step
+// (CR 701.13 exile, CR 603.7 delayed trigger, CR 400.7 new object on return).
+describe("Yorion, Sky Nomad ETB", () => {
+    const yorion = getDefinition("275426c4-c14e-47d0-a9d4-24da7f6f6911");
+    const forestId = "6f1c8cb0-38eb-408b-94e8-16db83999b3b";
+
+    function setup() {
+        const self = makeInstance(yorion.id, { id: "yor" });
+        const lion = makeInstance(savannahLions.id, { id: "lion" });
+        const lion2 = makeInstance(savannahLions.id, { id: "lion2" });
+        const land = makeInstance(forestId, { id: "land" });
+        const theirs = makeInstance(savannahLions.id, {
+            id: "theirs",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [self, lion, lion2, land] }),
+                makePlayer("p2", { battlefield: [theirs] }),
+            ],
+        });
+        state.stack.push({
+            ...self,
+            id: "yor-trigger",
+            zone: "stack",
+            castById: "p1",
+            triggeredAbilityId: "yorion-etb",
+            triggerSourceId: self.id,
+            triggerEvent: {
+                type: "PERMANENT_ENTERED",
+                instanceId: self.id,
+                controllerId: "p1",
+                types: ["Creature"],
+            } as never,
+        });
+        resolveTopOfStack(state);
+        return state;
+    }
+
+    function submit(state: GameState, ids: string[]) {
+        const head = state.pendingChoices![0];
+        applyPendingChoiceSubmit(state, {
+            playerId: "p1",
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: ids,
+        });
+    }
+
+    it("offers only other nonland permanents the controller controls", () => {
+        const state = setup();
+        const head = state.pendingChoices![0];
+        // Other (the source is excluded), nonland, on the controller's side.
+        expect(head.zone).toBe("battlefield");
+        expect(head.filter).toMatchObject({
+            excludeTypes: "Land",
+            excludeInstanceIds: ["yor"],
+        });
+        expect(head.zoneOwnerId ?? "p1").toBe("p1");
+    });
+
+    it("exiles the chosen permanents and returns them at the next end step", () => {
+        const state = setup();
+        submit(state, ["lion", "lion2"]);
+        const p1 = () => getPlayer(state, "p1");
+        expect(
+            p1()
+                .exile.map((c) => c.id)
+                .sort()
+        ).toEqual(["lion", "lion2"]);
+        expect(p1().battlefield.map((c) => c.id)).toContain("yor");
+        fireDelayedTriggers(state, "next-end-step");
+        while (state.stack.length > 0) resolveTopOfStack(state);
+        expect(p1().exile).toHaveLength(0);
+        expect(p1().battlefield.map((c) => c.id)).toEqual(
+            expect.arrayContaining(["lion", "lion2", "yor", "land"])
+        );
+    });
+
+    it("choosing none exiles nothing", () => {
+        const state = setup();
+        submit(state, []);
+        expect(getPlayer(state, "p1").exile).toHaveLength(0);
+        expect(getPlayer(state, "p1").battlefield).toHaveLength(4);
     });
 });

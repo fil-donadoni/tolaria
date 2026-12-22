@@ -102,6 +102,18 @@ function hasActivatedAbility(def: CardDefinition): boolean {
 export const permanentHasActivatedAbility: CompanionCondition =
     everyPermanent(hasActivatedAbility);
 
+/** CR 100.2a — a constructed deck's minimum deck size. The companion
+ *  condition below is measured against it ("at least twenty cards more than
+ *  the minimum deck size"); every format the engine ships is constructed. */
+const MINIMUM_DECK_SIZE = 60;
+
+/** Yorion, Sky Nomad's condition (CR 702.139a): "Your starting deck contains
+ *  at least twenty cards more than the minimum deck size." The starting deck
+ *  is the maindeck after sideboard cards are set aside (CR 702.139b), so it
+ *  is the whole `deck` handed in — lands included, no card exempt. */
+export const deckHasTwentyOverMinimum: CompanionCondition = (deck) =>
+    deck.length >= MINIMUM_DECK_SIZE + 20;
+
 /** Lutri, the Spellchaser's card id (IKO). NOT imported by the card
  *  definition (`convex/cards/sets/iko/multicolor.cards.ts`) — that would form a
  *  real import CYCLE (multicolor.ts → this module → `../cards` registry →
@@ -132,6 +144,11 @@ export const LURRUS_ID = "5ad36fb2-c44e-4085-ba0d-54277841ad3a";
  *  catalogue sweep. */
 export const ZIRDA_ID = "1bd8e61c-2ee8-4243-a848-7008810db8a0";
 
+/** Yorion, Sky Nomad's card id (IKO). Same anti-cycle rationale as
+ *  `LUTRI_ID` above — the card file keeps its own literal copy, kept in sync
+ *  by `companion.test.ts`'s `selectCompanion` tests. */
+export const YORION_ID = "275426c4-c14e-47d0-a9d4-24da7f6f6911";
+
 /** Per-card companion condition lookup (CR 702.139a), keyed by
  *  `CardDefinition.id`. Kept separate from the Mechanics Registry — which
  *  only tracks the `companion` KEYWORD name (CR 702) — because the condition
@@ -141,6 +158,7 @@ const COMPANION_CONDITIONS: Record<string, CompanionCondition> = {
     [LUTRI_ID]: singleton,
     [LURRUS_ID]: permanentManaValueAtMost2,
     [ZIRDA_ID]: permanentHasActivatedAbility,
+    [YORION_ID]: deckHasTwentyOverMinimum,
 };
 
 /** CR 702.139c — the sideboard -> slot selector: scans `sideboardCardIds`
