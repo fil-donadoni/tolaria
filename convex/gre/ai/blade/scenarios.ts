@@ -25027,7 +25027,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { kind: "activate-ability", card: "Restless Anchorage" },
             ],
         },
-        note: "Stands in for the reported production position (the opponent's second main, white-blue, the two lands the report named), which can no longer be replayed. Seven other sources pay either animation without tapping the land it animates. The opponent's combat is over and it is not the bot's turn, so either body reverts at cleanup (CR 514.2) having done nothing.",
+        note: "Stands in for the reported production position (the opponent's second main, white-blue, the two lands the report named), which can no longer be replayed. Seven other sources pay either animation without tapping the land it animates. The opponent's combat is over and it is not the bot's turn, so either body reverts at cleanup (CR 514.2) having done nothing. Not seen red: green on the base and with the pointless-animation reading removed everywhere (root and rollout), so mean reward holds this pick, not the fire-half guard. It pins the reported class against a later change, not this fix.",
     },
     {
         label: "dead-step animation: does NOT animate Hall of Storm Giants in the opponent's second main as its own source",
@@ -25069,7 +25069,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { kind: "activate-ability", card: "Hall of Storm Giants" },
             ],
         },
-        note: "The reported shape: six lands for a {5}{U} animation, so the Hall must tap itself to pay and the 7/7 arrives tapped, in a window where it could neither attack nor block anyway.",
+        note: "The reported shape: six lands for a {5}{U} animation, so the Hall must tap itself to pay and the 7/7 arrives tapped, in a window where it could neither attack nor block anyway. Not seen red: green on the base and with the pointless-animation reading removed everywhere (root and rollout), so mean reward holds this pick, not the fire-half guard. It pins the reported class against a later change, not this fix.",
     },
     {
         label: "dead-step animation: does NOT animate a manland at the opponent's end step with a spare source",

@@ -2495,7 +2495,8 @@ function isPointlessSelfAnimation(
         return false;
     }
     // A body that outlives the turn is lasting material: no window of this
-    // turn decides its worth.
+    // turn decides its worth, so none of the clauses below applies to it —
+    // tapped, summoning-sick or self-paid — at the root or in the rollout.
     if (selfAnimationOutlivesTurn(moverAbility)) return false;
     // Issue #4238 — a body that can do nothing in ANY window it is bought in
     // (tapped, or summoning-sick on the mover's own turn), or whose sole
@@ -2509,8 +2510,9 @@ function isPointlessSelfAnimation(
     return !animationHasCombatWindow(state, pid, mover, moverAbility);
 }
 
-/** The ONE authority both consumers of the pointless-activation reading ask
- *  (`isDiscouragedRolloutMove` and `selectRootMove`'s hold-trick tie-break), so
+/** The ONE authority every consumer of the pointless-activation reading asks
+ *  (`isDiscouragedRolloutMove`, `selectRootMove`'s hold-trick tie-break and
+ *  the `last-window-deferral` fire half), so
  *  the animation clause and the self-pump clause (issue #4238) cannot fork.
  *  A real payoff still wins on mean reward and is never overridden. Pure. */
 function isPointlessSelfActivation(
