@@ -188,6 +188,10 @@ import {
 } from "./targetFilter";
 import { CREATURE_SUBTYPES } from "./subtypes";
 import { readSubtypeList } from "./subtypeList";
+import {
+    readBecomeSubtypesFrame,
+    type BecomeGrantIR,
+} from "./becomeSubtypesFrame";
 import { controlsRule, type ConditionIR } from "./condition";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { hexproofFromKeywordsRule } from "./hexproofFromKeyword";
@@ -1084,6 +1088,24 @@ export type FrameIR =
           readonly onto: SubjectIR;
       }
     | {
+          /**
+           * CR 205.1b + CR 613.1d/f + CR 611.2a — the SOURCE's own lasting
+           * change: "<this creature> becomes a <creature types>[ with base
+           * power and toughness N/N][ and gains <quoted ability>[ and
+           * <quoted ability>]]". The printed types REPLACE its creature types
+           * (the line states them whole), the base P/T is set (layer 7b), and
+           * each quoted ability is granted; no duration is printed, so every
+           * change is indefinite (CR 611.2a).
+           */
+          readonly frame: "becomeSubtypes";
+          readonly subtypes: readonly string[];
+          readonly basePT?: {
+              readonly power: number;
+              readonly toughness: number;
+          };
+          readonly grants: readonly BecomeGrantIR[];
+      }
+    | {
           /** CR 112.2 — the announced spell whose control changes. */
           readonly frame: "gainControlOfSpell";
           readonly requirement: TargetRequirement;
@@ -1253,6 +1275,13 @@ export type GateConditionIR =
      * hand. A spell site only: "this spell" names nothing else.
      */
     | { readonly kind: "cast-not-from-hand" }
+    /**
+     * CR 608.2c + CR 205.3 — "If this creature is a Spirit, <effect>": the
+     * ability's own source has the creature type as the ability resolves
+     * (the gate of a level ladder, which an earlier activation's type change
+     * opens).
+     */
+    | { readonly kind: "self-is"; readonly subtype: string }
     /**
      * CR 119.3 + CR 608.2c — "If they lost life this turn, <effect>": the
      * named player's per-turn life-loss tally is above zero as the ability
@@ -1492,6 +1521,13 @@ export const VERB_FRAMES: readonly {
     {
         name: "moveCounters",
         opens: /^(?:put (?:its|those) counters on |move all counters from .+? onto )/i,
+    },
+    {
+        // The source, then a capitalised type: "{self} becomes a 3/3 Elk
+        // creature" (the `become-creature` kind) opens on a digit and stays
+        // the table's.
+        name: "becomeSubtypes",
+        opens: /^(?:\{self\}|[Tt]his creature) becomes an? [A-Z]/,
     },
     {
         name: "gainControlOfSpell",
@@ -3784,6 +3820,10 @@ function readMember(
         const read = readLoseAbilityFrame(lower, ctx);
         return "refused" in read ? read : { frames: [read], referent };
     }
+    if (opensFrame("becomeSubtypes", lower)) {
+        const read = readBecomeSubtypesFrame(member, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("gainControlOfSpell", lower)) {
         const phrase = lower.slice("gain control of ".length);
         return {
@@ -3889,6 +3929,9 @@ function splitMembers(body: string): string[] {
     // CR 712.14a — the exile and its transformed return are ONE member: the
     // ", then" inside it is the clause's own, never a join of two instructions.
     if (frameOf(body) === "exileReturnTransformed") return [body];
+    // CR 113.1a — a quoted ability is the granted ability's own text: its
+    // commas and "and"s join nothing of this sentence.
+    if (frameOf(body) === "becomeSubtypes") return [body];
     // CR 608.2c — ", " joins members; a comma INSIDE a member (a type list,
     // "target artifact, creature, or enchantment") opens nothing and is
     // rejoined to the member it belongs to.
@@ -4052,6 +4095,39 @@ export function leadingGateSentenceRule(
             body = creature![3]!;
         }
         return gatedBody(condition, body, inner, span, ctx);
+    });
+}
+
+/** The self-is gate's label (a fixture's `rule`). */
+export const SELF_IS_GATE = "self is gate";
+
+/** CR 608.2c + CR 205.3 — "If this creature is a Spirit, <effect>". */
+const IF_SELF_IS =
+    /^If (?:\{self\}|this creature) is (an?) ([A-Z][a-z]+), (.+)$/;
+
+/**
+ * CR 608.2c — the rung gate of a level ladder: "If this creature is a Spirit,
+ * it becomes a Kithkin Spirit Warrior …". The condition is the ability's own
+ * source having the creature type as the ability resolves (an activation
+ * whose condition is false still resolves and does nothing, CR 602.2 — the
+ * gate is no activation restriction). The body's leading "it" / "he" / "she"
+ * names what the condition names (CR 608.2c — the text read as English): the
+ * source, rewritten to its marker so the body reads it as one.
+ *
+ * Fail-closed: any other head goes to `inner` whole; a type outside CR
+ * 205.3m, a disagreeing article, or a body `inner` refuses fails the span.
+ */
+export function selfIsGateRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
+    return rule(SELF_IS_GATE, (span, ctx) => {
+        const gated = span.match(IF_SELF_IS);
+        if (gated === null) return inner.run(span, ctx);
+        const subtype = gated[2]!;
+        if (!CREATURE_SUBTYPES.has(subtype))
+            return fail(`"${subtype}" is not a CR 205.3m creature type`, span);
+        if ((gated[1] === "an") !== /^[AEIOU]/.test(subtype))
+            return fail(`"${gated[1]}" does not agree`, span);
+        const body = gated[3]!.replace(/^(?:it|he|she) /, `${SELF_MARKER} `);
+        return gatedBody({ kind: "self-is", subtype }, body, inner, span, ctx);
     });
 }
 

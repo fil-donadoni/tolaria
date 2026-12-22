@@ -19411,4 +19411,155 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c + CR 205.1b + CR 113.1a — Nog, Ambitious Cadet: a level
+    // ladder. Each rung is gated on the source's own creature type, replaces
+    // its creature types, and grants quoted abilities indefinitely (CR
+    // 611.2a): a triggered one as a template, and the two land-play statics
+    // ("You may play lands from your graveyard", "… an additional land …",
+    // CR 305.1 / 305.2) as granted ability strings.
+    {
+        rule: "self is gate",
+        card: {
+            oracleId: "5a8ae1c0-1935-4d03-aa94-9e9088650821",
+            name: "Nog, Ambitious Cadet",
+            manaCost: "{B}{G}",
+            typeLine: "Legendary Creature — Ferengi Rogue",
+            oracleText:
+                'Menace\n{1}: If Nog is a Rogue, he becomes a Ferengi Scout with base power and toughness 3/4 and gains "Whenever Nog becomes tapped, surveil 2."\n{3}: If Nog is a Scout, he becomes a Ferengi Officer and gains "You may play lands from your graveyard" and "You may play an additional land on each of your turns."',
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Nog, Ambitious Cadet",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Ferengi", "Rogue"],
+            manaCost: {
+                B: 1,
+                G: 1,
+            },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                'Menace\n{1}: If Nog is a Rogue, he becomes a Ferengi Scout with base power and toughness 3/4 and gains "Whenever Nog becomes tapped, surveil 2."\n{3}: If Nog is a Scout, he becomes a Ferengi Officer and gains "You may play lands from your graveyard" and "You may play an additional land on each of your turns."',
+            staticAbilities: ["menace"],
+            activatedAbilities: [
+                {
+                    id: "nog-ambitious-cadet-ability",
+                    oracleText:
+                        '{1}: If Nog is a Rogue, he becomes a Ferengi Scout with base power and toughness 3/4 and gains "Whenever Nog becomes tapped, surveil 2."',
+                    cost: {
+                        mana: {
+                            X: 1,
+                        },
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                objectMatchesFilter: {
+                                    ref: "$source",
+                                },
+                                filter: {
+                                    subtype: "Rogue",
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "setSubtype",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    subtypes: ["Ferengi", "Scout"],
+                                },
+                                {
+                                    op: "setBasePT",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    power: 3,
+                                    toughness: 4,
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    grantedTriggeredId:
+                                        "nog-ambitious-cadet-grant",
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "nog-ambitious-cadet-ability-2",
+                    oracleText:
+                        '{3}: If Nog is a Scout, he becomes a Ferengi Officer and gains "You may play lands from your graveyard" and "You may play an additional land on each of your turns."',
+                    cost: {
+                        mana: {
+                            X: 3,
+                        },
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                objectMatchesFilter: {
+                                    ref: "$source",
+                                },
+                                filter: {
+                                    subtype: "Scout",
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "setSubtype",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    subtypes: ["Ferengi", "Officer"],
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    ability: "play-lands-from-graveyard",
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    ability: "additional-land-drop",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            triggerGrantDescriptors: [
+                {
+                    id: "nog-ambitious-cadet-grant",
+                    oracleText: "Whenever Nog becomes tapped, surveil 2.",
+                    head: {
+                        kind: "tapped",
+                        scope: "self",
+                    },
+                    effects: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 2,
+                            destination: "graveyard",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

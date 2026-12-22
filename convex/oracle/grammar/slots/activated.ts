@@ -60,6 +60,7 @@ import {
     type SentenceIR,
 } from "../shared/effectClause";
 import type { SelfActivationReductionIR, SlotIR } from "../ir";
+import { selfIsGateRule } from "../shared/verbFrames";
 import { descriptorRule } from "../shared/targetFilter";
 
 export const ACTIVATED_SLOT = "activated";
@@ -84,10 +85,12 @@ const plainActivatedSentence: Rule<SentenceIR> = disowning(
 /**
  * CR 608.2d — "You may put a multicolored creature card from your hand onto
  * the battlefield" (Dragon Arch): the one optional sentence this site reads,
- * the resolving controller's pick (`optionalHandDropSentenceRule`).
+ * the resolving controller's pick (`optionalHandDropSentenceRule`). CR 608.2c
+ * — a level ladder's rung is gated on the source's own creature type ("If
+ * this creature is a Spirit, …", `selfIsGateRule`).
  */
 const activatedSentence: Rule<SentenceIR> = optionalHandDropSentenceRule(
-    plainActivatedSentence
+    selfIsGateRule(plainActivatedSentence)
 );
 
 /**
@@ -283,8 +286,20 @@ export const activatedSlot: Rule<SlotIR> = rule(ACTIVATED_SLOT, (span, ctx) => {
     // ("Threshold — {R}, {T}, …") has no rules meaning; the condition it names
     // is spelled out in the ability's own text, so it is dropped before the
     // cost is read, exactly as the effect-clause grammar drops it.
-    return terminated(".", activatedBody).run(
-        withoutAbilityWord(span),
-        auraHost ? { ...context, auraHost: true as const } : ctx
-    );
+    // CR 113.3b — a line whose last word is a QUOTED ability ends inside the
+    // quotation marks ('… and gains "Whenever this creature becomes tapped,
+    // surveil 2."'): the full stop belongs to the quoted ability, so the
+    // whole span goes to the body, as the static slot does. Only a frame
+    // that reads a quoted grant accepts a span ending in a quotation mark.
+    // A span the body refuses keeps the terminator's refusal, so a line no
+    // reader takes is attributed exactly as before.
+    const body = withoutAbilityWord(span);
+    const bodyCtx = auraHost ? { ...context, auraHost: true as const } : ctx;
+    if (body.endsWith(QUOTED_FULL_STOP)) {
+        const quoted = activatedBody.run(body, bodyCtx);
+        if (quoted.ok) return quoted;
+    }
+    return terminated(".", activatedBody).run(body, bodyCtx);
 });
+
+const QUOTED_FULL_STOP = '."';
