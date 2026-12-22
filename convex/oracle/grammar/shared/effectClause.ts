@@ -916,6 +916,14 @@ export type EffectSentenceIR =
            */
           readonly perOtherAttacking?: string;
           /**
+           * CR 107.3 + CR 608.2h — "+X/+0 …, where X is <amount>": the
+           * printed step (+1 on power, 0 on toughness) times the amount the
+           * tail defines, read once as the pump is applied. Set only by
+           * `readWhereXPump`; the lowering reads the source's power and a
+           * counted set, the two amounts a fixture pins, and refuses the rest.
+           */
+          readonly perX?: AmountIR;
+          /**
            * CR 613.1f + CR 611.2a — "<subject> gets +N/+N and gains <keyword>
            * [and <keyword>] until end of turn": one subject, one duration, a
            * layer-7c effect and one layer-6 grant per printed keyword, in
@@ -6879,6 +6887,9 @@ function playerSubject(span: string, ctx: unknown): PlayerRefIR | null {
  * verb, the one form the corpus prints.
  */
 const PUMP = /^(.+) (gets|get) (an additional )?([+-]\d+)\/([+-]\d+) (.+)$/;
+/** CR 107.3 — the one-object pump whose power step is the X a "where X is …"
+ *  tail defines (`readWhereXPump`); the subject and the duration, whole. */
+const PUMP_PLUS_X_POWER = /^(.+) gets \+X\/\+0 (.+)$/;
 /**
  * CR 613.1f — a pump's keyword-grant tail: the keyword, then the duration.
  * The grant verb's number is the pump verb's ("gets … and gains" over one
@@ -10149,6 +10160,41 @@ function bindWhereX(
     }
 }
 
+/**
+ * CR 107.3 + CR 613.4c — "<subject> gets +X/+0 <duration>, where X is
+ * <amount>": the head prints X as the power step and the tail defines it.
+ * The head is read as the one-object pump it would be with a printed +1/+0,
+ * then the step is scaled by the amount (`perX`), read once as the pump is
+ * applied (CR 608.2h). Only "+X/+0" is read, the one form the corpus prints:
+ * X on toughness, a shrink, or X beside a printed number stays refused, as
+ * does a pump already scaled or carrying a keyword grant. `null` when the
+ * head prints no "+X/+0", so the generic tail reads the line.
+ */
+function readWhereXPump(
+    head: string,
+    tail: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> | null {
+    const m = head.match(PUMP_PLUS_X_POWER);
+    if (m === null) return null;
+    const pump = effectSentence(`${m[1]} gets +1/+0 ${m[2]}`, ctx);
+    if (!pump.ok) return pump;
+    if (
+        pump.value.kind !== "pump" ||
+        pump.value.perDomain !== undefined ||
+        pump.value.perOtherAttacking !== undefined ||
+        pump.value.perX !== undefined ||
+        pump.value.grants !== undefined
+    )
+        return fail(
+            '"+X/+0, where X is …" scales a plain one-object pump',
+            head
+        );
+    const amount = whereXAmount(tail, ctx);
+    if (!amount.ok) return amount;
+    return ok({ ...pump.value, perX: amount.value });
+}
+
 function effectSentence(
     span: string,
     ctx: unknown
@@ -10209,6 +10255,8 @@ function effectSentence(
     // ── "…, where X is the number of …" (CR 107.3) ─────────────────────────
     const whereX = span.match(WHERE_X_IS);
     if (whereX !== null) {
+        const xPump = readWhereXPump(whereX[1]!, whereX[2]!, ctx);
+        if (xPump !== null) return xPump;
         const head = effectSentence(whereX[1]!, ctx);
         if (!head.ok) return head;
         const amount = whereXAmount(whereX[2]!, ctx);

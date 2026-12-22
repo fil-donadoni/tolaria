@@ -12102,6 +12102,14 @@
         "source": "compiled"
     },
     {
+        "name": "Bonecache Overseer",
+        "scryfallId": "82defb87-237f-4b77-9673-5bf00607148f",
+        "oracleId": "be3c7e4c-81fd-49e7-8fb5-5eb83994dafd",
+        "firstSet": "blb",
+        "firstPrintId": "82defb87-237f-4b77-9673-5bf00607148f",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Bonecaller Cleric",
         "scryfallId": "87f411d0-c796-443f-b957-c632aa23deb0",
         "oracleId": "fe8d2874-c626-4d4e-a7f5-11c175a2b3bb",
@@ -12808,6 +12816,16 @@
         "firstSet": "m14",
         "firstPrintId": "2e1bd3ff-f3cd-4e9d-ae2e-2c51d0aaec7f",
         "firstPrintSet": "m14",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Brambleguard Captain",
+        "scryfallId": "e200b8bf-f2f3-4157-8e04-02baf07a963e",
+        "oracleId": "104baa4e-a3f3-45dc-979d-4c58b659ba1a",
+        "firstSet": "blb",
+        "firstPrintId": "e200b8bf-f2f3-4157-8e04-02baf07a963e",
+        "firstPrintSet": "blb",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -27788,6 +27806,16 @@
         "source": "compiled"
     },
     {
+        "name": "Downhill Charge",
+        "scryfallId": "2ebfc91c-d764-4e63-a428-82704f8bf1fd",
+        "oracleId": "8018419c-ea19-499b-a33a-7c20b35bce7b",
+        "firstSet": "nem",
+        "firstPrintId": "2ebfc91c-d764-4e63-a428-82704f8bf1fd",
+        "firstPrintSet": "nem",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Downsize",
         "scryfallId": "e8408a52-d34a-4e03-9312-700dec75d844",
         "oracleId": "46537bac-b1eb-4c02-ba43-6c6b16c7729c",
@@ -41604,6 +41632,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ghoul's Feast",
+        "scryfallId": "6a0054c1-6510-41dd-8695-9bf50296b615",
+        "oracleId": "042e0533-faf4-475e-be7b-438d23c6e605",
+        "firstSet": "mmq",
+        "firstPrintId": "6a0054c1-6510-41dd-8695-9bf50296b615",
+        "firstPrintSet": "mmq",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ghoulcaller's Accomplice",
         "scryfallId": "6f48828d-5f97-434f-a3b8-9e8c75cc8932",
         "oracleId": "16616aa2-5490-4fab-9de4-f37ca8c8be08",
@@ -46346,6 +46384,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gruul Beastmaster",
+        "scryfallId": "2b0aaded-515f-4ac9-a72f-6948b4d4df51",
+        "oracleId": "924771b2-8566-4bdf-b089-85c3257b9900",
+        "firstSet": "rna",
+        "firstPrintId": "2b0aaded-515f-4ac9-a72f-6948b4d4df51",
+        "firstPrintSet": "rna",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Gruul Cluestone",
         "scryfallId": "bc47d1fe-8ab2-42f6-bcab-4bc2084ceba7",
         "oracleId": "80911151-1e72-4d10-b00a-9fcff2dd131a",
@@ -48675,6 +48723,16 @@
         "firstPrintId": "4984a089-84af-4387-9a0d-819b119b5565",
         "firstPrintSet": "rtr",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Hellkite Igniter",
+        "scryfallId": "83715873-9330-4d29-b106-cf1e6a66d1e9",
+        "oracleId": "12aba1d4-477f-4d36-96bb-c3c7bbd51b75",
+        "firstSet": "mbs",
+        "firstPrintId": "83715873-9330-4d29-b106-cf1e6a66d1e9",
+        "firstPrintSet": "mbs",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -76306,6 +76364,16 @@
         "oracleId": "6519dc16-4960-4220-aaa8-7e4279743714",
         "firstSet": "fra",
         "firstPrintId": "ff0bc30f-9d20-458e-808f-bdc2825905a5",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Pia, Determined Rebuilder",
+        "scryfallId": "dd3faaf4-45ca-4714-8dbe-37102ec131cf",
+        "oracleId": "a49c0c64-ea87-44f4-9acf-e7181962aeb2",
+        "firstSet": "fra",
+        "firstPrintId": "dd3faaf4-45ca-4714-8dbe-37102ec131cf",
         "firstPrintSet": "fra",
         "rarity": "uncommon",
         "source": "compiled"
