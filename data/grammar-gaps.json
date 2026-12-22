@@ -891,6 +891,11 @@
         },
         {
             "kind": "grammar",
+            "key": "(card) › \"it\" names no object an earlier sentence put onto the battlefield (CR 608.2h)",
+            "issue": 14017
+        },
+        {
+            "kind": "grammar",
             "key": "(card) › \"it\" names no object at this site",
             "issue": 8504
         },
@@ -996,6 +1001,11 @@
         },
         {
             "kind": "grammar",
+            "key": "(no slot) › Daybound",
+            "issue": 14007
+        },
+        {
+            "kind": "grammar",
             "key": "(no slot) › Forestcycling {…}",
             "issue": 8503
         },
@@ -1018,6 +1028,11 @@
             "kind": "grammar",
             "key": "(no slot) › Mountaincycling {…}",
             "issue": 8503
+        },
+        {
+            "kind": "grammar",
+            "key": "(no slot) › Nightbound",
+            "issue": 14007
         },
         {
             "kind": "grammar",
@@ -1386,6 +1401,11 @@
         },
         {
             "kind": "grammar",
+            "key": "activated › effect clause › Until end of turn, this land becomes a N/N red Goblin creature with \"Whenever this creature attacks, create a N/N red Goblin creature token that's tapped and attacking.\" It's still a land",
+            "issue": 14020
+        },
+        {
+            "kind": "grammar",
             "key": "activated › effect clause › Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs",
             "issue": 10359
         },
@@ -1408,6 +1428,11 @@
             "kind": "grammar",
             "key": "activated › effect clause › You may put a creature card from your hand onto the battlefield",
             "issue": 8501
+        },
+        {
+            "kind": "grammar",
+            "key": "activated › effect clause › You may put a non-Human creature card from among them onto the battlefield",
+            "issue": 14013
         },
         {
             "kind": "grammar",
@@ -1851,6 +1876,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › Alter the Past — Exile target card from a graveyard",
+            "issue": 14015
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › An opponent separates those cards into two piles",
             "issue": 4573
         },
@@ -1921,6 +1951,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › Create X N/N colorless Borg artifact creature tokens, where X is that permanent's mana value",
+            "issue": 14018
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › Create X N/N white Angel creature tokens with flying",
             "issue": 4574
         },
@@ -1938,6 +1973,11 @@
             "kind": "grammar",
             "key": "spell › effect clause › Create a Lander token",
             "issue": 9950
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › Create a Monster Role token attached to it",
+            "issue": 14008
         },
         {
             "kind": "grammar",
@@ -2371,6 +2411,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › Until your next end step, you may play those cards",
+            "issue": 14011
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › X target nonland permanents",
             "issue": 4594
         },
@@ -2568,6 +2613,11 @@
             "kind": "grammar",
             "key": "spell › effect clause › it at the beginning of the next end step",
             "issue": 5256
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › it face down",
+            "issue": 14014
         },
         {
             "kind": "grammar",
@@ -2921,6 +2971,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › ChoH'a' — You may have {self} enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace",
+            "issue": 14015
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Creature tokens you control get +N/+N",
             "issue": 10364
         },
@@ -3066,6 +3121,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › Land creatures you control have double strike",
+            "issue": 14010
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Lands you control are every basic land type in addition to their other types",
             "issue": 8590
         },
@@ -3168,6 +3228,11 @@
             "kind": "grammar",
             "key": "static › static clause › Terravore's power and toughness are each equal to the number of land cards in all graveyards",
             "issue": 5375
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › The \"legend rule\" doesn't apply to creatures you control",
+            "issue": 14009
         },
         {
             "kind": "grammar",
@@ -3391,6 +3456,16 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › {…}: If {self} is a Rogue, he becomes a Ferengi Scout with base power and toughness N/N and gains \"Whenever {self} becomes tapped, surveil N.\"",
+            "issue": 14012
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › {…}: If {self} is a Scout, he becomes a Ferengi Officer and gains \"You may play lands from your graveyard\" and \"You may play an additional land on each of your turns.\"",
+            "issue": 14012
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › condition › a card left your graveyard this turn",
             "issue": 8496
         },
@@ -3498,6 +3573,11 @@
             "kind": "grammar",
             "key": "triggered › condition › you haven't added mana with this ability this turn",
             "issue": 7115
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › condition › you've cast a noncreature spell this turn",
+            "issue": 14009
         },
         {
             "kind": "grammar",
@@ -3611,6 +3691,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Draw a card for each artifact you control",
+            "issue": 14018
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Draw two additional cards",
             "issue": 5698
         },
@@ -3628,6 +3713,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › Earthbend N",
             "issue": 8496
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Earthbend X, where X is the amount of mana spent to cast her",
+            "issue": 14010
         },
         {
             "kind": "grammar",
@@ -3656,6 +3746,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › If a creature card was exiled this way, each opponent loses N life",
+            "issue": 14007
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › If that creature had power N or less, put a +N/+N counter on this creature",
             "issue": 10358
         },
@@ -3673,6 +3768,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › It",
             "issue": 8496
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Other attacking creatures gain indestructible until end of turn",
+            "issue": 14015
         },
         {
             "kind": "grammar",
@@ -3811,6 +3911,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Then if your life total is less than or equal to half your starting life total, untap {self} and transform it",
+            "issue": 14015
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › They lose N life",
             "issue": 13907
         },
@@ -3848,6 +3953,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › a card from your hand",
             "issue": 4566
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › a nonland card from it",
+            "issue": 14016
         },
         {
             "kind": "grammar",
@@ -3916,6 +4026,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › effect clause › effect clause › That player exiles that card",
+            "issue": 14016
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › enchanted creature",
             "issue": 4583
         },
@@ -3968,6 +4083,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › target filter › colors",
             "issue": 4589
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › target filter › object descriptor › cards from graveyards",
+            "issue": 14007
         },
         {
             "kind": "grammar",
@@ -4066,6 +4186,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › zone reference › the battlefield tapped and the rest into your graveyard",
+            "issue": 14019
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › zone reference › the battlefield under its owner's control",
             "issue": 13466
         },
@@ -4133,6 +4258,11 @@
             "kind": "grammar",
             "key": "triggered › trigger head › At the beginning of your second main phase",
             "issue": 10366
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › trigger head › When Dr. McCoy enters",
+            "issue": 14021
         },
         {
             "kind": "grammar",
@@ -4558,6 +4688,11 @@
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever you sacrifice one or more Foods",
             "issue": 10345
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › trigger head › Whenever you tap a nonland permanent for mana",
+            "issue": 14013
         },
         {
             "kind": "grammar",
@@ -5918,6 +6053,11 @@
             "kind": "hand-tail",
             "key": "Pygmy Kavu",
             "issue": 4595
+        },
+        {
+            "kind": "hand-tail",
+            "key": "Q, Stacking the Deck",
+            "issue": 14022
         },
         {
             "kind": "hand-tail",
