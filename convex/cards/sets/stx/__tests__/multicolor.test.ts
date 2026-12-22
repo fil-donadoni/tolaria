@@ -93,3 +93,55 @@ describe("Expressive Iteration (look 3: hand / bottom / exile-playable; CR 401.4
         expect(projected.players[0].library.count).toBe(1);
     });
 });
+
+// Culling Ritual's `optionChoice` per destroyed permanent is one the canned
+// smoke generator cannot answer, so the card owes its own test (issue #11593).
+import { preloadDefinitions } from "../../../registry";
+import { cullingRitual as cullingRitualCard } from "../multicolor.cards";
+
+const cullingRitual = cullingRitualCard();
+preloadDefinitions([cullingRitual]);
+const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+
+function pool(state: ReturnType<typeof makeState>): Record<string, number> {
+    return Object.fromEntries(
+        Object.entries(state.players[0].manaPool).filter(([, n]) => n > 0)
+    );
+}
+
+describe("Culling Ritual — destroy each nonland permanent with mana value 2 or less, add {B} or {G} for each destroyed (CR 701.8 / 106.1a)", () => {
+    it("adds one chosen mana per permanent that actually died, and none for an indestructible survivor", () => {
+        const mine = makeInstance(grizzlyBears.id, {
+            id: "mine",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const theirs = makeInstance(grizzlyBears.id, {
+            id: "theirs",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const survivor = makeInstance(grizzlyBears.id, {
+            id: "survivor",
+            controllerId: "p2",
+            ownerId: "p2",
+            staticAbilities: ["indestructible"],
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [mine] }),
+                makePlayer("p2", { battlefield: [theirs, survivor] }),
+            ],
+        });
+        pushSpell(state, cullingRitual.id, "p1");
+        expect(resolveTopOfStack(state)).toBeNull();
+        submitChoice(state, ["B"]);
+        submitChoice(state, ["G"]);
+        expect(state.pendingChoices).toBeUndefined();
+        expect(pool(state)).toEqual({ B: 1, G: 1 });
+        expect(state.players[0].battlefield).toHaveLength(0);
+        expect(state.players[1].battlefield.map((c) => c.id)).toEqual([
+            "survivor",
+        ]);
+    });
+});
