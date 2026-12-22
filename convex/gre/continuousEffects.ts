@@ -39,6 +39,7 @@ import type {
     Color,
     SubtypeSetFamily,
     TextChange,
+    TriggerGrantPayload,
 } from "../cards/types";
 import type { Duration, GameState } from "./state/declarations";
 import { PROTECTION_QUALITY_SEPARATOR } from "./protection";
@@ -220,7 +221,17 @@ export type ContinuousEffectInlinePayload =
     | { kind: "keyword-remove"; keyword: string }
     | { kind: "ability-loss" }
     | { kind: "activated-grant"; sourceCardId: string; abilityId: string }
-    | { kind: "triggered-grant"; sourceCardId: string; abilityId: string }
+    | {
+          kind: "triggered-grant";
+          sourceCardId: string;
+          abilityId: string;
+          /** CR 611.2c (issue #3379) — the binding environment FROZEN when the
+           *  resolving effect created this grant; `DelayedTriggerInstance
+           *  .payload`'s shape and semantics. Deliberately the opposite of the
+           *  keyword grant's `parameter`, which is re-rendered at every read
+           *  because that grant follows the board: CR 611.2c freezes. */
+          payload?: TriggerGrantPayload;
+      }
     /** CR 613.4 layer 7 — `pt-set` is 7b, `pt-modify` 7c, `pt-switch` 7d.
      *  CR 613.4b sets power AND/OR toughness, so both halves of `pt-set` are
      *  independently optional: Island of Wak-Wak sets power 0 and leaves

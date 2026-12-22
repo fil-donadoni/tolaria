@@ -19,6 +19,7 @@ import type {
     PermanentView,
     StateCheckEvent,
     TargetRequirement,
+    TriggerGrantPayload,
     TriggeredAbility,
 } from "../cards/types";
 import { tryGetDefinition } from "../cards";
@@ -222,7 +223,11 @@ export function buildTriggerItem(
     state: GameState,
     self: CardInstanceState,
     triggeredAbilityId: string,
-    events: GameEvent[]
+    events: GameEvent[],
+    /** CR 611.2c (issue #3379) — the frozen payload of the grant the ability
+     *  came from (`TriggeredAbility.grantPayload`); resolution re-binds it as
+     *  the body's initial environment, the `delayedPayload` contract. */
+    grantPayload?: TriggerGrantPayload
 ): StackItem {
     return {
         ...self,
@@ -275,6 +280,7 @@ export function buildTriggerItem(
         ...(state.monarchCrownings
             ? { monarchCrowningsAtTrigger: state.monarchCrownings }
             : {}),
+        ...(grantPayload ? { delayedPayload: { ...grantPayload } } : {}),
     };
 }
 
@@ -564,7 +570,15 @@ function collectZoneTriggers(
             const event = events[j];
             if (!triggerHandlesEventType(ability, event.type)) continue;
             if (!ability.matches(event, source, state)) continue;
-            out.push(buildTriggerItem(state, source, ability.id, [event]));
+            out.push(
+                buildTriggerItem(
+                    state,
+                    source,
+                    ability.id,
+                    [event],
+                    ability.grantPayload
+                )
+            );
         }
     }
 }
@@ -700,7 +714,13 @@ export function collectTriggers(
                 if (matching.length > 0) {
                     noteTriggerFired(source, ability);
                     out.push(
-                        buildTriggerItem(state, permanent, ability.id, matching)
+                        buildTriggerItem(
+                            state,
+                            permanent,
+                            ability.id,
+                            matching,
+                            ability.grantPayload
+                        )
                     );
                 }
                 continue;
@@ -724,7 +744,13 @@ export function collectTriggers(
                 if (!ability.matches(event, permanent, state)) continue;
                 noteTriggerFired(source, ability);
                 out.push(
-                    buildTriggerItem(state, permanent, ability.id, [event])
+                    buildTriggerItem(
+                        state,
+                        permanent,
+                        ability.id,
+                        [event],
+                        ability.grantPayload
+                    )
                 );
             }
         }
@@ -1357,7 +1383,15 @@ export function collectTriggers(
             if (!ability.functionsFromOwnDiscard) continue;
             if (!triggerHandlesEventType(ability, event.type)) continue;
             if (!ability.matches(event, source, state)) continue;
-            out.push(buildTriggerItem(state, source, ability.id, [event]));
+            out.push(
+                buildTriggerItem(
+                    state,
+                    source,
+                    ability.id,
+                    [event],
+                    ability.grantPayload
+                )
+            );
         }
     }
 
@@ -1413,7 +1447,13 @@ export function collectStateTriggers(state: GameState): StackItem[] {
                     continue;
                 if (!ability.matches(event, permanent, state)) continue;
                 out.push(
-                    buildTriggerItem(state, permanent, ability.id, [event])
+                    buildTriggerItem(
+                        state,
+                        permanent,
+                        ability.id,
+                        [event],
+                        ability.grantPayload
+                    )
                 );
             }
         }

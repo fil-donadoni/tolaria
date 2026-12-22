@@ -35,6 +35,7 @@ import type {
     FlashbackCost,
     GameEvent,
     EntryGrantRider,
+    TriggerGrantPayload,
     LiveGraveyardPlayPermission,
     ManaCost as CardManaCost,
     ManaPersistence,
@@ -417,6 +418,11 @@ export type CardInstanceState = {
         /** Layer timestamp of the grant (CR 613.7) — see the same field on
          *  `grantedActivatedAbilities`. */
         seq?: number;
+        /** CR 611.2c (issue #3379) — the binding environment frozen when the
+         *  resolving grant was created (`grantAbility`'s `capture`): read by a
+         *  `{ boundPlayer }` scope and re-bound as the granted body's initial
+         *  environment. Never re-derived. */
+        payload?: TriggerGrantPayload;
     }[];
     /** CR 613.1f — every `ability-loss` effect currently applying to this
      *  permanent, both arms: the CONTINUOUS one derived from a live source's
