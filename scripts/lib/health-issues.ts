@@ -537,7 +537,7 @@ function excerptFiles(f: FailureFamily): string[] {
     const seen = new Set<string>();
     for (const e of f.excerpts) {
         for (const m of e.text.matchAll(
-            /(?:^|[\s"'`(])((?:scripts|convex|src|docs|\.github)\/[\w./@-]+\.(?:[cm]?[jt]sx?|json|md|ya?ml))/g
+            /(?:^|[\s"'`(])((?:scripts|convex|src|docs|\.github)\/[\w./@-]+\.(?:json|[cm]?[jt]sx?|md|ya?ml)(?![\w.]))/g
         )) {
             if (existsSync(m[1])) seen.add(m[1]);
             if (seen.size >= 5) return [...seen];
