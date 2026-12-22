@@ -149,6 +149,7 @@ export const STATIC_EFFECT_READS: Record<
     "player-guard": [],
     "player-restriction": [],
     "damage-unpreventable": [],
+    "legend-rule-exemption": [],
     "combat-damage-prevention": [],
     "combat-damage-unpreventable": [],
     "cast-restriction": [],

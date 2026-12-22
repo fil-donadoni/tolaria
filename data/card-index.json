@@ -20862,6 +20862,16 @@
         "source": "compiled"
     },
     {
+        "name": "Council of Reeds",
+        "scryfallId": "a0d824ea-75d2-4de5-923b-813bba44e80b",
+        "oracleId": "33fa949c-f29e-4a98-9381-ecfa9e5c3f6d",
+        "firstSet": "msc",
+        "firstPrintId": "a0d824ea-75d2-4de5-923b-813bba44e80b",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Council's Judgment",
         "scryfallId": "17f28b16-da65-41a8-ba4f-f1c5e104aad6",
         "oracleId": "acf4d685-a718-42f7-9a7a-dee069ae8db2",
@@ -47231,6 +47241,16 @@
         "firstPrintId": "3496d0d4-3fab-4ea4-8986-afe5a7155ec6",
         "firstPrintSet": "msh",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "H.E.R.B.I.E., Lovable Robot",
+        "scryfallId": "5e2f9f4c-dbdd-4da6-b08f-1f4d3fcb1328",
+        "oracleId": "064a2f4a-ff3f-4622-8727-24b22965416d",
+        "firstSet": "msc",
+        "firstPrintId": "5e2f9f4c-dbdd-4da6-b08f-1f4d3fcb1328",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

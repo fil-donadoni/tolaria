@@ -5,10 +5,15 @@ import {
     withGraveyardArrivalBatch,
 } from "./graveyardOrder";
 import { copyExceptName } from "../cards/cardNames";
+import {
+    activeLegendRuleExemptions,
+    isLegendRuleExempt,
+} from "./legendRuleExemption";
 import { hasCopiableSupertype } from "../cards/snowReads";
 import { findPermanent } from "./lookup";
 import { rematerialiseTimedCopies } from "./copy";
 import { markLethalDamageDeparture } from "./feedbackEvents";
+import type { LegendRuleExemption } from "./legendRuleExemption";
 import type { CardInstanceState, GameState } from "./state";
 import {
     auraEnchantsPlayers,
@@ -922,6 +927,8 @@ function legendName(card: CardInstanceState): string | undefined {
 export function checkLegendRuleSBA(state: GameState): boolean {
     // A pending choice already freezes the game; don't stack another.
     if ((state.pendingChoices?.length ?? 0) > 0) return false;
+    // Scanned once, and only for a board that could hold a violation.
+    let exemptions: LegendRuleExemption[] | null = null;
     const playerList = state.players;
     for (let i = 0; i < playerList.length; i++) {
         const player = playerList[i];
@@ -937,6 +944,13 @@ export function checkLegendRuleSBA(state: GameState): boolean {
             (legends ??= []).push(card);
         }
         if (legends === null || legends.length < 2) continue;
+        // "The 'legend rule' doesn't apply to …": an exempt permanent is no
+        // member of any group, neither a violation nor a candidate to keep.
+        exemptions ??= activeLegendRuleExemptions(state);
+        if (exemptions.length > 0) {
+            const inForce = exemptions;
+            legends = legends.filter((c) => !isLegendRuleExempt(c, inForce));
+        }
         // Group this controller's legendary permanents by name.
         const byName = new Map<string, string[]>();
         const cardList2 = legends;

@@ -19253,4 +19253,67 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    // CR 707.2 — "create a token that's a copy of <this creature>" behind a
+    // phase head: the canned smoke scenario copies `$source` only for an enters
+    // trigger or an activated ability. The copy and its original share a name
+    // the legend rule (CR 704.5j) would act on; `legendRuleExemption.test.ts`
+    // plays the card through both.
+    {
+        rule: "legend rule exemption",
+        card: {
+            oracleId: "33fa949c-f29e-4a98-9381-ecfa9e5c3f6d",
+            name: "Council of Reeds",
+            manaCost: "{2}{U}",
+            typeLine: "Legendary Creature — Human Scientist Hero",
+            oracleText:
+                "The \"legend rule\" doesn't apply to creatures you control.\nAt the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of Council of Reeds.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Council of Reeds",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Scientist", "Hero"],
+            manaCost: { X: 2, U: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "The \"legend rule\" doesn't apply to creatures you control.\nAt the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of Council of Reeds.",
+            compiledStaticEffects: [
+                {
+                    kind: "legend-rule-exemption",
+                    id: "council-of-reeds-legend-rule-exemption",
+                    oracleText:
+                        'The "legend rule" doesn\'t apply to creatures you control.',
+                    filter: { types: "Creature", controllerRelation: "you" },
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "council-of-reeds-trigger",
+                    oracleText:
+                        "At the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of Council of Reeds.",
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    condition: {
+                        kind: "spells-cast-this-turn",
+                        atLeast: 1,
+                        excludeType: "Creature",
+                    },
+                    effects: [
+                        {
+                            op: "createTokenCopy",
+                            source: { ref: "$source" },
+                            controller: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
