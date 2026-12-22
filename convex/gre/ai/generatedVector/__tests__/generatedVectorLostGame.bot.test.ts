@@ -156,8 +156,8 @@ describe("generated vector — a seat that has lost the game (issue #13882)", ()
             spellOnStack(1, [
                 {
                     op: "coinFlip",
-                    win: { effects: [] },
-                    loss: { effects: [hit] },
+                    win: { consequence: "Nothing happens", effects: [] },
+                    loss: { consequence: "Lose the game", effects: [hit] },
                 } as EffectOp,
             ])
         ).toEqual(lostNone);
