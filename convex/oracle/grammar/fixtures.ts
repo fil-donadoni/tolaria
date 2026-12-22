@@ -18916,7 +18916,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
         },
     },
     // CR 608.2d + CR 122.1 — the same own-creature pick as the script's
-    // SECOND choice, after an earlier pick from a hand (CR 701.9a): its
+    // SECOND choice, after an earlier pick a player discards (CR 701.9a): its
     // `forEach` reads the second bind, a form of its own.
     {
         rule: "effect clause",
