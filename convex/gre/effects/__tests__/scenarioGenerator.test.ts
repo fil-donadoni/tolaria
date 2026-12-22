@@ -3255,6 +3255,13 @@ describe("$event player fields — the player a trigger's firing event names (AD
             castHost,
             OPPONENT_ID,
         ],
+        // CR 701.17a — "that player mills two cards".
+        [
+            "the caster mills",
+            [{ op: "mill", player: caster, count: 2 }],
+            castHost,
+            OPPONENT_ID,
+        ],
         [
             "the caster's opponent draws",
             [{ op: "draw", player: { opponentOf: caster }, count: 3 }],
