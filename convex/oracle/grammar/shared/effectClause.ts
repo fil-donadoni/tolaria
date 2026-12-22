@@ -5736,7 +5736,7 @@ function foldLibraryRoute(
     // plain "put"; a look's pick shows the one card taken ("reveal it"). The
     // crossed pairs — a second reveal, and a private pick no fixture pins —
     // are refused.
-    // CR 110.2 — a pick onto the battlefield shows its card by putting it
+    // CR 110.1 — a pick onto the battlefield shows its card by putting it
     // there; only a looked-at window has a fixture.
     if (route.kind === "pick-from-among" && route.pick.to === "battlefield") {
         if (window.reveal)

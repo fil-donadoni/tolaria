@@ -51,7 +51,7 @@ export interface AmongPickSentenceIR {
     readonly pick: AmongPickIR;
     /** CR 701.20a — "reveal it and put it …": the TAKEN card is shown. */
     readonly reveal: boolean;
-    /** CR 110.2 — "onto the battlefield": the taken card is PUT onto the
+    /** CR 110.1 — "onto the battlefield": the taken card is PUT onto the
      *  battlefield, never cast; absent = into the hand. A permanent is public,
      *  so this pick prints no "reveal it". */
     readonly to?: "battlefield";

@@ -1,7 +1,7 @@
 // "One mana of any type that land | permanent produced" behind a
 // tapped-for-mana head (CR 106.1b, CR 605.4a), the "you tap a land | nonland
 // permanent for mana" head (CR 106.12), and the "You may put … from among them
-// onto the battlefield" pick of a looked-at window (CR 608.2c, CR 110.2).
+// onto the battlefield" pick of a looked-at window (CR 608.2c, CR 110.1).
 //
 //  1. GOLDENS — real corpus cards compiled whole, `sortKeys` equality, one per
 //     accepted form.

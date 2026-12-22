@@ -10143,7 +10143,7 @@ function lowerLookDistribute(
         // the controller may decline ("You may"). CR 701.20a — a revealed
         // window shows every card; a look shows only the card "reveal it"
         // names, after the pick. `foldLibraryRoute` admits only those two.
-        // CR 110.2 — a pick onto the battlefield PUTS the card there (never
+        // CR 110.1 — a pick onto the battlefield PUTS the card there (never
         // casts it), and shows it by doing so: no reveal is lowered.
         const onto = route.pick.to === "battlefield";
         const op: Extract<EffectOp, { op: "lookDistribute" }> = {
