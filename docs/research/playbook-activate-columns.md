@@ -129,7 +129,7 @@ the Policy's on that row's decisions, mean of 5 seeds.
 | Hidden-zone effect | the zone counts, and in 64–100% of `libraryLook`, `reveal`, `scryReorder` nothing but the cost | the card found, the cards now known on top | the hidden-zone outcome | 48 (25%) | 9.2% | — | #13934 |
 | Value in a later step (`animate`, `grantAbility`, `pump`, characteristics) | the readied body and its power, through `combat.blockPower.self` (cost-only 4%) | nothing found: the Policy does not use the fact (§ The attack readied) | none: a duplicate | 33 (17%) | 4.8% | Sneak Attack | #13935 |
 | Suspended in the probe | the announcement only | the effect, never resolved in the probe | none: the probe, not a column | 21 (11%) | 13.3% | — | none (below) |
-| Mana ability | the pool (cost-only 0%), but the source outweighs it in 94% | what the mana pays for | what the available mana buys | 21 (11%) | 41.0% | Lava Axe | #13936 |
+| Mana ability | the pool (cost-only 0%), but the source outweighs it in 94% | that the tapped land is about to leave (§ What the mana buys) | none: the proposed one never changes | 21 (11%) | 41.0% | Lava Axe | #13936 |
 | Equal to another candidate | nothing that tells the targets apart | which target | — | 17 (9%) | 0.0% | — | none, below the bar |
 | Cost-only outside the hidden zones | the cost alone | Ops spread thin: `moveZone` 5, `(closure)` 3, 11 others at 2 or fewer | — | 17 (9%) | 14.1% | — | none, below the bar |
 | In response, not mana (issue #10992) | the stack and the response | — | — | 17 (9%) | 8.2% | — | none, below the bar |
@@ -137,8 +137,9 @@ the Policy's on that row's decisions, mean of 5 seeds.
 **The suspects of issue #13539**, by the numbers:
 
 - *A mana ability leaves only a tapped permanent and a pool*: **confirmed,
-  reworded**. The pool is read: no mana ability is cost-only. What is missing
-  is what the pool pays for. Row "mana ability", issue #13936.
+  reworded**. The pool is read: no mana ability is cost-only. What the pool
+  pays for was taken as the missing fact, and it is not (§ What the mana
+  buys). Row "mana ability", issue #13936.
 - *A tutor, scry, mill or other hidden-zone effect shows only as a zone
   count*: **confirmed**. Row "hidden-zone effect", issue #13934.
 - *The paid cost is as large in the vector as the effect it buys*:
@@ -174,6 +175,38 @@ Each was rebuilt and read through the same reading as the census:
 
 None is left unexplained by the vector, so none goes to issue #13919's
 diagnosis from here.
+
+## What the mana buys does not change on this row (issue #13936)
+
+> **Dated:** 2026-12-22, Rome. Tolaria `71845be40c`, store `reading-13933`
+> and its picks (seeds 12505–12509). Throwaway scripts, no fit run.
+
+The map proposed a column for the spells in hand and the abilities on the
+battlefield the seat can pay for with its pool plus untapped sources. Counted
+before the activation and on the board after it, it does not see the cases it
+was proposed for.
+
+- **The row: 0 of 21.** On none of the 21 decisions does the right mana
+  ability make a new spell or ability payable. The mana moves from the land to
+  the pool, so the total the seat can spend is the same before and after.
+- **What the row is.** A land taps for mana in response to a trigger that is
+  about to take a land away: 20 times a bounce land's own trigger, once City
+  of Traitors's. Those 20 are all from the Amulet Titan deck. On this store
+  the Policy picks right on 40.0% of the 105 reads and passes on 47.6%.
+- **A column for "this land is about to leave" is not proposed either.** The
+  Bot is offered this tap only when the land is already doomed and the mana
+  has a spender, so the fact would hold as well on the 11 read decisions with
+  the same offer where another move is right. A fit with it was not measured.
+- **`decision-cost mana: converts two creatures into a lethal Lava Axe (#3990)`**
+  needs two activations. After the first the seat has 3 mana of the 5 it needs
+  and nothing new is payable; only the second completes the cast. The Bot
+  passes before the first, on 5 of 5 search seeds (`lesson-13919b`, weight 1).
+  Its twin with the opponent at 20 life, where converting is wrong, reads the
+  same counts.
+
+So no column is built. Issue #13936 is now a lesson on the Lava Axe entry,
+after issue #13934 rebuilds the store. The 21 decisions stay a row of the map
+with no issue.
 
 ## After the first family: what a cost really costs (issue #13933)
 
