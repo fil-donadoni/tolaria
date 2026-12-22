@@ -36,6 +36,7 @@ import { getAllCatalogueCards, catalogueDefinitions } from "../../cards";
 import { isManaAbilityDefinition, manaValue } from "../constants";
 import { projectPublicState } from "../../gameProjections";
 import {
+    completeScriptBlockers,
     dslSpellScriptValue,
     dslStandingAbilityScriptValue,
     isCompleteScript,
@@ -1017,6 +1018,39 @@ describe("Complete Script and the two-way Latent Floor (issue #5161)", () => {
         it("a source-of-your-choice shield is complete: its pick-source binder is looked through (Circle of Protection: Red, CR 609.7a)", () => {
             expect(isCompleteScript(byName("Circle of Protection: Red"))).toBe(
                 true
+            );
+        });
+
+        // CR 701.20a — a reveal shows a card to all players and moves
+        // nothing: its valuer prices it at zero, and the hidden-hand count it
+        // makes readable carries the value. It is priced, not unread, so it
+        // never holds the reading at the Latent Floor.
+        it("a reveal that makes a filtered hand count public is complete (CR 701.20a)", () => {
+            const revealThenCount = {
+                id: "reveal-count-probe",
+                name: "Reveal Count Probe",
+                rarity: "common",
+                types: ["Sorcery"],
+                manaCost: { X: 2, B: 1 },
+                targetRequirement: { type: "player", count: 1 },
+                aiEffects: [
+                    { op: "reveal", player: { target: 0 }, zone: "hand" },
+                    {
+                        op: "dealDamage",
+                        amount: {
+                            count: {
+                                zone: "hand",
+                                controller: { target: 0 },
+                                filter: { color: "W" },
+                            },
+                        },
+                        to: { target: 0 },
+                    },
+                ],
+            } as unknown as ExpandedCardDefinition;
+            expect(completeScriptBlockers(revealThenCount)).toEqual([]);
+            expect(valueOf(revealThenCount)).toBeLessThan(
+                floorOf(revealThenCount)
             );
         });
 
