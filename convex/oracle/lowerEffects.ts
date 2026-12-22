@@ -13,7 +13,10 @@
  * What is here is exactly what both have.
  */
 
-import { SOURCE_CHOSEN_X_ON_CAST_REF } from "../gre/effects/targetRef";
+import {
+    SOURCE_CHOSEN_X_ON_CAST_REF,
+    SOURCE_MANA_SPENT_ON_CAST_REF,
+} from "../gre/effects/targetRef";
 import {
     lowerUnlessPayment,
     unlessPaymentPrompt,
@@ -53,6 +56,7 @@ import {
     protectionColorModes,
 } from "../cards/abilities";
 import { landTypeChangeEffects } from "../cards/abilities/chooseLandType";
+import { earthbendOps } from "../cards/abilities/earthbend";
 import { empowerJaceOps } from "../cards/abilities/empowerJace";
 import { adaptOps } from "../cards/abilities/adapt";
 import { learnOps } from "../cards/abilities/learn";
@@ -153,6 +157,12 @@ export interface SiteOptions {
      * permanent (`$source.chosenXOnCast`), never an X this ability announces.
      */
     readonly sourceCastX?: true;
+    /**
+     * CR 400.7d — the site is its card's OWN enters-the-battlefield trigger:
+     * the source is the permanent the spell became, so "the amount of mana
+     * spent to cast her" is that spell's. Absent, the phrase is refused.
+     */
+    readonly sourceEntered?: true;
     /** CR 113.6b — the ability being lowered functions from the graveyard. */
     readonly functionsFromGraveyard?: boolean;
     /**
@@ -479,6 +489,12 @@ function lowerAmount(
     // CR 207.2c + CR 305.6 — Domain is the effect controller's tally.
     if (amount.kind === "domain")
         return lowered({ domain: { of: "controller" } });
+    if (amount.kind === "mana-spent-on-source")
+        return site.sourceEntered === true
+            ? lowered({ ref: SOURCE_MANA_SPENT_ON_CAST_REF })
+            : unlowerable(
+                  '"the amount of mana spent to cast" the source is read on its own enters trigger only (CR 400.7d)'
+              );
     if (amount.kind === "event-amount")
         return site.antecedents?.amount !== undefined
             ? lowered(site.antecedents.amount)
@@ -7840,6 +7856,16 @@ function lowerFrameChain(
                 if (!targets.ok) return targets;
                 for (const target of targets.value)
                     ops.push({ op: "airbend", target });
+                break;
+            }
+            // CR 701.66a — the keyword action's whole composition on the land
+            // it announces; the count is read with every slot allocated.
+            case "earthbend": {
+                const land = objectSelector(frame.subject, walk.targets, site);
+                if (!land.ok) return land;
+                const count = lowerLifeAmount(frame.count, walk, site);
+                if (!count.ok) return count;
+                ops.push(...earthbendOps(count.value, land.value));
                 break;
             }
             // CR 701.27a / 701.27f — "this permanent" turns over; a spell's own

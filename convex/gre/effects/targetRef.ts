@@ -48,6 +48,32 @@ export const SOURCE_CHOSEN_SUBTYPE_REF = "$source.chosenSubtype";
  *  resolving stack item, and a trigger fired after a save/load holds no X. */
 export const SOURCE_CHOSEN_X_ON_CAST_REF = "$source.chosenXOnCast";
 
+/** CR 400.7d — the reserved ref naming the TOTAL amount of mana spent to cast
+ *  the spell its resolving ability's SOURCE permanent was ("the amount of mana
+ *  spent to cast her"): the sum of `CardInstanceState.notedManaSpentOnCast`
+ *  over every colour, colourless included. Same reach and same reader as
+ *  {@link SOURCE_CHOSEN_X_ON_CAST_REF}. The record is taken only for a
+ *  definition declaring `noteManaSpent`, which `validateEffectScript`
+ *  requires of any card reading this ref. */
+export const SOURCE_MANA_SPENT_ON_CAST_REF = "$source.manaSpentOnCast";
+
+/** The reserved numeric refs that read how the SOURCE permanent was cast. */
+export const SOURCE_CAST_NUMBER_REFS: ReadonlySet<string> = new Set([
+    SOURCE_CHOSEN_X_ON_CAST_REF,
+    SOURCE_MANA_SPENT_ON_CAST_REF,
+]);
+
+/** True iff a `$source.manaSpentOnCast` ref appears anywhere in the tree.
+ *  Shape-matched, not walked by field: a ref is legal in every numeric
+ *  position, and a field list would rot. */
+export function readsSourceManaSpentOnCast(node: unknown): boolean {
+    if (Array.isArray(node)) return node.some(readsSourceManaSpentOnCast);
+    if (node === null || typeof node !== "object") return false;
+    if ((node as { ref?: unknown }).ref === SOURCE_MANA_SPENT_ON_CAST_REF)
+        return true;
+    return Object.values(node).some(readsSourceManaSpentOnCast);
+}
+
 /** The only property path the reserved target ref supports today (CR 201.2 —
  *  the target's live name). Extending this list is a deliberate act: each
  *  property needs a resolver on the matching typed path (the STRING path,

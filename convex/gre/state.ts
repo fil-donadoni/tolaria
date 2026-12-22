@@ -16044,6 +16044,12 @@ export function buildSpellContext(
             );
             return src?.card.chosenXOnCast ?? 0;
         },
+        getSourceManaSpentOnCast(): number {
+            const source =
+                item.sourceLki ??
+                findOnBattlefield(state, item.triggerSourceId ?? item.id)?.card;
+            return totalManaSpent(source?.notedManaSpentOnCast);
+        },
 
         getChosenModeId(): string | undefined {
             const src = findOnBattlefield(
@@ -27501,6 +27507,34 @@ export function validateManaSpendOrder(
             throw new Error(`Not enough ${color} mana in pool`);
         }
     }
+}
+
+/** Everything a player has floating, by colour: the fungible pool plus every
+ *  `restrictedMana` unit (CR 106.6). Both ends of a {@link manaSpentDelta} read
+ *  this one total, so restricted mana that paid a cost (Cavern of Souls,
+ *  Delighted Halfling) is noted as spent like any other. */
+export function floatingManaByColor(
+    player: Pick<PlayerState, "manaPool" | "restrictedMana">
+): Record<string, number> {
+    const out: Record<string, number> = { ...player.manaPool };
+    const units = player.restrictedMana ?? [];
+    for (let i = 0; i < units.length; i++) {
+        const unit = units[i];
+        out[unit.color] = (out[unit.color] ?? 0) + unit.amount;
+    }
+    return out;
+}
+
+/** CR 400.7d — the TOTAL amount of mana in a noted-mana record, colourless
+ *  included; an absent record is 0. */
+export function totalManaSpent(
+    spent: Record<string, number> | undefined
+): number {
+    if (!spent) return 0;
+    let total = 0;
+    const amounts = Object.values(spent);
+    for (let i = 0; i < amounts.length; i++) total += amounts[i];
+    return total;
 }
 
 /** Per-colour delta between a mana pool snapshot taken BEFORE a payment and the

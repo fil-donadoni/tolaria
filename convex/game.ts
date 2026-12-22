@@ -77,6 +77,7 @@ import {
     getBasicLandMana,
     hasBasicLandMana,
     payManaCost,
+    floatingManaByColor,
     manaSpentDelta,
     validateManaSpendOrder,
     payManaCostWithRiders,
@@ -5439,7 +5440,7 @@ export function finalizeTargetSelection(
         // the per-colour delta becomes the mana noted on the source.
         const poolBeforePayment =
             ability.noteManaSpent && manaCost
-                ? { ...player.manaPool }
+                ? floatingManaByColor(player)
                 : undefined;
         if (manaCost) {
             payManaCostForAbility(
@@ -5453,7 +5454,7 @@ export function finalizeTargetSelection(
             commitLandsForCost(player, manaCost);
         }
         const notedManaSpent = poolBeforePayment
-            ? manaSpentDelta(poolBeforePayment, player.manaPool)
+            ? manaSpentDelta(poolBeforePayment, floatingManaByColor(player))
             : undefined;
         if (ability.cost.removeCounter) {
             payRemoveCounterCost(state, card, ability.cost.removeCounter);

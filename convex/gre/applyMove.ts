@@ -163,6 +163,7 @@ import {
 } from "./sacrificeChoice";
 import { captureNinjutsuAttackTarget } from "./ninjutsu";
 import { payExertActivationCost } from "./exert";
+import { recordsManaSpentToCast } from "../cards/entersWith";
 import {
     applyTapPlanInSearch,
     searchCastManaSpent,
@@ -1572,16 +1573,17 @@ export function commitCastInSearch(
     const castDef = preCastSpell
         ? tryGetDefinition((preCastSpell.card as { id?: string }).id ?? "")
         : undefined;
-    const notedManaSpent = castDef?.noteManaSpent
-        ? searchCastManaSpent(
-              state,
-              playerId,
-              move.tapPlan,
-              move.alternativeCostId === undefined
-                  ? { manaCost: castDef.manaCost, chosenX: move.chosenX }
-                  : undefined
-          )
-        : undefined;
+    const notedManaSpent =
+        castDef && recordsManaSpentToCast(castDef)
+            ? searchCastManaSpent(
+                  state,
+                  playerId,
+                  move.tapPlan,
+                  move.alternativeCostId === undefined
+                      ? { manaCost: castDef.manaCost, chosenX: move.chosenX }
+                      : undefined
+              )
+            : undefined;
     const restrictedXManaOwedStamp = preCastSpell
         ? searchRestrictedXManaOwedStamp(
               state,

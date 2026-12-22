@@ -24,6 +24,7 @@
  * function mutates the `GameState` it is handed, in place.
  */
 
+import { recordsManaSpentToCast } from "../cards/entersWith";
 import { announceChosenX } from "./chosenXAnnouncement";
 import { activationEvidenceUnpayable } from "./collectEvidence";
 import { getDefinition, tryGetDefinition } from "../cards";
@@ -141,6 +142,7 @@ import {
     hasAnyManaRider,
     isManaCostCovered,
     manaRidersForAbility,
+    floatingManaByColor,
     manaSpentDelta,
     matchesPermanentFilter,
     normalizeManaCost,
@@ -1248,7 +1250,7 @@ function commitPendingActivationNow(
     // CR 106.10 — noted-mana battery (Jeweled Amulet / Ice Cauldron). Snapshot
     // the pool before payment so the per-colour delta becomes the noted mana.
     const poolBeforePayment = pa.noteManaSpent
-        ? { ...player.manaPool }
+        ? floatingManaByColor(player)
         : undefined;
     // CR 106.6 (issue #728) — restricted-first settlement, mirroring the cast
     // path's `payManaCostForSpell`.
@@ -1261,7 +1263,7 @@ function commitPendingActivationNow(
         activationSourceSubject(state, pa.cardInstanceId)
     );
     const notedManaSpent = poolBeforePayment
-        ? manaSpentDelta(poolBeforePayment, player.manaPool)
+        ? manaSpentDelta(poolBeforePayment, floatingManaByColor(player))
         : undefined;
     commitLandsForCost(player, pa.manaCost);
 
@@ -1859,8 +1861,8 @@ export function payCastManaCost(
     // per-colour delta (`manaSpentDelta`, CR 106.10) becomes `notedManaSpent`
     // on the stack item. Only for cards that asked for it: the snapshot is a
     // pool copy per cast otherwise.
-    const poolBeforePayment = cardDef?.noteManaSpent
-        ? { ...player.manaPool }
+    const poolBeforePayment = recordsManaSpentToCast(cardDef)
+        ? floatingManaByColor(player)
         : undefined;
     const riders = payManaCostForSpell(
         player,
@@ -1878,7 +1880,7 @@ export function payCastManaCost(
             ? {
                   notedManaSpent: manaSpentDelta(
                       poolBeforePayment,
-                      player.manaPool
+                      floatingManaByColor(player)
                   ),
               }
             : {}),
@@ -3202,7 +3204,9 @@ export function activateAbilityOnState(
     // mana noted on the source at resolve (mirrors the deferred-commit and
     // targeted-ability paths).
     const poolBeforePayment =
-        ability.noteManaSpent && manaCost ? { ...player.manaPool } : undefined;
+        ability.noteManaSpent && manaCost
+            ? floatingManaByColor(player)
+            : undefined;
     if (manaCost) {
         payManaCostForAbility(
             player,
@@ -3215,7 +3219,7 @@ export function activateAbilityOnState(
         commitLandsForCost(player, manaCost);
     }
     const notedManaSpent = poolBeforePayment
-        ? manaSpentDelta(poolBeforePayment, player.manaPool)
+        ? manaSpentDelta(poolBeforePayment, floatingManaByColor(player))
         : undefined;
     if (ability.cost.removeCounter) {
         payRemoveCounterCost(state, card, ability.cost.removeCounter);
