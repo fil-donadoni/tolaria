@@ -106661,6 +106661,14 @@
         "source": "compiled"
     },
     {
+        "name": "Temporary Lockdown",
+        "scryfallId": "82b3088f-7b49-45e9-b447-129a597ceb75",
+        "oracleId": "b21c99b3-b975-4428-9c9a-326ded2fa8dc",
+        "firstSet": "dmu",
+        "firstPrintId": "82b3088f-7b49-45e9-b447-129a597ceb75",
+        "firstPrintSet": "dmu"
+    },
+    {
         "name": "Tempting Witch",
         "scryfallId": "8b217e5a-3c18-48b4-8124-b8c4fd7b2df1",
         "oracleId": "82284fe4-ecb3-4b27-bb03-27290ad15b17",
@@ -107739,6 +107747,14 @@
         "firstPrintSet": "tle",
         "rarity": "rare",
         "source": "compiled"
+    },
+    {
+        "name": "The Theorist, Jace Beleren",
+        "scryfallId": "20bb8c55-4b0b-425f-8201-b54fa2fdde86",
+        "oracleId": "89a6e876-0b00-4671-9652-766fd7ef9bf2",
+        "firstSet": "fra",
+        "firstPrintId": "20bb8c55-4b0b-425f-8201-b54fa2fdde86",
+        "firstPrintSet": "fra"
     },
     {
         "name": "The Underworld Cookbook",

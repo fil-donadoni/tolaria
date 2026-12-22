@@ -212,6 +212,19 @@ export const FISH_TOKEN: EffectTokenSpec = {
     colors: ["U"],
 };
 
+/** Illusion token (CR 111.3) — "a 1/1 blue Illusion creature token", the token
+ *  The Theorist, Jace Beleren's +1 creates. Vanilla, unpinned art, the
+ *  {@link RABBIT_TOKEN} treatment: the producing card's own printing names
+ *  the token. */
+export const ILLUSION_TOKEN: EffectTokenSpec = {
+    name: "Illusion",
+    types: ["Creature"],
+    subtypes: ["Illusion"],
+    power: 1,
+    toughness: 1,
+    colors: ["U"],
+};
+
 /** Octopus token (CR 111.3) — "an 8/8 blue Octopus creature token", the token
  *  a "Gift an Octopus" delivers (CR 702.174i; `cards/abilities/gift.ts`).
  *  Vanilla, unpinned art, the {@link RABBIT_TOKEN} treatment. */
