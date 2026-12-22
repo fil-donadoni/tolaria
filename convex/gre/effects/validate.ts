@@ -88,6 +88,18 @@ export type EffectScriptHost = Pick<
     // hosts (`host()` in `validate.test.ts`) that omit it are unaffected — an
     // absent `types` simply skips that one gate.
     Partial<Pick<CardDefinition, "types">> &
+    // CR 611.2c (issue #3379) — read ONLY by `grantPayloadErrors`: the
+    // granted templates and every site that can grant one. Optional for the
+    // same reason `types` is.
+    Partial<
+        Pick<
+            CardDefinition,
+            | "triggeredGrantTemplates"
+            | "triggeredAbilities"
+            | "activatedAbilities"
+            | "staticEffects"
+        >
+    > &
     // CR 702.96 (issue #3215) — read ONLY by the Overload slot-reference gate
     // below. Optional for the same reason `types` is: a synthetic test host
     // that omits it simply skips that one check.
@@ -4737,6 +4749,16 @@ function isCaptureMap(value: unknown): boolean {
     );
 }
 
+/** CR 611.2c (issue #3379) — SHAPE of a `grantAbility` Op's `capture` map:
+ *  `isCaptureMap`'s scalar sources only. A `{ select }` list capture is a
+ *  delayed-trigger shape with no granted-ability reader. */
+function isGrantCaptureMap(value: unknown): boolean {
+    if (!isCaptureMap(value)) return false;
+    return Object.values(value as Record<string, unknown>).every(
+        (v) => !isListCaptureSource(v)
+    );
+}
+
 /** SHAPE of a `reflexiveTrigger` Op's `capture` map (CR 603.12). Same
  *  vocabulary as `isCaptureMap` MINUS the `{ select }` list source, which is a
  *  delayed-only shape (its freeze-at-cast combat-partner semantics has no
@@ -6455,6 +6477,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             // triggered (`grantTriggeredAbilityPermanent`) and
             // activated (`grantActivatedAbilityPermanent`).
             duration: isDurationSpec,
+            // CR 611.2c (issue #3379) — the granted template's frozen payload.
+            capture: isGrantCaptureMap,
         },
         // Exactly one payload: a keyword static grant (`ability`) OR an
         // activated-ability grant (`grantedActivatedId`, a `grantTemplates[]`
@@ -6479,6 +6503,11 @@ const OP_SCHEMAS: OpSchemaTable = {
             }
             if ("defender" in op && !hasAttackRequirement) {
                 return ['"defender" is only valid with "attackRequirement"'];
+            }
+            if ("capture" in op && !hasTriggered) {
+                return [
+                    '"capture" is only valid with "grantedTriggeredId" — only a granted triggered ability reads a frozen payload (CR 611.2c)',
+                ];
             }
             return [];
         },
@@ -10146,6 +10175,15 @@ function checkOpListRefs(
         // scope (the body's own fire-time scope is walked below).
         // reflexiveTrigger (CR 603.12) resolves its capture sources in the
         // SAME outer scope, at the moment the Op executes.
+        // grantAbility (CR 611.2c, issue #3379) resolves its capture at this
+        // resolution, in the same outer scope, exactly like delayedTrigger.
+        if (entry.op === "grantAbility" && entry.capture) {
+            const entries3 = Object.entries(entry.capture as object);
+            for (let i2 = 0; i2 < entries3.length; i2++) {
+                const [name, src] = entries3[i2];
+                checkCaptureSource(name, src, declared, at, errors, eventScope);
+            }
+        }
         if (entry.op === "delayedTrigger" || entry.op === "reflexiveTrigger") {
             const capture = entry.capture;
             if (capture && typeof capture === "object") {
@@ -10868,11 +10906,15 @@ function checkRefUses(
     label: string,
     errors: string[],
     implicit: ReadonlySet<string>,
-    triggerEventTypes: readonly string[] | undefined
+    triggerEventTypes: readonly string[] | undefined,
+    seeded?: ReadonlyMap<string, BindingKind>
 ): void {
     const declared = new Map<string, BindingKind>();
     implicit.forEach((name) => {
         declared.set(name, "snapshot");
+    });
+    seeded?.forEach((kind, name) => {
+        declared.set(name, kind);
     });
     checkOpListRefs(
         effects,
@@ -11461,7 +11503,10 @@ function validateEffectOpList(
     label: string,
     implicit: ReadonlySet<string>,
     errors: string[],
-    triggerEventTypes: readonly string[] | undefined
+    triggerEventTypes: readonly string[] | undefined,
+    /** CR 611.2c (issue #3379) — bindings with a known family the site
+     *  provides beyond `implicit`: a granted template's frozen payload. */
+    seeded?: ReadonlyMap<string, BindingKind>
 ): void {
     if (!Array.isArray(effects)) {
         errors.push(`${label}: effects must be an array`);
@@ -11476,7 +11521,7 @@ function validateEffectOpList(
 
     // 5 — ordered ref / binding check (#802, extended for #806 predicates +
     // branches, #865 $event refs).
-    checkRefUses(effects, label, errors, implicit, triggerEventTypes);
+    checkRefUses(effects, label, errors, implicit, triggerEventTypes, seeded);
 
     // 5b — CR 701.44c/d (issue #2376) — `explore` inside a `forEach` body is
     // rejected, because that is the ONE shape that makes the two subrules the
@@ -11611,12 +11656,86 @@ function validateEffectOpList(
     });
 }
 
+/** CR 611.2c (issue #3379) — the binding scope a granted template's frozen
+ *  payload seeds; `undefined` when the template reads none. */
+function payloadBindingScope(
+    bindings: unknown
+): ReadonlyMap<string, BindingKind> | undefined {
+    if (typeof bindings !== "object" || bindings === null) return undefined;
+    const scope = new Map<string, BindingKind>();
+    const entries2 = Object.entries(bindings);
+    for (let i = 0; i < entries2.length; i++) {
+        const [name, kind] = entries2[i];
+        if (kind === "player") scope.set(name, "player");
+    }
+    return scope.size > 0 ? scope : undefined;
+}
+
+/** CR 611.2c (issue #3379) — a `triggeredGrantTemplates[]` template that reads
+ *  a frozen payload (`payloadBindings`) is granted only by a `grantAbility`
+ *  whose `capture` supplies EVERY key, and never by a static `triggered-grant`
+ *  (a static ability is not a resolution: nothing is frozen). Either miss
+ *  would leave the granted ability reading an unbound key — failing closed at
+ *  runtime by firing on no step, which this makes a definition error instead
+ *  of a silently inert card. */
+function grantPayloadErrors(
+    def: EffectScriptHost,
+    label: string,
+    errors: string[]
+): void {
+    const templates = def.triggeredGrantTemplates ?? [];
+    const keysOf = (id: unknown): readonly string[] => {
+        const template = templates.find((t) => t.id === id);
+        return Object.keys(template?.payloadBindings ?? {});
+    };
+    const sites: unknown[] = [
+        def.effects,
+        ...(def.modes ?? []).map((m) => m.effects),
+        ...(def.triggeredAbilities ?? []).map((a) => a.effects),
+        ...templates.map((a) => a.effects),
+        ...(def.activatedAbilities ?? []).map((a) => a.effects),
+    ];
+    const grants: Record<string, unknown>[] = [];
+    for (let i = 0; i < sites.length; i++) {
+        findOpsWithNames(sites[i], GRANT_ABILITY_OP, grants);
+    }
+    for (let i = 0; i < grants.length; i++) {
+        const grant = grants[i];
+        const captured = new Set(
+            Object.keys((grant.capture as object | undefined) ?? {})
+        );
+        const missing = keysOf(grant.grantedTriggeredId).filter(
+            (key) => !captured.has(key)
+        );
+        if (missing.length > 0) {
+            errors.push(
+                `${label}: grantAbility grants "${String(grant.grantedTriggeredId)}", which reads ${missing.join(", ")} from its grant's frozen payload, but its capture does not supply ${missing.length === 1 ? "it" : "them"} (CR 611.2c) — the granted ability would fire on no step`
+            );
+        }
+    }
+    const statics = def.staticEffects ?? [];
+    for (let i = 0; i < statics.length; i++) {
+        const effect = statics[i];
+        if (effect.kind !== "triggered-grant") continue;
+        if (keysOf(effect.abilityId).length > 0) {
+            errors.push(
+                `${label}: static triggered-grant of "${effect.abilityId}", which reads a frozen payload — only a resolving grantAbility with a capture can freeze one (CR 611.2c)`
+            );
+        }
+    }
+}
+
 /** Validates a card's SPELL-SITE Effect Script statically. Returns a list of
  *  human-readable errors — empty when the script is valid. A card without
  *  `effects[]` trivially passes (nothing to validate). */
 export function validateEffectScript(def: EffectScriptHost): string[] {
     const errors: string[] = [];
     const label = `${def.name} (${def.id})`;
+
+    // CR 611.2c (issue #3379) — every grant of a payload-reading template
+    // supplies the payload. Checked before the `effects` early return: the
+    // grant can sit on any of the card's ability sites.
+    grantPayloadErrors(def, label, errors);
 
     // CR 603.11 — an as-enters copy's linked trigger is an Effect Script too,
     // reading the copied card as `$copied` (`AsEntersChoice.whenCopied`).
@@ -11840,6 +11959,7 @@ function findTargetSlotRefs(node: unknown, out: unknown[]): void {
 /** Op-name singletons for the CR 701.44c/d nesting gate above (issue #2376). */
 const FOR_EACH_OP: ReadonlySet<string> = new Set(["forEach"]);
 const EXPLORE_OP: ReadonlySet<string> = new Set(["explore"]);
+const GRANT_ABILITY_OP: ReadonlySet<string> = new Set(["grantAbility"]);
 
 const EMPTY_BINDINGS: ReadonlySet<string> = new Set();
 /** The bindings an ability site provides for free: `$source` (issue #803) and
@@ -11868,6 +11988,9 @@ const COPY_LINKED_TRIGGER_BINDINGS: ReadonlySet<string> = new Set([
 export type AbilityEffectScriptHost = {
     id: string;
     effects?: unknown;
+    /** CR 611.2c (issue #3379) — a granted template's frozen-payload bindings
+     *  (`TriggeredAbility.payloadBindings`), seeded into its body's scope. */
+    payloadBindings?: unknown;
     resolve?: unknown;
     resolveSteps?: unknown;
     aiEffects?: unknown;
@@ -11981,7 +12104,8 @@ export function validateAbilityEffectScript(
         label,
         ABILITY_BINDINGS,
         errors,
-        eventTypeList(triggerEventType)
+        eventTypeList(triggerEventType),
+        payloadBindingScope(ability.payloadBindings)
     );
     battlefieldMoveZoneSkipErrors(ability.effects, ability, label, errors);
     // CR 601.2 / 602.1a (issue #7211) — only a SPELL is cast; an ability is

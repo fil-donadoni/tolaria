@@ -22,7 +22,11 @@ import {
     isFaceDownSentinelId,
     tryGetDefinition,
 } from "../cards";
-import type { CopyEffectOptions, TriggeredAbility } from "../cards/types";
+import type {
+    CopyEffectOptions,
+    TriggerGrantPayload,
+    TriggeredAbility,
+} from "../cards/types";
 import {
     abilityLossTimestamp,
     grantOutrankedByAbilityLoss,
@@ -640,9 +644,29 @@ function grantedTriggeredAbilities(
         const template = grantingDef?.triggeredGrantTemplates?.find(
             (a) => a.id === grant.abilityId
         );
-        if (template) out.push(template);
+        if (!template) continue;
+        out.push(
+            grant.payload ? bindGrantPayload(template, grant.payload) : template
+        );
     }
     return out;
+}
+
+/** CR 611.2c (issue #3379) — the instance of a shared template that ONE grant
+ *  put on a permanent, carrying the binding environment that grant froze:
+ *  `matches` reads it (a `{ boundPlayer }` scope), and the trigger scan copies
+ *  it onto the stack item (`buildTriggerItem`) so resolution re-binds it. Two
+ *  grants of one template with different payloads are two abilities. */
+function bindGrantPayload(
+    template: TriggeredAbility,
+    payload: TriggerGrantPayload
+): TriggeredAbility {
+    return {
+        ...template,
+        grantPayload: payload,
+        matches: (event, self, state) =>
+            template.matches(event, self, state, payload),
+    };
 }
 
 /** The `GameState` slice {@link lookBackSelf} reads — the layer view every

@@ -65,6 +65,7 @@ import {
     type PlayerCounterKind,
     type TokenSpec,
     type TriggerFizzledEvent,
+    type TriggerGrantPayload,
     type TriggeredAbility,
     countDomain,
     countGraveyardCardTypes,
@@ -4068,7 +4069,19 @@ function resolveTopOfStackInner(state: GameState): StackItem | null {
                 // back to the imperative `resolve`. `getAbilityEffectFn` throws
                 // if both are declared (mutual exclusivity).
                 const scriptFn = getAbilityEffectFn(ability);
-                if (scriptFn) {
+                if (scriptFn && top.delayedPayload && ability.effects) {
+                    // CR 611.2c (issue #3379) — a trigger GRANTED with a frozen
+                    // payload re-binds it as its body's initial environment,
+                    // the same seam a delayed trigger's payload rides.
+                    const ctx = buildSpellContext(state, top);
+                    runDelayedTriggerBody(
+                        ctx,
+                        ability.effects,
+                        top.delayedPayload
+                    );
+                    if (resolutionSuspendedOnChoice(state, "checkpointed"))
+                        return null;
+                } else if (scriptFn) {
                     const ctx = buildSpellContext(state, top);
                     scriptFn(ctx);
                     if (resolutionSuspendedOnChoice(state, "checkpointed"))
@@ -6331,6 +6344,7 @@ export function applyEntryGrantRiders(
             sourceCardId: rider.sourceCardId,
             abilityId: rider.abilityId,
             seq: allocStaticTimestamp(state),
+            ...(rider.payload ? { payload: rider.payload } : {}),
         })),
     ];
 }
@@ -6365,12 +6379,23 @@ function stampSpellEntryGrant(
     const already = (spell.entryGrantRiders ?? []).some(
         (r) =>
             r.sourceCardId === rider.sourceCardId &&
-            r.abilityId === rider.abilityId
+            r.abilityId === rider.abilityId &&
+            samePayload(r.payload, rider.payload)
     );
     if (already) return;
     spell.entryGrantRiders = (spell.entryGrantRiders ?? []).concat([
         { ...rider },
     ]);
+}
+
+/** CR 611.2c (issue #3379) — whether two grants froze the same payload: the
+ *  idempotency test for "an identical grant has no extra effect" (CR 113.1).
+ *  Grants of one template that froze DIFFERENT values are different abilities. */
+function samePayload(
+    a: TriggerGrantPayload | undefined,
+    b: TriggerGrantPayload | undefined
+): boolean {
+    return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 }
 
 /** The next free CR 613.7 timestamp: one past every stamp on the board. The
@@ -20392,7 +20417,8 @@ export function buildSpellContext(
             target: TargetSelection,
             sourceCardId: string,
             abilityId: string,
-            duration: DurationSpec
+            duration: DurationSpec,
+            payload?: TriggerGrantPayload
         ): void {
             if (target.type !== "permanent") return;
             const found = findOnBattlefield(state, target.id);
@@ -20405,6 +20431,8 @@ export function buildSpellContext(
                     duration: resolveDuration(duration, item.castById, state),
                     // CR 613.7 timestamp — see `grantActivatedAbility`.
                     seq: allocStaticTimestamp(state),
+                    // CR 611.2c (issue #3379) — frozen at this resolution.
+                    ...(payload ? { payload: { ...payload } } : {}),
                 },
             ];
         },
@@ -20419,12 +20447,14 @@ export function buildSpellContext(
         grantTriggeredAbilityPermanent(
             target: TargetSelection,
             sourceCardId: string,
-            abilityId: string
+            abilityId: string,
+            payload?: TriggerGrantPayload
         ): void {
             if (target.type === "spell") {
                 stampSpellEntryGrant(state, target.id, {
                     sourceCardId,
                     abilityId,
+                    ...(payload ? { payload: { ...payload } } : {}),
                 });
                 return;
             }
@@ -20439,13 +20469,22 @@ export function buildSpellContext(
                     g.sourceCardId === sourceCardId &&
                     g.abilityId === abilityId &&
                     g.duration === undefined &&
-                    g.auraId === undefined
+                    g.auraId === undefined &&
+                    samePayload(g.payload, payload)
             );
             if (already) return;
             found.card.grantedTriggeredAbilities = [
                 ...(found.card.grantedTriggeredAbilities ?? []),
-                // CR 613.7 timestamp — see `grantActivatedAbility`.
-                { sourceCardId, abilityId, seq: allocStaticTimestamp(state) },
+                {
+                    sourceCardId,
+                    abilityId,
+                    // CR 613.7 timestamp — see `grantActivatedAbility`.
+                    seq: allocStaticTimestamp(state),
+                    // CR 611.2c (issue #3379) — frozen at this resolution,
+                    // never re-derived: a later control change of either the
+                    // granting object or this permanent leaves it put.
+                    ...(payload ? { payload: { ...payload } } : {}),
+                },
             ];
         },
         // CR 508.1d / 613.1f (issue #1972) — grants "This creature attacks

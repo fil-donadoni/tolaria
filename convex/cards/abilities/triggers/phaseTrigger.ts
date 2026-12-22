@@ -151,6 +151,17 @@ export interface PhaseTriggerArgs {
 }
 
 export function phaseTrigger(args: PhaseTriggerArgs): TriggeredAbility {
+    // CR 611.2c (issue #3379) — a bound-player scope reads the grant's frozen
+    // payload, which only the Effect Script path re-binds at resolution
+    // (`runDelayedTriggerBody`); an imperative body would have no way to read
+    // it and would silently act on someone else.
+    const boundKey =
+        typeof args.scope === "object" ? args.scope.boundPlayer : undefined;
+    if (boundKey !== undefined && !args.effects) {
+        throw new Error(
+            `phaseTrigger "${args.id}": a { boundPlayer } scope needs an effects[] body — only an Effect Script re-binds the grant's frozen payload (CR 611.2c)`
+        );
+    }
     return withTriggerGate(
         {
             id: args.id,
@@ -173,12 +184,21 @@ export function phaseTrigger(args: PhaseTriggerArgs): TriggeredAbility {
                 ? { targetRequirement: args.targetRequirement }
                 : {}),
             ...(args.aiEffects ? { aiEffects: args.aiEffects } : {}),
-            matches: (event, self, state) => {
+            ...(boundKey !== undefined
+                ? { payloadBindings: { [boundKey]: "player" as const } }
+                : {}),
+            matches: (event, self, state, grantPayload) => {
                 if (event.type !== "PHASE_BEGIN") return false;
                 if (!(args.phases ?? [args.phase]).includes(event.phase))
                     return false;
                 if (
-                    resolvePhaseScope(args.scope, event, self, state) === null
+                    resolvePhaseScope(
+                        args.scope,
+                        event,
+                        self,
+                        state,
+                        grantPayload
+                    ) === null
                 ) {
                     return false;
                 }
@@ -252,6 +272,9 @@ function resolveScopeFromCtx(
     scope: TriggerScope,
     ctx: SpellContext
 ): string | null {
+    // CR 611.2c — a bound-player scope always carries an Effect Script (the
+    // factory refuses anything else), which never reaches this path.
+    if (typeof scope === "object") return null;
     if (scope === "your") return ctx.controller;
     if (scope === "host-controller") {
         const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
@@ -277,6 +300,8 @@ function resolveScopeAtResolve(
     event: PhaseBeginEvent,
     ctx: SpellContext
 ): string | null {
+    // CR 611.2c — unreachable for a bound-player scope, as above.
+    if (typeof scope === "object") return null;
     if (scope === "each") return event.activePlayerId;
     if (scope === "your") return ctx.controller;
     if (scope === "opponents" || scope === "chosen-player")
