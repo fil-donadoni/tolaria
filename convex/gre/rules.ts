@@ -45,6 +45,8 @@ import {
     liveStaticDefinition,
     primaryManaTapOptions,
     isAppendedSacrificeManaTapOption,
+    ADDITIONAL_LAND_DROP_ABILITY,
+    GRAVEYARD_LAND_PLAY_ABILITY,
 } from "./constants";
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { STATIC_EFFECT_CTX, getEffectivePower } from "./layers";
@@ -261,8 +263,25 @@ export function getExtraLandDrops(
         const card = cardList[i];
         const def = liveStaticDefinition(card);
         if (def) extra += extraLandDropsOf(def, card);
+        // CR 113.1 + CR 611.2a — an additional land a resolving effect
+        // GRANTED to this permanent: one drop per occurrence in its live
+        // (layer-6) ability multiset.
+        extra += countAbility(
+            card.staticAbilities,
+            ADDITIONAL_LAND_DROP_ABILITY
+        );
     }
     return extra;
+}
+
+function countAbility(
+    abilities: readonly string[] | undefined,
+    ability: string
+): number {
+    let count = 0;
+    const list = abilities ?? [];
+    for (let i = 0; i < list.length; i++) if (list[i] === ability) count++;
+    return count;
 }
 
 /** CR 305.2 — the number of lands `player` can play this turn: one, raised
@@ -300,6 +319,12 @@ export function getGraveyardPlayPermissions(
     const cardList = player.battlefield;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
+        // CR 305.1 + CR 611.2a — "You may play lands from your graveyard"
+        // GRANTED to this permanent by a resolving effect: read off its live
+        // (layer-6) ability multiset, so it ends with the permanent or its
+        // abilities (CR 613.1f).
+        if (card.staticAbilities?.includes(GRAVEYARD_LAND_PLAY_ABILITY))
+            live.push({ actions: ["play-land"], sourceId: card.id });
         // Registry precheck (issue #10755): a permanent whose definition
         // declares no graveyard-cast grant is passed over without a
         // definition lookup.

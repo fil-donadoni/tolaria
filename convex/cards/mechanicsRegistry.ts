@@ -3414,6 +3414,16 @@ export const ENGINE_INTERNAL_MARKERS: EngineInternalMarker[] = [
         note: 'Per-permanent "you may choose not to untap this" rules text — phases.ts untap step. Not a named CR keyword.',
     },
     {
+        id: "additional-land-drop",
+        binding: "additional-land-drop",
+        note: "CR 305.2 — \"You may play an additional land on each of your turns\" GRANTED to one permanent by a resolving effect (`grantAbility`'s keyword leg, CR 611.2a). Each occurrence in the recipient's live ability multiset adds one land drop for its controller (`getExtraLandDrops`, gre/rules.ts). A printed card declares `extraLandDrops` instead. Not a named CR keyword.",
+    },
+    {
+        id: "play-lands-from-graveyard",
+        binding: "play-lands-from-graveyard",
+        note: 'CR 305.1 — "You may play lands from your graveyard" GRANTED to one permanent by a resolving effect (`grantAbility`\'s keyword leg, CR 611.2a). While the recipient has it, its controller holds an unlimited play-land graveyard permission sourced at the recipient (`getGraveyardPlayPermissions`, gre/rules.ts). A printed card declares `graveyardPlayPermission` instead. Not a named CR keyword.',
+    },
+    {
         id: "minimum-blockers",
         bindingPattern: /^minimum-blockers:\d+$/,
         note: 'CR 509.1b minimum-blocker requirement — "This creature can\'t be blocked except by N or more creatures" as plain rules text with no keyword name of its own (LTR Troll of Khazad-dûm, N = 3; issue #1839). MENACE (CR 702.111a) is the N = 2 case that DOES have a keyword, so it keeps its own registry row and declares "menace"; this marker is the generic form. Both are rows in `MINIMUM_BLOCKER_RULES` (convex/gre/combatRegistry.ts) and `describeMinimumBlockers` takes the MAX over every matching row (CR 509.1b applies every restriction), read by `getMinimumBlockers` → `validateMinimumBlockers` (blocker-confirm, convex/game.ts) and by the bot\'s legal-block enumerator (convex/gre/moves.ts). Not a named CR keyword.',

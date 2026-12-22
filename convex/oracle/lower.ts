@@ -692,6 +692,7 @@ function lowerLine(
             // CR 113.1a — templates the ability's own text grants; committed
             // to the card only once the whole ability has lowered.
             const granted: ActivatedAbility[] = [];
+            const grantedTriggered: TriggerDescriptor[] = [];
             const lowered = lowerActivatedAbility({
                 id,
                 oracleText: parsed.line,
@@ -716,17 +717,29 @@ function lowerLine(
                     );
                     if (!template.ok)
                         return { ok: false, reason: template.reason };
-                    if (template.kind !== "activated")
+                    if (template.kind === "triggered") {
+                        grantedTriggered.push(template.ability);
                         return {
-                            ok: false,
-                            reason: "a granted triggered ability here",
+                            ok: true,
+                            value: {
+                                id: template.ability.id,
+                                kind: "triggered" as const,
+                            },
                         };
+                    }
                     granted.push(template.ability);
-                    return { ok: true, value: template.ability.id };
+                    return {
+                        ok: true,
+                        value: {
+                            id: template.ability.id,
+                            kind: "activated" as const,
+                        },
+                    };
                 },
             });
             if (!lowered.ok) return lowered.reason;
             acc.grantTemplates.push(...granted);
+            acc.triggeredGrantTemplates.push(...grantedTriggered);
             acc.activatedAbilities.push(lowered.ability);
             return null;
         }

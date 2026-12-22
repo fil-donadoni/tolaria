@@ -150,7 +150,7 @@ export const vibrance = defineCard(() => ({
 // already existed (issue #1746, CR 611.2a), the live-object `objectMatchesFilter`
 // predicate (#1747), guild-hybrid pips payable with mana (#1738/#1739) and
 // player-quality protection (#1748) — no card-shaped primitive at all.
-// hand-tail: {1}{G/W}{G/W}: If this creature is a Scout, it becomes a Kithkin Soldier with base power and toughness 4/5. (#8505)
+// hand-tail: {3}{G/W}{G/W}{G/W}: If this creature is a Soldier, it becomes a Kithkin Avatar with base power and toughness 7/8 and protection from each of your opponents. (#8505)
 export const figureOfFable = defineCard(() => ({
     id: "e0ef33dd-5f6d-48fa-8ef6-a8092868d50f",
     name: "Figure of Fable",
@@ -189,7 +189,7 @@ export const figureOfFable = defineCard(() => ({
                 "{1}{G/W}{G/W}: If this creature is a Scout, it becomes a Kithkin Soldier with base power and toughness 4/5.",
             cost: {
                 mana: {
-                    generic: 1,
+                    X: 1,
                     hybrid: [
                         ["G", "W"],
                         ["G", "W"],

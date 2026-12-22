@@ -45,7 +45,11 @@ import type {
     TargetRequirement,
 } from "../cards/types";
 import { CARD_TYPES, PERMANENT_TYPES } from "../cards/types";
-import { LAND_SUBTYPE_MANA } from "../gre/constants";
+import {
+    ADDITIONAL_LAND_DROP_ABILITY,
+    GRAVEYARD_LAND_PLAY_ABILITY,
+    LAND_SUBTYPE_MANA,
+} from "../gre/constants";
 import type { PermanentFilter } from "../cards/filters";
 import {
     chooseColorEffects,
@@ -196,13 +200,17 @@ export interface SiteOptions {
     readonly selfName: string;
     /**
      * CR 113.1a — registers an ability granted in quotation marks on the
-     * card's `grantTemplates[]` and returns its template id. Absent = the
+     * card's `grantTemplates[]` (activated) or `triggeredGrantTemplates[]`
+     * (triggered) and returns its template id and which list holds it. Absent = the
      * site cannot carry a granted template, and the sentence is refused.
      */
     readonly grantQuotedAbility?: (quoted: {
         readonly text: string;
         readonly ability: QuotedAbilityIR;
-    }) => Lowered<string>;
+    }) => Lowered<{
+        readonly id: string;
+        readonly kind: "activated" | "triggered";
+    }>;
     /**
      * CR 702.33e — the kicker costs this site's card prints, with their ids.
      *
@@ -3174,7 +3182,11 @@ function lowerSentenceBody(
                         );
                     const id = site.grantQuotedAbility(quoted);
                     if (!id.ok) return id;
-                    grantedActivatedId = id.value;
+                    if (id.value.kind !== "activated")
+                        return unlowerable(
+                            "an animation grants an activated ability only"
+                        );
+                    grantedActivatedId = id.value.id;
                 }
                 return lowered([
                     {
@@ -8191,6 +8203,15 @@ function lowerFrameChain(
                 return unlowerable(
                     '"new targets for the copy" follows no copy of a target spell'
                 );
+            // CR 205.1a + CR 613.4b + CR 113.1a — a level-ladder rung: the
+            // source's creature types are replaced, its base P/T set and each
+            // quoted ability granted, all with no duration (CR 611.2a).
+            case "becomeSubtypes": {
+                const read = lowerBecomeSubtypes(frame, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             // CR 115.7d — "it" reads the one spell announced before it. No
             // "may" gate: declining the offer leaves the targets unchanged.
             case "chooseNewTargets": {
@@ -9065,6 +9086,65 @@ export function laterAntecedents(
     return later;
 }
 
+/** The Ops of a `becomeSubtypes` frame, every one on `$source`. */
+function lowerBecomeSubtypes(
+    frame: Extract<FrameIR, { frame: "becomeSubtypes" }>,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const source = { ref: "$source" } as const;
+    const ops: EffectOp[] = [
+        { op: "setSubtype", target: source, subtypes: [...frame.subtypes] },
+    ];
+    if (frame.basePT !== undefined)
+        ops.push({
+            op: "setBasePT",
+            target: source,
+            power: frame.basePT.power,
+            toughness: frame.basePT.toughness,
+        });
+    for (const grant of frame.grants) {
+        switch (grant.kind) {
+            case "graveyard-land-play":
+                ops.push({
+                    op: "grantAbility",
+                    target: source,
+                    ability: GRAVEYARD_LAND_PLAY_ABILITY,
+                });
+                break;
+            case "additional-land-drop":
+                ops.push({
+                    op: "grantAbility",
+                    target: source,
+                    ability: ADDITIONAL_LAND_DROP_ABILITY,
+                });
+                break;
+            case "quoted": {
+                if (site.grantQuotedAbility === undefined)
+                    return unlowerable(
+                        "a quoted ability granted where no card template can carry it"
+                    );
+                const template = site.grantQuotedAbility(grant);
+                if (!template.ok) return template;
+                ops.push(
+                    template.value.kind === "triggered"
+                        ? {
+                              op: "grantAbility",
+                              target: source,
+                              grantedTriggeredId: template.value.id,
+                          }
+                        : {
+                              op: "grantAbility",
+                              target: source,
+                              grantedActivatedId: template.value.id,
+                          }
+                );
+                break;
+            }
+        }
+    }
+    return lowered(ops);
+}
+
 /**
  * CR 608.2c — a gate's condition as an `if` predicate, read as the spell
  * resolves.
@@ -9184,6 +9264,12 @@ function gatePredicate(
                 right: 1,
             });
         }
+        // CR 608.2c — the source's own creature type, read as it resolves.
+        case "self-is":
+            return lowered({
+                objectMatchesFilter: { ref: "$source" },
+                filter: { subtype: condition.subtype },
+            });
         case "that-creature-is": {
             const introduced = walk.introduced;
             if (introduced === null || !introduced.creature)
