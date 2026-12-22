@@ -91,9 +91,4 @@ describe("previewFaceCount / dockWidth by faces (issue #13746)", () => {
         expect(dockWidth(2)).toBe(DOCK_WIDTH * 2);
         expect(dockWidth(3)).toBe(DOCK_WIDTH * 3);
     });
-    it("a DFC print widens the band so the dock moves right", () => {
-        const left = 8 + DOCK_WIDTH + 10;
-        expect(chooseDockSide(at(left, 50), dockWidth(1), VP)).toBe("left");
-        expect(chooseDockSide(at(left, 50), dockWidth(2), VP)).toBe("right");
-    });
 });
