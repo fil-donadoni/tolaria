@@ -359,6 +359,27 @@ export function selfAnimateOp(
     );
 }
 
+/** Whether `ability` turns its own source into a creature for LONGER than this
+ *  turn: some self-`animate` in its script, at any depth, carries no
+ *  within-turn duration (Great Hall of the Biblioplex's "it becomes a 2/4
+ *  Wizard creature", with no "until end of turn"). Such a body is lasting
+ *  material, not a body bought for this turn's combat, so the window
+ *  readings below do not judge it. A script-less ability reads false. */
+export function selfAnimationOutlivesTurn(ability: ActivatedAbility): boolean {
+    const visit = (ops: readonly EffectOp[]): boolean =>
+        ops.some((op) => {
+            if (
+                op.op === "animate" &&
+                (op.target as { ref?: string }).ref === "$source" &&
+                !WITHIN_TURN_DURATION_PHASES.has(op.duration?.phase ?? "")
+            ) {
+                return true;
+            }
+            return childOpArrays(op).some(visit);
+        });
+    return ability.effects !== undefined && visit(ability.effects);
+}
+
 /** Whether activating the `animatesSelf` `ability` of `source` NOW, by `pid`,
  *  buys a body that can still fight this turn in a window where activating
  *  LATER would lose that use (issue #7705). An animation buys a creature body
