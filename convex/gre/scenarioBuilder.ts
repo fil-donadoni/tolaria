@@ -3342,6 +3342,9 @@ export function buildStateFromScenario(
     state.monarchCrownings = undefined;
     state.monarchReturnWatch = undefined;
     state.cityBlessingIds = undefined;
+    // CR 731.1 — likewise the game's own day/night designation (`spec.dayNight`).
+    state.dayNight = undefined;
+    state.previousTurnActiveSpells = undefined;
     // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
     // effect left behind are re-seeded from the spec below
     // (`seedPlayerRestrictions`), never inherited from the loaded game. The
@@ -11222,6 +11225,8 @@ function lowerPlayerDesignations(
     }
 
     if (state.monarchId !== undefined) spec.monarch = seatOf(state.monarchId);
+    // CR 731.1 — the game's own designation, seatless.
+    if (state.dayNight !== undefined) spec.dayNight = state.dayNight;
     if (state.monarchCrownings) spec.monarchCrownings = state.monarchCrownings;
 
     const watches = state.monarchReturnWatch ?? [];
@@ -11307,6 +11312,7 @@ function seedPlayerDesignations(
         putEmblemIntoCommandZone(state, entry.emblem, seat(entry.owner));
     }
     if (spec.monarch) state.monarchId = seat(spec.monarch);
+    if (spec.dayNight) state.dayNight = spec.dayNight;
     if (spec.monarchCrownings) state.monarchCrownings = spec.monarchCrownings;
     const blessed: string[] = [];
     if (spec.cityBlessing?.me) blessed.push(me.id);

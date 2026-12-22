@@ -684,6 +684,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "exile-graveyard",
     "exile-graveyard-and-library-copies",
     "exile-same-name-library-copies",
+    "exile-then-per-creature-card",
     "put-back",
     "draw-put-back",
     "shuffle-self-into-library",
@@ -873,6 +874,19 @@ export type EffectSentenceIR =
      */
     | {
           readonly kind: "named-card-reveal-gate";
+          readonly effect: EffectSentenceIR;
+      }
+    /**
+     * CR 608.2c + CR 608.2h — "Exile <target cards from a graveyard>." and the
+     * sentence reading what it exiled: "If a creature card was exiled this
+     * way, <effect>" (`each: false`, over one target) or "For each creature
+     * card exiled this way, <effect>" (`each: true`). Folded by
+     * `assembleSentences`; the second sentence alone names no exiled card.
+     */
+    | {
+          readonly kind: "exile-then-per-creature-card";
+          readonly exile: EffectSentenceIR;
+          readonly each: boolean;
           readonly effect: EffectSentenceIR;
       }
     /** CR 107.3f (issue #4529) — "You may pay {X}. If you do, <effect>": the
@@ -2786,6 +2800,16 @@ export type SentenceIR =
           readonly role: "pair-fate";
           readonly fate: PairFateIR;
           readonly awaitsReturnOther?: true;
+      }
+    /**
+     * CR 608.2c — "If a creature card was exiled this way, <effect>" / "For
+     * each creature card exiled this way, <effect>": reads the exile of the
+     * sentence before it, and is folded with it (`exile-then-per-creature-card`).
+     */
+    | {
+          readonly role: "exiled-creature-card-gate";
+          readonly each: boolean;
+          readonly effect: EffectSentenceIR;
       }
     /** CR 400.3 — "Return the other to its owner's hand.", the unpicked one. */
     | { readonly role: "pair-return-other" }
@@ -5352,6 +5376,24 @@ export function assembleSentences(
             effects.push(...sentence.effects);
             continue;
         }
+        // CR 608.2c — "exiled this way" is the exile of the sentence right
+        // before it; whether that was announced graveyard cards is the
+        // lowering's to check, on the moves it wrote.
+        if (sentence.role === "exiled-creature-card-gate") {
+            const previous = effects.pop();
+            if (previous === undefined)
+                return {
+                    ok: false,
+                    reason: '"exiled this way" follows no exile',
+                };
+            effects.push({
+                kind: "exile-then-per-creature-card",
+                exile: previous,
+                each: sentence.each,
+                effect: sentence.effect,
+            });
+            continue;
+        }
         // CR 608.2c — "For each card exiled this way, search …" reads the
         // graveyard exile of the sentence before it, and nothing else.
         if (sentence.effect.kind === "exile-same-name-library-copies") {
@@ -7485,6 +7527,11 @@ const DELAYED_REMOVAL_NEXT_END_STEP =
 const NAME_THEN_REVEAL_RANDOM =
     /^Choose a card name, then reveal a card at random from your hand$/;
 /** CR 201.2a — the gate sentence that reads it back. */
+/** CR 608.2c — the two sentences reading the creature cards just exiled. */
+const IF_CREATURE_CARD_EXILED =
+    /^If a creature card was exiled this way, (.+)$/;
+const FOR_EACH_CREATURE_CARD_EXILED =
+    /^For each creature card exiled this way, (.+)$/;
 const IF_REVEALED_HAS_CHOSEN_NAME = /^If that card has the chosen name, (.+)$/;
 const NAME_CARD =
     /^Choose a (nonland )?card name( other than a basic land card name)?$/;
@@ -8591,6 +8638,23 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 role: "modifier" as const,
                 modifier: { kind: "destroy-countered-source" as const },
             });
+        const exiledCreature =
+            span.match(IF_CREATURE_CARD_EXILED) ??
+            span.match(FOR_EACH_CREATURE_CARD_EXILED);
+        if (exiledCreature !== null) {
+            const inner = sentenceRule.run(capitalise(exiledCreature[1]!), ctx);
+            if (!inner.ok) return inner;
+            if (inner.value.role !== "effect")
+                return fail(
+                    '"exiled this way" feeds a plain effect sentence',
+                    span
+                );
+            return ok({
+                role: "exiled-creature-card-gate" as const,
+                each: FOR_EACH_CREATURE_CARD_EXILED.test(span),
+                effect: inner.value.effect,
+            });
+        }
         // CR 701.19c — "A creature destroyed this way" is the anaphoric noun
         // phrase for the one object the previous destroy destroyed (Damn); the
         // fold checks the noun against that destroy.

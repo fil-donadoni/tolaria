@@ -5257,6 +5257,8 @@ function lowerSentenceBody(
                 },
             ]);
         }
+        case "exile-then-per-creature-card":
+            return lowerExileThenPerCreatureCard(sentence, walk, site);
         case "exile-same-name-library-copies":
             return unlowerable(
                 '"For each card exiled this way, search … same name" follows no graveyard exile'
@@ -9173,6 +9175,72 @@ function gatedSentence(
     if (walk.actedOn !== actedOn) walk.gatedRemoval = true;
     walk.actedOn = actedOn;
     return inner;
+}
+
+/**
+ * CR 608.2c + CR 608.2h — "Exile <target cards from a graveyard>. If a creature
+ * card was exiled this way, <effect>" / "For each creature card exiled this way,
+ * <effect>". Each announced slot's move binds the card as it last was in the
+ * graveyard, and nothing when its target was gone (CR 608.2b); the effect then
+ * runs once behind each bind that was a creature card. The "if" form over
+ * several targets would run it more than once, so it is refused there.
+ */
+function lowerExileThenPerCreatureCard(
+    sentence: Extract<
+        EffectSentenceIR,
+        { kind: "exile-then-per-creature-card" }
+    >,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const from = walk.targets.requirements().length;
+    const exile = lowerSentence(sentence.exile, walk, site);
+    if (!exile.ok) return exile;
+    const announced = walk.targets.requirements().slice(from);
+    if (announced.length !== 1 || announced[0]!.zone !== "graveyard")
+        return unlowerable(
+            '"exiled this way" follows no exile of target cards from a graveyard'
+        );
+    const binds: string[] = [];
+    const moves: EffectOp[] = [];
+    for (const op of exile.value) {
+        if (
+            op.op !== "moveZone" ||
+            op.to !== "exile" ||
+            !("target" in op) ||
+            !("target" in op.target) ||
+            op.bind !== undefined
+        )
+            return unlowerable(
+                '"exiled this way" follows a sentence that does more than exile its targets'
+            );
+        const bind = walk.nextBind("exiled");
+        binds.push(bind);
+        moves.push({ ...op, bind });
+    }
+    if (!sentence.each && binds.length !== 1)
+        return unlowerable(
+            '"If a creature card was exiled this way" reads one exiled card'
+        );
+    const inner = gatedSentence(sentence.effect, walk, site);
+    if (!inner.ok) return inner;
+    if (walk.targets.requirements().length !== from + 1)
+        return unlowerable(
+            'an effect behind "exiled this way" announces a target of its own'
+        );
+    return lowered([
+        ...moves,
+        ...binds.map(
+            (bind): EffectOp => ({
+                op: "if",
+                predicate: {
+                    boundMatchesFilter: { ref: bind },
+                    filter: { type: "Creature" },
+                },
+                then: structuredClone(inner.value),
+            })
+        ),
+    ]);
 }
 
 /**

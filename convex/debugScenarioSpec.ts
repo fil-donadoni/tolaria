@@ -3105,6 +3105,8 @@ export const scenarioSpecValidator = v.object({
     ...scenarioPlayerRestrictionFields,
     ...scenarioClientAutomationFields,
     ...scenarioCastPermissionFields,
+    // CR 731.1 — the game's day/night designation. Omitted means neither.
+    dayNight: v.optional(v.union(v.literal("day"), v.literal("night"))),
     // CR 702.131c — the seats that have the city's blessing. Omitted means
     // neither.
     cityBlessing: v.optional(
@@ -4766,6 +4768,8 @@ export type ScenarioSpec = {
     /** CR 725.3 / 610.3 — the "until an opponent becomes the monarch"
      *  watches. See `scenarioMonarchReturnWatchValidator`. */
     monarchReturnWatch?: ScenarioMonarchReturnWatch[];
+    /** CR 731.1 — day or night; omitted means neither. */
+    dayNight?: "day" | "night";
     /** CR 702.131c — the seats that have the city's blessing. */
     cityBlessing?: { me?: boolean; opp?: boolean };
     /** CR 601.3 / 514.2 — the "can't cast spells this turn" locks. See
@@ -8518,6 +8522,9 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
     // CR 725.1 / 725.3 — the monarch's seat, the crown-change count and the
     // watches, each entry kept or dropped whole.
     set(spec, "monarch", pickSeat(raw.monarch));
+    // CR 731.1 — the day/night designation.
+    if (raw.dayNight === "day" || raw.dayNight === "night")
+        spec.dayNight = raw.dayNight;
     set(spec, "monarchCrownings", pickNumber(raw.monarchCrownings));
     if (Array.isArray(raw.monarchReturnWatch)) {
         const watches = raw.monarchReturnWatch.flatMap(

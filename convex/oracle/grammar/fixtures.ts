@@ -18967,4 +18967,200 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    // CR 608.2c / 608.2h — "exiled this way" reads the bind each exile leaves:
+    // the "if" form over one target (front face), the "for each" form over two
+    // (back face), and the two keyword lines of CR 702.145.
+    {
+        rule: "effect clause",
+        card: {
+            name: "Graveyard Trespasser // Graveyard Glutton",
+            manaCost: "",
+            typeLine: "Creature — Human Werewolf // Creature — Werewolf",
+            oracleText: "",
+            oracleId: "0bbd6cad-9b6f-45a6-9f2e-d7b4853586ae",
+            layout: "transform",
+            faces: [
+                {
+                    name: "Graveyard Trespasser",
+                    manaCost: "{2}{B}",
+                    typeLine: "Creature — Human Werewolf",
+                    oracleText:
+                        "Ward—Discard a card.\nWhenever this creature enters or attacks, exile up to one target card from a graveyard. If a creature card was exiled this way, each opponent loses 1 life and you gain 1 life.\nDaybound (If a player casts no spells during their own turn, it becomes night next turn.)",
+                    power: "3",
+                    toughness: "3",
+                    colors: ["B"],
+                },
+                {
+                    name: "Graveyard Glutton",
+                    manaCost: "",
+                    typeLine: "Creature — Werewolf",
+                    oracleText:
+                        "Ward—Discard a card.\nWhenever this creature enters or attacks, exile up to two target cards from graveyards. For each creature card exiled this way, each opponent loses 1 life and you gain 1 life.\nNightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)",
+                    power: "4",
+                    toughness: "4",
+                    colors: ["B"],
+                },
+            ],
+        },
+        expected: {
+            name: "Graveyard Trespasser",
+            types: ["Creature"],
+            subtypes: ["Human", "Werewolf"],
+            manaCost: {
+                X: 2,
+                B: 1,
+            },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Ward—Discard a card.\nWhenever this creature enters or attacks, exile up to one target card from a graveyard. If a creature card was exiled this way, each opponent loses 1 life and you gain 1 life.\nDaybound (If a player casts no spells during their own turn, it becomes night next turn.)",
+            staticAbilities: ["ward—discard a card", "daybound"],
+            triggerDescriptors: [
+                {
+                    id: "graveyard-trespasser-trigger",
+                    oracleText:
+                        "Whenever this creature enters or attacks, exile up to one target card from a graveyard. If a creature card was exiled this way, each opponent loses 1 life and you gain 1 life.",
+                    head: {
+                        kind: "enters-or-attacks",
+                    },
+                    targetRequirement: {
+                        type: "card",
+                        count: {
+                            min: 0,
+                            max: 1,
+                        },
+                        zone: "graveyard",
+                        controller: "any",
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: {
+                                target: 0,
+                            },
+                            to: "exile",
+                            bind: "$exiled1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                boundMatchesFilter: {
+                                    ref: "$exiled1",
+                                },
+                                filter: {
+                                    type: "Creature",
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "loseLife",
+                                    player: "opponent",
+                                    amount: 1,
+                                },
+                                {
+                                    op: "gainLife",
+                                    player: "controller",
+                                    amount: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            backFace: {
+                name: "Graveyard Glutton",
+                types: ["Creature"],
+                subtypes: ["Werewolf"],
+                power: 4,
+                toughness: 4,
+                colors: ["B"],
+                staticAbilities: ["ward—discard a card", "nightbound"],
+                triggerDescriptors: [
+                    {
+                        id: "graveyard-glutton-trigger",
+                        oracleText:
+                            "Whenever this creature enters or attacks, exile up to two target cards from graveyards. For each creature card exiled this way, each opponent loses 1 life and you gain 1 life.",
+                        head: {
+                            kind: "enters-or-attacks",
+                        },
+                        targetRequirement: {
+                            type: "card",
+                            count: {
+                                min: 0,
+                                max: 2,
+                            },
+                            zone: "graveyard",
+                            controller: "any",
+                        },
+                        effects: [
+                            {
+                                op: "moveZone",
+                                target: {
+                                    target: 0,
+                                },
+                                to: "exile",
+                                bind: "$exiled1",
+                            },
+                            {
+                                op: "moveZone",
+                                target: {
+                                    target: 1,
+                                },
+                                to: "exile",
+                                bind: "$exiled2",
+                            },
+                            {
+                                op: "if",
+                                predicate: {
+                                    boundMatchesFilter: {
+                                        ref: "$exiled1",
+                                    },
+                                    filter: {
+                                        type: "Creature",
+                                    },
+                                },
+                                then: [
+                                    {
+                                        op: "loseLife",
+                                        player: "opponent",
+                                        amount: 1,
+                                    },
+                                    {
+                                        op: "gainLife",
+                                        player: "controller",
+                                        amount: 1,
+                                    },
+                                ],
+                            },
+                            {
+                                op: "if",
+                                predicate: {
+                                    boundMatchesFilter: {
+                                        ref: "$exiled2",
+                                    },
+                                    filter: {
+                                        type: "Creature",
+                                    },
+                                },
+                                then: [
+                                    {
+                                        op: "loseLife",
+                                        player: "opponent",
+                                        amount: 1,
+                                    },
+                                    {
+                                        op: "gainLife",
+                                        player: "controller",
+                                        amount: 1,
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+                oracleText:
+                    "Ward—Discard a card.\nWhenever this creature enters or attacks, exile up to two target cards from graveyards. For each creature card exiled this way, each opponent loses 1 life and you gain 1 life.\nNightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)",
+            },
+        },
+    },
 ]);

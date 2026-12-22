@@ -1,0 +1,329 @@
+// Daybound / nightbound and the day/night designation.
+//   CR 702.145b/e — the static abilities: enters transformed at night, turns
+//     with the designation, and can't transform any other way.
+//   CR 702.145c/d/f/g — the "any time" checks.
+//   CR 731.1 / 731.2, 502.2 — the designation and its untap-step check.
+import { describe, it, expect } from "vitest";
+import type { CardInstanceState, GameState } from "../state";
+import {
+    buildSpellContext,
+    createTokenPermanents,
+    emitPermanentEntered,
+    phaseInBundle,
+    resolveTopOfStack,
+} from "../state";
+import { advancePhase } from "../phases";
+import { checkStateBasedActions } from "../sba";
+import { becomeDayOrNight, checkDayNight } from "../dayNight";
+import { applyCopy } from "../copy";
+import { compactState, expandState } from "../serialize";
+import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
+import { registerTokenDefinition } from "../../cards";
+import type { CardDefinition, CardType } from "../../cards/types";
+import { projectPublicState } from "../../gameProjections";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    pushSpell,
+} from "../../cards/__tests__/setup.helper";
+
+const WOLF = "test-daybound-front-702-145";
+const WOLF_DEF = {
+    id: WOLF,
+    name: "Test Villager",
+    rarity: "common",
+    manaCost: { G: 1 },
+    types: ["Creature"] as CardType[],
+    subtypes: ["Human", "Werewolf"],
+    power: 2,
+    toughness: 2,
+    staticAbilities: ["daybound"],
+    backFace: {
+        name: "Test Howler",
+        types: ["Creature"] as CardType[],
+        subtypes: ["Werewolf"],
+        colors: ["G"],
+        power: 4,
+        toughness: 4,
+        staticAbilities: ["nightbound"],
+    },
+} as unknown as CardDefinition;
+registerTokenDefinition(WOLF_DEF);
+
+const CLONE = "test-single-faced-702-145";
+registerTokenDefinition({
+    id: CLONE,
+    name: "Test Single-Faced",
+    rarity: "common",
+    manaCost: {},
+    types: ["Creature"],
+    power: 0,
+    toughness: 1,
+} as unknown as CardDefinition);
+
+const wolf = (id: string, controllerId = "p1") =>
+    makeInstance(WOLF, {
+        id,
+        controllerId,
+        ownerId: controllerId,
+        types: ["Creature"],
+        subtypes: ["Human", "Werewolf"],
+        power: 2,
+        toughness: 2,
+        staticAbilities: ["daybound"],
+    });
+
+function board(
+    p1: CardInstanceState[],
+    p2: CardInstanceState[] = [],
+    over: Partial<GameState> = {}
+): GameState {
+    return makeState({
+        players: [
+            makePlayer("p1", { battlefield: p1 }),
+            makePlayer("p2", { battlefield: p2 }),
+        ],
+        ...over,
+    });
+}
+const find = (state: GameState, id: string) =>
+    state.players.flatMap((p) => p.battlefield).find((c) => c.id === id)!;
+
+describe("the designation comes from the keywords (CR 702.145d/g, 731.1)", () => {
+    it("starts as neither and becomes day once a daybound permanent is controlled", () => {
+        const empty = board([]);
+        checkDayNight(empty);
+        expect(empty.dayNight).toBeUndefined();
+
+        const state = board([wolf("w")]);
+        checkDayNight(state);
+        expect(state.dayNight).toBe("day");
+        expect(find(state, "w").transformed).toBeUndefined();
+    });
+
+    it("the state-based sweep and a permanent entering both reach the check", () => {
+        const swept = board([wolf("w")]);
+        checkStateBasedActions(swept);
+        expect(swept.dayNight).toBe("day");
+
+        const entered = board([wolf("w")]);
+        emitPermanentEntered(entered, find(entered, "w"));
+        expect(entered.dayNight).toBe("day");
+    });
+
+    it("nightbound alone makes it night; beside a daybound permanent it is day", () => {
+        const howler = () =>
+            makeInstance(CLONE, {
+                id: "h",
+                controllerId: "p1",
+                ownerId: "p1",
+                types: ["Creature"],
+                staticAbilities: ["nightbound"],
+            });
+        const alone = board([howler()]);
+        checkDayNight(alone);
+        expect(alone.dayNight).toBe("night");
+
+        const both = board([howler()], [wolf("w", "p2")]);
+        checkDayNight(both);
+        expect(both.dayNight).toBe("day");
+    });
+});
+
+describe("permanents turn with the designation (CR 702.145b/c/e/f)", () => {
+    it("turns every daybound permanent, both seats, and back again", () => {
+        const state = board([wolf("a")], [wolf("b", "p2")], {
+            dayNight: "day",
+        });
+        becomeDayOrNight(state, "night");
+        for (const id of ["a", "b"]) {
+            expect(find(state, id)).toMatchObject({
+                transformed: true,
+                power: 4,
+                staticAbilities: ["nightbound"],
+            });
+        }
+        expect(
+            state.pendingEvents?.filter(
+                (e) => e.type === "PERMANENT_TRANSFORMED"
+            )
+        ).toHaveLength(2);
+        becomeDayOrNight(state, "day");
+        for (const id of ["a", "b"]) {
+            expect(find(state, id).transformed).toBeUndefined();
+            expect(find(state, id).power).toBe(2);
+        }
+    });
+
+    it("a front-face daybound permanent phasing in at night turns at once", () => {
+        const w = wolf("w");
+        const state = board([], [], {
+            dayNight: "night",
+            phasedOut: [
+                { id: "w", cards: [w] },
+            ] as unknown as GameState["phasedOut"],
+        });
+        phaseInBundle(state, "w");
+        expect(find(state, "w").transformed).toBe(true);
+    });
+
+    it("no other instruction transforms it", () => {
+        const state = board([wolf("w")], [], { dayNight: "day" });
+        const item = pushSpell(state, CLONE, "p1", []);
+        buildSpellContext(state, item).transform({
+            type: "permanent",
+            id: "w",
+        });
+        expect(find(state, "w").transformed).toBeUndefined();
+    });
+
+    it("a single-faced card copying a daybound creature never turns (CR 712.9)", () => {
+        const clone = makeInstance(CLONE, {
+            id: "c",
+            controllerId: "p1",
+            ownerId: "p1",
+            types: ["Creature"],
+        });
+        const state = board([clone], [wolf("w", "p2")], { dayNight: "day" });
+        applyCopy(state, find(state, "c"), find(state, "w"), {});
+        expect(find(state, "c").staticAbilities).toContain("daybound");
+        becomeDayOrNight(state, "night");
+        expect(find(state, "w").transformed).toBe(true);
+        expect(find(state, "c").transformed).toBeUndefined();
+    });
+});
+
+describe("entering at night (CR 702.145b, 614.12)", () => {
+    it.each([
+        ["day", undefined, 2],
+        ["night", true, 4],
+    ] as const)("a daybound spell resolving at %s", (when, transformed, p) => {
+        const state = board([], [], { dayNight: when });
+        const item = pushSpell(state, WOLF, "p1", []);
+        resolveTopOfStack(state);
+        const entered = find(state, item.id);
+        expect(entered.transformed).toBe(transformed);
+        expect(entered.power).toBe(p);
+        // It ENTERED that way: nothing transformed (CR 712.13a).
+        expect(entered.transformCount).toBeUndefined();
+    });
+
+    it("a daybound card put onto the battlefield from a graveyard", () => {
+        const dead = { ...wolf("g"), zone: "graveyard" as const };
+        const state = makeState({
+            dayNight: "night",
+            players: [
+                makePlayer("p1", { graveyard: [dead] }),
+                makePlayer("p2"),
+            ],
+        });
+        const item = pushSpell(state, CLONE, "p1", []);
+        buildSpellContext(state, item).returnToBattlefield(
+            "p1",
+            "g",
+            "graveyard"
+        );
+        expect(find(state, "g")).toMatchObject({ transformed: true, power: 4 });
+        expect(find(state, "g").transformCount).toBeUndefined();
+    });
+
+    it("a token copy of a daybound creature is double-faced too (CR 707.8a)", () => {
+        const state = board([wolf("w")], [], { dayNight: "night" });
+        const [id] = createTokenPermanents(
+            state,
+            { name: "Copy", types: ["Creature"], power: 0, toughness: 0 },
+            "p1",
+            1,
+            undefined,
+            { copyOf: { source: wolf("src") } }
+        );
+        expect(find(state, id).transformed).toBe(true);
+    });
+});
+
+describe("the untap-step check (CR 502.2, 731.2)", () => {
+    /** Out of cleanup, through the next turn's untap step, into its upkeep. */
+    const endTurn = (state: GameState) => {
+        state.phase = "CLEANUP";
+        advancePhase(state);
+        expect(state.phase).toBe("UPKEEP");
+    };
+    const turnOver = (
+        dayNight: GameState["dayNight"],
+        cast: number,
+        opponentCast = 0
+    ) => {
+        const state = board([wolf("w")], [], { dayNight });
+        if (dayNight === "night") becomeDayOrNight(state, "night");
+        state.players[0].spellsCastThisTurn = cast;
+        state.players[1].spellsCastThisTurn = opponentCast;
+        endTurn(state);
+        return state;
+    };
+
+    it.each([
+        ["day", 0, 3, "night"],
+        ["day", 1, 0, "day"],
+        ["night", 1, 5, "night"],
+        ["night", 2, 0, "day"],
+    ] as const)(
+        "%s, active player cast %i (opponent %i) → %s",
+        (from, cast, opp, to) => {
+            expect(turnOver(from, cast, opp).dayNight).toBe(to);
+        }
+    );
+
+    it("turns the permanents, and leaves no count behind", () => {
+        const state = turnOver("day", 0);
+        expect(find(state, "w").transformed).toBe(true);
+        expect(state.previousTurnActiveSpells).toBeUndefined();
+    });
+
+    it("does nothing while it is neither (CR 731.2c)", () => {
+        const state = board([]);
+        endTurn(state);
+        expect(state.dayNight).toBeUndefined();
+    });
+
+    it("reads the turn actually taken when the next one is skipped", () => {
+        const state = board([], [], { dayNight: "day" });
+        state.players[0].spellsCastThisTurn = 1;
+        state.players[1].skipNextTurn = 1;
+        endTurn(state);
+        expect(state.activePlayerId).toBe("p1");
+        expect(state.dayNight).toBe("day");
+    });
+});
+
+describe("persistence and the wire", () => {
+    it("survives a save and reaches both viewers", () => {
+        const state = board([wolf("w")], [], { dayNight: "day" });
+        becomeDayOrNight(state, "night");
+        const back = expandState(compactState(state));
+        expect(back.dayNight).toBe("night");
+        for (const viewer of ["p1", "p2"]) {
+            const projected = projectPublicState(state, 1, viewer);
+            expect(projected.dayNight).toBe("night");
+            const seen = projected.players
+                .flatMap((p) => p.battlefield)
+                .find((c) => c.id === "w")!;
+            expect(seen).toMatchObject({ transformed: true, power: 4 });
+        }
+    });
+
+    it("round-trips through the Scenario Spec, and is not inherited", () => {
+        const state = buildStateFromScenario(makeState(), {
+            cards: [],
+            dayNight: "night",
+        });
+        expect(state.dayNight).toBe("night");
+        const { spec } = specFromState(state, {
+            mySeatId: state.players[0].id,
+        });
+        expect(spec.dayNight).toBe("night");
+        expect(
+            buildStateFromScenario(state, { cards: [] }).dayNight
+        ).toBeUndefined();
+    });
+});

@@ -33,6 +33,9 @@ export interface StateDesignationDefinition {
     /** Scryfall print id of the marker card (layout `token`), resolved to an
      *  image URL by the shared `src/lib/images.ts` helpers. */
     imagePrintId: string;
+    /** Which side of a double-faced marker the designation shows. Absent =
+     *  the front. */
+    imagePrintFace?: "back";
 }
 
 /** CR 725 — The Monarch. Art: the "The Monarch" marker (Commander Masters
@@ -72,6 +75,23 @@ export const SPEED_DESIGNATION: StateDesignationDefinition = {
     imagePrintId: "82613de6-ed37-48c1-8d2f-d91a3f496794",
 };
 
+/** CR 731 — Day and Night, the two faces of one marker card (Innistrad:
+ *  Midnight Hunt printing `tmid`). A designation of the GAME, not of a player
+ *  (`GameState.dayNight`): at most one tile on the board. */
+export const DAY_DESIGNATION: StateDesignationDefinition = {
+    id: "day",
+    name: "Day",
+    text: "As it becomes day, nightbound permanents transform.\nIf a player casts no spells during their own turn, it becomes night next turn.",
+    imagePrintId: "9c0f7843-4cbb-4d0f-8887-ec823a9238da",
+};
+export const NIGHT_DESIGNATION: StateDesignationDefinition = {
+    id: "night",
+    name: "Night",
+    text: "As it becomes night, daybound permanents transform. They enter the battlefield transformed.\nIf a player casts at least two spells during their own turn, it becomes day next turn.",
+    imagePrintId: "9c0f7843-4cbb-4d0f-8887-ec823a9238da",
+    imagePrintFace: "back",
+};
+
 /** Registry keyed by designation id — the analogue of the emblem registry.
  *  Read by the stack UI (`stack-row.tsx`) to render a source-less designation
  *  triggered ability (the Monarch's end-step draw) with its marker art. */
@@ -80,6 +100,8 @@ export const STATE_DESIGNATIONS: Record<string, StateDesignationDefinition> = {
     [CITY_BLESSING_DESIGNATION.id]: CITY_BLESSING_DESIGNATION,
     [ENDURING_STORY_DESIGNATION.id]: ENDURING_STORY_DESIGNATION,
     [SPEED_DESIGNATION.id]: SPEED_DESIGNATION,
+    [DAY_DESIGNATION.id]: DAY_DESIGNATION,
+    [NIGHT_DESIGNATION.id]: NIGHT_DESIGNATION,
 };
 
 /** Soft lookup of a state designation by id (undefined for an unknown key). */
