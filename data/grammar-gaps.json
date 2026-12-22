@@ -2137,7 +2137,7 @@
         {
             "kind": "grammar",
             "key": "spell › effect clause › It",
-            "issue": 4587
+            "issue": 13955
         },
         {
             "kind": "grammar",
