@@ -670,6 +670,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.165a",
         text: "When this creature enters, put N +1/+1 counters on target creature, and if that’s another creature, it also gains the abilities printed below backup until end of turn.",
     },
+    bargain: {
+        source: "702.166a",
+        text: "You may sacrifice an artifact, enchantment, or token as you cast this spell.",
+    },
     plot: {
         source: "702.170a",
         text: "During your main phase while the stack is empty, you may pay the plot cost and exile this card from your hand, then cast it without paying its mana cost on a later turn as a sorcery.",
