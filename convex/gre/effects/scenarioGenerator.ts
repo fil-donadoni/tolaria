@@ -1526,11 +1526,11 @@ function recordMilledSet(
  * CR 701.17a — a script whose ONE Op is "<player> mills N cards": held
  * WITHOUT the `mill` row's skip, so the real mill runs on a library seeded
  * `LIBRARY_DEPTH` deep and `seededMillAssertion` reads the top N cards into
- * the graveyard. Only on the top-level walk, for the controller, an opponent
- * or a targeted player, and a literal count the seeded library holds or an
- * announced X (CR 107.3a). Any other shape — another Op beside it, a binding,
- * a runtime player or amount — returns false and keeps the row's skip, whose
- * argument walk still names a runtime count.
+ * the graveyard. Only on the top-level walk, for the controller, an opponent,
+ * a targeted player or the firing event's player, and a literal count the
+ * seeded library holds or an announced X (CR 107.3a). Any other shape —
+ * another Op beside it, a binding, a runtime player or amount — returns false
+ * and keeps the row's skip, whose argument walk still names a runtime count.
  */
 function recordSeededMill(
     op: Extract<EffectOp, { op: "mill" }>,
@@ -1543,7 +1543,7 @@ function recordSeededMill(
         !("player" in op) ||
         !("count" in op) ||
         !holdsOnlyKeys(op, ["player", "count"]) ||
-        !isSeededMillPlayer(op.player) ||
+        !isSeededMillPlayer(op.player, req) ||
         !isSeededMillCount(op.count, req)
     )
         return false;
@@ -1554,14 +1554,20 @@ function recordSeededMill(
 }
 
 /** The players a seeded mill names: the controller, an opponent, a targeted
- *  player — each one seat of the canned scenario. */
-function isSeededMillPlayer(player: EffectPlayerRef): boolean {
+ *  player, or the player the seeded firing event names (`eventPlayerFor`,
+ *  "whenever an opponent casts a spell, that player mills …") — each one
+ *  seat of the canned scenario. */
+function isSeededMillPlayer(
+    player: EffectPlayerRef,
+    req: Requirements
+): boolean {
+    if (player === "controller" || player === "opponent") return true;
+    if (typeof player !== "object") return false;
+    if ("target" in player) return holdsOnlyKeys(player, ["target"]);
     return (
-        player === "controller" ||
-        player === "opponent" ||
-        (typeof player === "object" &&
-            "target" in player &&
-            holdsOnlyKeys(player, ["target"]))
+        "ref" in player &&
+        holdsOnlyKeys(player, ["ref"]) &&
+        eventPlayerFor(req, player.ref) !== undefined
     );
 }
 
