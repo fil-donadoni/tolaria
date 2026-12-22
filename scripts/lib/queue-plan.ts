@@ -241,7 +241,7 @@ function parentGoverns(
  * mis-marked `P0` under a correctly-`P1` PRD were outranking unprioritized
  * children of a `P0` umbrella. Taking the stronger of the two makes every such
  * slip a board-wide override that nobody rules on again. The child's own value
- * is not discarded: it is the comparator key right below the priority, ordering
+ * is not discarded: it is the comparator key right below the competed priority, ordering
  * the slices INSIDE their umbrella's turn.
  *
  * A parent with no board value makes no statement, so the priority degrades to the
@@ -267,7 +267,7 @@ export function effectivePriority(
 }
 
 /** True when the priority came from the parent PRD rather than the issue itself —
- *  the comparator key right under the priority (issue #4371).
+ *  the comparator key right under the competed priority (issue #4371).
  *
  *  Inside one priority, a standalone issue leads the children of a PRD that landed
  *  in the same priority: `P0` set on an issue with no umbrella is the maintainer
@@ -1263,8 +1263,8 @@ export function planBatch(
     //
     // A BLOCKER competes in the priority of what it blocks (issue #4752), when
     // that is stronger than its own: a P0 issue waiting on an
-    // unprioritized prerequisite would otherwise wait behind the whole P1
-    // priority, and "no P1 until every P0 is done" would be false. The edges are
+    // unprioritized prerequisite would otherwise wait behind every
+    // P1, and "no P1 until every P0 is done" would be false. The edges are
     // Stage-2 data (one read per candidate), so the lift is discovered where
     // they are read — the blocked issue's deferral below — and the rest of the
     // order is re-sorted then. Every issue is visited once, so a cycle

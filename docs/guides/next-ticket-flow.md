@@ -46,7 +46,7 @@ split by Mergify and comes back as a repair pick.
 ## 2. A red base holds nothing (ADR 0191 §3)
 
 - **Who sees it**: `scheduled-health` opens one issue per failure family
-  (`health-red`, `ready-for-agent`, P0) with the commits since the last green
+  (`health-red`, `ready-for-agent`, P1) with the commits since the last green
   run, and comments `still red` while it persists.
 - **What stops**: nothing. Picks continue, the queue merges, the dispatcher
   admits. Only a Blocking Break stops a merge, and the gate is what finds it.

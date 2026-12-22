@@ -2848,8 +2848,8 @@ describe("board priority — liveFetchBoardPriority (issue #2520)", () => {
 });
 
 describe("planBatch — a blocker competes in the priority of what it blocks (issue #4752)", () => {
-    // Observed 2026-09-27: a P0 issue waited on a prerequisite outside
-    // the priority, so the prerequisite queued behind every P1 and the P0
+    // Observed 2026-09-27: a P0 issue waited on an unprioritized
+    // prerequisite, so the prerequisite queued behind every P1 and the P0
     // could not drain — "no P1 until every P0 is done" was false.
     const files = (n: number, blockedBy: number[] = []) => ({
         body: body({ targetFiles: [`src/f${n}.ts`], blockedBy }),
