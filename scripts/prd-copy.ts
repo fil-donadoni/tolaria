@@ -11,7 +11,7 @@
  * is then genuinely at 100%.
  *
  * The copy keeps the original's parent, labels and board `Priority`, so the
- * lineage sort sees no discontinuity and the band does not reset. Only OPEN
+ * lineage sort sees no discontinuity and the priority does not reset. Only OPEN
  * children move — a closed child stays under the original, because that is
  * the record. Each body gets a pointer to the other, so neither is orphaned
  * in the history.

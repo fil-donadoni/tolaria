@@ -360,7 +360,7 @@ describe("board-priority — fetchBoardPriority", () => {
 
     it("reads P3 as a ranked value, never as the unknown-value hard stop (issue #4051)", () => {
         // The order this ticket shipped in is the whole point: the code
-        // learns the band BEFORE the board offers it. Add the option to the
+        // learns the priority BEFORE the board offers it. Add the option to the
         // board first and every `queue:plan` on the machine hard-stops on the
         // first P3 item, because an unranked `Priority` is a NON-rate-limit
         // failure the cache never papers over (issue #2520).

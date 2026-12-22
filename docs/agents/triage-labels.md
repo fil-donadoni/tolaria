@@ -79,9 +79,9 @@ owner sets the board `Priority` (P0–P3) by hand on an issue with no parent;
 open descendants, recursively, and a root with no Priority CLEARS its
 children's. A filer therefore writes none: a child of a PRD or umbrella gets
 its parent's via the mirror, a top-level issue waits for the owner, and no issue
-body carries a band section. A filer who may not rule the issue applies
+body states one. A filer who may not rule the issue applies
 `needs-triage` instead. `queue:plan` still reads the board `Priority` first, lets
-an open parent's govern a child at pick time, and lifts a blocker into the band
+an open parent's govern a child at pick time, and lifts a blocker to the priority
 of what it blocks.
 
 The stamp is two `--label` flags:

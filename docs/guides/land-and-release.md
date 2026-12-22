@@ -128,8 +128,8 @@ GitHub-bound steps a merge owes:
    processed) when it is not on the base branch, since `gaps:sync` pushes its
    allowlist write from there. A local `gaps:sync` commit whose push lost a
    race is dropped (`reset --keep`); the next sync re-derives it;
-2. `gaps:sync` once for the batch, never `--band` (a gap files under its
-   computed Target band, issue #5871); if it fails — an allowlist write-back
+2. `gaps:sync` once for the batch, never `--band` (retired: a gap files under
+   its kind's umbrella, issue #13737); if it fails — an allowlist write-back
    that did not reach the base branch included — the steps below still run
    and every PR of the batch is retried;
 3. per PR, oldest merge first, for a branch naming issue N:
@@ -188,7 +188,7 @@ deploy. It runs no suite, no repair rounds and no health proof.
 
 A failure at step 3 or 4 does not roll back. It opens ONE issue titled
 `Release <sha8> failed its post-deploy check` (`bug`, `ready-for-agent`,
-`area:workflow`, band P0; a re-run on the same sha files no second one) and
+`area:workflow`, Priority P0; a re-run on the same sha files no second one) and
 exits non-zero.
 
 ### The production build
