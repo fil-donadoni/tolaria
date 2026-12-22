@@ -286,9 +286,11 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
     // CR 702.166a/b — "As an additional cost to cast this spell, you may
     // sacrifice an artifact, enchantment, or token": one permanent leg, paid at
     // most once, read back as "bargained" through `{ additionalCostPaid }`.
-    // Never kicked (CR 702.33d). CR 702.166d: a part that has its effect only
-    // if the spell was bargained chooses its targets only then — the gift's
-    // announcement gate, so `gatesTargets`.
+    // Never "kicked": CR 702.33d defines that over kicker costs alone.
+    //
+    // A part that has its effect only if the spell was bargained chooses its
+    // targets only then (CR 702.166d) — the gift's announcement gate, so
+    // `gatesTargets`.
     bargain: {
         countsAsKicked: false,
         gatesTargets: true,

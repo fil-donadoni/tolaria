@@ -24195,7 +24195,7 @@ export function buildSpellContext(
                 return false;
             }
             // CR 406.3b — a permission that names a mana value is asked of the
-            // face being cast too ({X} is 0: the cast is free, CR 107.3).
+            // face being cast too ({X} is 0: the cast is free, CR 107.3b).
             if (
                 manaValueAtMost !== undefined &&
                 manaValue(subject?.manaCost ?? {}) > manaValueAtMost
