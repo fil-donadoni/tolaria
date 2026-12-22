@@ -1710,6 +1710,8 @@ function toPermanentFilter(
         // propagated 1:1; `getBattlefieldIds` supplies the EFFECTIVE power.
         // Dropping it here would be fail-OPEN: every creature would match.
         powerAtLeast: filter.powerAtLeast,
+        // CR 613.4 — the ceiling twin, onto the same effective power.
+        powerAtMost: filter.powerAtMost,
         isToken: filter.isToken,
         // CR 702 (issue #1097) — "with <keyword>" (Canopy Surge's "each
         // creature with flying"), propagated 1:1 onto
@@ -2021,6 +2023,9 @@ function matchesCardFilter(
         // CR 702.34a — printed or granted flashback, for `hasFlashback`.
         // Absent on a card shape with no such slot: fails CLOSED below.
         flashback?: boolean;
+        // CR 208.1 — the card's power in its zone, for `powerAtMost`. Absent
+        // on a shape with no such slot or a card with none: fails CLOSED.
+        power?: number;
     },
     filter: EffectCardFilter
 ): boolean {
@@ -2157,6 +2162,14 @@ function matchesCardFilter(
     // hidden-zone / snapshot card shape carries none, so the bound fails
     // CLOSED here (the validator already refuses it off the battlefield).
     if (filter.powerAtLeast !== undefined) return false;
+    // CR 208.1 — "with power N or less": the power the card shape reports in
+    // its zone; none (a noncreature, an uncomputed CDA) fails CLOSED.
+    if (
+        filter.powerAtMost !== undefined &&
+        (card.power === undefined || card.power > filter.powerAtMost)
+    ) {
+        return false;
+    }
     if (filter.manaValueAtMost !== undefined) {
         const ceiling = resolveValue(ctx, filter.manaValueAtMost);
         // An unresolvable dynamic ceiling (issue #898) fails closed — no

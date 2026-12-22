@@ -306,6 +306,8 @@ export function definitionMatchesFilter(
     // CR 613.4 (issue #9480) — effective power is battlefield state a hand
     // card has none of: refused, never skipped (fail-OPEN).
     if (filter.powerAtLeast !== undefined) return false;
+    // CR 208.1 — this matcher reads no power: refused, never skipped.
+    if (filter.powerAtMost !== undefined) return false;
     const literalSubtypes: string | string[] | undefined = filter.subtype;
     const subtypes = asArray(literalSubtypes);
     if (

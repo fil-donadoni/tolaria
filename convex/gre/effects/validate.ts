@@ -789,6 +789,12 @@ function isCardFilter(
             if (!allowLiveState) return false;
             return typeof v === "number" && Number.isInteger(v) && v >= 1;
         }
+        // CR 208.1 — "with power N or less": a hidden-zone card reports its
+        // power, so the ceiling is not live state and rides no gate. Zero is a
+        // real bound ("power 0 or less").
+        if (k === "powerAtMost") {
+            return typeof v === "number" && Number.isInteger(v) && v >= 0;
+        }
         // "…that they controlled since the beginning of the turn" (Keldon
         // Twilight, PLS). Same battlefield-only honesty rule as
         // `hasAbility`/`isAttacking` above: a card in a hidden zone has no

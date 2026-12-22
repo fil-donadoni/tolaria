@@ -60609,6 +60609,16 @@
         "source": "compiled"
     },
     {
+        "name": "Living Phone",
+        "scryfallId": "8266f93b-f91c-4427-a222-075ceb0be3af",
+        "oracleId": "da554d71-1f13-49ae-9eb2-c778a23df08b",
+        "firstSet": "dsk",
+        "firstPrintId": "8266f93b-f91c-4427-a222-075ceb0be3af",
+        "firstPrintSet": "dsk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Living Tempest",
         "scryfallId": "a05ed233-9b53-4c67-ab1c-0217386c9fe4",
         "oracleId": "d684553a-f225-49af-90eb-399f55ef65df",
@@ -65758,6 +65768,16 @@
         "firstPrintId": "886a3cfd-7f83-480a-bb22-eec67ad35e4f",
         "firstPrintSet": "tor",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Militia Bugler",
+        "scryfallId": "43c5bf25-937c-4e17-9ed4-b4c4579fa9dc",
+        "oracleId": "edb6ae9e-a41c-4d82-97bf-4be00e98364c",
+        "firstSet": "m19",
+        "firstPrintId": "43c5bf25-937c-4e17-9ed4-b4c4579fa9dc",
+        "firstPrintSet": "m19",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -100103,6 +100123,16 @@
         "source": "compiled"
     },
     {
+        "name": "Squad Rallier",
+        "scryfallId": "65e1ee86-6f08-4aa0-bf63-ae12028ef080",
+        "oracleId": "e0b15374-b4f6-48e0-8477-4eb5d5c2a938",
+        "firstSet": "fdn",
+        "firstPrintId": "65e1ee86-6f08-4aa0-bf63-ae12028ef080",
+        "firstPrintSet": "fdn",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Squadron Hawk",
         "scryfallId": "beddd409-0154-45a5-a20d-833cf1b5e1f4",
         "oracleId": "00ab9841-934f-4a66-a98d-68d01661b1c9",
@@ -100605,6 +100635,16 @@
         "firstSet": "ody",
         "firstPrintId": "3ede3f6f-e642-4fe4-aa37-0f01cdf4d149",
         "firstPrintSet": "ody"
+    },
+    {
+        "name": "Star Charter",
+        "scryfallId": "0e209237-00f7-4bf0-8287-ccde02ce8e8d",
+        "oracleId": "578ddb51-e128-43e5-a115-471f0cae1222",
+        "firstSet": "blb",
+        "firstPrintId": "0e209237-00f7-4bf0-8287-ccde02ce8e8d",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Star Compass",
