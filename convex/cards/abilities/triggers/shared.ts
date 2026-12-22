@@ -39,6 +39,7 @@ import type {
     PhaseBeginEvent,
     PhaseTriggerScope,
     TargetSelection,
+    TriggerGrantPayload,
     TriggeredAbility,
     TriggerStateView,
 } from "../../types";
@@ -72,8 +73,18 @@ export function resolvePhaseScope(
     scope: TriggerScope,
     event: PhaseBeginEvent,
     self: PermanentView,
-    state?: TriggerStateView
+    state?: TriggerStateView,
+    grantPayload?: TriggerGrantPayload
 ): string | null {
+    // CR 611.2c (issue #3379) — the player the granting effect FROZE when it
+    // was created: no board relationship is consulted, so neither the
+    // permanent's controller nor the granting object's matters. A payload
+    // missing the key (or holding a list) fires on no step — fail closed,
+    // never a fallback to the controller.
+    if (typeof scope === "object") {
+        const bound = boundScopePlayer(scope, grantPayload);
+        return bound !== null && event.activePlayerId === bound ? bound : null;
+    }
     if (scope === "each") return event.activePlayerId;
     if (scope === "your") {
         return event.activePlayerId === self.controllerId
@@ -108,6 +119,20 @@ export function resolvePhaseScope(
         }
     }
     return null;
+}
+
+/** CR 611.2c (issue #3379) — the player a `{ boundPlayer }` scope names, read
+ *  off the grant's frozen payload (keys stored without the `$` sigil, ADR
+ *  0048), or `null` when the payload does not supply one. */
+export function boundScopePlayer(
+    scope: { readonly boundPlayer: string },
+    grantPayload: TriggerGrantPayload | undefined
+): string | null {
+    const key = scope.boundPlayer.startsWith("$")
+        ? scope.boundPlayer.slice(1)
+        : scope.boundPlayer;
+    const value = grantPayload?.[key];
+    return typeof value === "string" ? value : null;
 }
 
 // ─── Player relation (life-loss / life-gain triggers) ────────────────────────

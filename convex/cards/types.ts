@@ -3309,6 +3309,9 @@ export interface GraveyardPlayPermission {
 export interface EntryGrantRider {
     sourceCardId: string;
     abilityId: string;
+    /** CR 611.2c (issue #3379) — the grant's frozen payload, carried onto the
+     *  permanent's `grantedTriggeredAbilities` entry as it enters. */
+    payload?: TriggerGrantPayload;
 }
 
 /** A {@link GraveyardPlayPermission} the resolver found live, tagged with the
@@ -7314,7 +7317,9 @@ export interface SpellContext {
         target: TargetSelection,
         sourceCardId: string,
         abilityId: string,
-        duration: DurationSpec
+        duration: DurationSpec,
+        /** CR 611.2c (issue #3379) — the grant's frozen payload. */
+        payload?: TriggerGrantPayload
     ) => void;
     /** Grants a triggered ability to a single target permanent with NO
      *  duration and NO aura link (CR 113.1 / 611.2c) — it persists for as long
@@ -7331,7 +7336,10 @@ export interface SpellContext {
     grantTriggeredAbilityPermanent: (
         target: TargetSelection,
         sourceCardId: string,
-        abilityId: string
+        abilityId: string,
+        /** CR 611.2c (issue #3379) — the grant's frozen payload: two grants of
+         *  one template with different payloads are two abilities. */
+        payload?: TriggerGrantPayload
     ) => void;
     /** Grants "This creature attacks each combat if able" to a single target
      *  permanent (CR 508.1d / 613.1f, issue #1972), recorded on
@@ -15401,7 +15409,23 @@ export type PhaseTriggerScope =
     | "each"
     | "opponents"
     | "host-controller"
-    | "chosen-player";
+    | "chosen-player"
+    /** CR 611.2c (issue #3379) — a player FIXED when the granting effect was
+     *  created ("…gains 'At the beginning of that player's upkeep, …'"),
+     *  with no live relationship left to recompute it from. Names a binding
+     *  key (`$p`) of the grant's frozen `TriggerGrantPayload`; only a
+     *  `triggeredGrantTemplates[]` template granted with a `capture` can
+     *  carry it. A grant that supplies no such key fires on no step. */
+    | { readonly boundPlayer: string };
+
+/** CR 611.2c (issue #3379) — the binding environment FROZEN when a resolving
+ *  spell or ability granted a triggered ability, keyed by binding name with
+ *  the `$` sigil stripped (Convex reserves it on field names). The same shape
+ *  and semantics as `DelayedTriggerInstance.payload` (ADR 0048 / 0049): it is
+ *  re-bound as the granted body's initial binding environment when the
+ *  ability resolves (`runDelayedTriggerBody`), and a `{ boundPlayer }` scope
+ *  reads its key. Never re-derived from the board. */
+export type TriggerGrantPayload = Readonly<Record<string, string | string[]>>;
 
 /** The source tapped state a CR 603.4 intervening-if asks for — see
  *  `TriggeredAbility.sourceTapCondition`. */
@@ -15625,8 +15649,30 @@ export interface TriggeredAbility {
     matches: (
         event: GameEvent,
         self: PermanentView,
-        state?: TriggerStateView
+        state?: TriggerStateView,
+        /** CR 611.2c (issue #3379) — the frozen payload of the grant that put
+         *  this ability on `self`; absent for a printed ability and for a
+         *  grant made without a `capture`. Read only by a `{ boundPlayer }`
+         *  phase scope. */
+        grantPayload?: TriggerGrantPayload
     ) => boolean;
+    /** CR 611.2c (issue #3379) — the bindings (`$p`, by family) this
+     *  `triggeredGrantTemplates[]` template reads from the frozen payload of
+     *  the grant that puts it on a permanent: its `{ boundPlayer }` scope key
+     *  and every body ref to it. The validator seeds them as bindings of the
+     *  template's body and refuses a `grantAbility` whose `capture` does not
+     *  supply every one, and any static `triggered-grant` of it (a static
+     *  grant has no resolution to freeze anything at) — a missing key fails
+     *  CLOSED, never silently defaulting to the controller. Stamped by
+     *  `phaseTrigger` for a `{ boundPlayer }` scope; `"player"` is the one
+     *  family a frozen binding has today. */
+    payloadBindings?: Readonly<Record<string, "player">>;
+    /** CR 611.2c (issue #3379) — RUNTIME ONLY: the frozen payload of the grant
+     *  this instance of a template was bound from
+     *  (`effectiveTriggeredAbilities`, `gre/copy.ts`). The trigger scan copies
+     *  it onto the stack item's `delayedPayload`, which resolution re-binds.
+     *  Never authored on a card. */
+    grantPayload?: TriggerGrantPayload;
     /** CR 508.3a — this ability triggers once for EACH declared attacker that
      *  matches it, not once per `ATTACKERS_DECLARED` event.
      *
@@ -20982,6 +21028,15 @@ export type EffectOp =
           ability?: string;
           grantedActivatedId?: string;
           grantedTriggeredId?: string;
+          /** CR 611.2c (issue #3379) — valid only beside `grantedTriggeredId`:
+           *  the values the granted template reads, resolved NOW (at this
+           *  resolution) and frozen onto the grant as its
+           *  `TriggerGrantPayload`, exactly as `delayedTrigger`'s `capture`
+           *  freezes a delayed body's (ADR 0048 — same key convention, same
+           *  sources). Must supply every key the template's `payloadBindings`
+           *  declares. An unresolvable capture grants nothing (CR 608.2b — the
+           *  ability would name no one). */
+          capture?: Record<string, EffectCaptureSource>;
           /** CR 508.1d / 613.1f (issue #1972) — the fourth payload: grant "This
            *  creature attacks each combat if able" (Carnage, Crimson Chaos's
            *  reanimated creature). Routes to `SpellContext

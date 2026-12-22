@@ -57,6 +57,7 @@ import type {
     PermanentView,
     StaticActivatedGrant,
     StaticEffect,
+    TriggerGrantPayload,
 } from "../cards/types";
 import type { CardInstanceState, GameState } from "./state/declarations";
 import type { GrantedAbilityOrigin } from "./activatedAbilities";
@@ -104,7 +105,13 @@ type Layer6Action =
               origin?: GrantedAbilityOrigin;
           }>;
       }
-    | { kind: "triggered-grant"; sourceCardId: string; abilityId: string };
+    | {
+          kind: "triggered-grant";
+          sourceCardId: string;
+          abilityId: string;
+          /** CR 611.2c — the entry's frozen payload (issue #3379). */
+          payload?: TriggerGrantPayload;
+      };
 
 /** Everything layer 6 produces for one permanent. Every field is DERIVED — no
  *  caller may feed one of them back in as input. */
@@ -146,6 +153,8 @@ export type Layer6Derivation = {
         abilityId: string;
         auraId: string;
         seq: number;
+        /** CR 611.2c — the entry's frozen payload (issue #3379). */
+        payload?: TriggerGrantPayload;
     }[];
     /** CR 613.1f — every ability-loss effect currently applying, both arms:
      *  the CONTINUOUS one derived from a live source's static ability
@@ -746,6 +755,7 @@ function resolveLayer6Action(
                     kind: payload.kind,
                     sourceCardId: payload.sourceCardId,
                     abilityId: payload.abilityId,
+                    ...(payload.payload ? { payload: payload.payload } : {}),
                 };
             default:
                 // A payload from another layer on a layer-6 entry: nothing.
@@ -1089,6 +1099,7 @@ export function deriveLayer6(
                 grantedTriggered.push({
                     sourceCardId: action.sourceCardId,
                     abilityId: action.abilityId,
+                    ...(action.payload ? { payload: action.payload } : {}),
                     auraId:
                         entry.expiry.kind === "source"
                             ? entry.expiry.sourceId

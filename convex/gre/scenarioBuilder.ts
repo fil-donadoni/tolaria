@@ -7325,6 +7325,18 @@ function reportTemporaryGrantResidue(
             );
         }
     }
+    // CR 611.2c — a granted triggered ability's frozen payload (a player
+    // fixed when the grant was created) has no spec field: rebuilt without
+    // it, the ability would read an unbound key and fire on no step.
+    const frozen = [
+        ...(card.grantedTriggeredAbilities ?? []),
+        ...(card.entryGrantRiders ?? []),
+    ].some((g) => g.payload !== undefined);
+    if (frozen) {
+        dropped.push(
+            `${label}: a triggered-ability grant carrying a frozen payload (CR 611.2c) — not spec-expressible, dropped`
+        );
+    }
 }
 
 /** True when `sourceId` is still a permanent on EITHER player's battlefield

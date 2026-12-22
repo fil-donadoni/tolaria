@@ -112,6 +112,7 @@ import type {
     SpellContext,
     TargetSelection,
     TokenSpec,
+    TriggerGrantPayload,
 } from "../../cards/types";
 import type { DamageSourceFilter } from "../../cards/filters";
 import {
@@ -5899,18 +5900,28 @@ export const OP_EXECUTORS: {
             // handing the target creature the attack trigger printed below the
             // Backup line, CR 702.165c). Mirrors the keyword leg's
             // duration/indefinite split (CR 611.2a): both primitives exist.
+            // CR 611.2c (issue #3379) — a `capture` freezes what the granted
+            // template reads NOW; an unresolvable one grants nothing.
+            const payload =
+                op.capture !== undefined
+                    ? resolveGrantCapture(ctx, op.capture)
+                    : undefined;
+            // no-op (CR 608.2b): the ability would name no one.
+            if (payload === null) return;
             if (op.duration === undefined) {
                 ctx.grantTriggeredAbilityPermanent(
                     target,
                     ctx.sourceCardId,
-                    op.grantedTriggeredId
+                    op.grantedTriggeredId,
+                    payload
                 );
             } else {
                 ctx.grantTriggeredAbility(
                     target,
                     ctx.sourceCardId,
                     op.grantedTriggeredId,
-                    op.duration
+                    op.duration,
+                    payload
                 );
             }
         }
@@ -10921,6 +10932,26 @@ function resolveCaptureSource(
     const stored = readBinding(ctx, source.ref);
     if (!stored) return undefined;
     return stored.length === 1 ? stored[PLAYER_BINDING_ID] : stored[SNAP_ID];
+}
+
+/** CR 611.2c (issue #3379) — resolves a `grantAbility` capture map to the
+ *  grant's frozen payload, with `delayedTrigger`'s key convention (the `$`
+ *  sigil stripped, ADR 0048) and scalar sources. `null` when any capture
+ *  fails to resolve: a granted ability whose referent was never there would
+ *  fire forever and act on no one, so nothing is granted. */
+function resolveGrantCapture(
+    ctx: SpellContext,
+    capture: Record<string, EffectCaptureSource>
+): TriggerGrantPayload | null {
+    const payload: Record<string, string> = {};
+    const entries2 = Object.entries(capture);
+    for (let i = 0; i < entries2.length; i++) {
+        const [name, source] = entries2[i];
+        const value = resolveCaptureSource(ctx, source);
+        if (value === undefined) return null;
+        payload[name.slice(1)] = value;
+    }
+    return payload;
 }
 
 /** Resolves ONE `reflexiveTrigger` capture (CR 603.12). Differs from
