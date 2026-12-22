@@ -5257,8 +5257,6 @@ function lowerSentenceBody(
                 },
             ]);
         }
-        case "exile-then-per-creature-card":
-            return lowerExileThenPerCreatureCard(sentence, walk, site);
         case "exile-same-name-library-copies":
             return unlowerable(
                 '"For each card exiled this way, search … same name" follows no graveyard exile'
@@ -7382,6 +7380,13 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 608.2c — "exiled this way": the exile and what reads it.
+            case "exiledCreatureCards": {
+                const read = lowerExiledCreatureCards(frame, walk, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
             // CR 500.7 — the Op fronts the LIFO extra-turn queue.
             case "extraTurn": {
                 const player = playerRef(frame.player, walk.targets, site);
@@ -9185,11 +9190,8 @@ function gatedSentence(
  * runs once behind each bind that was a creature card. The "if" form over
  * several targets would run it more than once, so it is refused there.
  */
-function lowerExileThenPerCreatureCard(
-    sentence: Extract<
-        EffectSentenceIR,
-        { kind: "exile-then-per-creature-card" }
-    >,
+function lowerExiledCreatureCards(
+    sentence: Extract<FrameIR, { frame: "exiledCreatureCards" }>,
     walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp[]> {

@@ -377,6 +377,8 @@ function censusGrantedKeywords(
                             : [frame.effect, frame.otherwise],
                         acc
                     );
+                if (frame.frame === "exiledCreatureCards")
+                    censusGrantedKeywords([frame.exile, frame.effect], acc);
                 if (frame.frame === "controlledPermanentsKeyword")
                     for (const keyword of frame.keywords)
                         censusGrantedKeyword(keyword, acc);

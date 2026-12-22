@@ -684,7 +684,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "exile-graveyard",
     "exile-graveyard-and-library-copies",
     "exile-same-name-library-copies",
-    "exile-then-per-creature-card",
     "put-back",
     "draw-put-back",
     "shuffle-self-into-library",
@@ -874,19 +873,6 @@ export type EffectSentenceIR =
      */
     | {
           readonly kind: "named-card-reveal-gate";
-          readonly effect: EffectSentenceIR;
-      }
-    /**
-     * CR 608.2c + CR 608.2h — "Exile <target cards from a graveyard>." and the
-     * sentence reading what it exiled: "If a creature card was exiled this
-     * way, <effect>" (`each: false`, over one target) or "For each creature
-     * card exiled this way, <effect>" (`each: true`). Folded by
-     * `assembleSentences`; the second sentence alone names no exiled card.
-     */
-    | {
-          readonly kind: "exile-then-per-creature-card";
-          readonly exile: EffectSentenceIR;
-          readonly each: boolean;
           readonly effect: EffectSentenceIR;
       }
     /** CR 107.3f (issue #4529) — "You may pay {X}. If you do, <effect>": the
@@ -2804,7 +2790,7 @@ export type SentenceIR =
     /**
      * CR 608.2c — "If a creature card was exiled this way, <effect>" / "For
      * each creature card exiled this way, <effect>": reads the exile of the
-     * sentence before it, and is folded with it (`exile-then-per-creature-card`).
+     * sentence before it, and is folded with it (the `exiledCreatureCards` frame).
      */
     | {
           readonly role: "exiled-creature-card-gate";
@@ -5387,10 +5373,14 @@ export function assembleSentences(
                     reason: '"exiled this way" follows no exile',
                 };
             effects.push({
-                kind: "exile-then-per-creature-card",
-                exile: previous,
-                each: sentence.each,
-                effect: sentence.effect,
+                frames: [
+                    {
+                        frame: "exiledCreatureCards",
+                        exile: previous,
+                        each: sentence.each,
+                        effect: sentence.effect,
+                    },
+                ],
             });
             continue;
         }
