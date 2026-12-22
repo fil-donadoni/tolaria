@@ -3952,7 +3952,9 @@ export type TokenStaticEffectKey =
     | "can-block-only-flying-self"
     | "loyalty-activation-twice"
     | "opponents-cant-cast-during-your-turn"
-    | "equipped-creature-plus-one-plus-one";
+    | "equipped-creature-plus-one-plus-one"
+    | "enchanted-creature-plus-one-plus-one"
+    | "enchanted-creature-trample";
 
 /** Characteristics a card takes on in every zone OTHER than the battlefield
  *  (CR 113.6c — "an ability that states which zones it doesn't function in
@@ -4111,6 +4113,13 @@ export interface TokenSpec {
      *  existed the decoder rebuilt from a hand-maintained kind list and silently
      *  dropped every effect not on it. */
     staticEffectKeys?: TokenStaticEffectKey[];
+    /** CR 702.5a — the token's enchant ability, for an Aura token (a Role, CR
+     *  111.10k): the card types it can be attached to, "enchant creature" =
+     *  `["Creature"]`. Registered as the synthesized definition's
+     *  `targetRequirement`, where a printed Aura declares the same ability, so
+     *  `resolveEnchantRestriction` (`gre/state.ts`) reads both alike. Encoded
+     *  in `tokenDefinitionId`. */
+    enchant?: CardType[];
     /** Optional Scryfall id of a printed token card. Used by the image layer
      *  to fetch real token art (e.g. The Hive's Wasp print from 10E:
      *  `09921372-126f-4c81-b6d8-ea50b1d0eb44`). When omitted, the renderer
@@ -4327,6 +4336,9 @@ export interface EffectTokenSpec {
      *  factory table, the same one `TokenSpec.staticEffectKeys` already
      *  decodes through. Passed straight to `SpellContext.createToken`. */
     staticEffectKeys?: TokenStaticEffectKey[];
+    /** CR 702.5a — see {@link TokenSpec.enchant}. Requires the Op's
+     *  `attachTo`, which names what the Aura token enters attached to. */
+    enchant?: CardType[];
     /** Activated abilities the token enters with (CR 707.2, issue #1191 —
      *  Investigate's Clue: "{2}, Sacrifice this token: Draw a card."; extended
      *  #778 for Blood's "{1}, {T}, Discard a card, Sacrifice this token: Draw
@@ -7005,7 +7017,10 @@ export interface SpellContext {
         spec: TokenSpec,
         controllerId: string,
         count?: number,
-        createdBy?: string
+        createdBy?: string,
+        /** CR 303.4i — the permanent an Aura token enters attached to. When
+         *  the token can't legally enchant it, no token is created. */
+        attachTo?: string
     ) => string[];
     /** CR 114 — create an emblem in the command zone, owned/controlled by
      *  `ownerId` (CR 114.3). `emblemId` keys the emblem registry
@@ -22907,6 +22922,14 @@ export type EffectOp =
            *  picks-form `sacrifice`. Left uncaptured when nothing was
            *  created. */
           bindAll?: string;
+          /** CR 303.4i — the permanent an AURA token enters attached to
+           *  ("create a Monster Role token attached to it"). The token is
+           *  never on the battlefield unattached; when the object is gone, or
+           *  the token's `enchant` can't legally enchant it, the token isn't
+           *  created. Required by, and valid only with, `token.enchant`
+           *  (validator-enforced). The name and shape are
+           *  `moveZone.attachTo`'s. */
+          attachTo?: EffectObjectSelector;
       }
     /** CR 707.2 + CR 111.1 (issue #1459) — create one or more tokens that are
      *  COPIES of a runtime source permanent. The copy sibling of `createToken`:

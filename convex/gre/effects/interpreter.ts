@@ -7788,7 +7788,22 @@ export const OP_EXECUTORS: {
                   }
                 : {}),
         };
-        const ids = ctx.createToken(token, controllerId, count);
+        // CR 303.4i — "attached to <object>": an object that is gone is one the
+        // Aura token can't enchant, so the token isn't created.
+        let attachToId: string | undefined;
+        if (op.attachTo) {
+            const host = resolveObjectRef(ctx, op.attachTo);
+            // no-op (CR 303.4i): the object is gone.
+            if (host?.type !== "permanent") return;
+            attachToId = host.id;
+        }
+        const ids = ctx.createToken(
+            token,
+            controllerId,
+            count,
+            undefined,
+            attachToId
+        );
         // ADR 0100 D5 — commit the whole batch exactly once (see `doneKey`
         // above). Recorded even when `ids` is empty so a zero-token call is not
         // re-run either.
@@ -9657,6 +9672,8 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     becomePrepared: BATTLEFIELD_ONLY,
     becomeSaddled: BATTLEFIELD_ONLY,
     counters: BATTLEFIELD_ONLY,
+    // `attachTo`, the host an Aura token enters attached to (CR 303.4i).
+    createToken: BATTLEFIELD_ONLY,
     destroy: BATTLEFIELD_ONLY,
     exileAndReturnTransformed: BATTLEFIELD_ONLY,
     exileOnDeath: BATTLEFIELD_ONLY,

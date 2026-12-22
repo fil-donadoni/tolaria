@@ -1024,13 +1024,51 @@ export const LANDER_TOKEN: EffectTokenSpec = {
     ],
 };
 
+/** Monster Role token (CR 111.10k) — "a colorless Aura Role enchantment token
+ *  named Monster with enchant creature and 'Enchanted creature gets +1/+1 and
+ *  has trample.'" An effect always creates it attached to an object
+ *  (`createToken.attachTo`, CR 303.4i). */
+export const MONSTER_ROLE_TOKEN: EffectTokenSpec = {
+    name: "Monster",
+    types: ["Enchantment"],
+    subtypes: ["Aura", "Role"],
+    enchant: ["Creature"],
+    staticEffectKeys: [
+        "enchanted-creature-plus-one-plus-one",
+        "enchanted-creature-trample",
+    ],
+    // Real printed Role art (twoe). The print is a flip card named "Monster //
+    // Sorcerer", so no producer's Token Print is named "Monster": pinned here.
+    imagePrintId: "6b8a810b-8538-41c3-a792-dbd1a1845faa",
+};
+
+/** The Role tokens the engine defines, by the name an effect prints before
+ *  "Role token" ("Create a Monster Role token attached to it"): the oracle
+ *  compiler reads exactly these names and refuses every other. A Role that
+ *  harms its host (Cursed, CR 111.10j) owes `createToken` a sign read off the
+ *  token (`OP_BENEFICENCE`) before it gets a row. */
+export const ROLE_TOKEN_SPECS = {
+    Monster: MONSTER_ROLE_TOKEN,
+} as const satisfies Readonly<Record<string, EffectTokenSpec>>;
+
+/** A name {@link ROLE_TOKEN_SPECS} defines. */
+export type RoleTokenName = keyof typeof ROLE_TOKEN_SPECS;
+
+/** `name` as a {@link RoleTokenName}, or null for a Role the engine defines no
+ *  spec for. */
+export function roleTokenName(name: string): RoleTokenName | null {
+    return Object.prototype.hasOwnProperty.call(ROLE_TOKEN_SPECS, name)
+        ? (name as RoleTokenName)
+        : null;
+}
+
 /** CR 111.10 — the predefined tokens the engine defines, by the name an effect
  *  prints ("Create a Treasure token"): ONE name→spec table, the only place a
  *  predefined token's characteristics are looked up by name (issue #9948). The
  *  oracle compiler's token sub-grammar reads exactly these names and refuses
  *  every other (`convex/oracle/grammar/shared/tokenSpec.ts`) — a name the
- *  engine has no spec for (Incubator, a Role) is a token it cannot create,
- *  never a guess.
+ *  engine has no spec for (Incubator) is a token it cannot create, never a
+ *  guess. Roles have their own table ({@link ROLE_TOKEN_SPECS}).
  *
  *  Each row is the producers' shared spec, so a compiled "create a Clue
  *  token" and a hand-written `investigateOp` create the identical token (one
