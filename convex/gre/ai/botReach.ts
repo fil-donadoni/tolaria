@@ -57,7 +57,7 @@ import {
     targetingSourceFromCard,
 } from "../rules";
 import { allocInstanceId, type GameState } from "../state";
-import { hasInstantSpeed, manaValue } from "../constants";
+import { manaValue } from "../constants";
 import {
     basicLandsForColors,
     getCardColors,
@@ -76,7 +76,7 @@ import {
     UNREADABLE_SWEEP_FILTER,
 } from "./latentBoard";
 import { castShape } from "./botReachForm";
-import { etbAbilities, expandedTriggeredAbilities } from "./botReachTriggers";
+import { etbAbilities } from "./botReachTriggers";
 import {
     projectBotReachTrace,
     usesCard,
@@ -96,7 +96,7 @@ import {
     targetPose,
     wantsGraveyardThisTurn,
 } from "./botReachTarget";
-import { stackPose, type StackPose } from "./botReachStack";
+import { spellRequirement, stackPose, type StackPose } from "./botReachStack";
 import { manaSinkPose } from "./botReachMana";
 import { handPutPose } from "./botReachHandPut";
 import { subtypeSweepPose } from "./botReachSubtypeSweep";
@@ -127,40 +127,6 @@ import { discardsFromEachPlayer } from "./botReachEachPlayerDiscard";
 import { massGrantPose } from "./botReachMassGrant";
 export { castShape } from "./botReachForm";
 
-/** CR 115.1 — a spell that targets a SPELL needs one on the stack. Lives
- *  HERE, not beside `castShape`: it decides what the generated position
- *  CONTAINS, so it is a verdict input and must be inside the Bot hash.
- *
- *  The target may be the card's own (a counterspell) or its ENTERS trigger's
- *  (a flash creature that counters on entering, CR 603.6a): the trigger's
- *  target needs the spell on the stack when the trigger is put there, so the
- *  creature has to be cast in response to it. That is only possible at instant
- *  speed (CR 117.1a, CR 702.8a), so a trigger's spell target poses the stack
- *  only for a card that has it — a sorcery-speed permanent cannot be cast onto
- *  a non-empty stack, and posing one would make it unplayable, not pose it. */
-function needsStackTarget(def: CardDefinition): boolean {
-    const cardReqs = (
-        def.targetRequirement ? [def.targetRequirement] : []
-    ).concat(
-        (def.modes ?? []).flatMap((m) =>
-            m.targetRequirement ? [m.targetRequirement] : []
-        )
-    );
-    const triggerReqs = hasInstantSpeed({
-        types: def.types,
-        staticAbilities: def.staticAbilities ?? [],
-    })
-        ? // Off the EXPANDED definition: the caller may hand this module
-          // either form, and a raw one keeps its triggers as descriptors.
-          expandedTriggeredAbilities(def).flatMap((a) =>
-              a.targetRequirement ? [a.targetRequirement] : []
-          )
-        : [];
-    return cardReqs
-        .concat(triggerReqs)
-        .flatMap((r) => (Array.isArray(r.type) ? r.type : [r.type]))
-        .some((t) => t === "spell" || t === "spell-or-permanent");
-}
 import type { ScenarioCard, ScenarioSpec } from "../../debugScenarioSpec";
 
 /** The permanent types the generated position can give the opponent a surplus
@@ -326,7 +292,7 @@ function selectsCreatures(select: BattlefieldForEach["select"]): boolean {
  *  - a sweep hosted by an activated ability or by a trigger other than the
  *    card's own "when this enters" ({@link selfEnterEffects}).
  *
- * Lives HERE for the same reason as `needsStackTarget`: it decides what the
+ * Lives HERE for the same reason as `spellRequirement`: it decides what the
  * generated position CONTAINS, so it is a verdict input and must be inside the
  * Bot hash.
  */
@@ -989,8 +955,8 @@ const TARGET_LIBRARY = 12;
  *  every zone a target requirement names. */
 const FILLER_CREATURE = "Grizzly Bears";
 
-/** The stack of a card whose spell target is an ENTERS trigger's, not its
- *  own: the opponent's plain filler spell. */
+/** The fallback stack of a card with a spell target `stackPose` builds no
+ *  shape for: the opponent's plain filler spell. */
 const DEFAULT_STACK_POSE: StackPose = {
     cards: [],
     stack: [{ kind: "spell", name: FILLER_CREATURE, controller: "opp" }],
@@ -1334,7 +1300,7 @@ export function botReachSpec(
         ...libraryPutPose(def, holderLands, holderPermanents),
         ...costAlternativesPose(def)
     );
-    const stack = needsStackTarget(def)
+    const stack = spellRequirement(def)
         ? (stackPose(def, cycle[0]!) ?? DEFAULT_STACK_POSE)
         : undefined;
     if (stack) cards.push(...stack.cards);
