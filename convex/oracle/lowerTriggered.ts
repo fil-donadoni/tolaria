@@ -1434,10 +1434,9 @@ export function lowerTriggeredAbility(input: {
         input.head.phase === "DRAW" &&
         input.head.scope === "your" &&
         input.head.phases === undefined;
-    const sourceCastX =
-        input.castX === true &&
-        input.head.kind === "enters" &&
-        input.head.scope === "self";
+    const sourceEntered =
+        input.head.kind === "enters" && input.head.scope === "self";
+    const sourceCastX = input.castX === true && sourceEntered;
     const walk = new SentenceWalk(
         new TargetSlots(anotherExcludesSource(input.head))
     );
@@ -1450,6 +1449,7 @@ export function lowerTriggeredAbility(input: {
         const result = lowerSentence(sentence, walk, {
             allowX: false,
             ...(sourceCastX ? { sourceCastX: true as const } : {}),
+            ...(sourceEntered ? { sourceEntered: true as const } : {}),
             functionsFromGraveyard: fromGraveyard,
             ...(ownDrawStep ? { ownDrawStep: true as const } : {}),
             ...(resolvesIfTargetsIllegal

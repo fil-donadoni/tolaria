@@ -137,6 +137,7 @@ import {
     parseTargetPowerRef,
     SOURCE_CHOSEN_SUBTYPE_REF,
     SOURCE_CHOSEN_X_ON_CAST_REF,
+    SOURCE_MANA_SPENT_ON_CAST_REF,
 } from "./targetRef";
 import { librarySearchFloor } from "./librarySearchFloor";
 import { tallyVotes } from "../voteTally";
@@ -1024,6 +1025,11 @@ function resolveValue(
         // "put X counters on him, then draw half X" still has to answer.
         if (value.ref === SOURCE_CHOSEN_X_ON_CAST_REF) {
             return ctx.getSourceChosenXOnCast();
+        }
+        // CR 400.7d — the amount of mana spent to cast the source, read off
+        // the source for the reason the X above is.
+        if (value.ref === SOURCE_MANA_SPENT_ON_CAST_REF) {
+            return ctx.getSourceManaSpentOnCast();
         }
         // CR 120.3 — `{ ref: "$event.amount" }`: a censused NUMBER field of the
         // firing event ("you gain that much life"). Tried before the bindings

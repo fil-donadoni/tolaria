@@ -226,6 +226,12 @@ export type AmountIR =
      */
     | { readonly kind: "source-power" }
     /**
+     * CR 400.7d — "the amount of mana spent to cast her": the total mana spent
+     * on the spell the ability's source was, defined by a "where X is …" tail
+     * and bound by the source's own enters trigger.
+     */
+    | { readonly kind: "mana-spent-on-source" }
+    /**
      * CR 107.1 — "2 life for each Swamp you control": a printed multiplier
      * over the cardinality of a SET. Read only where a site's lowering can
      * resolve the set (`lowerAmount`); every other site refuses it.
@@ -7189,6 +7195,8 @@ const RETURN_UP_TO_X_BOUNDED =
 const WHERE_X_IS =
     /^(.+), where X is (the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power)$/;
 const SOURCE_POWER = /^this creature(?:'|’)s power$/;
+/** CR 400.7d — the pronoun is the card itself, the object that entered. */
+const MANA_SPENT_ON_SOURCE = "the amount of mana spent to cast her";
 const EXILED_CARD_MANA_VALUE = /^the exiled card(?:'|’)s mana value$/;
 /** CR 207.2c + CR 305.6 — the controller's Domain, the one owner printed. */
 const YOUR_DOMAIN = "the number of basic land types among lands you control";
@@ -10188,14 +10196,18 @@ function libraryHalf(span: string, ctx: unknown) {
  *
  * Only the forms a fixture pins: a plural descriptor ("the number of Zombies
  * you control"), a hand less a printed constant or its mirror, the exiled
- * card's mana value, the controller's speed, and the controller's Domain. A clause the count cannot
- * express is the LOWERING's.
+ * card's mana value, the controller's speed, the controller's Domain, and the
+ * mana spent to cast the source. A clause the count cannot express is the
+ * LOWERING's.
  */
 export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
     // CR 702.179f — the controller's speed, read as the effect resolves.
     if (tail === YOUR_SPEED) return ok({ kind: "speed" as const });
     // CR 208.1 — the source's power, read as the effect resolves.
     if (SOURCE_POWER.test(tail)) return ok({ kind: "source-power" as const });
+    // CR 400.7d — the mana spent on the source's own spell.
+    if (tail === MANA_SPENT_ON_SOURCE)
+        return ok({ kind: "mana-spent-on-source" as const });
     // CR 207.2c + CR 305.6 — the controller's Domain, read as it resolves.
     if (tail === YOUR_DOMAIN) return ok({ kind: "domain" as const });
     // CR 202.3 — the card the activation cost exiled; the site binds it.

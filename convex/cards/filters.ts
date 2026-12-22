@@ -69,6 +69,13 @@ export interface PermanentFilter {
      *  every other field. */
     name?: string;
     types?: CardType | CardType[];
+    /** Match permanents whose `types` include EVERY one of these (CR 205.2b —
+     *  an object can have more than one card type): "land creatures" is
+     *  `types: "Creature", requireTypes: "Land"`. The conjunction `types`, an
+     *  OR over its list, cannot say; the twin of
+     *  `TargetRequirement.requireTypes`. Single value is shorthand for one
+     *  type. AND with every other field. */
+    requireTypes?: CardType | CardType[];
     /** Exclude permanents whose `types` include any of these (CR 205). The
      *  negative of `types`; used for "nonartifact creature" (The Abyss),
      *  "noncreature permanent", etc. Single value is shorthand for one type.
@@ -579,6 +586,10 @@ export function matchesPermanentFilter(
     if (filter.types !== undefined) {
         const types = asArray(filter.types);
         if (!types.some((t) => card.types.includes(t))) return false;
+    }
+    if (filter.requireTypes !== undefined) {
+        const required = asArray(filter.requireTypes);
+        if (!required.every((t) => card.types.includes(t))) return false;
     }
     if (filter.excludeTypes !== undefined) {
         const excluded = asArray(filter.excludeTypes);

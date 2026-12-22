@@ -128,6 +128,7 @@ function attackConditionPredicate(
  */
 export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
     "types",
+    "requireTypes",
     "excludeTypes",
     "subtypes",
     "excludeSubtypes",
@@ -1113,7 +1114,12 @@ function layerFourReads(scope: CompiledStaticScope): ContinuousRead[] {
     ) => {
         if (values.length > 0) reads.push({ characteristic, values });
     };
-    read("types", list(filter.types).concat(list(filter.excludeTypes)));
+    read(
+        "types",
+        list(filter.types)
+            .concat(list(filter.requireTypes))
+            .concat(list(filter.excludeTypes))
+    );
     read(
         "subtypes",
         list(filter.subtypes).concat(list(filter.excludeSubtypes))

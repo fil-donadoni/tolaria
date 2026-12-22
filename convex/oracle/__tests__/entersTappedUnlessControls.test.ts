@@ -113,18 +113,25 @@ describe("enters tapped unless you control a basic land (CR 614.1d)", () => {
         expect(baSingSe().entersTappedUnlessControls).toEqual(CONDITION);
     });
 
-    it("Ba Sing Se's residual gap is Earthbend alone (the hand-tail marker's fragment)", () => {
+    it("Ba Sing Se compiles whole, its Earthbend ability included (issue #14010)", () => {
         const outcome = compileCard(
             land(
                 "Ba Sing Se",
                 `${LINE}\n{T}: Add {G}.\n{2}{G}, {T}: Earthbend 2. Activate only as a sorcery.`
             )
         );
-        expect(outcome.state).toBe("unparsed");
-        if (outcome.state !== "unparsed") return;
-        expect(outcome.gaps.map((gap) => gap.fragment)).toEqual([
-            "{2}{G}, {T}: Earthbend 2. Activate only as a sorcery.",
-        ]);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(outcome.definition.entersTappedUnlessControls).toEqual(
+            CONDITION
+        );
+        const written = baSingSe().activatedAbilities![1];
+        expect(outcome.definition.activatedAbilities?.[1]).toMatchObject({
+            cost: written.cost,
+            sorcerySpeedOnly: true,
+            targetRequirement: written.targetRequirement,
+            effects: written.effects,
+        });
     });
 
     it.each([

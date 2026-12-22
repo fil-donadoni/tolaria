@@ -930,8 +930,16 @@ function readSubject(
     evaluation: StaticFilterEvaluation,
     subtypeUnion: SubtypeUnion = "refused"
 ): RuleResult<PermanentFilter> {
-    const head = span.startsWith("All ") ? span.slice("All ".length) : span;
-    if (head.length === 0) return fail("empty static subject", span);
+    const printed = span.startsWith("All ") ? span.slice("All ".length) : span;
+    if (printed.length === 0) return fail("empty static subject", span);
+    // CR 205.2b — "Land creatures you control": a creature that is ALSO a
+    // land. The descriptor grammar refuses stacked card types (a list of types
+    // is a union at every site that reads one), so the conjunction is read
+    // here, at the frames whose filter can say it (`requireTypes`).
+    const landCreatures = printed.startsWith(LAND_CREATURES);
+    const head = landCreatures
+        ? `Creatures${printed.slice(LAND_CREATURES.length)}`
+        : printed;
     const descriptor = (
         subtypeUnion === "admitted" ? staticSetDescriptorRule : descriptorRule
     ).run(head, undefined);
@@ -942,8 +950,13 @@ function readSubject(
             "a continuous static effect over a set needs a plural subject",
             span
         );
-    return staticFilterFromDescriptor(value, evaluation);
+    const filter = staticFilterFromDescriptor(value, evaluation);
+    if (!filter.ok || !landCreatures) return filter;
+    return ok({ ...filter.value, requireTypes: ["Land"] });
 }
+
+/** CR 205.2b — the one stacked card-type subject the static frames read. */
+const LAND_CREATURES = "Land creatures";
 
 /** " your opponents control" — the opponents' battlefield, plural. */
 const YOUR_OPPONENTS_CONTROL = " your opponents control";

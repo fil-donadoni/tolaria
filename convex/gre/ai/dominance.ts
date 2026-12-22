@@ -184,6 +184,7 @@ import { getEffectivePT, STATIC_EFFECT_CTX } from "../layers";
 // and a depletion land's spent counters still read as a delta, so a cast paid
 // that way is never proved dominated — the fail-safe direction, since a move
 // left unpruned is still scored by the search.
+import { recordsManaSpentToCast } from "../../cards/entersWith";
 import {
     applyTapPlanInSearch,
     searchCastManaSpent,
@@ -1505,16 +1506,17 @@ export function applyProbeCast(
     const castDef = tryGetDefinition(
         (handCard.card as { id?: string }).id ?? ""
     );
-    const notedManaSpent = castDef?.noteManaSpent
-        ? searchCastManaSpent(
-              probe,
-              pid,
-              move.tapPlan,
-              move.alternativeCostId === undefined
-                  ? { manaCost: castDef.manaCost, chosenX: move.chosenX }
-                  : undefined
-          )
-        : undefined;
+    const notedManaSpent =
+        castDef && recordsManaSpentToCast(castDef)
+            ? searchCastManaSpent(
+                  probe,
+                  pid,
+                  move.tapPlan,
+                  move.alternativeCostId === undefined
+                      ? { manaCost: castDef.manaCost, chosenX: move.chosenX }
+                      : undefined
+              )
+            : undefined;
     const restrictedXManaOwedStamp = searchRestrictedXManaOwedStamp(
         probe,
         pid,

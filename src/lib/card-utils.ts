@@ -1291,6 +1291,9 @@ export interface ClientPermanentFilter {
     /** Exclude permanents whose `types` include any of these (CR 205) — the
      *  negative of `types`. Mirrors `PermanentFilter.excludeTypes`. */
     excludeTypes?: string | string[];
+    /** Match permanents whose `types` include EVERY one of these ("land
+     *  creatures"). Mirrors `PermanentFilter.requireTypes`. */
+    requireTypes?: string | string[];
     subtypes?: string | string[];
     /** Exclude permanents whose `subtypes` include any of these (CR 205.3i /
      *  205.3i) — the negative of `subtypes`. Mirrors
@@ -1400,6 +1403,13 @@ export function matchesPermanentFilter(
             : [filter.excludeTypes];
         const cardTypes = card.types ?? [];
         if (excluded.some((t) => cardTypes.includes(t))) return false;
+    }
+    if (filter.requireTypes !== undefined) {
+        const required = Array.isArray(filter.requireTypes)
+            ? filter.requireTypes
+            : [filter.requireTypes];
+        const cardTypes = card.types ?? [];
+        if (!required.every((t) => cardTypes.includes(t))) return false;
     }
     if (filter.subtypes !== undefined) {
         const subs = Array.isArray(filter.subtypes)
@@ -4790,6 +4800,7 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     // — mirrored: ClientPermanentFilter has the field + a parity test case —
     types: "mirrored",
     excludeTypes: "mirrored",
+    requireTypes: "mirrored",
     subtypes: "mirrored",
     excludeSubtypes: "mirrored",
     // Mirrored on BOTH paths, both LIVE (`liveSupertypesOf`), the authority the
@@ -4954,6 +4965,7 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
 > = {
     types: "populated",
     excludeTypes: "populated",
+    requireTypes: "populated",
     subtypes: "populated",
     excludeSubtypes: "populated",
     supertypes: "populated",
