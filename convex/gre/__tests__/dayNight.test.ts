@@ -205,7 +205,7 @@ describe("entering at night (CR 702.145b, 614.12)", () => {
         const entered = find(state, item.id);
         expect(entered.transformed).toBe(transformed);
         expect(entered.power).toBe(p);
-        // It ENTERED that way: nothing transformed (CR 712.13a).
+        // It ENTERED that way: nothing transformed (CR 702.145b).
         expect(entered.transformCount).toBeUndefined();
     });
 

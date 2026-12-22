@@ -7516,12 +7516,12 @@ const DELAYED_REMOVAL_NEXT_END_STEP =
 /** CR 201.4 + CR 701.20a — the Cursed Scroll sentence, whole. */
 const NAME_THEN_REVEAL_RANDOM =
     /^Choose a card name, then reveal a card at random from your hand$/;
-/** CR 201.2a — the gate sentence that reads it back. */
 /** CR 608.2c — the two sentences reading the creature cards just exiled. */
 const IF_CREATURE_CARD_EXILED =
     /^If a creature card was exiled this way, (.+)$/;
 const FOR_EACH_CREATURE_CARD_EXILED =
     /^For each creature card exiled this way, (.+)$/;
+/** CR 201.2a — the gate sentence that reads it back. */
 const IF_REVEALED_HAS_CHOSEN_NAME = /^If that card has the chosen name, (.+)$/;
 const NAME_CARD =
     /^Choose a (nonland )?card name( other than a basic land card name)?$/;

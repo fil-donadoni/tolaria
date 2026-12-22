@@ -1,6 +1,6 @@
-// The day/night designation UI (CR 731.1). Driven through the real reducer:
-// `dayNight` is provided via GameContext as board.tsx threads it off the
-// projected state, and `staticGameContext` carries it for the read-only boards.
+// The day/night designation UI (CR 731.1). `dayNight` is provided
+// via GameContext, the shape board.tsx hands down; the projection that carries
+// it onto the wire is asserted in `convex/gre/__tests__/dayNight.test.ts`.
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, cleanup, within } from "@testing-library/react";
 import { GameContext } from "~/hooks/useGameContext";

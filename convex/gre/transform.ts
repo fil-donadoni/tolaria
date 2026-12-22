@@ -346,8 +346,10 @@ export function revertTransform(
  *  card or token, asked of the card underneath rather than of the face it
  *  presents: a Clone presenting a copied daybound creature is single-faced. A
  *  token created as a copy keeps no `copiedFrom`, so it answers for the faces
- *  it copied, which are its own (CR 707.8a). A meld card counts as neither
- *  (CR 712.4c). */
+ *  it copied, which are its own (CR 707.8a). DEVIATION: a token copied from a
+ *  permanent already showing its BACK face keeps only that face's definition
+ *  and answers `false` (docs/findings/14007-token-copy-of-a-back-face.md). A
+ *  meld card counts as neither (CR 712.4c). */
 export function isDoubleFacedPermanent(card: CardInstanceState): boolean {
     const ids = card.copiedFrom
         ? [card.copiedFrom]
