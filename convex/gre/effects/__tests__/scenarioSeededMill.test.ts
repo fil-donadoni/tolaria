@@ -39,7 +39,11 @@ const EACH_MILLS_X: EffectOp[] = [
     },
 ];
 
-const ARTIFACT_HOST: SmokeHost = abilityHost({ types: ["Artifact"] }, true, true);
+const ARTIFACT_HOST: SmokeHost = abilityHost(
+    { types: ["Artifact"] },
+    true,
+    true
+);
 
 function runPlan(effects: EffectOp[], host?: SmokeHost): RunPlan {
     const plan = planSmokeTest(effects, host);
@@ -151,9 +155,9 @@ describe("a script that only mills runs against a seeded library (CR 701.17a)", 
         const top = seat(plan, OPPONENT_ID)
             .library.slice(0, 4)
             .map((c) => c.id);
-        expect(failedAsSpell(plan, TARGET_MILLS_X, "mill-x-spell", true)).toEqual(
-            []
-        );
+        expect(
+            failedAsSpell(plan, TARGET_MILLS_X, "mill-x-spell", true)
+        ).toEqual([]);
         expect(seat(plan, OPPONENT_ID).graveyard.map((c) => c.id)).toEqual(
             expect.arrayContaining(top)
         );
@@ -169,9 +173,9 @@ describe("a script that only mills runs against a seeded library (CR 701.17a)", 
     it("an activated ability's X mill runs on its seeded source", () => {
         const plan = runPlan(TARGET_MILLS_X, ARTIFACT_HOST);
         expect(plan.scenario.chosenX).toBe(4);
-        expect(
-            failedAsAbility(plan, TARGET_MILLS_X, "mill-x-ability")
-        ).toEqual([]);
+        expect(failedAsAbility(plan, TARGET_MILLS_X, "mill-x-ability")).toEqual(
+            []
+        );
     });
 
     it("a literal count mills the controller's own library", () => {

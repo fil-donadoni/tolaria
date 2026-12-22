@@ -1169,7 +1169,11 @@ describe("chosen-cost X amounts (CR 107.3a, issue #4022)", () => {
 
     it("an op-covered Op's X amount stays card-dependent — it never runs", () => {
         const plan = planSmokeTest([
-            { op: "exileTopOfLibrary", player: "controller", count: { X: true } },
+            {
+                op: "exileTopOfLibrary",
+                player: "controller",
+                count: { X: true },
+            },
         ] as EffectOp[]);
         expect(plan.kind).toBe("skip");
         if (plan.kind !== "skip") return;

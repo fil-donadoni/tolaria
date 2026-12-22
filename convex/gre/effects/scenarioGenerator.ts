@@ -1603,10 +1603,7 @@ function libraryMillAssertion(
     pre: GameState
 ): Assertion {
     const before = new Map(
-        pids.map((pid) => [
-            pid,
-            findPlayer(pre, pid).library.map((c) => c.id),
-        ])
+        pids.map((pid) => [pid, findPlayer(pre, pid).library.map((c) => c.id)])
     );
     const libraryIds = (pid: string): readonly string[] => before.get(pid)!;
     return {
