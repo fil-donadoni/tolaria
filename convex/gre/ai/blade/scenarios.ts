@@ -24924,7 +24924,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             kind: "conditional",
             discriminant: {
                 kind: "step",
-                detail: "the opponent's end step, where the body can neither attack nor block, in place of the bot's own beginning of combat with the opponent at 3 behind a blocker",
+                detail: "the opponent's end step, where the body can neither attack nor block, in place of the bot's own beginning of combat",
             },
         },
         spec: {
@@ -24951,12 +24951,12 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'Playbook rule 15, position 15-24. The 3/2 the {1}{U}{B} buys reverts at cleanup (CR 514.2) with no combat left in the turn. The `last-window-deferral` fire half replaced an outcome-equal `pass` with it: its only animation filter was `isTransientOnlyAction`, and the "can\'t be blocked this turn" `restrictCombat` Op carries no `duration`, so the script read as lasting. The fire half now asks `isPointlessSelfActivation`, as `hold-trick` does.',
     },
     {
-        label: "dead-step animation: animates Creeping Tar Pit for lethal before its own attack",
+        label: "dead-step animation: animates Creeping Tar Pit before its own attack",
         pairOf: {
             anchor: "dead-step animation: does NOT animate Creeping Tar Pit at the opponent's end step",
             discriminant: {
                 kind: "step",
-                detail: "the opponent's end step, where the body can neither attack nor block, in place of the bot's own beginning of combat with the opponent at 3 behind a blocker",
+                detail: "the opponent's end step, where the body can neither attack nor block, in place of the bot's own beginning of combat",
             },
         },
         spec: {
@@ -24965,18 +24965,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { name: "Island", owner: "me", zone: "battlefield", count: 2 },
                 { name: "Swamp", owner: "me", zone: "battlefield", count: 2 },
                 { name: "Divination", owner: "me", zone: "hand" },
-                {
-                    name: "Grizzly Bears",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: false,
-                },
             ],
             phase: "BEGINNING_OF_COMBAT",
             turn: 6,
             landCount: 0,
             libraryCount: 20,
-            life: { me: 20, opp: 3 },
         },
         bot: "me",
         budget: { iterations: 200 },
@@ -24985,7 +24978,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             moves: [{ kind: "activate-ability", card: "Creeping Tar Pit" }],
         },
-        note: "Right-hand half of the 15-24 entry: the same land and mana on the bot's own turn, an attack declaration still ahead (CR 508.1a). The 3/2 can't be blocked and the opponent is at 3, so the animation wins the game: the window where the same land should animate. A control, not a guard of the predicate: the lethal attack leads on mean reward, so even a pointless-animation reading that called every window dead leaves it green (measured). It reds if the animation stops being enumerated or priced in this window.",
+        note: "Right-hand half of the 15-24 entry: the same board on the bot's own turn, an attack declaration still ahead (CR 508.1a), where the unblockable 3/2 can attack. Measured: animates on all five seeds; with the own-turn combat window read as closed (`animationHasCombatWindow`), the bot passes on all five. Fails if the dead-step reading ever spreads to a window where the body can fight.",
     },
     {
         label: "dead-step animation: does NOT animate a manland in the opponent's second main with a spare source",
