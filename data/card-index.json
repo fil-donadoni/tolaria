@@ -9546,6 +9546,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bird Admirer // Wing Shredder",
+        "scryfallId": "71ccc444-54c8-4f7c-a425-82bc3eea1eb0",
+        "oracleId": "58bd02ae-2676-4c9c-b24e-2bd51be8bde7",
+        "firstSet": "mid",
+        "firstPrintId": "71ccc444-54c8-4f7c-a425-82bc3eea1eb0",
+        "firstPrintSet": "mid",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bird Maiden",
         "scryfallId": "5c1ba0b9-db01-447f-90cc-a2fc2c24146e",
         "oracleId": "bddd6b93-7c69-427a-97ee-0c1f9f950f09",
@@ -14060,6 +14070,16 @@
         "firstSet": "m12",
         "firstPrintId": "e910cf59-f7aa-44b1-bb8a-c2211179137c",
         "firstPrintSet": "m12",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Burly Breaker // Dire-Strain Demolisher",
+        "scryfallId": "3849ad37-f80d-4ffc-9240-25a63326b3dd",
+        "oracleId": "4cbfb898-e1ca-4e34-9cb2-11ba50272984",
+        "firstSet": "mid",
+        "firstPrintId": "3849ad37-f80d-4ffc-9240-25a63326b3dd",
+        "firstPrintSet": "mid",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -26888,6 +26908,16 @@
         "source": "compiled"
     },
     {
+        "name": "Diregraf Scavenger",
+        "scryfallId": "f72eb127-3f4c-42ed-8ba6-b6d83ea18545",
+        "oracleId": "54731e3f-a84a-4fc9-8c02-2f769133c71c",
+        "firstSet": "vow",
+        "firstPrintId": "f72eb127-3f4c-42ed-8ba6-b6d83ea18545",
+        "firstPrintSet": "vow",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Diresight",
         "scryfallId": "fada29c0-5293-40a4-b36d-d073ee99e650",
         "oracleId": "a7b12df9-fddd-4cd4-8c09-d54a47867ab6",
@@ -34628,6 +34658,16 @@
         "source": "compiled"
     },
     {
+        "name": "Faerie Macabre",
+        "scryfallId": "ead8befa-27dd-4ec4-b317-1c231407e0ac",
+        "oracleId": "c7d8beb6-472c-4758-9876-e8cbf98f4f72",
+        "firstSet": "shm",
+        "firstPrintId": "ead8befa-27dd-4ec4-b317-1c231407e0ac",
+        "firstPrintSet": "shm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Faerie Mastermind",
         "scryfallId": "52d3005f-a1c7-4ef5-911f-ccc0752f4181",
         "oracleId": "a984db23-40ea-428d-829f-e944267280f8",
@@ -35168,6 +35208,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fangblade Brigand // Fangblade Eviscerator",
+        "scryfallId": "d2feb859-bfae-4bc4-8181-5737dd5c3b08",
+        "oracleId": "dbd22a65-4ccb-4435-ae27-03a47a86d630",
+        "firstSet": "mid",
+        "firstPrintId": "d2feb859-bfae-4bc4-8181-5737dd5c3b08",
+        "firstPrintSet": "mid",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Fangren Hunter",
         "scryfallId": "2dbc8eef-f032-490a-b487-da1af71b7ff2",
         "oracleId": "c5dc5546-e9e5-4b5b-b812-5716d4bdee0e",
@@ -35576,6 +35626,16 @@
         "firstSet": "dsk",
         "firstPrintId": "8700eb8d-1cc0-45ff-b769-c875ee6500ea",
         "firstPrintSet": "dsk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Fearful Villager // Fearsome Werewolf",
+        "scryfallId": "5eb3a08e-1d31-4ab9-854f-a86b060696ec",
+        "oracleId": "5fd09dbc-8bcd-4fe0-91b5-b00e721fa7eb",
+        "firstSet": "vow",
+        "firstPrintId": "5eb3a08e-1d31-4ab9-854f-a86b060696ec",
+        "firstPrintSet": "vow",
         "rarity": "common",
         "source": "compiled"
     },
@@ -45608,6 +45668,16 @@
         "source": "compiled"
     },
     {
+        "name": "Graveyard Trespasser // Graveyard Glutton",
+        "scryfallId": "daa2a273-488f-4285-a069-ad159ad2d393",
+        "oracleId": "0bbd6cad-9b6f-45a6-9f2e-d7b4853586ae",
+        "firstSet": "mid",
+        "firstPrintId": "daa2a273-488f-4285-a069-ad159ad2d393",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Gravity Negator",
         "scryfallId": "85f9b63e-6ecc-4d85-9724-87b8176ae6a6",
         "oracleId": "18dcf3db-d6c6-4780-a931-546e71a3ae3f",
@@ -47975,6 +48045,16 @@
         "firstPrintId": "0bf92744-0acc-4c7e-819c-51b0696facad",
         "firstPrintSet": "ogw",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Harvesttide Infiltrator // Harvesttide Assailant",
+        "scryfallId": "35fdb976-291c-4824-9518-dd8c9f93fcde",
+        "oracleId": "8669f2e1-3e98-4fa5-ba4f-a0860b92c609",
+        "firstSet": "mid",
+        "firstPrintId": "35fdb976-291c-4824-9518-dd8c9f93fcde",
+        "firstPrintSet": "mid",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -52916,6 +52996,16 @@
         "firstSet": "ons",
         "firstPrintId": "b7890ba2-aa42-4c8d-bbc1-94fb1d4150fc",
         "firstPrintSet": "ons",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Infestation Expert // Infested Werewolf",
+        "scryfallId": "0936761c-7cdc-49ef-8a0d-ed79219f1056",
+        "oracleId": "bf69dc2a-9aec-4181-bbe9-70875055ec03",
+        "firstSet": "vow",
+        "firstPrintId": "0936761c-7cdc-49ef-8a0d-ed79219f1056",
+        "firstPrintSet": "vow",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -58827,6 +58917,16 @@
         "firstPrintId": "e2a732ca-cd68-465f-8e44-783e1fe34e44",
         "firstPrintSet": "mid",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Lambholt Raconteur // Lambholt Ravager",
+        "scryfallId": "0cbee24c-9147-46cb-a5f9-8d919c021aa4",
+        "oracleId": "f3c104e2-470b-429f-a047-a21edc2adb3b",
+        "firstSet": "vow",
+        "firstPrintId": "0cbee24c-9147-46cb-a5f9-8d919c021aa4",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -72161,6 +72261,16 @@
         "source": "compiled"
     },
     {
+        "name": "Oakshade Stalker // Moonlit Ambusher",
+        "scryfallId": "8bcaa944-4e45-457c-be9c-07377b6ed08b",
+        "oracleId": "1b639537-a8fe-4615-b937-afa478fdec0f",
+        "firstSet": "vow",
+        "firstPrintId": "8bcaa944-4e45-457c-be9c-07377b6ed08b",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Oashra Cultivator",
         "scryfallId": "3d10be36-8e57-4b08-bc3b-e69769e0908a",
         "oracleId": "c07bbe66-96ae-4fab-82b9-fc6dc4f549c3",
@@ -74203,6 +74313,16 @@
         "firstSet": "aer",
         "firstPrintId": "135912b3-978b-4a9b-8758-7b138b190232",
         "firstPrintSet": "aer",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Outland Liberator // Frenzied Trapbreaker",
+        "scryfallId": "60e53d61-fcc3-4def-8206-052b46f62deb",
+        "oracleId": "9545f126-062f-4410-a362-e16255a128d6",
+        "firstSet": "mid",
+        "firstPrintId": "60e53d61-fcc3-4def-8206-052b46f62deb",
+        "firstPrintSet": "mid",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -82903,6 +83023,16 @@
         "firstPrintSet": "tmp"
     },
     {
+        "name": "Reckless Stormseeker // Storm-Charged Slasher",
+        "scryfallId": "a33af331-0746-4adf-935a-bf61ff9d8d4b",
+        "oracleId": "ea5fd21a-c23a-49ee-aab8-0a9618d65c11",
+        "firstSet": "mid",
+        "firstPrintId": "a33af331-0746-4adf-935a-bf61ff9d8d4b",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Reckless Wurm",
         "scryfallId": "17d4fd92-33d1-4f14-a4f4-7c7feaa18f93",
         "oracleId": "c9159396-81d3-4f81-88b4-dda163ff4b74",
@@ -86053,6 +86183,16 @@
         "firstSet": "otj",
         "firstPrintId": "e4e4311a-8583-4cf0-8126-508dbfbcddb6",
         "firstPrintSet": "otj",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Rooftop Percher",
+        "scryfallId": "2d89595c-1542-41fe-8d23-997522922698",
+        "oracleId": "3dc73517-0767-46ae-bc8d-ee378237a509",
+        "firstSet": "ecl",
+        "firstPrintId": "2d89595c-1542-41fe-8d23-997522922698",
+        "firstPrintSet": "ecl",
         "rarity": "common",
         "source": "compiled"
     },
@@ -92347,6 +92487,16 @@
         "firstSet": "mkm",
         "firstPrintId": "69c1b656-1d67-499c-bf0f-417682a86c7d",
         "firstPrintSet": "mkm"
+    },
+    {
+        "name": "Shady Traveler // Stalking Predator",
+        "scryfallId": "55f0666a-5c3e-492b-b4ea-42fa7f24661b",
+        "oracleId": "10be1b27-bc9f-4c6e-ac85-f1fa8b2a34d6",
+        "firstSet": "mid",
+        "firstPrintId": "55f0666a-5c3e-492b-b4ea-42fa7f24661b",
+        "firstPrintSet": "mid",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Shake the Foundations",
@@ -99069,6 +99219,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spellrune Painter // Spellrune Howler",
+        "scryfallId": "d2a5b43d-e21b-4294-9ea2-5bd0264e71d3",
+        "oracleId": "4ff8c359-430f-434e-ac1e-822abdc28360",
+        "firstSet": "mid",
+        "firstPrintId": "d2a5b43d-e21b-4294-9ea2-5bd0264e71d3",
+        "firstPrintSet": "mid",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Spellscorn Coven // Take It Back",
         "scryfallId": "8c112f62-6034-4636-a75b-4a45bc916a91",
         "oracleId": "9357fc7f-c9d0-4ce2-a6dd-0ff1f24bfc56",
@@ -104767,6 +104927,16 @@
         "source": "compiled"
     },
     {
+        "name": "Suspicious Stowaway // Seafaring Werewolf",
+        "scryfallId": "ab17c8fa-4c06-4542-848a-e3f2f9f47c27",
+        "oracleId": "da412474-1da8-409b-bd7b-87cbfc239fb0",
+        "firstSet": "mid",
+        "firstPrintId": "ab17c8fa-4c06-4542-848a-e3f2f9f47c27",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sustainer of the Realm",
         "scryfallId": "ca280e1e-4231-48e5-be1b-965480822c46",
         "oracleId": "2c99d52d-f909-4494-aeee-937ae779fd4a",
@@ -106463,6 +106633,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tavern Ruffian // Tavern Smasher",
+        "scryfallId": "1d7b2d05-ce5c-4b73-8fa6-d9b69619d58c",
+        "oracleId": "73a3b9a1-37a0-469a-9557-8c118a1ee78f",
+        "firstSet": "mid",
+        "firstPrintId": "1d7b2d05-ce5c-4b73-8fa6-d9b69619d58c",
+        "firstPrintSet": "mid",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Tavern Swindler",
         "scryfallId": "47240ed3-f256-45fb-ab38-7b07e672d2ed",
         "oracleId": "81674138-08d0-4126-9e6d-27f6e7dd2403",
@@ -107930,6 +108110,16 @@
         "firstPrintId": "c16f96f5-a2a6-4ac4-bdae-326cee92bf2e",
         "firstPrintSet": "one",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "The Binding of the Titans",
+        "scryfallId": "46fb94ad-f9be-48b4-b65a-4e736e5ffdbb",
+        "oracleId": "f0435065-a8ca-4b4d-a7da-0ef41749118f",
+        "firstSet": "thb",
+        "firstPrintId": "46fb94ad-f9be-48b4-b65a-4e736e5ffdbb",
+        "firstPrintSet": "thb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -110365,6 +110555,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tireless Hauler // Dire-Strain Brawler",
+        "scryfallId": "3e96f9a6-c215-42b1-aa02-8e6143fe5bd7",
+        "oracleId": "c31e9db3-5d9d-470a-871a-b4b5b0536db5",
+        "firstSet": "mid",
+        "firstPrintId": "3e96f9a6-c215-42b1-aa02-8e6143fe5bd7",
+        "firstPrintSet": "mid",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Tireless Missionaries",
         "scryfallId": "cc42fe32-5f02-472c-a25e-d03e01546dc6",
         "oracleId": "a730e699-834a-4aac-9b3b-29d6917fc9b3",
@@ -111217,6 +111417,16 @@
         "firstSet": "fem",
         "firstPrintId": "d77f6401-a9fb-449c-b511-6fb837055bb4",
         "firstPrintSet": "fem"
+    },
+    {
+        "name": "Tovolar's Huntmaster // Tovolar's Packleader",
+        "scryfallId": "3983a304-5040-4b8d-945a-bf4ede3104a8",
+        "oracleId": "18563bc9-6090-4629-b304-89a67d93f635",
+        "firstSet": "mid",
+        "firstPrintId": "3983a304-5040-4b8d-945a-bf4ede3104a8",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Towashi Songshaper",
@@ -122816,6 +123026,16 @@
         "firstPrintId": "748f263e-efef-4033-8950-c58fd024a87f",
         "firstPrintSet": "emn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wolfkin Outcast // Wedding Crasher",
+        "scryfallId": "7a743426-6333-4ca6-9207-163b325ba435",
+        "oracleId": "ac3d07cd-88c4-4e22-9d86-f92d34f406d4",
+        "firstSet": "vow",
+        "firstPrintId": "7a743426-6333-4ca6-9207-163b325ba435",
+        "firstPrintSet": "vow",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
