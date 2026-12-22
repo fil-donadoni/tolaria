@@ -187,16 +187,19 @@ describe("the amount of mana spent to cast the source (CR 400.7d)", () => {
         expect(land(state).counters?.["+1/+1"]).toBe(4);
     });
 
-    it("is 0 for a permanent put onto the battlefield without being cast", () => {
-        const state = board([]);
-        putReanimatedSetOnBattlefield(state, [
-            {
-                card: { ...inHand(EARTHBENDER_ID), zone: "graveyard" },
-                controllerId: "p1",
-            },
-        ]);
+    it("is 0 for a permanent that came back without being cast, whatever its earlier cast cost (CR 400.7)", () => {
+        const state = board([inHand(EARTHBENDER_ID)]);
+        Object.assign(state.players[0].manaPool, { R: 1, G: 3 });
+        castFromHand(state, earthbender());
+        resolveTopOfStack(state);
         resolveEntersTrigger(state);
-        expect(land(state).counters?.["+1/+1"] ?? 0).toBe(0);
+        expect(land(state).counters?.["+1/+1"]).toBe(4);
+
+        removePermanentTo(state, "subject", "graveyard");
+        const card = state.players[0].graveyard.pop()!;
+        putReanimatedSetOnBattlefield(state, [{ card, controllerId: "p1" }]);
+        resolveEntersTrigger(state);
+        expect(land(state).counters?.["+1/+1"]).toBe(4);
     });
 
     it("a creature that entered as a copy reads the mana spent on its OWN spell (CR 707.5)", () => {
