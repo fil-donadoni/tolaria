@@ -10,8 +10,11 @@
 // reads this entry's own payment record: `{ additionalCostPaid: "bargain" }`.
 import type { KickerCost } from "../types";
 
+/** The keyword as it appears in `staticAbilities`. */
+export const BARGAIN_KEYWORD = "bargain";
+
 /** The cost entry's id, and the key `{ additionalCostPaid }` reads. */
-export const BARGAIN_COST_ID = "bargain";
+export const BARGAIN_COST_ID = BARGAIN_KEYWORD;
 
 /** CR 702.166a — the cost half: sacrifice ONE permanent that is an artifact,
  *  an enchantment, or a token (each disjunct its own filter, CR 608.2c). */

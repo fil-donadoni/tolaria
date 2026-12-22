@@ -8,7 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName, registerTokenDefinition } from "../../cards";
 import { bargainCost } from "../../cards/abilities/bargain";
-import type { CardDefinition, EffectOp } from "../../cards/types";
+import type { CardDefinition } from "../../cards/types";
+import { GOLDEN_FIXTURES } from "../../oracle/grammar/fixtures";
 import {
     makeInstance,
     makePlayer,
@@ -132,71 +133,16 @@ describe("Bargain — the cost (CR 702.166a)", () => {
     });
 });
 
-/** Beseech the Mirror's script, as the compiler lowers it. */
-function beseechScript(bind: string): EffectOp[] {
-    return [
-        {
-            op: "choice",
-            kind: "search-library",
-            player: "controller",
-            zone: "library",
-            count: 1,
-            prompt: "Search your library for a card.",
-            bind,
-        },
-        {
-            op: "moveZone",
-            cards: { ref: bind },
-            player: "controller",
-            from: "library",
-            to: "exile",
-            faceDown: true,
-        },
-        { op: "libraryLook", action: "shuffle", player: "controller" },
-        {
-            op: "if",
-            predicate: {
-                left: { additionalCostPaid: "bargain" },
-                op: "ge",
-                right: 1,
-            },
-            then: [
-                {
-                    op: "castDuringResolution",
-                    player: "controller",
-                    card: { ref: bind },
-                    source: "exile",
-                    free: true,
-                    manaValueAtMost: 4,
-                    resultBind: "$cast",
-                },
-            ],
-        },
-        {
-            op: "if",
-            predicate: { not: { binding: "$cast" } },
-            then: [
-                {
-                    op: "moveZone",
-                    cards: { ref: bind },
-                    player: "controller",
-                    from: "exile",
-                    to: "hand",
-                },
-            ],
-        },
-    ];
-}
-
-const BESEECH_ID = "test:bargain-beseech-shape";
+/** Beseech the Mirror as the compiler emits it — the golden fixture's
+ *  `expected`, which `goldenFixtures.test.ts` holds equal to `compileCard`. */
+const BESEECH = GOLDEN_FIXTURES.find(
+    (f) => f.card.name === "Beseech the Mirror"
+)!.expected;
+const BESEECH_ID = "test:bargain-beseech";
 registerTokenDefinition({
+    ...(BESEECH as unknown as CardDefinition),
     id: BESEECH_ID,
-    rarity: "common",
-    name: "Beseech Shape",
-    manaCost: { X: 1, B: 3 },
-    types: ["Sorcery"],
-    kickers: [bargainCost()],
-    effects: beseechScript("$found"),
+    rarity: "rare",
 });
 
 function resolveBeseech(opts: {

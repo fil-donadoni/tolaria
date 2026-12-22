@@ -75,6 +75,9 @@ const THOUGHT_STALKER_WARLOCK_TEXT = `Menace (This creature can't be blocked exc
 
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
+const BESEECH_THE_MIRROR_TEXT =
+    "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)\nSearch your library for a card, exile it face down, then shuffle. If this spell was bargained, you may cast the exiled card without paying its mana cost if that spell's mana value is 4 or less. Put the exiled card into your hand if it wasn't cast this way.";
+
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
     // creature its controller controls, which the canned smoke scenario (an
@@ -19479,6 +19482,114 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             player: "controller",
                             count: 2,
                             destination: "graveyard",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 702.166 Bargain + CR 406.3 — the bargain keyword line (the cost
+    // entry), "exile it face down" behind a search, "If this spell was
+    // bargained, you may cast the exiled card without paying its mana cost if
+    // that spell's mana value is N or less" and "Put the exiled card into your
+    // hand if it wasn't cast this way". The canned scenario casts unbargained
+    // and seeds no library find, so this fixture is the forms' evidence.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "cbbe535b-12d6-4e6c-8b26-9220f06a1604",
+            name: "Beseech the Mirror",
+            manaCost: "{1}{B}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText: BESEECH_THE_MIRROR_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Beseech the Mirror",
+            types: ["Sorcery"],
+            manaCost: { X: 1, B: 3 },
+            oracleText: BESEECH_THE_MIRROR_TEXT,
+            staticAbilities: ["bargain"],
+            kickers: [
+                {
+                    id: "bargain",
+                    keyword: "bargain",
+                    description:
+                        "Bargain — sacrifice an artifact, enchantment, or token",
+                    permanent: {
+                        action: "sacrifice",
+                        filter: {
+                            any: [
+                                { types: ["Artifact"] },
+                                { types: ["Enchantment"] },
+                                { isToken: true },
+                            ],
+                        },
+                        count: 1,
+                    },
+                },
+            ],
+            effects: [
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    count: 1,
+                    prompt: "Search your library for a card.",
+                    bind: "$found1",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found1" },
+                    player: "controller",
+                    from: "library",
+                    to: "exile",
+                    faceDown: true,
+                },
+                {
+                    op: "libraryLook",
+                    action: "shuffle",
+                    player: "controller",
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: { additionalCostPaid: "bargain" },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [
+                        {
+                            op: "castDuringResolution",
+                            player: "controller",
+                            card: { ref: "$found1" },
+                            source: "exile",
+                            free: true,
+                            manaValueAtMost: 4,
+                            resultBind: "$cast2",
+                        },
+                        {
+                            op: "if",
+                            predicate: { not: { binding: "$cast2" } },
+                            then: [
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$found1" },
+                                    player: "controller",
+                                    from: "exile",
+                                    to: "hand",
+                                },
+                            ],
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$found1" },
+                            player: "controller",
+                            from: "exile",
+                            to: "hand",
                         },
                     ],
                 },
