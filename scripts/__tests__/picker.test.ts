@@ -502,6 +502,23 @@ describe("planner — a waiting P0 holds every lower slot (issue #8920)", () => 
         expect(plan.priorityHold?.reason).toMatch(/runs solo/);
     });
 
+    it("a no-files P1 with work in flight holds a disjoint P2 and P3, not another P1 (issue #14058)", () => {
+        const plan = planBatch(
+            [issue(2), issue(3), issue(4), issue(5)],
+            { ...CONFIG, inFlight },
+            queue(
+                { 2: "P1", 3: "P2", 4: "P3", 5: "P1" },
+                { 3: "scripts/b.ts", 4: "scripts/c.ts", 5: "scripts/d.ts" },
+                { 2: NO_FILES }
+            )
+        );
+        expect(reason(plan, 2)).toMatch(/runs solo, and #1 is in flight/);
+        expect(reason(plan, 3)).toMatch(/reserved by higher-priority #2/);
+        expect(reason(plan, 4)).toMatch(/reserved by higher-priority #2/);
+        expect(plan.priorityHold).toMatchObject({ number: 2, band: "P1" });
+        expect(plan.batch.map((b) => b.number)).toEqual([5]);
+    });
+
     it("without the P0 the same P2 is admitted", () => {
         const plan = planBatch(
             [issue(3)],

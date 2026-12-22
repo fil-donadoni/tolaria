@@ -106,3 +106,36 @@ describe("dispatcher admission", () => {
         ).toHaveLength(2);
     });
 });
+
+describe("passSlots — a waiting pass costs its own host (issue #14058)", () => {
+    const run = (id: number, pinnedHost?: string) => ({
+        id,
+        title: `afk-pass #${id}`,
+        status: "queued",
+        conclusion: null,
+        createdAt: "2026-12-22T10:00:00Z",
+        updatedAt: "2026-12-22T10:00:00Z",
+        ...(pinnedHost ? { pinnedHost } : {}),
+    });
+    const runner = (name: string, host: string, status: string): RunnerRow => ({
+        name,
+        status,
+        busy: false,
+        labels: ["pass", `host:${host}`],
+    });
+    const rows = [
+        runner("m1", "macbook", "online"),
+        runner("h1", "huawei", "offline"),
+    ];
+
+    it("two passes waiting for an offline host leave the online host's slot", () => {
+        const s = passSlots(rows, null, [run(1, "huawei"), run(2, "huawei")]);
+        expect(s.free).toEqual(["macbook"]);
+    });
+    it("an unpinned waiting pass still takes the last slot", () => {
+        expect(passSlots(rows, null, [run(1)]).free).toEqual([]);
+    });
+    it("a pass waiting for the online host takes its slot", () => {
+        expect(passSlots(rows, null, [run(1, "macbook")]).free).toEqual([]);
+    });
+});

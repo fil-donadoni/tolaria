@@ -26,6 +26,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { BOT_GLOBS, globToRegExp } from "./bot-globs";
 import {
     CRASH_LINE,
@@ -37,6 +38,11 @@ import {
 
 /** The label every health issue carries: how the next run finds them. */
 export const HEALTH_LABEL = "health-red";
+
+/** The board Priority a new Health issue is born with (owner ruling
+ *  2026-12-22, issue #14058). Set once, at creation: a Priority the owner
+ *  changes by hand is never written again. */
+export const HEALTH_PRIORITY = "P1";
 
 /** The labels a new health issue is filed with, before its area. */
 export const HEALTH_ISSUE_LABELS: readonly string[] = [
@@ -526,10 +532,51 @@ function testList(tests: readonly string[]): string {
     return tests.map((t) => `- \`${t.replace(/`/g, "'")}\``).join("\n");
 }
 
+/** Repo paths a failure's excerpts name, in first-seen order (issue #14058). */
+function excerptFiles(f: FailureFamily): string[] {
+    const seen = new Set<string>();
+    for (const e of f.excerpts) {
+        for (const m of e.text.matchAll(
+            /(?:^|[\s"'`(])((?:scripts|convex|src|docs|\.github)\/[\w./@-]+\.(?:[cm]?[jt]sx?|json|md|ya?ml))/g
+        )) {
+            if (existsSync(m[1])) seen.add(m[1]);
+            if (seen.size >= 5) return [...seen];
+        }
+    }
+    return [...seen];
+}
+
+/** The script file a `bun run <step>` names in package.json, if any. */
+function stepScriptFiles(step: string): string[] {
+    try {
+        const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+            scripts?: Record<string, string>;
+        };
+        const cmd = pkg.scripts?.[step] ?? "";
+        return [
+            ...new Set(
+                [...cmd.matchAll(/\bscripts\/[\w./-]+\.[cm]?[jt]s\b/g)]
+                    .map((m) => m[0])
+                    .filter((p) => existsSync(p))
+            ),
+        ];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * The `Target files` a Health issue declares (issue #14058): the test file
+ * the family names; else, for the UI walk, the surface table; else the files
+ * its output names; else the script behind its step. Never empty for a
+ * family that names a step: an issue with no files runs solo in the queue.
+ */
 function targetFiles(f: FailureFamily): string[] {
-    return f.group !== f.step && /\.[cm]?[jt]sx?$/.test(f.group)
-        ? [f.group]
-        : [];
+    if (f.group !== f.step && /\.[cm]?[jt]sx?$/.test(f.group)) return [f.group];
+    if (f.step === UI_WALK_STEP) return ["scripts/ui-gate/surfaces.ts"];
+    const named = excerptFiles(f);
+    if (named.length > 0) return named;
+    return stepScriptFiles(f.step);
 }
 
 export function issueBody(f: FailureFamily, ctx: RunContext): string {
@@ -596,6 +643,8 @@ export type HealthAction =
           title: string;
           body: string;
           labels: string[];
+          /** The board Priority it is born with; set once, at creation. */
+          priority: typeof HEALTH_PRIORITY;
       }
     | {
           kind: "comment";
@@ -697,6 +746,7 @@ export function planHealthReport(input: {
                 title: issueTitle(f),
                 body: issueBody(f, ctx),
                 labels: [...HEALTH_ISSUE_LABELS, familyArea(f)],
+                priority: HEALTH_PRIORITY,
             });
             since.push({ at: ctx.at, issue: null });
             continue;

@@ -41,6 +41,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { gh } from "./lib/gh";
+import { setBoardPriority } from "./lib/board-priority";
 import {
     HEALTH_LABEL,
     KNOWN_REDS,
@@ -189,7 +190,18 @@ export function apply(a: HealthAction): string {
         const n = Number(/\/issues\/(\d+)/.exec(url)?.[1]);
         if (!Number.isInteger(n))
             throw new Error(`gh issue create printed no issue url: ${url}`);
-        return `created issue #${n} — ${a.title}`;
+        let born = "";
+        try {
+            setBoardPriority(n, a.priority, {
+                owner: process.env.TOLARIA_PROJECT_OWNER ?? "fil-donadoni",
+                projectNumber: process.env.TOLARIA_PROJECT_NUMBER ?? "2",
+                repo: PROJECT_REPO,
+            });
+            born = ` at ${a.priority}`;
+        } catch (err) {
+            born = ` (Priority not set: ${(err as Error).message.split("\n")[0]})`;
+        }
+        return `created issue #${n}${born} — ${a.title}`;
     }
     if (a.kind === "comment") {
         withBodyFile(a.comment, (path) =>

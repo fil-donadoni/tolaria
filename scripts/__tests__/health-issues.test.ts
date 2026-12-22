@@ -110,12 +110,55 @@ describe("health:report plans tracker actions from a run (issue #12428)", () => 
             "health-red",
             "area:mechanics",
         ]);
+        expect(a.priority).toBe("P1");
         expect(a.body).toContain(`\`${A}\``);
         expect(a.body).toContain("AssertionError: expected 1 to be 2");
         expect(a.body).toContain(
             "https://github.com/owner/repo/compare/aaaaaaaaaaaa...bbbbbbbbbbbb"
         );
         expect(parseMarker(a.body)?.fingerprint).toBe(fingerprint("test", [A]));
+    });
+
+    it("a guard step that names no test still declares Target files (issue #14058)", () => {
+        const plan = planHealthReport({
+            ctx: ctx("bbbbbbbbbbbb", "2026-12-22T09:00:00Z"),
+            failures: runFailures([
+                {
+                    step: "check:ts",
+                    command: "bun run check:ts",
+                    exit: 1,
+                    output: "error TS2304 in scripts/lib/queue-plan.ts(10,1)\n",
+                },
+            ]),
+            open: [],
+            openKnown: new Set(),
+        });
+        const [a] = plan.actions;
+        if (a.kind !== "create") throw new Error(a.kind);
+        expect(a.body).toMatch(
+            /## Target files\n\nscripts\/lib\/queue-plan\.ts/
+        );
+    });
+
+    it("a UI walk family declares the surface table as Target files (issue #14058)", () => {
+        const plan = planHealthReport({
+            ctx: ctx("bbbbbbbbbbbb", "2026-12-22T09:00:00Z"),
+            failures: runFailures([
+                {
+                    step: "check:ui",
+                    command: "bun run check:ui",
+                    exit: 1,
+                    output: "FAIL board @ desktop: layout\n",
+                },
+            ]),
+            open: [],
+            openKnown: new Set(),
+        });
+        const [a] = plan.actions;
+        if (a.kind !== "create") throw new Error(a.kind);
+        expect(a.body).toMatch(
+            /## Target files\n\nscripts\/ui-gate\/surfaces\.ts/
+        );
     });
 
     it("two runs with the same failures produce one issue and one comment", () => {
