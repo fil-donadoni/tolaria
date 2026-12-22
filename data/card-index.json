@@ -68081,6 +68081,16 @@
         "source": "compiled"
     },
     {
+        "name": "Monstrous Rage",
+        "scryfallId": "eef5a0ae-5907-42c9-a097-3f973737e392",
+        "oracleId": "646a2371-54c0-4492-ac2f-20f109d6108c",
+        "firstSet": "woe",
+        "firstPrintId": "eef5a0ae-5907-42c9-a097-3f973737e392",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Moon Heron",
         "scryfallId": "a24de601-1d7b-41c4-aba1-fdb6fd8d5251",
         "oracleId": "57dfe4aa-1e9a-4891-851b-201edd1fc79c",
