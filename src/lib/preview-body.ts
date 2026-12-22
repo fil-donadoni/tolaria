@@ -128,12 +128,6 @@ export type PreviewInsetHalf = {
     label: string;
     name: string;
     manaCost: string | null;
-    /** CR 601.2f (issue #2291) — the cost a cast would be charged right now,
-     *  when it differs from the printed `manaCost`; null otherwise. */
-    liveManaCost?: string | null;
-    /** CR 602.2b / 601.2f — each activated ability whose live cost differs
-     *  from its printed one. */
-    abilityCostChanges?: AbilityCostChange[];
     typeLine: string;
     oracleParagraphs: string[];
 };
@@ -348,6 +342,12 @@ export type PreviewBodyContent = {
     subtypes: string[];
     staticAbilities: string[];
     manaCost: string | null;
+    /** CR 601.2f (issue #2291) — the cost a cast would be charged right now,
+     *  when it differs from the printed `manaCost`; null otherwise. */
+    liveManaCost?: string | null;
+    /** CR 602.2b / 601.2f — each activated ability whose live cost differs
+     *  from its printed one. */
+    abilityCostChanges?: AbilityCostChange[];
     typeLine: string;
     oracleParagraphs: string[] | null;
     bodyAbilities: DisplayAbilities;

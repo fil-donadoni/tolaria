@@ -34,7 +34,8 @@ export type AbilityCostChange = {
  *  fold reads only `players`, `activePlayerId` and `priorityPlayerId`.
  *
  *  A cost the engine prices another way is left printed (null): a variable
- *  {X}, a Phyrexian pip (the server skips modifiers for it too, CR 107.4f). */
+ *  {X}, a Phyrexian pip (the server skips modifiers for it too, CR 107.4f), a
+ *  monocolour-hybrid pip (it folds to generic and would misprint). */
 function liveCostString(
     ctx: LiveCostCtx,
     card: CardInstance,
@@ -42,9 +43,17 @@ function liveCostString(
     printed: ManaCost,
     ability?: ActivatedAbility
 ): { live: string; printed: string } | null {
-    if (typeof printed.X === "string" || printed.phyrexian) return null;
+    if (
+        typeof printed.X === "string" ||
+        printed.phyrexian ||
+        printed.hybridGeneric
+    )
+        return null;
     const state = {
         players: ctx.allPlayers,
+        // A self-reduction conditioned on a target (Mystical Dispute) reads the
+        // stack; the preview holds none, so it prices as "no such spell".
+        stack: [],
         activePlayerId: ctx.activePlayerId,
         priorityPlayerId: ctx.playerId,
     } as unknown as GameState;
@@ -76,7 +85,7 @@ function liveCostString(
 }
 
 function isInViewerHand(ctx: LiveCostCtx, card: CardInstance): boolean {
-    return ctx.allPlayers.some((p) => p.hand.some((c) => c.id === card.id));
+    return ctx.allPlayers.some((p) => p.hand.some((c) => c?.id === card.id));
 }
 
 /** The live cast cost of a card in a hand, or null when it equals the printed

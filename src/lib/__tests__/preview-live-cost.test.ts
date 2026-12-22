@@ -157,6 +157,45 @@ describe("preview live cost (CR 601.2f, issue #2291)", () => {
         expect(body.abilityCostChanges).toEqual([]);
     });
 
+    it("a hidden opponent hand slot does not break the preview", () => {
+        const { ctx, find } = view(
+            { battlefield: [inst("Millstone", "mill")] },
+            {
+                hand: [
+                    inst("Lightning Bolt", "hidden", {
+                        controllerId: "p2",
+                        ownerId: "p2",
+                        zone: "hand",
+                    }),
+                ],
+            }
+        );
+        expect(() =>
+            previewOf("Millstone", "mill", ctx, find("mill"))
+        ).not.toThrow();
+    });
+
+    it("a target-conditioned self-reduction in hand prices without a stack", () => {
+        const { ctx, find } = view({
+            hand: [inst("Mystical Dispute", "md", { zone: "hand" })],
+        });
+        const body = previewOf("Mystical Dispute", "md", ctx, find("md"));
+        expect(body.liveManaCost).toBeNull();
+    });
+
+    it("a monocolour-hybrid cost is left printed", () => {
+        const thalia = inst("Thalia, Guardian of Thraben", "thalia", {
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const { ctx, find } = view(
+            { hand: [inst("Spectral Procession", "sp", { zone: "hand" })] },
+            { battlefield: [thalia] }
+        );
+        const body = previewOf("Spectral Procession", "sp", ctx, find("sp"));
+        expect(body.liveManaCost).toBeNull();
+    });
+
     it("without a game context the printed cost stands", () => {
         const body = buildPreviewBody(getCardByName("Lightning Bolt").id);
         expect(body.liveManaCost).toBeNull();
