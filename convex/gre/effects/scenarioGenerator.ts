@@ -67,6 +67,7 @@ import { EFFECT_OP_REGISTRY } from "../../cards/mechanicsRegistry";
 import { getEventFieldRow } from "../../cards/eventFields";
 // issue #4451 — the amount fields, derived from the tagged Op Schema.
 import { AMOUNT_KEYS } from "./validate";
+import { OPTION_CHOICE_ID } from "./interpreter";
 import { classLevelOf } from "../../cards/abilities/classLevels";
 import {
     applyCreatureTypeReplacement,
@@ -4881,6 +4882,15 @@ function permanentPickType(
     filter: ChoiceOp["filter"]
 ): PermanentPickType | undefined {
     if (filter === undefined) return "Creature";
+    // "Other nonland permanents": the filler creature passes, and the source
+    // is never among the seeded candidates.
+    if (
+        holdsOnlyKeys(filter, ["excludeType", "excludeSource"]) &&
+        !asList<string>(
+            filter.excludeType as string | string[] | undefined
+        ).includes("Creature")
+    )
+        return "Creature";
     if (!holdsOnlyKeys(filter, ["type"])) return undefined;
     const type = (filter as { type?: unknown }).type;
     return PERMANENT_PICK_TYPES.find((candidate) => candidate === type);
@@ -6456,6 +6466,73 @@ function withCapturesModelled(
 }
 
 /**
+ * "Exile any number of … Return those cards to the battlefield at the
+ * beginning of the next end step": a delayed trigger watching nothing, whose
+ * captures freeze the picks a modelled `forEach` just exiled, and whose body
+ * only puts them back. The queued instance is as predictable as the picks.
+ * Null for any other shape.
+ */
+function returnedPickCaptures(
+    op: DelayedTriggerOp,
+    req: Requirements
+): { key: string; ref: string }[] | null {
+    if (
+        op.timing !== "next-end-step" ||
+        !holdsOnlyKeys(op, ["timing", "oracleText", "capture", "effects"])
+    )
+        return null;
+    const captures: { key: string; ref: string }[] = [];
+    const entries2 = Object.entries(op.capture ?? {});
+    for (let i = 0; i < entries2.length; i++) {
+        const [name, source] = entries2[i]!;
+        if (typeof source !== "object" || !("select" in source)) return null;
+        const select = source.select;
+        if (select.set !== "bound") return null;
+        const pick = req.choicePermanents.get(select.ref);
+        if (pick?.actedBy?.outcome !== "exile") return null;
+        captures.push({ key: name.slice(1), ref: select.ref });
+    }
+    const body = op.effects[0];
+    if (captures.length !== 1 || op.effects.length !== 1) return null;
+    if (body?.op !== "forEach" || body.select.set !== "bound") return null;
+    if (body.select.ref !== `$${captures[0]!.key}`) return null;
+    const move = body.effects[0];
+    if (body.effects.length !== 1 || move?.op !== "moveZone") return null;
+    if (!("target" in move) || !isEachRef(move.target)) return null;
+    const returns =
+        "from" in move && move.from === "exile" && move.to === "battlefield";
+    return returns ? captures : null;
+}
+
+/** CR 603.7a — the instance `returnedPickCaptures` predicts is queued, its
+ *  payload holding the answered picks. */
+function returnedPickAssertion(
+    op: DelayedTriggerOp,
+    scenario: Scenario
+): Assertion | null {
+    const entries2 = Object.entries(op.capture ?? {});
+    const source = entries2[0]?.[1];
+    if (typeof source !== "object" || !("select" in source)) return null;
+    const select = source.select;
+    if (select.set !== "bound") return null;
+    const answer = scenario.choiceAnswers?.[select.ref];
+    if (answer === undefined) return null;
+    const key = entries2[0]![0].slice(1);
+    const want = [...answer.picks].sort().join(",");
+    return {
+        label: `delayedTrigger "${op.timing}" queued, $${key} = [${want}]`,
+        check: (post) => {
+            const queued = (post.delayedTriggers ?? []).find(
+                (t) => t.timing === op.timing && t.oracleText === op.oracleText
+            );
+            const held = queued?.payload[key];
+            const got = Array.isArray(held) ? [...held].sort().join(",") : "";
+            return { ok: got === want, detail: `payload [${got}]` };
+        },
+    };
+}
+
+/**
  * CR 603.7a — a delayed triggered ability is created as the spell or ability
  * resolves; its body happens later, when the trigger event occurs. The one
  * outcome a canned single resolution can observe is the queued instance, so
@@ -6472,6 +6549,7 @@ function withCapturesModelled(
  * is raised here, so the container never hides it.
  */
 function analyseDelayedTrigger(op: DelayedTriggerOp, req: Requirements): void {
+    if (returnedPickCaptures(op, req) !== null) return;
     const captures = delayedTriggerCaptures(op, req.slotBindings);
     if (
         !MODELLED_DELAYED_TIMINGS.has(op.timing) ||
@@ -7824,6 +7902,15 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             discardsFromHand: true,
         };
     });
+    // A sweep paying mana asks one mode pick per destroyed member.
+    req.sweeps.forEach((sweep) => {
+        if (sweep.payoff?.kind !== "mana") return;
+        choiceAnswers[OPTION_CHOICE_ID] = {
+            playerId: CASTER_ID,
+            candidateIds: [],
+            picks: [sweep.payoff.optionId],
+        };
+    });
     const seededHand = (pid: string): CardInstanceState[] =>
         req.discardingPlayers.has(pid)
             ? spawnFiller(pid, "hand", SMOKE_HAND_SIZE, "gen-hand")
@@ -8485,6 +8572,9 @@ type SweepOutcome =
           readonly amount: EffectValue;
           readonly sign: 1 | -1;
       }
+    /** CR 122.1 — `+1/+1` counters put on each member, a literal count or
+     *  the number of cards in the caster's hand. */
+    | { readonly kind: "counters"; readonly amount: EffectValue }
     /** CR 121.1 — each player draws `amount` cards. */
     | { readonly kind: "draw"; readonly amount: EffectValue }
     /** CR 701.17a — each player mills `amount` cards. */
@@ -8552,6 +8642,13 @@ type SweepPayoff =
           readonly kind: "token";
           readonly token: CreateTokenOp["token"];
           readonly count: number;
+      }
+    /** CR 106.4 — one mana to the caster per destroyed member, of the colour
+     *  the answered mode adds. */
+    | {
+          readonly kind: "mana";
+          readonly color: string;
+          readonly optionId: string;
       };
 
 interface SweepPlan {
@@ -8630,6 +8727,13 @@ export interface SeededSweep {
     readonly reveal?: SeededReveal;
     /** The tokens each destroyed member's controller creates. */
     readonly tokens?: SeededTokens;
+    /** The mana the caster adds for the destroyed members, and the mode the
+     *  canned answer picks each time. */
+    readonly mana?: {
+        readonly color: string;
+        readonly optionId: string;
+        readonly total: number;
+    };
     /** A later sweep puts this one's exiled cards back, so its members only
      *  have to have left the graveyard (`planLinkedExile`). */
     readonly returned?: boolean;
@@ -8758,6 +8862,15 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
                       toughness: body.toughness,
                   }
                 : null;
+        case "counters":
+            return body.action === "add" &&
+                body.counter === "+1/+1" &&
+                isEachRef(body.target) &&
+                (typeof body.count === "number" ||
+                    isCasterHandCount(body.count)) &&
+                holdsOnlyKeys(body, ["action", "counter", "target", "count"])
+                ? { kind: "counters", amount: body.count }
+                : null;
         case "dealDamage":
             return isEachRef(body.to) &&
                 isLiteralOrX(body.amount) &&
@@ -8784,6 +8897,18 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
         default:
             return null;
     }
+}
+
+/** "The number of cards in your hand": an unfiltered, unscaled count of the
+ *  caster's own hand. */
+function isCasterHandCount(value: EffectValue): boolean {
+    return (
+        typeof value === "object" &&
+        "count" in value &&
+        holdsOnlyKeys(value.count, ["zone", "controller"]) &&
+        value.count.zone === "hand" &&
+        value.count.controller === "controller"
+    );
 }
 
 /** The body's effect on each player of a players sweep, or null for a body the
@@ -8873,6 +8998,7 @@ function outcomeReadableOn(
         return outcome.parts.every((p) => outcomeReadableOn(p, members));
     if (outcome.kind === "pump")
         return creatures && toughness + outcome.toughness > 0;
+    if (outcome.kind === "counters") return creatures;
     if (outcome.kind === "damage")
         return (
             creatures &&
@@ -9184,8 +9310,7 @@ function planSweep(
     // not, on a clause the survivor was not seeded to tell.
     if (
         destroyed !== null &&
-        (JSON.stringify(destroyed.filter) !==
-            JSON.stringify(select.filter ?? {}) ||
+        (!filterClausesWithin(destroyed.filter, select.filter ?? {}) ||
             select.filter?.excludeAbility !== undefined)
     )
         return null;
@@ -9208,6 +9333,14 @@ function planSweep(
     )
         return null;
     const seats = sweepSeats(selector, guard);
+    // "Cards in your hand" is a known non-zero number only after a draw the
+    // script made itself.
+    if (
+        outcome.kind === "counters" &&
+        typeof outcome.amount !== "number" &&
+        !req.drawingPlayers.has(CASTER_ID)
+    )
+        return null;
     // CR 702.12b — an indestructible member on a swept seat: the destroy
     // leaves it, so the payoff must skip it.
     if (destroyed !== null)
@@ -9293,6 +9426,44 @@ const SWEEP_EQUIPMENT_SPEC: SweepCardSpec = {
     subtypes: ["Equipment"],
 };
 
+/** Whether every clause of `part` is a clause of `whole`, spelled the same —
+ *  so a card the selector admits passes `part` too. */
+function filterClausesWithin(
+    part: EffectCardFilter,
+    whole: EffectCardFilter
+): boolean {
+    const clauses = whole as Readonly<Record<string, unknown>>;
+    return Object.entries(part).every(
+        ([key, value]) => JSON.stringify(value) === JSON.stringify(clauses[key])
+    );
+}
+
+/** "Add {B} or {G}": a mode pick whose every mode adds one mana of one colour
+ *  to the caster. The canned run picks the last, so an engine that ignored the
+ *  answer and ran the first mode mispredicts. */
+function manaPayoff(
+    op: Extract<EffectOp, { op: "optionChoice" }>
+): SweepPayoff | null {
+    if (!holdsOnlyKeys(op, ["modes", "prompt"]) || op.modes.length < 2)
+        return null;
+    const colors: string[] = [];
+    for (let i = 0; i < op.modes.length; i++) {
+        const effects = op.modes[i]!.effects;
+        const add = effects[0];
+        if (effects.length !== 1 || add?.op !== "addMana") return null;
+        if (!holdsOnlyKeys(add, ["mana"])) return null;
+        const pips = Object.entries(add.mana);
+        if (pips.length !== 1 || pips[0]![1] !== 1) return null;
+        colors.push(pips[0]![0]);
+    }
+    const last = op.modes.length - 1;
+    return {
+        kind: "mana",
+        color: colors[last]!,
+        optionId: op.modes[last]!.id ?? String(last),
+    };
+}
+
 /**
  * "Destroy … For each permanent destroyed this way, its controller reveals
  * cards from the top of their library until a <kind> card is revealed and
@@ -9327,6 +9498,10 @@ function destroyedThisWayBody(body: readonly EffectOp[]): {
     if (payoff.op === "createToken") {
         const token = tokenPayoff(payoff);
         return token === null ? null : { filter, payoff: token };
+    }
+    if (payoff.op === "optionChoice") {
+        const mana = manaPayoff(payoff);
+        return mana === null ? null : { filter, payoff: mana };
     }
     if (payoff.op !== "revealUntilMatch") return null;
     if (!holdsOnlyKeys(payoff, ["player", "filter", "match", "rest", "bind"]))
@@ -9665,6 +9840,9 @@ function analyseForEach(op: ForEachOp, req: Requirements): void {
 function sweepIndependentOf(sweep: SweepPlan, op: EffectOp): boolean {
     return (
         SWEEP_COMPANION_OPS.has(op.op) ||
+        // A draw moves library cards into a hand: no board a counter sweep
+        // reads.
+        (sweep.outcome.kind === "counters" && op.op === "draw") ||
         (sweep.outcome.kind === "lifeLock" &&
             LIFE_LOCK_COMPANION_OPS.has(op.op))
     );
@@ -9889,6 +10067,18 @@ function seedSweep(
         excludesSource: plan.excludesSource,
         ...(reveal === undefined ? {} : { reveal }),
         ...(tokens === undefined ? {} : { tokens }),
+        ...(payoff?.kind !== "mana"
+            ? {}
+            : {
+                  mana: {
+                      color: payoff.color,
+                      optionId: payoff.optionId,
+                      total: destroyedPerPlayer(plan).reduce(
+                          (n, row) => n + row.destroyed,
+                          0
+                      ),
+                  },
+              }),
         ...(returns === undefined ? {} : { returns }),
         ...(returnsLinked === undefined ? {} : { returnsLinked }),
         ...(payoff === undefined &&
@@ -10006,6 +10196,19 @@ function sweepCheckFor(
                           sweepPermanent(post, EVENT_SUBJECT_PERMANENT_ID) !==
                               undefined
                     : card.attachedTo === undefined;
+            };
+        // CR 122.1 — a member gains the count: a literal, or what the caster
+        // holds once the script's draws are done.
+        case "counters":
+            return (post, hit) => {
+                const card = sweepPermanent(post, id);
+                if (card === undefined) return false;
+                const count =
+                    typeof outcome.amount === "number"
+                        ? outcome.amount
+                        : findPlayer(post, CASTER_ID).hand.length;
+                const now = card.counters?.["+1/+1"] ?? 0;
+                return hit ? count > 0 && now === count : now === 0;
             };
         case "exile":
             return (post, hit) => {
@@ -10377,6 +10580,17 @@ function sweepAssertion(
             ? 0
             : reveal.libraries.reduce((n, l) => n + l.walks, 0);
     const wrongTokens = tokens === undefined ? null : tokenMisses(tokens, pre);
+    const { mana } = sweep;
+    const manaBefore =
+        mana === undefined
+            ? 0
+            : (findPlayer(pre, CASTER_ID).manaPool[mana.color] ?? 0);
+    const wrongMana = (post: GameState): string[] =>
+        mana === undefined ||
+        (findPlayer(post, CASTER_ID).manaPool[mana.color] ?? 0) ===
+            manaBefore + mana.total
+            ? []
+            : [`${CASTER_ID}'s ${mana.color} pool`];
     const returned = sweep.returned === true;
     const hits = sweep.memberIds.map(
         (id) => [id, sweepCheckFor(outcome, id, pre, amount, returned)] as const
@@ -10392,14 +10606,18 @@ function sweepAssertion(
                 : `, reveals ${walks} card(s) off the destroyed members' controllers' libraries`) +
             (tokens === undefined
                 ? ""
-                : `, ${tokens.count} token(s) per destroyed member for its controller`),
+                : `, ${tokens.count} token(s) per destroyed member for its controller`) +
+            (mana === undefined
+                ? ""
+                : `, adds ${mana.total} ${mana.color} to the caster`),
         check: (post) => {
             const bad = hits
                 .filter(([, holds]) => !holds(post, true))
                 .concat(misses.filter(([, holds]) => !holds(post, false)))
                 .map(([id]) => id)
                 .concat(reveal === undefined ? [] : revealMisses(reveal, post))
-                .concat(wrongTokens === null ? [] : wrongTokens(post));
+                .concat(wrongTokens === null ? [] : wrongTokens(post))
+                .concat(wrongMana(post));
             return {
                 ok: bad.length === 0,
                 detail: `wrong outcome on [${bad.join(", ")}]`,
@@ -10704,7 +10922,8 @@ const OP_ASSERTORS: AssertorTable = {
     // script ran).
     delayedTrigger(rawOp, scenario, pre) {
         const op = rawOp as DelayedTriggerOp;
-        if (op.watch === undefined || !("target" in op.watch)) return null;
+        if (op.watch === undefined) return returnedPickAssertion(op, scenario);
+        if (!("target" in op.watch)) return null;
         const captures = delayedTriggerCaptures(
             op,
             scenario.slotBindings ?? {}
@@ -12847,6 +13066,112 @@ function flattenSourceKindGates(
     });
 }
 
+/**
+ * "Exile cards from the top of your library until you exile cards with total
+ * mana value N or greater. You may cast any number of spells from among them
+ * without paying their mana costs" (CR 608.2g) — the two Ops as one script:
+ * the reveal binds the pile, the cast offers it.
+ *
+ * The library is seeded with three creatures of mana value N/2 (rounded up),
+ * so exactly the top two are exiled. The run stops at the cast's first pick:
+ * the assertions read that the third card stayed, and that of the three
+ * seeded cards the pick offers exactly the two exiled. Null for any other
+ * script.
+ */
+function planExileAndCast(effects: readonly EffectOp[]): Plan | null {
+    const [reveal, cast] = effects;
+    if (effects.length !== 2) return null;
+    if (
+        reveal?.op !== "revealUntilMatch" ||
+        cast?.op !== "castDuringResolution"
+    )
+        return null;
+    const total = reveal.matchTotalManaValue;
+    if (
+        !holdsOnlyKeys(reveal, [
+            "player",
+            "filter",
+            "matchTotalManaValue",
+            "match",
+            "rest",
+            "bind",
+        ]) ||
+        typeof total !== "number" ||
+        total < 2 ||
+        reveal.player !== "controller" ||
+        Object.keys(reveal.filter).length !== 0 ||
+        reveal.match !== "exile" ||
+        reveal.rest !== "exile"
+    )
+        return null;
+    if (
+        !holdsOnlyKeys(cast, [
+            "player",
+            "card",
+            "source",
+            "free",
+            "anyNumber",
+        ]) ||
+        cast.player !== "controller" ||
+        cast.source !== "exile" ||
+        cast.free !== true ||
+        cast.anyNumber !== true ||
+        cast.card === undefined ||
+        !("ref" in cast.card) ||
+        cast.card.ref !== reveal.bind
+    )
+        return null;
+    const built = buildScenario(emptyRequirements(SPELL_HOST));
+    if ("skip" in built) return skipPlan(built.skip);
+    const card = sweepCardId({
+        types: ["Creature"],
+        subtypes: [FILLER_SUBTYPE],
+        manaValue: Math.ceil(total / 2),
+    });
+    const ids = [0, 1, 2].map((i) => `gen-exile-cast-${i}`);
+    findPlayer(built.state, CASTER_ID).library = ids.map((id) =>
+        makeInstance(card, {
+            id,
+            controllerId: CASTER_ID,
+            ownerId: CASTER_ID,
+            zone: "library",
+        })
+    );
+    const exiled = ids.slice(0, 2);
+    return {
+        kind: "run",
+        scenario: built,
+        assertions: [
+            {
+                label: `revealUntilMatch exiles the top 2 of 3 cards (total mana value ${total})`,
+                check: (post) => {
+                    const player = findPlayer(post, CASTER_ID);
+                    const out = player.exile.map((c) => c.id).sort();
+                    const left = player.library.map((c) => c.id);
+                    return {
+                        ok:
+                            sameMembers(out, exiled) &&
+                            sameMembers(left, ids.slice(2)),
+                        detail: `exile [${out.join(", ")}], library [${left.join(", ")}]`,
+                    };
+                },
+            },
+            {
+                label: "castDuringResolution offers the exiled cards",
+                check: (post) => {
+                    const offered = (post.pendingChoices?.[0]?.options ?? [])
+                        .map((o) => o.id)
+                        .filter((id) => ids.includes(id));
+                    return {
+                        ok: sameMembers(offered, exiled),
+                        detail: `offered [${offered.join(", ")}]`,
+                    };
+                },
+            },
+        ],
+    };
+}
+
 function planWith(
     authored: readonly EffectOp[],
     host: SmokeHost,
@@ -12864,6 +13189,11 @@ function planWith(
         return skipPlan([
             { code: "no-assertable-outcome", reason: "empty effect script" },
         ]);
+    }
+
+    if (host.site === "spell") {
+        const exileAndCast = planExileAndCast(authored);
+        if (exileAndCast !== null) return exileAndCast;
     }
 
     // CR 608.2h — an `if` gated on a picked object's last-known snapshot
