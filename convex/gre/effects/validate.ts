@@ -5161,14 +5161,15 @@ const OP_SCHEMAS: OpSchemaTable = {
         },
         optional: {
             // CR 514.2 / 608.2g — a closed literal set. The primitive accepts
-            // two further windows ("until-next-end-step", "after-this-turn")
-            // that no DSL card has needed yet; the Op's surface stays the
-            // subset its cards actually name, so a typo can never validate.
+            // a further window ("until-your-next-upkeep") that no DSL card has
+            // needed yet; the Op's surface stays the subset its cards actually
+            // name, so a typo can never validate.
             window: (v: unknown) =>
                 v === "this-turn" ||
                 v === "while-exiled" ||
                 v === "until-end-of-your-next-turn" ||
-                v === "during-your-next-turn",
+                v === "during-your-next-turn" ||
+                v === "until-next-end-step",
             withoutPayingManaCost: isBoolean,
             // CR 611.2b (issue #7295) — "you may play them if you control a
             // Wizard": the permission is live only while a board predicate

@@ -11,14 +11,18 @@
  * moves exactly the number of cards the referent names — one for "that card",
  * more than one (or an unprinted X) for "those cards" — and refuses it
  * anywhere else. The plural is read only in the leading "until the end of
- * your next turn" form, the one the corpus prints; its trailing and
- * this-turn neighbours stay unread until a card earns them.
+ * your next turn" and "until your next end step" forms, the ones the corpus
+ * prints; their trailing and this-turn neighbours stay unread until a card
+ * earns them.
  */
 
 import { fail, ok, type RuleResult } from "../../rule";
 
 /** The windows the `grantCastFromExile` Op can express. */
-export type ImpulseWindowIR = "this-turn" | "until-end-of-your-next-turn";
+export type ImpulseWindowIR =
+    | "this-turn"
+    | "until-end-of-your-next-turn"
+    | "until-next-end-step";
 
 /** How many exiled cards the sentence names: "that card" / "it" name one,
  *  "those cards" / "them" name every card the exile moved (CR 608.2c). */
@@ -40,19 +44,28 @@ const TRAILING = /^You may play (?:that card|it) (.+)$/;
 /** "<Window>, you may play that card" — the window leads the clause. */
 const LEADING = /^(Until .+?|This turn), you may play (?:that card|it)$/;
 /** "Until the end of your next turn, you may play those cards" / "… play
- *  them" — the plural referent, in the one window the corpus prints it with. */
-const LEADING_PLURAL =
-    /^Until the end of your next turn, you may play (?:those cards|them)$/;
+ *  them" — the plural referent, in the leading windows the corpus prints it
+ *  with, each paired with the referents the corpus prints in it. */
+const LEADING_PLURAL: ReadonlyArray<readonly [RegExp, ImpulseWindowIR]> = [
+    [
+        /^Until the end of your next turn, you may play (?:those cards|them)$/,
+        "until-end-of-your-next-turn",
+    ],
+    // CR 513.1 — "your next end step" is the grantee's own end step: the one
+    // still ahead this turn, or the one of their next turn.
+    [
+        /^Until your next end step, you may play those cards$/,
+        "until-next-end-step",
+    ],
+];
 
 /** CR 305.1 — "play" (not "cast"): a land among the exiled cards is playable too. */
 export function readImpulsePlaySentence(
     span: string
 ): RuleResult<ImpulsePlayIR> | null {
-    if (LEADING_PLURAL.test(span))
-        return ok({
-            window: "until-end-of-your-next-turn",
-            referent: "several",
-        });
+    const plural = LEADING_PLURAL.find(([form]) => form.test(span));
+    if (plural !== undefined)
+        return ok({ window: plural[1], referent: "several" });
     const trailing = span.match(TRAILING);
     const leading = trailing === null ? span.match(LEADING) : null;
     if (trailing === null && leading === null) return null;
