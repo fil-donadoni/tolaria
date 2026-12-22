@@ -968,3 +968,78 @@ describe("the quiz on a hand holding two copies, one the opponent has seen (issu
         expect(casts).toHaveLength(4);
     });
 });
+
+describe("the quiz on a board the projection decorates for the viewer (PRD issue #11509)", () => {
+    it("judges a decision where a manland's animation cannot be paid for", () => {
+        const { state, botId, source } = position({
+            cards: [
+                {
+                    name: "Hall of Storm Giants",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Opt", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            libraryCount: 20,
+        });
+        // The projection really carries the affordance: without it the test
+        // passes on a board that never had the refusal.
+        expect(
+            source.state.players
+                .flatMap((player) => player.battlefield)
+                .some((card) => card.unaffordableAbilityIds !== undefined)
+        ).toBe(true);
+        const result = quizOfTrace(
+            traceFor(state, botId, { kind: "pass" }),
+            source
+        );
+        expect(result.ok ? null : result.refusal.kind).toBeNull();
+    });
+
+    it("judges a decision with that permanent's own ability on the stack", () => {
+        // One untapped Island left: a second animation is unaffordable, so the
+        // permanent carries the affordance and its stacked ability does not.
+        const { state, botId, source } = position({
+            cards: [
+                {
+                    name: "Hall of Storm Giants",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 5,
+                    tapped: true,
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Opt", owner: "me", zone: "hand" },
+            ],
+            stack: [
+                {
+                    kind: "ability",
+                    name: "Hall of Storm Giants",
+                    controller: "me",
+                    abilityId: "hall-of-storm-giants-animate",
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 12,
+            libraryCount: 20,
+        });
+        const hall = source.state.players
+            .flatMap((player) => player.battlefield)
+            .find((card) => card.unaffordableAbilityIds !== undefined);
+        expect(hall).toBeDefined();
+        expect(source.state.stack).toHaveLength(1);
+        const result = quizOfTrace(
+            traceFor(state, botId, { kind: "pass" }),
+            source
+        );
+        expect(result.ok ? null : result.refusal.kind).toBeNull();
+    });
+});

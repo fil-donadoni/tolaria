@@ -42,6 +42,13 @@ import type {
     ScenarioStackItem,
 } from "../debugScenarioSpec";
 import type {
+    SlimBattlefieldCard,
+    SlimExileCard,
+    SlimGraveyardCard,
+    SlimHandCard,
+    SlimLibraryCard,
+} from "../gameProjections";
+import type {
     CardInstanceState,
     GameState,
     PlayerState,
@@ -1260,35 +1267,64 @@ export const PLAYER_STATE_WIRE_ONLY_KEYS: readonly string[] = [
     "outsideGamePeek",
 ];
 
+/** Every key a projected card can carry that is not a `CardInstanceState`
+ *  field, in any zone. Read off the projection's own types, so a key added
+ *  there and not below reds `tsc`. */
+type KeysOfUnion<T> = T extends unknown ? keyof T : never;
+type CardWireOnlyKey = Exclude<
+    KeysOfUnion<
+        | SlimBattlefieldCard
+        | SlimHandCard
+        | SlimExileCard
+        | SlimGraveyardCard
+        | SlimLibraryCard
+    >,
+    keyof CardInstanceState
+>;
+
+/** Total over the projection's own additions: a missing one used to be read as
+ *  state the spec cannot carry, and refused the quiz (`unaffordableAbilityIds`
+ *  on every board holding an ability its controller could not pay for). All of
+ *  them are derived per projection, so the rebuilt board derives them again. */
+const CARD_STATE_WIRE_ONLY: Readonly<Record<CardWireOnlyKey, true>> = {
+    // Derived characteristics `gre/wireCharacteristics.ts` materialises onto
+    // the projected card (ADR 0082 decision 4, PRD #2064 S6b-part-2).
+    grantedStaticAbilities: true,
+    removedKeywords: true,
+    textChanges: true,
+    grantedTypes: true,
+    suppressedTypes: true,
+    grantedSubtypes: true,
+    grantedSubtypesAdd: true,
+    printedSubtypes: true,
+    temporaryPTMods: true,
+    // Affordances and labels computed for the viewer.
+    legalActions: true,
+    unaffordableAbilityIds: true,
+    mustAttack: true,
+    canTurnFaceUp: true,
+    canPlot: true,
+    canForetell: true,
+    canSuspend: true,
+    suspended: true,
+    knownCardId: true,
+    seenByOpponent: true,
+    phyrexianOptions: true,
+    flashSurchargeRequired: true,
+    printedCostCastUnavailable: true,
+    exiledByPermanentId: true,
+    exileCastRouteChoice: true,
+    linkedExilePlayBy: true,
+    castManaCostReplaced: true,
+    castManaCostReplacementDeclinable: true,
+    castKind: true,
+    ownAlternativeCostsClosed: true,
+    flashbackExileMaxX: true,
+};
+
 /** Keys a projected card carries that are not `CardInstanceState` fields. */
-export const CARD_STATE_WIRE_ONLY_KEYS: readonly string[] = [
-    // WIRE-ONLY keys (ADR 0082 decision 4, PRD #2064 S6b-part-2). These are not
-    // `CardInstanceState` fields at all any more — they are derived
-    // characteristics `gre/wireCharacteristics.ts` materialises onto the
-    // projected card so the client's 53 call sites keep working. The residue
-    // scan runs over a card that may have come through `projectFullState`, so
-    // it sees them; they are the definition of rebuild behaviour, since the
-    // next derivation on the loaded board produces them again from scratch.
-    "grantedStaticAbilities",
-    "removedKeywords",
-    "textChanges",
-    "grantedTypes",
-    "suppressedTypes",
-    "grantedSubtypes",
-    "grantedSubtypesAdd",
-    "printedSubtypes",
-    // Wire-projection-only additions.
-    "legalActions",
-    "canTurnFaceUp",
-    "knownCardId",
-    "seenByOpponent",
-    "phyrexianOptions",
-    "flashSurchargeRequired",
-    "printedCostCastUnavailable",
-    "exiledByPermanentId",
-    "castKind",
-    "flashbackExileMaxX",
-];
+export const CARD_STATE_WIRE_ONLY_KEYS: readonly string[] =
+    Object.keys(CARD_STATE_WIRE_ONLY);
 
 /** Keys a projected stack object carries that are not `StackItem` fields. */
 export const STACK_ITEM_WIRE_ONLY_KEYS: readonly string[] = ["printedSubtypes"];
