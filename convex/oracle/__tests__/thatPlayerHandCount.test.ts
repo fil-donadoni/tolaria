@@ -4,8 +4,8 @@
 //
 //  1. GRAMMAR — the two printed thresholds, and the neighbours the rule
 //     refuses rather than guesses at.
-//  2. GOLDEN — a real corpus card compiled whole; the "one or fewer" cards
-//     print a pronoun subject ("they") the grammar does not read yet.
+//  2. GOLDEN — a real corpus card compiled whole (the "one or fewer" cards'
+//     pronoun subject, "they lose N life": headPlayerPronounLifeLoss.test.ts).
 //  3. TRIGGER — the compiled intervening-if, run through the real gate: it
 //     counts the upkeep player's hand, not the controller's.
 
@@ -123,17 +123,6 @@ describe("golden (CR 603.4)", () => {
         expect(sortKeys(compiled(LAVABORN_MUSE))).toEqual(
             sortKeys(LAVABORN_MUSE_GOLDEN)
         );
-    });
-
-    // "they lose 3 life" is a pronoun subject this grammar does not read, a
-    // gap of its own: the condition is read, and the line stops one clause on.
-    it("Shrieking Affliction — one or fewer is read, the line stops at its effect", () => {
-        const outcome = compileCard(SHRIEKING_AFFLICTION);
-        expect(outcome.state).toBe("unparsed");
-        if (outcome.state !== "unparsed") return;
-        expect(outcome.gaps.map((gap) => gap.attribution?.path)).toEqual([
-            ["effect clause"],
-        ]);
     });
 });
 

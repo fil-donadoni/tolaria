@@ -8435,6 +8435,7 @@
         {"id":"400.7","line":"* land enters under the real rules (tapped on entry, CR 400.7 transient","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
         {"id":"602.2b","line":"// 602.2b). For the bot this is a CONTINUATION its own executor drives","sites":1,"status":"baseline"},
         {"id":"307.1","line":"it(\"Elvish Archers is NOT castable during the opponent's main phase (CR 307.1)\", () => {","sites":1,"status":"baseline"},
+        {"id":"119.3","line":"// CR 119.3 — \"they lose 2 life\": the plural pronoun names the player","sites":1,"status":"confirmed","ruleHash":"9a5ff675580c9251"},
         {"id":"120.3","line":"describe(\"Plague Spitter (dies → 1 damage to each creature and each player; CR 700.4 / 603.2 / 120.3)\", () => {","sites":1,"status":"baseline"},
         {"id":"702.185a","line":"/** CR 702.185a (Warp) — marks this delayed trigger as the next-end-step","sites":1,"status":"baseline"},
         {"id":"400.7","line":"describe(\"Jacked Rabbit — CR 400.7 clears the X snapshot on a zone change (issue #1753 precedent)\", () => {","sites":1,"status":"baseline"},
