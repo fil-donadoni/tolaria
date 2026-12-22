@@ -6389,8 +6389,8 @@ function stampSpellEntryGrant(
 }
 
 /** CR 611.2c (issue #3379) — whether two grants froze the same payload: the
- *  idempotency test for "an identical grant has no extra effect" (CR 113.1).
- *  Grants of one template that froze DIFFERENT values are different abilities. */
+ *  idempotency test for "an identical grant has no extra effect" — grants
+ *  of one template that froze DIFFERENT values are different abilities. */
 function samePayload(
     a: TriggerGrantPayload | undefined,
     b: TriggerGrantPayload | undefined

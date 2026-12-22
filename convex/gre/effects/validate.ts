@@ -25,6 +25,7 @@
 
 import type {
     CardDefinition,
+    ExpandedCardDefinition,
     DelayedTriggerTiming,
     EffectChoiceKind,
     EffectOp,
@@ -93,7 +94,7 @@ export type EffectScriptHost = Pick<
     // same reason `types` is.
     Partial<
         Pick<
-            CardDefinition,
+            ExpandedCardDefinition,
             | "triggeredGrantTemplates"
             | "triggeredAbilities"
             | "activatedAbilities"
