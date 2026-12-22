@@ -275,3 +275,92 @@ export const zirda = defineCard(() => ({
         },
     ],
 }));
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Yorion, Sky Nomad — the fourth companion (issue #11592). Its condition is
+// `deckHasTwentyOverMinimum` (gre/companion.ts, CR 702.139a + 100.2a), keyed by
+// the card id below.
+//
+// "When Yorion enters, exile any number of other nonland permanents you own
+// and control. Return those cards to the battlefield at the beginning of the
+// next end step." — NOT targeted (CR 701.13 exile, picked on resolution): a
+// resolution-time `choice` with `count: { min: 0, max: ∞ }` over the
+// controller's battlefield (`excludeSource` = "other", `excludeType: Land` =
+// "nonland"), the picks exiled one by one, then a `delayedTrigger` (CR 603.7)
+// returning the captured picks together (`simultaneous` — one batch entry,
+// CR 603.6a) under their owner's control.
+// Battlefield permanents are chosen from the controller's side only, so a
+// permanent merely controlled (stolen) is offered although not owned.
+// hand-tail: Companion — Your starting deck contains at least twenty cards more than the minimum deck size. (#8505)
+// hand-tail: When {self} enters, exile any number of other nonland permanents you own and control. Return those cards to the battlefield at the beginning of the next end step. (#8505)
+export const yorion = defineCard(() => ({
+    // Literal copy of `gre/companion.ts`'s `YORION_ID` (import-cycle rationale
+    // as for `lutri` above).
+    id: "275426c4-c14e-47d0-a9d4-24da7f6f6911",
+    rarity: "rare",
+    name: "Yorion, Sky Nomad",
+    oracleText:
+        "Companion — Your starting deck contains at least twenty cards more than the minimum deck size. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nFlying\nWhen Yorion enters, exile any number of other nonland permanents you own and control. Return those cards to the battlefield at the beginning of the next end step.",
+    manaCost: {
+        generic: 3,
+        hybrid: [
+            ["W", "U"],
+            ["W", "U"],
+        ],
+    },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Bird", "Serpent"],
+    power: 4,
+    toughness: 5,
+    staticAbilities: ["companion", "flying"],
+    triggerDescriptors: [
+        {
+            id: "yorion-etb",
+            oracleText:
+                "When Yorion enters, exile any number of other nonland permanents you own and control. Return those cards to the battlefield at the beginning of the next end step.",
+            head: { kind: "entered", scope: "self" },
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { excludeType: "Land", excludeSource: true },
+                    count: { min: 0, max: Number.MAX_SAFE_INTEGER },
+                    prompt: "Exile any number of other nonland permanents you own and control.",
+                    bind: "$picked",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$picked" },
+                    effects: [{ op: "exile", target: { ref: "$each" } }],
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-step",
+                    oracleText:
+                        "Return those cards to the battlefield at the beginning of the next end step.",
+                    capture: {
+                        $c: { select: { set: "bound", ref: "$picked" } },
+                    },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$c" },
+                            simultaneous: true,
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$each" },
+                                    from: "exile",
+                                    to: "battlefield",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
