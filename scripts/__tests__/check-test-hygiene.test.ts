@@ -15,7 +15,7 @@ import {
  * What is tested here is the VERDICT and the WIRING, never the census over
  * the real tree: that scan loads the whole catalogue and walks every test
  * file — the old per-PR lane (deleted, issue #12440) ran it as its own step on a diff that can move it
- *, and `scripts/__tests__` runs on every diff.
+ * and `scripts/__tests__` runs on every diff.
  * The classifier's own rules are proven in `identity-test-classifier.test.ts`
  * and the dry run in `purge-identity-tests.test.ts`; this file proves that a
  * non-zero count of either class, a bad allow-list entry, or a sweep that

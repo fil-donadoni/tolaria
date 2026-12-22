@@ -55,7 +55,7 @@ import pins from "./fixtures/searchCost.pins.json";
  * `evaluations` counts every call the search makes into `evaluate.ts` that
  * scores BOTH players' material — `evaluate`, `materialMargin` and
  * `evaluateWithMargin` alike
- *: the leaf used to pay one of each, and the counter has to see
+ * — the leaf used to pay one of each, and the counter has to see
  * both for the merge into one call to show up as a delta.
  *
  * `ptWalkVisits` counts the permanents the layer-7 SOURCE walk
