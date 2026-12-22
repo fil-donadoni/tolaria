@@ -54,6 +54,40 @@ describe("the Playbook owner-sample file (issue #11779)", () => {
         expect(file.rulings.size).toBe(0);
     });
 
+    it("carries a position's setup steps through parser and writer (issue #13988)", () => {
+        const setup: ReviewPosition["setup"] = [
+            { kind: "declare-attackers", cards: ["Grizzly Bears"] },
+            {
+                kind: "declare-blockers",
+                blocks: [{ blocker: "Scaled Wurm", attacker: "Grizzly Bears" }],
+            },
+        ];
+        const text = [
+            reviewPositionBlock({ ...position("g#1"), setup }),
+            reviewPositionBlock(position("g#2")),
+        ].join("\n");
+        const ruled = reviewFileWithRulings(
+            text,
+            new Map([["g#1", { positionId: "g#1", ruling: "model" }]])
+        );
+        const { positions, rulings } = parseReviewFile(ruled);
+        expect(positions[0].setup).toEqual(setup);
+        expect(positions[1]).not.toHaveProperty("setup");
+        expect(rulings.get("g#1")?.ruling).toBe("model");
+        expect(reviewFileWithRulings(ruled, new Map())).toBe(text);
+    });
+
+    it("refuses setup steps that are not a list of steps (issue #13988)", () => {
+        const withSetup = (setup: unknown) =>
+            "```playbook-position\n" +
+            JSON.stringify({ ...position("x"), setup }) +
+            "\n```";
+        for (const bad of [null, "cast", { kind: "cast" }, ["cast"], [{}]]) {
+            expect(() => parseReviewFile(withSetup(bad))).toThrow(/setup/);
+        }
+        expect(parseReviewFile(withSetup([])).positions[0].setup).toEqual([]);
+    });
+
     it("writes rulings beside their positions and reads them back", () => {
         const ruled = reviewFileWithRulings(
             FILE,
