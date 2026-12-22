@@ -283,6 +283,21 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         printedLabel: { single: "Gift" },
         paidPerExtraMode: false,
     },
+    // CR 702.166a/b — "As an additional cost to cast this spell, you may
+    // sacrifice an artifact, enchantment, or token": one permanent leg, paid at
+    // most once, read back as "bargained" through `{ additionalCostPaid }`.
+    // Never kicked (CR 702.33d). CR 702.166d: a part that has its effect only
+    // if the spell was bargained chooses its targets only then — the gift's
+    // announcement gate, so `gatesTargets`.
+    bargain: {
+        countsAsKicked: false,
+        gatesTargets: true,
+        requiresTrigger: false,
+        castCopyTrigger: false,
+        allowsMulti: false,
+        printedLabel: { single: "Bargain" },
+        paidPerExtraMode: false,
+    },
 };
 
 /** CR 702.33c / 702.157a (issue #3220) — the word this cost entry PRINTS as,

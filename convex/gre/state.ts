@@ -24145,7 +24145,8 @@ export function buildSpellContext(
             cardInstanceId,
             sourceZone,
             alternativeCostId,
-            spellTypes
+            spellTypes,
+            manaValueAtMost
         ) {
             // CR 608.2f / 305.1 (issue #1477) — the card must still be in the
             // named source zone (CR 608.2b — an empty/absent source silently
@@ -24190,6 +24191,14 @@ export function buildSpellContext(
             if (
                 spellTypes !== undefined &&
                 !(subject?.types ?? []).some((t) => spellTypes.includes(t))
+            ) {
+                return false;
+            }
+            // CR 406.3b — a permission that names a mana value is asked of the
+            // face being cast too ({X} is 0: the cast is free, CR 107.3).
+            if (
+                manaValueAtMost !== undefined &&
+                manaValue(subject?.manaCost ?? {}) > manaValueAtMost
             ) {
                 return false;
             }

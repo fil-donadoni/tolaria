@@ -5305,6 +5305,10 @@ const OP_SCHEMAS: OpSchemaTable = {
             // CR 709.3a / 712.11c / 715.3a — the spell types the permission
             // names, asked of each face; and the rider's own type scope.
             spellTypes: isCardTypeList,
+            // CR 406.3b — "if that spell's mana value is N or less": a
+            // quality of the resulting spell, asked of each face.
+            manaValueAtMost: (v: unknown) =>
+                typeof v === "number" && Number.isInteger(v) && v >= 0,
             exilesOnResolveForTypes: isCardTypeList,
             // CR 702.62a — Suspend's "it gains haste until you lose control of
             // the spell or the permanent it becomes" rider.
@@ -5882,23 +5886,31 @@ const OP_SCHEMAS: OpSchemaTable = {
             // existing `forEach { set: "graveyard" }` + `simultaneous`
             // idiom) and no `to: "library-top"` (meaningless with no pick
             // list to order).
-            if (("faceDown" in entry || "bindAll" in entry) && !hasBulk) {
+            if ("bindAll" in entry && !hasBulk) {
                 errors.push(
-                    'fields "faceDown" / "bindAll" are only valid for the whole-zone bulk mode (no "target"/"cards"/"fromZones") — issue #3812'
+                    'field "bindAll" is only valid for the whole-zone bulk mode (no "target"/"cards"/"fromZones") — issue #3812'
+                );
+            }
+            if ("faceDown" in entry && !hasBulk && !hasCards) {
+                errors.push(
+                    'field "faceDown" is only valid for the whole-zone bulk mode or the "cards" shape (CR 406.3)'
                 );
             }
             // CR 406.3 — only an exile is "face down", and only a card
             // arriving from a hidden-or-graveyard zone can be hidden by it.
-            // `from: "hand"` only, for now: the per-card face-down primitive
-            // emits one CARDS_EXILED per card, and a library/graveyard sweep
-            // must be ONE exile occurrence to "one or more cards" watchers
-            // (issue #1558). No hand-exile watcher exists, so hand is exact.
+            // Whole-zone: `from: "hand"` only, for now: the per-card face-down
+            // primitive emits one CARDS_EXILED per card, and a library or
+            // graveyard sweep must be ONE exile occurrence to "one or more
+            // cards" watchers (issue #1558). No hand-exile watcher exists, so
+            // hand is exact. The `cards` shape: a searched card, `from:
+            // "library"` — the tutor's "exile it face down".
+            const faceDownFrom = hasCards ? "library" : "hand";
             if (
                 entry.faceDown === true &&
-                (entry.to !== "exile" || entry.from !== "hand")
+                (entry.to !== "exile" || entry.from !== faceDownFrom)
             ) {
                 errors.push(
-                    'field "faceDown" requires from: "hand" and to: "exile" (CR 406.3, issue #3812)'
+                    `field "faceDown" requires from: "${faceDownFrom}" and to: "exile" (CR 406.3)`
                 );
             }
             if ("bindCount" in entry && !hasBulk) {

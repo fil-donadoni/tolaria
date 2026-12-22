@@ -449,7 +449,12 @@ export interface EscapeCost {
  *  so the chosen opponent is the one opponent). Never kicked (CR 702.33d), not
  *  repeatable, and its second ability is a twin TRIGGER only on a permanent
  *  (CR 702.174b) — on an instant or sorcery it is the spell's first spell
- *  ability instead, so its row's `requiresTrigger` says `"on-permanent"`. */
+ *  ability instead, so its row's `requiresTrigger` says `"on-permanent"`.
+ *
+ *  Bargain (CR 702.166a) means "As an additional cost to cast this spell, you
+ *  may sacrifice an artifact, enchantment, or token": one optional permanent
+ *  leg, read back as "bargained" (CR 702.166b) by the linked abilities. Never
+ *  kicked (CR 702.33d), not repeatable, no twin trigger. */
 export type AdditionalCostKeyword =
     | "kicker"
     | "offspring"
@@ -459,7 +464,8 @@ export type AdditionalCostKeyword =
     | "escalate"
     | "conspire"
     | "collect-evidence"
-    | "gift";
+    | "gift"
+    | "bargain";
 
 /** CR 702.175a / 702.157a — the LINK between the two halves of an additional-cost
  *  keyword that "represents two abilities": the `kickers[]` cost entry and the
@@ -9272,7 +9278,11 @@ export interface SpellContext {
         alternativeCostId?: string,
         /** The spell types the permission names: a face whose own types share
          *  none is no cast to offer (CR 709.3a / 712.11c / 715.3a). */
-        spellTypes?: CardType[]
+        spellTypes?: CardType[],
+        /** CR 406.3b — the mana value the resulting spell may not exceed,
+         *  read off the face's real definition even for a face-down card
+         *  (whose characteristics, CR 406.3a, only casting reveals). */
+        manaValueAtMost?: number
     ) => boolean;
     /** CR 601.2c / 601.2h (issue #9982) — why the PRINTED cast of a card in
      *  `sourceZone` cannot be completed right now, for the cast-during-
@@ -19983,6 +19993,11 @@ export type EffectOp =
            *  card and no characteristic of it. Not valid with `anyNumber`,
            *  `includesLand` or `alternativeCost` (validator-enforced). */
           spellTypes?: CardType[];
+          /** CR 406.3b — "if that spell's mana value is N or less": a quality
+           *  of the RESULTING spell, asked of the printed face and of each
+           *  other face it can be cast as (the cascade cap's own seam). A card
+           *  no face of which qualifies is passed over silently. */
+          manaValueAtMost?: number;
           /** CR 614.1a — scopes `exilesOnResolve` to a spell of one of these
            *  types, read off the face actually cast ("If an instant or sorcery
            *  spell cast this way would be put into your graveyard, exile it
@@ -20627,6 +20642,14 @@ export type EffectOp =
            *  sweep (a "generalize, don't add" parametrization of this
            *  EXISTING shape rather than a new Op). */
           linkToSource?: boolean;
+          /** CR 406.3 — "Search your library for a card, exile it FACE
+           *  DOWN": each picked card goes through `SpellContext.exileFaceDown`
+           *  with the resolving controller as its knower — they looked at it
+           *  as they searched, and "a player instructed to look at a card and
+           *  then exile it face down … may continue to look at that card".
+           *  Valid ONLY with `from: "library"` and `to: "exile"`
+           *  (validator-enforced). */
+          faceDown?: boolean;
           /** CR 610.3a / 610.3b — this exile runs "until this leaves the
            *  battlefield": if the source already left when the move would
            *  occur, nothing moves, so no card is stranded after its return has
