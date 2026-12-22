@@ -146,6 +146,16 @@ describe("keyword-list grant — refused neighbours (fail-closed)", () => {
         expect(instant("Probe", oracleText).state).toBe("unparsed");
     });
 
+    it("a planned keyword later in the list is censused (quarantine, not ready)", () => {
+        const outcome = instant(
+            "Probe",
+            "Target creature gains flying and partner until end of turn."
+        );
+        expect(outcome.state).toBe("quarantine");
+        if (outcome.state !== "quarantine") return;
+        expect(JSON.stringify(outcome)).toContain("partner");
+    });
+
     it("an indefinite list (no duration) stays refused", () => {
         const outcome = instant(
             "Probe",
