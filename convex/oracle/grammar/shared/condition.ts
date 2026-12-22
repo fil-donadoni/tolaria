@@ -231,6 +231,16 @@ export type TriggerConditionIR =
      */
     | CardsDrawnThisTurnIR
     /**
+     * CR 603.4 + CR 601.2i — "if you've cast a noncreature spell this turn": a
+     * count over the spells the ability's controller cast this turn that do
+     * not have `excludeType`, re-read as the trigger resolves.
+     */
+    | {
+          readonly kind: "spells-cast-this-turn";
+          readonly atLeast: 1;
+          readonly excludeType: "Creature";
+      }
+    /**
      * CR 603.4 + CR 509.3b — "if at least one other Wall creature is blocking
      * that creature and no non-Wall creatures are blocking that creature":
      * "that creature" is the attacker a "this creature blocks a creature" head
@@ -376,6 +386,11 @@ const ENTERED_OR_CAST_FROM_GRAVEYARD =
  *  untyped tally and this condition do not hold. */
 const CARD_LEFT_YOUR_GRAVEYARD = /^a card left your graveyard this turn$/;
 
+/** `"you've cast a noncreature spell this turn"` (CR 603.4) — the controller's
+ *  own spells, one or more of them: "another spell", "an instant or sorcery
+ *  spell" and a counted form are other questions. */
+const NONCREATURE_SPELL_CAST = /^you've cast a noncreature spell this turn$/;
+
 /** `"at least one other Wall creature is blocking that creature and no
  *  non-Wall creatures are blocking that creature"` (CR 603.4) — one creature
  *  type, named by both halves: the second is the complement of the first, so
@@ -501,6 +516,12 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({ kind: "card-left-your-graveyard-this-turn" as const });
         if (CARDS_DRAWN_THIS_TURN.test(clause))
             return cardsDrawnThisTurnRule.run(clause, ctx);
+        if (NONCREATURE_SPELL_CAST.test(clause))
+            return ok({
+                kind: "spells-cast-this-turn" as const,
+                atLeast: 1 as const,
+                excludeType: "Creature" as const,
+            });
         if (DEPARTED_NOT_SACRIFICED.test(clause))
             return ok({ kind: "departed-not-sacrificed" as const });
         if (DEPARTED_NOT_TOKEN.test(clause))

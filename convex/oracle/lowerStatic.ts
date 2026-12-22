@@ -1243,6 +1243,21 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 704.5j — the engine's `legend-rule-exemption`.
+        case "legend-rule-exemption":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "legend-rule-exemption",
+                            id: nextId("legend-rule-exemption"),
+                            oracleText,
+                            filter: catalogueSpelling(clause.filter),
+                        },
+                    ],
+                },
+            };
         case "skip-draw-step":
             return { ok: true, lowered: { drawStepReplacement: true } };
         case "optional-draw-skip":

@@ -697,9 +697,16 @@ export type TriggerCondition =
      * the live per-turn tally as the trigger would trigger and again as it
      * resolves. Under a "when you cast this spell" head the tally already
      * counts that spell, so "another" is `atLeast: 2`. An absent view fails
-     * closed.
+     * closed. `excludeType` counts only the spells without that card type
+     * ("if you've cast a noncreature spell this turn"): the tally less its
+     * entry in the per-type split, since a spell counts once under each of its
+     * types (CR 205.2b).
      */
-    | { readonly kind: "spells-cast-this-turn"; readonly atLeast: number }
+    | {
+          readonly kind: "spells-cast-this-turn";
+          readonly atLeast: number;
+          readonly excludeType?: CardType;
+      }
     /**
      * CR 603.4 + CR 121.1 — "if you've drawn two or more cards this turn",
      * "if you've drawn more than one card this turn" (`atLeast: 2`): the
@@ -1876,11 +1883,17 @@ function conditionHolds(
         return graveyardSize(state, self.controllerId) >= condition.atLeast;
     if (condition.kind === "no-mana-spent-to-cast")
         return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
-    if (condition.kind === "spells-cast-this-turn")
+    if (condition.kind === "spells-cast-this-turn") {
+        const caster = state.players.find((p) => p.id === self.controllerId);
+        const excluded =
+            condition.excludeType === undefined
+                ? 0
+                : (caster?.spellTypesCastThisTurn?.[condition.excludeType] ??
+                  0);
         return (
-            (state.players.find((p) => p.id === self.controllerId)
-                ?.spellsCastThisTurn ?? 0) >= condition.atLeast
+            (caster?.spellsCastThisTurn ?? 0) - excluded >= condition.atLeast
         );
+    }
     if (condition.kind === "cards-drawn-this-turn")
         return (
             (state.players.find((p) => p.id === self.controllerId)

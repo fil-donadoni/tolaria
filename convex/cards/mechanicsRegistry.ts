@@ -3275,6 +3275,16 @@ const RULES_MODIFIERS: MechanicRow[] = [
         note: 'CR 603.2: "Whenever a game event or game state matches a triggered ability\u2019s trigger event, that ability automatically triggers." The Torpor Orb family \u2014 "Creatures entering don\u2019t cause abilities to trigger" (Torpor Orb, Hushwing Gryff, Tocatli Honor Guard), "Artifacts and creatures entering \u2026" (Doorkeeper Thrull, Karn, Argent Defender), "Creatures entering or dying \u2026" (Hushbringer). No CR rule names the clause. A battlefield-scanned static read live, like `activation-restriction`: a `PermanentFilter` over the object the event is about and the `events` it covers (`PERMANENT_ENTERED`, `CREATURE_DIED`). `collectTriggers` drops the matching events before ANY scan, so battlefield, graveyard/exile, emblem and delayed triggers all honour it, the entering permanent\u2019s own ETB triggers included; events of other objects stay, so a "one or more" batch trigger still fires off them. Timing is the trigger\u2019s: entering looks forward (CR 603.6a \u2014 a suppressor entering at the same time suppresses, one leaving at the same time does not), dying looks back (CR 603.10a \u2014 a suppressor dying at the same time suppresses, its own death included), and the dying creature\u2019s PERMANENT_LEFT goes with its death, so "leaves the battlefield" abilities do not trigger off it. The object is read as it exists on the battlefield (CR 611.3c): the live permanent for entering, the departure snapshot for dying. Replacement effects, `entersWith` and "as enters" statics are not triggers (CR 603.6d) and are untouched. Server-only: the client never collects triggers, and the board shows the source permanent.',
     },
     {
+        id: "legend-rule-exemption",
+        name: "Legend Rule Exemption",
+        kind: "rules-modifier",
+        cr: "704.5j",
+        status: "implemented",
+        binding:
+            'StaticEffect kind "legend-rule-exemption" (cards/types.ts StaticLegendRuleExemption) + gre/legendRuleExemption.ts (activeLegendRuleExemptions, isLegendRuleExempt) + gre/sba.ts (checkLegendRuleSBA) + oracle grammar (staticClause.ts legendRuleExemptionRule, lowerStatic.ts)',
+        note: 'CR 704.5j: the state-based action called the "legend rule". "The \'legend rule\' doesn\'t apply to creatures you control" (Council of Reeds, issue #14009) leaves the permanents a `PermanentFilter` matches out of it: they form no same-name group and are never offered as the one to keep. A battlefield-scanned static read live, like `activation-restriction`: the rule applies again at the next check once the source leaves or loses its abilities (CR 611.3b, 613.1f).',
+    },
+    {
         id: "damage-as-counters",
         name: "Damage As Counters",
         kind: "rules-modifier",

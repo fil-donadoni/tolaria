@@ -1161,6 +1161,14 @@ function lowerCondition(
                 kind: "cards-drawn-this-turn",
                 atLeast: condition.atLeast,
             };
+        case "spells-cast-this-turn":
+            // CR 603.4 + CR 109.5 — "you" is the ability's controller, so no
+            // head has to introduce anyone.
+            return {
+                kind: "spells-cast-this-turn",
+                atLeast: condition.atLeast,
+                excludeType: condition.excludeType,
+            };
         case "life-changed-this-turn":
             // CR 119.3 + CR 603.4 — the per-turn tallies, the same shape on
             // both sides.

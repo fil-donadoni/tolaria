@@ -69,6 +69,7 @@ import type {
     StaticActivationRestriction,
     StaticCastPermission,
     StaticDamageUnpreventable,
+    StaticLegendRuleExemption,
     StaticEffect,
     StaticEffectContext,
     StaticEffectStateView,
@@ -725,6 +726,12 @@ export type CompiledStaticEffect =
      * (`gre/state.ts`), with no predicate to rebuild.
      */
     | StaticDamageUnpreventable
+    /**
+     * CR 704.5j — "The 'legend rule' doesn't apply to creatures you control":
+     * a declarative `PermanentFilter`, so the descriptor IS the engine's effect
+     * verbatim.
+     */
+    | StaticLegendRuleExemption
     /**
      * CR 602.5 / 605.1a — "Activated abilities of <permanents> can't be
      * activated": the fourth member that is the engine's own effect verbatim.
@@ -1517,6 +1524,9 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
             return descriptor;
         // CR 615.12 — verbatim, by the same argument.
         case "damage-unpreventable":
+            return descriptor;
+        // CR 704.5j — verbatim, by the same argument.
+        case "legend-rule-exemption":
             return descriptor;
         // CR 602.5 — verbatim, by the same argument.
         case "activation-restriction":

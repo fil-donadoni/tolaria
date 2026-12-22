@@ -12312,6 +12312,24 @@ export interface StaticDamageUnpreventable {
     id: string;
 }
 
+/** Battlefield-scanned "The 'legend rule' doesn't apply to <permanents>" (CR
+ *  704.5j): a permanent matching `filter` is left out of the legend-rule
+ *  state-based action, so it is neither counted towards a same-name group nor
+ *  offered as the one to keep. `filter` is matched with the source as `self`,
+ *  so `controllerRelation: "you"` is the source's controller (CR 109.5). Read
+ *  live, never materialized (`gre/legendRuleExemption.ts`): the rule applies
+ *  again once the source leaves the battlefield or loses its abilities (CR
+ *  611.3b, 613.1f). JSON-pure, so the compiler emits it verbatim. */
+export interface StaticLegendRuleExemption {
+    kind: "legend-rule-exemption";
+    /** Stable id (for debugging / oracle tracing). */
+    id: string;
+    /** The permanents the legend rule doesn't apply to. */
+    filter: PermanentFilter;
+    /** Oracle text, surfaced for debugging / UI tooltips. */
+    oracleText: string;
+}
+
 /** Read-only board + combat view passed to a `combat-damage-prevention`
  *  predicate. Extends the layer-system `StaticEffectStateView` (so the
  *  predicate can scan every battlefield for an Aura attached to the damage
@@ -13038,6 +13056,7 @@ export type StaticEffect =
         | StaticPlayerGuard
         | StaticPlayerRestriction
         | StaticDamageUnpreventable
+        | StaticLegendRuleExemption
         | StaticCombatDamagePrevention
         | StaticCombatDamageUnpreventable
         | StaticCastRestriction
@@ -15019,6 +15038,10 @@ export interface TriggerStateView {
          *  no client hint reads a cast trigger, so `buildTriggerStateView`
          *  leaves it absent. */
         spellsCastThisTurn?: number;
+        /** `spellsCastThisTurn` split by card type (CR 205.2b), engine-read by
+         *  "if you've cast a noncreature spell this turn" (CR 603.4) and left
+         *  absent by `buildTriggerStateView` for the same reason. */
+        spellTypesCastThisTurn?: Readonly<Partial<Record<CardType, number>>>;
         /** CR 113.6b — this player's exile, engine-read by the intervening-if
          *  of an ability that functions from exile ("if this card is exiled
          *  with a scream counter on it", `exiledCardCounterCount`). No client

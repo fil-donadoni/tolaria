@@ -549,6 +549,13 @@ export type StaticClauseIR =
           readonly kind: "enters-untapped-replacement";
           readonly filter: PermanentFilter;
       }
+    /** CR 704.5j — "The "legend rule" doesn't apply to creatures you
+     *  control": the matching permanents are left out of that state-based
+     *  action. */
+    | {
+          readonly kind: "legend-rule-exemption";
+          readonly filter: PermanentFilter;
+      }
     /** CR 614.10 / 504.1 — "Skip your draw step": an unconditional
      *  replacement of the controller's own turn-based draw. Lowered to
      *  `drawStepReplacement`, which suppresses the draw but not the step. */
@@ -4417,6 +4424,34 @@ const noMaximumHandSizeRule: Rule<StaticClauseIR> = pattern(
         })
 );
 
+// ── Frame: the legend rule doesn't apply (CR 704.5j) ───────────────────────
+
+/**
+ * "The "legend rule" doesn't apply to creatures you control." (Council of
+ * Reeds.) CR 704.5j: the state-based action that has a player keep one of
+ * several same-name legendary permanents; this clause leaves the named set out
+ * of it. Read whole: the unqualified sentence (Mirror Gallery) and every other
+ * subject ("permanents you control", "tokens you control", "Slivers you
+ * control", "commanders you control") are their own gap keys, refused until a
+ * card earns their fixture.
+ */
+const CREATURE_LEGEND_RULE_EXEMPTION =
+    'The "legend rule" doesn\'t apply to creatures you control';
+
+const legendRuleExemptionRule: Rule<StaticClauseIR> = rule(
+    "legend rule exemption",
+    (span): RuleResult<StaticClauseIR> =>
+        span === CREATURE_LEGEND_RULE_EXEMPTION
+            ? ok({
+                  kind: "legend-rule-exemption" as const,
+                  filter: {
+                      types: ["Creature"],
+                      controllerRelation: "you" as const,
+                  },
+              })
+            : fail("not the legend-rule exemption sentence", span)
+);
+
 // ── Frame: play lands and cast spells from the top of the library ──────────
 
 /**
@@ -4550,6 +4585,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         playersCantGainLifeRule,
         damageCantBePreventedRule,
         noMaximumHandSizeRule,
+        legendRuleExemptionRule,
         playFromLibraryTopRule,
         flashCastCleanupSacrificeRule,
         shuffleFromAnywhereRule,
