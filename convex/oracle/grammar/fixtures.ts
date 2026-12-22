@@ -11709,6 +11709,86 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.10e — "double the number of +1/+1 counters on it": a `counters`
+    // put sized by the attacker's own +1/+1 counter count, which the canned
+    // smoke generator does not seed.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "e9c6e4e6-0c3f-4048-93e6-161a1221ea36",
+            name: "Byrke, Long Ear of the Law",
+            manaCost: "{4}{G}{W}",
+            typeLine: "Legendary Creature — Rabbit Soldier",
+            oracleText:
+                "Vigilance\nWhen Byrke enters, put a +1/+1 counter on each of up to two target creatures.\nWhenever a creature you control with a +1/+1 counter on it attacks, double the number of +1/+1 counters on it.",
+            power: "4",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Byrke, Long Ear of the Law",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Rabbit", "Soldier"],
+            manaCost: { X: 4, G: 1, W: 1 },
+            power: 4,
+            toughness: 4,
+            oracleText:
+                "Vigilance\nWhen Byrke enters, put a +1/+1 counter on each of up to two target creatures.\nWhenever a creature you control with a +1/+1 counter on it attacks, double the number of +1/+1 counters on it.",
+            staticAbilities: ["vigilance"],
+            triggerDescriptors: [
+                {
+                    id: "byrke-long-ear-of-the-law-trigger",
+                    oracleText:
+                        "When Byrke enters, put a +1/+1 counter on each of up to two target creatures.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: { min: 0, max: 2 },
+                    },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: { set: "targets" },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$each" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "byrke-long-ear-of-the-law-trigger-2",
+                    oracleText:
+                        "Whenever a creature you control with a +1/+1 counter on it attacks, double the number of +1/+1 counters on it.",
+                    head: {
+                        kind: "attacks",
+                        scope: "yours",
+                        withCounter: "+1/+1",
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$event.combatant" },
+                            count: {
+                                counters: {
+                                    of: { ref: "$event.combatant" },
+                                    type: "+1/+1",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 400.3 + CR 401.2 — an own permanent returned to its owner's hand (the chooser's `forEach { set: "bound" }`), and two chosen hand cards put on the bottom of the library behind a ", then" chain (issue #6631).
     {
         rule: "verb frame",

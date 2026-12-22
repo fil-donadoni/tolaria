@@ -7501,6 +7501,26 @@ function lowerFrameChain(
                     );
                 ops.push(...adaptOps(frame.count));
                 break;
+            // CR 701.10e — as many counters of the kind as the object
+            // already has: the count is read off the same object.
+            case "doubleCounters": {
+                const target = objectSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                ops.push({
+                    op: "counters",
+                    action: "add",
+                    counter: frame.counter,
+                    target: target.value,
+                    count: {
+                        counters: { of: target.value, type: frame.counter },
+                    },
+                });
+                break;
+            }
             // CR 701.25a — look at the top N, any number into the graveyard,
             // the rest back on top in any order: `scryReorder` to the
             // graveyard.

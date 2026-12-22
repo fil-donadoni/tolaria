@@ -14318,6 +14318,16 @@
         "source": "compiled"
     },
     {
+        "name": "Byrke, Long Ear of the Law",
+        "scryfallId": "6441abd3-320b-424a-9753-61e3581fe1a9",
+        "oracleId": "e9c6e4e6-0c3f-4048-93e6-161a1221ea36",
+        "firstSet": "blb",
+        "firstPrintId": "6441abd3-320b-424a-9753-61e3581fe1a9",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Byway Courier",
         "scryfallId": "2f243a51-bbd3-4028-a469-469ab5591aae",
         "oracleId": "e186cc6f-8c11-4475-a704-0b4c3a9eade9",
@@ -90760,6 +90770,16 @@
         "firstPrintId": "6526a501-9402-44c1-8e3c-ce01b4ed5b87",
         "firstPrintSet": "m10",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Seismic Tutelage",
+        "scryfallId": "7e6939a5-0890-4c2f-b517-7d16f6490e76",
+        "oracleId": "7ece47b1-0b4b-40ac-a90f-4573a8e3b8bd",
+        "firstSet": "tle",
+        "firstPrintId": "7e6939a5-0890-4c2f-b517-7d16f6490e76",
+        "firstPrintSet": "tle",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
