@@ -18,6 +18,7 @@ import { projectPublicState } from "../../gameProjections";
 import { emitPermanentTapped, processPendingActionTriggers } from "../state";
 import type { CardManaCost } from "../state";
 import { validateEffectScript } from "../effects/validate";
+import { tapManaBonusUnits } from "../tapManaBonus";
 import type { EffectOp } from "../../cards/types";
 
 const validate = (effects: EffectOp[]) =>
@@ -100,5 +101,23 @@ describe("addManaOfProducedType (CR 106.1b, CR 605.4a)", () => {
             validate([{ op: "addManaOfProducedType", amount: 2 } as never])
                 .length
         ).toBeGreaterThan(0);
+    });
+
+    // CR 605.4 — the castability gate and the auto-tap solver are told of the
+    // bonus: a Mana Flare beside a Taiga makes one more unit of the land's own
+    // colours, derived from the script (no hand-declared descriptor).
+    it("the predictive potential-mana models see the produced-type bonus", () => {
+        const flare = makeInstance(manaFlare.id, {
+            id: "flare",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const land = makeInstance(taiga.id, {
+            id: "land",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const units = tapManaBonusUnits([flare, land], land);
+        expect(units.map((unit) => [...unit].sort())).toEqual([["G", "R"]]);
     });
 });
