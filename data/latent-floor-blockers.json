@@ -340,11 +340,6 @@
         "issue": 11483
     },
     {
-        "class": "op:reveal",
-        "issue": 3602,
-        "note": "library search: Deck Needs (PRD issue #11483 decision 2)"
-    },
-    {
         "class": "op:sacrifice",
         "issue": 11483
     },
