@@ -451,7 +451,7 @@ queue, `queue:plan` or the dispatcher.
 | `guards` | `bun run health:guards`: the guards that are not vitest (`HEALTH_GUARD_STEPS`: ratchets, censuses, `cr:lint`, `check:ts` over the app and convex test files), each run whatever the one before said, each a section of the health log                                  |
 | `suite` | the app and Bot suites (`test:app`, `test:bot`) in four vitest shards, each file retried once (`--retry=1`), each shard's output written as a section of the health log |
 | `blade` | the blade `must` tier in six jobs; each runs the spec files `scripts/ci/health-blade-files.ts` names for its matrix index, two of the twelve heavy `blade.shard-N.spec.ts` each, one `test:blade` section of the health log per job |
-| `report` | `bun run health:report`: groups the failures by family, opens one issue per family (`health-red`, `ready-for-agent`, P0, with the commits since the last green run), comments `still red` on one that persists, closes one that went green; uploads `red-tests` (30 d) |
+| `report` | `bun run health:report`: groups the failures by family, opens one issue per family (`health-red`, `ready-for-agent`, board Priority P1 set once at creation, a `Target files` section, the commits since the last green run), comments `still red` on one that persists, closes one that went green; uploads `red-tests` (30 d) |
 
 `red-tests.json` is `{ sha, at, red[], redSteps[], known, lastGreen }`: the
 list [`gate`](#gate) forgives.

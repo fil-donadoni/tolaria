@@ -86,6 +86,9 @@ export interface WorkflowRun {
     conclusion: string | null;
     createdAt: string;
     updatedAt: string;
+    /** The host a WAITING run is pinned to (its job's `host:<name>` label;
+     *  issue #14058). Absent or `null` = unpinned: any host may take it. */
+    pinnedHost?: string | null;
 }
 
 /** The `gh run list --json` fields a `WorkflowRun` is read from. */
@@ -1455,7 +1458,8 @@ export interface Slots {
  * The free `pass` slots: every online, idle `pass` runner, plus this
  * dispatcher's own runner when it is a `pass` one (it frees within seconds),
  * minus the `afk-pass` runs already waiting for a runner — each will take one
- * of these slots, on a host nobody can predict, so the LAST slots go.
+ * of these slots: a pinned one on its own host, an unpinned one on a host
+ * nobody can predict, so the LAST slots go.
  * A `quarantined` host (issue #10632) offers no slot and does not count as
  * online: a resume last run there goes unpinned to a healthy host.
  */
@@ -1491,9 +1495,18 @@ export function passSlots(
         return left > 0;
     });
     free.splice(0, free.length, ...capped);
-    const waiting = passRuns.filter(isWaiting).length;
+    // A waiting pass takes a slot it cannot yet be seen on. One pinned to a
+    // host costs THAT host a slot only (issue #14058: two passes waiting for
+    // the offline `huawei` left the MacBook at zero); an unpinned one is a
+    // host nobody can predict, so the LAST slots go, as before.
+    let unpinned = 0;
+    for (const r of passRuns.filter(isWaiting)) {
+        const at = r.pinnedHost ? free.indexOf(r.pinnedHost) : -1;
+        if (!r.pinnedHost) unpinned++;
+        else if (at >= 0) free.splice(at, 1);
+    }
     return {
-        free: free.slice(0, Math.max(0, free.length - waiting)),
+        free: free.slice(0, Math.max(0, free.length - unpinned)),
         online: [
             ...new Set(pass.map(runnerHost).filter((h) => h !== null)),
         ] as string[],

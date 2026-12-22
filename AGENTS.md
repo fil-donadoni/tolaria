@@ -252,8 +252,8 @@ Jobs, numbers, rollback: `docs/agents/quality-gates.md`,
 - **Scheduled Health** (`scheduled-health.yml`): every three hours, only
   when the base moved, after a refit — the full suite. **It reports, never
   blocks**: one issue per failure family (`health-red`, `ready-for-agent`,
-  P0), a `still red` comment while it persists, closed when green. No hold
-  in `queue:plan` or the dispatcher, no revert, no bisect. Never silence a
+  P1, `Target files` declared), a `still red` comment while it persists,
+  closed when green. No hold in `queue:plan` or the dispatcher, no revert, no bisect. Never silence a
   test to close one.
 - **Derived state** (the lockfile header, `data/catalogue/*`) never rides a
   PR: `land:ready` puts it back, the gate regenerates it in its own tree, and

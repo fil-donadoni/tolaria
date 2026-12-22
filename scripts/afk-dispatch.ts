@@ -496,6 +496,8 @@ function hostOfRun(slug: string, runId: number): string | null {
 interface PassJobs {
     steps: JobStep[][];
     runner: string | null;
+    /** The `host:<name>` label the pass job waits for; `null` = unpinned. */
+    pinnedHost: string | null;
 }
 
 function passJobs(slug: string, runId: number): PassJobs | null {
@@ -521,6 +523,10 @@ function passJobs(slug: string, runId: number): PassJobs | null {
                 }))
             ),
             runner: pass?.runner || null,
+            pinnedHost:
+                pass?.labels
+                    .find((l) => l.startsWith("host:"))
+                    ?.slice("host:".length) ?? null,
         };
     } catch {
         return null;
@@ -790,10 +796,17 @@ async function main(): Promise<void> {
     // A new quarantine mails the owner once (issue #10632): the run fails at
     // its end, after the healthy hosts' dispatches.
     const notifyQuarantine = quarantineToNotify(streaks).length > 0;
+    // A waiting run's pin is on its job's labels, not in its title (issue
+    // #14058): read it for the few runs still waiting for a runner.
+    const placed = passRuns.map((r) =>
+        r.status !== "completed" && r.status !== "in_progress"
+            ? { ...r, pinnedHost: passJobs(slug, r.id)?.pinnedHost ?? null }
+            : r
+    );
     const slots = passSlots(
         runnerRows ?? runners(slug),
         selfRunner,
-        passRuns,
+        placed,
         quarantined,
         hostCaps()
     );
