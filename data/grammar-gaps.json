@@ -6116,6 +6116,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Season of Gathering",
+            "issue": 13979
+        },
+        {
+            "kind": "hand-tail",
             "key": "Season of Loss",
             "issue": 13474
         },
