@@ -597,14 +597,16 @@ export function stalledPrsOf(
  *  every slot below P0 until it is admitted. */
 export interface PriorityHold {
     number: number;
-    /** The P0's own deferral reason. */
+    /** The holder's own deferral reason. */
     reason: string;
+    /** Set for a P1 holder (issue #14058); absent = P0. */
+    band?: "P1";
 }
 
 /** The dispatcher's line for a P0 hold (issue #8920), so a quiet
  *  `dispatch: none` with free slots explains itself. */
 export function priorityHoldLine(h: PriorityHold): string {
-    return `held for P0 #${h.number} (${h.reason})`;
+    return `held for ${h.band ?? "P0"} #${h.number} (${h.reason})`;
 }
 
 /** A P0 deferred only by overlap with in-flight PRs that wait on the owner
@@ -1302,15 +1304,31 @@ export function planBatch(
     // P0 starved overnight. Deferrals draining cannot clear (a `Blocked by`
     // edge, a claim, HITL, lint) never call this: they must not freeze the
     // queue. Returns whether the hold was taken.
-    const holdForP0 = (issue: QueueIssue, reason: string): boolean => {
-        if (band(issue) !== priorityRank("P0")) return false;
+    //
+    // A P1 does the same (issue #14058): with an unknown blast radius it runs
+    // solo, so something in flight deferred it, and P2/P3 issues kept every
+    // slot while eight Health reds waited. The reservation is below ITS band
+    // (`r.rank < band`), so another P1 with disjoint files is still admitted.
+    const holdLowerBands = (
+        issue: QueueIssue,
+        reason: string,
+        unknownRadius = false
+    ): boolean => {
+        // Only an unknown blast radius holds from P1: a declared or `*` P1
+        // reserves its own files as before.
+        const p1 = unknownRadius && band(issue) === priorityRank("P1");
+        if (band(issue) !== priorityRank("P0") && !p1) return false;
         reserved.push({
             number: issue.number,
             rank: band(issue),
             files: [],
             all: true,
         });
-        priorityHold ??= { number: issue.number, reason };
+        priorityHold ??= {
+            number: issue.number,
+            reason,
+            ...(p1 ? { band: "P1" as const } : {}),
+        };
         return true;
     };
 
@@ -1546,7 +1564,7 @@ export function planBatch(
             );
             const blocker = drainable ?? othersInFlight[0];
             const reason = `no declared target files and none inferred — an unknown blast radius runs solo, and #${blocker.number} is in flight`;
-            if (drainable !== undefined) holdForP0(issue, reason);
+            if (drainable !== undefined) holdLowerBands(issue, reason, true);
             else if (band(issue) === priorityRank("P0"))
                 ownerWaitP0 ??= {
                     number: issue.number,
@@ -1584,7 +1602,10 @@ export function planBatch(
                     number: issue.number,
                     pr: busy.awaitsOwnerPr!,
                 };
-            if (!(ownerOnly ? false : holdForP0(issue, reason)) && batchable)
+            if (
+                !(ownerOnly ? false : holdLowerBands(issue, reason)) &&
+                batchable
+            )
                 reserved.push({
                     number: issue.number,
                     rank: band(issue),
@@ -1626,7 +1647,7 @@ export function planBatch(
             deferred.push({
                 number: issue.number,
                 reason: holder.all
-                    ? `every slot reserved by higher-priority #${holder.number} — a waiting P0 drains the in-flight set first`
+                    ? `every slot reserved by higher-priority #${holder.number} — a waiting P0 or P1 drains the in-flight set first`
                     : `target files reserved by higher-priority #${holder.number}`,
                 conflictsWith: holder.number,
             });
@@ -1639,7 +1660,7 @@ export function planBatch(
                     blastRadius === "unknown"
                         ? "no declared target files and none inferred — an unknown blast radius overlaps everything, so it runs solo"
                         : "declares `*` — it runs solo";
-                holdForP0(issue, reason);
+                holdLowerBands(issue, reason, blastRadius === "unknown");
                 deferred.push({
                     number: issue.number,
                     reason,
@@ -1663,7 +1684,7 @@ export function planBatch(
             // never been in the queue (acceptance criterion 2).
             if (batch[0].lane !== lane) {
                 const reason = `lane mismatch — batch is ${batch[0].lane} (from #${batch[0].number}), this issue's target files land in ${lane}`;
-                holdForP0(issue, reason);
+                holdLowerBands(issue, reason);
                 deferred.push({
                     number: issue.number,
                     reason,
@@ -1679,7 +1700,7 @@ export function planBatch(
             );
             if (clash) {
                 const reason = `target files overlap #${clash.number}`;
-                holdForP0(issue, reason);
+                holdLowerBands(issue, reason);
                 deferred.push({
                     number: issue.number,
                     reason,

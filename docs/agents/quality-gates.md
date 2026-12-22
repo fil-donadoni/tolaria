@@ -80,7 +80,7 @@ excludes harness tests). It opens one issue per failure family, comments while i
 stays red, closes it when green, and uploads the red-test list. It holds
 nothing: `queue:plan` and the dispatcher read no verdict. No revert — the
 issue carries the commits since the last green run,
-and its repair is an ordinary pick at the top band.
+and its repair is an ordinary pick: born at board Priority P1 (set once, never overwritten) with a `Target files` section, so the planner can run it beside disjoint work. A P1 with an unknown blast radius that waits on in-flight work holds P2 and P3 as a P0 holds every band below it; another P1 is not held. A pass waiting for a host costs that host's slots only.
 
 **What a session owes** (ADR 0191 §5): the test first and seen failing; a
 mutation run on each new test (`bun run proof`, as a tool — its receipt is
