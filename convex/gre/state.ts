@@ -203,6 +203,7 @@ import { handCardMatchesFilter } from "./alternativeCost";
 import {
     applyZoneCharacteristics,
     clearZoneCharacteristics,
+    offBattlefieldPower,
     resolveZoneCharacteristics,
 } from "./zoneCharacteristics";
 import {
@@ -23402,6 +23403,7 @@ export function buildSpellContext(
             colors: Color[];
             cost: CardManaCost | undefined;
             flashback: boolean;
+            power?: number;
         }> {
             return getPlayer(state, playerId).hand.map((c) => {
                 const cardId = (c.card as { id?: string }).id;
@@ -23429,6 +23431,9 @@ export function buildSpellContext(
                     // CR 702.34a — printed or granted flashback, for
                     // `EffectCardFilter.hasFlashback`.
                     flashback: hasFlashback(c),
+                    // CR 208.1 — the card's power in this zone, for
+                    // `EffectCardFilter.powerAtMost`.
+                    power: offBattlefieldPower(def, zc),
                 };
             });
         },
@@ -23473,9 +23478,10 @@ export function buildSpellContext(
                     // CR 702.34a — printed or granted flashback, for
                     // `EffectCardFilter.hasFlashback`.
                     flashback: hasFlashback(c),
-                    // CR 208.3 (issue #6475) — printed power, for
-                    // `choice.distinctBy: "power"`.
-                    power: def?.power,
+                    // CR 208.3 (issue #6475) — the card's power in the
+                    // library, for `choice.distinctBy: "power"` and
+                    // `EffectCardFilter.powerAtMost`.
+                    power: offBattlefieldPower(def, zc),
                 };
             });
         },
@@ -23492,6 +23498,7 @@ export function buildSpellContext(
             manaValue: number;
             cost: CardManaCost | undefined;
             flashback: boolean;
+            power?: number;
         }> {
             return outsideGamePool(getPlayer(state, playerId)).map((c) => {
                 const cardId = (c.card as { id?: string }).id;
@@ -23506,6 +23513,9 @@ export function buildSpellContext(
                     manaValue: manaValue(def?.manaCost),
                     cost: manaCostForCardFilter(def),
                     flashback: hasFlashback(c),
+                    // CR 208.1 — the card's power in this zone, for
+                    // `EffectCardFilter.powerAtMost`.
+                    power: offBattlefieldPower(def, null),
                 };
             });
         },
@@ -23523,6 +23533,7 @@ export function buildSpellContext(
             colors: Color[];
             cost: CardManaCost | undefined;
             flashback: boolean;
+            power?: number;
         }> {
             return getPlayer(state, playerId).graveyard.map((c) => {
                 const cardId = (c.card as { id?: string }).id;
@@ -23559,6 +23570,9 @@ export function buildSpellContext(
                     // CR 702.34a — printed or granted flashback, for
                     // `EffectCardFilter.hasFlashback`.
                     flashback: hasFlashback(c),
+                    // CR 208.1 — the card's power in this zone, for
+                    // `EffectCardFilter.powerAtMost`.
+                    power: offBattlefieldPower(def, zc),
                 };
             });
         },
@@ -23592,6 +23606,7 @@ export function buildSpellContext(
             counters: Record<string, number>;
             cost: CardManaCost | undefined;
             flashback: boolean;
+            power?: number;
         }> {
             return getPlayer(state, playerId).exile.map((c) => {
                 // CR 406.3a — "A card exiled face down has no
@@ -23635,6 +23650,9 @@ export function buildSpellContext(
                     // CR 702.34a — printed or granted flashback, for
                     // `EffectCardFilter.hasFlashback`.
                     flashback: hasFlashback(c),
+                    // CR 208.1 — the card's power in this zone, for
+                    // `EffectCardFilter.powerAtMost`.
+                    power: offBattlefieldPower(def, zc),
                 };
             });
         },

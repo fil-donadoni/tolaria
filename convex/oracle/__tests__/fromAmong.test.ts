@@ -212,6 +212,52 @@ describe("From among them — golden fixtures (CR 608.2c, CR 701.20a)", () => {
         );
     });
 
+    it("a power ceiling (CR 208.1), on a trigger: Militia Bugler", () => {
+        const trigger =
+            "When this creature enters, look at the top four cards of your library. You may reveal a creature card with power 2 or less from among them and put it into your hand. Put the rest on the bottom of your library in a random order.";
+        const oracleText = `Vigilance (Attacking doesn't cause this creature to tap.)\n${trigger}`;
+        expectDefinition(
+            oracleCard({
+                name: "Militia Bugler",
+                manaCost: "{2}{W}",
+                typeLine: "Creature — Human Soldier",
+                oracleText,
+                power: "2",
+                toughness: "3",
+            }),
+            {
+                name: "Militia Bugler",
+                types: ["Creature"],
+                subtypes: ["Human", "Soldier"],
+                manaCost: { X: 2, W: 1 },
+                power: 2,
+                toughness: 3,
+                oracleText,
+                staticAbilities: ["vigilance"],
+                triggerDescriptors: [
+                    {
+                        id: "militia-bugler-trigger",
+                        oracleText: trigger,
+                        head: { kind: "entered", scope: "self" },
+                        effects: [
+                            {
+                                op: "lookDistribute",
+                                keepTo: "hand",
+                                player: "controller",
+                                look: 4,
+                                take: 1,
+                                filter: { type: "Creature", powerAtMost: 2 },
+                                optional: true,
+                                reveal: "kept",
+                                randomBottom: true,
+                            },
+                        ],
+                    },
+                ],
+            }
+        );
+    });
+
     it("look + reveal + the rest into your graveyard: Tapping at the Window", () => {
         const text =
             "Look at the top three cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest into your graveyard.\nFlashback {2}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)";
@@ -444,8 +490,8 @@ describe("From among them — refusals (fail-closed, ADR 0105 § 2)", () => {
             `${REVEAL} You may reveal a creature card from among them and put it into your hand. Put the rest into your graveyard.`,
         ],
         [
-            "a power clause the card filter cannot read",
-            `${LOOK} You may reveal a creature card with power 2 or less from among them and put it into your hand. ${REST}`,
+            "a power floor no fixture pins",
+            `${LOOK} You may reveal a creature card with power 4 or greater from among them and put it into your hand. ${REST}`,
         ],
         [
             "a mana-value clause no fixture pins",

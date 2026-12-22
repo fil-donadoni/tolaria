@@ -140,6 +140,22 @@ export function resolveZoneCharacteristics(
     };
 }
 
+/** A card's power while it sits outside the battlefield: its zone-conditional
+ *  value (CR 113.6c), else the printed one (CR 208.1). `undefined` for a card
+ *  with no power, and for one whose power a characteristic-defining ability
+ *  sets (CR 208.2a): that ability functions in every zone, but nothing here
+ *  computes it, so the printed placeholder (usually 0) is NOT its power and a
+ *  reader bounding power must fail closed on it. */
+export function offBattlefieldPower(
+    def: CardDefinition | null | undefined,
+    zc: { power: number | undefined } | null
+): number | undefined {
+    if (!def) return undefined;
+    if ((def.staticEffects ?? []).some((e) => e.kind === "pt-cda"))
+        return undefined;
+    return zc?.power ?? def.power;
+}
+
 /** Materialises `card`'s zone-conditional characteristics onto the instance so
  *  every FAMILY B reader (see the header) sees them without knowing about this
  *  module. Idempotent and total: it recomputes from the printed definition

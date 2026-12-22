@@ -14,7 +14,7 @@
  *
  * Fail-closed (ADR 0105 § 2): the card phrase is read by the shared
  * descriptor grammar, then narrowed to the clauses a golden fixture pins. Any
- * other clause ("with power 2 or less", "historic") is refused rather than
+ * other clause ("with mana value 3 or less", "historic") is refused rather than
  * dropped — a dropped clause widens the set of cards the player may take. So
  * is every neighbour the corpus prints without a readable card behind it: the
  * mandatory pick ("Reveal a … card from among them"), "put THAT CARD", and the
@@ -54,18 +54,22 @@ export interface AmongPickSentenceIR {
 
 /** The printed back-reference: the antecedent's set. */
 const BACK_REFERENCE = "from among them";
-const AMONG_PICK = new RegExp(`^(an? .+ card) ${BACK_REFERENCE}$`);
+/** The card phrase: "a <descriptor> card", optionally followed by a power
+ *  comparison (CR 208.1) — the one trailing qualifier a fixture pins. Which
+ *  comparison is readable is `pickFilter`'s call. */
+const CARD_PHRASE = String.raw`an? .+ card(?: with power \d+ or (?:less|greater))?`;
+const AMONG_PICK = new RegExp(`^(${CARD_PHRASE}) ${BACK_REFERENCE}$`);
 /** "Put <pick> onto the battlefield" — the mandatory pick, no "You may". */
 const PICK_BATTLEFIELD = new RegExp(
-    `^(?:Then p|P)ut (an? .+ card ${BACK_REFERENCE}) onto the battlefield$`
+    `^(?:Then p|P)ut (${CARD_PHRASE} ${BACK_REFERENCE}) onto the battlefield$`
 );
 /** "You may reveal <pick> and put it into your hand". */
 const PICK_REVEAL = new RegExp(
-    `^You may reveal (an? .+ card ${BACK_REFERENCE}) and put it into your hand$`
+    `^You may reveal (${CARD_PHRASE} ${BACK_REFERENCE}) and put it into your hand$`
 );
 /** "You may put <pick> into your hand". */
 const PICK_PUT = new RegExp(
-    `^You may put (an? .+ card ${BACK_REFERENCE}) into your hand$`
+    `^You may put (${CARD_PHRASE} ${BACK_REFERENCE}) into your hand$`
 );
 
 /** The descriptor clauses a pick reads, each pinned by a golden fixture. */
@@ -75,6 +79,7 @@ const PICK_FIELDS: ReadonlySet<string> = new Set([
     "excludeTypes",
     "subtypes",
     "colors",
+    "powerFilter",
 ]);
 
 /**
@@ -202,6 +207,14 @@ function pickFilter(
         if (colors.length !== 1)
             return "a pick from among them names one colour";
         filter.color = colors[0]!;
+    }
+    // CR 208.1 — "with power 2 or less": the ceiling only. A floor ("power 4
+    // or greater") reads battlefield power the window's cards do not have.
+    const power = descriptor.powerFilter;
+    if (power !== undefined) {
+        if (power.min !== undefined || power.max === undefined)
+            return "a pick from among them bounds power from above only";
+        filter.powerAtMost = power.max;
     }
     if (Object.keys(filter).length === 0)
         return "a pick from among them names what card it takes";

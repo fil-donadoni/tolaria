@@ -8791,6 +8791,11 @@ export interface SpellContext {
          *  (`EffectCardFilter.hasFlashback`). A shape without the slot fails
          *  that filter CLOSED. */
         flashback?: boolean;
+        /** CR 208.1 — the card's power in this zone (`offBattlefieldPower`):
+         *  `undefined` for a card with none, or one whose power a
+         *  characteristic-defining ability sets (CR 208.2a). Read by
+         *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
+        power?: number;
     }>;
 
     /** Characteristics of every card in `playerId`'s library, read from the
@@ -8824,8 +8829,11 @@ export interface SpellContext {
          *  (`EffectCardFilter.hasFlashback`). A shape without the slot fails
          *  that filter CLOSED. */
         flashback?: boolean;
-        /** Printed power (CR 208.3) of a library card; `undefined` for a card
-         *  with none. Read by `choice.distinctBy: "power"` (issue #6475). */
+        /** CR 208.1 — the card's power in the library
+         *  (`offBattlefieldPower`): `undefined` for a card with none, or one
+         *  whose power a characteristic-defining ability sets (CR 208.2a).
+         *  Read by `choice.distinctBy: "power"` (issue #6475) and
+         *  `EffectCardFilter.powerAtMost`. */
         power?: number;
     }>;
 
@@ -8846,6 +8854,11 @@ export interface SpellContext {
         manaValue: number;
         cost: ManaCost | undefined;
         flashback?: boolean;
+        /** CR 208.1 — the card's power in this zone (`offBattlefieldPower`):
+         *  `undefined` for a card with none, or one whose power a
+         *  characteristic-defining ability sets (CR 208.2a). Read by
+         *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
+        power?: number;
     }>;
 
     /** CR 400.11b — raise the `choose-outside-game-card` pick: `playerId`
@@ -8901,6 +8914,11 @@ export interface SpellContext {
          *  (`EffectCardFilter.hasFlashback`). A shape without the slot fails
          *  that filter CLOSED. */
         flashback?: boolean;
+        /** CR 208.1 — the card's power in this zone (`offBattlefieldPower`):
+         *  `undefined` for a card with none, or one whose power a
+         *  characteristic-defining ability sets (CR 208.2a). Read by
+         *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
+        power?: number;
     }>;
     /** CR 404 / 400.7 — owner of the graveyard currently holding `id`, or
      *  undefined when the card isn't in any graveyard. Lets the interpreter
@@ -8935,6 +8953,11 @@ export interface SpellContext {
          *  (`EffectCardFilter.hasFlashback`). A shape without the slot fails
          *  that filter CLOSED. */
         flashback?: boolean;
+        /** CR 208.1 — the card's power in this zone (`offBattlefieldPower`):
+         *  `undefined` for a card with none, or one whose power a
+         *  characteristic-defining ability sets (CR 208.2a). Read by
+         *  `EffectCardFilter.powerAtMost`, which fails CLOSED on it. */
+        power?: number;
     }>;
     /** CR 400.7 — owner of the exile zone currently holding `id`, or undefined
      *  when the card isn't in any exile. Mirrors `getGraveyardCardOwner`. */
@@ -17330,6 +17353,15 @@ export interface EffectCardFilter {
      *  hidden-zone matcher fails it closed. A positive integer literal; the
      *  upper bound and a dynamic form wait for a card that needs them. */
     powerAtLeast?: number;
+    /** Inclusive UPPER bound on power, CR 208.1 — "a creature card with power
+     *  2 or less". Unlike `powerAtLeast` it reads in a hidden zone too: there
+     *  the card's power is the one `getLibraryCards` reports (printed, or its
+     *  off-battlefield value), and a card with none — a noncreature, or a
+     *  power set by a characteristic-defining ability (CR 208.2a) the reader
+     *  does not compute off the battlefield — FAILS CLOSED. On the battlefield
+     *  it propagates 1:1 onto `PermanentFilter.powerAtMost`, the EFFECTIVE
+     *  power (CR 613.4). A non-negative integer literal. */
+    powerAtMost?: number;
     manaValueAtMost?: number | EffectXValue | EffectSacrificedValue;
     /** Exact mana-value match (CR 202.3, issue #1083) — a card matches only if
      *  its mana value equals `manaValueEquals` precisely, not merely "at
