@@ -19680,12 +19680,17 @@ export type EffectOp =
            *     between.
            *   - `"during-your-next-turn"`: "During your next turn, you may
            *     play that card" (Galvanic Relay) — the same upper bound plus
-           *     an own-turn lower bound, so nothing is playable before it. */
+           *     an own-turn lower bound, so nothing is playable before it.
+           *   - `"until-next-end-step"`: "Until your next end step, you may
+           *     play those cards" (Seek the Beast) — revoked at the cleanup
+           *     after the grantee's next end step (CR 513.1), which is THIS
+           *     turn's when granted on their own turn before it begins. */
           window?:
               | "this-turn"
               | "while-exiled"
               | "until-end-of-your-next-turn"
-              | "during-your-next-turn";
+              | "during-your-next-turn"
+              | "until-next-end-step";
           withoutPayingManaCost?: boolean;
           includesLand?: boolean;
           /** CR 601.2f (issue #2383) — an object-scoped cost increase the

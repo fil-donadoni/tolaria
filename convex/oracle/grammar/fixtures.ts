@@ -13277,6 +13277,96 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.13a + CR 513.1 + CR 305.1 — "Exile the top two cards of your
+    // library. Until your next end step, you may play those cards.": the
+    // plural grant in the grantee's next-end-step window, on an Adventure,
+    // which the canned smoke scenario cannot seed.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "555df32f-f8e9-49af-bc4a-1194ea325a97",
+            name: "Questing Druid // Seek the Beast",
+            manaCost: "{1}{G} // {1}{R}",
+            typeLine: "Creature — Human Druid // Instant — Adventure",
+            oracleText: "",
+            power: "1",
+            toughness: "1",
+            layout: "adventure",
+            faces: [
+                {
+                    name: "Questing Druid",
+                    manaCost: "{1}{G}",
+                    typeLine: "Creature — Human Druid",
+                    oracleText:
+                        "Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.",
+                    power: "1",
+                    toughness: "1",
+                },
+                {
+                    name: "Seek the Beast",
+                    manaCost: "{1}{R}",
+                    typeLine: "Instant — Adventure",
+                    oracleText:
+                        "Exile the top two cards of your library. Until your next end step, you may play those cards.",
+                },
+            ],
+        },
+        expected: {
+            name: "Questing Druid",
+            types: ["Creature"],
+            subtypes: ["Human", "Druid"],
+            manaCost: { X: 1, G: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.",
+            triggerDescriptors: [
+                {
+                    id: "questing-druid-trigger",
+                    oracleText:
+                        "Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on this creature.",
+                    head: {
+                        kind: "spell-cast",
+                        scope: "you",
+                        filter: { colors: ["W", "U", "B", "R"] },
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$source" },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            insetSpell: {
+                kind: "adventure",
+                name: "Seek the Beast",
+                manaCost: { X: 1, R: 1 },
+                types: ["Instant"],
+                subtypes: ["Adventure"],
+                oracleText:
+                    "Exile the top two cards of your library. Until your next end step, you may play those cards.",
+                effects: [
+                    {
+                        op: "exileTopOfLibrary",
+                        player: "controller",
+                        count: 2,
+                        bindAll: "$exiled1",
+                    },
+                    {
+                        op: "grantCastFromExile",
+                        card: { ref: "$exiled1" },
+                        player: "controller",
+                        window: "until-next-end-step",
+                        includesLand: true,
+                    },
+                ],
+            },
+        },
+    },
     // CR 701.13a + CR 601.2 + CR 305.1 — the same exile-and-play pair inside a triggered ability.
     {
         rule: "effect clause",
