@@ -44,12 +44,19 @@ export interface AmongPickIR {
 
 /**
  * The pick SENTENCE. Always a "You may": the controller may take nothing,
- * which is also what a filter matching no card in the set leaves them.
+ * which is also what a filter matching no card in the set leaves them. It
+ * puts the card into the hand, or onto the battlefield.
  */
 export interface AmongPickSentenceIR {
     readonly pick: AmongPickIR;
     /** CR 701.20a — "reveal it and put it …": the TAKEN card is shown. */
     readonly reveal: boolean;
+    /** CR 110.2 — "onto the battlefield": the taken card is PUT onto the
+     *  battlefield, never cast; absent = into the hand. A permanent is public,
+     *  so this pick prints no "reveal it". */
+    readonly to?: "battlefield";
+    /** CR 110.5b — "onto the battlefield tapped". Only with `to`. */
+    readonly tapped?: true;
 }
 
 /** The printed back-reference: the antecedent's set. */
@@ -71,6 +78,10 @@ const PICK_REVEAL = new RegExp(
 const PICK_PUT = new RegExp(
     `^You may put (${CARD_PHRASE} ${BACK_REFERENCE}) into your hand$`
 );
+/** "You may put <pick> onto the battlefield [tapped]". */
+const PICK_ONTO_BATTLEFIELD = new RegExp(
+    `^You may put (${CARD_PHRASE} ${BACK_REFERENCE}) onto the battlefield( tapped)?$`
+);
 
 /** The descriptor clauses a pick reads, each pinned by a golden fixture. */
 const PICK_FIELDS: ReadonlySet<string> = new Set([
@@ -78,6 +89,7 @@ const PICK_FIELDS: ReadonlySet<string> = new Set([
     "types",
     "excludeTypes",
     "subtypes",
+    "excludeSubtypes",
     "colors",
     "powerFilter",
 ]);
@@ -147,9 +159,14 @@ export function printsCategoryPick(span: string): boolean {
     return readCategoryPick(span) !== null;
 }
 
-/** True when the sentence prints a pick "from among" into the hand. */
+/** True when the sentence prints a "You may" pick "from among": into the
+ *  hand, or onto the battlefield. */
 export function printsAmongPick(span: string): boolean {
-    return PICK_REVEAL.test(span) || PICK_PUT.test(span);
+    return (
+        PICK_REVEAL.test(span) ||
+        PICK_PUT.test(span) ||
+        PICK_ONTO_BATTLEFIELD.test(span)
+    );
 }
 
 /**
@@ -164,11 +181,20 @@ export function readAmongPickSentence(
 ): RuleResult<AmongPickSentenceIR> | null {
     const revealed = span.match(PICK_REVEAL);
     const put = revealed === null ? span.match(PICK_PUT) : null;
-    const match = revealed ?? put;
+    const onto =
+        revealed === null && put === null
+            ? span.match(PICK_ONTO_BATTLEFIELD)
+            : null;
+    const match = revealed ?? put ?? onto;
     if (match === null) return null;
     const pick = amongPickRule.run(match[1]!, ctx);
     if (!pick.ok) return pick;
-    return ok({ pick: pick.value, reveal: revealed !== null });
+    return ok({
+        pick: pick.value,
+        reveal: revealed !== null,
+        ...(onto !== null ? { to: "battlefield" as const } : {}),
+        ...(onto?.[2] !== undefined ? { tapped: true as const } : {}),
+    });
 }
 
 function pickFilter(
@@ -186,6 +212,14 @@ function pickFilter(
     const types = descriptor.types;
     if (types !== undefined)
         filter.type = types.length === 1 ? types[0]! : [...types];
+    // CR 205.3 — "a non-Human creature card": a subtype the card must not
+    // have.
+    const excludedSubtypes = descriptor.excludeSubtypes;
+    if (excludedSubtypes !== undefined)
+        filter.excludeSubtype =
+            excludedSubtypes.length === 1
+                ? excludedSubtypes[0]!
+                : [...excludedSubtypes];
     const excluded = descriptor.excludeTypes;
     if (excluded !== undefined)
         filter.excludeType =

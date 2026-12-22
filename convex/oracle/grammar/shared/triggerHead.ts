@@ -614,9 +614,15 @@ export type TriggerHeadIR =
      * controller (`$event.controllerId`) is "its controller" of the body.
      * `any` is "whenever a player taps a land for mana" (CR 106.12): every
      * land, whoever controls it, and the player who tapped it is "that
-     * player".
+     * player". `yours` is "whenever you tap a land | nonland permanent for
+     * mana" (CR 106.12): a permanent you control of that kind; `object` says
+     * which, and is set only with `yours`.
      */
-    | { readonly kind: "tapped-for-mana"; readonly scope: "host" | "any" }
+    | {
+          readonly kind: "tapped-for-mana";
+          readonly scope: "host" | "any" | "yours";
+          readonly object?: "land" | "nonland-permanent";
+      }
     /**
      * CR 702.29c — "when you cycle this card": the source discarded to pay a
      * cycling cost. Fires from the zone the card lands in, so the pronoun "it"
@@ -1073,6 +1079,20 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever a player taps a land for mana",
         { kind: "tapped-for-mana", scope: "any" },
+    ],
+    // CR 106.12 + CR 605.1b — a permanent YOU tapped for a mana ability's
+    // cost: a land, or any permanent that is not one.
+    [
+        "whenever you tap a land for mana",
+        { kind: "tapped-for-mana", scope: "yours", object: "land" },
+    ],
+    [
+        "whenever you tap a nonland permanent for mana",
+        {
+            kind: "tapped-for-mana",
+            scope: "yours",
+            object: "nonland-permanent",
+        },
     ],
     // CR 603.6a — step boundaries (CR 500.1).
     [
