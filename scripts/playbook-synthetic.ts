@@ -530,6 +530,8 @@ async function runPaired(
         store,
         policy,
         calibration,
+        // Left out of the text when unset, as in runs before the flag.
+        classes: args.classes,
     });
     const inputsFile = join(run, PAIRED_INPUTS_FILE);
     if (existsSync(inputsFile) && readFileSync(inputsFile, "utf8") !== inputs) {
@@ -540,7 +542,7 @@ async function runPaired(
     writeFileSync(inputsFile, inputs);
     const workers = Math.max(1, Math.min(args.workers, games.length * 2));
     console.log(
-        `playbook:synthetic paired — ${focus ? `${focus.id} against its ${focus.pool} pool` : `${decks.length} decks taking the focus seat in turn, each against its pool`}, mirror included: ${games.length} games × 2 arms at ${args.iterations} iterations, seed ${args.seed}, ${workers} workers, ${args.gameTimeout} CPU seconds a game; store ${store}${policy ? `, Policy ${policy}` : ""} → ${run}`
+        `playbook:synthetic paired — ${focus ? `${focus.id} against its ${focus.pool} pool` : `${decks.length} decks taking the focus seat in turn, each against its pool`}, mirror included: ${games.length} games × 2 arms at ${args.iterations} iterations, seed ${args.seed}, ${workers} workers, ${args.gameTimeout} CPU seconds a game; store ${store}${policy ? `, Policy ${policy}` : ""}${args.classes ? `, proposals only in ${args.classes}` : ""} → ${run}`
     );
     let failed = 0;
     let finished = 0;
@@ -585,6 +587,9 @@ async function runPaired(
                     PLAYBOOK_PAIRED_FOCUS: focusId,
                     PLAYBOOK_PAIRED_STORE: store,
                     ...(policy ? { PLAYBOOK_PAIRED_POLICY: policy } : {}),
+                    ...(args.classes
+                        ? { PLAYBOOK_PAIRED_CLASSES: args.classes }
+                        : {}),
                     ...(calibration
                         ? { PLAYBOOK_PAIRED_CALIBRATION: calibration }
                         : {}),

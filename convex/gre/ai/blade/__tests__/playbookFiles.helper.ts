@@ -21,6 +21,9 @@
 // `unserved-policy-*.json` pair, written through a red suite, never served)
 // is read too, and the run's header says so.
 //
+// A class list (issue #13712) keeps the proposal only where the proposed move
+// is in one of those Decision Classes (`playbookInClasses`).
+//
 // `node:fs` is imported dynamically, as `verdict-search.spec.ts` writes its
 // report: the blade module graph is typed for the browser.
 
@@ -28,6 +31,10 @@ import {
     playbookCalibrationOfText,
     playbookCurveOfStore,
 } from "../../playbook/calibration";
+import {
+    decisionClassesOfText,
+    playbookInClasses,
+} from "../../playbook/classGate";
 import type { Playbook } from "../../playbook/consult";
 import {
     playbookPolicyOfDir,
@@ -49,10 +56,19 @@ export type EnvPlaybook = {
 export async function playbookOfEnv(
     value: string | undefined,
     calibrationPath?: string,
-    policyDir?: string
+    policyDir?: string,
+    classList?: string
 ): Promise<EnvPlaybook> {
     const files = (value ?? "").split(",").filter(Boolean);
-    if (files.length === 0) return { line: "" };
+    if (files.length === 0) {
+        if (classList) {
+            throw new Error(
+                `the class list ${classList} restricts a Playbook, and none is named`
+            );
+        }
+        return { line: "" };
+    }
+    const classes = classList ? decisionClassesOfText(classList) : null;
     const fs = (await import(
         /* @vite-ignore */ "node" + ":fs"
     )) as PolicyFileReader;
@@ -83,13 +99,14 @@ export async function playbookOfEnv(
         : calibration
           ? `curve ${calibrationPath} (slope ${calibration.slope.toFixed(3)}, fitted on ${calibration.counts.entries} entries)`
           : "no curve: proposals pull nothing";
+    const whole = inMemoryPlaybook(
+        entries,
+        calibration?.k ?? DEFAULT_PLAYBOOK_NEIGHBOURS,
+        calibration,
+        policy
+    );
     return {
-        playbook: inMemoryPlaybook(
-            entries,
-            calibration?.k ?? DEFAULT_PLAYBOOK_NEIGHBOURS,
-            calibration,
-            policy
-        ),
-        line: `Playbook: ${entries.length} entries from ${files.join(", ")}; catalogue ${catalogues.join(", ")}; ${reading}`,
+        playbook: classes ? playbookInClasses(whole, classes) : whole,
+        line: `Playbook: ${entries.length} entries from ${files.join(", ")}; catalogue ${catalogues.join(", ")}; ${reading}${classes ? `; proposals only in ${classes.join(", ")}` : ""}`,
     };
 }

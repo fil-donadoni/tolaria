@@ -86,6 +86,9 @@ export type PlaybookSyntheticArgs = {
     /** paired: the directory of the exported Playbook Policy pair the `with`
      *  arm proposes with, in place of the likeness reading (issue #13712). */
     policy?: string;
+    /** paired: the Decision Classes the `with` arm's proposal is kept in, by
+     *  the class of the proposed move (issue #13712); unset, every class. */
+    classes?: string;
     /** paired-report: other paired runs read together with `--run`, each with
      *  its own seeds (issue #13712). */
     also: string[];
@@ -138,6 +141,7 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
   paired  --focus all --store <entries.jsonl> [--policy <dir>]   a field round: every deck takes the focus seat in turn,
           no Deck Primer (the judge reads the Guidelines and Archetype Primers)
           --policy <dir>   the with arm proposes with the exported Playbook Policy pair in <dir>, at weight 1
+          --classes <class>[,…]   only the proposals whose move is in those Decision Classes
   paired-report [--also <run>[,<run>…]] [--sample 30] [--seed ${PAIRED_SEED}]   the aggregates (with --also, over every run named, into --run), and the owner's reading file of moved decisions
   bottoming   a judged opening-hand round: the bottoming rule's agreement with its Verdicts, and the split of the rest
   rejudge-plan, rejudge   a slice of a store's Synthetic Verdicts asked again (their own flags: rejudge-plan --help)`;
@@ -234,6 +238,8 @@ export function parsePlaybookSyntheticArgs(
             args.also = value(i++, flag).split(",").filter(Boolean);
         } else if (flag === "--policy") {
             args.policy = value(i++, flag);
+        } else if (flag === "--classes") {
+            args.classes = value(i++, flag);
         } else if (flag === "--guidance") {
             args.guidance = value(i++, flag);
         } else if (flag === "--kind") {
@@ -315,6 +321,9 @@ export function parsePlaybookSyntheticArgs(
     }
     if (args.policy !== undefined && args.command !== "paired") {
         throw new Error("--policy is read by paired only");
+    }
+    if (args.classes !== undefined && args.command !== "paired") {
+        throw new Error("--classes is read by paired only");
     }
     if (args.command === "paired") {
         if (args.policy !== undefined && args.calibration !== undefined) {

@@ -44,6 +44,10 @@ import {
     inMemoryPlaybook,
 } from "../convex/gre/ai/playbook/inMemory";
 import { playbookPolicyOfDir } from "../convex/gre/ai/playbook/policyFiles";
+import {
+    decisionClassesOfText,
+    playbookInClasses,
+} from "../convex/gre/ai/playbook/classGate";
 import type { Playbook } from "../convex/gre/ai/playbook/consult";
 
 const [gamesPath, outPath] = process.argv.slice(2);
@@ -109,7 +113,8 @@ if (arm !== undefined) {
     }
     const store = process.env.PLAYBOOK_PAIRED_STORE ?? "";
     const policyDir = process.env.PLAYBOOK_PAIRED_POLICY;
-    const playbook =
+    const classes = process.env.PLAYBOOK_PAIRED_CLASSES;
+    const whole =
         arm === "without"
             ? null
             : policyDir
@@ -118,6 +123,10 @@ if (arm !== undefined) {
                     store,
                     process.env.PLAYBOOK_PAIRED_CALIBRATION ?? ""
                 );
+    const playbook =
+        whole && classes
+            ? playbookInClasses(whole, decisionClassesOfText(classes))
+            : whole;
     for (const spec of games) {
         const outcome = playPairedGame(
             spec,

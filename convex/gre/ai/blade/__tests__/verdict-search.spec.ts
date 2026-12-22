@@ -29,6 +29,8 @@
 //     `playbook-root-weight-1`), BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY=<dir>
 //     (issue #13712: the Playbook proposes with the exported Policy pair in
 //     <dir>, read under `playbook-policy-weight-*`),
+//     BLADE_VERDICT_SEARCH_PLAYBOOK_CLASSES=<class>[,…] (issue #13712: only
+//     the proposals whose move is in those Decision Classes),
 //     BLADE_VERDICT_SEARCH_SHARD=<i>/<n> (held-out only: the i-th of n parts,
 //     0-based, so n processes read the side between them; each part writes its
 //     own BLADE_VERDICT_SEARCH_OUT and the rows are added up by the reader).
@@ -203,7 +205,8 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
         const { playbook, line } = await playbookOfEnv(
             ENV.BLADE_VERDICT_SEARCH_PLAYBOOK,
             ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION,
-            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY,
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_CLASSES
         );
         // A Policy variant with no Policy would report the Brain, or the
         // likeness reading, under the Policy's name.

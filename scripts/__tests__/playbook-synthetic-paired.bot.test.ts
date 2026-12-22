@@ -419,6 +419,18 @@ describe("paired flags (issue #12396)", () => {
                 "p",
             ])
         ).toThrow(/paired only/);
+        expect(
+            parsePlaybookSyntheticArgs([...field, "--classes", "pass"]).classes
+        ).toBe("pass");
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "paired-report",
+                "--run",
+                "/tmp/x",
+                "--classes",
+                "pass",
+            ])
+        ).toThrow(/--classes is read by paired only/);
     });
 });
 

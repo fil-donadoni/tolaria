@@ -398,6 +398,12 @@ bun run playbook:synthetic paired-report --run $RUN --also <run>,<run>
 
 - **One reading per run.** The run keeps its focus, store and Policy in
   `paired-inputs.json`; a re-run resumes, and other inputs are refused.
+- **Only some Decision Classes.** `--classes pass,land-drop` keeps the
+  proposal only where the proposed move is in one of those classes: the
+  class of the right move is not known at the root, and the search's own
+  pick would cost a second search. A dropped proposal counts under
+  "nothing" in the report. The verdict search reads the same list from
+  `BLADE_VERDICT_SEARCH_PLAYBOOK_CLASSES`.
 - **Several seeds.** One run per Policy fit, each with its own `--seed`;
   `--also` reads them together into `report-pooled.md`.
 - **The paired win rate** is the mean of (win with − win without) over the
