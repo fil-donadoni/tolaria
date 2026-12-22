@@ -346,6 +346,32 @@ function selfHarmOf(def: ExpandedCardDefinition): SelfHarm {
     return damage === 0 && lifeLoss === 0 ? NO_HARM : [damage, lifeLoss];
 }
 
+/** Issue #13882 — the life a stack object's script is SURE to take from its
+ *  own controller when it resolves (CR 608.2c): the Ops of the script itself,
+ *  aimed at `controller` with a numeric amount, damage and life loss
+ *  together. Ops nested in an Op (a coin flip's sides, an `if`'s branches, a
+ *  choice's options) may not happen, and modes depend on the choice made:
+ *  neither is read. Where `selfHarmOf` reads the most a trigger can take, this
+ *  reads the least, because the column it feeds says the game IS lost. */
+export function certainSelfHarm(site: object): number {
+    const { effects, aiEffects } = site as ScriptSite;
+    const script = effects && effects.length > 0 ? effects : (aiEffects ?? []);
+    let life = 0;
+    for (let i = 0; i < script.length; i++) {
+        const op = script[i];
+        const aim =
+            op.op === "dealDamage"
+                ? (op.to as { player?: unknown }).player
+                : op.op === "loseLife"
+                  ? op.player
+                  : undefined;
+        if (aim !== "controller") continue;
+        const harm = ownHarm(op);
+        life += harm[0] + harm[1];
+    }
+    return life;
+}
+
 const profileCache = new WeakMap<CardDefinition, DefinitionProfile>();
 
 /** Everything the generated vector reads off `def`. */

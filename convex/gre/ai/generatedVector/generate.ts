@@ -42,12 +42,18 @@ import {
     type PlayerCounterKind,
     type TargetSelection,
 } from "../../../cards/types";
-import { isCreature, isPlaneswalker } from "../../constants";
+import { cloneGameState } from "../../clone";
+import {
+    POISON_LOSS_COUNTERS,
+    isCreature,
+    isPlaneswalker,
+} from "../../constants";
 import { predictCombatOutcome } from "../../dangerClock";
 import { declaredBlockOutcome } from "../../evaluate";
 import { isGuardedAgainst } from "../../permanentGuard";
 import { isFaceDownExile } from "../../faceDown";
 import { beginLayer7Pass, getEffectivePT, type Layer7Pass } from "../../layers";
+import { checkGameOverSBA } from "../../sba";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { ManaUnits } from "../../manaAvailability";
 import { censusOf, type ManaCensusMemo } from "../../manaCensusMemo";
@@ -102,6 +108,7 @@ import {
 } from "./columns";
 import { deckNeedMeasures } from "./deckNeeds";
 import {
+    certainSelfHarm,
     modeOpCounts,
     profileOf,
     siteOpCounts,
@@ -999,6 +1006,52 @@ const SELF_HARM_POSITION: Record<SelfHarmMeasure, number> = {
     lifeLeft: SELF_HARM_MEASURES.indexOf("lifeLeft"),
 };
 
+/** The life the objects `player` controls on the stack are sure to take from
+ *  it (`certainSelfHarm`). A face-down spell, and an ability whose script its
+ *  own definition does not hold, read nothing. */
+function selfHarmOnStack(state: GameState, player: PlayerState): number {
+    let life = 0;
+    for (let i = 0; i < state.stack.length; i++) {
+        const item = state.stack[i];
+        if (item.controllerId !== player.id || item.faceDown) continue;
+        const site = isAbilityOnStack(item)
+            ? stackAbilityOf(item)?.site
+            : definitionOf(item);
+        if (site) life += certainSelfHarm(site);
+    }
+    return life;
+}
+
+/** Issue #13882 — whether `player` has lost the game on this board: the
+ *  engine recorded it (a draw is no loss, CR 104.4a); or the player meets a
+ *  loss condition the state-based actions have not been asked about yet
+ *  (CR 704.5a, 704.5b, 704.5c); or its own objects on the stack are sure to
+ *  take its last life — a move's trigger waits on the stack when the board
+ *  after the move is read, and the life total still shows what it had. The
+ *  engine's own check answers, on a copy, so an effect that says the player
+ *  doesn't lose (CR 614.1) is respected; the copy is made only for a player
+ *  who meets a condition. Not read: a shield that would prevent the damage,
+ *  an answer the player could still give, and what an opponent's object on the
+ *  stack will do to the player. */
+function hasLostGameOnBoard(state: GameState, player: PlayerState): boolean {
+    const over = state.gameOver;
+    if (over) return over.isDraw !== true && over.loserId === player.id;
+    const harm = selfHarmOnStack(state, player);
+    if (
+        player.life - harm > 0 &&
+        player.hasDrawnFromEmpty !== true &&
+        (player.poisonCounters ?? 0) < POISON_LOSS_COUNTERS
+    ) {
+        return false;
+    }
+    const probe = cloneGameState(state);
+    const seat = probe.players.find((p) => p.id === player.id);
+    if (!seat) return false;
+    seat.life -= harm;
+    checkGameOverSBA(probe);
+    return probe.gameOver?.loserId === player.id;
+}
+
 const LEAVING_POSITION: Record<LeavingCause, number> = {
     combat: LEAVING_CAUSES.indexOf("combat"),
     sba: LEAVING_CAUSES.indexOf("sba"),
@@ -1124,6 +1177,9 @@ function addPlayer(
         addStatuses(run, card, side);
     }
     addSelfHarm(run, player, side);
+    if (hasLostGameOnBoard(state, player)) {
+        add(run, columnAt(layout, "lostGame", side), 1);
+    }
     for (let i = 0; i < player.graveyard.length; i++) {
         addCard(
             run,

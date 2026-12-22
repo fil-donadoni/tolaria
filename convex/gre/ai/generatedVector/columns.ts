@@ -399,6 +399,8 @@ const FAMILY_ORDER = [
     "leavingCostManaValue",
     "leavingCostActivation",
     "leavingHidden",
+    // Issue #13882 — a seat that has lost the game.
+    "lostGame",
     // ADR 0192 — derived Capabilities. Last, so admitting a row moves no
     // column above it: every other column keeps its index.
     "capability",
@@ -710,6 +712,10 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         leavingCostManaValue: leaving.costManaValue,
         leavingCostActivation: leaving.costActivation,
         leavingHidden: leaving.hidden,
+        // 1 on a side that has lost the game, or that loses it to its own
+        // objects on the stack (`hasLostGameOnBoard`, `generate.ts`) —
+        // `lostGame.self`: the move that led here loses.
+        lostGame: { tag: "lostGame", axes: [SIDES] },
     };
 }
 
