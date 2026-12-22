@@ -53,7 +53,7 @@ import {
  * on pure-DSL cards — were purged in one PR and are kept at zero by
  * `bun run check:test-hygiene`, scoped through the content-hash guard cache
  * and run by Scheduled Health's `guards` job (`HEALTH_GUARD_STEPS`; the old lane ran
- * it on any diff carrying a test file, issue #4963): it loads the whole catalogue to know which cards are pure-DSL. A block this guard would pass
+ * it on any diff carrying a test file): it loads the whole catalogue to know which cards are pure-DSL. A block this guard would pass
  * (it calls `pushSpell` and asserts the life total the Op's own test asserts)
  * can still be Op-only there.
  */

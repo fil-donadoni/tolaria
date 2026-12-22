@@ -17,7 +17,7 @@
 //            deck instead (issue #12023), every hand reading the deck's own
 //            Deck Primer through the run's guidance map
 //            `plan --deck <id>[,…]|all` with no `--primer` deals them from
-//            several decks, reading the mulligan Guideline alone (issue #13542)
+//            several decks, reading the mulligan Guideline alone
 //   render   rebuilds the chosen positions and renders them for the model
 //            (the engine half, in the blade vitest config)
 //   judge    asks the model, once per position (the usage: through the

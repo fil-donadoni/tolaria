@@ -22,7 +22,7 @@
 // must be the same keys in the same order, or the answer is read as none
 // (`mismatch`): an index into another list would propose another move.
 //
-// THE POLICY PROPOSES (contract 7, PRD issue #13792, issue #13809). The root
+// THE POLICY PROPOSES (contract 7, PRD issue #13792). The root
 // proposal is the Playbook Policy's top-scored candidate, its pull read off
 // the margin curve the answer carries (`policyProposalOfAnswer`), exactly as
 // the in-memory Playbook handed the same Policy reads it. The likeness

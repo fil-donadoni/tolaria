@@ -1,9 +1,9 @@
 /**
- * The blade robustness audit's wiring (issue #4875): run WEEKLY by
- * the old nightly health run (issue #5458, deleted by issue #12440), never by
+ * The blade robustness audit's wiring (#4875): run WEEKLY by
+ * the old nightly health run (deleted with the old pipeline), never by
  * `check:pr`, the Batch Gate or `land`. Minutes of search is not a cost any gate pays. What its failure means to the batch — RED only for an
  * entry failing its own seeds, drift filed as an issue — is
- * `health-robustness-drift.test.ts` (issue #5016).
+ * `health-robustness-drift.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";

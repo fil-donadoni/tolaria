@@ -55,7 +55,7 @@ describe("machine pins — no test inherits the host's role (issue #5590)", () =
     it("scans the scripts tree (an empty walk would pass vacuously)", () => {
         // 4 since the land-runner's read went with it (issue #5654); 3 since
         // the cockpit's browser opener went too (issue #12424); 2 since the
-        // health verdict's sleep probe went (issue #12440).
+        // health verdict's sleep probe went.
         expect(platformReaders().length).toBeGreaterThanOrEqual(2);
     });
 

@@ -34,7 +34,7 @@
 // quantity this slice does not read yet. The exceptions are quantities the
 // engine itself computes for the whole board: life, mana units, the
 // `combat` family's power, toughness and forecast (issue #13540), and the
-// `selfHarm` family's life a seat's own step triggers take (issue #13881).
+// `selfHarm` family's life a seat's own step triggers take.
 
 import {
     EFFECT_OP_REGISTRY,

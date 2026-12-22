@@ -29,14 +29,14 @@
 // a fit consuming these must know that the forbidden constraints move under it
 // while the `right` ones do not.
 //
-// TIMING PAIRS (issue #4764). A pair whose two sides are "pass" and a
+// TIMING PAIRS. A pair whose two sides are "pass" and a
 // DEFERRABLE action (`ai/deferral.ts`) states WHEN to act, not what: "pass"
 // over a draw instant in the mover's own main phase and "cast it" at the
 // opponent's end step are one rule — keep mana open, act in the last window —
 // and acting now or later reaches the same board when nothing happens in
 // between. The fit reads a position's terms, never its window, so it can only
 // answer such a pair by bending material weights (measured on the first
-// promotion's corpus, issue #4761: three blade `must` entries reddened through
+// promotion's corpus: three blade `must` entries reddened through
 // `colorCoverageWeight`, `manaWeight` and `latent.pump`). So both directions —
 // pass over a deferrable action in an EARLIER window, a deferrable action over
 // pass in the LAST window (`isLastDeferralWindow`) — are built exactly like
