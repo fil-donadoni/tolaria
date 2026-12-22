@@ -230,3 +230,155 @@ describe("a pick from the announced opponent's revealed hand (CR 701.20a)", () =
         );
     });
 });
+
+describe("mana for each permanent destroyed this way (CR 701.8a / 106.4)", () => {
+    const sweep = (gate: "Land" | "Artifact"): EffectOp[] => [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { excludeType: "Land", manaValueAtMost: 2 },
+            },
+            effects: [
+                { op: "destroy", target: { ref: "$each" } },
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$each" },
+                        filter: { excludeType: gate },
+                    },
+                    then: [],
+                    else: [
+                        {
+                            op: "optionChoice",
+                            prompt: "Add {B} or {G}.",
+                            modes: (["B", "G"] as const).map((color) => ({
+                                id: color,
+                                label: color,
+                                effects: [
+                                    { op: "addMana", mana: { [color]: 1 } },
+                                ],
+                            })),
+                        },
+                    ],
+                },
+            ],
+        },
+    ];
+
+    it("counts one mana per destroyed member", () => {
+        expect(labelsOf(sweep("Land"), SPELL_HOST)).toMatch(/adds \d+ B to/);
+    });
+
+    it("skips a gate the selector does not spell: a survivor could pay", () => {
+        expect(labelsOf(sweep("Artifact"), SPELL_HOST)).toMatch(/^skip: /);
+    });
+});
+
+describe("counters equal to the cards in hand (CR 122.1 / 608.2h)", () => {
+    const counters: EffectOp = {
+        op: "forEach",
+        select: {
+            set: "permanents",
+            zone: "battlefield",
+            controller: "controller",
+            filter: { type: "Creature" },
+        },
+        effects: [
+            {
+                op: "counters",
+                action: "add",
+                counter: "+1/+1",
+                target: { ref: "$each" },
+                count: { count: { zone: "hand", controller: "controller" } },
+            },
+        ],
+    };
+
+    it("runs after the script's own draw, and not without one", () => {
+        expect(
+            labelsOf(
+                [{ op: "draw", player: "controller", count: 3 }, counters],
+                SPELL_HOST
+            )
+        ).toContain("forEach counters");
+        expect(labelsOf([counters], SPELL_HOST)).toMatch(/^skip: /);
+    });
+});
+
+describe("exile any number, return them next end step (CR 603.7a)", () => {
+    const script = (destination: "battlefield" | "hand"): EffectOp[] => [
+        {
+            op: "choice",
+            kind: "choose-permanents",
+            player: "controller",
+            zone: "battlefield",
+            filter: { excludeType: "Land", excludeSource: true },
+            count: { min: 0, max: Number.MAX_SAFE_INTEGER },
+            prompt: "Exile any number.",
+            bind: "$picked",
+        },
+        {
+            op: "forEach",
+            select: { set: "bound", ref: "$picked" },
+            effects: [{ op: "exile", target: { ref: "$each" } }],
+        },
+        {
+            op: "delayedTrigger",
+            timing: "next-end-step",
+            oracleText: "Return those cards.",
+            capture: { $c: { select: { set: "bound", ref: "$picked" } } },
+            effects: [
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$c" },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$each" },
+                            from: "exile",
+                            to: destination,
+                        },
+                    ],
+                },
+            ],
+        },
+    ];
+
+    it("pins the queued picks, and only for a plain return", () => {
+        expect(labelsOf(script("battlefield"), creatureHost)).toContain(
+            'delayedTrigger "next-end-step" queued'
+        );
+        expect(labelsOf(script("hand"), creatureHost)).toMatch(/^skip: /);
+    });
+});
+
+describe("exile to a total mana value, cast from among them (CR 608.2g)", () => {
+    const script = (free: boolean): EffectOp[] => [
+        {
+            op: "revealUntilMatch",
+            player: "controller",
+            filter: {},
+            matchTotalManaValue: 4,
+            match: "exile",
+            rest: "exile",
+            bind: "$exiled",
+        },
+        {
+            op: "castDuringResolution",
+            player: "controller",
+            card: { ref: "$exiled" },
+            source: "exile",
+            free,
+            anyNumber: true,
+        },
+    ];
+
+    it("seeds a known library and reads the offer", () => {
+        expect(labelsOf(script(true), SPELL_HOST)).toContain(
+            "castDuringResolution offers the exiled cards"
+        );
+        expect(labelsOf(script(false), SPELL_HOST)).toMatch(/^skip: /);
+    });
+});
