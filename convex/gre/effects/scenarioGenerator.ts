@@ -6499,7 +6499,9 @@ function returnedPickCaptures(
     const move = body.effects[0];
     if (body.effects.length !== 1 || move?.op !== "moveZone") return null;
     if (!("target" in move) || !isEachRef(move.target)) return null;
-    return move.from === "exile" && move.to === "battlefield" ? captures : null;
+    const returns =
+        "from" in move && move.from === "exile" && move.to === "battlefield";
+    return returns ? captures : null;
 }
 
 /** CR 603.7a — the instance `returnedPickCaptures` predicts is queued, its
