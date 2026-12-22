@@ -1,6 +1,12 @@
 import { CornerDownLeft, Space } from "lucide-react";
 import type { ReactNode } from "react";
-import { isMacPlatform, type Hotkey, type HotkeyKey } from "~/lib/hotkeys";
+import { useHotkeyOverrides } from "~/hooks/useHotkeyOverrides";
+import {
+    effectiveHotkey,
+    isMacPlatform,
+    type Hotkey,
+    type HotkeyKey,
+} from "~/lib/hotkeys";
 import { cn } from "~/lib/utils";
 
 /** What one key draws: Space and Enter as their glyphs, everything else as
@@ -34,12 +40,15 @@ function keyGlyph(key: Hotkey["keys"][number]): ReactNode {
  *  Each `<kbd>` carries `data-slot="kbd"`, the slot `TooltipContent` already
  *  styles, so a cap drops into a tooltip unchanged. */
 export function Keycap({
-    hotkey,
+    hotkey: declared,
     className,
 }: {
     hotkey: Hotkey;
     className?: string;
 }) {
+    // Subscribed so the cap redraws when a remap lands (issue #7426).
+    useHotkeyOverrides();
+    const hotkey = effectiveHotkey(declared);
     return (
         <span
             aria-hidden

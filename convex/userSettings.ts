@@ -29,6 +29,7 @@ export type UserSettingsPatch = {
     motion?: MotionPreference;
     previewPreference?: PreviewPreference;
     autoOrderPrompts?: boolean;
+    hotkeys?: Record<string, string>;
 };
 
 const densityValidator = v.union(
@@ -42,11 +43,14 @@ const previewPreferenceValidator = v.union(
     v.literal("printed")
 );
 
+const hotkeysValidator = v.record(v.string(), v.string());
+
 const userSettingsValidator = v.object({
     density: v.optional(densityValidator),
     motion: v.optional(motionValidator),
     previewPreference: v.optional(previewPreferenceValidator),
     autoOrderPrompts: v.optional(v.boolean()),
+    hotkeys: v.optional(hotkeysValidator),
 });
 
 /** Strips `_id`/`_creationTime`/`userId` off a stored row down to the wire
@@ -61,6 +65,7 @@ export function projectUserSettings(
         motion: row.motion,
         previewPreference: row.previewPreference,
         autoOrderPrompts: row.autoOrderPrompts,
+        hotkeys: row.hotkeys,
     };
 }
 
@@ -98,6 +103,7 @@ export const updateUserSettings = mutation({
         motion: v.optional(motionValidator),
         previewPreference: v.optional(previewPreferenceValidator),
         autoOrderPrompts: v.optional(v.boolean()),
+        hotkeys: v.optional(hotkeysValidator),
     },
     returns: v.null(),
     handler: async (ctx, args) => {
