@@ -33,6 +33,7 @@ this file and nothing else.
   `GITHUB_ACTIONS=true`.
 - → `review-brief.md` — the reviewer's brief template. Read it when: you are
   about to spawn the §4 reviewer.
+- → `session-label.md` — naming the session. Read it when: attended, at §2.
 - → `hygiene.md` — why each context-hygiene habit below exists, and where
   its measurement lives. Read it when: a habit seems not to fit your case.
 
@@ -145,13 +146,6 @@ label = Sonnet), or the pass has stopped.
   `gh issue edit N --add-label in-progress --add-assignee @me`.
 - `cd "$(bun run --silent wt:new N)"` (`--fix` for bugs): a fresh worktree
   branched from `origin/<base>`, never a standing one.
-- **Label the session** (attended only, `--resume` too: skip when
-  `GITHUB_ACTIONS=true` or when the owner's `mcp__session-label__label_session`
-  tool is absent): call it with `title` = `<N> <summary>`, the summary the
-  issue title in AT MOST three words, and `color` by the first match:
-  `health-red` or `area:workflow` → `red`; `area:game-bot` → `pink`;
-  `area:mechanics` or `area:cards` → `green`; `area:ui-ux` → `cyan`; else
-  no `color`. It queues `/rename` and `/color`, run once the session is idle.
 
 **Done when:** the issue wears `in-progress` and the shell is in
 the issue's worktree (fresh, or the dead pass's branch on `--resume`).
