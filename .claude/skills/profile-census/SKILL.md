@@ -107,7 +107,7 @@ it. Fixture: `scripts/__tests__/fixtures/profile-census/residue.fixture.json`.
 
 A candidate with **≥2 enablers and ≥2 payoffs in the scope** earns a
 registry ticket, filed by the pass itself as a sub-issue of PRD #8772
-(`.claude/skills/next-ticket/filing.md` for band and labels:
+(`.claude/skills/next-ticket/filing.md` for priority and labels:
 `area:limited-bot`, `enhancement`, `ready-for-agent`). Fewer → it stays in
 the residue as evidence; the next scope may complete it. Every card named
 in the ticket body is a link (`docs/agents/issue-tracker.md`

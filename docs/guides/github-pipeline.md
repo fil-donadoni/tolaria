@@ -847,7 +847,7 @@ running pass and of the candidate (issue #12059: 1 docs/cards, 2 engine/skin,
 - **Stale or missing report** — at most one running pass on that host.
 
 A candidate that does not fit is skipped for a lighter one that does, in pick
-order, never across bands; a resume or repair follows the same budget (a repair
+order, never across priorities; a resume or repair follows the same budget (a repair
 still precedes a fresh pick when both fit). Each refusal logs
 `host <h>: load <used>/<units> (manual <n>, heavy <y/n>), #<issue> weight <w> — not admitted`;
 a run that admits nothing for load exits 0 and does not count toward

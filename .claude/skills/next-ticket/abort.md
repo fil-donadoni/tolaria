@@ -16,7 +16,7 @@ it and aborts again (issue #4752, issue #5564).
    (`gh issue edit N --add-blocked-by <M>`, read back) AND a `- #M — why`
    line under `## Blocked by` in the body. `bun run queue:lint N` must come
    back clean (its `dependency-parity` rule compares the two). No Priority is
-   written on #M: `queue:plan` lifts a blocker into the band of what it
+   written on #M: `queue:plan` lifts a blocker to the priority of what it
    blocks at pick time.
 2. **Owner work — handed back as `ready-for-human`.** When no agent can land
    the issue at all — a machine-local persistent install the classifier

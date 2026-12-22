@@ -4,7 +4,7 @@
  * families.
  *
  * An issue that declares nothing has an unknown blast radius: picked, it runs
- * alone and closes the batch; waiting, it yields to every higher-band
+ * alone and closes the batch; waiting, it yields to every higher-priority
  * reservation. So each family declares what its key names, and only that — a
  * set as wide as the engine would turn solo into overlap with everything.
  *
