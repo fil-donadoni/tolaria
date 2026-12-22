@@ -1886,6 +1886,30 @@ export class SentenceWalk {
 type SlotReach = "battlefield" | "zone-change" | "damage";
 
 /** The card types a slot announces, however many the requirement lists. */
+/**
+ * CR 509.1b + CR 701.19c — a creature-only turn lock ("can't block this turn",
+ * "can't be regenerated this turn") on its subject. Behind the pronoun, the one
+ * target announced before it must be announced as a creature: "it" after
+ * "target permanent" may name a land, which neither lock reads.
+ */
+function announcedCreatureSelector(
+    subject: SubjectIR,
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectObjectSelector> {
+    if (subject.kind === "announced-pronoun") {
+        const announced = slots.requirements();
+        if (
+            announced.length !== 1 ||
+            announcedTypes(announced[0]!).join() !== "Creature"
+        )
+            return unlowerable(
+                '"it" under a creature-only lock names one target announced as a creature (CR 608.2h)'
+            );
+    }
+    return objectSelector(subject, slots, site);
+}
+
 function announcedTypes(requirement: TargetRequirement): ReadonlyArray<string> {
     return Array.isArray(requirement.type)
         ? requirement.type
@@ -3224,14 +3248,20 @@ function lowerSentenceBody(
             ]);
         }
         case "grant-ability": {
-            // CR 613.1f — a group grant is the same Op over a sweep.
+            // CR 613.1f — one layer-6 grant per printed keyword, in printed
+            // order ("gains flying and indestructible"); a group grant is the
+            // same Ops over a sweep.
+            const grants = (target: EffectObjectSelector): EffectOp[] =>
+                [sentence.keyword, ...(sentence.andKeywords ?? [])].map(
+                    ({ ability }) => ({
+                        op: "grantAbility" as const,
+                        target,
+                        ability,
+                        ...grantDuration(sentence.duration),
+                    })
+                );
             if (sentence.subject.kind === "mass")
-                return sweepOps(sentence.subject, site, slots, (target) => ({
-                    op: "grantAbility",
-                    target,
-                    ability: sentence.keyword.ability,
-                    ...grantDuration(sentence.duration),
-                }));
+                return sweepOps(sentence.subject, site, slots, grants);
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
             // CR 608.2d — "your choice of <keyword> or <keyword>": the pick is
@@ -3259,14 +3289,7 @@ function lowerSentenceBody(
                         ),
                     },
                 ]);
-            return lowered([
-                {
-                    op: "grantAbility",
-                    target: target.value,
-                    ability: sentence.keyword.ability,
-                    ...grantDuration(sentence.duration),
-                },
-            ]);
+            return lowered(grants(target.value));
         }
         case "grant-flashback":
             return lowerGrantFlashback(sentence.subject, slots, site);
@@ -4298,7 +4321,11 @@ function lowerSentenceBody(
             return lowered([{ op: "regenerate", target: target.value }]);
         }
         case "combat-restriction": {
-            const target = objectSelector(sentence.subject, slots, site);
+            const target = announcedCreatureSelector(
+                sentence.subject,
+                slots,
+                site
+            );
             if (!target.ok) return target;
             return lowered([
                 {
@@ -4360,7 +4387,11 @@ function lowerSentenceBody(
             ]);
         }
         case "prevent-regeneration": {
-            const target = objectSelector(sentence.subject, slots, site);
+            const target = announcedCreatureSelector(
+                sentence.subject,
+                slots,
+                site
+            );
             if (!target.ok) return target;
             return lowered([
                 { op: "preventRegeneration", target: target.value },
