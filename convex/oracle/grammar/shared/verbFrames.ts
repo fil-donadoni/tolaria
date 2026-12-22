@@ -746,6 +746,17 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.10e — "double the number of <kind> counters on it": the
+           * object gets as many counters of that kind as it already has. One
+           * named kind on the anaphor "it" only; "each kind of counter", a
+           * target and a sweep are other forms.
+           */
+          readonly frame: "doubleCounters";
+          readonly counter: string;
+          readonly subject: SubjectIR;
+      }
+    | {
+          /**
            * CR 701.25a — "Surveil N": the controller looks at the top N cards
            * of their library, puts any number into their graveyard and the
            * rest back on top in any order. A printed count only.
@@ -1341,6 +1352,10 @@ export const VERB_FRAMES: readonly {
     { name: "pay", opens: /^pay \{/i },
     { name: "monstrosity", opens: /^monstrosity \S+$/i },
     { name: "adapt", opens: /^adapt \S+$/i },
+    {
+        name: "doubleCounters",
+        opens: /^double the number of \S+ counters? on /i,
+    },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
     {
@@ -1583,6 +1598,8 @@ const LEARN = "learn";
 const MONSTROSITY = /^monstrosity (\S+)$/;
 /** CR 701.46a — the keyword action and its count, nothing trailing. */
 const ADAPT = /^adapt (\S+)$/;
+/** CR 701.10e — one named counter kind, then the object it is doubled on. */
+const DOUBLE_COUNTERS = /^double the number of (\S+) counters on (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
 const SURVEIL = /^surveil (\S+)$/;
 /** The revealing player (CR 701.20a), then the type word the colours come from. */
@@ -3398,6 +3415,27 @@ function readMember(
                 refused: `"${member}" — only a printed count is read`,
             };
         return { frames: [{ frame: "adapt", count }], referent };
+    }
+    if (opensFrame("doubleCounters", lower)) {
+        const read = lower.match(DOUBLE_COUNTERS);
+        // The anaphor alone: the object an earlier clause or the trigger head
+        // names (CR 608.2h is the subject rule's).
+        if (read === null || read[2] !== "it")
+            return {
+                refused: `"${member}" — only one named counter kind on "it" is read`,
+            };
+        const subject = subjectRule.run(read[2], ctx);
+        if (!subject.ok) return { refused: subject.reason, failure: subject };
+        return {
+            frames: [
+                {
+                    frame: "doubleCounters",
+                    counter: read[1]!,
+                    subject: subject.value,
+                },
+            ],
+            referent,
+        };
     }
     if (opensFrame("surveil", lower)) {
         const count = readNumberWord(lower.match(SURVEIL)![1]!);
