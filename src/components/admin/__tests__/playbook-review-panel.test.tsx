@@ -142,6 +142,27 @@ describe("Playbook review (issue #11779)", () => {
         expect(mutation).not.toHaveBeenCalled();
     });
 
+    it("asks for the board after the position's setup steps (issue #13988)", async () => {
+        const setup: ReviewPosition["setup"] = [
+            {
+                kind: "cast",
+                card: "Lightning Bolt",
+                by: "opp",
+                target: "Grizzly Bears",
+            },
+        ];
+        await upload(reviewPositionBlock({ ...position("g#1"), setup }));
+        await waitFor(() =>
+            expect(screen.getAllByTestId("playbook-review-row")).toHaveLength(1)
+        );
+        fireEvent.click(screen.getAllByTestId("playbook-review-row")[0]);
+        expect(queried).toContainEqual({
+            spec: position("g#1").spec,
+            setup,
+            seat: "me",
+        });
+    });
+
     it("says when the model and the Bot played the same move, never for a move in no candidate (issue #11795)", () => {
         const agree = { ...position("g#1"), botPickIndex: 1 };
         expect(movesLine(agree)).toBe("Model and Bot: play Plains");

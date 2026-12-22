@@ -10,7 +10,8 @@ import {
 
 /**
  * One Synthetic Verdict opened (issue #11779): the real board, read-only —
- * the disagreement review's own board — the candidates as the model was
+ * the disagreement review's own board, drawn after the position's setup steps
+ * (issue #13988) — the candidates as the model was
  * shown them, marked with the model's move, the Bot's and the owner's, the
  * model's reasoning and Factors, and the ruling. A ruling can be changed
  * until the file is downloaded; the download carries the last one.
@@ -42,7 +43,11 @@ export default function PlaybookReviewDetail({
                 {position.opponentDeck} ({position.pool})
             </p>
             <VerdictRealBoard
-                judgement={{ spec: position.spec, seat: position.seat }}
+                judgement={{
+                    spec: position.spec,
+                    setup: position.setup,
+                    seat: position.seat,
+                }}
             />
             <p
                 data-testid="playbook-review-moves"
