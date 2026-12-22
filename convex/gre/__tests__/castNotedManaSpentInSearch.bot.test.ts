@@ -135,6 +135,50 @@ describe("search cast commit stamps notedManaSpent (CR 601.2h / 702.44a)", () =>
         expect(item?.notedManaSpent).toEqual({ R: 1, G: 1 });
     });
 
+    it("the TOTAL reaches an enters trigger: Toph's earthbend X is the four mana spent (CR 400.7d)", () => {
+        const state = board([
+            {
+                name: "Toph, Greatest Earthbender",
+                owner: "me",
+                zone: "hand",
+            },
+            { name: "Mountain", owner: "me", zone: "battlefield" },
+            { name: "Forest", owner: "me", zone: "battlefield" },
+            { name: "Forest", owner: "me", zone: "battlefield" },
+            { name: "Forest", owner: "me", zone: "battlefield" },
+        ]);
+        const { probe, item } = castInSearch(
+            state,
+            "Toph, Greatest Earthbender"
+        );
+        expect(item?.notedManaSpent).toEqual({ R: 1, G: 3 });
+        resolveTopOfStack(probe);
+        const trigger = probe.stack[0];
+        trigger.targets = [
+            { type: "permanent", id: probe.players[0].battlefield[0].id },
+        ];
+        resolveTopOfStack(probe);
+        expect(probe.players[0].battlefield[0].counters?.["+1/+1"]).toBe(4);
+    });
+
+    it("a card that may enter as a copy records too (CR 707.5)", () => {
+        const state = board([
+            { name: "Clone", owner: "me", zone: "hand" },
+            { name: "Island", owner: "me", zone: "battlefield" },
+            { name: "Island", owner: "me", zone: "battlefield" },
+            { name: "Island", owner: "me", zone: "battlefield" },
+            { name: "Island", owner: "me", zone: "battlefield" },
+            {
+                name: "Toph, Greatest Earthbender",
+                owner: "opp",
+                zone: "battlefield",
+            },
+        ]);
+        expect(castInSearch(state, "Clone").item?.notedManaSpent).toEqual({
+            U: 4,
+        });
+    });
+
     it("a card that does not declare noteManaSpent carries no record", () => {
         const state = board([
             { name: "Grizzly Bears", owner: "me", zone: "hand" },
