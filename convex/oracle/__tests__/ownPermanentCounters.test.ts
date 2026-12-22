@@ -2,9 +2,10 @@
 // counter on a creature you control" (CR 608.2d + CR 122.1) — the
 // `spell › effect clause › a creature you control` Grammar Gap.
 //
-//  1. GOLDENS — Blood Curdle (its GOLDEN_FIXTURES row, which clears the
-//     `forEach` over the pick's bound result) and Choking Miasma (the same
-//     sentence behind a kicker gate) compiled whole, both `ready`.
+//  1. GOLDENS — Blood Curdle and Humiliate (their GOLDEN_FIXTURES rows,
+//     which clear the `forEach` over the pick's bound result, first and
+//     second bind) and Choking Miasma (the same sentence behind a kicker
+//     gate) compiled whole, all `ready`.
 //  2. BEHAVIOUR — Blood Curdle through the interpreter and the real submit
 //     seam: the caster picks among THEIR OWN creatures only, and the counter
 //     lands on the one picked.
@@ -61,6 +62,18 @@ describe("counters on an own permanent — goldens (CR 608.2d, CR 122.1)", () =>
         if (outcome.state === "unparsed") return;
         expect(sortKeys(outcome.definition)).toEqual(
             sortKeys(BLOOD_CURDLE.expected)
+        );
+    });
+
+    it("Humiliate compiles whole to its GOLDEN_FIXTURES row, ready: the pick is the script's second", () => {
+        const humiliate = GOLDEN_FIXTURES.find(
+            (fixture) => fixture.card.name === "Humiliate"
+        )!;
+        const outcome = compileCard(humiliate.card);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys(humiliate.expected)
         );
     });
 

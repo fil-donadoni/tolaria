@@ -36,6 +36,9 @@ const TOLARIA_WEST_TEXT =
 const BLOOD_CURDLE_TEXT =
     "Destroy target creature. Put a menace counter on a creature you control. (It can't be blocked except by two or more creatures.)";
 
+const HUMILIATE_TEXT =
+    "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. Put a +1/+1 counter on a creature you control.";
+
 const VEIL_OF_SUMMER_TEXT =
     "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.)";
 
@@ -18910,6 +18913,73 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 },
             ],
             targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 608.2d + CR 122.1 — the same own-creature pick as the script's
+    // SECOND choice, after an earlier pick from a hand (CR 701.9a): its
+    // `forEach` reads the second bind, a form of its own.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "cf18a1ca-1fb5-4c90-b20a-6ae2fb54a9bb",
+            name: "Humiliate",
+            manaCost: "{W}{B}",
+            typeLine: "Sorcery",
+            oracleText: HUMILIATE_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Humiliate",
+            types: ["Sorcery"],
+            manaCost: { W: 1, B: 1 },
+            oracleText: HUMILIATE_TEXT,
+            effects: [
+                { op: "reveal", player: { target: 0 }, zone: "hand" },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zoneOwnerId: { target: 0 },
+                    zone: "hand",
+                    filter: { excludeType: "Land" },
+                    count: 1,
+                    prompt: "Choose a nonland card from that player's hand.",
+                    bind: "$picked1",
+                },
+                {
+                    op: "discard",
+                    player: { target: 0 },
+                    cards: { ref: "$picked1" },
+                },
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                    count: 1,
+                    prompt: "Put a +1/+1 counter on a creature you control.",
+                    bind: "$chosen2",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$chosen2" },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$each" },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            targetRequirement: {
+                type: "player",
+                count: 1,
+                controller: "opponent",
+            },
         },
     },
 ]);
