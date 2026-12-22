@@ -4,6 +4,7 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, type EffectOp } from "../../types";
+import { ILLUSION_TOKEN } from "../../sharedTokens";
 
 // Sphinx of False Conclusions — {2}{U}{U} Creature — Sphinx Illusion 4/2 (FRA,
 // issue #7250, Vintage Cube). Flash, flying; "Whenever this creature attacks,
@@ -225,4 +226,113 @@ export const preciseRedaction = defineCard(() => ({
         colorFilterAny: ["W", "B"],
     },
     effects: [{ op: "counter", target: { target: 0 } }],
+}));
+
+// The Theorist, Jace Beleren — {2}{U}{U} Legendary Planeswalker — Jace,
+// starting loyalty 3 (CR 306.5b; FRA, issue #11591, Pioneer Azorius Control).
+//
+// "At the beginning of each opponent's draw step, you draw a card." — a
+// CR 603.2 draw-step trigger, `scope: "opponents"` (once per
+// opponent's draw step, the Abhorrent Oculus shape); the body draws for the
+// CONTROLLER, never the opponent whose step it is.
+//
+// "+1: Create a 1/1 blue Illusion creature token." — CR 606 loyalty ability,
+// a vanilla `createToken`.
+//
+// "−2: For each opponent, return up to one target artifact or creature that
+// player controls to its owner's hand." — CR 601.2c "up to one" target an
+// opponent controls; the engine is two-player (solo seats included), so
+// "each opponent" is the single `controller: "opponent"` requirement. An
+// unfilled slot resolves to undefined and the `moveZone` skips (CR 608.2b);
+// a card returns to its OWNER's hand (CR 400.3).
+//
+// "−6: Draw three cards. Then put X +1/+1 counters on each creature you
+// control, where X is the number of cards in your hand." — X is read after
+// the draw (CR 608.2c, "then"), and the hand does not change while the
+// counters go on, so reading it per creature equals reading it once.
+// hand-tail: At the beginning of each opponent's draw step, you draw a card. (#11591)
+// hand-tail: -2: For each opponent, return up to one target artifact or creature that player controls to its owner's hand. (#11591)
+// hand-tail: -6: Draw three cards. Then put X +1/+1 counters on each creature you control, where X is the number of cards in your hand. (#11591)
+export const theTheoristJaceBeleren = defineCard(() => ({
+    id: "20bb8c55-4b0b-425f-8201-b54fa2fdde86",
+    name: "The Theorist, Jace Beleren",
+    rarity: "mythic",
+    manaCost: { X: 2, U: 2 },
+    types: ["Planeswalker"],
+    subtypes: ["Jace"],
+    supertypes: ["Legendary"],
+    loyalty: 3,
+    oracleText:
+        "At the beginning of each opponent's draw step, you draw a card.\n+1: Create a 1/1 blue Illusion creature token.\n\u22122: For each opponent, return up to one target artifact or creature that player controls to its owner's hand.\n\u22126: Draw three cards. Then put X +1/+1 counters on each creature you control, where X is the number of cards in your hand.",
+    triggerDescriptors: [
+        {
+            id: "the-theorist-jace-beleren-draw",
+            oracleText:
+                "At the beginning of each opponent's draw step, you draw a card.",
+            head: { kind: "phase", phase: "DRAW", scope: "opponents" },
+            effects: [{ op: "draw", player: "controller", count: 1 }],
+        },
+    ],
+    activatedAbilities: [
+        {
+            id: "the-theorist-jace-beleren-plus1",
+            cost: { loyalty: 1 },
+            useStack: true,
+            oracleText: "+1: Create a 1/1 blue Illusion creature token.",
+            effects: [
+                {
+                    op: "createToken",
+                    token: ILLUSION_TOKEN,
+                    controller: "controller",
+                    count: 1,
+                },
+            ],
+        },
+        {
+            id: "the-theorist-jace-beleren-minus2",
+            cost: { loyalty: -2 },
+            useStack: true,
+            oracleText:
+                "\u22122: For each opponent, return up to one target artifact or creature that player controls to its owner's hand.",
+            targetRequirement: {
+                type: ["Artifact", "Creature"],
+                count: { min: 0, max: 1 },
+                controller: "opponent",
+            },
+            effects: [{ op: "moveZone", target: { target: 0 }, to: "hand" }],
+        },
+        {
+            id: "the-theorist-jace-beleren-minus6",
+            cost: { loyalty: -6 },
+            useStack: true,
+            oracleText:
+                "\u22126: Draw three cards. Then put X +1/+1 counters on each creature you control, where X is the number of cards in your hand.",
+            effects: [
+                { op: "draw", player: "controller", count: 3 },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$each" },
+                            count: {
+                                count: {
+                                    zone: "hand",
+                                    controller: "controller",
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
 }));
