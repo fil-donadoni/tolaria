@@ -47992,6 +47992,16 @@
         "source": "compiled"
     },
     {
+        "name": "Havoc",
+        "scryfallId": "d7b032a1-6e43-4e22-9efa-43cfbf211e1c",
+        "oracleId": "d95aeeb0-b722-4f70-85fc-6866be4854bd",
+        "firstSet": "tmp",
+        "firstPrintId": "d7b032a1-6e43-4e22-9efa-43cfbf211e1c",
+        "firstPrintSet": "tmp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Havoc Demon",
         "scryfallId": "6477802a-349d-41e1-b050-58da0d806abf",
         "oracleId": "246d7f6b-7ffa-46dc-b5cb-6959f47a7dc3",
@@ -93354,6 +93364,16 @@
         "firstPrintId": "bb41269f-007d-43ba-a682-d3929cc69696",
         "firstPrintSet": "mbs",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Shrieking Affliction",
+        "scryfallId": "dfd08894-2534-4114-9365-40809ba95eb2",
+        "oracleId": "9e3f5d0b-103f-40e2-beb5-26b1fcb136f3",
+        "firstSet": "rtr",
+        "firstPrintId": "dfd08894-2534-4114-9365-40809ba95eb2",
+        "firstPrintSet": "rtr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

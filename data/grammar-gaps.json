@@ -4706,6 +4706,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Bandit's Talent",
+            "issue": 13969
+        },
+        {
+            "kind": "hand-tail",
             "key": "Barrin's Unmaking",
             "issue": 4596
         },

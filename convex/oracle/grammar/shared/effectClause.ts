@@ -7305,6 +7305,8 @@ const LIFE_EQUAL_SPEED = new RegExp(
 const ACTED_ON_CONTROLLER = /^(?:Its|That (artifact)'s) controller$/;
 /** CR 109.4 — the pronoun spelling of {@link ACTED_ON_CONTROLLER}. */
 const ITS_CONTROLLER = "Its controller";
+/** "They lose 2 life" — the trigger head's player, as a pronoun. */
+const HEAD_PLAYER_PRONOUN = "They";
 const LIFE_EQUAL_ACTED_ON = new RegExp(
     `^(.+) (gain|gains|lose|loses) life equal to ${actedOnNounGroup(["it", "card", "permanent"])} ${actedOnCharacteristicGroup(["manaValue", "power", "toughness"])}$`
 );
@@ -12095,9 +12097,18 @@ function effectSentence(
         const actedOnController = life[1] === ITS_CONTROLLER;
         if (actedOnController && !life[2]!.startsWith("lose"))
             return fail('"its controller" is read only as losing life', span);
+        // CR 119.3 — "they lose 2 life": the plural pronoun names the player
+        // the trigger head named, the referent "that player" takes, so it
+        // lowers to the same anaphora and a head naming no player refuses it.
+        // Only the plural verb, and only the loss, is printed.
+        const headPronoun = life[1] === HEAD_PLAYER_PRONOUN;
+        if (headPronoun && life[2] !== "lose")
+            return fail('"they" is read only as "they lose N life"', span);
         const player: PlayerRefIR | null = actedOnController
             ? { kind: "acted-on-controller" as const, noun: "it" }
-            : playerSubject(life[1]!, ctx);
+            : headPronoun
+              ? { kind: "that-player" as const }
+              : playerSubject(life[1]!, ctx);
         if (player === null) return fail(`"${life[1]}" is not a player`, span);
         const amount = readAmount(life[3]!);
         if (amount === null) return fail(`"${life[3]}" is not an amount`, span);
