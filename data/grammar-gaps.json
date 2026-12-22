@@ -1071,6 +1071,11 @@
         },
         {
             "kind": "grammar",
+            "key": "activated › activation cost › Enchanted permanent is a colorless Food artifact with \"{…}",
+            "issue": 14044
+        },
+        {
+            "kind": "grammar",
             "key": "activated › activation cost › Exile the top card of your library",
             "issue": 5327
         },
@@ -1087,7 +1092,7 @@
         {
             "kind": "grammar",
             "key": "activated › activation cost › Forage",
-            "issue": 10355
+            "issue": 14038
         },
         {
             "kind": "grammar",
@@ -1156,13 +1161,23 @@
         },
         {
             "kind": "grammar",
+            "key": "activated › effect clause › Activate only if Kitsa's power is N or greater",
+            "issue": 14040
+        },
+        {
+            "kind": "grammar",
+            "key": "activated › effect clause › Activate only if a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn",
+            "issue": 14040
+        },
+        {
+            "kind": "grammar",
             "key": "activated › effect clause › Activate only if an opponent controls more lands than you",
             "issue": 5258
         },
         {
             "kind": "grammar",
             "key": "activated › effect clause › Activate only if an opponent lost life this turn and only once each turn",
-            "issue": 10350
+            "issue": 14040
         },
         {
             "kind": "grammar",
@@ -1407,7 +1422,7 @@
         {
             "kind": "grammar",
             "key": "activated › effect clause › Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs",
-            "issue": 10359
+            "issue": 14038
         },
         {
             "kind": "grammar",
@@ -1486,6 +1501,11 @@
         },
         {
             "kind": "grammar",
+            "key": "activated › effect clause › effect clause › target filter › object descriptor › instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard",
+            "issue": 14033
+        },
+        {
+            "kind": "grammar",
             "key": "activated › effect clause › effect clause › verb frame › You may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost",
             "issue": 10358
         },
@@ -1493,6 +1513,11 @@
             "kind": "grammar",
             "key": "activated › effect clause › enchanted creature",
             "issue": 4583
+        },
+        {
+            "kind": "grammar",
+            "key": "activated › effect clause › exile another target creature you control",
+            "issue": 14034
         },
         {
             "kind": "grammar",
@@ -1546,6 +1571,11 @@
         },
         {
             "kind": "grammar",
+            "key": "activated › effect clause › verb frame › draw cards equal to the number of stash counters on this enchantment",
+            "issue": 14033
+        },
+        {
+            "kind": "grammar",
             "key": "activated › effect clause › zone reference › its owner's hand at the beginning of the next cleanup step",
             "issue": 5255
         },
@@ -1558,6 +1588,11 @@
             "kind": "grammar",
             "key": "activated › effect clause › {self} deals damage equal to its power to target creature",
             "issue": 4317
+        },
+        {
+            "kind": "grammar",
+            "key": "activated › effect clause › {self} deals damage equal to the sacrificed creature's power to each opponent",
+            "issue": 14035
         },
         {
             "kind": "grammar",
@@ -1802,7 +1837,7 @@
         {
             "kind": "grammar",
             "key": "mana-ability › mana production › X mana of any one color, where X is Helga's power. Spend this mana only to cast creature spells with mana value N or greater or creature spells with {…} in their mana costs",
-            "issue": 10357
+            "issue": 14032
         },
         {
             "kind": "grammar",
@@ -1847,7 +1882,7 @@
         {
             "kind": "grammar",
             "key": "spell › activation cost › Forage or pay {…}",
-            "issue": 10355
+            "issue": 14038
         },
         {
             "kind": "grammar",
@@ -1916,6 +1951,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › Choose artifact or enchantment",
+            "issue": 11200
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › Choose one",
             "issue": 7224
         },
@@ -1928,6 +1968,11 @@
             "kind": "grammar",
             "key": "spell › effect clause › Choose three",
             "issue": 7224
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › Choose two target creatures controlled by different players",
+            "issue": 14048
         },
         {
             "kind": "grammar",
@@ -1958,6 +2003,11 @@
             "kind": "grammar",
             "key": "spell › effect clause › Create X N/N white Angel creature tokens with flying",
             "issue": 4574
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › Create X tokens that are copies of target token you control",
+            "issue": 14036
         },
         {
             "kind": "grammar",
@@ -2181,6 +2231,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › It also",
+            "issue": 14047
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › Its controller",
             "issue": 4573
         },
@@ -2311,8 +2366,23 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › Target creature you control gets +N/+N and gains trample, hexproof, and indestructible until end of turn",
+            "issue": 14047
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › Target creature's owner puts it on their choice of the top or bottom of their library",
             "issue": 10367
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › Target opponent exiles a card from their hand",
+            "issue": 14049
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › Target opponent exiles an enchantment they control",
+            "issue": 14049
         },
         {
             "kind": "grammar",
@@ -2362,12 +2432,12 @@
         {
             "kind": "grammar",
             "key": "spell › effect clause › Then if the gift was promised and that creature isn't legendary, create a token that's a copy of that creature, except it's N/N",
-            "issue": 10349
+            "issue": 14036
         },
         {
             "kind": "grammar",
             "key": "spell › effect clause › Then if you control a Rat, surveil N",
-            "issue": 10346
+            "issue": 14051
         },
         {
             "kind": "grammar",
@@ -2392,7 +2462,7 @@
         {
             "kind": "grammar",
             "key": "spell › effect clause › This spell costs {…} less to cast if it targets an attacking or tapped creature",
-            "issue": 10362
+            "issue": 14045
         },
         {
             "kind": "grammar",
@@ -2403,6 +2473,11 @@
             "kind": "grammar",
             "key": "spell › effect clause › Until end of turn, target player can't cast instant or sorcery spells, and that player can't activate abilities that aren't mana abilities",
             "issue": 4562
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › Until the end of your next turn, whenever you cast a spell, {self} deals N damage to up to one target creature",
+            "issue": 11200
         },
         {
             "kind": "grammar",
@@ -2493,6 +2568,11 @@
             "kind": "grammar",
             "key": "spell › effect clause › You may sacrifice two Mountains rather than pay this spell's mana cost",
             "issue": 4558
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › a creature card put into your graveyard this way",
+            "issue": 14034
         },
         {
             "kind": "grammar",
@@ -2681,6 +2761,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › target filter › object descriptor › attacking, blocking, or tapped creature",
+            "issue": 14045
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › target filter › object descriptor › blue spell",
             "issue": 4555
         },
@@ -2691,6 +2776,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › target filter › object descriptor › creature cards each with mana value N or less from your graveyard",
+            "issue": 14033
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › target filter › object descriptor › creature spell",
             "issue": 4586
         },
@@ -2698,6 +2788,11 @@
             "kind": "grammar",
             "key": "spell › effect clause › target filter › object descriptor › creature with mana value X or less",
             "issue": 5208
+        },
+        {
+            "kind": "grammar",
+            "key": "spell › effect clause › target filter › object descriptor › creature with power or toughness N or greater",
+            "issue": 14033
         },
         {
             "kind": "grammar",
@@ -2902,7 +2997,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {…} less to cast for each permanent sacrificed this way",
-            "issue": 10362
+            "issue": 14046
         },
         {
             "kind": "grammar",
@@ -2921,8 +3016,18 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › As long as you control a token, this creature gets +N/+N and has trample",
+            "issue": 14042
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › As long as you control ten or more lands, creatures you control get +N/+N",
+            "issue": 14042
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › As long as you've lost life this turn, this creature has flying and vigilance",
-            "issue": 10350
+            "issue": 14041
         },
         {
             "kind": "grammar",
@@ -2986,6 +3091,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › Creatures your opponents control have base toughness N",
+            "issue": 14043
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Cumulative upkeep—Pay N life",
             "issue": 5187
         },
@@ -3002,7 +3112,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › During your turn, you may cast instant and sorcery spells from your graveyard by paying N life in addition to their other costs",
-            "issue": 10359
+            "issue": 14039
         },
         {
             "kind": "grammar",
@@ -3053,6 +3163,16 @@
             "kind": "grammar",
             "key": "static › static clause › Equipped creature gets +N/+N and loses flying",
             "issue": 10364
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › Frogs you control have \"{T}: Add {…} or {…}. Spend this mana only to cast a creature spell.\"",
+            "issue": 14033
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › If a Lizard, Mouse, Otter, or Raccoon you control would deal damage to a permanent or player, it deals that much damage plus N instead",
+            "issue": 14043
         },
         {
             "kind": "grammar",
@@ -3107,7 +3227,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead",
-            "issue": 10358
+            "issue": 14043
         },
         {
             "kind": "grammar",
@@ -3152,7 +3272,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › Other Frogs you control have ward {…}",
-            "issue": 10346
+            "issue": 14043
         },
         {
             "kind": "grammar",
@@ -3166,8 +3286,13 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › Other creatures are Food artifacts in addition to their other types and have \"{…}, {T}, Sacrifice this permanent: You gain N life.\"",
+            "issue": 14044
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Other creatures you control enter with an additional +N/+N counter on them for each opponent who lost life this turn",
-            "issue": 10350
+            "issue": 14041
         },
         {
             "kind": "grammar",
@@ -3177,7 +3302,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › Permanents you control with counters on them have ward {…}",
-            "issue": 10363
+            "issue": 14043
         },
         {
             "kind": "grammar",
@@ -3237,7 +3362,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › The first instant or sorcery spell you cast each turn costs {…} less to cast for each land you control with a flood counter on it",
-            "issue": 10362
+            "issue": 14045
         },
         {
             "kind": "grammar",
@@ -3268,6 +3393,11 @@
             "kind": "grammar",
             "key": "static › static clause › This creature can't block unless you control more creatures than attacking player",
             "issue": 5308
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › This creature enters tapped if it's not your turn",
+            "issue": 14042
         },
         {
             "kind": "grammar",
@@ -3307,7 +3437,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › This creature gets +N/+N for each other Rat you control",
-            "issue": 10346
+            "issue": 14042
         },
         {
             "kind": "grammar",
@@ -3406,6 +3536,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › You may have this creature enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast this creature, except it's a Bird in addition to its other types and it has flying",
+            "issue": 14053
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › You may look at the top card of your library any time",
             "issue": 7220
         },
@@ -3422,7 +3557,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › You may play lands and cast spells with mana value N or greater from the top of your library",
-            "issue": 10359
+            "issue": 14039
         },
         {
             "kind": "grammar",
@@ -3452,7 +3587,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › {…}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creatures you control of the chosen type",
-            "issue": 10357
+            "issue": 14032
         },
         {
             "kind": "grammar",
@@ -3597,12 +3732,27 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › Add {…} or {…} for each Raccoon you control",
-            "issue": 10344
+            "issue": 14032
         },
         {
             "kind": "grammar",
             "key": "triggered › effect clause › Attach it to target creature you control",
             "issue": 7215
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Cast that card by discarding a card rather than paying its mana cost",
+            "issue": 14039
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Choose one of them",
+            "issue": 14037
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Choose target creature",
+            "issue": 14048
         },
         {
             "kind": "grammar",
@@ -3616,8 +3766,18 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Create Cragflame, a legendary colorless Equipment artifact token with \"Equipped creature",
+            "issue": 14035
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Create X Junk tokens",
             "issue": 9950
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Create X N/N black Rat creature tokens with \"This token",
+            "issue": 14035
         },
         {
             "kind": "grammar",
@@ -3656,8 +3816,18 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Create a N/N black Snail creature token if you don't control a Snail",
+            "issue": 14035
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Create a N/N green Bear creature token for each nontoken creature put into your graveyard from the battlefield this turn",
             "issue": 5707
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Create a N/N white Rabbit creature token that's tapped and attacking",
+            "issue": 14035
         },
         {
             "kind": "grammar",
@@ -3696,8 +3866,18 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Draw an additional card for each opponent who has one or fewer cards in hand",
+            "issue": 14046
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Draw two additional cards",
             "issue": 5698
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Each opponent discards two cards unless they discard a nonland card",
+            "issue": 14046
         },
         {
             "kind": "grammar",
@@ -3756,6 +3936,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › If that creature is a token, it also",
+            "issue": 14047
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Investigate",
             "issue": 9949
         },
@@ -3771,8 +3956,18 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › It's an Island in addition to its other types for as long as it has a flood counter on it",
+            "issue": 14045
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Other attacking creatures gain indestructible until end of turn",
             "issue": 14015
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Otherwise, you may return this creature to its owner's hand",
+            "issue": 14051
         },
         {
             "kind": "grammar",
@@ -3798,6 +3993,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › Put a Goblin permanent card from your hand onto the battlefield",
             "issue": 5203
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Reveal a creature card with mana value N or less from among them",
+            "issue": 14051
         },
         {
             "kind": "grammar",
@@ -3907,7 +4107,17 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › Then discard a card unless there are seven or more cards in your graveyard",
-            "issue": 10360
+            "issue": 14046
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Then draw a card if this is the second time this ability has resolved this turn",
+            "issue": 14051
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Then for each blight counter on it, each opponent loses N life unless that player sacrifices a nonland permanent of their choice or discards a card",
+            "issue": 14046
         },
         {
             "kind": "grammar",
@@ -3921,8 +4131,18 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › Until end of turn, target creature you control",
+            "issue": 14047
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › Until end of turn, you don't lose this mana as steps and phases end",
             "issue": 10357
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › Whenever that creature deals combat damage this turn, you may exile it",
+            "issue": 14043
         },
         {
             "kind": "grammar",
@@ -3941,8 +4161,18 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › You draw a card, gain N life, and put a +N/+N counter on {self}",
+            "issue": 14032
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › You gain X life, where X is the number of cards in your hand minus N",
             "issue": 4571
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › You may put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it",
+            "issue": 14034
         },
         {
             "kind": "grammar",
@@ -4002,7 +4232,7 @@
         {
             "kind": "grammar",
             "key": "triggered › effect clause › each other creature you control that's a token or a Rabbit",
-            "issue": 10344
+            "issue": 14047
         },
         {
             "kind": "grammar",
@@ -4021,6 +4251,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › effect clause › Target creature an opponent controls gets -X/-X until end of turn, where X is the greatest mana value among cards in your graveyard",
+            "issue": 14050
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › effect clause › You may return a non-Avatar creature card or a planeswalker card from your graveyard to your hand",
             "issue": 7721
         },
@@ -4028,6 +4263,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › effect clause › effect clause › That player exiles that card",
             "issue": 14016
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › effect clause › zone reference › the battlefield with a finality counter on it",
+            "issue": 14034
         },
         {
             "kind": "grammar",
@@ -4081,6 +4321,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › target creature you control other than that creature",
+            "issue": 14048
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › target filter › colors",
             "issue": 4589
         },
@@ -4103,6 +4348,16 @@
             "kind": "grammar",
             "key": "triggered › effect clause › target filter › object descriptor › creature and put three stun counters on it",
             "issue": 10358
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › target filter › object descriptor › creature card with lesser mana value from your graveyard",
+            "issue": 14033
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › target filter › object descriptor › creature you control with lesser mana value",
+            "issue": 14033
         },
         {
             "kind": "grammar",
@@ -4131,8 +4386,18 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › that token at the beginning of the next end step",
+            "issue": 14036
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › the exiled card",
             "issue": 5201
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › the top X cards of your library, where X is the number of creatures you control with power N or greater",
+            "issue": 14037
         },
         {
             "kind": "grammar",
@@ -4181,6 +4446,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › verb frame › Sacrifice three other nonland permanents",
+            "issue": 14052
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › verb frame › You may cast target instant or sorcery card with mana value N or less from your graveyard without paying its mana cost",
             "issue": 10359
         },
@@ -4196,6 +4466,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › zone reference › the battlefield under its owner's control with a flying counter on it at the beginning of the next end step",
+            "issue": 14034
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › zone reference › your hand and the rest on the bottom of your library in a random order",
             "issue": 8502
         },
@@ -4203,6 +4478,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › {…} becomes a N/N Ape creature",
             "issue": 6434
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › {…} deals damage to each player equal to the number of nonbasic lands that player controls",
+            "issue": 14050
         },
         {
             "kind": "grammar",
@@ -4218,6 +4498,11 @@
             "kind": "grammar",
             "key": "triggered › sentence assembly › At the beginning of your upkeep, if this card is in your graveyard, you may discard a card. If you do, return this card to your hand",
             "issue": 5295
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › sentence assembly › Whenever you cast a noncreature or Otter spell, you may exile the top card of your library. Until end of turn, you may play that card",
+            "issue": 14037
         },
         {
             "kind": "grammar",
@@ -4342,7 +4627,7 @@
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever a Bat you control attacks",
-            "issue": 10345
+            "issue": 14034
         },
         {
             "kind": "grammar",
@@ -4476,6 +4761,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › trigger head › Whenever one or more other creatures you control leave the battlefield without dying",
+            "issue": 14052
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › trigger head › Whenever one or more tokens you control enter",
             "issue": 10366
         },
@@ -4567,7 +4857,7 @@
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever this creature or another creature you control with toughness greater than its power enters",
-            "issue": 10353
+            "issue": 14042
         },
         {
             "kind": "grammar",
@@ -4582,12 +4872,12 @@
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever you attack with one or more Lizards",
-            "issue": 10345
+            "issue": 14040
         },
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever you attack with one or more Rats",
-            "issue": 10345
+            "issue": 14042
         },
         {
             "kind": "grammar",
@@ -4687,7 +4977,7 @@
         {
             "kind": "grammar",
             "key": "triggered › trigger head › Whenever you sacrifice one or more Foods",
-            "issue": 10345
+            "issue": 14038
         },
         {
             "kind": "grammar",
@@ -4841,11 +5131,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Bandit's Talent",
-            "issue": 13969
-        },
-        {
-            "kind": "hand-tail",
             "key": "Barrin's Unmaking",
             "issue": 4596
         },
@@ -4973,11 +5258,6 @@
             "kind": "hand-tail",
             "key": "Clarion Conqueror",
             "issue": 8610
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Clement, the Worrywort",
-            "issue": 13485
         },
         {
             "kind": "hand-tail",
@@ -5136,11 +5416,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Dewdrop Cure",
-            "issue": 13488
-        },
-        {
-            "kind": "hand-tail",
             "key": "Disciple of Kangee",
             "issue": 4595
         },
@@ -5171,11 +5446,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Dour Port-Mage",
-            "issue": 13489
-        },
-        {
-            "kind": "hand-tail",
             "key": "Dragon Arch",
             "issue": 4328
         },
@@ -5183,11 +5453,6 @@
             "kind": "hand-tail",
             "key": "Dragon's Rage Channeler",
             "issue": 11297
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Dragonhawk, Fate's Tempest",
-            "issue": 13490
         },
         {
             "kind": "hand-tail",
@@ -5211,28 +5476,13 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Druid of the Spade",
-            "issue": 13491
-        },
-        {
-            "kind": "hand-tail",
             "key": "Dueling Grounds",
             "issue": 4596
         },
         {
             "kind": "hand-tail",
-            "key": "Early Winter",
-            "issue": 13492
-        },
-        {
-            "kind": "hand-tail",
             "key": "Echoing Deeps",
             "issue": 8614
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Eddymurk Crab",
-            "issue": 13493
         },
         {
             "kind": "hand-tail",
@@ -5336,18 +5586,8 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Fireglass Mentor",
-            "issue": 13494
-        },
-        {
-            "kind": "hand-tail",
             "key": "Fleetfoot Panther",
             "issue": 4595
-        },
-        {
-            "kind": "hand-tail",
-            "key": "For the Common Good",
-            "issue": 13495
         },
         {
             "kind": "hand-tail",
@@ -5486,28 +5726,13 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Harnesser of Storms",
-            "issue": 13496
-        },
-        {
-            "kind": "hand-tail",
             "key": "Harrow",
             "issue": 4596
         },
         {
             "kind": "hand-tail",
-            "key": "Harvestrite Host",
-            "issue": 13497
-        },
-        {
-            "kind": "hand-tail",
             "key": "Haunted Angel",
             "issue": 4334
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Hazardroot Herbalist",
-            "issue": 13498
         },
         {
             "kind": "hand-tail",
@@ -5523,11 +5748,6 @@
             "kind": "hand-tail",
             "key": "Hex Magic",
             "issue": 8622
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Hoarder's Overflow",
-            "issue": 13500
         },
         {
             "kind": "hand-tail",
@@ -5581,11 +5801,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Jackdaw Savior",
-            "issue": 13501
-        },
-        {
-            "kind": "hand-tail",
             "key": "Jade Leech",
             "issue": 4596
         },
@@ -5613,11 +5828,6 @@
             "kind": "hand-tail",
             "key": "Kangee, Aerie Keeper",
             "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Kastral, the Windcrested",
-            "issue": 13502
         },
         {
             "kind": "hand-tail",
@@ -5661,11 +5871,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Kitsa, Otterball Elite",
-            "issue": 13504
-        },
-        {
-            "kind": "hand-tail",
             "key": "Knight of the Reliquary",
             "issue": 7238
         },
@@ -5706,16 +5911,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Lilypad Village",
-            "issue": 13505
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Lilysplash Mentor",
-            "issue": 13506
-        },
-        {
-            "kind": "hand-tail",
             "key": "Lobotomy",
             "issue": 4596
         },
@@ -5723,11 +5918,6 @@
             "kind": "hand-tail",
             "key": "Lord of the Undead",
             "issue": 4595
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Mabel, Heir to Cragflame",
-            "issue": 13507
         },
         {
             "kind": "hand-tail",
@@ -5743,11 +5933,6 @@
             "kind": "hand-tail",
             "key": "Magnigoth Treefolk",
             "issue": 4595
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Maha, Its Feathers Night",
-            "issue": 13508
         },
         {
             "kind": "hand-tail",
@@ -5801,11 +5986,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Might of the Meek",
-            "issue": 13509
-        },
-        {
-            "kind": "hand-tail",
             "key": "Mind Extraction",
             "issue": 4338
         },
@@ -5818,16 +5998,6 @@
             "kind": "hand-tail",
             "key": "Mirrorwood Treefolk",
             "issue": 4595
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Mistbreath Elder",
-            "issue": 13510
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Mockingbird",
-            "issue": 13511
         },
         {
             "kind": "hand-tail",
@@ -5936,11 +6106,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Overprotect",
-            "issue": 13512
-        },
-        {
-            "kind": "hand-tail",
             "key": "Painter's Servant",
             "issue": 7244
         },
@@ -5953,11 +6118,6 @@
             "kind": "hand-tail",
             "key": "Past in Flames",
             "issue": 8629
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Pawpatch Recruit",
-            "issue": 13513
         },
         {
             "kind": "hand-tail",
@@ -6101,16 +6261,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Repel Calamity",
-            "issue": 13515
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Reptilian Recruiter",
-            "issue": 13516
-        },
-        {
-            "kind": "hand-tail",
             "key": "Rest in Peace",
             "issue": 8602
         },
@@ -6163,21 +6313,6 @@
             "kind": "hand-tail",
             "key": "Ruham Djinn",
             "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Run Away Together",
-            "issue": 13517
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Ruthless Negotiation",
-            "issue": 13518
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Salvation Swan",
-            "issue": 13519
         },
         {
             "kind": "hand-tail",
@@ -6256,18 +6391,8 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Season of Gathering",
-            "issue": 13979
-        },
-        {
-            "kind": "hand-tail",
             "key": "Season of Loss",
             "issue": 13474
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Season of the Bold",
-            "issue": 13520
         },
         {
             "kind": "hand-tail",
@@ -6346,11 +6471,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Sonar Strike",
-            "issue": 13521
-        },
-        {
-            "kind": "hand-tail",
             "key": "Soul Burn",
             "issue": 4596
         },
@@ -6406,11 +6526,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Starfall Invocation",
-            "issue": 13522
-        },
-        {
-            "kind": "hand-tail",
             "key": "Starseer Mentor",
             "issue": 13475
         },
@@ -6441,11 +6556,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Stormsplitter",
-            "issue": 13523
-        },
-        {
-            "kind": "hand-tail",
             "key": "Street Wraith",
             "issue": 8634
         },
@@ -6471,11 +6581,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Sugar Coat",
-            "issue": 13524
-        },
-        {
-            "kind": "hand-tail",
             "key": "Sulam Djinn",
             "issue": 4596
         },
@@ -6493,11 +6598,6 @@
             "kind": "hand-tail",
             "key": "Sunshower Druid",
             "issue": 13476
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Sunspine Lynx",
-            "issue": 13896
         },
         {
             "kind": "hand-tail",
@@ -6581,11 +6681,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "The Infamous Cruelclaw",
-            "issue": 13525
-        },
-        {
-            "kind": "hand-tail",
             "key": "The Legend of Roku // Avatar Roku",
             "issue": 3235
         },
@@ -6656,11 +6751,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Treeguard Duo",
-            "issue": 13526
-        },
-        {
-            "kind": "hand-tail",
             "key": "Treva, the Renewer",
             "issue": 4596
         },
@@ -6726,11 +6816,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Valley Flamecaller",
-            "issue": 13527
-        },
-        {
-            "kind": "hand-tail",
             "key": "Veil of Summer",
             "issue": 8643
         },
@@ -6766,11 +6851,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Vren, the Relentless",
-            "issue": 13528
-        },
-        {
-            "kind": "hand-tail",
             "key": "Wandering Stream",
             "issue": 4596
         },
@@ -6783,11 +6863,6 @@
             "kind": "hand-tail",
             "key": "Warping Wail",
             "issue": 8645
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Warren Warleader",
-            "issue": 13529
         },
         {
             "kind": "hand-tail",
@@ -6826,21 +6901,6 @@
         },
         {
             "kind": "hand-tail",
-            "key": "Whiskervale Forerunner",
-            "issue": 13530
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Wick's Patrol",
-            "issue": 13531
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Wick, the Whorled Mind",
-            "issue": 13532
-        },
-        {
-            "kind": "hand-tail",
             "key": "Wild Research",
             "issue": 4343
         },
@@ -6853,11 +6913,6 @@
             "kind": "hand-tail",
             "key": "Wish",
             "issue": 8648
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Wishing Well",
-            "issue": 13533
         },
         {
             "kind": "hand-tail",
@@ -6878,11 +6933,6 @@
             "kind": "hand-tail",
             "key": "Yavimaya Kavu",
             "issue": 4596
-        },
-        {
-            "kind": "hand-tail",
-            "key": "Ygra, Eater of All",
-            "issue": 13534
         },
         {
             "kind": "hand-tail",
@@ -7472,7 +7522,7 @@
         {
             "kind": "scenario",
             "key": "smoke-scenario › construct \"forEach\" iterates a runtime-selected set — covered by the card's own tests",
-            "issue": 4156
+            "issue": 14054
         },
         {
             "kind": "scenario",
