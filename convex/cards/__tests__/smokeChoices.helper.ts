@@ -44,11 +44,15 @@ export function resolveAnsweringChoices(
     const answered = new Set<string>();
     for (;;) {
         const head = state.pendingChoices?.[0];
-        if (head === undefined || answered.has(head.choiceId)) return;
+        if (head === undefined) return;
+        // One Op asked once per `forEach` iteration reuses its id on a new
+        // step.
+        const asked = `${head.choiceId}:${head.step}`;
+        if (answered.has(asked)) return;
         if (head.kind === "may-pay") {
             const accept = scenario.mayPayAnswers?.[head.choiceId];
             if (accept === undefined) return;
-            answered.add(head.choiceId);
+            answered.add(asked);
             applyMayPaySubmit(state, { playerId: head.playerId, accept });
             continue;
         }
@@ -63,7 +67,7 @@ export function resolveAnsweringChoices(
         if (answer === undefined) return;
         if (answer.exactCandidates && !offersExactly(head, answer.candidateIds))
             return;
-        answered.add(head.choiceId);
+        answered.add(asked);
         applyPendingChoiceSubmit(state, {
             playerId: head.playerId,
             stackItemId: head.stackItemId,

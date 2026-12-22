@@ -13,12 +13,11 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 487;
+export const UNGUARDED_SMOKE_SITES_CEILING = 485;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
     'Aang, at the Crossroads (fea89ca0-8070-4f28-9851-994314f9d248) ability "aang-at-the-crossroads-transform"',
-    'Abandoned Air Temple (9c0433f9-8f1e-4a19-a83f-a41925f1b1a9) ability "abandoned-air-temple-counters"',
     'Absorbing Man (7114ef87-53ff-43e9-864c-9faa455d86ef) ability "absorbing-man-copy"',
     'Abstergo Entertainment (4d197866-7633-493c-80dd-ec3a09165934) ability "abstergo-entertainment-recover"',
     "Accumulated Knowledge (ab061406-38f4-40e7-a9ea-e3cbcaabc127)",
@@ -288,7 +287,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Metathran Aerostat (59f34850-fb6f-4ac5-8309-4d53d770e28c) ability "metathran-aerostat-swap"',
     "Meteor Shower (50b4851e-677b-468e-9baa-e47a3b4b8339)",
     "Mind Extraction (7d77ddcc-e66b-4036-8a55-ec42953918d1)",
-    'Mindspring Merfolk (b6250b8b-1943-445f-ada9-30b41eb6d29b) ability "mindspring-merfolk-ability"',
     'Minsc & Boo, Timeless Heroes (928036c9-11b8-493e-b9f2-8fbd3487cd19) ability "minsc-and-boo-minus2"',
     'Mishra, Claimed by Gix (a469d7ec-42de-45de-9d8f-469bb979de58) ability "mishra-claimed-by-gix-attack"',
     'Moonshadow (2573e694-eaa0-42ca-b470-2ab507cbcec1) ability "moonshadow-remove-counter"',

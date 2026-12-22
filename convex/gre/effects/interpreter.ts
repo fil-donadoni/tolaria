@@ -435,7 +435,7 @@ function resolveNameRef(ctx: SpellContext, ref: string): string | undefined {
  *  script key their picks distinctly. Not a `$`-binding (the mode index is
  *  consumed inline, never read by a later `ref`), so it never collides with an
  *  author binding name. */
-const OPTION_CHOICE_ID = "optionChoiceMode";
+export const OPTION_CHOICE_ID = "optionChoiceMode";
 
 /** Set ONLY when `mode` is a genuine "protection from the colour of your
  *  choice" pick (CR 702.16a) — issue #2306 review finding 1. `EffectMode.color`
