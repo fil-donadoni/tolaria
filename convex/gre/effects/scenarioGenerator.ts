@@ -1527,10 +1527,10 @@ function recordMilledSet(
  * WITHOUT the `mill` row's skip, so the real mill runs on a library seeded
  * `LIBRARY_DEPTH` deep and `seededMillAssertion` reads the top N cards into
  * the graveyard. Only on the top-level walk, for the controller, an opponent,
- * a targeted player or the firing event's player, and a literal count the seeded library holds or an
- * announced X (CR 107.3a). Any other shape — another Op beside it, a binding,
- * a runtime player or amount — returns false and keeps the row's skip, whose
- * argument walk still names a runtime count.
+ * a targeted player or the firing event's player, and a literal count the
+ * seeded library holds or an announced X (CR 107.3a). Any other shape —
+ * another Op beside it, a binding, a runtime player or amount — returns false
+ * and keeps the row's skip, whose argument walk still names a runtime count.
  */
 function recordSeededMill(
     op: Extract<EffectOp, { op: "mill" }>,
