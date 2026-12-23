@@ -224,6 +224,34 @@ export function linkExileAndReturn(
     };
 }
 
+/** A printed line that READS the linked pile: "the number of cards exiled with it". */
+const PILE_READER_TEXT = /\bexiled with (?:it|this [a-z]+)\b/i;
+
+/**
+ * CR 607.2a — a printed reader of "cards exiled with it" (a characteristic-
+ * defining P/T, Unlicensed Hearse) names what the card's own exile
+ * instructions exiled, though no ability of the card returns them. Each plain
+ * `moveZone` to exile is stamped (`linkToSource`) so the reader finds its
+ * cards. Applies only when no linked return, pile return or copy reader
+ * already claims the link (`linkExileAndReturn`).
+ */
+export function linkPileReader(
+    printed: readonly (readonly EffectOp[])[],
+    oracleText: string
+): void {
+    if (!PILE_READER_TEXT.test(oracleText)) return;
+    const ops: Record<string, unknown>[] = [];
+    for (const script of printed) collectOps(script, ops);
+    if (
+        ops.some(
+            (op) =>
+                isLinkedReturn(op) || isLinkedPileReturn(op) || isLinkedCopy(op)
+        )
+    )
+        return;
+    for (const op of ops) if (isExileMove(op)) op.linkToSource = true;
+}
+
 /** A printed ability's script with the target slots its Ops point at. */
 export interface LinkableAbility {
     readonly effects: readonly EffectOp[];
