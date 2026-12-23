@@ -189,7 +189,14 @@ describe("enters-battlefield replacement (CR 614, issue #1148)", () => {
             "victim",
             "graveyard",
             undefined,
-            { entersAs: { types: ["Enchantment"], subtypes: [] } }
+            // Still a creature as it would enter (CR 614.12), so the
+            // redirector applies; the stamp differs from the printed line.
+            {
+                entersAs: {
+                    types: ["Enchantment", "Creature"],
+                    subtypes: ["Spirit"],
+                },
+            }
         );
 
         expect(entered).toBe(false);
@@ -221,6 +228,40 @@ describe("enters-battlefield replacement (CR 614, issue #1148)", () => {
         expect(entry!.type === "PERMANENT_ENTERED" && entry!.types).toEqual([
             "Creature",
         ]);
+    });
+
+    it("reads the ENTERING type line: a creature card returned as a non-creature enchantment is not redirected (CR 614.12)", () => {
+        // CR 614.12 — a replacement effect checks the permanent as it would
+        // exist on the battlefield. "Return it to the battlefield. It's an
+        // enchantment." enters no creature, so "if a nontoken creature would
+        // enter" does not apply to it.
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    graveyard: [victimInGraveyard("victim", "p1")],
+                    battlefield: [redirector("src1", "p1")],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        const stackItem = pushSpell(state, REDIRECTOR_ID, "p1");
+        const ctx = buildSpellContext(state, stackItem);
+
+        const entered = ctx.returnToBattlefield(
+            "p1",
+            "victim",
+            "graveyard",
+            undefined,
+            { entersAs: { types: ["Enchantment"], subtypes: [] } }
+        );
+
+        expect(entered).toBe(true);
+        const back = state.players[0].battlefield.find(
+            (c) => c.id === "victim"
+        );
+        expect(back).toBeDefined();
+        expect(back!.types).toEqual(["Enchantment"]);
+        expect(state.players[0].exile).toHaveLength(0);
     });
 
     it("does NOT redirect a normally CAST creature (finalizeSpellResolution, wasCast: true)", () => {
