@@ -7,6 +7,7 @@ import type {
 } from "~/types/battlefield";
 import { useGameContext } from "~/hooks/useGameContext";
 import TurnFaceUpButton from "./turn-face-up-button";
+import UnlockHalfButtons from "./unlock-half-buttons";
 import { useArrowHighlight } from "~/hooks/arrowHighlightContext";
 import {
     effectivePower,
@@ -242,6 +243,7 @@ export default function BoardBattlefieldCard({
             activatableAbilityCount: abilities.length,
             manaSourceActivatable: vs.manaActivatable,
             canTurnFaceUp: card.canTurnFaceUp,
+            canUnlockHalf: (card.unlockableHalves?.length ?? 0) > 0,
         });
     const ringClass = vs.ringClass || actionableRingClass(actionable);
 
@@ -514,6 +516,16 @@ export default function BoardBattlefieldCard({
                 for that menu to show. */}
             {!phased && card.canTurnFaceUp && (
                 <TurnFaceUpButton cardInstanceId={card.id} />
+            )}
+            {/* CR 709.5e — the unlock special action, from the
+                server-derived `unlockableHalves` wire field (controller's own
+                projection only). A special action, not an ability (CR 116),
+                so it is not part of the activated-ability menu. */}
+            {!phased && (card.unlockableHalves?.length ?? 0) > 0 && (
+                <UnlockHalfButtons
+                    cardInstanceId={card.id}
+                    sides={card.unlockableHalves ?? []}
+                />
             )}
             {/* A plain stacking wrapper, NOT the rotation layer itself (issue
                 #1994 round 4): `[data-tap-visual]` now lives one level deeper,

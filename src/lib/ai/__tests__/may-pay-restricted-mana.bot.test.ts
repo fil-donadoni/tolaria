@@ -54,6 +54,7 @@ function engineMutations(state: GameState): MoveMutations {
         summonCompanion: reject,
         turnPermanentFaceUp: reject,
         plotCard: reject,
+        unlockHalf: reject,
         foretellCard: reject,
         suspendCard: reject,
         announceCast: reject,

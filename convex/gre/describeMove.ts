@@ -435,6 +435,10 @@ export function describeMove(
         // for the trace like a cast.
         case "plot":
             return `plot ${nameOf(state, move.cardInstanceId)}`;
+        // CR 709.5e — the unlock special action; a public permanent, named
+        // with the half being unlocked.
+        case "unlock-half":
+            return `unlock ${move.side} half of ${nameOf(state, move.cardInstanceId)}`;
         // CR 116.2h / 702.143a — the foretell special action; the actor's own
         // hand card, so the trace may name it.
         case "foretell":

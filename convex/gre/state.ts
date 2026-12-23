@@ -171,6 +171,8 @@ import {
     revertSplitIdentity,
 } from "./splitCast";
 import { revertModalBackCastIdentity } from "./modalBackCast";
+import { halfLockStateOf, lockHalfOf, unlockHalfOf } from "./unlock";
+import { SPLIT_HALF_SIDES, type SplitHalfSide } from "../cards/splitCard";
 import {
     isModalDoubleFaced,
     modalFrontFaceIsPermanentCard,
@@ -18132,6 +18134,36 @@ export function buildSpellContext(
             // CR 701.26b — emit "becomes untapped" on the transition so
             // untap-watching triggers (Tawnos's Coffin) fire (ADR 0028).
             untapPermanent(state, found.card);
+        },
+        // CR 709.5c/5f/5g — the lock state of a permanent split card and the
+        // two designation writes, over `gre/unlock.ts`'s in-place layer-1
+        // swap. Each no-ops on a target that left the battlefield (CR 608.2b).
+        getHalfLockState(target: TargetSelection) {
+            if (target.type === "player") return undefined;
+            const found = findOnBattlefield(state, target.id);
+            if (!found) return undefined;
+            const lock = halfLockStateOf(found.card);
+            const halves = lock?.parent.splitHalves;
+            if (!lock || !halves) return undefined;
+            return {
+                locked: SPLIT_HALF_SIDES.filter(
+                    (side) => !lock.unlocked.includes(side)
+                ),
+                unlocked: lock.unlocked.slice(),
+                names: { left: halves[0].name, right: halves[1].name },
+            };
+        },
+        unlockHalf(target: TargetSelection, side: SplitHalfSide): void {
+            if (target.type === "player") return;
+            const found = findOnBattlefield(state, target.id);
+            if (!found) return;
+            unlockHalfOf(state, found.card, side);
+        },
+        lockHalf(target: TargetSelection, side: SplitHalfSide): void {
+            if (target.type === "player") return;
+            const found = findOnBattlefield(state, target.id);
+            if (!found) return;
+            lockHalfOf(state, found.card, side);
         },
         // CR 701.27 / 712 (issue #1210, ADR 0067) — transform: flip to the
         // back face if currently showing front, or back to front if already

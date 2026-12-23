@@ -6056,6 +6056,26 @@ export interface SpellContext {
      *  permanent's own "{cost}: Transform this" activated ability (the
      *  Incubator token, CR 701.53). */
     transform: (target: TargetSelection) => void;
+    /** CR 709.5c — the lock state of a permanent split card on the
+     *  battlefield: its LOCKED and UNLOCKED halves (printed order) and each
+     *  half's printed name, or `undefined` when the target is gone or is not a
+     *  permanent split card (`halfLockStateOf`, `gre/unlock.ts`). The read the
+     *  `unlockHalf` / `lockHalf` Ops choose a half from. */
+    getHalfLockState: (target: TargetSelection) =>
+        | {
+              locked: ("left" | "right")[];
+              unlocked: ("left" | "right")[];
+              names: { left: string; right: string };
+          }
+        | undefined;
+    /** CR 709.5f — give a permanent split card the unlocked designation of
+     *  `side` (a layer-1 identity swap in place, ADR 0123 §1). No-op when the
+     *  target is gone or that half is already unlocked. */
+    unlockHalf: (target: TargetSelection, side: "left" | "right") => void;
+    /** CR 709.5g — a permanent split card loses the unlocked designation of
+     *  `side`. No-op when the target is gone or that half is already
+     *  locked. */
+    lockHalf: (target: TargetSelection, side: "left" | "right") => void;
     /** Exiles a permanent and immediately returns it to the battlefield showing
      *  its BACK face, under its OWNER's control (CR 712 / 400.7, issue
      *  #2380) — the ORI flip-walker template ("exile Jace, then return him to
@@ -22877,6 +22897,21 @@ export type EffectOp =
      *  — this suppresses damage dealt BY the marked source. No-op on a
      *  permanent that has left the battlefield (CR 608.2b). */
     | { op: "markAssignsNoCombatDamage"; target: EffectObjectSelector }
+    /** CR 709.5f — "unlock a locked door of target Room": the chooser (the
+     *  resolving controller) chooses a LOCKED half of the permanent and it
+     *  gains that half's unlocked designation. A thin declarative skin over
+     *  the SpellContext primitives `getHalfLockState` + `unlockHalf`, one
+     *  execution path (ADR 0045). One locked half is chosen without a prompt;
+     *  two raise an `option-pick` naming the halves. Skipped when the target
+     *  is gone or is not a permanent split card (CR 608.2b), and does nothing
+     *  when no half is locked (CR 609.3). It does not pay an unlock cost: that
+     *  is the CR 709.5e special action (`unlock-half` Move), not an effect. */
+    | { op: "unlockHalf"; target: EffectObjectSelector }
+    /** CR 709.5g — "lock a door": the chooser chooses an UNLOCKED half of the
+     *  permanent and it loses that half's unlocked designation. The mirror of
+     *  `unlockHalf` over the primitive `lockHalf`; the same skips. CR 709.5g
+     *  names no trigger on locking, and the Op raises none. */
+    | { op: "lockHalf"; target: EffectObjectSelector }
     /** CR 701.27 / 712 (issue #1210, ADR 0067) — transform a permanent
      *  between its front and back printed characteristic sets. A thin
      *  declarative skin over the single SpellContext primitive `transform`,

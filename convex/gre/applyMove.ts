@@ -200,6 +200,7 @@ import {
 import { buildAutoTapSources, solveSmartAutoTap } from "./autoTap";
 import { turnFaceUpPayment } from "./morph";
 import { plotInSearch } from "./plot";
+import { unlockHalfInSearch } from "./unlock";
 import { foretellInSearch, foretoldCastStackFlags } from "./foretell";
 import { suspendInSearch } from "./suspend";
 import { applyCastModeCharacteristics } from "./castMode";
@@ -2263,6 +2264,13 @@ export function applyMoveForSearch(
         case "suspend":
             // CR 116.2f / 702.62a — no stack item, like plot.
             suspendInSearch(next, player, move.cardInstanceId);
+            checkStateBasedActions(next);
+            return next;
+
+        case "unlock-half":
+            // CR 709.5e / 116 — no stack item, like plot; SBAs like every
+            // sibling: the layer-1 swap re-seats the instance's layers.
+            unlockHalfInSearch(next, player, move.cardInstanceId, move.side);
             checkStateBasedActions(next);
             return next;
 

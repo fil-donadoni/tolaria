@@ -290,6 +290,8 @@ import { landPlayFaces, type PlayLandFace } from "./modalLandPlay";
 import { offersPrintedCast } from "./splitCast";
 import { morphCastAlternativeCost, turnableFaceUpPermanents } from "./morph";
 import { plottableHandCards } from "./plot";
+import { unlockableHalves } from "./unlock";
+import type { SplitHalfSide } from "../cards/splitCard";
 import { foretellableHandCards } from "./foretell";
 import { suspendableHandCards } from "./suspend";
 import { hasRetrace } from "./retrace";
@@ -587,6 +589,20 @@ export type Move =
            *  `plotCard` mutation in game.ts). */
           kind: "plot";
           cardInstanceId: string;
+      }
+    | {
+          /** CR 709.5e / 116 — the unlock special action: pay the mana cost
+           *  of a LOCKED half of a permanent split card you control to give it
+           *  that half's unlocked designation, during your main phase with
+           *  the stack empty. The morph shape (per-PERMANENT, the permanent's
+           *  own cost, repeatable) with the sorcery-window gate; one Move per
+           *  locked half (hence `side`). No tap plan, like `turn-face-up`:
+           *  the cost is solved and paid server-side in one shot
+           *  (`canUnlockHalf` / `unlockPaymentPlan`, gre/unlock.ts, and the
+           *  `unlockHalf` mutation in game.ts). */
+          kind: "unlock-half";
+          cardInstanceId: string;
+          side: SplitHalfSide;
       }
     | {
           /** CR 116.2h / 702.143a — the `foretell` special action: pay {2} and
@@ -914,9 +930,8 @@ export type Move =
  *  a cost that differs per permanent (CR 116.2b). Each keeps its own predicate;
  *  only the "no stack, no response, keeps priority" consequence is common.
  *
- *  The remaining CR 116.2 actions (suspend, foretell, the planar die,
- *  unlock, the two effect-granted forms) are not modelled — none has a shipped
- *  card that reaches them. */
+ *  The remaining CR 116.2 actions (the planar die, the two effect-granted
+ *  forms) are not modelled — none has a shipped card that reaches them. */
 export const SPECIAL_ACTION_MOVE_KINDS: ReadonlySet<Move["kind"]> = new Set([
     // CR 116.2a — playing a land.
     "play-land",
@@ -930,6 +945,8 @@ export const SPECIAL_ACTION_MOVE_KINDS: ReadonlySet<Move["kind"]> = new Set([
     "foretell",
     // CR 116.2f / 702.62a — exiling a card with suspend from hand.
     "suspend",
+    // CR 709.5e — paying a locked half's unlock cost.
+    "unlock-half",
 ]);
 
 /** CR 712.12 — one `play-land` Move per FACE of `card` that is a land, in
@@ -7303,6 +7320,15 @@ function enumerateMovesInScope(
         const faceDown = faceDownList[i];
         moves.push({ kind: "turn-face-up", cardInstanceId: faceDown.id });
     }
+    // CR 709.5e — the unlock special action, one Move per locked half of a
+    // permanent split card this player controls whose unlock cost is
+    // affordable, gated by the same `canUnlockHalf` the `unlockHalf` mutation
+    // and the battlefield card's wire affordance read.
+    const unlockList = unlockableHalves(state, player);
+    for (let i = 0; i < unlockList.length; i++) {
+        const { card, side } = unlockList[i];
+        moves.push({ kind: "unlock-half", cardInstanceId: card.id, side });
+    }
     // CR 116.2k / 702.170a — the plot special action, one Move per card in
     // hand with an affordable plot cost, gated by the same `canPlot` the
     // `plotCard` mutation and the hand card's wire affordance read.
@@ -7921,6 +7947,8 @@ export function onlyPassIsLegal(state: GameState, playerId: string): boolean {
     if (canSummonCompanion(state, player)) return false;
     if (turnableFaceUpPermanents(state, player).length > 0) return false;
     if (plottableHandCards(state, player).length > 0) return false;
+    // CR 709.5e — and unlocking a locked half.
+    if (unlockableHalves(state, player).length > 0) return false;
     // CR 702.143a — and foretelling a hand card.
     if (foretellableHandCards(state, player).length > 0) return false;
     // CR 702.62a — and suspending a hand card.

@@ -6288,6 +6288,19 @@ const OP_SCHEMAS: OpSchemaTable = {
             target: isObjectSelector,
         },
     },
+    // CR 709.5f/5g — unlock / lock a half of a permanent split card. `target`
+    // is an object selector; which half is chosen at resolution, never
+    // declared on the Op.
+    unlockHalf: {
+        required: {
+            target: isObjectSelector,
+        },
+    },
+    lockHalf: {
+        required: {
+            target: isObjectSelector,
+        },
+    },
     // CR 701.27 / 712 (issue #1210) — transform a permanent. `target` is an
     // object selector (announced slot, `$source`, or a forEach `$each`). No
     // other fields — CR 712.8a's toggle (front→back / back→front) is

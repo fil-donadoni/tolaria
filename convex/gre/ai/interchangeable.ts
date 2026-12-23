@@ -218,6 +218,7 @@ export function mapMoveCardRefs(
         case "plot":
         case "foretell":
         case "suspend":
+        case "unlock-half":
             return { ...move, cardInstanceId: one(move.cardInstanceId) };
         case "cast-spell": {
             const picks = move.castCostPicks;

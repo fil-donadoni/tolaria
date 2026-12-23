@@ -388,6 +388,23 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 709.5f — "unlock a locked door of <announced permanent>": the
+           * controller chooses a locked half of it to unlock. CR 709.5j's
+           * "door" is a half of a Room permanent.
+           */
+          readonly frame: "unlockHalf";
+          readonly subject: SubjectIR;
+      }
+    | {
+          /**
+           * CR 709.5f/5g — "lock or unlock a door of <announced permanent>":
+           * the controller locks an unlocked half or unlocks a locked one.
+           */
+          readonly frame: "lockOrUnlockHalf";
+          readonly subject: SubjectIR;
+      }
+    | {
+          /**
            * CR 701.66a — "earthbend N": the keyword action, whose rule text
            * announces a target ("target land you control") the printed line
            * leaves to the reminder. Read whole and lowered by the factory a
@@ -1473,6 +1490,8 @@ export const VERB_FRAMES: readonly {
     { name: "untapSelf", opens: /^untap \{self\}$/i },
     { name: "tapOrUntap", opens: /^you may tap or untap /i },
     { name: "airbend", opens: /^airbend \S/i },
+    { name: "unlockHalf", opens: /^unlock a locked door of \S/i },
+    { name: "lockOrUnlockHalf", opens: /^lock or unlock a door of \S/i },
     { name: "earthbend", opens: /^earthbend \S/i },
     // Listed BEFORE `addSubtype`, whose opener also matches the timeless
     // "becomes an artifact in addition to its other types" (`frameOf` takes
@@ -3683,6 +3702,24 @@ function readMember(
             frames: [{ frame: "airbend", subject: subject.value }],
             referent,
         };
+    }
+    // CR 709.5f/5g — the door's permanent is one announced battlefield
+    // permanent; a named or swept object stays refused.
+    for (const [name, opener] of [
+        ["unlockHalf", "unlock a locked door of "],
+        ["lockOrUnlockHalf", "lock or unlock a door of "],
+    ] as const) {
+        if (!opensFrame(name, lower)) continue;
+        const subject = subjectRule.run(member.slice(opener.length), ctx);
+        if (!subject.ok) return { refused: subject.reason, failure: subject };
+        if (
+            subject.value.kind !== "target" ||
+            subject.value.requirement.zone !== undefined
+        )
+            return {
+                refused: `"${member}" — a door is read for one announced permanent`,
+            };
+        return { frames: [{ frame: name, subject: subject.value }], referent };
     }
     if (opensFrame("earthbend", lower)) {
         const earthbend = lower.match(EARTHBEND);

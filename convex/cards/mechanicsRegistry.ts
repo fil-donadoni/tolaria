@@ -4427,6 +4427,20 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         note: 'Mark a permanent so it assigns NO combat damage for the rest of the turn (CR 510.1c, issue #1283) — a SOURCE-side combat-damage prevention. A thin declarative skin over the single SpellContext primitive `markAssignsNoCombatDamage`, one execution path (ADR 0045): the marked creature still fights, can be dealt combat damage and die, but deals 0 in every combat-damage step this turn. `target` is a captured/bound ref (`{ ref: "$c" }` — Delif\'s Cone / Delif\'s Cube\'s "it assigns no combat damage this turn", read off the armed attacker), an announced target slot (`{ target: N }`), the resolving source (`$source` — Farrel\'s Zealot\'s "this creature assigns no combat damage this turn", routed through the SAME primitive with the source\'s id), or a forEach `$each`. DISTINCT from the receiver-side prevention Ops `preventNextNDamageToTarget` / `preventAllCombatDamage` (which prevent damage dealt TO a creature) — this suppresses damage dealt BY the marked source. No-op on a permanent that has left the battlefield (CR 608.2b — the Op is skipped when `resolveObjectRef` returns undefined). Multi-step / $event closures that also read the firing combat event (Orcish Squatters\' gain-control rider, Cloak of Confusion\'s and Gaze of Pain\'s attacker triggers) stay resolve(). CR 510.1c is NOT CR 615 prevention, and the difference became observable with source-side unpreventable combat damage (CR 615.12, Questing Beast, issue #2395): entries this primitive writes carry `assignsNone: true` and survive that override, because a creature that assigns no combat damage never produces a damage event to protect. Only cards whose Oracle text actually says "assigns no combat damage" belong here — a card that says "prevent all combat damage that would be dealt by ~" (Restrain, Warning, Heroism, Loafing Giant) is a `preventDamage` `"all-from-source"` shield instead, per CR 615.1a ("effects that use the word prevent are prevention effects").',
     },
     {
+        op: "unlockHalf",
+        status: "implemented",
+        cr: "709.5f",
+        binding: "SpellContext.getHalfLockState + SpellContext.unlockHalf",
+        note: 'CR 709.5f — "To unlock half of a permanent, a player chooses a locked half of that permanent, and that permanent is given the appropriate unlocked designation." A thin declarative skin over the SpellContext primitives `getHalfLockState` and `unlockHalf` (ADR 0045). The designation rides the presented definition id (ADR 0123 §1), so the write is a layer-1 identity swap in place (`setUnlockedHalves`, gre/unlock.ts). One locked half is taken without a prompt; two raise an option-pick naming the halves. Skipped when the target is gone or is not a permanent split card (CR 608.2b); nothing happens when no half is locked. Emitted by "unlock a locked door of up to one target Room you control" (Ghostly Keybearer). Distinct from the CR 709.5e unlock special action (the `unlock-half` Move, which pays an unlock cost).',
+    },
+    {
+        op: "lockHalf",
+        status: "implemented",
+        cr: "709.5g",
+        binding: "SpellContext.getHalfLockState + SpellContext.lockHalf",
+        note: 'CR 709.5g — "To lock half of a permanent, a player chooses an unlocked half of that permanent, and that permanent loses the appropriate unlocked designation." The mirror of `unlockHalf` over the primitive `lockHalf`, with the same skips. Locking triggers nothing (the rule names no lock trigger). Emitted inside an `optionChoice` by "lock or unlock a door of target Room you control" (Keys to the House).',
+    },
+    {
         op: "transform",
         status: "implemented",
         cr: "701.27",

@@ -42176,6 +42176,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Ghostly Keybearer",
+        "scryfallId": "11d04a98-6997-4653-9719-e6b215567599",
+        "oracleId": "ec86a45f-046c-4aab-9b82-422c6f39142e",
+        "firstSet": "dsk",
+        "firstPrintId": "11d04a98-6997-4653-9719-e6b215567599",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ghostly Prison",
         "scryfallId": "82d7de2b-c909-48dc-9ab7-c4a8328e37bb",
         "oracleId": "e828b189-0e8f-43b8-b909-4c23e742e028",
@@ -54204,6 +54214,16 @@
         "source": "compiled"
     },
     {
+        "name": "Intruding Soulrager",
+        "scryfallId": "adffc298-0219-4807-ab05-d94460e767bc",
+        "oracleId": "7673d0db-07d6-4b40-a32e-f2c98d7ea7c1",
+        "firstSet": "dsk",
+        "firstPrintId": "adffc298-0219-4807-ab05-d94460e767bc",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Intuition",
         "scryfallId": "c99f6785-e5a1-4fdc-9fb5-e1a372e7e848",
         "oracleId": "3c9faba7-f2d3-4978-be94-020dc8003dc0",
@@ -57257,6 +57277,16 @@
         "firstPrintId": "970ee9a3-a862-46a7-9aa5-7b6fc4ffa1ab",
         "firstPrintSet": "gtc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Keys to the House",
+        "scryfallId": "8c11a413-7f33-4b63-bdd9-e143e529f56d",
+        "oracleId": "62320290-ac8e-4f92-bb06-3368f66ae0a9",
+        "firstSet": "dsk",
+        "firstPrintId": "8c11a413-7f33-4b63-bdd9-e143e529f56d",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
