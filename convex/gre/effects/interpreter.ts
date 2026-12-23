@@ -8252,7 +8252,7 @@ export const OP_EXECUTORS: {
         if (ownerId === undefined) return;
         ctx.createEmblem(op.emblem, ownerId);
     },
-    // CR 721.2 (issue #1199) — crown a player the monarch. A thin declarative
+    // CR 726.1 (issue #1199) — crown a player the monarch. A thin declarative
     // skin over the single SpellContext primitive `becomeMonarch`, ONE
     // execution path (ADR 0045). Skipped when the player ref cannot be
     // resolved (CR 608.2b).

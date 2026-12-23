@@ -1,7 +1,8 @@
 ---
 title: Monarch code cites CR 721 (Omen) where the vendored CR numbers the monarch 726
 discoveredBy: 2948
-status: draft
+status: triaged
+issue: 14141
 confidence: high
 ---
 
@@ -28,3 +29,5 @@ mechanical but ledger-heavy sweep, and could ride the next monarch change
 rather than stand alone. The broader question — whether `cr:lint` should
 extend its title check beyond 701/702 to catch renumbered sections like this —
 is the part worth a ticket.
+
+**Done.** Issue #14141 re-read every line against CR 726 and re-cited it.

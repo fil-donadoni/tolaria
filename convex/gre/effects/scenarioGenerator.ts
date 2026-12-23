@@ -3651,7 +3651,7 @@ const SCENARIO_SKIPS = {
         code: "op-own-tests",
         reason: `Op "createTokenCopy" copies a runtime source permanent (announced target / ref) the canned generator does not model — covered by the Op's interpreter tests`,
     },
-    // CR 721.2 (issue #1199) — crowning the monarch is a GLOBAL
+    // CR 726.1 (issue #1199) — crowning the monarch is a GLOBAL
     // designation (`GameState.monarchId`), not a per-permanent /
     // per-player-resource outcome the canned generator's assertion
     // vocabulary models (battlefield/graveyard/life/counter deltas).

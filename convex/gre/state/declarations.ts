@@ -6624,13 +6624,13 @@ export type GameState = {
      *  card state — so it serializes as plain data. Its existence is also the
      *  "delayed return is armed" flag (see TriggerStateView.exileHeld). */
     exileHeld?: ExileReturnBundle[];
-    /** CR 721.1 — the Monarch designation (issue #1199). At most one player is
+    /** CR 726.1 — the Monarch designation (issue #1199). At most one player is
      *  ever the monarch; undefined means no one is (the game always starts
      *  with no monarch). Set exclusively through `becomeMonarch` (below) —
-     *  CR 721.2's reassignment falls out for free from a single scalar: crowning
+     *  CR 726.3's reassignment falls out for free from a single scalar: crowning
      *  a new monarch always displaces whoever held it, no explicit "stop being
-     *  monarch" step needed. Read by the CR 721.3 combat-damage steal hook
-     *  (`applyOneCombatDamage`, phases.ts) and the CR 721.4 end-step draw hook
+     *  monarch" step needed. Read by the CR 726.2 combat-damage steal hook
+     *  (`applyOneCombatDamage`, phases.ts) and the CR 726.2 end-step draw hook
      *  (phases.ts `END_STEP` phase entry). */
     monarchId?: string;
     /** Scryfall id of the card that most recently crowned the current monarch
@@ -6639,7 +6639,7 @@ export type GameState = {
      *  Eorlingas → the LTR "The Monarch", Palace Jailer → the Conspiracy one),
      *  the way a token's art matches its producer. Set by `becomeMonarch` when
      *  the crown changes hands via a card, and CLEARED when the crown moves
-     *  with no card source (the CR 721.3 combat-damage steal) so that draw
+     *  with no card source (the CR 726.2 combat-damage steal) so that draw
      *  falls back to the global `MONARCH_DESIGNATION.imagePrintId`. */
     monarchSourceCardId?: string;
     /** CR 726.3 — how many times the crown has changed hands this game: the
@@ -6648,7 +6648,7 @@ export type GameState = {
      *  by `becomeMonarch`, in the branch that actually moves the crown, so a
      *  same-player re-crowning never counts. Undefined = 0. */
     monarchCrownings?: number;
-    /** CR 721 (Palace Jailer, issue #1199) — pending "return the exiled
+    /** CR 610.3 (Palace Jailer, issue #1199) — pending "return the exiled
      *  creature the next time an opponent of `controllerId` becomes the
      *  monarch" watches, armed by `SpellContext.exileUntilMonarchChanges`.
      *  Consumed by `becomeMonarch`: when the newly-crowned monarch differs
@@ -7073,14 +7073,14 @@ export type ExileUntilEvent =
           crowningsAtTrigger: number;
       };
 
-/** CR 721 (Palace Jailer, issue #1199) — a pending "return the exiled creature
+/** CR 610.3 (Palace Jailer, issue #1199) — a pending "return the exiled creature
  *  the next time an opponent of `controllerId` becomes the monarch" watch. See
  *  {@link GameState.monarchReturnWatch}. */
 export interface MonarchReturnWatch {
     /** `exileHeld` bundle key (the exiling ability's source instance id). */
     sourceId: string;
     /** The exiling ability's controller — the watch releases when the newly
-     *  crowned monarch is anyone ELSE (CR 721 "an opponent becomes the
+     *  crowned monarch is anyone ELSE (CR 726.3, "an opponent becomes the
      *  monarch"). */
     controllerId: string;
 }

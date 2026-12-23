@@ -26674,7 +26674,7 @@ describe("Effect Script Op: emblem (CR 114, issue #1221)", () => {
     });
 });
 
-describe("Effect Script Op: becomeMonarch (CR 721.2, issue #1199)", () => {
+describe("Effect Script Op: becomeMonarch (CR 726.1, issue #1199)", () => {
     it("crowns the resolving controller by default", () => {
         const id = registerScript("test-op-become-monarch-controller", [
             { op: "becomeMonarch" },
@@ -26718,7 +26718,7 @@ describe("Effect Script Op: becomeMonarch (CR 721.2, issue #1199)", () => {
     });
 });
 
-describe("delayedTrigger timing: this-turn-creature-deals-combat-damage-to-player (CR 721.2, Forth Eorlingas!, issue #1199)", () => {
+describe("delayedTrigger timing: this-turn-creature-deals-combat-damage-to-player (CR 603.7b, Forth Eorlingas!, issue #1199)", () => {
     it("schedules the delayed trigger with no capture map needed", () => {
         const id = registerScript("test-timing-monarch-damage-schedule", [
             {

@@ -4642,7 +4642,7 @@ const DELAYED_TIMINGS = new Set([
     // Cry). Rejects both `targetPlayer` and `watch` (checked below), like the
     // phase-boundary timings — it is not scoped to a player nor one instance.
     "this-turn-creature-blocks",
-    // Repeating combat-damage-to-player watch (CR 721.2, issue #1199) — fires
+    // Repeating combat-damage-to-player watch (CR 603.7b, issue #1199) — fires
     // at most once per DAMAGE_DEALT-carrying event batch for the rest of the
     // turn (Forth Eorlingas!). Rejects both `targetPlayer` and `watch`, same
     // shape as "this-turn-creature-blocks".
@@ -6439,7 +6439,7 @@ const OP_SCHEMAS: OpSchemaTable = {
         },
         optional: { controller: isPlayerRef },
     },
-    // CR 721.2 (issue #1199) — crown a player the monarch. `controller`
+    // CR 726.1 (issue #1199) — crown a player the monarch. `controller`
     // (default "controller") names who is crowned.
     becomeMonarch: {
         required: {},

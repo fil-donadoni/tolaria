@@ -17,7 +17,7 @@
 // `checkStateBasedActions`); combat damage is applied by the real phase machine
 // (`advancePhase` → `performPhaseEntry`) once both players pass through the
 // damage step. The bot still plays only through existing mutations; the server
-// stays the sole authority (CR 721).
+// stays the sole authority (ADR 0074).
 //
 // Determinism: every random choice draws from a single seeded stream
 // (`makeRng(seed)`), so `search` with a fixed seed and an iteration budget is

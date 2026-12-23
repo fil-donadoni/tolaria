@@ -1584,7 +1584,7 @@ describe("gameStates serialize round-trip", () => {
         expect(expanded.exileHeld).toEqual(state.exileHeld);
     });
 
-    it("preserves the Monarch designation across the round trip (CR 721, issue #1199)", () => {
+    it("preserves the Monarch designation across the round trip (CR 726, issue #1199)", () => {
         const state = freshState();
         state.monarchId = "p1";
         state.monarchReturnWatch = [

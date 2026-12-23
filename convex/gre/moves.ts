@@ -10,7 +10,7 @@
 // PURE: no Math.random, no mutation, no ctx. Reuses the same legality helpers
 // the human UI uses (`getLegalActions`, `getLegalTargets`, combat validators)
 // so an enumerated move that the server then rejects is a bug, not a feature —
-// the server stays the sole authority (CR 721), this is only a candidate list.
+// the server stays the sole authority (ADR 0074), this is only a candidate list.
 //
 // Combinatorial windows (attacker subsets, blocker assignments, multi-target
 // spells, X spells) are bounded by `MAX_COMBINATIONS`: for the small positions

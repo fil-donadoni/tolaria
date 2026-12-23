@@ -182,7 +182,7 @@ const POISON_PER_COUNTER = 16; // CR 122.1f — ten poison counters LOSE the gam
 // the same "life total is 20, poison is 10" ratio, no engine card exposes it
 // yet (the `addPlayerCounter` Op admits it; infect damage has its own path).
 const ATTACH_VALUE = 15; // reconfigure/equip-style self-attach — a small pump bump
-const MONARCH_VALUE = 70; // CR 721 — a recurring end-step draw, contested
+const MONARCH_VALUE = 70; // CR 726.2 — a recurring end-step draw, contested
 const DISCARD_VALUE = 40; // a single discarded card — a hair under a drawn card
 const WHOLE_HAND_DISCARD_VALUE = 110; // representative whole-hand discard (~3 cards)
 const CARD_SELECTION_VALUE = 30; // lookDistribute/digMatchingToHand — an impulse-drawn card

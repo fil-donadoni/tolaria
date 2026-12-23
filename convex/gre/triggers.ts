@@ -1267,7 +1267,7 @@ export function collectTriggers(
         }
     }
 
-    // CR 721.2 (Forth Eorlingas!, issue #1199) — repeating combat-damage-to-
+    // CR 603.7b (Forth Eorlingas!, issue #1199) — repeating combat-damage-to-
     // player delayed triggers: a `timing:
     // "this-turn-creature-deals-combat-damage-to-player"` instance fires AT
     // MOST ONCE per `collectTriggers` batch (the "one or more creatures … one

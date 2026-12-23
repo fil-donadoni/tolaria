@@ -1742,17 +1742,17 @@ export function applyAllCombatDamage(
             const lifeLost = infected
                 ? 0
                 : reduceLifeFromDamage(state, finalTarget.id, reduced);
-            // CR 721.3 (issue #1199) — a creature dealing combat damage to the
+            // CR 726.2 (issue #1199) — a creature dealing combat damage to the
             // monarch steals the designation for its controller. `becomeMonarch`
-            // is idempotent ("unless that player is already the monarch"), so
+            // is idempotent (the current monarch keeps the crown), so
             // this is a no-op when the source's own controller IS the monarch
             // (they damaged themselves — not achievable through normal combat
             // — or the damaged player wasn't the monarch at all, guarded by the
             // `state.monarchId === finalTarget.id` check). DIVERGENCE: modeled
             // as an immediate hook here rather than a separate responantable
-            // triggered ability (the real CR 721.3 wording); out of scope — no
+            // triggered ability (the real CR 726.2 wording); out of scope — no
             // card in the current pool interacts with intercepting this
-            // specific window, and it mirrors the sibling CR 721.4 end-step
+            // specific window, and it mirrors the sibling CR 726.2 end-step
             // draw hook's simplification tier below.
             if (state.monarchId === finalTarget.id) {
                 becomeMonarch(state, source.controllerId);

@@ -10238,16 +10238,15 @@ export function returnExiledForSource(
     }
 }
 
-// --- Monarch (CR 721, issue #1199) -----------------------------------------
+// --- Monarch (CR 726, issue #1199) -----------------------------------------
 
-/** CR 721.2 — crowns `playerId` the monarch, displacing whoever held it
+/** CR 726.3 — crowns `playerId` the monarch, displacing whoever held it
  *  before (a single scalar assignment IS the reassignment — no explicit
  *  "stop being monarch" step). Idempotent: a player who is already the
- *  monarch becoming the monarch again is a no-op (CR 721.3's "unless that
- *  player is already the monarch" reads naturally off this guard, and it
- *  keeps a same-player re-crowning from spuriously releasing a Palace
+ *  monarch becoming the monarch again is a no-op (the crown has not changed hands, and this
+ *  guard keeps a same-player re-crowning from spuriously releasing a Palace
  *  Jailer watch armed against that same controller). When the crown DOES
- *  change hands, sweeps `monarchReturnWatch` (Palace Jailer, CR 721) and
+ *  change hands, sweeps `monarchReturnWatch` (Palace Jailer, CR 610.3) and
  *  returns every held exile whose watch names a DIFFERENT controller than
  *  the new monarch ("an opponent becomes the monarch"). */
 export function becomeMonarch(
@@ -10262,7 +10261,7 @@ export function becomeMonarch(
     state.monarchCrownings = (state.monarchCrownings ?? 0) + 1;
     // Cosmetic provenance (issue #1305): remember which card crowned them so
     // the end-step draw tile can theme its marker art to that card's own
-    // printing. A source-less crown (CR 721.3 combat-damage steal) passes
+    // printing. A source-less crown (CR 726.2 combat-damage steal) passes
     // undefined, clearing it back to the global marker art.
     state.monarchSourceCardId = sourceCardId || undefined;
     const watches = state.monarchReturnWatch;
@@ -10279,7 +10278,7 @@ export function becomeMonarch(
     state.monarchReturnWatch = remaining.length > 0 ? remaining : undefined;
 }
 
-/** CR 721 (Palace Jailer) — exiles `targetId` (host-only, CR 701.13 — its
+/** CR 610.3 (Palace Jailer) — exiles `targetId` (host-only, CR 701.13 — its
  *  Auras fall to the orphan-aura SBA and Equipment detaches, matching the
  *  O-Ring precedent) keyed to `sourceId`, and arms a watch that returns it
  *  the next time an opponent of `controllerId` becomes the monarch
@@ -18800,13 +18799,13 @@ export function buildSpellContext(
         returnExiledForSource(sourceId) {
             returnExiledForSource(state, sourceId);
         },
-        // CR 721.2 (issue #1199) — crown `playerId` the monarch. See
+        // CR 726.1 (issue #1199) — crown `playerId` the monarch. See
         // `becomeMonarch`. Passes the resolving card's id as the crowning
         // source so the end-step draw tile themes its marker art (#1305).
         becomeMonarch(playerId) {
             becomeMonarch(state, playerId, (item.card as { id?: string }).id);
         },
-        // CR 721 (Palace Jailer, issue #1199) — exile a creature until an
+        // CR 610.3 (Palace Jailer, issue #1199) — exile a creature until an
         // opponent of `sourceInstanceId`'s controller becomes the monarch. See
         // `exileUntilMonarchChanges`.
         exileUntilMonarchChanges(targetId, opts) {

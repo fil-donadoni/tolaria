@@ -6358,16 +6358,16 @@ export interface SpellContext {
      *  No-op if `sourceId` holds nothing. Called from the source's "leaves the
      *  battlefield or becomes untapped" triggers. */
     returnExiledForSource: (sourceId: string) => void;
-    /** CR 721.2 (issue #1199) — crowns `playerId` the monarch. Idempotent (a
+    /** CR 726.1 (issue #1199) — crowns `playerId` the monarch. Idempotent (a
      *  player who is already the monarch becoming the monarch again is a
      *  no-op) and self-reassigning (crowning someone new automatically
-     *  displaces whoever held the designation — CR 721.2 — no separate "stop
-     *  being monarch" call). Also the CR 721 release trigger for any Palace
+     *  displaces whoever held the designation — CR 726.3 — no separate "stop
+     *  being monarch" call). Also the CR 726.3 release trigger for any Palace
      *  Jailer-style watch armed by `exileUntilMonarchChanges` against a
      *  DIFFERENT controller than the newly-crowned player ("an opponent
      *  becomes the monarch"). */
     becomeMonarch: (playerId: string) => void;
-    /** CR 721 (Palace Jailer, issue #1199) — exiles `targetId` (host-only,
+    /** CR 610.3 (Palace Jailer, issue #1199) — exiles `targetId` (host-only,
      *  CR 701.13, the O-Ring precedent: its Auras fall to the orphan-aura SBA
      *  and Equipment detaches) and arms a watch that returns it the moment an
      *  OPPONENT of the resolving ability's controller next becomes the
@@ -9639,7 +9639,7 @@ export type DelayedTriggerTiming =
      *  blocking" path yet (the other two CR 509.3d cases), so no shipped card
      *  can reach them. */
     | "becomes-blocked-by"
-    /** CR 721.2 (Forth Eorlingas!, issue #1199) — a REPEATING, this-turn-
+    /** CR 603.7b (Forth Eorlingas!, issue #1199) — a REPEATING, this-turn-
      *  bounded, combat-damage watch: "Whenever one or more creatures you
      *  control deal combat damage to one or more players this turn, you
      *  become the monarch." Mirrors `this-turn-creature-blocks`'s shape
@@ -9651,7 +9651,7 @@ export type DelayedTriggerTiming =
      *  firing this ability more than once (official ruling: "this ability
      *  still triggers only once" for simultaneous damage). A LATER, separate
      *  damage step (an extra combat) fires it again — becoming monarch is
-     *  idempotent (CR 721.2) so a redundant firing is harmless. Rejects
+     *  idempotent (CR 726.3) so a redundant firing is harmless. Rejects
      *  `targetPlayer` / `watch` like `this-turn-creature-blocks`. */
     | "this-turn-creature-deals-combat-damage-to-player"
     /** CR 603.7a / 509.1h — an INSTANCE-scoped, this-turn-bounded
@@ -23221,13 +23221,13 @@ export type EffectOp =
      *  card def. `controller` (default "controller") is the emblem's owner
      *  (CR 114.3). Typically the body of a planeswalker's ultimate. */
     | { op: "emblem"; emblem: string; controller?: EffectPlayerRef }
-    /** CR 721.2 (issue #1199) — crowns a player the monarch. A thin
+    /** CR 726.1 (issue #1199) — crowns a player the monarch. A thin
      *  declarative skin over the single SpellContext primitive
      *  `becomeMonarch`, one execution path (ADR 0045): `controller` names who
      *  is crowned — the resolving controller (`"controller"`, the default and
      *  vast majority — Forth Eorlingas!, Palace Jailer's own ETB) or an
      *  announced target-slot / relative player. Idempotent (a player already
-     *  the monarch becoming the monarch again is a no-op, CR 721.2/721.3) and
+     *  the monarch becoming the monarch again is a no-op, CR 726.3) and
      *  self-reassigning (crowning someone new displaces whoever held it — a
      *  single scalar, no explicit "stop being monarch" Op). Skipped when the
      *  player ref cannot be resolved (CR 608.2b). */

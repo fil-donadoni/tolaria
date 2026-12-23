@@ -1870,7 +1870,7 @@ export const PERSISTED_OPTIONAL_KEYS = [
     "damageTriggeredLifegain",
     "phasedOut",
     "exileHeld",
-    // CR 721 (issue #1199) — the Monarch designation. `monarchId` is a plain
+    // CR 726 (issue #1199) — the Monarch designation. `monarchId` is a plain
     // string scalar and `monarchReturnWatch` (Palace Jailer) is pure metadata
     // (sourceId/controllerId strings, no fat card refs) — both round-trip via
     // the generic optional-key loop with no per-field compaction needed.
