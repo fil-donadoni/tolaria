@@ -269,3 +269,46 @@ export function readAmongBattlefieldSentence(
     if (match === null) return null;
     return amongPickRule.run(match[1]!, ctx);
 }
+
+/** "Put <pick> onto the battlefield [tapped] and the rest into your
+ *  graveyard" — the mandatory pick and the rest, one sentence. */
+const PICK_BATTLEFIELD_REST_GRAVEYARD = new RegExp(
+    `^Put (${CARD_PHRASE} ${BACK_REFERENCE}) onto the battlefield( tapped)? and the rest into your graveyard$`
+);
+
+/**
+ * CR 608.2c + CR 701.20a — "Put a land card from among them onto the
+ * battlefield tapped and the rest into your graveyard": the MANDATORY pick of
+ * one card out of the window the sentence before revealed, and where the rest
+ * go, in one sentence. `null` = the sentence prints no such route. Only a
+ * permanent card is read (CR 110.4a: nothing else can be put onto the
+ * battlefield); the rest go to the graveyard only, the one rest a fixture pins.
+ */
+export function readAmongBattlefieldRoute(
+    span: string,
+    ctx: unknown
+): RuleResult<AmongPickSentenceIR> | null {
+    const match = span.match(PICK_BATTLEFIELD_REST_GRAVEYARD);
+    if (match === null) return null;
+    const pick = amongPickRule.run(match[1]!, ctx);
+    if (!pick.ok) return pick;
+    const types = [pick.value.filter.type].flat();
+    if (
+        pick.value.filter.type === undefined ||
+        !types.every((type) =>
+            (PERMANENT_TYPES as readonly string[]).includes(type as string)
+        )
+    )
+        return fail(
+            "only a permanent card is put onto the battlefield from among them",
+            match[1]!
+        );
+    return ok({
+        pick: pick.value,
+        // The pick itself prints no "reveal it"; the WINDOW's reveal is the
+        // sentence before, which the fold requires and the lowering shows.
+        reveal: false,
+        to: "battlefield" as const,
+        ...(match[2] !== undefined ? { tapped: true as const } : {}),
+    });
+}

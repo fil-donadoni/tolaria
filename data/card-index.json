@@ -50234,6 +50234,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hit It!",
+        "scryfallId": "6266506f-fabf-4b53-8f93-6e2115a3e5a4",
+        "oracleId": "62361438-3da4-4ce9-95b8-fc361b824f58",
+        "firstSet": "trk",
+        "firstPrintId": "6266506f-fabf-4b53-8f93-6e2115a3e5a4",
+        "firstPrintSet": "trk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hit-Monkey",
         "scryfallId": "7a253dc9-1593-4914-90ca-309aa3aed53d",
         "oracleId": "e27d1993-8d83-449d-8a64-8b66086db995",

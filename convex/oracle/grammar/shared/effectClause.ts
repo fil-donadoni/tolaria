@@ -142,6 +142,7 @@ import type { RoleTokenName } from "../../../cards/sharedTokens";
 import {
     printsAmongPick,
     printsCategoryPick,
+    readAmongBattlefieldRoute,
     readAmongBattlefieldSentence,
     readAmongPickSentence,
     readCategoryPick,
@@ -2680,6 +2681,13 @@ export type LibraryRouteIR =
           readonly kind: "pick-from-among";
           readonly pick: AmongPickSentenceIR;
           readonly rest: LibraryRestIR;
+          /**
+           * "Put a land card from among them onto the battlefield tapped and
+           * the rest into your graveyard" — the pick has no "You may": a card
+           * the filter admits MUST be taken (CR 609.3), and the sentence
+           * routes the rest itself.
+           */
+          readonly mandatory?: true;
       }
     | {
           /**
@@ -5910,7 +5918,16 @@ function foldLibraryRoute(
     // are refused.
     // CR 110.1 — a pick onto the battlefield shows its card by putting it
     // there; only a looked-at window has a fixture.
-    if (route.kind === "pick-from-among" && route.pick.to === "battlefield") {
+    // CR 608.2c — the mandatory pick ("Put a land card from among them onto
+    // the battlefield … and the rest …") reads a REVEALED window only; a "You
+    // may" pick onto the battlefield reads a looked-at one only.
+    if (route.kind === "pick-from-among" && route.mandatory === true) {
+        if (!window.reveal)
+            return "a mandatory pick onto the battlefield follows a look, not a reveal";
+    } else if (
+        route.kind === "pick-from-among" &&
+        route.pick.to === "battlefield"
+    ) {
         if (window.reveal)
             return "a pick onto the battlefield from a revealed window is not in this grammar";
     } else if (
@@ -10435,6 +10452,19 @@ function libraryHalf(span: string, ctx: unknown) {
                 other: true as const,
             },
         } satisfies SentenceIR);
+    const ontoBattlefield = readAmongBattlefieldRoute(span, ctx);
+    if (ontoBattlefield !== null) {
+        if (!ontoBattlefield.ok) return ontoBattlefield;
+        return ok({
+            role: "library-route" as const,
+            route: {
+                kind: "pick-from-among" as const,
+                pick: ontoBattlefield.value,
+                rest: "graveyard" as const,
+                mandatory: true as const,
+            },
+        } satisfies SentenceIR);
+    }
     const take = span.match(ROUTE_TAKE);
     if (take !== null) {
         const count = readAmount(take[1]!);
