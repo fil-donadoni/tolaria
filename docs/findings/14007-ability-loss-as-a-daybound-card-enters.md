@@ -1,7 +1,8 @@
 ---
 title: A daybound creature entering under "loses all abilities" still enters back face up at night
 discoveredBy: 14007
-status: draft
+status: triaged
+issue: 14094
 confidence: medium
 ---
 

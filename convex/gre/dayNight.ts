@@ -22,6 +22,7 @@
 
 import type { CardInstanceState, GameState } from "./state/declarations";
 import { turnPermanentOver } from "./state";
+import { entryAbilitiesSuppressed } from "../cards/entersWith";
 import {
     isDoubleFacedPermanent,
     revertTransform,
@@ -127,15 +128,24 @@ export function dayNightUntapCheck(state: GameState): void {
  *  614.12), so it runs on a card not yet on the battlefield, ahead of every
  *  reader of the entering characteristics. Returns whether it put the back
  *  face up; a caller whose entry is then replaced by another zone owes
- *  {@link leaveNightFace}. */
+ *  {@link leaveNightFace}.
+ *
+ *  CR 614.12 — the replacement is an ability of the entering permanent, so it
+ *  applies only if that permanent, as it would exist on the battlefield, has
+ *  daybound: an ability-loss effect already there that would apply to it
+ *  removes it, and it enters front face up. `controllerId` is the controller
+ *  it enters under, when the caller has not stamped it on the card yet. */
 export function enterNightFaceUp(
     state: GameState,
-    card: CardInstanceState
+    card: CardInstanceState,
+    controllerId: string = card.controllerId
 ): boolean {
     if (state.dayNight !== "night" || card.transformed || card.faceDown)
         return false;
     if (!card.staticAbilities.includes(DAYBOUND_KEYWORD)) return false;
     if (!isDoubleFacedPermanent(card)) return false;
+    if (entryAbilitiesSuppressed({ ...card, controllerId }, state as never))
+        return false;
     return stampBackFaceForEntry(state, card);
 }
 
