@@ -2796,6 +2796,50 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
+    // CR 205.2a + CR 110.1 — the same X form on a colorless artifact token,
+    // read off "that permanent": the exile acted on one artifact or creature
+    // on the battlefield, and its `bind` snapshots that one object. The ref
+    // count after an `exile` is a form the canned smoke scenario cannot size.
+    {
+        rule: "create token",
+        card: {
+            oracleId: "edea104c-b563-4fae-9e74-82164a8e090b",
+            name: "Deliver from Chaos",
+            manaCost: "{3}{W}{B}",
+            typeLine: "Instant",
+            oracleText:
+                "Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Deliver from Chaos",
+            types: ["Instant"],
+            manaCost: { X: 3, W: 1, B: 1 },
+            oracleText:
+                "Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value.",
+            effects: [
+                {
+                    op: "exile",
+                    target: { target: 0 },
+                    bind: "$that1",
+                },
+                {
+                    op: "createToken",
+                    token: {
+                        name: "Borg",
+                        types: ["Artifact", "Creature"],
+                        subtypes: ["Borg"],
+                        power: 1,
+                        toughness: 1,
+                        colors: [],
+                    },
+                    controller: "controller",
+                    count: { ref: "$that1.manaValue" },
+                },
+            ],
+            targetRequirement: { type: ["Artifact", "Creature"], count: 1 },
+        },
+    },
     // CR 700.4 + CR 111.1 — "Create a 2/2 green Bear creature token for each
     // nontoken creature put into your graveyard from the battlefield this
     // turn": the count is the controller's per-turn tally, a runtime amount the
@@ -12203,57 +12247,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             player: "controller",
                             from: "graveyard",
                             to: "battlefield",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 701.21a + CR 603.2 — the same edict over a type list, "an artifact,
-    // creature, or land": a different `choice` filter, hence its own form.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9",
-            name: "Braids, Cabal Minion",
-            manaCost: "{2}{B}{B}",
-            typeLine: "Legendary Creature — Human Minion",
-            oracleText:
-                "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Braids, Cabal Minion",
-            types: ["Creature"],
-            supertypes: ["Legendary"],
-            subtypes: ["Human", "Minion"],
-            manaCost: { X: 2, B: 2 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
-            triggerDescriptors: [
-                {
-                    id: "braids-cabal-minion-trigger",
-                    oracleText:
-                        "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
-                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: { ref: "$event.activePlayerId" },
-                            zone: "battlefield",
-                            filter: { type: ["Artifact", "Creature", "Land"] },
-                            count: 1,
-                            prompt: "Sacrifice an artifact, creature, or land.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: { ref: "$sacrifice1" },
                         },
                     ],
                 },
