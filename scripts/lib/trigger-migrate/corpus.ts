@@ -794,6 +794,12 @@ const GENERATORS: Readonly<
             ],
             [values("count", [1, 3]), values("subtypes", SUBTYPES)]
         ),
+    // CR 709.5h — a door of a split permanent was unlocked.
+    PERMANENT_HALF_UNLOCKED: (w) =>
+        grid(w, "PERMANENT_HALF_UNLOCKED", {}, [
+            objects(w, { id: "permanentId", ctrl: "controllerId" }),
+            values("side", ["left", "right"]),
+        ]),
     // CR 716.2a — a Class gained a level (level / previousLevel transition).
     LEVEL_GAINED: (w) =>
         grid(
