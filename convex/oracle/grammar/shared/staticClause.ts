@@ -613,7 +613,7 @@ export type StaticClauseIR =
      * card in a graveyard, except he's a <own subtypes> in addition to his
      * other types and has <keyword>": an optional as-enters copy whose source
      * is any graveyard's creature card, the except clause adding the
-     * permanent's own subtypes and one keyword as copiable values (CR 707.9b).
+     * permanent's own subtypes and one keyword as copiable values (CR 707.9b, CR 707.9a).
      */
     | {
           readonly kind: "as-enters-graveyard-copy";
@@ -4366,7 +4366,7 @@ const asEntersExileFromGraveyardRule: Rule<StaticClauseIR> = pattern(
  * graveyard, except he's a Klingon Spy in addition to his other types and has
  * menace." CR 614.1c: "enter as a copy" is a replacement effect, so the copy
  * source is chosen before the permanent exists, from every graveyard (CR
- * 707.2). CR 707.9b: the except clause's subtypes and keyword become part of
+ * 707.2). CR 707.9b / CR 707.9a: the except clause's subtypes and keyword join
  * the copiable values. CR 207.2d: the leading flavor word has no rules meaning.
  *
  * Anchored on the whole sentence. The subtypes the clause adds must be the

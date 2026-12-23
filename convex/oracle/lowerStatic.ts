@@ -1325,7 +1325,7 @@ export function lowerStaticClause(
                     },
                 },
             };
-        // CR 707.2 / 707.9b — the copy drawn from every graveyard, its except
+        // CR 707.2 / 707.9a / 707.9b — the copy drawn from every graveyard, its except
         // clause stamped as copiable values (the shape Echoing Deeps declares).
         case "as-enters-graveyard-copy":
             return {

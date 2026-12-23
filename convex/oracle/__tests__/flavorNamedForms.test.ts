@@ -120,7 +120,7 @@ describe("flavor-named forms — golden", () => {
         );
     });
 
-    it("Voq: enters as a copy of a graveyard creature card, keeping its own subtypes and gaining menace (CR 707.2, CR 707.9b)", () => {
+    it("Voq: enters as a copy of a graveyard creature card, keeping its own subtypes and gaining menace (CR 707.2, CR 707.9a, CR 707.9b)", () => {
         const outcome = compileCard(voqWith(VOQ_TEXT));
         expect(outcome.state).toBe("ready");
         if (outcome.state === "unparsed") throw new Error("unparsed");
