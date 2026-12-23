@@ -470,11 +470,11 @@ export const CONTROLLER_POD_WIDTH = 320;
  *  gutter for symmetry even though it hosts no pod, so the right edge reads as
  *  one symmetric column (opponent piles · stack · pod · viewer piles).
  *
- *  Sized to the pod's footprint: {@link CONTROLLER_POD_WIDTH} + `right-4` (16px)
+ *  Sized to the pod's footprint: {@link CONTROLLER_POD_WIDTH} + `right-3` (12px)
  *  offset. The pod reads its width from that constant, so the gutter and the
  *  pod cannot drift apart (they did once: issue #9835 widened the pod while
  *  this still said 224). */
-export const RIGHT_GUTTER = CONTROLLER_POD_WIDTH + 16;
+export const RIGHT_GUTTER = CONTROLLER_POD_WIDTH + 12;
 
 /** Portrait hand (#336): at or below this many cards the flat-overlap hand lays
  *  out within the viewport; beyond it the hand scrolls horizontally so cards
