@@ -10,7 +10,7 @@ import { defineCard } from "../../types";
 // three or more instant and sorcery spells this turn, return this card from
 // your graveyard to the battlefield."
 //   * The ability functions from the graveyard (CR 113.6m): a `zone:
-//     "graveyard"` phase head, `scope: "your"` (CR 507.1, your turn only).
+//     "graveyard"` phase head, `scope: "your"` (your turn only, CR 603.2).
 //   * "If you've cast three or more instant and sorcery spells this turn" is
 //     an intervening-if (CR 603.4), re-checked as the ability resolves. It
 //     reads the controller's per-type cast tally (CR 601.2i, 205.2b): the
