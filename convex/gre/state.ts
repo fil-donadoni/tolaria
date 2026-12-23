@@ -537,6 +537,7 @@ import {
     enqueueReplacementOrderChoices,
     isReplacementChoiceSessionOpen,
     probeReplacementOrderChoices,
+    replacementChoiceSession,
     withReplacementChoiceSession,
 } from "./replacementOrder";
 import { attachmentsLast } from "./umbraArmor";
@@ -26010,7 +26011,10 @@ export function planDrawStep(
     state: GameState,
     playerId: string,
     requestedCount: number,
-    isTurnBasedDrawStepDraw: boolean
+    isTurnBasedDrawStepDraw: boolean,
+    /** The count replacements that already modified the event this draw
+     *  came from (CR 614.5): one individual draw of a resized one. */
+    applied: readonly string[] = []
 ): DrawStepPlan {
     const event = buildDrawEvent(
         state,
@@ -26023,13 +26027,19 @@ export function planDrawStep(
     // drawing player picks when the order can change how the draw ends,
     // otherwise the conservative order applies. Every count outcome it applied
     // folds into `count`; a terminal one decides the draw alone.
-    const resolved = resolveDrawReplacements(state, event);
-    if (resolved.terminal === undefined && resolved.count === 1)
-        return { kind: "normal", count: 1 };
+    const resolved = resolveDrawReplacements(state, event, applied);
     const terminal = resolved.terminal;
-    const outcome: DrawReplacementOutcome = terminal
-        ? terminal.effect.outcome
-        : { kind: "modify-count", delta: resolved.count - 1 };
+    if (terminal === undefined) {
+        if (resolved.count === 1) return { kind: "normal", count: 1 };
+        // CR 121.2 — the resized draw is that many individual draws, each
+        // settled by the seam again (`commitDrawPlan`).
+        return {
+            kind: "normal",
+            count: Math.max(0, resolved.count),
+            applied: resolved.applied ?? [],
+        };
+    }
+    const outcome = terminal.effect.outcome;
     const player = getPlayer(state, playerId);
     const revealedCardId = player.library[0]?.id;
     const chooserId = getOpponentId(state, playerId);
@@ -26099,6 +26109,8 @@ export function commitDrawPlan(
             binRevealedTopCard(state, player);
             return 0;
         case "normal": {
+            if (plan.applied !== undefined)
+                return commitIndividualDraws(state, playerId, plan, opts);
             let drawn = 0;
             for (let i = 0; i < plan.count; i++) {
                 if (drawCard(player) !== null) drawn++;
@@ -26118,6 +26130,47 @@ export function commitDrawPlan(
             }
             return 0;
     }
+}
+
+/** CR 121.2 / 616.1f — a draw a count replacement resized is `plan.count`
+ *  individual draws: each is a new event the seam settles (the
+ *  replacements in `plan.applied` excluded, CR 614.5), so a terminal
+ *  replacement or one reading the turn's draw index (CR 121.2b) is asked
+ *  about each draw. A pay choice raised by one of them (Zur's Weirding) is
+ *  declined: this commit cannot suspend, the limit the synchronous
+ *  `drawCards` primitive has (ADR 0061); tracked-by: #14257. Returns the
+ *  cards drawn. */
+function commitIndividualDraws(
+    state: GameState,
+    playerId: string,
+    plan: Extract<DrawStepPlan, { kind: "normal" }>,
+    opts: { isTurnBasedDrawStepDraw: boolean }
+): number {
+    // CR 616.1f — on a probe, an open pick ends the walk: the draws after it
+    // depend on its answer, so asking about them now would ask on a guess.
+    const session = replacementChoiceSession(state);
+    const probe = session?.probe === true ? session : undefined;
+    const openBefore = probe?.requests.length ?? 0;
+    let drawn = 0;
+    for (let i = 0; i < plan.count && !state.gameOver; i++) {
+        if (probe !== undefined && probe.requests.length > openBefore) break;
+        // CR 504.1 — the draw step's turn-based action draws ONE card: of
+        // the draws it was resized into, only the first is it (as for the
+        // CARD_DRAWN events, `emitCardDrawn`).
+        const isTurnBasedDrawStepDraw = opts.isTurnBasedDrawStepDraw && i === 0;
+        const sub = planDrawStep(
+            state,
+            playerId,
+            1,
+            isTurnBasedDrawStepDraw,
+            plan.applied
+        );
+        drawn += commitDrawPlan(state, playerId, sub, {
+            isTurnBasedDrawStepDraw,
+            paid: false,
+        });
+    }
+    return drawn;
 }
 
 /** Moves a card between player zones (not stack). Returns the moved card.

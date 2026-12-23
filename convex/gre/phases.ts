@@ -107,6 +107,7 @@ import {
 import {
     enqueueReplacementOrderChoices,
     probeReplacementOrderChoices,
+    replacementChoiceSession,
     withReplacementChoiceSession,
 } from "./replacementOrder";
 import {
@@ -1017,7 +1018,19 @@ function drawStep(state: GameState): void {
 function performDrawStepDraw(state: GameState, playerId: string): boolean {
     if (drawReplacementChoicePossible(state)) {
         const requests = probeReplacementOrderChoices(state, (probe) => {
-            planDrawStep(probe, playerId, 1, true);
+            const plan = planDrawStep(probe, playerId, 1, true);
+            // CR 121.2 / 616.1f — a resized draw's individual draws are
+            // events of their own: the probe draws them to find a pick one
+            // of them owes. Only once the resizing round is settled: its
+            // answer decides which draws there are.
+            if (
+                plan.kind === "normal" &&
+                plan.applied !== undefined &&
+                (replacementChoiceSession(probe)?.requests.length ?? 0) === 0
+            )
+                commitDrawPlan(probe, playerId, plan, {
+                    isTurnBasedDrawStepDraw: true,
+                });
         });
         if (requests.length > 0) {
             enqueueReplacementOrderChoices(state, requests, "draw-step");

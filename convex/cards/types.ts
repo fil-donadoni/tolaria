@@ -16651,7 +16651,14 @@ export interface DrawReplacementEffect {
  *  - `may-pay-bin` — interactive: `chooserId` may pay `life` to bin the
  *    revealed top card, else the drawing player draws it (Zur's Weirding). */
 export type DrawStepPlan =
-    | { kind: "normal"; count: number }
+    | {
+          kind: "normal";
+          count: number;
+          /** CR 121.2 / 614.5 — set when a count replacement resized the
+           *  draw: the `count` draws are individual draws the seam settles
+           *  again, these replacement ids excluded. Absent: drawn raw. */
+          applied?: readonly string[];
+      }
     | { kind: "prevent" }
     | { kind: "bin" }
     | {

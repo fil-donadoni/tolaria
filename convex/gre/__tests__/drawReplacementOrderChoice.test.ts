@@ -41,6 +41,7 @@ const DRAW_SPELL = "test-616-draw-one";
 const ADD_ONE = "test-616-draw-plus-one";
 const DOUBLE = "test-616-draw-double";
 const ADD_ONE_B = "test-616-draw-plus-one-b";
+const BIN_LATER = "test-616-bin-later-draws";
 
 /** A count replacement on its controller's own draws. */
 function countDef(id: string, outcome: DrawReplacementOutcome): CardDefinition {
@@ -77,6 +78,22 @@ beforeAll(() => {
     registerTokenDefinition(
         countDef(DOUBLE, { kind: "multiply-count", factor: 2 })
     );
+    // An opponent's draws past their first each turn reveal a creature and
+    // bin it instead.
+    registerTokenDefinition({
+        id: BIN_LATER,
+        name: BIN_LATER,
+        rarity: "common",
+        types: ["Enchantment"],
+        drawReplacement: {
+            id: `${BIN_LATER}-draw`,
+            oracleText: `${BIN_LATER}.`,
+            applies: (event, source) =>
+                event.drawingPlayer !== source.controllerId &&
+                event.drawIndexThisTurn >= 1,
+            outcome: { kind: "reveal-type-to-graveyard", cardType: "Creature" },
+        },
+    });
 });
 
 function permanent(cardId: string, controller: string, id: string) {
@@ -359,10 +376,10 @@ describe("isDrawReplacementChoiceOwed — the draw family's equivalence table (C
         ["two deltas commute", [ADD_ONE, ADD_ONE_B], [], false],
         ["a delta beside a factor", [ADD_ONE, DOUBLE], [], true],
         [
-            "one terminal beside counts",
+            "one terminal beside counts (CR 121.2 — a count first splits the draw)",
             [ADD_ONE, DOUBLE],
             [hullbreacher().id],
-            false,
+            true,
         ],
         [
             "two terminals with different results",
@@ -389,5 +406,168 @@ describe("isDrawReplacementChoiceOwed — the draw family's equivalence table (C
             opp.map((id, i) => permanent(id, "p2", `opp-${i}`))
         );
         expect(owed(set)).toBe(expected);
+    });
+});
+
+describe("CR 121.2 / 616.1f — a count applied before a terminal splits the draw", () => {
+    const board = () =>
+        stackBoard(
+            [permanent(hullbreacher().id, "p2", "hb")],
+            [permanent(ADD_ONE, "p1", "add")]
+        );
+
+    it("asks the drawing player: the +1 beside Hullbreacher changes the result", () => {
+        const state = board();
+        resolveTopOfStack(state);
+        expect(state.pendingChoices?.[0]?.playerId).toBe("p1");
+        expect(state.pendingChoices?.[0]?.options?.map((o) => o.id)).toEqual([
+            `add|${ADD_ONE}-draw`,
+            HULLBREACHER,
+        ]);
+    });
+
+    it("+1 first: two individual draws, Hullbreacher replaces each (CR 614.5 — the +1 does not re-apply)", () => {
+        const state = board();
+        resolveTopOfStack(state);
+        answer(state, `add|${ADD_ONE}-draw`);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(treasures(state, "p2")).toBe(2);
+    });
+
+    it("Hullbreacher first: the single draw becomes one Treasure", () => {
+        const state = board();
+        resolveTopOfStack(state);
+        answer(state, HULLBREACHER);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(treasures(state, "p2")).toBe(1);
+    });
+
+    it("CR 121.2b — a +1 on the first draw of the turn: Leovold prevents the second individual draw", () => {
+        const state = stackBoard(
+            [permanent(leovoldEmissaryOfTrest().id, "p2", "leo")],
+            [permanent(ADD_ONE, "p1", "add")]
+        );
+        state.players[0].drawnThisTurn = [];
+        expect(resolveTopOfStack(state)).not.toBeNull();
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(1);
+    });
+});
+
+describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its own pick", () => {
+    // p1's +1 resizes p1's first draw of the turn into two individual draws.
+    // The first is p1's first draw (Leovold does not apply; in the draw step
+    // Hullbreacher exempts it too); the second is p1's second draw this
+    // turn, where Leovold and Hullbreacher both apply and end it differently.
+    const opp = () => [
+        permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+        permanent(hullbreacher().id, "p2", "hb"),
+    ];
+    function drawStepBoard(): GameState {
+        const state = makeState({
+            turn: 2,
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    library: library("p1", 3),
+                    battlefield: [permanent(ADD_ONE, "p1", "add")],
+                }),
+                makePlayer("p2", { battlefield: opp() }),
+            ],
+        });
+        advancePhase(state); // → DRAW
+        return state;
+    }
+
+    it("the draw step suspends on the second draw's pick, before any draw", () => {
+        const state = drawStepBoard();
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("replacement-order");
+        expect(head?.playerId).toBe("p1");
+        expect(head?.replacementOrder?.resume).toBe("draw-step");
+        expect([...(head?.options?.map((o) => o.id) ?? [])].sort()).toEqual(
+            [HULLBREACHER, LEOVOLD].sort()
+        );
+        expect(state.players[0].hand).toHaveLength(0);
+    });
+
+    it("draw step, Hullbreacher picked: one card drawn, one Treasure for p2", () => {
+        const state = drawStepBoard();
+        answer(state, HULLBREACHER);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(treasures(state, "p2")).toBe(1);
+        expect(state.priorityPlayerId).toBe("p1");
+    });
+
+    it("draw step, Leovold picked: one card drawn, no Treasure", () => {
+        const state = drawStepBoard();
+        answer(state, LEOVOLD);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(treasures(state, "p2")).toBe(0);
+    });
+
+    it("DSL draw Op: the resolution suspends on the second draw's pick and resumes", () => {
+        // Off the draw step Hullbreacher would replace the first draw too; a
+        // replacement reading only the later draws stands in for it.
+        const state = stackBoard(
+            [
+                permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+                permanent(BIN_LATER, "p2", "bin"),
+            ],
+            [permanent(ADD_ONE, "p1", "add")]
+        );
+        state.players[0].drawnThisTurn = [];
+        resolveTopOfStack(state);
+        expect(state.pendingChoices?.[0]?.kind).toBe("replacement-order");
+        expect(state.pendingChoices?.[0]?.options?.map((o) => o.id)).toEqual([
+            LEOVOLD,
+            `bin|${BIN_LATER}-draw`,
+        ]);
+        expect(state.players[0].hand).toHaveLength(0);
+        answer(state, `bin|${BIN_LATER}-draw`);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(state.players[0].graveyard.map((c) => c.id)).toContain(
+            "p1-lib-1"
+        );
+        expect(state.players[0].library).toHaveLength(3);
+    });
+});
+
+describe("CR 616.1f — a resized draw asks one individual draw's pick at a time", () => {
+    // Two +1s resize p1's first draw of the turn to three individual draws;
+    // the second and the third each owe a pick between Leovold and a
+    // binning replacement, and the third's depends on how the second ended.
+    it("the third draw's pick is raised only after the second's is answered", () => {
+        const state = stackBoard(
+            [
+                permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+                permanent(BIN_LATER, "p2", "bin"),
+            ],
+            [
+                permanent(ADD_ONE, "p1", "add-a"),
+                permanent(ADD_ONE_B, "p1", "add-b"),
+            ]
+        );
+        state.players[0].drawnThisTurn = [];
+        resolveTopOfStack(state);
+        expect(state.pendingChoices ?? []).toHaveLength(1);
+        answer(state, `bin|${BIN_LATER}-draw`);
+        expect(state.pendingChoices ?? []).toHaveLength(1);
+        answer(state, LEOVOLD);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(state.players[0].graveyard.map((c) => c.id)).toContain(
+            "p1-lib-1"
+        );
+        expect(state.players[0].library).toHaveLength(3);
     });
 });
