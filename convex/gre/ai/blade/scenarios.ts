@@ -180,6 +180,50 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #10325: the coloured-pip greedy (castability gate and auto-tap planner) tied the two duals on {U} by battlefield order; with the Island Swamp first it left {B} unpaid, so neither the Cast affordance nor the bot's cast-spell Move existed. Each pip now keeps the least-flexible pick only while the remaining pips stay coverable by an exact matching.",
     },
     {
+        // CR 709.5e — a Room's unlock is a special action: pay the locked
+        // half's mana cost any time the controller could cast a sorcery. The
+        // Bot's last main phase, Walk-In Closet // Forgotten Cellar on the
+        // battlefield with both doors locked (CR 709.5d — put there uncast),
+        // three Forests, an empty hand and a Forest in its graveyard.
+        // Walk-In Closet's {2}{G} is the only unlock the Forests pay, and
+        // nothing else can spend them: passing lets the mana empty.
+        label: "Room unlock: pays Walk-In Closet's {2}{G} with mana that would otherwise go unspent",
+        classification: { kind: "absolute" },
+        spec: {
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Walk-In Closet // Forgotten Cellar",
+                    owner: "me",
+                    zone: "battlefield",
+                    unlockedDoors: [],
+                },
+                ...Array.from({ length: 3 }, () => ({
+                    name: "Forest",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
+                { name: "Forest", owner: "me", zone: "graveyard" },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "unlock-half",
+                    card: "Walk-In Closet // Forgotten Cellar",
+                },
+            ],
+        },
+        note: "Issue #14183: a Scenario Spec placed every Room with both doors unlocked, so CR 709.5e's unlock could not be staged; `unlockedDoors` stages the locked Room. Retires the deterministic pin `walkInClosetUnlock.bot.test.ts`.",
+    },
+    {
         // CONSPIRE reachability (CR 702.78a, issue #4012). The bot's main phase,
         // the opponent at 6 with two walls that stop both Hill Giants, and Burn
         // Trail in hand: 3 to the face wins nothing, tapping the two red
