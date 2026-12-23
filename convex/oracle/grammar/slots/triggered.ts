@@ -80,7 +80,10 @@ import {
     triggerHeadRule,
     type TriggerHeadIR,
 } from "../shared/triggerHead";
-import { thatCreatureGateRule } from "../shared/verbFrames";
+import {
+    controllerLifeGateRule,
+    thatCreatureGateRule,
+} from "../shared/verbFrames";
 import type { SlotIR } from "../ir";
 import type { ParseContext } from "../../types";
 import { BULLET, GROUP_SEPARATOR } from "../lineGroups";
@@ -90,8 +93,11 @@ export const TRIGGERED_SLOT = "triggered";
 
 /** One tail sentence: the shared effect sentence, read at trigger casing. */
 /** CR 608.2c — a later sentence may be gated on the controller still
- *  controlling the creature an earlier one targeted. */
-const gatedSentenceRule: Rule<SentenceIR> = thatCreatureGateRule(sentenceRule);
+ *  controlling the creature an earlier one targeted, or on the controller's
+ *  life total (CR 119.1). */
+const gatedSentenceRule: Rule<SentenceIR> = thatCreatureGateRule(
+    controllerLifeGateRule(sentenceRule)
+);
 
 const plainSentence: Rule<SentenceIR> = rule(
     "trigger effect sentence",

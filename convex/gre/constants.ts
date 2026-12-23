@@ -4155,3 +4155,7 @@ export function sameOrder(a: readonly string[], b: readonly string[]): boolean {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
     return true;
 }
+
+/** Starting life total for a two-player game (CR 103.4). Read by the setup and
+ *  by the compiler's "half your starting life total" gate. */
+export const STARTING_LIFE = 20;

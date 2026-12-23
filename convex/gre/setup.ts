@@ -18,12 +18,12 @@ import { seededShuffle } from "./rng";
 import { makeMulliganState } from "./mulligan";
 import type { Phase } from "./types";
 import { getDefinition } from "../cards";
+import { STARTING_LIFE } from "./constants";
 
 /** Number of cards in the opening hand (CR 103.4). */
 export const STARTING_HAND_SIZE = 7;
 
-/** Starting life total for a two-player game (CR 103.1). */
-export const STARTING_LIFE = 20;
+export { STARTING_LIFE } from "./constants";
 
 export type DeckInput = {
     id: string;
