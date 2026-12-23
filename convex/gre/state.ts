@@ -12507,12 +12507,9 @@ export function applyIndefiniteSubtypeSet(
  *  permanent's NEXT departure is the one `revertTypeLine` already performs —
  *  the entry stamp leaves no storage of its own behind.
  *
- *  DOCUMENTED BOUNDARY: the CR 614 entry-replacement check
- *  (`enterBattlefieldDestinationFor` — Containment Priest's "if a nontoken
- *  CREATURE would enter and it wasn't cast, exile it instead") runs earlier in
- *  the funnel and still reads the printed line. Moving the stamp above it would
- *  mutate a card on the branches where nothing enters at all. Drafted in
- *  `docs/findings/2993-entry-type-line-is-invisible-to-the-cr-614-check.md`. */
+ *  The gates that run BEFORE this point (the CR 614 entry redirect, the
+ *  CR 303.4g Aura partition) never mutate the card: they read the line it will
+ *  enter with through `enteringCharacteristicsOf`. */
 export function applyEntryTypeLine(
     state: GameState,
     card: CardInstanceState
@@ -12555,6 +12552,35 @@ export function applyEntryTypeLine(
  *  ago (CR 400.7: that is a different object). */
 export function discardEntryTypeLine(card: CardInstanceState): void {
     delete card.entersAsTypeLine;
+}
+
+/** CR 613.1d / 614.12 / 303.4g — the type line `card` will ENTER the
+ *  battlefield with: its current line, overridden by a pending
+ *  `entersAsTypeLine` stamp. Read-only; the stamp is consumed by
+ *  `applyEntryTypeLine` and dropped by `discardEntryTypeLine`, and this is the
+ *  one other reader.
+ *
+ *  Every entry-time gate that asks "what is this object?" BEFORE the stamp is
+ *  applied asks it here: the CR 303.4g / 303.4f Aura partition (an object
+ *  entering as a non-Aura enchantment is not an Aura entering the battlefield)
+ *  and the CR 614 entry redirect (CR 614.12 reads the permanent as it would
+ *  exist on the battlefield). Readers that run after the entry read the live
+ *  line instead.
+ *
+ *  A seam, not an authority: once layer 4 is derived from the continuous-
+ *  effects registry over a staging-visible object, this becomes that layered
+ *  view and the function is deleted. */
+export function enteringCharacteristicsOf(card: {
+    types: readonly CardType[];
+    subtypes: readonly string[];
+    entersAsTypeLine?: EntryTypeLine;
+}): { types: readonly CardType[]; subtypes: readonly string[] } {
+    const line = card.entersAsTypeLine;
+    // An empty `types` is the half-line `applyEntryTypeLine` refuses to apply.
+    if (!line || line.types.length === 0) {
+        return { types: card.types, subtypes: card.subtypes };
+    }
+    return { types: line.types, subtypes: line.subtypes };
 }
 
 /** CR 400.7 / 205 — restores a departing permanent's PRINTED type line: the
@@ -12980,12 +13006,14 @@ function stageReanimatedOnBattlefield(
     // CR 614.12 — the chokepoint reads the full text this permanent will
     // present once it is on the battlefield.
     presentFullTextOnEntry(state, card, controllerId);
+    // CR 614.12 — the replacement reads the permanent as it would exist on
+    // the battlefield: the entering line, not the printed one.
     const enterDestination = enterBattlefieldDestinationFor(
         state,
         {
             id: card.id,
             ownerId: card.ownerId,
-            types: card.types,
+            types: enteringCharacteristicsOf(card).types,
             card: card.card,
         },
         controllerId,
@@ -13519,8 +13547,14 @@ export function putReanimatedSetOnBattlefield(
         clearGrantedEnchantRestriction(card);
     }
 
-    const nonAuras = cards.filter((c) => !isAura(c.card));
-    const auras = cards.filter((c) => isAura(c.card));
+    // CR 303.4g — partitioned by the line each object ENTERS with: an object
+    // entering as a non-Aura enchantment is not an Aura entering.
+    const nonAuras = cards.filter(
+        (c) => !isAura(enteringCharacteristicsOf(c.card))
+    );
+    const auras = cards.filter((c) =>
+        isAura(enteringCharacteristicsOf(c.card))
+    );
 
     const staged: CardInstanceState[] = [];
     for (let i = 0; i < nonAuras.length; i++) {
@@ -17863,7 +17897,7 @@ export function buildSpellContext(
             // CR 400.7 / 800.4a — owner stays the source pile's owner; the new
             // controller defaults to that owner (Resurrection) but may differ
             // (Hymn of Rebirth: "from a graveyard ... under your control").
-            if (isAura(card)) {
+            if (isAura(enteringCharacteristicsOf(card))) {
                 // CR 303.4f — an Aura reanimated with no specified host must
                 // choose what it enchants. Route through the batch helper (a
                 // batch of one) so the 0/1/≥2-host decision is identical to the
