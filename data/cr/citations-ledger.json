@@ -41443,6 +41443,7 @@
         {"id":"400.7","line":"// after the CR 400.7 entry-side reset and before `emitPermanentEntered`, so the","sites":1,"status":"baseline"},
         {"id":"106.6","line":"// CR 106.6 / 611.2c (issue #3354, Arena of Glory) — the mana-provenance","sites":1,"status":"baseline"},
         {"id":"603.6a","line":"describe(\"Season of the Witch — upkeep pay-2-life-or-sac + end-step mass destroy (CR 603.6a)\", () => {","sites":1,"status":"baseline"},
+        {"id":"108.4a","line":"// owner (CR 108.4a).","sites":1,"status":"confirmed","ruleHash":"72ae6dd1922dba3e"},
         {"id":"302.1","line":"// OUTSIDE priority, so CR 302.1's \"any time they have priority … during","sites":1,"status":"baseline"},
         {"id":"205.4","line":"// (CR 205.4) rather than a basic-land subtype: Livonya can't be blocked while","sites":1,"status":"baseline"},
         {"id":"613.8a","line":"// strip destroys the grant before it applies (CR 613.8a/b), so the","sites":1,"status":"confirmed","ruleHash":"4fac407290df14e1"},
