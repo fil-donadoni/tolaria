@@ -19220,6 +19220,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Collective Unconscious",
+        "scryfallId": "8fa7d6a8-9190-403f-bbdd-ab71d9c89e4d",
+        "oracleId": "38abf769-e4ef-4b47-9c79-c8cda0b90f6c",
+        "firstSet": "mmq",
+        "firstPrintId": "8fa7d6a8-9190-403f-bbdd-ab71d9c89e4d",
+        "firstPrintSet": "mmq",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Collector Ouphe",
         "scryfallId": "085107a2-c1ec-473c-81d8-23e5a7197776",
         "oracleId": "0c4bc9ea-a5fd-4f44-96a1-5448eee228c4",
@@ -27480,6 +27490,16 @@
         "source": "compiled"
     },
     {
+        "name": "Distant Melody",
+        "scryfallId": "5a28e4f9-3b68-40bb-bf77-850b08c6b096",
+        "oracleId": "ac6c5852-71c7-4f19-8c87-ccb345052862",
+        "firstSet": "mor",
+        "firstPrintId": "5a28e4f9-3b68-40bb-bf77-850b08c6b096",
+        "firstPrintSet": "mor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Distemper of the Blood",
         "scryfallId": "d0ad2acb-073b-4a98-be8c-2ea39ca85496",
         "oracleId": "4d3e7cde-a4ed-428f-bd37-c6dda2104221",
@@ -30580,6 +30600,16 @@
         "firstSet": "lea",
         "firstPrintId": "e68ac362-6cdc-48a6-bdd3-4f8ea32add64",
         "firstPrintSet": "lea"
+    },
+    {
+        "name": "Earthshaker Dreadmaw",
+        "scryfallId": "cdcbba6f-aa54-44be-a3b0-f712fa8bd5ad",
+        "oracleId": "454cbc6a-b7f0-445e-842c-5db267917a18",
+        "firstSet": "lci",
+        "firstPrintId": "cdcbba6f-aa54-44be-a3b0-f712fa8bd5ad",
+        "firstPrintSet": "lci",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Earthshaker Giant",
@@ -38427,6 +38457,16 @@
         "firstPrintId": "8382b7c7-762e-43f6-b285-e0cebe749fab",
         "firstPrintSet": "dmu",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Flow of Ideas",
+        "scryfallId": "27203b79-b383-4698-8b81-b6198c51c2f6",
+        "oracleId": "dd397a32-06b0-4530-b075-412e2881aa53",
+        "firstSet": "rav",
+        "firstPrintId": "27203b79-b383-4698-8b81-b6198c51c2f6",
+        "firstPrintSet": "rav",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -46408,6 +46448,16 @@
         "source": "compiled"
     },
     {
+        "name": "Grim Flowering",
+        "scryfallId": "e5f3e2ad-7a04-4735-ba73-576e32249ba3",
+        "oracleId": "65428247-b386-410c-91b7-81dd278c0927",
+        "firstSet": "dka",
+        "firstPrintId": "e5f3e2ad-7a04-4735-ba73-576e32249ba3",
+        "firstPrintSet": "dka",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Grim Guardian",
         "scryfallId": "732b5444-0410-430b-87ca-cf2d9f165bd7",
         "oracleId": "c1f1babf-13d0-4fc4-b192-127d2d5db7f1",
@@ -48129,6 +48179,16 @@
         "firstPrintId": "4b90dbd0-4672-4c0b-92eb-262ddd11cd32",
         "firstPrintSet": "plc",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Harmonized Crescendo",
+        "scryfallId": "2715e0c0-9913-4bea-9a42-ad1164f6130a",
+        "oracleId": "b93cd38a-1d0c-40e6-aaf1-621a2c88bf46",
+        "firstSet": "ecl",
+        "firstPrintId": "2715e0c0-9913-4bea-9a42-ad1164f6130a",
+        "firstPrintSet": "ecl",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -64687,6 +64747,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mass Appeal",
+        "scryfallId": "dfe9ae51-fd2b-45ca-a780-725f51f897b2",
+        "oracleId": "aef067b4-cd9c-4f18-8c63-fbbc39b63376",
+        "firstSet": "avr",
+        "firstPrintId": "dfe9ae51-fd2b-45ca-a780-725f51f897b2",
+        "firstPrintSet": "avr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Mass Calcify",
         "scryfallId": "3d24be94-9922-43bb-83c8-98090adc3f32",
         "oracleId": "3ab3996f-aa3f-4041-8634-8e197d51f108",
@@ -65269,6 +65339,16 @@
         "firstSet": "dst",
         "firstPrintId": "57ae2417-b859-4254-a3a5-6bff159447ca",
         "firstPrintSet": "dst",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Memnarch, the Warden",
+        "scryfallId": "60d05210-c2b1-4248-a470-e0f8123d33f8",
+        "oracleId": "f2630b02-fb48-4167-8a47-8284f7d4c484",
+        "firstSet": "frc",
+        "firstPrintId": "60d05210-c2b1-4248-a470-e0f8123d33f8",
+        "firstPrintSet": "frc",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -78353,6 +78433,16 @@
         "source": "compiled"
     },
     {
+        "name": "Pol Jamaar, Illusionist",
+        "scryfallId": "63e806ee-3c32-48bf-97a1-160a74765e76",
+        "oracleId": "2f200a14-7e5b-4b7c-a283-5cf9abb1f95d",
+        "firstSet": "j25",
+        "firstPrintId": "63e806ee-3c32-48bf-97a1-160a74765e76",
+        "firstPrintSet": "j25",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Polar Kraken",
         "scryfallId": "aee01e9c-0445-4228-a73a-3e5744844ed3",
         "oracleId": "d0ff30c8-ddb7-439d-b14d-c83fe3c8da87",
@@ -85129,6 +85219,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ribbons of the Reikai",
+        "scryfallId": "e7a3b0da-026e-4ea9-8035-38c909e5f9a4",
+        "oracleId": "22b76ab7-9658-41a3-b8bb-fc02de0631a4",
+        "firstSet": "bok",
+        "firstPrintId": "e7a3b0da-026e-4ea9-8035-38c909e5f9a4",
+        "firstPrintSet": "bok",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Riddle Gate Gargoyle",
         "scryfallId": "4e72a934-12e0-4e56-af67-566c2d5b01c1",
         "oracleId": "c5830515-9316-4b08-a990-3026ee15ffea",
@@ -85609,6 +85709,16 @@
         "firstPrintSet": "inv",
         "source": "compiled",
         "rarity": "uncommon"
+    },
+    {
+        "name": "Riptide Director",
+        "scryfallId": "28d07de3-b176-4ac7-aaa7-497c06c08b55",
+        "oracleId": "f7ae67c7-9005-4806-8130-5895dcd9879a",
+        "firstSet": "lgn",
+        "firstPrintId": "28d07de3-b176-4ac7-aaa7-497c06c08b55",
+        "firstPrintSet": "lgn",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Riptide Laboratory",
@@ -90842,6 +90952,16 @@
         "firstPrintId": "6ae4634e-1487-4b66-8f70-bcb4b1fa6e77",
         "firstPrintSet": "znr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sea Gate Loremaster",
+        "scryfallId": "5cd723c8-4b3d-4fbb-a825-79934279382d",
+        "oracleId": "6eed122b-9760-47fd-8ba2-adeda8054e0d",
+        "firstSet": "zen",
+        "firstPrintId": "5cd723c8-4b3d-4fbb-a825-79934279382d",
+        "firstPrintSet": "zen",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -96917,6 +97037,16 @@
         "firstSet": "ptk",
         "firstPrintId": "4fbedd66-457a-4e1c-a9f3-fa37dec81c7a",
         "firstPrintSet": "ptk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Slate of Ancestry",
+        "scryfallId": "ae596e8c-04f5-48b0-b5e2-683c74912e85",
+        "oracleId": "a07483b4-c04f-42a4-b979-8b77c11fa8f5",
+        "firstSet": "ons",
+        "firstPrintId": "ae596e8c-04f5-48b0-b5e2-683c74912e85",
+        "firstPrintSet": "ons",
         "rarity": "rare",
         "source": "compiled"
     },
