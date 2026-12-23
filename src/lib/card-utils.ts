@@ -2926,6 +2926,7 @@ export function getStackAbilities(
         activatableByEnchantedController?: boolean;
         activateFromHand?: boolean;
         activateFromGraveyard?: boolean;
+        activateFromExile?: boolean;
         canActivate?: (
             source: PermanentView,
             state: TriggerStateView
@@ -2960,7 +2961,12 @@ export function getStackAbilities(
         // battlefield ability, so a permanent whose definition carries one (a
         // Marauding Mako that resolved onto the battlefield) must NOT surface it
         // in its battlefield menu — the server rejects it there regardless.
-        if (a.activateFromHand || a.activateFromGraveyard) return false;
+        if (
+            a.activateFromHand ||
+            a.activateFromGraveyard ||
+            a.activateFromExile
+        )
+            return false;
         // CR 602.1 — "only your opponents may activate" abilities are never
         // surfaced on the controller's OWN permanent (this function is called
         // only for `isMe` cards); the opponent's view uses
@@ -3335,6 +3341,73 @@ export function getGraveyardStackAbilities(
             return true;
         })
         .map((a) => ({ id: a.id, oracleText: a.oracleText }));
+}
+
+/** CR 113.6 / 602.5b — activated abilities the viewer may announce on a card in
+ *  their OWN exile zone: the abilities an effect GRANTED the exiled card (Q,
+ *  Stacking the Deck's "That nonland card gains 'Exile a card from your hand:
+ *  Create a copy of this card. You may cast the copy. Activate only during your
+ *  turn and only if this card is exiled.'"). An exiled card carries no native
+ *  activated ability of this kind, so the list is read off the instance's
+ *  `grantedActivatedAbilities` through the shared grant resolver, the one the
+ *  engine's `getEffectiveActivatedAbilities` reads. Only abilities that opt in
+ *  via `activateFromExile` are eligible, gated as UI hints on the predicates
+ *  the server enforces (`activateAbility` is authoritative regardless):
+ *  timing (`controllerTurnOnly`, phase, once per turn), the Abeyance lock, and
+ *  a `discardFilter` hand cost the viewer's own `hand` can pay. The card's
+ *  owner is the activator (an exiled card has no controller). */
+export function getExileStackAbilities(
+    card: CardInstance,
+    phase: Phase | undefined,
+    stateView: TriggerStateView,
+    hand: ReadonlyArray<CardInstance>
+): { id: string; oracleText: string }[] {
+    const out: { id: string; oracleText: string }[] = [];
+    for (const grant of card.grantedActivatedAbilities ?? []) {
+        const a = resolveGrantedActivatedAbility(
+            grant.sourceCardId,
+            grant.abilityId,
+            grant.origin
+        );
+        if (!a?.activateFromExile || !a.useStack || !a.oracleText) continue;
+        if (stateView.cannotActivateAbilitiesThisTurn?.includes(card.ownerId)) {
+            continue;
+        }
+        if (
+            !isCardActivationTimingAllowed(
+                a,
+                card,
+                card.ownerId,
+                phase,
+                stateView
+            )
+        ) {
+            continue;
+        }
+        if (a.cost.discardFilter) {
+            const { filter, count } = a.cost.discardFilter;
+            if (
+                hand.filter((c) => matchesHandCardFilter(c, filter)).length <
+                count
+            ) {
+                continue;
+            }
+        }
+        if (!canGiveUpPermanents(a.cost, card, card.ownerId, stateView)) {
+            continue;
+        }
+        if (
+            activationPreconditionViolation(
+                stateView,
+                card as unknown as PermanentView,
+                a
+            ) !== null
+        ) {
+            continue;
+        }
+        out.push({ id: a.id, oracleText: a.oracleText });
+    }
+    return out;
 }
 
 /** CR 113.6 / 702.29a — activated abilities the viewer may announce on a card in

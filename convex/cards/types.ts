@@ -2284,7 +2284,14 @@ export interface ActivatedAbility {
          *  614 discard replacements (Library of Leng) and emits
          *  CARD_DISCARDED (CR 701.8). Used by Survival of the Fittest
          *  ("Discard a creature card: …", issue #901). */
-        discardFilter?: { filter: EffectCardFilter; count: number };
+        discardFilter?: {
+            filter: EffectCardFilter;
+            count: number;
+            /** CR 701.13 — "Exile a card from your hand" (Q, Stacking the
+             *  Deck): the SAME chosen-hand-card cost leg, the cards leave to
+             *  exile instead of the graveyard. Omitted = discard (CR 701.9). */
+            action?: "exile";
+        };
         /** "Exile N cards from a single graveyard" as an activation cost
          *  (CR 602.1, 118.5, 406 — exile zone). A real cost: the activating
          *  player chooses ONE graveyard and exiles exactly `count` cards from it
@@ -2954,6 +2961,16 @@ export interface ActivatedAbility {
      *  stack. Usable any time its controller has priority (instant speed,
      *  CR 702.29b) unless narrowed by `activationPhaseRestriction`. */
     activateFromHand?: boolean;
+    /** "Activate only if this card is exiled" (CR 113.6 / 602.5b) — the
+     *  exile twin of `activateFromHand`. An ability granted to a card sitting
+     *  in exile (CR 611.2c: Q, Stacking the Deck's "That nonland card gains
+     *  '…'") functions only while its source IS in exile: the engine locates
+     *  the source in its owner's exile zone, and only that owner may activate
+     *  it (CR 602.2 — the player who has the card activates it; an exiled
+     *  card has no controller). Pair with `controllerTurnOnly` for "during
+     *  your turn". The effect reaches the card through the DSL `$source`
+     *  selector, which resolves to the exiled card. */
+    activateFromExile?: boolean;
 }
 
 // --- Temporary-effect durations (CR 611.2, 514.2, 511.3) ---

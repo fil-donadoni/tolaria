@@ -3,3 +3,4 @@
 
 export * from "./colorless.cards";
 export * from "./green.cards";
+export * from "./red.cards";

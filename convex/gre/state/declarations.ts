@@ -3669,6 +3669,11 @@ export type PendingActivation = {
      *  battlefield (Cycling's `activateFromHand` ability). Gates the
      *  deferred-commit source lookup to also search hands. */
     fromHand?: boolean;
+    /** CR 113.6 / 602.5b — the source is a card in its owner's EXILE zone, not
+     *  on the battlefield (a granted `activateFromExile` ability: Q, Stacking
+     *  the Deck). Gates the deferred-commit source lookup to also search the
+     *  activator's exile zone. */
+    fromExile?: boolean;
     /** Ability id on the source's card definition. */
     abilityId: string;
     /** CR 700.2a / 602.2b (issue #1341, ADR 0094) — modes locked in at
@@ -3836,6 +3841,9 @@ export type PendingActivation = {
     discardFilterChoice?: {
         filter: EffectCardFilter;
         count: number;
+        /** CR 701.13 — the picked cards are EXILED, not discarded ("Exile a
+         *  card from your hand", `cost.discardFilter.action`). */
+        action?: "exile";
         pickedCardIds?: string[];
     };
     /** Value chosen for X at activation announcement (CR 107.3 / 601.2b).

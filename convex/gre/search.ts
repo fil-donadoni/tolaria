@@ -6681,6 +6681,7 @@ function isSorcerySpeedPermanentCast(
             !a.activatableByOpponentsOnly &&
             !a.activateFromHand &&
             !a.activateFromGraveyard &&
+            !a.activateFromExile &&
             !isManaAbilityDefinition(a)
     );
     if (!heldByController) return false;

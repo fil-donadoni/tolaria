@@ -79,6 +79,7 @@ const DISQUALIFYING_ABILITY_KEYS = [
     "boast",
     "activateFromGraveyard",
     "activateFromHand",
+    "activateFromExile",
     "activatableByOpponentsOnly",
     "activatableByEnchantedController",
 ] as const;

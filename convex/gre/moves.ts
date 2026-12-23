@@ -5778,7 +5778,7 @@ function enumerateAbilityMoves(
     perm: CardInstanceState,
     opts?: {
         anyPlayerOnly?: boolean;
-        zone?: "battlefield" | "graveyard" | "hand";
+        zone?: "battlefield" | "graveyard" | "hand" | "exile";
         /** Issue #2265 — see `enumerateCastMoves`' `onTruncated`. */
         onTruncated?: (t: ModeCombinationTruncation) => void;
     }
@@ -5799,6 +5799,7 @@ function enumerateAbilityMoves(
 
     const fromGraveyard = opts?.zone === "graveyard";
     const fromHand = opts?.zone === "hand";
+    const fromExile = opts?.zone === "exile";
     const moves: Move[] = [];
     for (let j = 0; j < effectiveAbilities.length; j++) {
         const { ability } = effectiveAbilities[j];
@@ -5842,7 +5843,18 @@ function enumerateAbilityMoves(
             // A card in hand is not a permanent (CR 110.1) — no tap state, so
             // a {T} leg is unpayable there.
             if (ability.cost.tap) continue;
-        } else if (ability.activateFromHand || ability.activateFromGraveyard) {
+        } else if (fromExile) {
+            // CR 113.6 / 602.5b — the EXILE scan: an ability GRANTED to an
+            // exiled card ("Activate only if this card is exiled", Q, Stacking
+            // the Deck) functions only there. An exiled card is not a
+            // permanent (CR 110.1), so a {T} leg is unpayable.
+            if (!ability.activateFromExile) continue;
+            if (ability.cost.tap) continue;
+        } else if (
+            ability.activateFromHand ||
+            ability.activateFromGraveyard ||
+            ability.activateFromExile
+        ) {
             continue;
         }
         // Only abilities that use the stack are macro-moves here; mana abilities
@@ -7714,6 +7726,21 @@ function enumerateMovesInScope(
         moves.push(
             ...enumerateAbilityMoves(state, player, card, {
                 zone: "hand",
+                onTruncated,
+            })
+        );
+    }
+    // CR 113.6 / 602.5b — EXILE-source activated abilities, granted to an
+    // exiled card (Q, Stacking the Deck). Only the card's OWNER may activate
+    // them (an exiled card has no controller), so only this player's exile
+    // zone is scanned. Mirrors the graveyard and hand loops above; without it
+    // the bot is structurally blind to every such ability.
+    const cardList11 = player.exile;
+    for (let i = 0; i < cardList11.length; i++) {
+        const card = cardList11[i];
+        moves.push(
+            ...enumerateAbilityMoves(state, player, card, {
+                zone: "exile",
                 onTruncated,
             })
         );

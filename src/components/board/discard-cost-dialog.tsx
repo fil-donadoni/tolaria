@@ -28,7 +28,11 @@ export default function DiscardCostDialog({
     gameId,
     playerId,
 }: {
-    choice: { filter: EffectCardFilter; count: number };
+    choice: {
+        filter: EffectCardFilter;
+        count: number;
+        action?: "exile";
+    };
     me: Player | undefined;
     gameId: Id<"games">;
     playerId: string;
@@ -37,7 +41,9 @@ export default function DiscardCostDialog({
     const cancelActivation = useMutation(api.game.cancelActivation);
     const [isPending, setIsPending] = useState(false);
     const [selected, setSelected] = useState<string[]>([]);
-    const { collapsed, collapse } = useLocalFocusedChoice("Discard");
+    // CR 701.13 — the same picker pays "Exile a card from your hand".
+    const verb = choice.action === "exile" ? "Exile" : "Discard";
+    const { collapsed, collapse } = useLocalFocusedChoice(verb);
 
     const eligible = useMemo(
         () =>
@@ -85,8 +91,8 @@ export default function DiscardCostDialog({
         <FocusedChoice
             collapsed={collapsed}
             onCollapse={collapse}
-            title="Discard a card"
-            subtitle={`Select ${choice.count} card(s) to discard`}
+            title={`${verb} a card`}
+            subtitle={`Select ${choice.count} card(s) to ${verb.toLowerCase()}`}
             counter={`${selected.length} of ${choice.count}`}
             cancel={{
                 label: "Cancel",
@@ -94,7 +100,7 @@ export default function DiscardCostDialog({
                 onClick: () => void handleCancel(),
             }}
             confirm={{
-                label: "Discard",
+                label: verb,
                 disabled: isPending || selected.length !== choice.count,
                 onClick: () => void handleConfirm(),
             }}

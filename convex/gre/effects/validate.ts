@@ -5351,13 +5351,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             }
             if (
                 entry.asCopy === true &&
-                (!isBarePicksRef(entry.card) ||
+                // The copied card is a bound picks ref, or the ability's own
+                // source card (`{ thisCard: true }`, a card granted an ability
+                // in exile: "Create a copy of this card").
+                ((!isBarePicksRef(entry.card) &&
+                    !isThisCardSelector(entry.card)) ||
                     entry.source !== "exile" ||
                     entry.anyNumber === true ||
                     entry.includesLand === true)
             ) {
                 errors.push(
-                    'field "asCopy" requires a bare picks "card" and source "exile", without "anyNumber" or "includesLand"'
+                    'field "asCopy" requires a bare picks "card" (or { thisCard: true }) and source "exile", without "anyNumber" or "includesLand"'
                 );
             }
             // CR 608.2g — "any number" iterates a SET of cards an earlier Op
