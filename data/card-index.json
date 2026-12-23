@@ -106931,6 +106931,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tasha Yar, Out of Time",
+        "scryfallId": "5f6cbe6c-5cd8-4eec-82b7-25d5bf5641c0",
+        "oracleId": "1a9607a2-58cb-4bb8-b454-4813528221f8",
+        "firstSet": "trk",
+        "firstPrintId": "5f6cbe6c-5cd8-4eec-82b7-25d5bf5641c0",
+        "firstPrintSet": "trk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Tasigur's Cruelty",
         "scryfallId": "169748df-10ac-4db4-ba94-192345c6fad3",
         "oracleId": "a232daf3-db54-4711-88b0-e5072c05f58e",
