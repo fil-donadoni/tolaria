@@ -2166,6 +2166,18 @@ export type EffectSentenceIR =
           readonly filter: EffectCardFilter;
           readonly phrase: string;
           readonly route: HandPickRoute;
+          /** CR 400.2 — "Look at <player>'s hand" heads the pick: the hand
+           *  is shown to the controller alone, not revealed to every player.
+           *  Omitted = the CR 701.20a reveal. */
+          readonly look?: true;
+          /** CR 608.2c — "You may exile <a card> from it": the pick may take
+           *  nothing, and the route needs no "If you do". */
+          readonly optional?: true;
+          /** CR 601.2f + CR 305.1 — "For as long as that card remains
+           *  exiled, its owner may play it. A spell cast this way costs {N}
+           *  more to cast.": the exiled card stays playable by its owner,
+           *  taxed {N} generic. Read only behind an optional exile route. */
+          readonly ownerMayPlay?: { readonly costIncrease: number };
       }
     | {
           /**
@@ -3283,6 +3295,11 @@ export type SentenceIR =
           readonly optional: boolean;
       }
     | { readonly role: "hand-pick-route"; readonly route: HandPickRoute }
+    /** "For as long as that card remains exiled, its owner may play it." —
+     *  the first half of a `reveal-hand-pick`'s `ownerMayPlay`. */
+    | { readonly role: "hand-pick-owner-play" }
+    /** "A spell cast this way costs {N} more to cast." — the second half. */
+    | { readonly role: "hand-pick-play-tax"; readonly costIncrease: number }
     /**
      * CR 608.2c — "You may exile a card from your hand.", the first half of
      * an `optional-hand-cost-then`; the `if-you-do` after it is the second.
@@ -3308,7 +3325,11 @@ export type SentenceIR =
     | { readonly role: "pay-life-or-topdeck"; readonly costPerKept: number };
 
 /** Where a `reveal-hand-pick`'s chosen card goes. */
-export type HandPickRoute = "discard" | "exile" | "discard-then-draw";
+export type HandPickRoute =
+    | "discard"
+    | "exile"
+    | "discard-then-draw"
+    | "exile-then-draw";
 
 /** The card a `reveal-hand-pick` lets the controller choose. */
 export interface HandPickIR {
@@ -3592,7 +3613,11 @@ export function assembleSentences(
         readonly player: PlayerRefIR;
         readonly pick?: HandPickIR;
         readonly optional?: boolean;
+        /** CR 400.2 — a private look, not a reveal, heads the pick. */
+        readonly look?: true;
     } | null = null;
+    // CR 305.1 — the owner's play permission waits for the tax on it.
+    let ownerMayPlay = false;
     // CR 608.2c — an optional hand exile waits for the "If you do" it gates.
     let optionalHandCost: Extract<
         SentenceIR,
@@ -3972,12 +3997,78 @@ export function assembleSentences(
                 ok: false,
                 reason: '"chooses one" / "Then shuffle" follows no searched and revealed pile',
             };
+        // CR 305.1 + CR 601.2f — "For as long as that card remains exiled,
+        // its owner may play it. A spell cast this way costs {N} more to
+        // cast.": both sentences, in that order, behind an optional exile
+        // from a looked-at hand, and nowhere else.
+        if (ownerMayPlay) {
+            const picked = effects[effects.length - 1];
+            if (
+                sentence.role !== "hand-pick-play-tax" ||
+                picked?.kind !== "reveal-hand-pick"
+            )
+                return {
+                    ok: false,
+                    reason: "an owner's play permission is not followed by the tax on it",
+                };
+            effects[effects.length - 1] = {
+                ...picked,
+                ownerMayPlay: { costIncrease: sentence.costIncrease },
+            };
+            ownerMayPlay = false;
+            continue;
+        }
+        if (sentence.role === "hand-pick-owner-play") {
+            const picked = effects[effects.length - 1];
+            if (
+                picked?.kind !== "reveal-hand-pick" ||
+                picked.route !== "exile" ||
+                picked.optional !== true ||
+                picked.ownerMayPlay !== undefined
+            )
+                return {
+                    ok: false,
+                    reason: "an owner's play permission follows no optional exile from a looked-at hand",
+                };
+            ownerMayPlay = true;
+            continue;
+        }
+        if (sentence.role === "hand-pick-play-tax")
+            return {
+                ok: false,
+                reason: '"A spell cast this way" follows no owner\'s play permission',
+            };
+        // CR 400.2 — "Look at <player>'s hand." heads a pick exactly as a
+        // reveal does when "from it" follows: the look folds into the pick.
+        if (handReveal === null && sentence.role === "hand-pick") {
+            const looked = effects[effects.length - 1];
+            if (
+                looked?.kind === "look-hand" &&
+                looked.player.kind === "target"
+            ) {
+                effects.pop();
+                handReveal = { player: looked.player, look: true };
+            }
+        }
         if (handReveal !== null) {
+            const look: { readonly look?: true } =
+                handReveal.look === true ? { look: true } : {};
             if (handReveal.pick === undefined) {
                 if (sentence.role !== "hand-pick")
                     return {
                         ok: false,
                         reason: "a revealed hand is not followed by the card chosen from it",
+                    };
+                // The printed forms: a looked-at hand only under "You may",
+                // and "You may exile … from it" only behind a look.
+                if (
+                    handReveal.look === true
+                        ? !sentence.optional
+                        : sentence.exile && sentence.optional
+                )
+                    return {
+                        ok: false,
+                        reason: 'a looked-at hand heads only "You may choose / exile", and "You may exile … from it" only a looked-at hand',
                     };
                 if (sentence.exile) {
                     effects.push({
@@ -3985,6 +4076,10 @@ export function assembleSentences(
                         player: handReveal.player,
                         ...sentence.pick,
                         route: "exile",
+                        ...look,
+                        ...(sentence.optional
+                            ? { optional: true as const }
+                            : {}),
                     });
                     handReveal = null;
                     continue;
@@ -3993,6 +4088,7 @@ export function assembleSentences(
                     player: handReveal.player,
                     pick: sentence.pick,
                     optional: sentence.optional,
+                    ...look,
                 };
                 continue;
             }
@@ -4010,7 +4106,8 @@ export function assembleSentences(
             // CR 608.2c — "If you do" gates on a pick that may take nothing, and
             // a pick that may take nothing owes the gate.
             if (
-                (route === "discard-then-draw") !==
+                (route === "discard-then-draw" ||
+                    route === "exile-then-draw") !==
                 (handReveal.optional === true)
             )
                 return {
@@ -4022,6 +4119,7 @@ export function assembleSentences(
                 player: handReveal.player,
                 ...handReveal.pick,
                 route,
+                ...look,
             });
             handReveal = null;
             continue;
@@ -5682,6 +5780,11 @@ export function assembleSentences(
             ok: false,
             reason: "a revealed hand is not followed by the card chosen from it and where it goes",
         };
+    if (ownerMayPlay)
+        return {
+            ok: false,
+            reason: "an owner's play permission is the last sentence, with no tax on it",
+        };
     if (searchPile !== null)
         return {
             ok: false,
@@ -6438,6 +6541,8 @@ export function optionalSentenceRule(
         // CR 608.2c — a revealed hand's pick carries its own "You may": the
         // marker says the pick may take nothing (`assembleSentences` folds it).
         if (OPTIONAL_HAND_PICK.test(probe)) return inner.run(probe, ctx);
+        if (OPTIONAL_HAND_EXILE.test(capitalise(probe)))
+            return inner.run(capitalise(probe), ctx);
         // CR 608.2d — the two-way tap's "may" is the verb's own (the
         // `tapOrUntap` frame says why), never an `optional` wrapper around it.
         if (frameOf(probe) === "tapOrUntap") return inner.run(probe, ctx);
@@ -9998,6 +10103,14 @@ const HAND_REVEAL_PICK =
 const HAND_PICK = /^You choose (.+) from it( and exile that card)?$/;
 /** CR 608.2c — the same pick behind "You may": it may take nothing. */
 const OPTIONAL_HAND_PICK = /^you may choose (.+) from it$/i;
+/** CR 608.2c + CR 701.13a — the optional pick with its exile printed in it. */
+const OPTIONAL_HAND_EXILE = /^You may exile (.+) from it$/;
+/** CR 305.1 — the exiled card stays playable by its owner, not the controller. */
+const OWNER_MAY_PLAY =
+    "For as long as that card remains exiled, its owner may play it";
+/** CR 601.2f — the tax on a spell cast through that permission. */
+const CAST_THIS_WAY_TAX =
+    /^A spell cast this way costs \{(\d+)\} more to cast$/;
 /** Where the picked card goes: the routing sentence, whole. */
 const HAND_PICK_ROUTES: ReadonlyMap<string, HandPickRoute> = new Map([
     ["That player discards that card", "discard"],
@@ -10005,6 +10118,10 @@ const HAND_PICK_ROUTES: ReadonlyMap<string, HandPickRoute> = new Map([
     [
         "If you do, that player discards that card, then draws a card",
         "discard-then-draw",
+    ],
+    [
+        "If you do, that player exiles that card, then draws a card",
+        "exile-then-draw",
     ],
 ]);
 /**
@@ -10049,6 +10166,16 @@ function handRevealPlayer(span: string, ctx: unknown): PlayerRefIR | null {
  * sentence roles `assembleSentences` folds. `null` = none of them.
  */
 function handPickSentence(span: string, ctx: unknown) {
+    if (span === OWNER_MAY_PLAY)
+        return ok({
+            role: "hand-pick-owner-play" as const,
+        } satisfies SentenceIR);
+    const tax = span.match(CAST_THIS_WAY_TAX);
+    if (tax !== null)
+        return ok({
+            role: "hand-pick-play-tax" as const,
+            costIncrease: Number(tax[1]),
+        } satisfies SentenceIR);
     const route = HAND_PICK_ROUTES.get(span);
     if (route !== undefined)
         return ok({
@@ -10103,6 +10230,21 @@ function handPickSentence(span: string, ctx: unknown) {
             role: "hand-pick" as const,
             pick,
             exile: false,
+            optional: true,
+        } satisfies SentenceIR);
+    }
+    const optionalExile = span.match(OPTIONAL_HAND_EXILE);
+    if (optionalExile !== null) {
+        const pick = readHandPick(optionalExile[1]!);
+        if (pick === null)
+            return fail(
+                `"${optionalExile[1]}" is not a card this pick reads`,
+                span
+            );
+        return ok({
+            role: "hand-pick" as const,
+            pick,
+            exile: true,
             optional: true,
         } satisfies SentenceIR);
     }
