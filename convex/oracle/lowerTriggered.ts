@@ -1123,6 +1123,15 @@ function lowerCondition(
             return head.kind === "spell-cast" && head.scope !== "self"
                 ? { kind: "no-mana-spent-to-cast" }
                 : '"no mana was spent to cast it" needs a head that introduced the spell cast';
+        case "self-was-cast":
+            // CR 601.2i — "it" is the permanent this head's own entering
+            // introduced; `wasCast` is stamped only where a cast spell
+            // resolves onto the battlefield.
+            return head.kind === "enters" &&
+                head.scope === "self" &&
+                head.oneOrMore !== true
+                ? { kind: "was-cast" }
+                : '"if you cast it" needs a head that fires when this permanent enters';
         case "entered-or-cast-from-graveyard":
             // CR 603.4 — "they" are the permanents a "one or more … enter"
             // head introduced; the event each of them entered on carries the

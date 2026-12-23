@@ -1849,6 +1849,15 @@ export type EffectSentenceIR =
            * same way. Never set together with `pick`.
            */
           readonly battlefieldPick?: AmongPickIR;
+          /**
+           * CR 603.12 — "Mill four cards. When you do, <effect>.": the
+           * reflexive ability the controller's own mill triggers, folded on by
+           * `assembleSentences`. `reflexive` is its text, `reflexiveFollowers`
+           * the sentences printed after it. Never beside `pick`.
+           */
+          readonly then?: EffectSentenceIR;
+          readonly reflexive?: string;
+          readonly reflexiveFollowers?: readonly EffectSentenceIR[];
       }
     | {
           /**
@@ -4296,6 +4305,25 @@ export function assembleSentences(
                 last !== undefined &&
                 (last.kind === "optional" ||
                     (last.kind === undefined && endsInOwnSacrifice(last))) &&
+                last.then === undefined
+            ) {
+                effects[effects.length - 1] = {
+                    ...last,
+                    then: sentence.effect,
+                    reflexive: sentence.text,
+                };
+                afterReflexive = true;
+                continue;
+            }
+            // CR 603.12 + CR 701.17a — the controller's own mill is an action
+            // performed as the ability resolves; a plain one (no pick behind
+            // it) triggers the reflexive ability.
+            if (
+                last !== undefined &&
+                last.kind === "mill" &&
+                last.player.kind === "you" &&
+                last.pick === undefined &&
+                last.battlefieldPick === undefined &&
                 last.then === undefined
             ) {
                 effects[effects.length - 1] = {

@@ -213,6 +213,12 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "no-mana-spent-to-cast" }
     /**
+     * CR 603.4 + CR 601.2i — "if you cast it": "it" is the permanent a
+     * "this permanent enters" head introduced, so lowering refuses it behind
+     * any other head.
+     */
+    | { readonly kind: "self-was-cast" }
+    /**
      * CR 603.4 + CR 601.2a — "if they entered or were cast from a graveyard":
      * "they" are the permanents a "one or more … enter" head introduced, so
      * lowering refuses it behind any other head.
@@ -375,6 +381,11 @@ const NO_MANA_ADDED_BY_THIS_ABILITY =
  *  names the source, a different referent no cast head here introduces. */
 const NO_MANA_SPENT_TO_CAST = /^no mana was spent to cast it$/;
 
+/** `"you cast it"` (CR 603.4) — the controller casting the entering permanent
+ *  itself: "you cast it from your hand" and "it was cast" are other
+ *  questions. */
+const YOU_CAST_IT = /^you cast it$/;
+
 /** `"they entered or were cast from a graveyard"` (CR 603.4) — both halves
  *  and any graveyard: one half alone, or "your graveyard", is a narrower
  *  reading the condition does not hold. */
@@ -510,6 +521,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             });
         if (NO_MANA_SPENT_TO_CAST.test(clause))
             return ok({ kind: "no-mana-spent-to-cast" as const });
+        if (YOU_CAST_IT.test(clause))
+            return ok({ kind: "self-was-cast" as const });
         if (ENTERED_OR_CAST_FROM_GRAVEYARD.test(clause))
             return ok({ kind: "entered-or-cast-from-graveyard" as const });
         if (CARD_LEFT_YOUR_GRAVEYARD.test(clause))
