@@ -10463,7 +10463,9 @@ function lowerLookDistribute(
     walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp[]> {
-    const look = lowerAmount(sentence.count, site);
+    // CR 107.3 — a counted window ("where X is the number of lands you
+    // control") reads its set as the look resolves.
+    const look = lowerLifeAmount(sentence.count, walk, site);
     if (!look.ok) return look;
     const route = sentence.route;
     if (route.kind === "split-hand-bottom-exile")
