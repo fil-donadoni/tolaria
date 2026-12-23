@@ -566,6 +566,14 @@ describe("queue lint — unlinked-card-name (issue #3666)", () => {
 
     it("flags a double-faced card by its front face, and by its full name", () => {
         const dfc = ["Barkchannel Pathway // Tidechannel Pathway"];
+        // Both forms in one body: each is its own link.
+        expect(
+            unlinkedCardNames(
+                `${dfc[0]} is owed. Barkchannel Pathway enters.`,
+                dfc
+            )
+        ).toEqual(["Barkchannel Pathway", dfc[0]]);
+        expect(unlinkedCardNames(`${dfc[0]} is owed.`, dfc)).toEqual([dfc[0]]);
         expect(unlinkedCardNames("Barkchannel Pathway enters.", dfc)).toEqual([
             "Barkchannel Pathway",
         ]);

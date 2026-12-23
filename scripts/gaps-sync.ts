@@ -99,6 +99,12 @@ import {
     subIssueCount as sharedSubIssueCount,
 } from "./lib/gh";
 import { openCardIssueIndex } from "./lib/declared-cards";
+import {
+    loadCardLinkSources,
+    loadCardNames,
+    offlineCardLink,
+} from "./lib/card-link";
+import { offlineCardLinker } from "./lib/issue-conform";
 import { mirrorPriorities } from "./lib/priority-mirror";
 import {
     applyUpdatedCuts,
@@ -125,6 +131,7 @@ import {
     setFileColour,
     syncGaps,
     syncUnlockEdges,
+    withCardLinks,
     withUnlockBlockers,
     planLiveUnfiledMoves,
     type LiveUnfiledClaim,
@@ -1702,8 +1709,12 @@ async function main(): Promise<void> {
     // Before any write: a re-home comment naming no tip is worse than no run.
     if (tip === "")
         throw new Error("could not read the tip (git rev-parse HEAD)");
+    const linkSources = loadCardLinkSources();
+    const linkCards = offlineCardLinker(loadCardNames(), (name) =>
+        offlineCardLink(name, linkSources)
+    );
     const result = syncGaps(
-        withUnlockBlockers(filings, blockers),
+        withCardLinks(withUnlockBlockers(filings, blockers), linkCards),
         tracker,
         clusterIssues(allowlist),
         signatureRows,
@@ -1855,7 +1866,8 @@ async function main(): Promise<void> {
             result.unabsorbable,
             cutIssues,
             tracker,
-            registry.clusterCutThreshold
+            registry.clusterCutThreshold,
+            linkCards
         );
         for (const action of cuts.actions) {
             if (action.action !== "noop")

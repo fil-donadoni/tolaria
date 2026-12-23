@@ -195,11 +195,24 @@ function readFullCatalogue(): FullCatalogueWire | null {
 }
 
 /** Not a card anyone names in an issue: "City's Blessing" is a `Card`, "The
- *  Ring" an `Emblem`, and both are rules words in prose. */
-const NOT_A_CARD = /\bToken\b|^(?:Card|Emblem|Stickers?|Dungeon)\b/;
+ *  Ring" an `Emblem`, "The Champion" a challenge-deck `Hero`, and all are
+ *  ordinary words in prose. */
+const NOT_A_CARD =
+    /\bToken\b|^(?:Card|Emblem|Stickers?|Dungeon|Hero|Boss|Event|Elite)\b/;
 
-/** Card names an issue uses for something else: the multiplayer format. */
-const RULES_WORDS: ReadonlySet<string> = new Set(["Two-Headed Giant"]);
+/** Card names an issue uses for something else: the multiplayer format, and
+ *  plain title-case phrases. `card:link` still resolves them by hand. */
+const ORDINARY_WORDS: ReadonlySet<string> = new Set([
+    "Two-Headed Giant",
+    "First Pick",
+    "Hot Fix",
+    "Last Chance",
+    "Second Guess",
+    "Side Quest",
+    "Split Screen",
+    "The End",
+    "Time Out",
+]);
 
 /**
  * Every card name the linker and the lint look for: the card index plus the
@@ -209,10 +222,19 @@ const RULES_WORDS: ReadonlySet<string> = new Set(["Two-Headed Giant"]);
 export function loadCardNames(): string[] {
     const names = new Set(readCardIndex().map((e) => e.name));
     const full = readFullCatalogue();
+    const titled = new Set(
+        full?.names
+            .filter((n) => n.includes(", "))
+            .map((n) => n.split(", ")[0]!)
+    );
     full?.names.forEach((name, i) => {
-        if (!NOT_A_CARD.test(full.typeLines[i] ?? "")) names.add(name);
+        if (NOT_A_CARD.test(full.typeLines[i] ?? "")) return;
+        // "Elesh Norn" in prose is short for "Elesh Norn, Grand Cenobite", not
+        // the separate card of that exact name.
+        if (!names.has(name) && titled.has(name)) return;
+        names.add(name);
     });
-    return [...names].filter((n) => !RULES_WORDS.has(n));
+    return [...names].filter((n) => !ORDINARY_WORDS.has(n));
 }
 
 /** The Full Catalogue packs print ids without dashes; Scryfall's URL needs
@@ -237,7 +259,28 @@ export function loadCardLinkSources(): CardLinkSources {
         const id = dashedId(full.printIds[i] ?? "");
         if (id !== null && !ids.has(name)) ids.set(name, id);
     });
+    // A split card or a Room is stored whole, and prose names its front half.
+    for (const [name, id] of [...ids]) {
+        const front = name.split(" // ")[0]!;
+        const tooltip = tooltips.get(name);
+        if (front === name) continue;
+        if (!ids.has(front)) ids.set(front, id);
+        if (tooltip && !tooltips.has(front)) tooltips.set(front, tooltip);
+    }
     return { ids, tooltips };
+}
+
+/** One name → its link from the tree alone, or `null`: for a writer that must
+ *  render the same body on every run, so never asks the network. */
+export function offlineCardLink(
+    name: string,
+    sources: CardLinkSources
+): string | null {
+    const scryfallId = sources.ids.get(name);
+    const tooltip = localTooltip(sources, name);
+    return scryfallId && tooltip
+        ? formatCardLink({ name, scryfallId, ...tooltip })
+        : null;
 }
 
 /** The live Scryfall API: 404 → `null`, anything else non-OK → throw. */

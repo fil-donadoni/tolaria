@@ -4,6 +4,7 @@ import {
     formatCardLink,
     loadCardLinkSources,
     loadCardNames,
+    offlineCardLink,
     type CardLinkSources,
     type ScryfallCard,
     type ScryfallFetch,
@@ -164,7 +165,27 @@ describe("loadCardNames — every printed card, playable or not", () => {
         expect(names).not.toContain("The Ring");
     });
 
+    it("leaves out a short name that a titled card owns", () => {
+        expect(names).not.toContain("Elesh Norn");
+        expect(names).toContain("Elesh Norn, Grand Cenobite");
+        expect(names).not.toContain("The Champion");
+    });
+
     it("leaves out the format that shares a card's name (CR 810)", () => {
         expect(names).not.toContain("Two-Headed Giant");
+    });
+});
+
+describe("offlineCardLink — the same link from the tree alone", () => {
+    const tree = loadCardLinkSources();
+
+    it("resolves the front half of a card stored whole", () => {
+        expect(offlineCardLink("Walk-In Closet", tree)).toContain(
+            `[Walk-In Closet](https://scryfall.com/card/${tree.ids.get("Walk-In Closet // Forgotten Cellar")} `
+        );
+    });
+
+    it("is null for a name the tree lacks — never a guessed URL", () => {
+        expect(offlineCardLink("Nonexistent Cardz", tree)).toBeNull();
     });
 });

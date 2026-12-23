@@ -19,7 +19,7 @@
 //   - a missing `area:*` or type label (triage-labels.md § Every new issue is
 //     stamped) sends an issue nobody has triaged yet to `needs-triage`.
 
-import { CARDS_HEADING, fencedLines, machineLines } from "./declared-section";
+import { fencedLines, isKeySection, machineLines } from "./declared-section";
 import {
     declaresTargetFiles,
     isEpithetTail,
@@ -75,7 +75,7 @@ const PROTECTED =
 
 /** The bare card names `unlinkedCardNames` finds, each replaced by its link
  *  wherever it stands bare: outside fences, outside the `## Cards`
- *  declaration, outside what a script owns (`machineLines`: HTML comments and
+ *  and `## Unlocks` declarations, outside what a script owns (`machineLines`: HTML comments and
  *  marker-delimited blocks it regenerates — rewriting one starts a tug of war
  *  with its writer), outside links and URLs. One pass per line, longest name
  *  first, so a link just written is never scanned again. */
@@ -97,13 +97,13 @@ export function linkCardNames(
     const lines = body.split("\n");
     const fenced = fencedLines(lines);
     const owned = machineLines(lines);
-    let inCards = false;
+    let inKeys = false;
     return lines
         .map((line, i) => {
             if (fenced.has(i) || owned.has(i)) return line;
             if (/^#{1,6}\s+/.test(line.trim()))
-                inCards = CARDS_HEADING.test(line.trim());
-            if (inCards) return line;
+                inKeys = isKeySection(line.trim());
+            if (inKeys) return line;
             let out = "";
             let last = 0;
             for (const m of line.matchAll(PROTECTED)) {
@@ -116,6 +116,23 @@ export function linkCardNames(
             return out + line.slice(last).replace(alt, link);
         })
         .join("\n");
+}
+
+/** The body with every card name the tree can resolve linked — what
+ *  `gaps:sync` renders its issues through, so that this job finds nothing left
+ *  to rewrite in them and the two never undo each other. */
+export function offlineCardLinker(
+    cardNames: readonly string[],
+    linkOf: (name: string) => string | null
+): (body: string) => string {
+    return (body) => {
+        const links = new Map<string, string>();
+        for (const name of unlinkedCardNames(body, cardNames)) {
+            const link = linkOf(name);
+            if (link !== null) links.set(name, link);
+        }
+        return linkCardNames(body, cardNames, links);
+    };
 }
 
 const PATH_TOKEN = /^`?([\w.*@[\]{}-]+\/[\w.*@/[\]{}-]*|[\w*@-]+\.\w+)`?$/;
