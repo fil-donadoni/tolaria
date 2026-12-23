@@ -373,10 +373,10 @@ function cmdJudge(args: string[]): number {
 
 /** Scanned sources (or the ledger) that no longer are the merge-base's. */
 function editedSinceBase(mergeBase: string): string[] {
-    const diff = gitRunner(ROOT)(["diff", "--name-only", mergeBase]);
+    const diff = gitRunner(ROOT)(["diff", "--name-only", "-z", mergeBase]);
     if (!diff.ok) throw new Error(`git diff failed: ${diff.error}`);
     return diff.out
-        .split("\n")
+        .split("\0")
         .filter((f) => f === LEDGER_PATH || SCANNED.test(f));
 }
 

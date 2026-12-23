@@ -209,6 +209,33 @@ describe("planMigration", () => {
         expect(byHand).toMatchObject([{ id: "714" }]);
     });
 
+    it("stops at a bare section number behind a spaced slash, moved or not", () => {
+        for (const [text, id] of [
+            [`// ${CR} 714 / 713`, "714"],
+            [`// ${CR} 100.1 / 714`, "100.1"],
+        ]) {
+            const { rewritten, ledger, byHand } = plan(text);
+            expect(rewritten).toEqual([]);
+            expect(ledger.entries).toEqual([]);
+            expect(byHand).toMatchObject([{ id }]);
+        }
+        const still = plan(`// ${CR} 100.1 / 100`);
+        expect(still.byHand).toEqual([]);
+        expect(still.ledger.entries).toHaveLength(1);
+    });
+
+    it("lists a bare moved section on a line that names the rules, not an issue number", () => {
+        const text = `// ${CR} 100.1, then 714\n// issue #714, 714 cards`;
+        expect(
+            movedMentions({
+                ...scan(text),
+                oldRules: OLD,
+                newRules: NEW,
+                judgements: [],
+            })
+        ).toMatchObject([{ line: 1, id: "714", why: "now 715" }]);
+    });
+
     it("leaves a dropped rule's line to a reader", () => {
         const text = `// ${CR} 713.3`;
         expect(plan(text).unjudged).toMatchObject([{ id: "713.3", to: null }]);
@@ -289,6 +316,11 @@ describe("judgements", () => {
         expect(parseJudgements(serializeJudgements(rows))).toEqual(rows);
         expect(() =>
             parseJudgements(`{"judgements":[{"id":"100.2","reason":"x"}]}`)
+        ).toThrow(/malformed/);
+        expect(() =>
+            parseJudgements(
+                `{"judgements":[{"id":"100.2","verdict":"reconfirm","reason":"x"}]}`
+            )
         ).toThrow(/malformed/);
     });
 });

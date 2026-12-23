@@ -250,7 +250,8 @@ export function parseJudgements(text: string): Judgement[] {
             (j.verdict !== "carry" && j.verdict !== "reconfirm") ||
             typeof j.reason !== "string" ||
             !j.reason.trim() ||
-            (j.verdict === "carry" && typeof j.to !== "string")
+            (typeof j.to !== "string" &&
+                (j.to !== null || j.verdict === "carry"))
         )
             throw new Error(
                 `${JUDGEMENTS_PATH}: malformed judgement of CR ${j.id}`
@@ -267,7 +268,7 @@ export function serializeJudgements(judgements: Judgement[]): string {
 
 /** "–c", "/b", "–.4": more rules of the same family, not spelled in full. */
 const ELIDED =
-    /^(?:([–—-])|\/|,\s?(?:and\s|or\s)?(?=[b-z]\b)|\s(?:and|or|&)\s(?=[b-z]\b))\.?([a-z]{1,2}|\d{1,3})(?![\w’'])(?!\.\d)/;
+    /^(?:([–—-])|\s?\/\s?|,\s?(?:and\s|or\s)?(?=[b-z]\b)|\s(?:and|or|&)\s(?=[b-z]\b))\.?([a-z]{1,2}|\d{1,3})(?![\w’'])(?!\.\d)/;
 
 /**
  * The rules an elided tail after `id` names, or `null` when it does not read
@@ -297,6 +298,9 @@ function elidedMembers(
             for (let n = range ? Number(number[2]) + 1 : end; n <= end; n++)
                 next.push(`${number[1] ?? ""}${n}`);
         }
+        // "702.184 / 721": a section of its own, not a sibling of the id.
+        if (!range && /^\d{3}$/.test(token) && !oldIds.has(next[0] ?? ""))
+            next.splice(0, next.length, token);
         const last = next.at(-1);
         if (last === undefined || !oldIds.has(last)) return null;
         members.push(...next.filter((n) => oldIds.has(n)));
@@ -368,8 +372,11 @@ export function planMigration(input: {
         });
     }
 
-    const newIdOf = (id: string): string | null =>
-        map.get(id) ?? fate(id)?.to ?? null;
+    // A judgement's target wins: it is the one the citation is rewritten to.
+    const newIdOf = (id: string): string | null => {
+        const f = fate(id);
+        return f === null ? (map.get(id) ?? null) : f.to;
+    };
     /** Whether the elided rules after a citation survive its move to `to`. */
     const tailHolds = (id: string, to: string, rest: string): boolean => {
         const members = elidedMembers(id, rest, oldIds);
@@ -517,7 +524,7 @@ function carryLedger(
 
 /**
  * Moved ids the scan does not read as citations (`rule: "722.3a"`, a bare id
- * on a line with no prefix). No ledger covers them and some are not rules at
+ * on a line with no prefix, a section number after a cited id). No ledger covers them and some are not rules at
  * all, so they are only listed. Beside the plan, not in it: `cr:lint` derives
  * the plan and has no use for this walk of every source.
  */
@@ -532,7 +539,8 @@ export function movedMentions(input: {
     const newIds = new Set(input.newRules.map((r) => r.id));
     const moved = new Map<string, string>();
     for (const { id } of input.oldRules) {
-        const to = map.get(id) ?? fate(id)?.to ?? null;
+        const f = fate(id);
+        const to = f === null ? (map.get(id) ?? null) : f.to;
         if (to === null ? !newIds.has(id) : to !== id)
             moved.set(id, to ?? "no single rule");
     }
@@ -543,12 +551,18 @@ export function movedMentions(input: {
     );
     const mentions: ByHand[] = [];
     for (const { file, text } of input.sources) {
-        for (const m of text.matchAll(/\b\d{3}\.\d+[a-z]{0,2}\b/g)) {
+        for (const m of text.matchAll(ID_TOKEN)) {
             const to = moved.get(m[0]);
-            if (to === undefined || /[\w.]/.test(text[m.index - 1] ?? ""))
+            if (to === undefined || /[\w.#]/.test(text[m.index - 1] ?? ""))
                 continue;
             const before = text.slice(0, m.index).split("\n");
             const line = before.length;
+            // A bare section number is just a number unless the line cites.
+            if (!m[0].includes(".")) {
+                const end = text.indexOf("\n", m.index);
+                const rest = text.slice(m.index, end === -1 ? undefined : end);
+                if (!/\bcr\s/i.test(before[line - 1] + rest)) continue;
+            }
             if (cited.has(place(file, line, before[line - 1].length))) continue;
             mentions.push({ file, line, id: m[0], why: `now ${to}` });
         }
