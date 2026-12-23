@@ -1341,10 +1341,11 @@ interface Requirements {
      *  move happened, which the move's own analysis already decides
      *  (`isSourceMoveGate`). */
     sourceMoveBindings: Set<string>;
-    /** The bindings of the script's `sacrifice`s of a `permanents` binding
+    /** The bindings of the script's `sacrifice`s of any `permanents` ref
      *  ("you may sacrifice a creature. If you do, …"): an "if you do" gate
      *  over one asks only whether the sacrifice happened, which the
-     *  sacrifice's own analysis already decides (`isSourceMoveGate`). */
+     *  sacrifice's own analysis already decides — a modelled pick, or its own
+     *  skip (`isSourceMoveGate`). */
     pickSacrificeBindings: Set<string>;
     /** The script's `mill` Ops, whose `bindAll` bindings are the refs a
      *  land-inclusive graveyard play grant may name as its `card` without a
