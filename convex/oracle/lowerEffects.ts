@@ -3176,24 +3176,27 @@ function lowerSentenceBody(
                     sentence.self;
                 // CR 113.1a + CR 613.1f — a quoted ability rides a second Op
                 // on the same source and duration, as `grantAbility`'s
-                // activated leg reads the template off the source.
-                let grantedActivatedId: string | undefined;
+                // activated or triggered leg reads the template off the
+                // source. A quoted mana ability is another form.
+                let granted:
+                    | { grantedActivatedId: string }
+                    | { grantedTriggeredId: string }
+                    | undefined;
                 if (quoted !== undefined) {
                     if (site.grantQuotedAbility === undefined)
                         return unlowerable(
                             "a quoted ability granted where no card template can carry it"
                         );
-                    if (quoted.ability.kind !== "activated")
+                    if (quoted.ability.kind === "mana-ability")
                         return unlowerable(
-                            "an animation grants an activated ability only"
+                            "an animation grants an activated or triggered ability only"
                         );
                     const id = site.grantQuotedAbility(quoted);
                     if (!id.ok) return id;
-                    if (id.value.kind !== "activated")
-                        return unlowerable(
-                            "an animation grants an activated ability only"
-                        );
-                    grantedActivatedId = id.value.id;
+                    granted =
+                        id.value.kind === "activated"
+                            ? { grantedActivatedId: id.value.id }
+                            : { grantedTriggeredId: id.value.id };
                 }
                 return lowered([
                     {
@@ -3211,12 +3214,12 @@ function lowerSentenceBody(
                             : {}),
                         duration: durationSpec(sentence.duration),
                     },
-                    ...(grantedActivatedId !== undefined
+                    ...(granted !== undefined
                         ? [
                               {
                                   op: "grantAbility" as const,
                                   target: { ref: "$source" as const },
-                                  grantedActivatedId,
+                                  ...granted,
                                   duration: durationSpec(sentence.duration),
                               },
                           ]
@@ -10043,6 +10046,12 @@ function lowerCreateToken(
         colors: [...token.colors],
     };
     if (token.keyword !== null) spec.staticAbilities = [token.keyword.ability];
+    // CR 508.4 — "that's tapped and attacking": the token enters tapped and
+    // attacking, the shape Gut, True Soul Zealot's hand-written token writes.
+    if (sentence.tappedAndAttacking === true) {
+        spec.entersTapped = true;
+        spec.entersAttacking = true;
+    }
     const op: Extract<EffectOp, { op: "createToken" }> = {
         op: "createToken",
         token: spec,

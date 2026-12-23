@@ -339,20 +339,23 @@ export function oneOf<T>(label: string, alts: readonly Rule<T>[]): Rule<T> {
  * `min` guards the degenerate case where a rule intended for a list silently
  * accepts a single element (or vice versa).
  *
+ * A RegExp separator matches only separator material (whitespace and the
+ * full stop between sentences), never a word a part must read.
+ *
  * `partAfter` reads an element whose reading depends on the ones before it
  * (a sentence after "When you do, …" belongs to the reflexive ability): given
  * the elements already read, the rule for the next one. Absent = `part`.
  */
 export function listOf<T>(
     label: string,
-    sep: string,
+    sep: string | RegExp,
     part: Rule<T>,
     opts: {
         readonly min?: number;
         readonly partAfter?: (read: readonly T[]) => Rule<T>;
     } = {}
 ): Rule<T[]> {
-    if (sep.length === 0)
+    if (typeof sep === "string" ? sep.length === 0 : sep.source === "")
         throw new Error(`oracle grammar: listOf "${label}" needs a separator`);
     const min = opts.min ?? 1;
     return rule(label, (span, ctx) => {

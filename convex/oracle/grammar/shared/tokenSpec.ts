@@ -26,6 +26,9 @@
  *  - `Create <count> P/T <colour>[ and <colour>] <Subtype…> artifact creature
  *    token[s]` — the coloured artifact token (CR 205.2a): the colours of the
  *    first form, the type list of the second.
+ *  - `Create a P/T <colour> <Subtype…> creature token[ with <keyword>]
+ *    that's tapped and attacking` — CR 508.4: the one token enters the
+ *    battlefield tapped and attacking. Singular only, and naming no player.
  *  - `Create X P/T … creature tokens, where X is that <type>'s mana value`
  *    — X is CR 202.3's mana value of the object the sentence before it acted
  *    on. The referent lives in that sentence, so the rule records only the
@@ -115,6 +118,12 @@ export type TokenCountIR =
 export interface CreateDefinedTokenIR {
     readonly count: TokenCountIR;
     readonly token: TokenIR;
+    /**
+     * CR 508.4 — "… token that's tapped and attacking": the one token enters
+     * the battlefield tapped and attacking, its controller choosing what it
+     * attacks as it enters.
+     */
+    readonly tappedAndAttacking?: true;
 }
 
 /**
@@ -149,6 +158,15 @@ interface DescribedToken {
 /** The fixed-count form. `with` is the optional keyword tail. */
 const CREATE_FIXED =
     /^Create (\S+) (\d+)\/(\d+) (.+) creature (tokens?)(?: with (.+))?$/;
+/**
+ * CR 508.4 — the rider of ONE fixed-count token put onto the battlefield
+ * attacking: "that's" is singular, and the rider names no player, so the
+ * token's controller chooses what it attacks. The plural "that are" and an
+ * "attacking that player" tail are other forms and stay unread.
+ */
+const TAPPED_AND_ATTACKING =
+    /^(.+ token(?: with .+)?) that's tapped and attacking$/;
+
 /** The X form: X read back off the object the previous sentence acted on. */
 const CREATE_X_THAT =
     /^Create X (\d+)\/(\d+) (.+) creature tokens, where X is that (\w+)'s mana value$/;
@@ -302,7 +320,8 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
                 token,
             });
         }
-        const fixed = span.match(CREATE_FIXED);
+        const attacking = span.match(TAPPED_AND_ATTACKING);
+        const fixed = (attacking?.[1] ?? span).match(CREATE_FIXED);
         if (fixed === null) return fail("not a token creation", span);
         const count = readNumberWord(fixed[1]!);
         if (count === null || count < 1)
@@ -314,7 +333,13 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
             );
         const token = readToken(fixed[2]!, fixed[3]!, fixed[4]!, fixed[6]);
         if (typeof token === "string") return fail(token, span);
-        return ok({ count: { kind: "fixed" as const, value: count }, token });
+        return ok({
+            count: { kind: "fixed" as const, value: count },
+            token,
+            ...(attacking !== null
+                ? { tappedAndAttacking: true as const }
+                : {}),
+        });
     }
 );
 
