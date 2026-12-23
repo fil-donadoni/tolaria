@@ -5234,7 +5234,7 @@
         "activePlayer": "me",
         "priority": "me",
         "life": {
-            "me": 4,
+            "me": 8,
             "opp": 19
         },
         "landsPlayed": {
