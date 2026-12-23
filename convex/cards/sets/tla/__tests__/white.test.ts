@@ -6,6 +6,7 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
     resolveActivated,
     submitChoice,
 } from "../../../__tests__/setup.helper";
@@ -16,10 +17,12 @@ import {
 } from "../../../../gre/state";
 import { raiseTriggerTargetSelection } from "../../../../gre/rules";
 import { finalizeTargetSelection } from "../../../../game";
+import { finalizeCleanup } from "../../../../gre/phases";
 import { checkStateBasedActions } from "../../../../gre/sba";
 import { projectPublicState } from "../../../../gameProjections";
 import type { GameState, StackItem } from "../../../../gre/state";
-import { getDefinition } from "../../../index";
+import { getDefinition, preloadDefinitions } from "../../../index";
+import { enterTheAvatarState as enterTheAvatarStateCard } from "../white.cards";
 
 const aangsIceberg = getDefinition("720fbd87-b1c1-4b3b-97a1-46b943b115e3");
 const balduvianBears = getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
@@ -260,5 +263,52 @@ describe("Aang's Iceberg (CR 603.6a exile-until-leaves + CR 701.22-style scry)",
             )!;
             expect(exiledCard.exiledByPermanentId).toBe("iceberg");
         }
+    });
+});
+
+preloadDefinitions([enterTheAvatarStateCard()]);
+const enterTheAvatarState = getDefinition(
+    "a8f3d2cb-d073-4df8-8769-49612628a377"
+);
+
+describe("Enter the Avatar State (timed subtype add + keyword grants)", () => {
+    function board() {
+        const bears = makeInstance(balduvianBears.id, { id: "bears" });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [bears] }),
+                makePlayer("p2"),
+            ],
+        });
+        pushSpell(state, enterTheAvatarState.id, "p1", [
+            { type: "permanent", id: "bears" },
+        ]);
+        resolveTopOfStack(state);
+        return { state, bears };
+    }
+
+    it("adds Avatar to the printed types and grants the four keywords", () => {
+        const { state, bears } = board();
+        expect(bears.subtypes).toContain("Avatar");
+        expect(bears.subtypes).toContain("Bear");
+        for (const k of ["flying", "first strike", "lifelink", "hexproof"]) {
+            expect(bears.staticAbilities).toContain(k);
+        }
+        // wire format: the slim view still shows the grant
+        const slim = projectPublicState(
+            state,
+            1,
+            "p1"
+        ).players[0].battlefield.find((c) => c.id === "bears")!;
+        expect(slim.subtypes).toContain("Avatar");
+    });
+
+    it("all of it wears off at cleanup", () => {
+        const { state, bears } = board();
+        state.phase = "CLEANUP";
+        finalizeCleanup(state);
+        expect(bears.subtypes).not.toContain("Avatar");
+        expect(bears.subtypes).toContain("Bear");
+        expect(bears.staticAbilities ?? []).not.toContain("flying");
     });
 });

@@ -6057,7 +6057,7 @@ export const OP_EXECUTORS: {
     // target is gone (CR 608.2b — `resolveObjectRef` returns undefined). No
     // duration — the resolving-ability effect doesn't depend on its source
     // staying in play (CR 611.2c), unlike the aura-style `subtype-add`
-    // continuous static effect.
+    // continuous static effect. An optional `duration` makes it a timed add.
     addSubtype(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
         // no-op (CR 608.2b): the object is gone or no longer legal.
@@ -6072,7 +6072,7 @@ export const OP_EXECUTORS: {
         // nothing can satisfy.
         const spec = op.enchantRestriction;
         if (!spec) {
-            ctx.addSubtype(target, op.subtype);
+            ctx.addSubtype(target, op.subtype, undefined, op.duration);
             return;
         }
         const host = spec.host ? resolveObjectRef(ctx, spec.host) : undefined;
