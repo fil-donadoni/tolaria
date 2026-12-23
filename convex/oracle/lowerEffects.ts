@@ -10290,6 +10290,22 @@ function lowerLookDistribute(
         // CR 110.1 — a pick onto the battlefield PUTS the card there (never
         // casts it), and shows it by doing so: no reveal is lowered.
         const onto = route.pick.to === "battlefield";
+        if (route.mandatory === true) {
+            // CR 608.2c — no "You may": a card the filter admits is taken
+            // (`optional` omitted, the keep clamped to what matches). CR
+            // 701.20a — the window was revealed, so every card is shown.
+            const op: Extract<EffectOp, { op: "lookDistribute" }> = {
+                op: "lookDistribute",
+                keepTo: "battlefield",
+                player: "controller",
+                look: look.value,
+                take: 1,
+                filter: route.pick.pick.filter,
+                ...(route.pick.tapped === true ? { tapped: true } : {}),
+                reveal: "window",
+            };
+            return lowered([withLibraryRest(op, route.rest)]);
+        }
         const op: Extract<EffectOp, { op: "lookDistribute" }> = {
             op: "lookDistribute",
             keepTo: onto ? "battlefield" : "hand",
