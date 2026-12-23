@@ -1341,6 +1341,11 @@ interface Requirements {
      *  move happened, which the move's own analysis already decides
      *  (`isSourceMoveGate`). */
     sourceMoveBindings: Set<string>;
+    /** The bindings of the script's `sacrifice`s of a `permanents` binding
+     *  ("you may sacrifice a creature. If you do, …"): an "if you do" gate
+     *  over one asks only whether the sacrifice happened, which the
+     *  sacrifice's own analysis already decides (`isSourceMoveGate`). */
+    pickSacrificeBindings: Set<string>;
     /** The script's `mill` Ops, whose `bindAll` bindings are the refs a
      *  land-inclusive graveyard play grant may name as its `card` without a
      *  card-dependent skip (`isMilledCardGrant`). */
@@ -1438,8 +1443,12 @@ function isChosenSourceShieldSource(
  *  truth is the move's outcome: where the canned run models the move the
  *  branch planner replaces the gate by its body
  *  (`flattenNestedSacrificeGates`), and where it does not the move raises its
- *  own skip. So the ref is not a runtime binding of its own. A binding from
- *  any other Op, a filter or an `else` stays walked, fail-closed. */
+ *  own skip. So the ref is not a runtime binding of its own. The same holds
+ *  for a PRECEDING `sacrifice` of a `permanents` binding ("you may sacrifice
+ *  a creature. If you do, …"): the branch planner decides the gate where it
+ *  models the pick (`sacrificedAnyRead`), and the sacrifice raises its own
+ *  skip where it does not. A binding from any other Op, a filter or an
+ *  `else` stays walked, fail-closed. */
 function isSourceMoveGate(op: EffectOp, req: Requirements): boolean {
     if (op.op !== "if" || op.else !== undefined) return false;
     const p = op.predicate;
@@ -1448,7 +1457,8 @@ function isSourceMoveGate(op: EffectOp, req: Requirements): boolean {
         holdsOnlyKeys(p, ["boundMatchesFilter", "filter"]) &&
         holdsOnlyKeys(p.boundMatchesFilter, ["ref"]) &&
         Object.keys(p.filter).length === 0 &&
-        req.sourceMoveBindings.has(p.boundMatchesFilter.ref)
+        (req.sourceMoveBindings.has(p.boundMatchesFilter.ref) ||
+            req.pickSacrificeBindings.has(p.boundMatchesFilter.ref))
     );
 }
 
@@ -7092,6 +7102,8 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                 recordSubject(req, op.target);
                 return;
             }
+            if (op.permanents !== undefined && op.bind !== undefined)
+                req.pickSacrificeBindings.add(op.bind);
             if (analysePickSacrifice(op, req)) return;
             skipBecause(req, "choice-binding", SACRIFICE_SKIP_REASON);
             return;
@@ -13791,6 +13803,7 @@ function emptyRequirements(
         exiledGraveyards: new Set(),
         pickSourceBindings: new Set(),
         sourceMoveBindings: new Set(),
+        pickSacrificeBindings: new Set(),
         milledOps: [],
         milledPickBindings: new Set(),
         pendingMills: new Map(),

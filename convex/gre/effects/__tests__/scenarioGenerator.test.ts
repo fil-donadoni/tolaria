@@ -2925,6 +2925,34 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
         expect(plan!.scenario.state.players[0].life).toBe(17);
     });
 
+    it("where one plan cannot model the pick, the gate adds no runtime binding of its own", () => {
+        // The single-scenario plan never takes the sacrifice's `bind`: the
+        // sacrifice raises its own skip, and that skip decides the gate.
+        const readsRef = (script: EffectOp[]) => {
+            const plan = planSmokeTest(script);
+            if (plan.kind !== "skip") throw new Error("expected a skip");
+            return plan.skips
+                .map((s) => s.reason)
+                .filter((r) => r.includes('reads ref "$sacrificed"'));
+        };
+        expect(readsRef(sacrificeIfYouDo("Land"))).toEqual([]);
+        // A filter, or an `else`, asks more than whether it happened.
+        expect(readsRef(sacrificeThenAsk({ subtype: "Island" }))).toHaveLength(
+            1
+        );
+        const [choice, sacrifice, ask] = sacrificeIfYouDo("Land");
+        expect(
+            readsRef([
+                choice!,
+                sacrifice!,
+                {
+                    ...ask!,
+                    else: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ] as EffectOp[])
+        ).toHaveLength(1);
+    });
+
     it("a sacrificed pick that never left the battlefield fails the assertions", () => {
         const script = sacrificeIfYouDo("Land");
         const [plan] = planSmokeBranches(script).plans;
