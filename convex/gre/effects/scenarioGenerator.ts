@@ -6407,8 +6407,8 @@ const ANIMATE_OWN_TESTS_REASON = `Op "animate" changes a permanent's basic kind 
  * the source form, what the run could not predict is card-dependent:
  * - a base P/T that is not a declared literal pair: a runtime value is a
  *   CR 608.2h snapshot, and an omitted pair leaves a land 0/0;
- * A base toughness below 1 is run, not skipped (CR 704.5f): the check
- * accepts the source either gone or at that P/T. Still card-dependent:
+ * A base toughness below 1 is run, not skipped (CR 704.5f): the
+ * check reads the effective P/T. Still card-dependent:
  * - a granted quoted static (`grantedStaticId`): its template lives on the
  *   host definition, which the seeded source does not carry.
  */
@@ -11934,10 +11934,6 @@ const OP_ASSERTORS: AssertorTable = {
                 const perm = post.players
                     .flatMap((p) => p.battlefield)
                     .find((c) => c.id === permId);
-                // CR 704.5f — a toughness below 1 may already have put it in
-                // the graveyard by the time the check reads it.
-                if (!perm && expT < 1)
-                    return { ok: true, detail: "died at toughness below 1" };
                 if (!perm) {
                     return { ok: false, detail: "animated permanent gone" };
                 }
