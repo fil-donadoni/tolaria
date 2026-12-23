@@ -11002,7 +11002,7 @@ function validateOpSchema(
     at: string,
     errors: string[],
     inForEach = false,
-    inDelayed: boolean | "repeating" = false
+    inDelayed: boolean | "may-schedule-one" = false
 ): void {
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
         errors.push(`${at}: each Op must be a plain object`);
@@ -11019,8 +11019,9 @@ function validateOpSchema(
         );
         return;
     }
-    // A REPEATING timing's body runs once per firing, each a fresh resolution
-    // (CR 603.7b), so it may schedule ONE nested delayed trigger — "Whenever
+    // `"may-schedule-one"`: the body of a top-level delayed trigger that may
+    // schedule ONE nested delayed trigger. A REPEATING timing's body runs once
+    // per firing, each a fresh resolution (CR 603.7b), so it may — "Whenever
     // you attack this turn, create … Sacrifice them at the beginning of the
     // next end step" (Dalkovan Encampment). So may a dies watch's body (CR
     // 603.7a + CR 700.4): "When it dies this turn, return that card … at the
@@ -11183,7 +11184,7 @@ function validateOpSchema(
         const nested =
             inDelayed === false &&
             (entry.timing === "this-turn-you-attack" || entry.timing === "dies")
-                ? "repeating"
+                ? "may-schedule-one"
                 : true;
         entry.effects.forEach((op, j) => {
             validateOpSchema(op, `${at}: effects[${j}]`, errors, false, nested);
