@@ -150,6 +150,11 @@ import {
     type CategoryAxis,
 } from "./fromAmong";
 import { readImpulsePlaySentence, type ImpulsePlayIR } from "./impulsePlay";
+import {
+    EXILED_CARD_TO_HAND,
+    readExiledCardOffer,
+    type ExiledCardOfferIR,
+} from "./exiledCardOffer";
 
 export const EFFECT_CLAUSE = "effect clause";
 
@@ -3072,6 +3077,20 @@ export type SentenceIR =
      */
     | { readonly role: "impulse-play"; readonly play: ImpulsePlayIR }
     /**
+     * CR 608.2g — "You may cast the exiled card without paying its mana cost
+     * …" (`exiledCardOffer.ts`), `gate` set by `kickedSentenceRule` when a
+     * spell-site cost condition opens it. Folded onto the chain that exiled
+     * the card by `assembleSentences`; alone it points at nothing.
+     */
+    | {
+          readonly role: "exiled-card-offer";
+          readonly offer: ExiledCardOfferIR;
+          readonly gate?: KickedRefIR;
+      }
+    /** CR 400.7 — "Put the exiled card into your hand if it wasn't cast this
+     *  way.": folded onto the offer before it. */
+    | { readonly role: "exiled-card-to-hand" }
+    /**
      * CR 614.1 + CR 400.7 — "If that spell would be put into your graveyard,
      * exile it instead.": the replacement behind a graveyard cast grant.
      * Folded onto the `grantCastFromGraveyard` or `castDuringResolution`
@@ -4894,6 +4913,56 @@ export function assembleSentences(
                 reason: '"the chosen cards" follows no choice from a library window',
             };
 
+        if (sentence.role === "exiled-card-offer") {
+            // CR 608.2c — "the exiled card" is the find the chain before it
+            // exiled; after anything else it names no card.
+            const previous = effects[effects.length - 1];
+            if (
+                previous === undefined ||
+                previous.kind !== undefined ||
+                previous.exiledOffer !== undefined ||
+                previous.play !== undefined ||
+                previous.then !== undefined ||
+                previous.frames.filter(
+                    (frame) =>
+                        frame.frame === "moveZone" &&
+                        frame.object.kind === "pronoun" &&
+                        frame.to.zone === "exile"
+                ).length !== 1
+            )
+                return {
+                    ok: false,
+                    reason: '"the exiled card" follows no exile of a searched card',
+                };
+            effects[effects.length - 1] = {
+                ...previous,
+                exiledOffer: {
+                    ...sentence.offer,
+                    ...(sentence.gate !== undefined
+                        ? { gate: sentence.gate }
+                        : {}),
+                },
+            };
+            continue;
+        }
+        if (sentence.role === "exiled-card-to-hand") {
+            const previous = effects[effects.length - 1];
+            if (
+                previous === undefined ||
+                previous.kind !== undefined ||
+                previous.exiledOffer === undefined ||
+                previous.exiledOffer.toHand !== undefined
+            )
+                return {
+                    ok: false,
+                    reason: '"if it wasn\'t cast this way" follows no offer to cast the exiled card',
+                };
+            effects[effects.length - 1] = {
+                ...previous,
+                exiledOffer: { ...previous.exiledOffer, toHand: true },
+            };
+            continue;
+        }
         if (sentence.role === "impulse-play") {
             // CR 608.2c — "that card" is the card the exile before it moved;
             // after anything else it names no card this grammar can bind.
@@ -6550,6 +6619,15 @@ export function kickedSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
                     ? replaced
                     : parsed;
             }
+            // CR 608.2g — the offer of the exiled card, opened by the
+            // condition (CR 702.166b "If this spell was bargained, you may cast
+            // the exiled card …"); folded onto its chain at assembly.
+            if (
+                parsed.value.role === "exiled-card-offer" &&
+                parsed.value.gate === undefined &&
+                !tail.bound
+            )
+                return ok({ ...parsed.value, gate: condition.value });
             if (
                 tail.bound &&
                 (parsed.value.role !== "effect" ||
@@ -9069,6 +9147,19 @@ const readSentence: Rule<SentenceIR> = subGrammar(
 
         const perController = readActedOnControllersSentence(span, ctx);
         if (perController !== null) return perController;
+
+        const exiledOffer = readExiledCardOffer(span);
+        if (exiledOffer !== null) {
+            if (!exiledOffer.ok) return exiledOffer;
+            return ok({
+                role: "exiled-card-offer" as const,
+                offer: exiledOffer.value,
+            } satisfies SentenceIR);
+        }
+        if (span === EXILED_CARD_TO_HAND)
+            return ok({
+                role: "exiled-card-to-hand" as const,
+            } satisfies SentenceIR);
 
         const impulse = readImpulsePlaySentence(span);
         if (impulse !== null) {

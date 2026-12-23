@@ -1369,7 +1369,10 @@ export type KickedRefIR =
      *  whose payment IS the promise. This rule reads it only on the permanent
      *  form (the gift trigger's sibling ETB); a spell's own clauses are
      *  `giftSentenceRule`'s (`effectClause.ts`). */
-    | { readonly kind: "gift" };
+    | { readonly kind: "gift" }
+    /** CR 702.166b — "if this spell was bargained": the card's bargain cost
+     *  entry, whose payment makes the spell bargained. */
+    | { readonly kind: "bargained" };
 
 /** Nouns naming the kicked object — the spell itself (CR 702.33e). */
 const KICKED_SUBJECTS: ReadonlySet<string> = new Set([
@@ -1382,6 +1385,9 @@ const KICKED = /^if (.+?) was kicked(?: with its (\{[^ ]+\}) kicker)?$/;
 const EVIDENCE_COLLECTED = "if evidence was collected";
 
 const GIFT_PROMISED = "if the gift was promised";
+
+/** CR 702.166b — the bargained spell, by the same nouns as the kicked one. */
+const BARGAINED = /^if (.+?) was bargained$/;
 
 /**
  * `"if this spell was kicked"` / `"if this spell was kicked with its {2}{R}
@@ -1409,6 +1415,14 @@ function kickedConditionRuleFor(
             return ok({ kind: "evidence" as const });
         if (readsGiftPromise && span === GIFT_PROMISED)
             return ok({ kind: "gift" as const });
+        const bargained = span.match(BARGAINED);
+        if (bargained !== null)
+            return subjects.has(bargained[1]!)
+                ? ok({ kind: "bargained" as const })
+                : fail(
+                      `"${bargained[1]}" is not the bargained spell (CR 702.166c)`,
+                      span
+                  );
         const match = span.match(KICKED);
         if (match === null)
             return fail("not a kicked condition this grammar knows", span);

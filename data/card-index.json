@@ -9282,6 +9282,16 @@
         "source": "compiled"
     },
     {
+        "name": "Beseech the Mirror",
+        "scryfallId": "18c59776-e1f1-4197-a128-db1d603f56b7",
+        "oracleId": "cbbe535b-12d6-4e6c-8b26-9220f06a1604",
+        "firstSet": "woe",
+        "firstPrintId": "18c59776-e1f1-4197-a128-db1d603f56b7",
+        "firstPrintSet": "woe",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Beskir Shieldmate",
         "scryfallId": "dfc1df84-9c47-444b-9d58-d9c7bed51c66",
         "oracleId": "a1090a50-2347-48d0-bb67-379accb8e02d",

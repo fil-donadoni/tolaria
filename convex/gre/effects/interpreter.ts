@@ -5303,7 +5303,24 @@ export const OP_EXECUTORS: {
                         });
                     }
                 } else {
-                    ctx.moveCardById(playerId, id, op.from, op.to);
+                    // CR 406.3 — "exile it face down" after a search: the
+                    // controller looked at the card as they searched, so they
+                    // stay its one knower while it remains exiled.
+                    if (
+                        op.faceDown === true &&
+                        op.to === "exile" &&
+                        op.from === "library"
+                    ) {
+                        ctx.exileFaceDown(
+                            playerId,
+                            id,
+                            op.from,
+                            ctx.controller,
+                            "face-down-exile"
+                        );
+                    } else {
+                        ctx.moveCardById(playerId, id, op.from, op.to);
+                    }
                     // CR 400.7 / 607 (issue #1947) — link each just-exiled
                     // card back to this ability's OWN source so a later
                     // "choose a card exiled with ~" ability can name exactly
@@ -11442,22 +11459,32 @@ function runCastDuringResolution(
     // CR 709.3 / 712.11b / 715.3 — the faces this cast can announce. An
     // alternative cost (a card's own miracle, CR 702.94a) is an ability of the
     // printed card, which no other face has (CR 712.11c), so it offers none.
+    // CR 406.3b — "if that spell's mana value is N or less" is a quality of
+    // the RESULTING spell: each face answers it alone, the printed one below.
+    const manaValueBelow =
+        op.manaValueAtMost === undefined
+            ? faceManaValueBelow
+            : Math.min(
+                  faceManaValueBelow ?? Number.POSITIVE_INFINITY,
+                  op.manaValueAtMost + 1
+              );
     const faces =
         op.alternativeCost === undefined
             ? ctx.getCastFaceOptions(playerId, cardInstanceId, sourceZone, {
                   free: op.free,
-                  manaValueBelow: faceManaValueBelow,
+                  manaValueBelow,
                   spellTypes: op.spellTypes,
               })
             : [];
     // CR 709.3a / 712.11c / 715.3a — a permission naming spell types asks the
-    // printed face too, by its own types.
+    // printed face too, by its own types; one naming a mana value, by its own.
     const printedCastable = ctx.getChosenCardCastable(
         playerId,
         cardInstanceId,
         sourceZone,
         undefined,
-        op.spellTypes
+        op.spellTypes,
+        op.manaValueAtMost
     );
     // CR 406.3 — face rows are the offer's only for a card already public: the
     // options cross the wire unredacted, and a row on a hidden card would name

@@ -8265,6 +8265,11 @@ function lowerFrameChain(
     }
     if (voted !== null)
         return unlowerable("a vote decides nothing no later frame acts on");
+    if (sentence.exiledOffer !== undefined) {
+        const offer = lowerExiledCardOffer(sentence, found, walk, site);
+        if (!offer.ok) return offer;
+        ops.push(...offer.value);
+    }
     if (sentence.then === undefined) return lowered(ops);
     // CR 118.12 — "If you do" behind the chain: the gated effect runs on the
     // EVIDENCE the sacrifice left (the bind of the Op that moved something;
@@ -8598,6 +8603,70 @@ function lowerSacrificeFrame(
 }
 
 /**
+ * CR 608.2g + CR 118.9 — the offer behind a chain that exiled its search's
+ * find (`exiledCardOffer.ts`): a free cast during resolution of that card,
+ * capped by the resulting spell's mana value (CR 406.3b) and gated by the
+ * spell-site cost condition that opened it (CR 702.166b "If this spell was
+ * bargained"); then, when printed, the card the offer did not cast goes to
+ * the hand (CR 400.7).
+ */
+function lowerExiledCardOffer(
+    sentence: FrameChainIR,
+    found: string | null,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const offer = sentence.exiledOffer!;
+    if (found === null)
+        return unlowerable('"the exiled card" names a card no search found');
+    const castBind = offer.toHand === true ? walk.nextBind("cast") : undefined;
+    const cast: EffectOp = {
+        op: "castDuringResolution",
+        player: "controller",
+        card: { ref: found },
+        source: "exile",
+        free: true,
+        ...(offer.manaValueAtMost !== undefined
+            ? { manaValueAtMost: offer.manaValueAtMost }
+            : {}),
+        ...(castBind !== undefined ? { resultBind: castBind } : {}),
+    };
+    // CR 400.7 — the card the offer did not cast leaves exile for the hand.
+    // Inside the branch that offered, so the cast's outcome binding is in
+    // scope; a gate that stays closed offers nothing and routes it at once.
+    const toHand: EffectOp = {
+        op: "moveZone",
+        cards: { ref: found },
+        player: "controller",
+        from: "exile",
+        to: "hand",
+    };
+    const offered: EffectOp[] =
+        castBind === undefined
+            ? [cast]
+            : [
+                  cast,
+                  {
+                      op: "if",
+                      predicate: { not: { binding: castBind } },
+                      then: [toHand],
+                  },
+              ];
+    if (offer.gate === undefined) return lowered(offered);
+    const left = kickedValue(offer.gate, site.kickers ?? []);
+    if (!left.ok) return left;
+    const ops: EffectOp[] = [
+        {
+            op: "if",
+            predicate: { left: left.value, op: "ge", right: 1 },
+            then: offered,
+            ...(castBind !== undefined ? { else: [toHand] } : {}),
+        },
+    ];
+    return lowered(ops);
+}
+
+/**
  * One `moveZone` frame (`verbFrames.ts`, issue #6631), by its object class:
  *
  *  - the chain PRONOUN: the find of the search before it leaves the library
@@ -8625,6 +8694,12 @@ function lowerMoveFrame(
 ): Lowered<EffectOp[]> {
     const slots = walk.targets;
     const { object, to, tapped } = frame;
+    // CR 406.3 — a face-down exile is read only of a searched card, whose
+    // searcher looked at it (the `moveZone` Op's `cards` shape).
+    if (frame.faceDown === true && object.kind !== "pronoun")
+        return unlowerable(
+            `"${frame.phrase}" exiles face down an object no search found`
+        );
     // CR 122.6 — the entry counter rides only an announced card's return.
     if (frame.withCounter !== undefined && object.kind !== "subject")
         return unlowerable(
@@ -8649,6 +8724,7 @@ function lowerMoveFrame(
                     from: "library",
                     to: movableDestination(to),
                     ...(tapped ? { tapped: true } : {}),
+                    ...(frame.faceDown === true ? { faceDown: true } : {}),
                 },
             ]);
         }
@@ -10072,6 +10148,15 @@ export function kickedValue(
         return entry === undefined
             ? unlowerable(
                   '"if the gift was promised" on a card with no gift (CR 702.174k)'
+              )
+            : lowered({ additionalCostPaid: entry.id });
+    }
+    if (kicked.kind === "bargained") {
+        // CR 702.166b — bargained iff the bargain cost entry was paid.
+        const entry = kickers.find((k) => k.keyword === "bargain");
+        return entry === undefined
+            ? unlowerable(
+                  '"if this spell was bargained" on a card with no bargain (CR 702.166b)'
               )
             : lowered({ additionalCostPaid: entry.id });
     }

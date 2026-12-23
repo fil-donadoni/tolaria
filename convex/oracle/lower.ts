@@ -89,6 +89,7 @@ import {
 } from "../cards/abilities/transmute";
 import { unearthAbility } from "../cards/abilities/unearth";
 import { CONSPIRE_KEYWORD, conspireCost } from "../cards/abilities/conspire";
+import { BARGAIN_KEYWORD, bargainCost } from "../cards/abilities/bargain";
 import { offspringTriggerParts } from "../cards/abilities/offspring";
 import {
     giftCost,
@@ -312,6 +313,10 @@ interface Accumulator {
      * ability opens its Effect Script at assembly (CR 702.174j).
      */
     gift?: { cost: KickerCost; kind: GiftKind };
+    /** CR 702.166a — the bargain cost entry, kept apart from `kickers` for the
+     * reason `offspring` is; a spell's "if this spell was bargained" reads it
+     * (`linkedCostKickers`). */
+    bargain?: KickerCost;
 }
 
 /**
@@ -598,6 +603,8 @@ function lowerLine(
                 // its cast-copy trigger is the engine's, read off that row.
                 if (kw.ability === CONSPIRE_KEYWORD)
                     acc.conspire = conspireCost();
+                // CR 702.166a — likewise bargain's optional sacrifice.
+                if (kw.ability === BARGAIN_KEYWORD) acc.bargain = bargainCost();
                 // CR 702.1 — a keyword IS its rule; if the engine does not
                 // implement it, the card would ship silently inert (the Guard A
                 // shape, #962). Recorded, then quarantined by the gates.
@@ -1522,14 +1529,16 @@ function lowerLine(
 
 /**
  * The cost entries a triggered ability's intervening-if, or a spell's own
- * clause, may read: the card's kickers plus its gift entry — "if the gift was promised" (CR 702.174k) is
- * read off the gift entry's payment record, as "if it was kicked" is off a
- * kicker's.
+ * clause, may read: the card's kickers plus its gift and bargain entries —
+ * "if the gift was promised" (CR 702.174k) and "if this spell was bargained"
+ * (CR 702.166b) are read off the entry's payment record, as "if it was
+ * kicked" is off a kicker's.
  */
 function linkedCostKickers(acc: Accumulator): { kickers?: KickerCost[] } {
     const kickers = [
         ...(acc.kickers ?? []),
         ...(acc.gift !== undefined ? [acc.gift.cost] : []),
+        ...(acc.bargain !== undefined ? [acc.bargain] : []),
     ];
     return kickers.length > 0 ? { kickers } : {};
 }
@@ -1982,9 +1991,12 @@ export function lowerCard(
     }
     // CR 702.175a — the offspring cost rides the same `kickers[]` the cast
     // path reads; its `keyword` keeps it out of every "kicked" read.
-    const keywordCosts = [acc.offspring, acc.conspire, acc.gift?.cost].filter(
-        (cost): cost is KickerCost => cost !== undefined
-    );
+    const keywordCosts = [
+        acc.offspring,
+        acc.conspire,
+        acc.gift?.cost,
+        acc.bargain,
+    ].filter((cost): cost is KickerCost => cost !== undefined);
     const castKickers =
         keywordCosts.length === 0
             ? acc.kickers

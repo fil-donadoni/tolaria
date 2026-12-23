@@ -132,6 +132,7 @@
 import { readNumberWord } from "./quantity";
 import { readManaCost } from "../../manaCost";
 import type { ImpulsePlayIR } from "./impulsePlay";
+import type { ExiledCardOfferIR } from "./exiledCardOffer";
 import type { CompiledSpellFilter } from "../../../cards/compiledStatics";
 import { PERMANENT_TYPES } from "../../../cards/types";
 import type {
@@ -192,7 +193,7 @@ import {
     readBecomeSubtypesFrame,
     type BecomeGrantIR,
 } from "./becomeSubtypesFrame";
-import { controlsRule, type ConditionIR } from "./condition";
+import { controlsRule, type ConditionIR, type KickedRefIR } from "./condition";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { hexproofFromKeywordsRule } from "./hexproofFromKeyword";
 import type { KeywordIR } from "../ir";
@@ -361,6 +362,11 @@ export type FrameIR =
            * the corpus prints in this frame is read.
            */
           readonly withCounter?: "indestructible";
+          /**
+           * CR 406.3 — "exile it face down": the exiled card can't be examined
+           * except by the player the instruction let look at it.
+           */
+          readonly faceDown?: true;
           /** The member as printed, the prompt a chooser reads. */
           readonly phrase: string;
       }
@@ -1181,6 +1187,18 @@ export interface FrameChainIR {
      */
     readonly play?: ImpulsePlayIR;
     /**
+     * CR 608.2g — "[If this spell was bargained, ]you may cast the exiled card
+     * without paying its mana cost …" and "Put the exiled card into your hand
+     * if it wasn't cast this way.": the sentences behind a chain that exiled
+     * its find, folded in by `assembleSentences` (`exiledCardOffer.ts`).
+     * `gate` is the spell-site cost condition opening the offer; `toHand` the
+     * route of the card the offer did not cast.
+     */
+    readonly exiledOffer?: ExiledCardOfferIR & {
+        readonly gate?: KickedRefIR;
+        readonly toHand?: true;
+    };
+    /**
      * CR 118.12 — the "If you do, <effect>." sentence behind the chain, folded
      * in by `assembleSentences` (the `If you do` Composition Rule): the
      * effect runs only on the evidence the chain's sacrifice left.
@@ -1731,6 +1749,8 @@ const OUTSIDE_GAME_FILTERS = new Map<string, EffectCardFilter>([
 
 /** The three spellings of the zone-change verb and their destination joins. */
 const MOVE_VERB = /^(put|exile|return) (.+)$/;
+/** CR 406.3 — the face-down manner of an exile ("exile it face down"). */
+const FACE_DOWN = " face down";
 /** CR 701.13a — the named player's own pick: "target player exiles a card from their graveyard". */
 const NAMED_EXILES_OWN_GRAVEYARD_CARD =
     /^(target player) exiles a card from their graveyard$/;
@@ -2347,7 +2367,14 @@ function readMoveMember(
     let objectSpan: string;
     let to: RuleResult<ZoneRefIR>;
     let sweepDestination = false;
+    let faceDown = false;
     if (word === "exile") {
+        // CR 406.3 — "exile it face down": the manner of the exile, not part
+        // of its object.
+        if (rest.endsWith(FACE_DOWN)) {
+            faceDown = true;
+            rest = rest.slice(0, -FACE_DOWN.length);
+        }
         objectSpan = rest;
         to = ok({ zone: "exile", owner: "any" });
     } else if (word === "put") {
@@ -2418,6 +2445,7 @@ function readMoveMember(
         tapped,
         ...(under ? { under: "you" as const } : {}),
         ...(withCounter ? { withCounter: "indestructible" as const } : {}),
+        ...(faceDown ? { faceDown: true as const } : {}),
         phrase: lower,
     });
 }
