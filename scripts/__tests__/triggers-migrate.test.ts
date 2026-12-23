@@ -463,6 +463,7 @@ describe("the corpus varies what refused closures read (issue #12682)", () => {
         ["PERMANENT_ENTERED", "self.unkickedCostPayments"],
         ["PERMANENT_ENTERED", "self.castOffSorceryTiming"],
         ["BLOCKERS_CONFIRMED", "state.combat"],
+        ["PERMANENT_HALF_UNLOCKED", "event.side"],
     ] as const)("%s varies %s", (type, path) => {
         expect(variedPaths(type).has(path)).toBe(true);
     });

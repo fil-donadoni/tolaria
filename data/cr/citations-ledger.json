@@ -30433,6 +30433,7 @@
         {"id":"701.3d","line":"* the battlefield (CR 303.4 / 701.3d — \"attach\"). Unapplies the aura's","sites":1,"status":"baseline"},
         {"id":"715.5","line":"describe(\"CR 715.5 — the alternative name may be chosen\", () => {","sites":1,"status":"baseline"},
         {"id":"113.1","line":"it(\"offers Dread Wight's granted {4} counter-removal on a paralyzed creature (CR 113.1, #728)\", () => {","sites":1,"status":"baseline"},
+        {"id":"709.5h","line":"// CR 709.5h — a door of a split permanent was unlocked.","sites":1,"status":"confirmed","ruleHash":"e91655dcdc7128d8"},
         {"id":"701.21a","line":"// The one place a chosen filtered sacrifice is executed (CR 701.21a).","sites":1,"status":"baseline"},
         {"id":"723.1","line":"* A Turn Control (CR 723.1) the Bot creates below the root whose controlled","sites":1,"status":"confirmed","ruleHash":"a85a5b36fe03755d"},
         {"id":"707.5","line":"* 707.5 requires (\"it doesn't enter the battlefield, and then become a copy\").","sites":1,"status":"baseline"},
