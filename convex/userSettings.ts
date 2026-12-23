@@ -21,12 +21,14 @@ import type { Doc, Id } from "./_generated/dataModel";
  */
 
 export type DensityPreference = "compact" | "comfortable" | "roomy";
-export type MotionPreference = "system" | "reduced";
+export type MotionPreference = "system" | "reduced" | "fast";
+export type EffectsPreference = "on" | "off";
 export type PreviewPreference = "computed" | "printed";
 
 export type UserSettingsPatch = {
     density?: DensityPreference;
     motion?: MotionPreference;
+    effects?: EffectsPreference;
     previewPreference?: PreviewPreference;
     autoOrderPrompts?: boolean;
     hotkeys?: Record<string, string>;
@@ -37,7 +39,12 @@ const densityValidator = v.union(
     v.literal("comfortable"),
     v.literal("roomy")
 );
-const motionValidator = v.union(v.literal("system"), v.literal("reduced"));
+const motionValidator = v.union(
+    v.literal("system"),
+    v.literal("reduced"),
+    v.literal("fast")
+);
+const effectsValidator = v.union(v.literal("on"), v.literal("off"));
 const previewPreferenceValidator = v.union(
     v.literal("computed"),
     v.literal("printed")
@@ -48,6 +55,7 @@ const hotkeysValidator = v.record(v.string(), v.string());
 const userSettingsValidator = v.object({
     density: v.optional(densityValidator),
     motion: v.optional(motionValidator),
+    effects: v.optional(effectsValidator),
     previewPreference: v.optional(previewPreferenceValidator),
     autoOrderPrompts: v.optional(v.boolean()),
     hotkeys: v.optional(hotkeysValidator),
@@ -63,6 +71,7 @@ export function projectUserSettings(
     return {
         density: row.density,
         motion: row.motion,
+        effects: row.effects,
         previewPreference: row.previewPreference,
         autoOrderPrompts: row.autoOrderPrompts,
         hotkeys: row.hotkeys,
@@ -101,6 +110,7 @@ export const updateUserSettings = mutation({
     args: {
         density: v.optional(densityValidator),
         motion: v.optional(motionValidator),
+        effects: v.optional(effectsValidator),
         previewPreference: v.optional(previewPreferenceValidator),
         autoOrderPrompts: v.optional(v.boolean()),
         hotkeys: v.optional(hotkeysValidator),

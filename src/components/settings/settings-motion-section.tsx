@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch } from "~/components/ui/switch";
 import { Panel, PanelHeader, PanelBody } from "~/components/ui/panel";
 import SettingsOptionGroup from "./settings-option-group";
 import { useUserPreferences } from "~/hooks/useUserPreferences";
@@ -15,7 +16,8 @@ import {
  * asks `useMotionAllowed` (issue #11672), the same two conditions.
  */
 export default function SettingsMotionSection() {
-    const { motion, setMotion, isLoading } = useUserPreferences();
+    const { motion, setMotion, effects, setEffects, isLoading } =
+        useUserPreferences();
     const [pending, setPending] = useState(false);
 
     function handleChange(next: MotionPreference) {
@@ -23,11 +25,16 @@ export default function SettingsMotionSection() {
         void setMotion(next).finally(() => setPending(false));
     }
 
+    function handleEffects(on: boolean) {
+        setPending(true);
+        void setEffects(on ? "on" : "off").finally(() => setPending(false));
+    }
+
     return (
         <Panel>
             <PanelHeader
                 title="Motion"
-                subtitle="Switches off every animation and transition — card flights, glows, fades, counters. Changes still happen, instantly. Applies when you choose Reduced or your OS asks for reduced motion."
+                subtitle="Reduced switches off every animation and transition — card flights, glows, fades, counters; changes still happen, instantly. Fast keeps them at half duration. Applies when you choose Reduced or your OS asks for reduced motion."
             />
             <PanelBody>
                 <SettingsOptionGroup
@@ -38,6 +45,22 @@ export default function SettingsMotionSection() {
                     onChange={handleChange}
                     disabled={isLoading || pending}
                 />
+                <label className="mt-4 flex items-center gap-3 text-sm">
+                    <Switch
+                        checked={effects === "on"}
+                        onCheckedChange={handleEffects}
+                        disabled={isLoading || pending}
+                    />
+                    <span>
+                        <span className="block font-medium">
+                            Visual effects
+                        </span>
+                        <span className="block text-text-muted">
+                            Card tilt and arrival glow. Off keeps every
+                            state-bearing animation.
+                        </span>
+                    </span>
+                </label>
             </PanelBody>
         </Panel>
     );

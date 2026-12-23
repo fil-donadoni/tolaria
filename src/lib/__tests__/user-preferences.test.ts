@@ -30,6 +30,15 @@ describe("applyDocumentPreferences", () => {
     });
 });
 
+describe("applyDocumentPreferences effects (issue #7428)", () => {
+    it("writes the fast motion rung and the effects switch onto the root", () => {
+        const root = { dataset: {} as DOMStringMap };
+        applyDocumentPreferences(root, "roomy", "fast", "off");
+        expect(root.dataset.motion).toBe("fast");
+        expect(root.dataset.effects).toBe("off");
+    });
+});
+
 describe("option lists", () => {
     it("every default value is present among its own option list", () => {
         expect(DENSITY_PREFERENCE_OPTIONS.map((o) => o.value)).toContain(

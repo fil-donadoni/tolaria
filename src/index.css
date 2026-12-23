@@ -1313,6 +1313,14 @@
     }
 }
 
+/* Settings → Effects Off (issue #7428): decorative-only layers. The JS-driven
+   ones (card tilt, arrival glow) also read `useEffectsAllowed`; this covers
+   the CSS-only ambient ones. State-bearing motion is never listed here. */
+[data-effects="off"] .arrival-glow,
+[data-effects="off"] [data-card-glare] {
+    display: none;
+}
+
 /* Hover-lift base: deck rows opt in by carrying `data-deck-row`. The lift is a
    transform (no layout shift) plus a shadow.
 
@@ -1810,6 +1818,21 @@
             --control-h: var(--control-h-coarse);
             --touch-min: var(--control-h-coarse);
         }
+    }
+
+    /* The Settings "fast" rung (issue #7428): one-shot durations at
+       `--motion-scale` (0.5) of their base. Declared BEFORE the OS
+       reduced-motion block and the "reduced" rule so both still win at equal
+       specificity (source order): fast can never override a collapse. Loops
+       (`--motion-breathe`, `--motion-ambient`) keep their period. */
+    [data-motion="fast"] {
+        --motion-scale: 0.5;
+        --motion-fast: calc(120ms * var(--motion-scale));
+        --motion-base: calc(200ms * var(--motion-scale));
+        --motion-slow: calc(320ms * var(--motion-scale));
+        --motion-sweep: calc(700ms * var(--motion-scale));
+        --motion-light: calc(900ms * var(--motion-scale));
+        --motion-ritual: calc(1700ms * var(--motion-scale));
     }
 
     /* Reduced motion collapses every named duration. Rules that read the

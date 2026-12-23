@@ -1,4 +1,5 @@
 import { useReducedMotion } from "motion/react";
+import { useEffectsAllowed } from "~/hooks/useEffectsAllowed";
 
 /**
  * One-shot gold emphasis played on a card that just changed zone (validated
@@ -11,7 +12,8 @@ import { useReducedMotion } from "motion/react";
  */
 export default function ArrivalGlow({ show }: { show: boolean }) {
     const reduceMotion = useReducedMotion();
-    if (!show || reduceMotion) return null;
+    const effectsAllowed = useEffectsAllowed();
+    if (!show || reduceMotion || !effectsAllowed) return null;
     return (
         <div
             aria-hidden

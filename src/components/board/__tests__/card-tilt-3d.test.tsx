@@ -14,6 +14,7 @@ vi.mock("motion/react", () => ({
     useReducedMotion: () => reduceMotion,
 }));
 
+import { setEffectsPreference } from "~/lib/effects-allowed";
 import CardTilt3D from "../card-tilt-3d";
 import { CARD_TILT } from "~/lib/board-motion";
 
@@ -432,5 +433,29 @@ describe("CardTilt3D under a tapped permanent's 90° rotation (#2551)", () => {
         expect(tiltInner().style.transform).toBe("");
         expect(glare().style.opacity).toBe("");
         expect(glare().style.background).toBe("");
+    });
+});
+
+describe("CardTilt3D with Effects off (issue #7428)", () => {
+    beforeEach(() => {
+        cleanup();
+        reduceMotion = false;
+    });
+
+    it("renders inert: a pointermove writes no tilt transform and no glare", () => {
+        setEffectsPreference("off");
+        try {
+            render(
+                <CardTilt3D>
+                    <div>card</div>
+                </CardTilt3D>
+            );
+            stubRect(tiltRoot(), { width: 100, height: 140 });
+            fireEvent.pointerMove(tiltRoot(), { clientX: 90, clientY: 10 });
+            expect(tiltInner().style.transform).toBe("");
+            expect(glare().style.opacity).toBe("");
+        } finally {
+            setEffectsPreference("on");
+        }
     });
 });
