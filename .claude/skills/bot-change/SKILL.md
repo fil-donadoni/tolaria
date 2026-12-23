@@ -51,7 +51,7 @@ Two invariants worth internalising:
 
 The most common way this skill is invoked is a one-line observation from a real
 game: _"it cast Damnation on an empty board"_, _"it chump-blocked for no
-reason"_, _"it never uses the sac outlet"_. Do NOT jump to a fix. Five steps,
+reason"_, _"it never uses the sac outlet"_. Do NOT jump to a fix. Six steps,
 in order, and the first is the one people skip.
 
 **A blunder ends up as an example, never as code** (ADR 0124 §5, ADR 0186
@@ -154,8 +154,9 @@ are positions a human said the bot must play correctly, and what removes the
 rule must keep answering them.
 
 **5. Pin it.** The reproduction from step 1 becomes a blade entry, tier `must`,
-in the same PR. That is what makes the answer to "impedisci che succeda ancora"
-a **yes** rather than a hope.
+in the same PR.
+
+**6. A new rule of behaviour** → `playbook-rule.md` (beside this file): one issue.
 
 ## Seams — what a change must touch
 
