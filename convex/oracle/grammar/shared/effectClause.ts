@@ -2684,7 +2684,7 @@ export type LibraryRouteIR =
           /**
            * "Put a land card from among them onto the battlefield tapped and
            * the rest into your graveyard" — the pick has no "You may": a card
-           * the filter admits MUST be taken (CR 608.2c), and the sentence
+           * the filter admits MUST be taken (CR 609.3), and the sentence
            * routes the rest itself.
            */
           readonly mandatory?: true;

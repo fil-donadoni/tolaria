@@ -45,7 +45,7 @@ const probe = (oracleText: string) =>
 const etb = (window: string, route: string) =>
     probe(`When this enchantment enters, ${window} ${route}`);
 
-describe("reveal, then a mandatory pick onto the battlefield — goldens (CR 401.4, CR 608.2c)", () => {
+describe("reveal, then a mandatory pick onto the battlefield — goldens (CR 608.2c, CR 609.3)", () => {
     it("Hit It!: a land card onto the battlefield tapped, the rest into the graveyard", () => {
         const text = `${HIT_IT_HASTE}\n${HIT_IT_TRIGGER}`;
         const definition = compiled(

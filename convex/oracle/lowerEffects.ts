@@ -10291,7 +10291,7 @@ function lowerLookDistribute(
         // casts it), and shows it by doing so: no reveal is lowered.
         const onto = route.pick.to === "battlefield";
         if (route.mandatory === true) {
-            // CR 608.2c — no "You may": a card the filter admits is taken
+            // CR 609.3 — no "You may": a card the filter admits is taken
             // (`optional` omitted, the keep clamped to what matches). CR
             // 701.20a — the window was revealed, so every card is shown.
             const op: Extract<EffectOp, { op: "lookDistribute" }> = {

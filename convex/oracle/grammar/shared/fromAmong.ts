@@ -277,7 +277,7 @@ const PICK_BATTLEFIELD_REST_GRAVEYARD = new RegExp(
 );
 
 /**
- * CR 608.2c + CR 401.4 — "Put a land card from among them onto the
+ * CR 608.2c + CR 701.20a — "Put a land card from among them onto the
  * battlefield tapped and the rest into your graveyard": the MANDATORY pick of
  * one card out of the window the sentence before revealed, and where the rest
  * go, in one sentence. `null` = the sentence prints no such route. Only a
