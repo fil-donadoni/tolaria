@@ -165,7 +165,8 @@ function sweepSelector(
     other: boolean,
     list: boolean,
     allowKeywordQualifier: boolean,
-    enteredThisTurn = false
+    enteredThisTurn = false,
+    allowAttacking = false
 ):
     | { readonly ok: true; readonly value: PermanentSweepSelector }
     | {
@@ -191,6 +192,7 @@ function sweepSelector(
                 ...(allowKeywordQualifier
                     ? ["excludeAbility", "requireAbility"]
                     : []),
+                ...(allowAttacking ? ["combatRole"] : []),
             ].includes(field)
         )
             return {
@@ -298,6 +300,21 @@ function sweepSelector(
     if (descriptor.token === true) filter.isToken = true;
     if (descriptor.nontoken === true) filter.isToken = false;
     if (enteredThisTurn) filter.enteredThisTurn = true;
+    // CR 508.1k — "attacking creatures": the live attacker role, the filter's
+    // `isAttacking` 1:1. Blocking (and "attacking or blocking") has no sweep
+    // field and refuses by name.
+    if (descriptor.combatRole !== undefined) {
+        if (
+            descriptor.combatRole.length !== 1 ||
+            descriptor.combatRole[0] !== "attacking"
+        )
+            return {
+                ok: false,
+                reason: 'only "attacking" is a combat role a sweep can name',
+                fragment: "combatRole",
+            };
+        filter.isAttacking = true;
+    }
     // CR 702.9a — "without flying": the exclusion the sweep filter names 1:1.
     if (descriptor.excludeAbility !== undefined)
         filter.excludeAbility = descriptor.excludeAbility;
@@ -563,11 +580,16 @@ export const controlledPluralRule: Rule<MassSubjectIR> = subGrammar(
                     span
                 );
         }
+        // CR 508.1k — "Other attacking creatures gain …" (Cecil, Redeemed
+        // Paladin): the qualified plural is the one site whose fixture names
+        // the attacker role.
         const selector = sweepSelector(
             descriptor.value,
             false,
             /, | and | or /.test(noun),
-            false
+            false,
+            false,
+            true
         );
         if (!selector.ok) return fail(selector.reason, selector.fragment);
         return ok({
