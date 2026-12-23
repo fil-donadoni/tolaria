@@ -20267,4 +20267,44 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 107.3 + CR 401.4 — the same counted window with a plain pick (the artifacts you control, "one of those cards"): the unfiltered keep over a runtime `count` look the canned smoke scenario does not size.
+    {
+        rule: "library top counted window",
+        card: {
+            oracleId: "545399a0-f1f5-40bc-bd40-038946df8ad7",
+            name: "Machinate",
+            manaCost: "{1}{U}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Look at the top X cards of your library, where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in any order.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Machinate",
+            types: ["Instant"],
+            manaCost: {
+                X: 1,
+                U: 2,
+            },
+            oracleText:
+                "Look at the top X cards of your library, where X is the number of artifacts you control. Put one of those cards into your hand and the rest on the bottom of your library in any order.",
+            effects: [
+                {
+                    op: "lookDistribute",
+                    keepTo: "hand",
+                    player: "controller",
+                    look: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: {
+                                type: ["Artifact"],
+                            },
+                        },
+                    },
+                    take: 1,
+                },
+            ],
+        },
+    },
 ]);
