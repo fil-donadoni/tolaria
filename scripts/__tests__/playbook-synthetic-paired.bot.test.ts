@@ -423,6 +423,9 @@ describe("paired flags (issue #12396)", () => {
             parsePlaybookSyntheticArgs([...field, "--classes", "pass"]).classes
         ).toBe("pass");
         expect(() =>
+            parsePlaybookSyntheticArgs([...field, "--classes", "pas"])
+        ).toThrow(/pas is not a Decision Class/);
+        expect(() =>
             parsePlaybookSyntheticArgs([
                 "paired-report",
                 "--run",

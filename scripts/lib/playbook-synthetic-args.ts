@@ -2,6 +2,7 @@
 // or a thrown usage error out.
 
 import { availableParallelism } from "node:os";
+import { decisionClassesOfText } from "../../convex/gre/ai/playbook/classGate";
 
 export const PLAYBOOK_SYNTHETIC_COMMANDS = [
     "sample",
@@ -240,6 +241,8 @@ export function parsePlaybookSyntheticArgs(
             args.policy = value(i++, flag);
         } else if (flag === "--classes") {
             args.classes = value(i++, flag);
+            // A wrong name fails here, not in every game of the arm.
+            decisionClassesOfText(args.classes);
         } else if (flag === "--guidance") {
             args.guidance = value(i++, flag);
         } else if (flag === "--kind") {

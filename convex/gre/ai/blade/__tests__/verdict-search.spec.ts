@@ -257,7 +257,7 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
             : selected.map((verdict) =>
                   log(searchVerdict(verdict, budgetOf(verdict.id), playbook))
               );
-        const budgetLine = `registry entries at their own budget and seeds, locked verdicts at ${iterations} iterations × ${DEFAULT_SEEDS.length} seeds`;
+        const budgetLine = `registry entries at their own budget and seeds, locked verdicts at ${iterations} iterations × ${DEFAULT_SEEDS.length} seeds${of > 1 ? `; SHARD ${index}/${of} ONLY, not the whole held-out side` : ""}`;
         const agreement = heldOut
             ? formatHeldOutPickAgreement(
                   rows,

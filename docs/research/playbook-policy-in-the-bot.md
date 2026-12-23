@@ -115,7 +115,7 @@ more than the Bot does and the root pull does not carry it across.
 
 With about 155 pairs only an effect of some 8 points could have shown. Games
 stopped at the limit leave the comparison, and the `with` arm loses more of
-them because it searches most decisions twice. Counting every undecided game
+them, probably because it searches most decisions twice (not measured). Counting every undecided game
 as not won gives −5.3 (−13.8 to +3.2) and −4.1 (−11.6 to +3.4): the outcome
 does not change.
 
@@ -148,7 +148,10 @@ Second run:
 | pass | 435/5065 (8.6%) | 336/419 (80.2%) | 64/419 (15.3%) | 19/419 (4.5%) |
 | **all** | 1513/9522 (15.9%) | 584/1386 (42.1%) | 535/1386 (38.6%) | 267/1386 (19.3%) |
 
-Neither run holds a mulligan decision.
+Neither run holds a mulligan decision. "All" also counts the classes the
+Policy has no proposal for, where no pick can move (blocks, resolution
+choices, optional payments, targeting): 898 decisions in the first run, 896
+in the second, 7 of them `protocol`.
 
 ## Exploratory: the change often is not the Policy's advice
 

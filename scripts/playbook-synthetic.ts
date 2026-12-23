@@ -652,6 +652,22 @@ function pairedReport(
         if (read.length === 0) throw new Error(`${r}: no paired games`);
         return read;
     });
+    // Runs are pooled over fits and seeds, never over what the arm read: two
+    // class lists or two stores are two measurements.
+    const read = runs.map((r) => {
+        const file = join(r, PAIRED_INPUTS_FILE);
+        if (!existsSync(file)) return "";
+        const { store, classes } = JSON.parse(readFileSync(file, "utf8")) as {
+            store?: string;
+            classes?: string;
+        };
+        return `store ${store ?? "-"}, classes ${classes ?? "all"}`;
+    });
+    if (new Set(read).size > 1) {
+        throw new Error(
+            `--also: the runs did not read the same inputs — ${[...new Set(read)].join(" / ")}`
+        );
+    }
     // A game is known by its id: the same one in two runs would be paired
     // across Policies and counted once.
     const arms = lines.map((l) => `${l.gameId} ${l.arm}`);
