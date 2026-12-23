@@ -4457,10 +4457,11 @@ function analyseSelectAtRandom(op: SelectAtRandomOp, req: Requirements): void {
  *  other form keeps the Op's skip. */
 function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
     if (
-        op.bind !== undefined &&
         "target" in op &&
         typeof op.target === "object" &&
-        isSourceRef(op.target)
+        "ref" in op.target &&
+        isSourceRef(op.target) &&
+        op.bind !== undefined
     )
         req.sourceMoveBindings.add(op.bind);
     if (analyseZonePickMove(op, req)) return;
@@ -13232,6 +13233,7 @@ function soleBoundSourceMove(
             op.op === "moveZone" &&
             "target" in op &&
             typeof op.target === "object" &&
+            "ref" in op.target &&
             isSourceRef(op.target) &&
             op.bind !== undefined
     );
