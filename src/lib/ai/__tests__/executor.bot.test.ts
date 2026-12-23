@@ -17,6 +17,7 @@ function fakeMutations() {
         summonCompanion: vi.fn().mockResolvedValue(null),
         turnPermanentFaceUp: vi.fn().mockResolvedValue(null),
         plotCard: vi.fn().mockResolvedValue(null),
+        unlockHalf: vi.fn().mockResolvedValue(null),
         foretellCard: vi.fn().mockResolvedValue(null),
         suspendCard: vi.fn().mockResolvedValue(null),
         announceCast: vi.fn().mockResolvedValue(null),
@@ -197,6 +198,21 @@ describe("executeMove (issue #110)", () => {
             cardInstanceId: "pillage",
         });
         // A special action is ONE mutation: no announce, no tap round-trip.
+        expect(m.announceCast).not.toHaveBeenCalled();
+        expect(m.tapForPayment).not.toHaveBeenCalled();
+    });
+
+    it("unlock-half → unlockHalf with the permanent and the side (CR 709.5e)", async () => {
+        const m = await run({
+            kind: "unlock-half",
+            cardInstanceId: "room",
+            side: "right",
+        });
+        expect(m.unlockHalf).toHaveBeenCalledWith({
+            ...GP,
+            cardInstanceId: "room",
+            side: "right",
+        });
         expect(m.announceCast).not.toHaveBeenCalled();
         expect(m.tapForPayment).not.toHaveBeenCalled();
     });

@@ -1,6 +1,6 @@
 # A PERMANENT split card is one permanent whose characteristics are DERIVED from its unlocked-designation set (CR 709.5 — every Room), and that set is CARRIED IN THE PRESENTED DEFINITION ID (amends ADR 0041, extends ADR 0121)
 
-**accepted; slice 1 built 2026-12-21** (issue #3363) — slices 2–3 not built.
+**accepted; slice 1 built 2026-12-21** (issue #3363), **slice 2 built 2026-12-23** (issue #3366) — slice 3 not built.
 
 ## Status
 
@@ -287,6 +287,26 @@ The codebase walk for slice 1 added two more things:
   to `baseTypes` / `baseSubtypes` / `baseStaticAbilities` after the identity
   write. So the write sets those bases too, or a Room would keep a locked
   door's keywords.
+
+## Slice 2 as built
+
+- **The special action** is the `unlock-half` Move (`cardInstanceId`, `side`),
+  one per locked half, gated by `canUnlockHalf` (`gre/unlock.ts`): control,
+  `isSorceryTimingFor`, no open payment or choice, the half's mana cost
+  affordable through `specialActionPaymentPlan`. The mutation is
+  `unlockHalf` (`convex/game.ts`); the controller's projection carries
+  `unlockableHalves`, rendered as one "Unlock … door" button per half.
+- **The designation write** is `setUnlockedHalves`: the lock-state id swap
+  IN PLACE through `rebuildCopiableValuesAndReplayOverlays`, the transform
+  idiom, so the permanent keeps its layers 2–7.
+- **CR 709.5f/5g** are the `unlockHalf` and `lockHalf` Ops. Two candidate
+  halves raise an option-pick naming them. The Verb Frames "unlock a locked
+  door of <target>" and "lock or unlock a door of <target>" (an
+  `optionChoice` between the two Ops) emit them, and "Room" is read as an
+  enchantment-type noun. Ghostly Keybearer and Keys to the House compile.
+- **The Bot's `must` entry waits for slice 3.** A blade spec names cards from
+  the catalogue, and no Room ships before Walk-In Closet. The search's choice
+  is pinned meanwhile by `unlockHalf.bot.test.ts` on the test Room.
 
 ## Consequences
 

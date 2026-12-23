@@ -116,6 +116,7 @@ export function movingCardIds(move: Move): string[] {
         case "plot":
         case "foretell":
         case "suspend":
+        case "unlock-half":
         case "activate-mana-ability":
             return [move.cardInstanceId];
         case "declare-attackers":

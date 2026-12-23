@@ -243,6 +243,9 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     suppressDamagePrevention: false,
     tapUntap: false,
     transform: false,
+    // CR 709.5f/5g — two candidate halves raise an option-pick.
+    unlockHalf: true,
+    lockHalf: true,
     unattach: false,
     winGame: false,
     loseGame: false,

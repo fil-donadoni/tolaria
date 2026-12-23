@@ -8,6 +8,7 @@
 //   play-land        → playCard
 //   summon-companion → summonCompanion (CR 116.2 / 702.139a, ADR 0064)
 //   turn-face-up     → turnPermanentFaceUp (CR 116.2b / 702.37e, issue #2705)
+//   unlock-half      → unlockHalf (CR 709.5e)
 //   cast-spell       → announceCast → selectTargets? [→ confirmTargets]
 //                      → tapArtifactForImprovise* → tapForPayment?
 //   activate-mana-ability → tapUntap (the doomed-source float) → selectSacrifice*
@@ -61,6 +62,9 @@ export type MoveMutations = {
     /** CR 116.2k / 702.170a — the plot special action. Per hand card; the
      *  plot cost is solved and paid server-side in this one call. */
     plotCard: (a: GP & { cardInstanceId: string }) => Promise<unknown>;
+    unlockHalf: (
+        a: GP & { cardInstanceId: string; side: "left" | "right" }
+    ) => Promise<unknown>;
     /** CR 116.2h / 702.143a — the foretell special action. Per hand card; the
      *  {2} is solved and paid server-side in this one call. */
     foretellCard: (a: GP & { cardInstanceId: string }) => Promise<unknown>;
@@ -599,6 +603,16 @@ export async function executeMove(
             await mutations.plotCard({
                 ...base,
                 cardInstanceId: move.cardInstanceId,
+            });
+            return;
+
+        // CR 709.5e — the unlock special action, same one-call shape: the
+        // unlock cost is auto-tapped server-side (`unlockHalf`, game.ts).
+        case "unlock-half":
+            await mutations.unlockHalf({
+                ...base,
+                cardInstanceId: move.cardInstanceId,
+                side: move.side,
             });
             return;
 

@@ -93,6 +93,7 @@ export const CLASS_OF_MOVE_KIND: Record<Move["kind"], DecisionClass> = {
     "summon-companion": "protocol",
     "turn-face-up": "protocol",
     plot: "protocol",
+    "unlock-half": "protocol",
     foretell: "protocol",
     suspend: "protocol",
     // CR 732.2a — a loop opens on an activation; the proposal is that

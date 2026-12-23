@@ -18,6 +18,7 @@ import type {
 export type { AttackManaTaxPayment, PileChoiceNotice, ChoiceAnnouncement };
 import type { SacrificeSelection } from "@convex/gre/sacrificeChoice";
 import type { FaceDownProducer } from "@convex/gre/faceDown";
+import type { SplitHalfSide } from "@convex/cards/splitCard";
 import type { WireCharacteristics } from "@convex/gre/wireCharacteristics";
 import type { GrantedAbilityOrigin } from "@convex/gre/activatedAbilities";
 import type { PermanentFilter } from "@convex/cards/filters";
@@ -737,6 +738,11 @@ export interface CardInstance {
      *  whether that cost is affordable. Only ever set on the controller's own
      *  projection. */
     canTurnFaceUp?: boolean;
+    /** CR 709.5e — the locked halves of this permanent split card the
+     *  controller may unlock right now (the unlock special action).
+     *  Server-derived (`unlockableHalvesOf`, `convex/gre/unlock.ts`); only ever
+     *  set on the controller's own projection. */
+    unlockableHalves?: SplitHalfSide[];
     /** CR 508.1d (issue #1972) — during declare attackers, this creature is
      *  required to attack and able to (printed, granted or this-turn
      *  requirement alike). Server-derived (`isRequiredAttacker`,

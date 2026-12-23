@@ -229,6 +229,31 @@ function requestSubtypeChoice(
     if (chosen === undefined) return "suspend"; // enqueued — wait
 }
 
+/** CR 709.5f/5g — the half the resolving controller chooses among
+ *  `candidates`: the only one without a prompt, else an `option-pick` naming
+ *  each half. `"suspend"` while the answer is pending; `undefined` for a
+ *  recorded answer that is no longer a candidate. */
+function chooseHalf(
+    ctx: SpellContext,
+    candidates: readonly ("left" | "right")[],
+    names: { left: string; right: string },
+    verb: "Unlock" | "Lock"
+): "left" | "right" | "suspend" | undefined {
+    if (candidates.length === 1) return candidates[0];
+    const chosen = ctx.requestOptionChoice({
+        playerId: ctx.controller,
+        // `requestOptionChoice` folds this Op's checkpointed position into
+        // the key, so a fixed id is unique.
+        choiceId: HALF_CHOICE_ID,
+        prompt: `${verb} which door?`,
+        options: candidates.map((side) => ({ id: side, label: names[side] })),
+    });
+    if (chosen === undefined) return "suspend";
+    return candidates.find((side) => side === chosen);
+}
+
+const HALF_CHOICE_ID = "half";
+
 type OpOf<K extends EffectOp["op"]> = Extract<EffectOp, { op: K }>;
 
 /** An executor's outcome: `undefined` = the Op ran (or was skipped per
@@ -7676,6 +7701,34 @@ export const OP_EXECUTORS: {
         if (!target) return;
         ctx.markAssignsNoCombatDamage(target);
     },
+    // CR 709.5f — unlock: the controller chooses a LOCKED half and the
+    // permanent gains that half's unlocked designation.
+    unlockHalf(ctx, op) {
+        const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
+        if (!target) return;
+        const lock = ctx.getHalfLockState(target);
+        // no-op (CR 609.3): not a permanent split card, or no locked half.
+        if (!lock || lock.locked.length === 0) return;
+        const side = chooseHalf(ctx, lock.locked, lock.names, "Unlock");
+        if (side === "suspend") return "suspend";
+        if (side === undefined) return;
+        ctx.unlockHalf(target, side);
+    },
+    // CR 709.5g — lock: the controller chooses an UNLOCKED half and the
+    // permanent loses that half's unlocked designation.
+    lockHalf(ctx, op) {
+        const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
+        if (!target) return;
+        const lock = ctx.getHalfLockState(target);
+        // no-op (CR 609.3): not a permanent split card, or no unlocked half.
+        if (!lock || lock.unlocked.length === 0) return;
+        const side = chooseHalf(ctx, lock.unlocked, lock.names, "Lock");
+        if (side === "suspend") return "suspend";
+        if (side === undefined) return;
+        ctx.lockHalf(target, side);
+    },
     // CR 701.27 / 712 (issue #1210, ADR 0067) — transform a permanent. A thin
     // declarative skin over the single SpellContext primitive `transform`,
     // ONE execution path (ADR 0045). CR 712.8a — the SAME toggle flips
@@ -9828,6 +9881,8 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     skipNextUntap: BATTLEFIELD_ONLY,
     tapUntap: BATTLEFIELD_ONLY,
     transform: BATTLEFIELD_ONLY,
+    unlockHalf: BATTLEFIELD_ONLY,
+    lockHalf: BATTLEFIELD_ONLY,
 };
 
 /** Wraps an object-acting executor so it acts on every card of the meld

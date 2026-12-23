@@ -44,6 +44,7 @@ export function rolloutMoveKindRank(move: Move): number {
         case "foretell":
         case "plot":
         case "suspend":
+        case "unlock-half":
         case "summon-companion":
             return 3;
         default:
