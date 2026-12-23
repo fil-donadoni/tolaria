@@ -1300,7 +1300,7 @@ export function chooseResolution(choice: OwedChoice): string[] {
         // duplicates; the rest go to the graveyard. The FALLBACK, not the
         // policy (issue #14198): the kind carries a candidate generator, so
         // the search picks the copy. `value` is the search's own candidate
-        // order (`withLegendKeepRank`, `bot-view.ts`), so both keep the same.
+        // order (`withLegendKeepRank`, `bot-view.ts`).
         case "legend-keep":
             return bestFirst(candidates)
                 .slice(0, min)

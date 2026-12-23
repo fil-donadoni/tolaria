@@ -3308,10 +3308,11 @@ function attachmentsOf(
 /** The copies a `legend-keep` choice (CR 704.5j) offers, the one the chooser
  *  most wants to keep first: the bigger body, then more counters (loyalty),
  *  then its own attachments over the other side's, then the copy it can use
- *  now (untapped, not summoning sick). Ties keep the battlefield order, so
- *  the ranking is the same in every world. It orders the search's candidates
- *  and it IS the live Brain's fallback (`bot-view.ts`), so the two cannot
- *  name different copies. */
+ *  now (untapped, not summoning sick), then the less damaged. Ties keep the
+ *  battlefield order, so the ranking is the same in every world. It orders the
+ *  search's candidates and is the live Brain's fallback (`bot-view.ts`): the
+ *  fallback names the copy the search opens with, and only a value the search
+ *  itself read can move the search off it. */
 export function legendKeepBestFirst(
     state: GameState,
     choice: PendingChoice
@@ -3326,13 +3327,15 @@ export function legendKeepBestFirst(
                 card,
                 keys: [
                     permanentWorth(state, card),
-                    Object.values(card.counters ?? {}).reduce(
-                        (sum, n) => sum + n,
+                    // A stun counter (CR 122.1d) only holds its bearer back.
+                    Object.entries(card.counters ?? {}).reduce(
+                        (sum, [kind, n]) => sum + (kind === "stun" ? -n : n),
                         0
                     ),
                     attached.mine.length - attached.theirs.length,
                     card.isTapped ? 0 : 1,
                     card.isSummoningSick ? 0 : 1,
+                    -(card.damageMarked ?? 0),
                 ],
             };
         });
