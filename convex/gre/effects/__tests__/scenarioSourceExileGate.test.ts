@@ -254,21 +254,14 @@ describe('"you may exile it. If you do" — a gate over the source move (CR 608.
             (script) => [...script, TAP_MOVED],
         ],
     ])(
-        "another Op reading the move's binding %s keeps the move's own skip (CR 400.7)",
+        "another Op reading the move's binding %s raises its own skip (CR 400.7)",
         (_label, widen) => {
             const plans = plansOf(widen(exileGate("hand")));
             expect(plans.map((p) => p.kind)).not.toContain("run");
             const skips = plans.flatMap((p) =>
                 p.kind === "skip" ? p.skips : []
             );
-            expect(
-                skips.some(
-                    (s) =>
-                        s.op?.op === "moveZone" &&
-                        "target" in s.op &&
-                        JSON.stringify(s.op.target) === '{"ref":"$source"}'
-                )
-            ).toBe(true);
+            expect(skips.some((s) => s.op?.op === "tapUntap")).toBe(true);
         }
     );
 

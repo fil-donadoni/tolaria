@@ -13238,46 +13238,17 @@ function soleBoundSourceMove(
     return found.length === 1 ? found[0]! : null;
 }
 
-/** The `$source` move with its binding dropped, once the gates over it are
- *  replaced by their bodies and nothing else in the WHOLE script reads it:
- *  the analysed copy then names no binding a later Op would read on a new
- *  object (CR 400.7). A binding still read keeps the move as authored, and
- *  `analyseSourceMove` keeps its skip. */
-function dropUnreadMoveBinding(
+/** The `$source` move with its binding dropped, once a gate over it is
+ *  replaced by its body: the analysed copy then names no binding, and
+ *  `analyseSourceMove` models the move. Any OTHER read of the binding stays in
+ *  the analysed script and raises its own skip (a ref no seed answers), so the
+ *  plan never runs on a binding it dropped. */
+function dropGatedMoveBinding(
     ops: readonly EffectOp[],
-    move: SourceMoveOp,
-    script: readonly EffectOp[]
+    move: SourceMoveOp
 ): readonly EffectOp[] {
-    const rest = ops.filter((op) => op !== move);
-    if (JSON.stringify(rest).includes(`"${move.bind}"`)) return ops;
-    const reads = JSON.stringify(script).split(`"${move.bind}"`).length - 1;
-    // The move's own `bind` and the gates just flattened away are the only
-    // places the authored script names it.
-    if (reads !== 1 + countGatesOver(script, move.bind)) return ops;
     const { bind: _bind, ...unbound } = move;
     return ops.map((op) => (op === move ? (unbound as EffectOp) : op));
-}
-
-/** How many `if` gates, at any depth, ask only whether `bind` holds anything
- *  (`boundMatchesFilter` over it with an empty filter). One with an `else` is
- *  never flattened, and keeps its own runtime-binding skip
- *  (`isSourceMoveGate`) whatever the move's binding becomes. */
-function countGatesOver(ops: readonly EffectOp[], bind: string): number {
-    let n = 0;
-    for (let i = 0; i < ops.length; i++) {
-        const op = ops[i]!;
-        if (op.op !== "if") continue;
-        const p = op.predicate;
-        if (
-            "boundMatchesFilter" in p &&
-            p.boundMatchesFilter.ref === bind &&
-            Object.keys(p.filter).length === 0
-        )
-            n++;
-        n += countGatesOver(op.then, bind);
-        if (op.else !== undefined) n += countGatesOver(op.else, bind);
-    }
-    return n;
 }
 
 /**
@@ -13287,8 +13258,8 @@ function countGatesOver(ops: readonly EffectOp[], bind: string): number {
  * dies, you may exile it. If you do, <body>" is the same gate over a
  * `moveZone` of `$source` (`soleBoundSourceMove`): the canned run seeds the
  * card where the move finds it, so the move happens and the gate holds; the
- * move's binding is then dropped from the analysed copy when nothing else
- * reads it (`dropUnreadMoveBinding`), so `analyseSourceMove` models it. The branch planner
+ * move's binding is then dropped from the analysed copy
+ * (`dropGatedMoveBinding`), so `analyseSourceMove` models it. The branch planner
  * reads every reachable `if`, and a gate over the sacrifice's binding is not
  * a predicate it can decide, so the script would fall back to a skip; with
  * the gate replaced by its body, the enclosing branch (a costless "you may")
@@ -13308,7 +13279,7 @@ function flattenNestedSacrificeGates(
         let here =
             consumed === null ? ops : flattenSacrificeGates(ops, consumed);
         if (moved !== null && here !== ops)
-            here = dropUnreadMoveBinding(here, moved, effects);
+            here = dropGatedMoveBinding(here, moved);
         let changed = here !== ops;
         const out = here.map((op) => {
             if (op.op !== "if") return op;
