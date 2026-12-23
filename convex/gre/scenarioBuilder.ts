@@ -26,7 +26,11 @@ import {
 } from "../cards";
 import { declaresLayer2to5StaticEffect } from "../cards/registry";
 import { INSET_SPELL_KINDS, insetSpellDefinitionId } from "../cards/insetSpell";
-import { splitSideOfDefinitionId } from "../cards/splitCard";
+import {
+    lockStateOfDefinitionId,
+    splitSideOfDefinitionId,
+} from "../cards/splitCard";
+import { halfLockStateOf, setUnlockedHalves } from "./unlock";
 import { isTwinDefinitionId, parentIdOfTwin } from "../cards/twinId";
 import { modalBackFaceParentId } from "../cards/modalDfc";
 import {
@@ -4201,6 +4205,21 @@ export function buildStateFromScenario(
                         );
                     }
                 }
+                // CR 709.5c — the doors this Room holds unlocked. A name
+                // places the parent, both unlocked; the designations ride the
+                // presented id (ADR 0123 §1), so the engine's own in-place
+                // swap re-presents it, after any copy (a copied Room keeps
+                // its own designations, CR 707.2). The unlock events it
+                // queues are dropped with the rest of placement's.
+                if (entry.unlockedDoors !== undefined) {
+                    const room = instance as CardInstanceState;
+                    if (!halfLockStateOf(room)) {
+                        throw new Error(
+                            `buildStateFromScenario: "${entry.name}" has unlockedDoors but is not a face-up permanent split card (CR 709.5c).`
+                        );
+                    }
+                    setUnlockedHalves(state, room, entry.unlockedDoors);
+                }
                 // CR 303.4 / 701.3 — queue this Aura/Equipment for
                 // attachment; the host is resolved by name after every card
                 // is placed (it may be listed later in `spec.cards`).
@@ -4263,11 +4282,14 @@ export function buildStateFromScenario(
             : getCardByName(hostName).id;
         const owner = state.players.find((pl) => pl.id === ownerId);
         const opp = state.players.find((pl) => pl.id !== ownerId);
+        // CR 709.5c — a Room is named by its parent whatever doors it holds.
+        const hostedId = (c: CardInstanceState) => {
+            const id = (c.card as { id?: string }).id ?? "";
+            return lockStateOfDefinitionId(id)?.parentId ?? id;
+        };
         const findHost = (pl: PlayerState | undefined) =>
             pl?.battlefield.find(
-                (c) =>
-                    c.id !== aura.id &&
-                    (c.card as { id?: string }).id === hostDefId
+                (c) => c.id !== aura.id && hostedId(c) === hostDefId
             );
         const host = findHost(owner) ?? findHost(opp);
         if (host) aura.attachedTo = host.id;
@@ -6773,7 +6795,12 @@ function displayNameForDefId(defId: string, isToken: boolean): string {
         }
         return defId;
     }
-    const def = tryGetDefinition(defId);
+    // CR 709.5c — a Room's lock state is a synthesized id whose name is its
+    // unlocked doors' alone (none for neither); the entry names the parent
+    // and carries the doors in `unlockedDoors`.
+    const def = tryGetDefinition(
+        lockStateOfDefinitionId(defId)?.parentId ?? defId
+    );
     if (!def) {
         throw new Error(
             `specFromState: definition "${defId}" is not in the runtime registry.`
@@ -7880,6 +7907,10 @@ function lowerCard(
         // under a face-down mask, where the face-down branch above already
         // reported what it could not carry.
         if (transformed && !card.faceDown) entry.transformed = true;
+        // CR 709.5c — the doors a Room holds, read off the lock-state id it
+        // presents (ADR 0123 §1); the parent id itself is both, the default.
+        const lockState = lockStateOfDefinitionId(presentedDefId(card));
+        if (lockState) entry.unlockedDoors = lockState.unlocked;
 
         if (card.attachedTo) {
             const host = state.players[0].battlefield
