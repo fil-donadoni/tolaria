@@ -42,7 +42,7 @@ describe("It gains haste after a return (CR 400.7j, CR 611.2a, CR 603.7a)", () =
         expect(sortKeys(out.definition)).toEqual(sortKeys(fixture.expected));
     });
 
-    it("a non-permanent card type is no reanimation target by its subtype", () => {
+    it("a subtype outside the artifact types is no reanimation target (an Aura)", () => {
         // "Aura" is an enchantment subtype, outside the artifact reading.
         expect(
             creature(

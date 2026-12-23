@@ -836,13 +836,6 @@ function lowerCounterAmount(
 const ACTED_ON_PERMANENT_TYPES: ReadonlySet<string> = new Set(PERMANENT_TYPES);
 
 /**
- * CR 110.4 — "permanent card": the list naming EVERY permanent card type, and
- * only those. A shorter list is ambiguous here — "artifact creature card" and
- * "artifact or enchantment card" announce the same shape — but no card stacks
- * all six types as adjectives, so the full list is the "permanent" noun's OR
- * and each card it admits can enter the battlefield.
- */
-/**
  * CR 205.3g + CR 110.4 — "target Vehicle card": a card named by an artifact
  * subtype only is an artifact card, a permanent card, so it can enter the
  * battlefield (the requirement's own type is the plain "card").
@@ -857,6 +850,13 @@ function namesArtifactSubtypeCard(requirement: TargetRequirement): boolean {
     );
 }
 
+/**
+ * CR 110.4 — "permanent card": the list naming EVERY permanent card type, and
+ * only those. A shorter list is ambiguous here — "artifact creature card" and
+ * "artifact or enchantment card" announce the same shape — but no card stacks
+ * all six types as adjectives, so the full list is the "permanent" noun's OR
+ * and each card it admits can enter the battlefield.
+ */
 function namesEveryPermanentType(types: readonly string[]): boolean {
     return (
         types.length === ACTED_ON_PERMANENT_TYPES.size &&
@@ -5788,7 +5788,9 @@ function lowerSentenceBody(
             // a sentence put ONE card onto the battlefield names the permanent
             // it became: the move is given the `bind` the body captures.
             const introducedByEarlier =
-                sentence.referent === "it" && sentence.destination === "hand"
+                sentence.referent === "it" &&
+                sentence.destination === "hand" &&
+                sentence.timing === "next-end-step"
                     ? (walk.introduced ?? soleMovedObject(walk))
                     : null;
             if (introducedByEarlier !== null) {
