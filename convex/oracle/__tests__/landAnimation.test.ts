@@ -192,6 +192,98 @@ describe("a land animating itself (CR 205.1b, 611.1)", () => {
         );
     });
 
+    // CR 611.2a + CR 113.1a + CR 603.2 — the duration printed FIRST, and a
+    // quoted TRIGGERED ability whose sentence ends inside the quotation marks.
+    it("compiles a leading duration and a quoted trigger — Den of the Bugbear", () => {
+        const text =
+            "If you control two or more other lands, this land enters tapped.\n{T}: Add {R}.\n{3}{R}: Until end of turn, this land becomes a 3/2 red Goblin creature with \"Whenever this creature attacks, create a 1/1 red Goblin creature token that's tapped and attacking.\" It's still a land.";
+        const card = land(
+            "Den of the Bugbear",
+            text,
+            "f451b8f0-1ff5-4e8d-9f30-9352d83ed687"
+        );
+        const EFFECT_TEXT =
+            "{3}{R}: Until end of turn, this land becomes a 3/2 red Goblin creature with \"Whenever this creature attacks, create a 1/1 red Goblin creature token that's tapped and attacking.\" It's still a land.";
+        const GRANTED =
+            "Whenever this creature attacks, create a 1/1 red Goblin creature token that's tapped and attacking.";
+        expect(sortKeys(compiled(card))).toEqual(
+            sortKeys({
+                name: "Den of the Bugbear",
+                types: ["Land"],
+                oracleText: text,
+                entersTappedUnlessControls: {
+                    kind: "controls",
+                    filter: { types: ["Land"], excludeSource: true },
+                    atMost: 1,
+                },
+                activatedAbilities: [
+                    {
+                        id: "den-of-the-bugbear-mana",
+                        oracleText: "{T}: Add {R}.",
+                        cost: { tap: true },
+                        useStack: false,
+                        manaProduced: { R: 1 },
+                    },
+                    {
+                        id: "den-of-the-bugbear-ability-2",
+                        oracleText: EFFECT_TEXT,
+                        cost: { mana: { X: 3, R: 1 } },
+                        useStack: true,
+                        animatesSelf: true,
+                        effects: [
+                            {
+                                op: "animate",
+                                target: { ref: "$source" },
+                                power: 3,
+                                toughness: 2,
+                                subtype: "Goblin",
+                                colors: ["R"],
+                                duration: EOT,
+                            },
+                            {
+                                op: "grantAbility",
+                                target: { ref: "$source" },
+                                grantedTriggeredId: "den-of-the-bugbear-grant",
+                                duration: EOT,
+                            },
+                        ],
+                    },
+                ],
+                // CR 508.4 — the granted attack trigger's token enters tapped
+                // and attacking.
+                triggerGrantDescriptors: [
+                    {
+                        id: "den-of-the-bugbear-grant",
+                        oracleText: GRANTED,
+                        head: { kind: "attacks" },
+                        effects: [
+                            {
+                                op: "createToken",
+                                token: {
+                                    name: "Goblin",
+                                    types: ["Creature"],
+                                    subtypes: ["Goblin"],
+                                    power: 1,
+                                    toughness: 1,
+                                    colors: ["R"],
+                                    entersTapped: true,
+                                    entersAttacking: true,
+                                },
+                                controller: "controller",
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    it("refuses a leading duration other than end of turn", () => {
+        const text =
+            "{T}: Add {R}.\n{3}{R}: Until your next turn, this land becomes a 3/2 red Goblin creature with haste. It's still a land.";
+        expect(refusedAt(land("Den of the Bugbear", text, "x")).length).toBe(1);
+    });
+
     it("refuses a quoted ability that is not readable", () => {
         const text =
             '{1}{B}: This land becomes a 1/1 black Skeleton creature with "{B}: Frobnicate this creature" until end of turn. It\'s still a land.';
