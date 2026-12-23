@@ -354,13 +354,15 @@ function branchPlannerProves(site: ScriptSite): boolean {
 }
 
 /** The card-dependent skips of every script in a definition, with forms.
- *  `consultBranches` lets the branch planner clear a script it proves (the
- *  gate); a golden fixture's forms are read without it, so a fixture keeps
- *  exhibiting every form its script holds whoever else that form covers. */
+ *  `covered` (the gate's fixture forms) lets the branch planner clear a
+ *  script whose only skips no fixture covers are raised on an `if` — the
+ *  operands it sizes by building a world per outcome — and that it proves.
+ *  A golden fixture's forms are read without it, so a fixture keeps
+ *  exhibiting every form its script holds. */
 function cardDependentSkips(
     definition: CompiledDefinition,
     rebuiltTriggers: readonly RebuiltTrigger[],
-    consultBranches = false
+    covered?: ReadonlySet<string>
 ): { skip: SmokeSkip; form: string }[] {
     const found: { skip: SmokeSkip; form: string }[] = [];
     for (const site of collectScripts(definition, rebuiltTriggers)) {
@@ -379,29 +381,33 @@ function cardDependentSkips(
             continue;
         }
         if (plan.kind !== "skip") continue;
-        if (
-            !plan.skips.some(
-                (skip) => SMOKE_SKIP_CLASS[skip.code] === "card-dependent"
-            )
-        )
-            continue;
-        let proven = false;
-        try {
-            proven = consultBranches && branchPlannerProves(site);
-        } catch {
-            // A throw proves nothing: the single-scenario skips stand.
-            proven = false;
-        }
-        if (proven) continue;
-        for (const skip of plan.skips) {
-            if (SMOKE_SKIP_CLASS[skip.code] !== "card-dependent") continue;
-            found.push({
+        const siteFound = plan.skips
+            .filter((skip) => SMOKE_SKIP_CLASS[skip.code] === "card-dependent")
+            .map((skip) => ({
                 skip,
                 form: smokeSkipForm(skip, site.targetRequirement),
-            });
-        }
+            }));
+        const open = siteFound.filter(({ form }) => !covered?.has(form));
+        if (
+            covered !== undefined &&
+            open.length > 0 &&
+            open.every(({ skip }) => skip.op?.op === "if") &&
+            branchPlannerProvesSafely(site)
+        )
+            continue;
+        found.push(...siteFound);
     }
     return found;
+}
+
+/** `branchPlannerProves`, a throw read as no proof: the single-scenario skips
+ *  stand. */
+function branchPlannerProvesSafely(site: ScriptSite): boolean {
+    try {
+        return branchPlannerProves(site);
+    } catch {
+        return false;
+    }
 }
 
 const fixtureFormsCache = new WeakMap<
@@ -723,7 +729,7 @@ export function runGates(input: GateInput): GateResult {
         for (const { skip, form } of cardDependentSkips(
             definition,
             rebuiltTriggers,
-            true
+            covered
         )) {
             if (covered.has(form) || seen.has(skip.reason)) continue;
             seen.add(skip.reason);

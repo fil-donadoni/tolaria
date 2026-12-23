@@ -5368,6 +5368,16 @@
         "source": "compiled"
     },
     {
+        "name": "Arterial Flow",
+        "scryfallId": "13c41212-9f16-48e0-8c4b-985ce331164b",
+        "oracleId": "f5e2fb92-4678-410c-8c83-42aead9d29d3",
+        "firstSet": "rix",
+        "firstPrintId": "13c41212-9f16-48e0-8c4b-985ce331164b",
+        "firstPrintSet": "rix",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Artful Dodge",
         "scryfallId": "de6ce6aa-e19f-4299-9807-e68920e63c73",
         "oracleId": "c174dcbb-03a0-439c-b3d8-ed61bd46dc67",
@@ -17573,6 +17583,16 @@
         "firstPrintId": "c20edb71-aa1d-437b-bcfb-953efbe45150",
         "firstPrintSet": "pcy",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Chilling Trap",
+        "scryfallId": "60f9adfd-a940-4d62-894b-84f17c693a10",
+        "oracleId": "7ac49129-7da2-4729-b48c-b6da279c212e",
+        "firstSet": "znr",
+        "firstPrintId": "60f9adfd-a940-4d62-894b-84f17c693a10",
+        "firstPrintSet": "znr",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -35012,6 +35032,16 @@
         "source": "compiled"
     },
     {
+        "name": "Failed Fording",
+        "scryfallId": "62bbe11b-e959-4080-98ac-09bd57519c00",
+        "oracleId": "fe4bbe82-1d6b-4f3d-8cc0-f6df22d9e9fb",
+        "firstSet": "otj",
+        "firstPrintId": "62bbe11b-e959-4080-98ac-09bd57519c00",
+        "firstPrintSet": "otj",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Failed Inspection",
         "scryfallId": "f8900f91-cb17-4f99-a5ce-15819369beb8",
         "oracleId": "e4fbf952-de3b-4cbd-848a-37041f337e06",
@@ -42530,6 +42560,16 @@
         "firstSet": "hob",
         "firstPrintId": "ce254758-c928-4b43-a952-13fac1845668",
         "firstPrintSet": "hob",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Giant's Ire",
+        "scryfallId": "046fa2db-4c73-401a-b9a4-b039554be625",
+        "oracleId": "73d175b3-f0dc-4599-8702-2967a8ead06a",
+        "firstSet": "lrw",
+        "firstPrintId": "046fa2db-4c73-401a-b9a4-b039554be625",
+        "firstPrintSet": "lrw",
         "rarity": "common",
         "source": "compiled"
     },
@@ -51365,6 +51405,16 @@
         "firstPrintId": "e2d88e6c-4aa8-4175-9f5d-a4c0182cdf74",
         "firstPrintSet": "xln",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Huatli's Spurring",
+        "scryfallId": "a19440e2-855f-4f60-a443-b99500394611",
+        "oracleId": "8bba7c7d-6110-4d7f-8b28-3c5b9d3448df",
+        "firstSet": "xln",
+        "firstPrintId": "a19440e2-855f-4f60-a443-b99500394611",
+        "firstPrintSet": "xln",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -76345,6 +76395,16 @@
         "firstPrintSet": "drk"
     },
     {
+        "name": "Peppersmoke",
+        "scryfallId": "568586ca-8a02-4a77-bd65-c0b4a74c429d",
+        "oracleId": "071733a2-6dc6-4b6e-8ed6-a130d14657fd",
+        "firstSet": "lrw",
+        "firstPrintId": "568586ca-8a02-4a77-bd65-c0b4a74c429d",
+        "firstPrintSet": "lrw",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Peregrine Drake",
         "scryfallId": "4951863f-1c16-4d09-ba9a-f57dc3d81a20",
         "oracleId": "0bd67481-6bd9-48d6-92bd-8933b5ea1eae",
@@ -84907,6 +84967,16 @@
         "source": "compiled"
     },
     {
+        "name": "Resourceful Return",
+        "scryfallId": "32f57d0b-ab6a-4074-885d-678659729b8a",
+        "oracleId": "952ef791-5c89-4965-9f34-0228acb18bc4",
+        "firstSet": "aer",
+        "firstPrintId": "32f57d0b-ab6a-4074-885d-678659729b8a",
+        "firstPrintSet": "aer",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Rest in Peace",
         "scryfallId": "37c2b1d1-faa0-40fd-82f4-216604ce7635",
         "oracleId": "087f9ad7-e74f-40e2-8102-1ed2925d0418",
@@ -86975,6 +87045,16 @@
         "firstSet": "tmp",
         "firstPrintId": "9a686ed6-fc13-4882-b56c-667f556d9804",
         "firstPrintSet": "tmp",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Rootgrapple",
+        "scryfallId": "0fe6051f-6252-4ad1-90ab-d21705a708d1",
+        "oracleId": "d6cd8c51-dd5b-4037-b6ae-1776e3743338",
+        "firstSet": "lrw",
+        "firstPrintId": "0fe6051f-6252-4ad1-90ab-d21705a708d1",
+        "firstPrintSet": "lrw",
         "rarity": "common",
         "source": "compiled"
     },
@@ -103891,6 +103971,16 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Stream of Unconsciousness",
+        "scryfallId": "54ba05db-6b09-4b6a-b7fe-13c1e1058e25",
+        "oracleId": "7da64f81-64d0-4019-a208-9ee8b6782d85",
+        "firstSet": "mor",
+        "firstPrintId": "54ba05db-6b09-4b6a-b7fe-13c1e1058e25",
+        "firstPrintSet": "mor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Streambed Aquitects",
         "scryfallId": "aed908f4-630c-4f3c-9e61-4725b88b93ff",
         "oracleId": "61251125-1379-43e9-8fb1-ce03ca399083",
@@ -103926,6 +104016,16 @@
         "firstPrintId": "271424ac-1f2b-4419-baca-bc9f0a862221",
         "firstPrintSet": "pip",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Strength of Arms",
+        "scryfallId": "52c5c5cf-0ed6-4953-a03a-af51038e3f54",
+        "oracleId": "40ff84c7-cd72-49a6-86ba-a8d23c819ee7",
+        "firstSet": "soi",
+        "firstPrintId": "52c5c5cf-0ed6-4953-a03a-af51038e3f54",
+        "firstPrintSet": "soi",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -105507,6 +105607,16 @@
         "firstPrintSet": "mom"
     },
     {
+        "name": "Surge of Thoughtweft",
+        "scryfallId": "e0b61fb2-11e5-45ae-873d-85f79f161950",
+        "oracleId": "76aea8c6-3bab-45e9-afb4-65e5597bb2fa",
+        "firstSet": "lrw",
+        "firstPrintId": "e0b61fb2-11e5-45ae-873d-85f79f161950",
+        "firstPrintSet": "lrw",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Surgespanner",
         "scryfallId": "1d5b00cb-ebc3-44e8-970d-724150eb7876",
         "oracleId": "3f15349a-6ac6-4091-95a3-ae9f593e4650",
@@ -106706,6 +106816,16 @@
         "firstPrintId": "66fbde22-d98d-4f12-b4d8-1bad2a9878b2",
         "firstPrintSet": "m19",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Taken by Nightmares",
+        "scryfallId": "f858d83d-a13e-4ffa-a91d-d695e5e5d71a",
+        "oracleId": "e5557c9f-e4c2-41af-9fcc-371409e1dec6",
+        "firstSet": "woe",
+        "firstPrintId": "f858d83d-a13e-4ffa-a91d-d695e5e5d71a",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -108061,6 +108181,16 @@
         "source": "compiled"
     },
     {
+        "name": "Temporal Machinations",
+        "scryfallId": "9ba8df17-ab81-4e28-b274-ad38aa2899b3",
+        "oracleId": "f0adab66-c3fe-4989-b7c8-ab7bdc7f0fd1",
+        "firstSet": "dom",
+        "firstPrintId": "9ba8df17-ab81-4e28-b274-ad38aa2899b3",
+        "firstPrintSet": "dom",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Temporal Manipulation",
         "scryfallId": "b3964160-79d6-4cdd-8b43-7a8f5dde9da7",
         "oracleId": "6b6ac99a-7548-4cad-9fe5-ea611618ab9e",
@@ -108659,6 +108789,16 @@
         "firstSet": "nph",
         "firstPrintId": "fff5a09e-9276-44b8-b374-4b84aebd47cc",
         "firstPrintSet": "nph",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Tezzeret's Simulacrum",
+        "scryfallId": "7eacfeec-a341-45bc-bf95-e3df0094505a",
+        "oracleId": "dd886509-7455-4c8f-976f-0f5fafcb97be",
+        "firstSet": "aer",
+        "firstPrintId": "7eacfeec-a341-45bc-bf95-e3df0094505a",
+        "firstPrintSet": "aer",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -115364,6 +115504,16 @@
         "firstPrintId": "fff118a5-765b-4ba1-8f12-ce6f24b2459b",
         "firstPrintSet": "ths",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Unlicensed Disintegration",
+        "scryfallId": "16ad8f86-7860-4896-a161-07bf347bbd5b",
+        "oracleId": "eaa2ff39-c3cf-428b-a2f1-a6a99a2c806b",
+        "firstSet": "kld",
+        "firstPrintId": "16ad8f86-7860-4896-a161-07bf347bbd5b",
+        "firstPrintSet": "kld",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
