@@ -2074,7 +2074,8 @@ export function matchesPlayerTargetFilters(
     // `selectTarget`'s "Players have no color" throw.
     if (
         pendingTarget.colorFilter !== undefined ||
-        pendingTarget.colorFilterAny !== undefined
+        pendingTarget.colorFilterAny !== undefined ||
+        pendingTarget.colorCountFilter !== undefined
     ) {
         return false;
     }

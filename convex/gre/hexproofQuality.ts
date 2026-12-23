@@ -94,7 +94,8 @@ export function hasHexproofQuality(
     }
 }
 
-function colorCount(colors: ReadonlyArray<Color>): number {
+/** CR 105.2 — how many of the five colours a colour list names. */
+export function colorCount(colors: ReadonlyArray<Color>): number {
     return new Set(colors.filter((c) => FIVE_COLORS.has(c))).size;
 }
 

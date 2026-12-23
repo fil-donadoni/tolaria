@@ -1574,6 +1574,7 @@ export const PENDING_TARGET_FILTER_KEYS = {
     controller: true,
     colorFilter: true,
     colorFilterAny: true,
+    colorCountFilter: true,
     subtypeFilter: true,
     typeOrSubtypeFilter: true,
     supertypeFilter: true,
@@ -21991,6 +21992,14 @@ export function buildSpellContext(
                 count,
                 selected: [],
                 kind: "retarget",
+                // CR 115.7a — the new target must be legal: every
+                // permanent-kind filter the accepting site reads, through the
+                // registry; the hand-normalised fields below go on top (as in
+                // `requestCopyRetargetOn`).
+                ...(lowerPermanentFilters(
+                    requirement,
+                    item.chosenX
+                ) as Partial<PendingTarget>),
                 ...(requirement.colorFilter
                     ? { colorFilter: requirement.colorFilter }
                     : {}),
