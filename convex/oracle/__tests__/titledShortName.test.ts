@@ -100,10 +100,8 @@ describe("titled shortened name — refusals (CR 201.5c)", () => {
         [
             "Target creature gets +3/+0 until end of turn. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
         ],
-        // the chosen creature followed by another body
-        [
-            "Choose up to one other target creature. When it dies this turn, manifest dread.",
-        ],
+        // the chosen creature followed by another sentence than its watch
+        ["Choose up to one other target creature. You gain 2 life."],
         // the chosen creature alone
         ["Choose up to one other target creature."],
         // the chosen creature behind another sentence
