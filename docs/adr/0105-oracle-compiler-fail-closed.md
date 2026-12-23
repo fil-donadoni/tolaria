@@ -214,7 +214,9 @@ because the Grammar Rule that emitted the clause carries its fixtures. A
 card-dependent skip raised on an `if` — an operand the single canned scenario
 cannot size, "if you control a <kind>" — is also cleared when the branch
 planner (`planSmokeBranches`) runs the script, one world per outcome, with no
-card-dependent skip left (issue #6747). Measured
+card-dependent skip left (issue #6747). An outcome whose taken branches hold
+no Op runs too, on a board seeded for the branches not taken, and asserts they
+changed nothing (issue #6748). Measured
 before the amendment: 711 of 823 quarantined cards were smoke skips, 395 of
 them the `$source` class.
 
