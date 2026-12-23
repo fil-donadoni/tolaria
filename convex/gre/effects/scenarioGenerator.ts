@@ -13258,8 +13258,10 @@ function dropUnreadMoveBinding(
     return ops.map((op) => (op === move ? (unbound as EffectOp) : op));
 }
 
-/** How many `else`-less `if` gates, at any depth, ask only whether `bind`
- *  holds anything (`boundMatchesFilter` over it with an empty filter). */
+/** How many `if` gates, at any depth, ask only whether `bind` holds anything
+ *  (`boundMatchesFilter` over it with an empty filter). One with an `else` is
+ *  never flattened, and keeps its own runtime-binding skip
+ *  (`isSourceMoveGate`) whatever the move's binding becomes. */
 function countGatesOver(ops: readonly EffectOp[], bind: string): number {
     let n = 0;
     for (let i = 0; i < ops.length; i++) {
@@ -13267,7 +13269,6 @@ function countGatesOver(ops: readonly EffectOp[], bind: string): number {
         if (op.op !== "if") continue;
         const p = op.predicate;
         if (
-            op.else === undefined &&
             "boundMatchesFilter" in p &&
             p.boundMatchesFilter.ref === bind &&
             Object.keys(p.filter).length === 0
