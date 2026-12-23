@@ -12,16 +12,19 @@ import {
     modelCall,
     movedDecisions,
     ownerCall,
+    pairedDifference,
     pairedOwnerSample,
     wilson,
     type PairedLine,
 } from "../lib/playbook-synthetic-paired";
 import {
+    FIELD_FOCUS,
     PAIRED_SEED,
     parsePlaybookSyntheticArgs,
     SYNTHETIC_SEED,
 } from "../lib/playbook-synthetic-args";
-import type { SampledRow } from "../lib/playbook-synthetic";
+import { planFieldGames, type SampledRow } from "../lib/playbook-synthetic";
+import type { SeatedDeck } from "../lib/playbook-synthetic-decks";
 
 function decision(
     seq: number,
@@ -186,6 +189,76 @@ describe("the paired report (issue #12396)", () => {
     });
 });
 
+describe("the paired win rate (issue #13712)", () => {
+    const pair = (w: "win" | "loss", o: "win" | "loss") => ({
+        with: w,
+        without: o,
+    });
+
+    it("reads the pairs' differences, not the two arms' rates", () => {
+        // 3 won only with, 1 only without, 6 alike: +20 points; the pairs'
+        // differences have variance 3.6/9.
+        const read = pairedDifference([
+            ...Array.from({ length: 3 }, () => pair("win", "loss")),
+            pair("loss", "win"),
+            ...Array.from({ length: 3 }, () => pair("win", "win")),
+            ...Array.from({ length: 3 }, () => pair("loss", "loss")),
+        ]);
+        expect(read.n).toBe(10);
+        expect(read.points).toBeCloseTo(20, 10);
+        const half = 100 * 1.96 * Math.sqrt(0.4 / 10);
+        expect(read.interval?.[0]).toBeCloseTo(20 - half, 10);
+        expect(read.interval?.[1]).toBeCloseTo(20 + half, 10);
+    });
+
+    it("gives no interval under two pairs", () => {
+        expect(pairedDifference([]).interval).toBeNull();
+        expect(pairedDifference([pair("win", "loss")])).toEqual({
+            n: 1,
+            points: 100,
+            interval: null,
+        });
+    });
+
+    it("a field round names the decks read and pools the rest", () => {
+        const field = (
+            id: string,
+            focus: string,
+            n: number,
+            withResult: "win" | "loss"
+        ): PairedLine[] =>
+            (["with", "without"] as const).map((arm) => ({
+                ...(game(
+                    id,
+                    arm,
+                    arm === "with" ? withResult : "loss",
+                    Array.from({ length: n }, (_, i) =>
+                        decision(i, "cast", {
+                            moved: i === 0,
+                            ownClass: "pass",
+                        })
+                    )
+                ) as Exclude<PairedLine, { reason: "timeout" }>),
+                focus,
+            }));
+        const report = formatPairedReport({
+            lines: [
+                ...field("g1", "long", 150, "win"),
+                ...field("g2", "short", 149, "loss"),
+                ...field("g3", "tiny", 1, "loss"),
+            ],
+            judged: [],
+        });
+        expect(report).toMatch(
+            /\| long +\| 150 +\| 1\/150 \(0\.7%\) +\| 1 +\| 1\/1 +\| 0\/1 +\|/
+        );
+        expect(report).toMatch(/\| the other 2 decks +\| 150 +\| 2\/150/);
+        expect(report).not.toMatch(/\| short/);
+        expect(report).toMatch(/\| pass → cast +\| 3 +\|/);
+        expect(report).toContain("with − without: +33.3 points");
+    });
+});
+
 function row(
     id: string,
     cls: string
@@ -310,5 +383,109 @@ describe("paired flags (issue #12396)", () => {
                 "s.jsonl",
             ])
         ).toThrow(/paired only/);
+    });
+
+    it("a field round names the Policy and no Primer (issue #13712)", () => {
+        const field = [
+            "paired",
+            "--run",
+            "/tmp/x",
+            "--focus",
+            "all",
+            "--store",
+            "s.jsonl",
+        ];
+        const args = parsePlaybookSyntheticArgs([...field, "--policy", "p"]);
+        expect(args.focus).toBe(FIELD_FOCUS);
+        expect(args.policy).toBe("p");
+        expect(() =>
+            parsePlaybookSyntheticArgs([...field, "--primer", "p.md"])
+        ).toThrow(/one deck's/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                ...field,
+                "--policy",
+                "p",
+                "--calibration",
+                "c.json",
+            ])
+        ).toThrow(/two readings/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "sample",
+                "--run",
+                "/tmp/x",
+                "--policy",
+                "p",
+            ])
+        ).toThrow(/paired only/);
+        expect(
+            parsePlaybookSyntheticArgs([...field, "--classes", "pass"]).classes
+        ).toBe("pass");
+        expect(() =>
+            parsePlaybookSyntheticArgs([...field, "--classes", "pas"])
+        ).toThrow(/pas is not a Decision Class/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "paired-report",
+                "--run",
+                "/tmp/x",
+                "--classes",
+                "pass",
+            ])
+        ).toThrow(/--classes is read by paired only/);
+    });
+});
+
+describe("a field round's games (issue #13712)", () => {
+    const seated = (id: string, pool: string): SeatedDeck => ({
+        id,
+        name: id,
+        pool,
+        format: pool as SeatedDeck["format"],
+        plan: "aggro" as SeatedDeck["plan"],
+        cards: [],
+    });
+    const decks = [
+        seated("a", "modern"),
+        seated("b", "modern"),
+        seated("c", "modern"),
+        seated("x", "classic"),
+        seated("y", "classic"),
+    ];
+    const plan = (games: number) =>
+        planFieldGames(decks, { games, seed: 7, iterations: 100 });
+
+    it("gives every deck the focus seat once a pass, against its own pool", () => {
+        const games = plan(15);
+        for (let pass = 0; pass < 3; pass++) {
+            expect(
+                games
+                    .slice(pass * 5, pass * 5 + 5)
+                    .map((g) => g.focus)
+                    .sort()
+            ).toEqual(["a", "b", "c", "x", "y"]);
+        }
+        const poolOf = new Map(decks.map((d) => [d.id, d.pool]));
+        for (const { focus, game } of games) {
+            const seats = [game.deckA.id, game.deckB.id];
+            expect(seats).toContain(focus);
+            expect(seats.map((id) => poolOf.get(id))).toEqual([
+                poolOf.get(focus),
+                poolOf.get(focus),
+            ]);
+        }
+        // Three passes: "a" met its whole field of three, none twice.
+        const met = games
+            .filter((g) => g.focus === "a")
+            .map(({ game }) =>
+                game.deckA.id === "a" ? game.deckB.id : game.deckA.id
+            );
+        expect(met.sort()).toEqual(["a", "b", "c"]);
+    });
+
+    it("extends: the shorter plan is a prefix of the longer, every seed fresh", () => {
+        expect(plan(15).slice(0, 7)).toEqual(plan(7));
+        expect(new Set(plan(15).map((g) => g.game.seed)).size).toBe(15);
     });
 });

@@ -183,7 +183,7 @@ confidence fifth, low to high:
 A measurement hands the curve to the search beside the entries:
 `BLADE_PLAYBOOK=<entries> BLADE_PLAYBOOK_CALIBRATION=<curve>` for the
 `must` tier, `BLADE_VERDICT_SEARCH_PLAYBOOK` and
-`BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION` for the verdict search. With no
+`BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION` for the verdict search. (`BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY` hands the verdict search the Policy, issue #13712.) With no
 curve a proposal is read and pulls nothing. The variants are
 `playbook-calibrated-scale-<1|2|4>` (the pull at full confidence).
 
@@ -192,7 +192,9 @@ hands the in-memory Playbook the Policy the private export wrote in `<dir>`,
 and it proposes as the remote one does — the Policy's top candidate, its pull
 off the margin curve, the likeness reading beside it pulling nothing. The
 variants are `playbook-policy-weight-<1|2|4>`; the runner refuses them
-without a Policy. Before any export passes the suite, `python -m
+without a Policy. `BLADE_PLAYBOOK_CLASSES=<class>[,…]` keeps only the
+proposals whose move is in those Decision Classes (issue #13712). Before any
+export passes the suite, `python -m
 policy.export --unserved` writes a measurement pair (`unserved-policy-*.json`,
 never loaded by the service) that the runner reads and names UNSERVED:
 
