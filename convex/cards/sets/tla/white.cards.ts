@@ -208,3 +208,56 @@ export const appaSteadfastGuardian = defineCard(() => ({
         },
     ],
 }));
+
+// Enter the Avatar State — {W} Instant — Lesson (TLA). "Until end of turn,
+// target creature you control becomes an Avatar in addition to its other
+// types and gains flying, first strike, lifelink, and hexproof."
+//
+// One Effect Script, one target: the timed subtype add is `addSubtype` with a
+// `duration` (a layer-4 registry entry that ends at cleanup, the printed type
+// line untouched meanwhile), and each keyword is a duration-scoped
+// `grantAbility`. All five share the one announced target.
+// hand-tail: Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof. (#11595)
+export const enterTheAvatarState = defineCard(() => ({
+    id: "a8f3d2cb-d073-4df8-8769-49612628a377",
+    rarity: "uncommon",
+    name: "Enter the Avatar State",
+    oracleText:
+        "Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof. (A creature with hexproof can't be the target of spells or abilities your opponents control.)",
+    manaCost: { W: 1 },
+    types: ["Instant"],
+    subtypes: ["Lesson"],
+    targetRequirement: { type: "Creature", count: 1, controller: "you" },
+    effects: [
+        {
+            op: "addSubtype",
+            target: { target: 0 },
+            subtype: "Avatar",
+            duration: { phase: "end-of-turn" },
+        },
+        {
+            op: "grantAbility",
+            target: { target: 0 },
+            ability: "flying",
+            duration: { phase: "end-of-turn" },
+        },
+        {
+            op: "grantAbility",
+            target: { target: 0 },
+            ability: "first strike",
+            duration: { phase: "end-of-turn" },
+        },
+        {
+            op: "grantAbility",
+            target: { target: 0 },
+            ability: "lifelink",
+            duration: { phase: "end-of-turn" },
+        },
+        {
+            op: "grantAbility",
+            target: { target: 0 },
+            ability: "hexproof",
+            duration: { phase: "end-of-turn" },
+        },
+    ],
+}));

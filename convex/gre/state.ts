@@ -17348,12 +17348,37 @@ export function buildSpellContext(
         addSubtype(
             target: TargetSelection,
             subtype: string,
-            enchantRestriction?: EnchantRestriction
+            enchantRestriction?: EnchantRestriction,
+            duration?: DurationSpec
         ): void {
             if (target.type !== "permanent") return;
             const found = findOnBattlefield(state, target.id);
             if (!found) return;
             const card = found.card;
+            if (duration) {
+                // CR 611.2a / 613.1d — a TIMED add is a layer-4 registry
+                // entry (the `addCardType` shape), ended by the registry's
+                // duration tick; the indefinite ledger below is not touched.
+                ensureLayers2to5Base(card);
+                const controllerId = item.controllerId;
+                pushContinuousEffect(state, {
+                    layer: 4,
+                    affected: { kind: "instances", instanceIds: [card.id] },
+                    expiry: {
+                        kind: "duration",
+                        duration: resolveDuration(
+                            duration,
+                            controllerId,
+                            state
+                        ),
+                        controllerId,
+                    },
+                    payload: { kind: "subtype-change", add: [subtype] },
+                    characteristicDefining: false,
+                });
+                syncLayers2to5(state);
+                return;
+            }
             // CR 303.4 — "it becomes an Aura with enchant creature": the
             // enchant clause arrives WITH the subtype and is a property of
             // this object, so it is stamped on the instance for
