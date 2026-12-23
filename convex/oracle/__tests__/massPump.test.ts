@@ -290,8 +290,10 @@ describe("mass P/T — refusals (fail-closed, ADR 0105)", () => {
             "White or blue creatures you control get +1/+1 until end of turn.",
         ],
         [
-            "a combat-role qualifier",
-            "Attacking creatures you control get +1/+0 until end of turn.",
+            // CR 508.1k — the attacking role is a sweep field (isAttacking);
+            // the blocking role has none.
+            "a blocking combat-role qualifier",
+            "Blocking creatures you control get +1/+0 until end of turn.",
         ],
         [
             "a supertype qualifier",

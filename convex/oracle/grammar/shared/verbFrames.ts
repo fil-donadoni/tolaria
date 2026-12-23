@@ -890,6 +890,15 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.26b — "untap <this permanent>" as a member of a chain
+           * ("untap {self} and transform it"): the source untaps, and the
+           * chain's later "it" names it. A lone "Untap {self}." is the
+           * sentence table's `tap-untap` kind, never this frame.
+           */
+          readonly frame: "untapSelf";
+      }
+    | {
+          /**
            * CR 712.14a + CR 400.7 — "Exile <this permanent>, then return it to
            * the battlefield transformed under <controller>'s control": read
            * whole, because nothing may be interposed between the two legs and
@@ -1294,6 +1303,13 @@ export type GateConditionIR =
      */
     | { readonly kind: "cast-not-from-hand" }
     /**
+     * CR 119.1 + CR 103.4 — "if your life total is less than or equal to half
+     * your starting life total, <effect>": the controller's life total as the
+     * ability resolves, against half the starting life total the game began
+     * with.
+     */
+    | { readonly kind: "life-at-most-half-starting" }
+    /**
      * CR 608.2c + CR 205.3 — "If this creature is a Spirit, <effect>": the
      * ability's own source has the creature type as the ability resolves
      * (the gate of a level ladder, which an earlier activation's type change
@@ -1440,6 +1456,7 @@ export const VERB_FRAMES: readonly {
     },
     { name: "becomePrepared", opens: /^\S+(?: \S+)? becomes prepared$/i },
     { name: "transform", opens: /^transform \S/i },
+    { name: "untapSelf", opens: /^untap \{self\}$/i },
     { name: "tapOrUntap", opens: /^you may tap or untap /i },
     { name: "airbend", opens: /^airbend \S/i },
     { name: "earthbend", opens: /^earthbend \S/i },
@@ -1891,6 +1908,11 @@ interface Referent {
      * `moveZone`, reveal or shuffle pronoun, and owed no later move.
      */
     readonly entered?: true;
+    /**
+     * CR 608.2c — not a find but the source itself, which an `untapSelf`
+     * frame acted on: named only by the transform frame's "it".
+     */
+    readonly source?: true;
 }
 
 function agreeing(pronoun: PronounIR, referent: Referent): string | null {
@@ -3616,8 +3638,17 @@ function readMember(
             referent,
         };
     }
+    if (opensFrame("untapSelf", lower))
+        return {
+            frames: [{ frame: "untapSelf" }],
+            referent: { plural: false, consumed: true, source: true },
+        };
     if (opensFrame("transform", lower)) {
         const object = lower.match(TRANSFORM_OBJECT)![1]!;
+        // CR 608.2c — "untap {self} and transform it": the pronoun names the
+        // source the member before acted on.
+        if (object === "it" && referent?.source === true)
+            return { frames: [{ frame: "transform" }], referent };
         if (!isSelfPhrase(object))
             return {
                 refused: `"${member}" — only the card itself transforms`,
@@ -4126,6 +4157,41 @@ export function leadingGateSentenceRule(
     });
 }
 
+/** The controller-life gate's label (a fixture's `rule`). */
+export const CONTROLLER_LIFE_GATE = "controller life gate";
+
+/** CR 119.1 — "[Then] if your life total is less than or equal to half your
+ *  starting life total, <effect>". */
+const IF_LIFE_AT_MOST_HALF_STARTING =
+    /^(?:Then i|I)f your life total is less than or equal to half your starting life total, (.+)$/;
+
+/**
+ * CR 608.2c + CR 119.1 — "Then if your life total is less than or equal to
+ * half your starting life total, untap Cecil and transform it." The condition
+ * is the controller's life total as the ability resolves; a sentence-initial
+ * "Then" adds nothing a full stop does not already say (CR 608.2c). The body is
+ * read by `inner` like any sentence and wrapped in the `gate` frame.
+ *
+ * Fail-closed: any other head goes to `inner` whole; another comparison
+ * ("more than half", "less than half") or another player's life total is a
+ * different sentence and stays refused.
+ */
+export function controllerLifeGateRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(CONTROLLER_LIFE_GATE, (span, ctx) => {
+        const gated = span.match(IF_LIFE_AT_MOST_HALF_STARTING);
+        if (gated === null) return inner.run(span, ctx);
+        return gatedBody(
+            { kind: "life-at-most-half-starting" },
+            gated[1]!,
+            inner,
+            span,
+            ctx
+        );
+    });
+}
+
 /** The self-is gate's label (a fixture's `rule`). */
 export const SELF_IS_GATE = "self is gate";
 
@@ -4292,6 +4358,10 @@ export function readFrameChain(
     const body = continuation ? span.slice("Then ".length) : span;
     const members = splitMembers(body);
     if (members.length === 0 || frameOf(members[0]!) === null) return null;
+    // CR 701.26b — a lone "Untap {self}" is the sentence table's tap-untap
+    // kind; the frame reads it only as the head of a chain.
+    if (members.length === 1 && frameOf(members[0]!) === "untapSelf")
+        return null;
     const frames: FrameIR[] = [];
     let referent: Referent | null =
         opts.found === undefined

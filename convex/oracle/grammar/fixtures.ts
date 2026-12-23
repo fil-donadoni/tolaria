@@ -19596,4 +19596,133 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 119.1 + CR 701.26b + CR 701.27a — the controller-life gate over
+    // "untap {self} and transform it", and on the back face CR 508.1k's
+    // attacking sweep granting a keyword (Cecil). Exhibits the smoke skips
+    // the canned scenario raises for both — a life total an earlier Op
+    // changes, and a `forEach` granting to `$each` — so this fixture is
+    // the evidence the grammar emits both forms.
+    {
+        rule: "controller life gate",
+        card: {
+            oracleId: "e4719557-d94e-490f-8a56-c1867a01d2ef",
+            name: "Cecil, Dark Knight // Cecil, Redeemed Paladin",
+            manaCost: "",
+            typeLine:
+                "Legendary Creature — Human Knight // Legendary Creature — Human Knight",
+            oracleText: "",
+            layout: "transform",
+            faces: [
+                {
+                    name: "Cecil, Dark Knight",
+                    manaCost: "{B}",
+                    typeLine: "Legendary Creature — Human Knight",
+                    oracleText:
+                        "Deathtouch\nDarkness — Whenever Cecil deals damage, you lose that much life. Then if your life total is less than or equal to half your starting life total, untap Cecil and transform it.",
+                    power: "2",
+                    toughness: "3",
+                    colors: ["B"],
+                },
+                {
+                    name: "Cecil, Redeemed Paladin",
+                    manaCost: "",
+                    typeLine: "Legendary Creature — Human Knight",
+                    oracleText:
+                        "Lifelink\nProtect — Whenever Cecil attacks, other attacking creatures gain indestructible until end of turn.",
+                    power: "4",
+                    toughness: "4",
+                    colors: ["W"],
+                },
+            ],
+        },
+        expected: {
+            name: "Cecil, Dark Knight",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Human", "Knight"],
+            manaCost: { B: 1 },
+            power: 2,
+            toughness: 3,
+            oracleText:
+                "Deathtouch\nDarkness — Whenever Cecil deals damage, you lose that much life. Then if your life total is less than or equal to half your starting life total, untap Cecil and transform it.",
+            staticAbilities: ["deathtouch"],
+            triggerDescriptors: [
+                {
+                    id: "cecil-dark-knight-trigger",
+                    oracleText:
+                        "Darkness — Whenever Cecil deals damage, you lose that much life. Then if your life total is less than or equal to half your starting life total, untap Cecil and transform it.",
+                    head: {
+                        kind: "damage-dealt",
+                        source: "self",
+                        recipient: "any",
+                    },
+                    effects: [
+                        {
+                            op: "loseLife",
+                            player: "controller",
+                            amount: { ref: "$event.amount" },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { lifeTotal: { of: "controller" } },
+                                op: "le",
+                                right: 10,
+                            },
+                            then: [
+                                {
+                                    op: "tapUntap",
+                                    action: "untap",
+                                    target: { ref: "$source" },
+                                },
+                                { op: "transform", target: { ref: "$source" } },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            backFace: {
+                name: "Cecil, Redeemed Paladin",
+                types: ["Creature"],
+                subtypes: ["Human", "Knight"],
+                supertypes: ["Legendary"],
+                power: 4,
+                toughness: 4,
+                colors: ["W"],
+                staticAbilities: ["lifelink"],
+                triggerDescriptors: [
+                    {
+                        id: "cecil-redeemed-paladin-trigger",
+                        oracleText:
+                            "Protect — Whenever Cecil attacks, other attacking creatures gain indestructible until end of turn.",
+                        head: { kind: "attacks" },
+                        effects: [
+                            {
+                                op: "forEach",
+                                select: {
+                                    set: "permanents",
+                                    zone: "battlefield",
+                                    filter: {
+                                        type: "Creature",
+                                        isAttacking: true,
+                                    },
+                                    excludeSource: true,
+                                },
+                                effects: [
+                                    {
+                                        op: "grantAbility",
+                                        target: { ref: "$each" },
+                                        ability: "indestructible",
+                                        duration: { phase: "end-of-turn" },
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+                oracleText:
+                    "Lifelink\nProtect — Whenever Cecil attacks, other attacking creatures gain indestructible until end of turn.",
+            },
+        },
+    },
 ]);

@@ -45,6 +45,7 @@ import type {
     TargetRequirement,
 } from "../cards/types";
 import { CARD_TYPES, PERMANENT_TYPES } from "../cards/types";
+import { STARTING_LIFE } from "../gre/constants";
 import {
     ADDITIONAL_LAND_DROP_ABILITY,
     GRAVEYARD_LAND_PLAY_ABILITY,
@@ -7925,6 +7926,18 @@ function lowerFrameChain(
                     );
                 ops.push({ op: "transform", target: { ref: "$source" } });
                 break;
+            // CR 701.26b — the source untaps; a spell has no permanent.
+            case "untapSelf":
+                if (site.resolvingSpell === true)
+                    return unlowerable(
+                        "only a permanent's ability has a permanent to untap"
+                    );
+                ops.push({
+                    op: "tapUntap",
+                    action: "untap",
+                    target: { ref: "$source" },
+                });
+                break;
             case "exileReturnTransformed": {
                 const flip = lowerExileReturnTransformed(frame, walk, site);
                 if (!flip.ok) return flip;
@@ -9330,6 +9343,15 @@ function gatePredicate(
                 controlledBy: "controller",
             });
         }
+        // CR 119.1 + CR 103.4 — the controller's life total against half the
+        // starting life total; the engine starts every player at
+        // `STARTING_LIFE` (no variant with another total is played).
+        case "life-at-most-half-starting":
+            return lowered({
+                left: { lifeTotal: { of: "controller" } },
+                op: "le",
+                right: Math.floor(STARTING_LIFE / 2),
+            });
         case "cast-not-from-hand":
             // CR 601.2a — "this spell" is the resolving spell; an ability
             // has no cast zone to read.
