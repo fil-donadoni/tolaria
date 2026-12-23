@@ -293,7 +293,10 @@ describe("choice-node candidate contract (CR 608.2 / ADR 0016, issue #1425)", ()
         expect(hasChoiceCandidateGenerator("replacement-order")).toBe(true);
         // CR 732.2b — the non-proposing seat's answer to a shortcut.
         expect(hasChoiceCandidateGenerator("shortcut-response")).toBe(true);
-        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(27);
+        // CR 704.5j (issue #14198) — the legend rule's keep-one. Unregistered,
+        // the search scored the board with every copy of the legend alive.
+        expect(hasChoiceCandidateGenerator("legend-keep")).toBe(true);
+        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(28);
     });
 
     it("searchable is per-CHOICE, not per-kind: a mandatory hand pick is not a node (PR #1914 review finding 2)", () => {

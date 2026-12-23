@@ -28,6 +28,8 @@ import { projectPublicState } from "@convex/gameProjections";
 import { raiseTriggerTargetSelection } from "@convex/gre/rules";
 import { emitAttackersDeclaredEvents } from "@convex/gre/phases";
 import { markAttacking } from "@convex/gre/combat";
+import { checkStateBasedActions } from "@convex/gre/sba";
+import { search } from "@convex/gre/search";
 import { miracleRevealChoice } from "@convex/gre/miracle";
 import {
     makeInstance,
@@ -354,6 +356,31 @@ function stateWithBotTriggerOrder(): GameState {
     };
     for (const c of state.players[1].battlefield) markAttacking(state, c);
     emitAttackersDeclaredEvents(state);
+    return state;
+}
+
+/** CR 704.5j — two copies of a legend under the bot, the first one tapped,
+ *  swept by the real state-based actions so the choice is the engine's own. */
+function stateWithBotLegendKeep(): GameState {
+    const copy = (id: string, isTapped: boolean) =>
+        makeInstance(getCardByName("Isamaru, Hound of Konda").id, {
+            id,
+            controllerId: BOT,
+            ownerId: BOT,
+            isTapped,
+            isSummoningSick: false,
+        });
+    const state = makeState({
+        players: [
+            makePlayer(HUMAN),
+            makePlayer(BOT, {
+                battlefield: [copy("tapped", true), copy("untapped", false)],
+            }),
+        ],
+        activePlayerId: BOT,
+        priorityPlayerId: BOT,
+    });
+    checkStateBasedActions(state);
     return state;
 }
 
@@ -711,6 +738,9 @@ const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
     // owes it while the entry is `privateToChooser`, so this also proves the
     // private filter keeps the choice for the seat that must answer it.
     "miracle-reveal": stateWithBotMiracleReveal,
+    // CR 704.5j (issue #14198) — the legend rule's keep-one, raised by the
+    // engine's own sweep over a tapped and an untapped copy.
+    "legend-keep": stateWithBotLegendKeep,
     // CR 701.22 / 701.25 / 701.44a (issue #2996) — the ordered-top family, in
     // its Scry 2 shape: the two looked-at cards are the whole answer space, and
     // the answer PARTITIONS them between the library top and the bottom. It is
@@ -966,6 +996,33 @@ describe("the driver's no-move safety net (issue #1506)", () => {
         expect(fallback.kind).toBe("may-pay");
         expect(botActionRealisation(fallback.kind)).toBe("executor");
         expect(botActionToMove(fallback, publicState, BOT)).not.toBeNull();
+    });
+});
+
+describe("legend-keep: the search and the live fallback keep one copy (issue #14198)", () => {
+    it("both keep the untapped copy over the tapped one", () => {
+        const publicState = projectPublicState(
+            stateWithBotLegendKeep(),
+            1,
+            BOT
+        );
+        const view = buildBotView(publicState, BOT);
+        expect(chooseOwedChoiceAction(view.owedChoice!)).toMatchObject({
+            cardInstanceIds: ["untapped"],
+        });
+        const searched = Array.from({ length: 10 }, (_, seed) =>
+            search(
+                projectedToGameState(publicState),
+                BOT,
+                { iterations: 200 },
+                seed
+            )
+        );
+        expect(
+            searched.map((m) =>
+                m?.kind === "resolution-choice" ? m.cardInstanceIds : m
+            )
+        ).toEqual(searched.map(() => ["untapped"]));
     });
 });
 

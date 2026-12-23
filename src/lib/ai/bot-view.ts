@@ -79,7 +79,10 @@ import { isSacrificeSelectionComplete } from "@convex/gre/sacrificeChoice";
 import type { GameState, ManaRestriction } from "@convex/gre/state";
 import { isLandDropOpen } from "@convex/gre/ai/asEntersDiscard";
 import { sacrificeRankWorths } from "@convex/gre/ai/candidateValue";
-import { mandatoryOwnHandDiscardAnswer } from "@convex/gre/ai/choiceCandidates";
+import {
+    legendKeepBestFirst,
+    mandatoryOwnHandDiscardAnswer,
+} from "@convex/gre/ai/choiceCandidates";
 import { projectedToGameState } from "./state-adapter";
 import { owedInputFor } from "./owed-input";
 import type {
@@ -873,6 +876,25 @@ function withSacrificeRank(
     }));
 }
 
+/** CR 704.5j (issue #14198) — a legend-rule keep's candidates take their
+ *  `value` from `legendKeepBestFirst`, the order the search's answer set is
+ *  built in, so the best-first fallback keeps the copy the search assumed
+ *  (untapped over tapped) instead of tying on the card's own worth. */
+function withLegendKeepRank(
+    state: PublicGameState,
+    head: PendingChoice,
+    candidates: ChoiceCandidate[]
+): ChoiceCandidate[] {
+    if (head.kind !== "legend-keep") return candidates;
+    const order = legendKeepBestFirst(projectedToGameState(state), head).map(
+        (c) => c.id
+    );
+    return candidates.map((c) => ({
+        ...c,
+        value: order.length - order.indexOf(c.id),
+    }));
+}
+
 /** Issue #9957 — the cards a MANDATORY own-hand discard levy sheds (a
  *  `discard-hand`, or a `choose-hand-card` feeding a `discard`), read
  *  from `mandatoryOwnHandDiscardAnswer`, the answer the search's playout
@@ -904,10 +926,14 @@ function buildOwedChoice(
     if (!head || head.playerId !== botId || head.kind === "mulligan-bottom") {
         return undefined;
     }
-    const candidates = withSacrificeRank(
+    const candidates = withLegendKeepRank(
         state,
         head,
-        readChoiceZone(state, head, botId).map(toCandidate)
+        withSacrificeRank(
+            state,
+            head,
+            readChoiceZone(state, head, botId).map(toCandidate)
+        )
     );
     // A handful of kinds pick something that is in no zone — a PLAYER (CR
     // 115.4 Cuombajj Witches / CR 115.1a Endurance), an abstract OPTION or

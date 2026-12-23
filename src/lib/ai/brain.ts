@@ -1297,9 +1297,10 @@ export function chooseResolution(choice: OwedChoice): string[] {
                 .map((c) => c.id);
 
         // Legend rule (CR 704.5j, #378): keep exactly one of the same-name
-        // duplicates; the rest go to the graveyard. Minimal-legal default
-        // (ADR 0016) — keep the best-valued copy so the bot sheds the weaker
-        // duplicate. Smart keep-which (counters / attached auras) is deferred.
+        // duplicates; the rest go to the graveyard. The FALLBACK, not the
+        // policy (issue #14198): the kind carries a candidate generator, so
+        // the search picks the copy. `value` is the search's own candidate
+        // order (`withLegendKeepRank`, `bot-view.ts`).
         case "legend-keep":
             return bestFirst(candidates)
                 .slice(0, min)

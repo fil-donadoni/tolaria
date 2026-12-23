@@ -40406,4 +40406,155 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #14023. The Bolt and Lutri's copy of it deal 6 to an opponent on 6 (CR 707.10, CR 704.5a): flashing now wins. Once the Bolt resolves the copy has no target and the opponent is left on 3.",
     },
+    // LEGEND RULE (CR 704.5j, issue #14198): one rule in calibrated variants.
+    // A second copy of a legend already controlled nets no body, so with no
+    // other upside the cast only spends a card and mana; an enters trigger or
+    // a fresh untapped copy is the upside that makes it right.
+    {
+        label: "legend rule: holds the second copy of a cheap legend on an empty board",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Isamaru, Hound of Konda", owner: "me", zone: "hand" },
+                {
+                    name: "Isamaru, Hound of Konda",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Plains", owner: "me", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [{ kind: "cast-spell", card: "Isamaru, Hound of Konda" }],
+        },
+        note: "Issue #14198. The search stopped at the unanswered `legend-keep` choice and scored the board with both copies alive, so the redundant copy read as a free 2/2.",
+    },
+    {
+        label: "legend rule: holds the second copy of a cheap legend postcombat against two creatures",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Isamaru, Hound of Konda", owner: "me", zone: "hand" },
+                {
+                    name: "Isamaru, Hound of Konda",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Plains", owner: "me", zone: "battlefield" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [{ kind: "cast-spell", card: "Isamaru, Hound of Konda" }],
+        },
+        note: "Issue #14198. As the empty-board variant, with opposing creatures that make an extra blocker look worth having: the legend rule leaves one Isamaru either way.",
+    },
+    {
+        label: "legend rule: holds the second copy of a five-mana legend",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Jasmine Boreal", owner: "me", zone: "hand" },
+                { name: "Jasmine Boreal", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 2 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [{ kind: "cast-spell", card: "Jasmine Boreal" }],
+        },
+        note: "Issue #14198. The costliest variant: a whole turn's mana and a card for a vanilla 4/5 the legend rule takes straight back.",
+    },
+    {
+        label: "legend rule: casts the second copy whose enters trigger destroys an artifact creature",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Loran of the Third Path", owner: "me", zone: "hand" },
+                {
+                    name: "Loran of the Third Path",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Juggernaut", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Loran of the Third Path" }],
+        },
+        note: "Issue #14198. The upside variant: one Loran is lost to the legend rule, and the enters trigger (CR 603.6a) still destroys the Juggernaut, one card for one. The copy in play is tapped, its draw already used, so no activation competes with the cast.",
+    },
+    {
+        label: "legend rule: casts the second copy to replace the tapped one as a blocker at two life",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Isamaru, Hound of Konda", owner: "me", zone: "hand" },
+                {
+                    name: "Isamaru, Hound of Konda",
+                    owner: "me",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                { name: "Plains", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 2, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Isamaru, Hound of Konda" }],
+        },
+        note: "Issue #14198. The controller chooses which copy to keep (CR 704.5j): keeping the untapped one leaves a blocker for the lethal Bears. Passing, or keeping the tapped copy, dies on the opponent's turn.",
+    },
 ];
