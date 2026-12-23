@@ -14670,7 +14670,7 @@ function quietBoardAssertion(built: GameState): Assertion {
     const before = quietBoardPrints(built);
     const lives = built.players.map((p) => p.life);
     return {
-        label: "if: the untaken branches change nothing (CR 608.2c)",
+        label: "if: the untaken branches change nothing",
         check: (post) => {
             const after = quietBoardPrints(post);
             const moved: string[] = [];

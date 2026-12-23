@@ -1812,7 +1812,7 @@ describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
         );
         if (quiet?.kind !== "run") throw new Error("expected a quiet run");
         expect(quiet.assertions.map((a) => a.label)).toEqual([
-            "if: the untaken branches change nothing (CR 608.2c)",
+            "if: the untaken branches change nothing",
         ]);
         const resolveAs = (kicked: boolean): boolean => {
             const { plans: fresh } = planSmokeBranches(kickedDraw);
