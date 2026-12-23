@@ -264,6 +264,154 @@ describe("entering at night (CR 702.145b, 614.12)", () => {
     });
 });
 
+// CR 702.145b + 614.12 (issue #14094) — "it enters transformed" is an ability
+// of the entering permanent, so an ability-loss effect already on the
+// battlefield that would apply to it once it has entered removes it: it enters
+// front face up. Two synthetic layer-6 statics: Humility's "all creatures", and
+// one that reads the ENTERING controller, so a probe asked of the wrong
+// controller gives the wrong face.
+const HUMBLE = "test-ability-loss-all-14094";
+registerTokenDefinition({
+    id: HUMBLE,
+    name: "Test Humility",
+    rarity: "rare",
+    manaCost: { W: 2 },
+    types: ["Enchantment"],
+    staticEffects: [
+        {
+            kind: "ability-loss",
+            applies: (p: { types: readonly string[] }) =>
+                p.types.includes("Creature"),
+        },
+    ],
+} as unknown as CardDefinition);
+const SILENCER = "test-ability-loss-opponents-14094";
+registerTokenDefinition({
+    id: SILENCER,
+    name: "Test Silencer",
+    rarity: "rare",
+    manaCost: { U: 2 },
+    types: ["Enchantment"],
+    staticEffects: [
+        {
+            kind: "ability-loss",
+            applies: (
+                p: { types: readonly string[]; controllerId: string },
+                src: { controllerId: string }
+            ) =>
+                p.types.includes("Creature") &&
+                p.controllerId !== src.controllerId,
+        },
+    ],
+} as unknown as CardDefinition);
+const lock = (def: string, id: string, controllerId: string) =>
+    makeInstance(def, {
+        id,
+        controllerId,
+        ownerId: controllerId,
+        types: ["Enchantment"],
+        zone: "battlefield",
+        // CR 613.7a — the timestamp a source has once it began applying.
+        staticSeq: 1,
+    });
+
+describe("entering at night under ability loss (CR 702.145b, 614.12, issue #14094)", () => {
+    it.each([
+        ["Humility", HUMBLE, "p1"],
+        ["an opponent's lock", SILENCER, "p2"],
+    ] as const)(
+        "a daybound spell resolving under %s enters front face up",
+        (_, def, holder) => {
+            const state = board([], [], { dayNight: "night" });
+            state.players
+                .find((p) => p.id === holder)!
+                .battlefield.push(lock(def, "lock", holder));
+            const item = pushSpell(state, WOLF, "p1", []);
+            resolveTopOfStack(state);
+            expect(find(state, item.id).transformed).toBeUndefined();
+            expect(find(state, item.id).power).toBe(2);
+        }
+    );
+
+    it("a lock that does not apply to it leaves it entering back face up", () => {
+        const state = board([lock(SILENCER, "lock", "p1")], [], {
+            dayNight: "night",
+        });
+        const item = pushSpell(state, WOLF, "p1", []);
+        resolveTopOfStack(state);
+        expect(find(state, item.id)).toMatchObject({
+            transformed: true,
+            power: 4,
+        });
+        expect(find(state, item.id).transformCount).toBeUndefined();
+    });
+
+    it("a card put onto the battlefield under Humility enters front face up", () => {
+        const dead = { ...wolf("g"), zone: "graveyard" as const };
+        const state = makeState({
+            dayNight: "night",
+            players: [
+                makePlayer("p1", {
+                    graveyard: [dead],
+                    battlefield: [lock(HUMBLE, "lock", "p1")],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        const item = pushSpell(state, CLONE, "p1", []);
+        buildSpellContext(state, item).returnToBattlefield(
+            "p1",
+            "g",
+            "graveyard"
+        );
+        expect(find(state, "g").transformed).toBeUndefined();
+        expect(find(state, "g").power).toBe(2);
+    });
+
+    it("the put-onto-battlefield probe asks about the controller it enters under", () => {
+        // An opponent's card, put onto the battlefield under p1's control,
+        // beside p1's lock on opponents' creatures: once entered, p1 controls
+        // it, the lock does not apply, and it enters back face up.
+        const dead = { ...wolf("g", "p2"), zone: "graveyard" as const };
+        const state = makeState({
+            dayNight: "night",
+            players: [
+                makePlayer("p1", {
+                    battlefield: [lock(SILENCER, "lock", "p1")],
+                }),
+                makePlayer("p2", { graveyard: [dead] }),
+            ],
+        });
+        const item = pushSpell(state, CLONE, "p1", []);
+        buildSpellContext(state, item).returnToBattlefield(
+            "p2",
+            "g",
+            "graveyard",
+            "p1"
+        );
+        expect(find(state, "g").controllerId).toBe("p1");
+        expect(find(state, "g")).toMatchObject({ transformed: true, power: 4 });
+        // It ENTERED that way: entering front face up and turning at once
+        // would be a transform (CR 702.145b).
+        expect(find(state, "g").transformCount).toBeUndefined();
+    });
+
+    it("a token copy of a daybound creature under Humility enters front face up", () => {
+        const state = board([wolf("w"), lock(HUMBLE, "lock", "p1")], [], {
+            dayNight: "night",
+        });
+        const [id] = createTokenPermanents(
+            state,
+            { name: "Copy", types: ["Creature"], power: 0, toughness: 0 },
+            "p1",
+            1,
+            undefined,
+            { copyOf: { source: wolf("src") } }
+        );
+        expect(find(state, id).transformed).toBeUndefined();
+    });
+});
+
 describe("a token copy of a back-face-up permanent (CR 707.8a)", () => {
     const copyToken = (state: GameState, source: CardInstanceState) =>
         createTokenPermanents(

@@ -12966,7 +12966,7 @@ function stageReanimatedOnBattlefield(
     // never touches the battlefield — none of the ETB machinery below runs.
     //
     // CR 702.145b — see the spell-resolution twin.
-    enterNightFaceUp(state, card);
+    enterNightFaceUp(state, card, controllerId);
     // CR 614.12 — the chokepoint reads the full text this permanent will
     // present once it is on the battlefield.
     presentFullTextOnEntry(state, card, controllerId);
