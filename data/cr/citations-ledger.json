@@ -40638,6 +40638,7 @@
         {"id":"208.1","line":"/** CR 208.1 / CR 202.3 — a bound on power, toughness or mana value, last in","sites":1,"status":"confirmed","ruleHash":"6399174f480cbfa1"},
         {"id":"113.7a","line":"// word: its ability id, the SOURCE it is pinned to (CR 113.7a — which","sites":1,"status":"baseline"},
         {"id":"118.9","line":"// CR 118.9 — carry the chosen alternative cost through target","sites":1,"status":"baseline"},
+        {"id":"810","line":"it(\"leaves out the format that shares a card's name (CR 810)\", () => {","sites":1,"status":"confirmed","ruleHash":"8d0fc23e4d49df32"},
         {"id":"702.44d","line":"it(\"CR 702.44d — multiple instances of sunburst each work separately (entries SUM)\", () => {","sites":1,"status":"baseline"},
         {"id":"614.12","line":"// color.\" (CR 702.9 flying; CR 614.12 the as-enters colour choice, modelled","sites":1,"status":"baseline"},
         {"id":"400.7","line":"// out of the graveyard). The land comes back as a NEW object (CR 400.7): a","sites":1,"status":"baseline"},
