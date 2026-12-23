@@ -34,7 +34,7 @@ export default function SettingsMotionSection() {
         <Panel>
             <PanelHeader
                 title="Motion"
-                subtitle="Reduced switches off every animation and transition — card flights, glows, fades, counters; changes still happen, instantly. Fast keeps them at half duration. Applies when you choose Reduced or your OS asks for reduced motion."
+                subtitle="Reduced switches off every animation and transition — card flights, glows, fades, counters; changes still happen, instantly. Fast halves the duration of interface transitions and glows. Reduced applies when you choose it or your OS asks for reduced motion."
             />
             <PanelBody>
                 <SettingsOptionGroup

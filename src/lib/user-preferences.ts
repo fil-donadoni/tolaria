@@ -70,7 +70,7 @@ export const MOTION_PREFERENCE_OPTIONS: readonly {
     {
         value: "fast",
         label: "Fast",
-        description: "Keep the animations at half duration.",
+        description: "Halve the duration of interface transitions and glows.",
     },
 ];
 
