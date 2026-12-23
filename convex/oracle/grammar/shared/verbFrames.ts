@@ -1039,6 +1039,20 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 603.7a + CR 700.4 + CR 603.7c — "When it dies this turn,
+           * return that card to the battlefield under its owner's control
+           * with a +1/+1 counter on it at the beginning of the next end
+           * step.": a delayed trigger watching the ONE creature announced
+           * before it; when that creature dies, it creates a second delayed
+           * trigger returning the card it became in the graveyard at the
+           * next end step, entering with the counter (CR 122.6). Folded by
+           * `assembleSentences` behind a `choose-watched-creature` head,
+           * never read from a member, so it has no `VERB_FRAMES` opener.
+           */
+          readonly frame: "returnWhenDiesAtNextEndStep";
+      }
+    | {
+          /**
            * CR 601.2c + CR 608.2d — "Choose two target creatures controlled by
            * the same player." and the sentence naming the pair's fate: ONE
            * announced group of two creatures sharing a controller
