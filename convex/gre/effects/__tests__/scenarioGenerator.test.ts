@@ -2855,18 +2855,27 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
     // "You may sacrifice an artifact or creature. If you do, <body>": the
     // pick's filter names several types, any one of which admits a candidate,
     // and the `if` asks only whether the sacrifice took anything (CR 608.2c).
-    const sacrificeIfYouDo = (type: unknown): EffectOp[] => {
+    const sacrificeIfYouDo = (type: unknown, more: object = {}): EffectOp[] => {
         const [choice, sacrifice, ask] = sacrificeThenAsk({});
-        return [{ ...choice, filter: { type } } as EffectOp, sacrifice!, ask!];
+        return [
+            { ...choice, filter: { type, ...more } } as EffectOp,
+            sacrifice!,
+            ask!,
+        ];
     };
 
-    it.each<[string, unknown]>([
-        ["one type", "Land"],
-        ["a list of types", ["Artifact", "Creature"]],
+    it.each<[string, unknown, object]>([
+        ["one type", "Land", {}],
+        ["a list of types", ["Artifact", "Creature"], {}],
+        [
+            "another of a list",
+            ["Creature", "Artifact"],
+            { excludeSource: true },
+        ],
     ])(
         "an `if` asking only whether the pick was sacrificed runs its body: %s",
-        (name, type) => {
-            const script = sacrificeIfYouDo(type);
+        (name, type, more) => {
+            const script = sacrificeIfYouDo(type, more);
             const { plans, skipped } = planSmokeBranches(script);
             // The pick is always there to sacrifice, so only the untaken
             // `else` is reported — an op-covered skip, never card-dependent.
@@ -2876,7 +2885,11 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
             expect(plans).toHaveLength(1);
             const [plan] = plans;
             if (plan!.kind !== "run") throw new Error(plan!.reason);
-            pushSpell(plan!, script, `gen-sacrifice-if-you-do-${name}`);
+            pushSpell(
+                plan!,
+                script,
+                `gen-sacrifice-if-you-do-${name.replace(/\W/g, "")}`
+            );
             resolveAnsweringChoices(plan!.scenario.state, plan!.scenario);
             expect(failedAssertions(plan!)).toEqual([]);
             expect(plan!.scenario.state.players[0].life).toBe(17);

@@ -4958,7 +4958,8 @@ type PermanentPickType = (typeof PERMANENT_PICK_TYPES)[number];
  *  unfiltered pick's is the filler's (a creature), a `{ type }` filter naming
  *  one permanent type its own, and a `{ type }` list ("an artifact or
  *  creature" — the interpreter admits a card of ANY listed type) the first
- *  listed one a candidate can be built as. Undefined for any other filter. */
+ *  listed one a candidate can be built as, either with or without
+ *  `excludeSource`. Undefined for any other filter. */
 function permanentPickType(
     filter: ChoiceOp["filter"]
 ): PermanentPickType | undefined {
@@ -4972,7 +4973,9 @@ function permanentPickType(
         ).includes("Creature")
     )
         return "Creature";
-    if (!holdsOnlyKeys(filter, ["type"])) return undefined;
+    // "Another creature or artifact": `excludeSource` beside the type drops
+    // only the source, never among the seeded candidates either.
+    if (!holdsOnlyKeys(filter, ["type", "excludeSource"])) return undefined;
     const type = (filter as { type?: unknown }).type;
     const listed: readonly unknown[] = Array.isArray(type) ? type : [type];
     return listed.find((t): t is PermanentPickType =>
