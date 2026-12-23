@@ -787,6 +787,76 @@ describe("$source subjects — the seeded ability source (issue #3831, CR 113.7)
         expect(plan.kind).toBe("run");
     });
 
+    // CR 613.1f — "{2}: This creature loses flying until end of turn." The
+    // source is seeded carrying the keyword its host prints, so the removal
+    // is proven against a permanent that really has it.
+    const loseFlyingSelf = {
+        op: "loseAbility",
+        target: { ref: "$source" },
+        ability: "flying",
+        duration: { phase: "end-of-turn" },
+    } as const satisfies EffectOp;
+    const FLYER_HOST = abilityHost(
+        {
+            types: ["Creature"],
+            subtypes: ["Snake"],
+            power: 2,
+            toughness: 3,
+            staticAbilities: ["flying"],
+        },
+        true
+    );
+
+    it("a loseAbility on a $source that has the keyword executes through resolution and its declared outcome holds", () => {
+        const plan = planSmokeTest([loseFlyingSelf], FLYER_HOST);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        expect(plan.assertions.length).toBe(1);
+        const source = plan.scenario.state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === SOURCE_PERMANENT_ID);
+        expect(source?.staticAbilities).toEqual(["flying"]);
+        expect(failedAssertions(plan)).not.toEqual([]);
+        resolveOnSeededSource(plan, [loseFlyingSelf], "gen-9637-lose");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it.each<[string, EffectOp, ReturnType<typeof abilityHost>, string[]]>([
+        [
+            "an announced slot",
+            { ...loseFlyingSelf, target: { target: 0 } },
+            FLYER_HOST,
+            ["op-own-tests"],
+        ],
+        [
+            "a spell-site $source",
+            loseFlyingSelf,
+            SPELL_HOST,
+            ["op-own-tests", "source-or-each-subject"],
+        ],
+        [
+            "a host without the keyword",
+            loseFlyingSelf,
+            CREATURE_HOST,
+            ["op-own-tests", "source-or-each-subject"],
+        ],
+    ])("a loseAbility with %s keeps its skip", (_name, op, host, codes) => {
+        const plan = planSmokeTest([op], host);
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toEqual(codes);
+    });
+
+    it("seeds no keyword on a $source no loseAbility names", () => {
+        const plan = planSmokeTest(
+            [{ op: "tapUntap", action: "untap", target: { ref: "$source" } }],
+            FLYER_HOST
+        );
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        const source = plan.scenario.state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === SOURCE_PERMANENT_ID);
+        expect(source?.staticAbilities).toEqual([]);
+    });
+
     it("seeds the source TAPPED when the script untaps it, so the untap is observable", () => {
         const plan = planSmokeTest(
             [{ op: "tapUntap", action: "untap", target: { ref: "$source" } }],
