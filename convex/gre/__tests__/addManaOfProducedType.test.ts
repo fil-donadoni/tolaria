@@ -16,7 +16,7 @@ import {
 import { getDefinition } from "../../cards/index";
 import { projectPublicState } from "../../gameProjections";
 import { emitPermanentTapped, processPendingActionTriggers } from "../state";
-import type { CardManaCost } from "../state";
+import type { ManaCost as CardManaCost } from "../../cards/types";
 import { validateEffectScript } from "../effects/validate";
 import { tapManaBonusUnits } from "../tapManaBonus";
 import type { EffectOp } from "../../cards/types";

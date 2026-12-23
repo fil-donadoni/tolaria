@@ -2719,7 +2719,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         name: "Bargain",
         kind: "keyword-ability",
         cr: "702.166",
-        status: "planned",
+        status: "implemented",
+        enforcement: requiresFields("kickers"),
+        binding:
+            'staticAbilities "bargain" + kickers[] entry bargainCost() (cards/abilities/bargain.ts, ADDITIONAL_COST_KEYWORDS row "bargain")',
+        note: 'CR 702.166a: an optional additional cost, so a kickers[] entry (ADR 0085) with one permanent leg — sacrifice one artifact, enchantment or token (`any` of three filters) — paid through the cast\'s explicit sacrifice selection. Its ADDITIONAL_COST_KEYWORDS row says countsAsKicked:false (CR 702.33d), so the payment lands in unkickedCostPayments; CR 702.166b "bargained" is { additionalCostPaid: "bargain" }, which the compiler reads from "if this spell was bargained" (kickedConditionRule). gatesTargets:true carries CR 702.166d through the kicker announcement encodings. CR 702.166c (linked abilities) is the per-id payment record. No twin trigger, not repeatable. The client cast dialog and the Bot kicker axis offer it as any optional cost entry.',
     },
     // 702.167 Craft
     {
