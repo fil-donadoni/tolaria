@@ -1,7 +1,7 @@
 // Casting the BACK face of a modal double-faced card from a zone other than
-// the hand (CR 712.11b / 712.11c, issue #7398).
+// the hand (CR 712.8b / 712.8c, issue #7398).
 //
-// CR 712.11c — "only the face that will be face up on the stack is evaluated
+// CR 712.8c — "only the face that will be face up on the stack is evaluated
 // to determine if it can be cast." That splits the licences for a non-hand
 // cast in two, and this suite drives one of each through the legality gate
 // (`getLegalActions`) and the real `announceCast` mutation:
@@ -107,7 +107,7 @@ const tappedIds = (state: GameState) =>
         .map((c) => c.id)
         .sort();
 
-describe("CR 712.11c — a generic permission reaches the back face", () => {
+describe("CR 712.8c — a generic permission reaches the back face", () => {
     it.each(GENERIC)(
         "$name: the gate offers the instant back face off sorcery timing",
         ({ cardId, place }) => {
@@ -138,7 +138,7 @@ describe("CR 712.11c — a generic permission reaches the back face", () => {
     );
 });
 
-describe("CR 712.11c — an ability of the FRONT face does not reach the back face", () => {
+describe("CR 712.8c — an ability of the FRONT face does not reach the back face", () => {
     // Madness is the one front-face licence with no timing gate (CR 702.35a
     // — the window is instant-speed), so its front face is castable here and
     // the gate cannot tell the faces apart; `announceCast` below can.
@@ -167,13 +167,13 @@ describe("CR 712.11c — an ability of the FRONT face does not reach the back fa
             ]);
             await expect(
                 runAnnounceCast(harness.ctx, backAltOf(cardId))
-            ).rejects.toThrow(/CR 712\.11c/);
+            ).rejects.toThrow(/CR 712\.8c/);
             expect(harness.state().stack).toHaveLength(0);
         }
     );
 });
 
-describe("CR 712.11c — what the back face pays outside the hand", () => {
+describe("CR 712.8c — what the back face pays outside the hand", () => {
     it("a free exile grant waives the back face's own mana cost", async () => {
         const harness = makeMutationCtx("p1", [
             gameStateSeed(
@@ -216,7 +216,7 @@ describe("CR 712.11c — what the back face pays outside the hand", () => {
     it("a filtered graveyard permission is asked of the back face itself", async () => {
         // Lurrus's shape: a permanent spell with mana value 2 or less, once
         // per turn. The {W} front face (MV 1) is covered; the {2}{G} back
-        // face (MV 3) is not, and CR 712.11c evaluates only the face cast.
+        // face (MV 3) is not, and CR 712.8c evaluates only the face cast.
         const lurrus = (state: GameState, card: CardInstanceState) => {
             inGraveyard()(state, card);
             state.graveyardPlayPermissionThisTurn = [
@@ -242,7 +242,7 @@ describe("CR 712.11c — what the back face pays outside the hand", () => {
         ).not.toContain(backId);
         const harness = makeMutationCtx("p1", [gameStateSeed(filtered)]);
         await expect(runAnnounceCast(harness.ctx, backId)).rejects.toThrow(
-            /CR 712\.11c/
+            /CR 712\.8c/
         );
         // The discriminating half: an unfiltered permission offers it.
         const open = position(

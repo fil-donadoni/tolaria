@@ -304,7 +304,7 @@ describe("matchesMove — stack-resident names (finding 1, issue #1427)", () => 
     });
 });
 
-describe("instanceIdsForName — a prepare spell's exiled copy resolves by the copied card's name (CR 722.3c, issue #8954)", () => {
+describe("instanceIdsForName — a prepare spell's exiled copy resolves by the copied card's name (CR 723.3c, issue #8954)", () => {
     it("finds the twin instance under the name it presents, beside the real card", () => {
         // Emeritus of Ideation's inset frame is Ancestral Recall: its exiled
         // copy is an instance of the TWIN definition (`${id}#prepare`), whose
@@ -333,7 +333,7 @@ describe("instanceIdsForName — a prepare spell's exiled copy resolves by the c
             [...instanceIdsForName(state, "Ancestral Recall")].sort()
         ).toEqual(["prepare-copy-1", "recall-1"]);
         // The parent's own name still resolves to nothing here: the copy
-        // presents the inset spell, not Emeritus (CR 722.3c).
+        // presents the inset spell, not Emeritus (CR 723.3c).
         expect(() => instanceIdsForName(state, emeritus.name)).toThrow(
             /no instance of it exists/
         );

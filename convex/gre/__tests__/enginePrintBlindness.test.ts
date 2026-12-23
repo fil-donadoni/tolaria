@@ -107,7 +107,7 @@ const PRINT_READER_ALLOWLIST: readonly AllowlistEntry[] = [
         file: "meld.ts",
         count: 11,
         role: "meld",
-        reason: "a melded permanent shows its combined back face's art (CR 712.8g), so each card's print pin is held aside in `meldedFrom` as the two meld and put back on the card it belongs to as the permanent splits (CR 712.21).",
+        reason: "a melded permanent shows its combined back face's art (CR 713.5c), so each card's print pin is held aside in `meldedFrom` as the two meld and put back on the card it belongs to as the permanent splits (CR 713.8).",
     },
     {
         file: "fullText.ts",
@@ -131,7 +131,7 @@ const PRINT_READER_ALLOWLIST: readonly AllowlistEntry[] = [
         file: "prepare.ts",
         count: 3,
         role: "copy",
-        reason: "the CR 722.3c exiled copy of a prepare spell shows the prepared permanent's own print — one card, one printing.",
+        reason: "the CR 723.3c exiled copy of a prepare spell shows the prepared permanent's own print — one card, one printing.",
     },
     {
         file: "triggers.ts",

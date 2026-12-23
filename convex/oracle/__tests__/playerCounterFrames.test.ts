@@ -1,4 +1,4 @@
-// Player-counter and monarch Verb Frames (CR 122.1, CR 107.14, CR 725.1,
+// Player-counter and monarch Verb Frames (CR 122.1, CR 107.14, CR 726.1,
 // issue #4536).
 //
 //  1. GOLDEN fixtures — a real Oracle card compiled whole must produce
@@ -13,7 +13,7 @@ import { oracleCard } from "./oracle.fixture";
 
 const GOLDENS = [
     {
-        form: 'monarch \u2014 triggered, "you become the monarch" (CR 725.1)',
+        form: 'monarch \u2014 triggered, "you become the monarch" (CR 726.1)',
         card: {
             name: "Thorn of the Black Rose",
             manaCost: "{3}{B}",

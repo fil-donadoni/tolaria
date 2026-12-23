@@ -1,4 +1,4 @@
-// Loop recognition on a real engine iteration (CR 732.1b). The sequence is
+// Loop recognition on a real engine iteration (CR 733.1b). The sequence is
 // driven through the search's own move path (`enumerateMoves` /
 // `applyMoveInSearch`), the way the Bot's consumer will observe it: activate
 // the granted Splinter Twin ability on Deceiver Exarch, the opponent passes,
@@ -95,7 +95,7 @@ function sameActivationLegal(state: GameState, step: LoopStep<Move>): boolean {
     );
 }
 
-describe("loop certificate on a real Twin iteration (CR 732.1b / 732.2a)", () => {
+describe("loop certificate on a real Twin iteration (CR 733.1b / 733.2a)", () => {
     it("Splinter Twin + Deceiver Exarch certifies an advantage loop: one new token per iteration, N = the declared cap", () => {
         const state = buildPositionFromSpec(twinSpec("Deceiver Exarch"));
         const me = state.players[0].id;

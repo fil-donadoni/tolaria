@@ -471,7 +471,7 @@ export const six = defineCard(() => ({
 //   - CR 608.2h — X reads the sacrificed creature's last known information:
 //     `sacrifice`'s `bind` snapshots it before it leaves the battlefield, so a
 //     token (gone entirely) still has a power to read.
-//   - CR 712.12 — the back face is a land only ever played (`kind: "modal"`,
+//   - CR 712.9 — the back face is a land only ever played (`kind: "modal"`,
 //     no manaCost); CR 614.1c — "As this land enters, you may pay 3 life" is
 //     `CardBackFace.entersTappedUnlessPay`, the shock-land replacement.
 //

@@ -6,7 +6,7 @@ import { defineCard } from "../../types";
 
 // Okoye, Mighty and Adored — {2}{G}{W} Legendary Creature — Human Warrior
 // Hero, 3/3 (Vintage Cube, issue #7243).
-//   - "You become the monarch" is the plain `becomeMonarch` Op (CR 725.1),
+//   - "You become the monarch" is the plain `becomeMonarch` Op (CR 726.1),
 //     an ETB self trigger.
 //   - The combat trigger is ONE ability (CR 603.2): a beginning-of-combat
 //     phase trigger on its controller's turn targeting a creature

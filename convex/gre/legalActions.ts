@@ -160,7 +160,7 @@ export type ChoiceAction =
      *  decline). The ACCEPT ("Cast") is a normal cast action on the exiled
      *  card, not a choice action. */
     | { kind: "submit-rebound-decline" }
-    /** Answer a shortcut proposal (`respondToShortcut`, CR 732.2b): accept
+    /** Answer a shortcut proposal (`respondToShortcut`, CR 733.2b): accept
      *  (`deviateAt` absent) or name the repetition, 1..N, where the
      *  responder will act differently. */
     | { kind: "submit-shortcut-response"; deviateAt?: number };

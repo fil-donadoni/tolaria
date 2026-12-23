@@ -55,7 +55,7 @@ export function sagaBoard(opts: {
     return { state, saga: state.players[0].battlefield[0] };
 }
 
-/** One CR 714.3c turn-based lore counter, the chapter trigger it raises put on
+/** One CR 715.3c turn-based lore counter, the chapter trigger it raises put on
  *  the stack (CR 603.2), and that chapter resolved — the exact pair
  *  `performPhaseEntry`'s PRECOMBAT_MAIN case runs. */
 export function tickChapter(state: GameState): void {

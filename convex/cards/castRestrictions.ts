@@ -90,7 +90,7 @@ export const CAST_RESTRICTION_CTX: StaticEffectContext = {
         const def = cardId ? tryGetDefinition(cardId) : undefined;
         return def?.name ?? "";
     },
-    // CR 709.4a / 715.5 — every name the object HAS, not the one string a
+    // CR 709.4a / 716.5 — every name the object HAS, not the one string a
     // definition happens to print. Shared with the other two contexts
     // (`attackRestrictions.ts`, `gre/layers.ts`), so a name-keyed restriction
     // and a name-keyed static cannot disagree about what an object is called.

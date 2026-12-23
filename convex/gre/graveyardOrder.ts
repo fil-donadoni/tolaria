@@ -2,7 +2,7 @@
 // the same graveyard at the same time, the owner of those cards may arrange
 // them in any order."
 //
-// Three halves, mirroring the meld arrangement (`meld.ts`, CR 712.21a):
+// Three halves, mirroring the meld arrangement (`meld.ts`, CR 713.8a):
 //   - COLLECT: `withGraveyardArrivalBatch` brackets one simultaneous event (one
 //     resolving instruction, one SBA pass) and diffs every graveyard against a
 //     snapshot taken when the outermost bracket opened. The cards that arrived

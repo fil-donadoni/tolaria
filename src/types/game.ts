@@ -232,7 +232,7 @@ export interface CardInstance {
     toughness?: number;
     staticAbilities?: string[];
     isSummoningSick?: boolean;
-    /** CR 722.3a — the PREPARED designation (`CardInstanceState.prepared`):
+    /** CR 723.3a — the PREPARED designation (`CardInstanceState.prepared`):
      *  its controller holds a castable copy of the permanent's prepare spell
      *  in exile. Public; drives `PreparedBadge`. */
     prepared?: boolean;
@@ -329,10 +329,10 @@ export interface CardInstance {
      *  (corpse, mire, vitality, ...) are inert to layers and read by
      *  card-specific abilities. */
     counters?: Record<string, number>;
-    /** CR 716.2b (issue #3234) — this permanent's class level, absent meaning
-     *  level 1 (CR 716.2d). Rides `slimCard` intact; drives the level badge and
-     *  the CR 716.2a activation gate in `isActivationTimingAllowed`. Never a
-     *  counter (CR 716.4 / 711.7), so it is NOT in `counters` above. */
+    /** CR 717.2b (issue #3234) — this permanent's class level, absent meaning
+     *  level 1 (CR 717.2d). Rides `slimCard` intact; drives the level badge and
+     *  the CR 717.2a activation gate in `isActivationTimingAllowed`. Never a
+     *  counter (CR 717.4 / 711.7), so it is NOT in `counters` above. */
     classLevel?: number;
     /** CR 702.171b — true while this permanent is saddled (until end of turn
      *  or it leaves the battlefield). Rides `slimCard` intact; drives the
@@ -859,7 +859,7 @@ export interface StackItem extends CardInstance {
      *  stamps it on `StackItem.reflexiveTrigger`; `SlimStackItem` keeps it, so
      *  the stack row reads it to label the item "Reflexive trigger". */
     reflexiveTrigger?: boolean;
-    /** CR 725 (issue #1305) — a source-less inherent DESIGNATION triggered
+    /** CR 726 (issue #1305) — a source-less inherent DESIGNATION triggered
      *  ability (the Monarch's end-step draw). Keys a state designation
      *  (`convex/cards/designations.ts`) so the stack tile shows the marker-card
      *  art + name instead of the empty tile a card-less inline trigger would

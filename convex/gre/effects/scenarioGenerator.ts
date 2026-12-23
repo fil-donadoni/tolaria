@@ -444,7 +444,7 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "became-attached": () => true,
     // CR 603.8 — the source is on the battlefield with the power that triggers.
     "power-reached": () => true,
-    // CR 716.2a — the level is gained by this permanent's own bar resolving.
+    // CR 717.2a — the level is gained by this permanent's own bar resolving.
     "class-level-gained": () => true,
     // CR 701.26a — the source just became tapped and is still on the battlefield.
     tapped: () => true,
@@ -3124,7 +3124,7 @@ const SCENARIO_SKIPS = {
         code: "later-outcome",
         reason: `Op "extraTurn" mutates a turn-boundary queue, not a same-step outcome — covered by hand-written tests`,
     },
-    // CR 723.1 (issue #8446) — a Turn Control is recorded pending and only
+    // CR 724.1 (issue #8446) — a Turn Control is recorded pending and only
     // takes effect when the turn-advance machinery (not the stack-resolution
     // scenario harness) starts the controlled player's next turn — a later
     // outcome, like `extraTurn`. Covered by the Op's hand-written interpreter
@@ -3651,7 +3651,7 @@ const SCENARIO_SKIPS = {
         code: "op-own-tests",
         reason: `Op "createTokenCopy" copies a runtime source permanent (announced target / ref) the canned generator does not model — covered by the Op's interpreter tests`,
     },
-    // CR 720.2 (issue #1199) — crowning the monarch is a GLOBAL
+    // CR 721.2 (issue #1199) — crowning the monarch is a GLOBAL
     // designation (`GameState.monarchId`), not a per-permanent /
     // per-player-resource outcome the canned generator's assertion
     // vocabulary models (battlefield/graveyard/life/counter deltas).
@@ -7212,11 +7212,11 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             return;
         case "setLevel":
             // `setLevel` (issue #3234) sets a permanent's class level
-            // (CR 716.2a). The generator can assert it on an announced
+            // (CR 717.2a). The generator can assert it on an announced
             // permanent slot (it seeds a filler permanent there — level 1 by
-            // CR 716.2d, since nothing seeds a level — and reads the level
+            // CR 717.2d, since nothing seeds a level — and reads the level
             // after resolution) and, since a class level bar is printed on the
-            // Class it levels (CR 716.2a), on an ability's own `$source` —
+            // Class it levels (CR 717.2a), on an ability's own `$source` —
             // against the generic filler permanent, which is what that proves
             // and all it proves: the level lands, not that a Class card's own
             // bar reads right (Stormchaser's Talent's per-card test and the
@@ -7273,11 +7273,11 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             recordSubject(req, op.target);
             return;
         case "becomePrepared":
-            // `becomePrepared` (issue #3689, CR 722.3a) gives a permanent the
+            // `becomePrepared` (issue #3689, CR 723.3a) gives a permanent the
             // prepared designation. Modelled like `monstrosity`: an announced
             // permanent slot or an ability's own `$source`, against the
             // generic filler permanent — which has no prepare spell, so what
-            // the canned run proves is CR 722.3a's refusal (no designation,
+            // the canned run proves is CR 723.3a's refusal (no designation,
             // no exiled copy). The gaining half is the Op's interpreter test.
             if (!subjectModelled(req, op.target)) {
                 skipBecause(
@@ -8192,7 +8192,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     // generic filler creature: an Op whose primitive reads what the permanent
     // IS — `setExileOnDeath` and `setDamageLockThisTurn` refuse a permanent
     // whose type line has no Creature (CR 205.1), `setLevel` writes a class
-    // level bar (CR 716.2a) — is then
+    // level bar (CR 717.2a) — is then
     // proven against the permanent the card actually has. A host whose kind the
     // Op refuses outright never reaches here: `recordSubject` skipped it.
     //
@@ -12114,8 +12114,8 @@ const OP_ASSERTORS: AssertorTable = {
     // immediately after resolution). `remove`, `$each` / spell-site `$source` targets and
     // `ref`/`count` amounts are skipped upstream in `analyseOp` (returns null
     // defensively here).
-    // `setLevel` (issue #3234, CR 716.2a) — an announced permanent slot's class
-    // level is observable directly on the instance after resolution (CR 716.2d:
+    // `setLevel` (issue #3234, CR 717.2a) — an announced permanent slot's class
+    // level is observable directly on the instance after resolution (CR 717.2d:
     // a permanent the generator seeded has no level, so it reads as 1).
     // `$each` / spell-site `$source` targets are skipped upstream in `analyseOp` (returns
     // null defensively here).
@@ -12127,7 +12127,7 @@ const OP_ASSERTORS: AssertorTable = {
             .flatMap((p) => p.battlefield)
             .find((c) => c.id === permId);
         if (!permBefore) return null;
-        // CR 716.2d — a permanent with no level is treated as level 1, so a bar
+        // CR 717.2d — a permanent with no level is treated as level 1, so a bar
         // whose level is not above that would be a no-op and nothing to assert.
         if (classLevelOf(permBefore) >= op.level) return null;
         return {
@@ -12179,7 +12179,7 @@ const OP_ASSERTORS: AssertorTable = {
             },
         };
     },
-    // `becomePrepared` (issue #3689, CR 722.3a) — the subject ends prepared iff
+    // `becomePrepared` (issue #3689, CR 723.3a) — the subject ends prepared iff
     // it was already or has a prepare spell, with exactly one exiled copy then
     // and none otherwise: the seeded filler has none, so the canned run reads
     // the refusal; a preparation card seeded there reads the gain.

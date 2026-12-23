@@ -33,7 +33,7 @@ to encourage and saturates the material signal, so more search converges AWAY
 #3138 deleted the layer, and the entry's `beyondBudget.cause` moved
 `valuation` → `horizon`: the payoff sits ~40 identical plies away and no
 budget clears it (measured 0/5 at 400/1200/4000/12000 post-removal). What will
-fix it is the CR 732 loop-shortcut Move, PRD #2687 — not this finding. The
+fix it is the CR 733 loop-shortcut Move, PRD #2687 — not this finding. The
 paragraph below is kept for the record.
 
 **Why it may not deserve its own issue yet.** The registry entry's own note

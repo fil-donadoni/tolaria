@@ -1,4 +1,4 @@
-// The INSET SPELL as a registered TWIN definition (CR 715 / 722, ADR 0120).
+// The INSET SPELL as a registered TWIN definition (CR 716 / 723, ADR 0120).
 //
 // The design's whole claim is a pair of opposites that must BOTH hold, and
 // neither is visible from the other side: the twin is resolvable by id
@@ -6,7 +6,7 @@
 // a silent bug in either direction — a twin nothing can resolve makes the cast
 // unresolvable, and a twin the catalogue can see makes an adventurer card two
 // cards for deck legality, the Limited pool, `check:index` and the deck
-// builder, which CR 715.2c forbids.
+// builder, which CR 716.2c forbids.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -37,14 +37,14 @@ import type { CardDefinition } from "../types";
 const PARENT = "Brazen Borrower";
 const INSET = "Petty Theft";
 
-describe("the twin definition is REGISTERED (CR 715.2 / 715.3b)", () => {
+describe("the twin definition is REGISTERED (CR 716.2 / 716.3b)", () => {
     it("resolves by its derived id, with the inset half's own characteristics", () => {
         const parent = getCardByName(PARENT);
         const twin = tryGetDefinition(
             insetSpellDefinitionId(parent.id, "adventure")
         );
         expect(twin).not.toBeNull();
-        // CR 715.3b — "the spell has ONLY its alternative characteristics."
+        // CR 716.3b — "the spell has ONLY its alternative characteristics."
         expect(twin!.name).toBe(INSET);
         expect(twin!.types).toEqual(["Instant"]);
         expect(twin!.subtypes).toEqual(["Adventure"]);
@@ -66,7 +66,7 @@ describe("the twin definition is REGISTERED (CR 715.2 / 715.3b)", () => {
         expect(twin.rarity).toBe(parent.rarity);
     });
 
-    it("round-trips its id back to the parent's (CR 715.4)", () => {
+    it("round-trips its id back to the parent's (CR 716.4)", () => {
         const parent = getCardByName(PARENT);
         const twinId = insetSpellDefinitionId(parent.id, "adventure");
         expect(parentIdOfInsetSpell(twinId)).toBe(parent.id);
@@ -75,7 +75,7 @@ describe("the twin definition is REGISTERED (CR 715.2 / 715.3b)", () => {
     });
 });
 
-describe("the twin is INVISIBLE to every enumerator (CR 715.2c)", () => {
+describe("the twin is INVISIBLE to every enumerator (CR 716.2c)", () => {
     // "Each adventurer card is only one card. For example, a player who has
     // drawn or discarded an adventurer card has drawn or discarded one card,
     // not two." Every population below is one that decides how many cards
@@ -105,7 +105,7 @@ describe("the twin is INVISIBLE to every enumerator (CR 715.2c)", () => {
     });
 });
 
-describe("CR 715.5 — the alternative name may be chosen", () => {
+describe("CR 716.5 — the alternative name may be chosen", () => {
     it("resolves the inset name to the TWIN, not to the parent", () => {
         // "If an effect instructs a player to choose a card name and the player
         // wants to choose an adventurer card's alternative name, the player may
@@ -135,7 +135,7 @@ describe("CR 715.5 — the alternative name may be chosen", () => {
     });
 });
 
-describe("CR 715.2a — the 'has an Adventure' predicate", () => {
+describe("CR 716.2a — the 'has an Adventure' predicate", () => {
     it("is a question about the CARD, true wherever the card is", () => {
         // "…even if the object currently doesn't use them." The predicate reads
         // the printed declaration, so it holds for a Brazen Borrower sitting in
@@ -170,8 +170,8 @@ describe("the twin-id space cannot collide with a printed card's", () => {
 
 describe("the choice DOMAIN and the placeable POPULATION are different sets", () => {
     // PR #3302 review findings 4 and 5, which are the same boundary read from
-    // opposite sides. CR 715.5 widens what a player may NAME; CR 715.2c and
-    // 715.4 keep what may be PLACED at exactly one card per adventurer card.
+    // opposite sides. CR 716.5 widens what a player may NAME; CR 716.2c and
+    // 716.4 keep what may be PLACED at exactly one card per adventurer card.
     // Sharing one lookup for both is what left the human's name-choice button
     // inert while a scenario spec could seed an Instant into a hand.
     it("a player may CHOOSE the inset name", () => {
@@ -194,8 +194,8 @@ describe("the choice DOMAIN and the placeable POPULATION are different sets", ()
         );
         expect(extras).toContain(INSET);
         for (const name of extras) {
-            // CR 712.19 — a meld pair's combined name is choosable yet no card
-            // has it (CR 712.4b): the submit gate reads the index, not a twin.
+            // CR 713.9 — a meld pair's combined name is choosable yet no card
+            // has it (CR 713.1b): the submit gate reads the index, not a twin.
             if (lookupCardNameInIndex(name).kind === "meld-back") continue;
             const resolved = tryGetCardByName(name);
             expect(resolved, `"${name}" resolves`).not.toBeNull();
@@ -227,7 +227,7 @@ describe("the choice DOMAIN and the placeable POPULATION are different sets", ()
         }
     });
 
-    it("the inset name is NOT placeable into a zone (CR 715.4)", () => {
+    it("the inset name is NOT placeable into a zone (CR 716.4)", () => {
         // "In every zone except the stack … an adventurer card has only its
         // NORMAL characteristics." A scenario, cube or banlist entry naming
         // the Adventure resolves to nothing rather than to the twin.
@@ -237,7 +237,7 @@ describe("the choice DOMAIN and the placeable POPULATION are different sets", ()
     });
 });
 
-describe("CR 722.3 — castability is read from the table, never from the kind string", () => {
+describe("CR 723.3 — castability is read from the table, never from the kind string", () => {
     // PR #3302 review finding 6: `INSET_SPELL_KINDS` existed but nothing read
     // it, so every cast surface answered "may the parent cast this?" with a
     // literal `kind === "adventure"` — and adding a kind would have compiled
@@ -249,7 +249,7 @@ describe("CR 722.3 — castability is read from the table, never from the kind s
     });
 
     it("withholds a kind the table says the parent may never cast", () => {
-        // CR 722.3 — "a preparation card can never be cast" with its inset
+        // CR 723.3 — "a preparation card can never be cast" with its inset
         // characteristics. Asserted through the same predicate every cast
         // surface reads, on a variant definition, so the claim is about the
         // TABLE and not about which kinds happen to ship today.
@@ -259,7 +259,7 @@ describe("CR 722.3 — castability is read from the table, never from the kind s
             insetSpell: { ...parent.insetSpell!, kind: "prepare" },
         };
         expect(castableInsetKind(prepared)).toBeUndefined();
-        // …while CR 715.2a's "has an X" predicate is a different question and
+        // …while CR 716.2a's "has an X" predicate is a different question and
         // is unaffected by castability.
         expect(INSET_SPELL_KINDS.prepare.castableFromParent).toBe(false);
     });

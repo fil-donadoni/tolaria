@@ -1323,15 +1323,15 @@ function compactStackItem(item: StackItem, ctx: CompactCtx): CompactCard {
     // save while the fired trigger sits on the stack awaiting priority.
     if (item.delayedEffects) base.delayedEffects = item.delayedEffects;
     if (item.delayedOracleText) base.delayedOracleText = item.delayedOracleText;
-    // CR 701.27f (issue #3249) — a fired delayed trigger waiting on the stack
+    // CR 701.27g (issue #3249) — a fired delayed trigger waiting on the stack
     // must still know which `delayed-N` creation it answers to.
     if (item.delayedOrigin) base.delayedOrigin = item.delayedOrigin;
-    // CR 701.27f (issue #3537) — an ability waiting on the stack must still
+    // CR 701.27g (issue #3537) — an ability waiting on the stack must still
     // know its source's transform count at the moment it was put there.
     if (item.stackTransformStamp) {
         base.stackTransformStamp = item.stackTransformStamp;
     }
-    // CR 725 (issue #1305) — a source-less inherent designation trigger (the
+    // CR 726 (issue #1305) — a source-less inherent designation trigger (the
     // Monarch's end-step draw) keys its marker-card art + name off this id; it
     // must survive a save while the trigger sits on the stack, or the client
     // falls back to the empty "Token"/"Delayed trigger" placeholder.
@@ -1597,7 +1597,7 @@ function expandStackItem(compact: CompactCard, ctx?: ExpandCtx): StackItem {
         item.stackTransformStamp =
             compact.stackTransformStamp as StackItem["stackTransformStamp"];
     }
-    // CR 725 (issue #1305) — rehydrate the designation-marker id so the
+    // CR 726 (issue #1305) — rehydrate the designation-marker id so the
     // Monarch's on-stack draw keeps its marker art after a save/load.
     if (compact.designationId) {
         item.designationId = compact.designationId as string;
@@ -1724,7 +1724,7 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // point, so the batch must survive a DB round-trip (round-trips as raw JSON —
     // its StackItems already carry `card: { id }`, no fat defs).
     "pendingTriggerBatch",
-    // CR 712.21a/b (ADR 0161) — split melded permanents awaiting their
+    // CR 713.8a/b (ADR 0161) — split melded permanents awaiting their
     // `meld-arrange` prompt; plain ids, round-trips through the generic loop.
     "pendingMeldArrangements",
     // CR 404.3 (issue #9554) — graveyard batches awaiting their
@@ -1870,13 +1870,13 @@ export const PERSISTED_OPTIONAL_KEYS = [
     "damageTriggeredLifegain",
     "phasedOut",
     "exileHeld",
-    // CR 720 (issue #1199) — the Monarch designation. `monarchId` is a plain
+    // CR 721 (issue #1199) — the Monarch designation. `monarchId` is a plain
     // string scalar and `monarchReturnWatch` (Palace Jailer) is pure metadata
     // (sourceId/controllerId strings, no fat card refs) — both round-trip via
     // the generic optional-key loop with no per-field compaction needed.
     "monarchId",
     "monarchReturnWatch",
-    // CR 725.3 — the crown-change epoch (a plain number) the CR 610.3b
+    // CR 726.3 — the crown-change epoch (a plain number) the CR 610.3b
     // monarch-exile guard reads; a save between the trigger and its
     // resolution must keep it.
     "monarchCrownings",
@@ -1886,7 +1886,7 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // a player is in the set they stay for the rest of the game — so it must
     // survive every DB write, exactly like `monarchId`.
     "cityBlessingIds",
-    // CR 731.1 — the game's day/night designation, a plain string kept for the
+    // CR 732.1 — the game's day/night designation, a plain string kept for the
     // rest of the game once set.
     "dayNight",
     // CR 702.179d — the once-each-turn stamp of the inherent speed trigger; a
@@ -2018,7 +2018,7 @@ export const TRANSIENT_KEYS = new Set<string>([
     // around one CR 615.5 prevention rider's damage (`firePreventionRider`);
     // never present at a stable point.
     "damageSourceLki",
-    // CR 731.2 — recorded and consumed inside one turn change (`advanceTurn` →
+    // CR 732.2 — recorded and consumed inside one turn change (`advanceTurn` →
     // `untapStep`); never present at a stable point.
     "previousTurnActiveSpells",
     // PRD #11621 § A — the Feedback Events accumulated since load; the save

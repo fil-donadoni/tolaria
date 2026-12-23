@@ -1,10 +1,10 @@
-// Station cards in the compiler (CR 702.184 / 721, issue #10528): a station
+// Station cards in the compiler (CR 702.184 / 722, issue #10528): a station
 // symbol is a STRIATION, not a line, and the station keyword line is
 // structural (`grammar/stationSections.ts`).
 //
 //  1. GOLDEN — Lumen-Class Frigate's and Galvanizing Sawship's real Oracle rows,
 //     the whole definition: the P/T box moves onto the striation the reminder
-//     names (CR 721.2b), off the card (CR 721.2c).
+//     names (CR 722.2b), off the card (CR 722.2c).
 //  2. REFUSALS — a card is refused whole, never truncated; a d20 table that
 //     spells its results `N+ |` is never read as a station card.
 //  3. THE ENGINE — a compiled station card driven through the real layer
@@ -74,7 +74,7 @@ function compiled(card: ReturnType<typeof oracleCard>) {
     return outcome;
 }
 
-describe("station cards in the compiler (CR 721)", () => {
+describe("station cards in the compiler (CR 722)", () => {
     it("GOLDEN — Lumen-Class Frigate: striations, the P/T box on 12+, no card P/T", () => {
         const outcome = compiled(LUMEN);
         expect(outcome.state).toBe("ready");
@@ -113,7 +113,7 @@ describe("station cards in the compiler (CR 721)", () => {
         );
     });
 
-    it("a bare keyword with ONE symbol puts the box on that symbol (CR 721.2b)", () => {
+    it("a bare keyword with ONE symbol puts the box on that symbol (CR 722.2b)", () => {
         const outcome = compiled(
             oracleCard({
                 name: "Test Bare Ship",
@@ -179,7 +179,7 @@ describe("station cards in the compiler (CR 721)", () => {
     });
 });
 
-describe("a compiled station card in the engine (CR 721.2)", () => {
+describe("a compiled station card in the engine (CR 722.2)", () => {
     function withCompiled<T>(
         card: ReturnType<typeof oracleCard>,
         fn: (def: CardDefinition) => T

@@ -865,7 +865,7 @@ describe("useVsAiDriver (issue #110)", () => {
         expect(calls[0].args).toEqual({ gameId: GAME, playerId: BOT });
     });
 
-    // CR 723.5 (ADR 0181, issue #8446) — Turn Control, both sides.
+    // CR 724.5 (ADR 0181, issue #8446) — Turn Control, both sides.
     it("answers AS the human's seat while it controls the human's turn", async () => {
         currentState = botState({
             activePlayerId: HUMAN,

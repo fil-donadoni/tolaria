@@ -3390,10 +3390,10 @@ describe("Effect Script Op: skipNextTurn (CR 614.10, issue #1957)", () => {
 });
 
 // New Op (issue #8446, ADR 0181) → full per-Op regime: player-ref resolution,
-// the CR 723.1a overwrite, CR 608.2b skip, and wire survival INCLUDING the
-// CR 723.4 hand visibility the projection owes the controller. The lifecycle
+// the CR 724.1a overwrite, CR 608.2b skip, and wire survival INCLUDING the
+// CR 724.4 hand visibility the projection owes the controller. The lifecycle
 // at the turn boundary and the Acting Player map are `turnControl.test.ts`'s.
-describe("Effect Script Op: controlNextTurn (CR 723.1, issue #8446)", () => {
+describe("Effect Script Op: controlNextTurn (CR 724.1, issue #8446)", () => {
     const CONTROL = "test-op-control-next-turn";
     const register = (id = CONTROL) =>
         registerScript(id, [{ op: "controlNextTurn", player: { target: 0 } }], {
@@ -3411,7 +3411,7 @@ describe("Effect Script Op: controlNextTurn (CR 723.1, issue #8446)", () => {
         ]);
     });
 
-    it("a player may be given control of themselves (CR 723.9)", () => {
+    it("a player may be given control of themselves (CR 724.9)", () => {
         const id = registerScript("test-op-control-next-turn-self", [
             { op: "controlNextTurn", player: "controller" },
         ]);
@@ -3423,7 +3423,7 @@ describe("Effect Script Op: controlNextTurn (CR 723.1, issue #8446)", () => {
         ]);
     });
 
-    it("a second effect on the same player overwrites the first (CR 723.1a)", () => {
+    it("a second effect on the same player overwrites the first (CR 724.1a)", () => {
         const id = register("test-op-control-next-turn-overwrite");
         const state = makeState();
         pushSpell(state, id, "p1", [{ type: "player", id: "p2" }]);
@@ -3458,7 +3458,7 @@ describe("Effect Script Op: controlNextTurn (CR 723.1, issue #8446)", () => {
         expect(state.turnControls).toBeUndefined();
     });
 
-    it("survives projection (wire format), and the controller sees the controlled hand only while control is active (CR 723.4)", () => {
+    it("survives projection (wire format), and the controller sees the controlled hand only while control is active (CR 724.4)", () => {
         const id = register("test-op-control-next-turn-wire");
         const hidden = makeInstance(BEAR_ID, {
             controllerId: "p2",
@@ -8844,10 +8844,10 @@ describe("Effect Script value grammar: negate (signed value negation, issue #926
     });
 });
 
-describe("Effect Script Op: setLevel (CR 716.2a, issue #3234)", () => {
+describe("Effect Script Op: setLevel (CR 717.2a, issue #3234)", () => {
     // The Op's permanent test (PRD #795 — a new Op pays the entry fee once).
     // Sets an announced permanent's LEVEL, which is a designation, not a
-    // counter (CR 716.4 / 711.7) — the whole point of the Op existing beside
+    // counter (CR 717.4 / 711.7) — the whole point of the Op existing beside
     // `counters` rather than as a parameter of it.
     it("sets an announced target's class level and survives the projection (wire format)", () => {
         const id = registerScript("test-op-set-level", [
@@ -8870,7 +8870,7 @@ describe("Effect Script Op: setLevel (CR 716.2a, issue #3234)", () => {
             (c) => c.id === "bearLvl"
         )!;
         expect(levelled.classLevel).toBe(3);
-        // CR 716.4 / 711.7 — nothing reached the counter map, so no
+        // CR 717.4 / 711.7 — nothing reached the counter map, so no
         // counter-removal or counter-doubling effect can see the level.
         expect(levelled.counters).toBeUndefined();
         // Same assertion after the projection (the wire-format bug class — the
@@ -8883,7 +8883,7 @@ describe("Effect Script Op: setLevel (CR 716.2a, issue #3234)", () => {
         expect(slim.classLevel).toBe(3);
     });
 
-    // CR 716.2a — levels are gained, never lost. A second, lower `setLevel` is
+    // CR 717.2a — levels are gained, never lost. A second, lower `setLevel` is
     // a no-op rather than a walk backwards that would re-arm a spent "becomes
     // level N" trigger.
     it("refuses a level that is not strictly greater than the current one", () => {
@@ -14169,13 +14169,13 @@ describe("Effect Script Op: transform (CR 701.27 / 712, issue #1210, ADR 0067)",
         expect(backDef.activatedAbilities ?? []).toHaveLength(0);
     });
 
-    // A second transform flips back to front (CR 712.8a — the SAME Op/
+    // A second transform flips back to front (CR 712.6a — the SAME Op/
     // primitive toggles either direction). Driven by two SEPARATE targeted
     // `transform` Ops (not the Incubator's own one-way ability, which the
     // back Construct face doesn't carry — most printed transform-back
     // permanents declare their OWN back-face ability for that) to isolate the
     // toggle behavior of the primitive itself.
-    it("flips back to front on a second transform (CR 712.8a toggle)", () => {
+    it("flips back to front on a second transform (CR 712.6a toggle)", () => {
         const id = registerScript("test-op-transform-toggle", [
             { op: "transform", target: { target: 0 } },
         ]);
@@ -14240,7 +14240,7 @@ describe("Effect Script Op: transform (CR 701.27 / 712, issue #1210, ADR 0067)",
     });
 
     // Wire format (GRE testing convention): transform is ALWAYS PUBLIC
-    // information (CR 712.6) — unlike faceDown, there is no per-viewer
+    // information (CR 712.4) — unlike faceDown, there is no per-viewer
     // hiding, so the swapped face must project identically to both players.
     it("the transformed face survives projection identically for both players (wire format)", () => {
         const incubator = makeInstance(INCUBATOR_ID, {
@@ -14525,7 +14525,7 @@ describe("Effect Script Op: exileAndReturnTransformed (CR 712 / 400.7 / 306.5b, 
     });
 
     // Wire format (GRE testing convention): transform is ALWAYS PUBLIC (CR
-    // 712.6), and the loyalty counters are what the client renders as the
+    // 712.4), and the loyalty counters are what the client renders as the
     // planeswalker's loyalty — an effect that only worked on the fat state
     // would show an empty planeswalker on both boards.
     it("projects the back face and its loyalty identically for both players (wire format)", () => {
@@ -26674,7 +26674,7 @@ describe("Effect Script Op: emblem (CR 114, issue #1221)", () => {
     });
 });
 
-describe("Effect Script Op: becomeMonarch (CR 720.2, issue #1199)", () => {
+describe("Effect Script Op: becomeMonarch (CR 721.2, issue #1199)", () => {
     it("crowns the resolving controller by default", () => {
         const id = registerScript("test-op-become-monarch-controller", [
             { op: "becomeMonarch" },
@@ -26718,7 +26718,7 @@ describe("Effect Script Op: becomeMonarch (CR 720.2, issue #1199)", () => {
     });
 });
 
-describe("delayedTrigger timing: this-turn-creature-deals-combat-damage-to-player (CR 720.2, Forth Eorlingas!, issue #1199)", () => {
+describe("delayedTrigger timing: this-turn-creature-deals-combat-damage-to-player (CR 721.2, Forth Eorlingas!, issue #1199)", () => {
     it("schedules the delayed trigger with no capture map needed", () => {
         const id = registerScript("test-timing-monarch-damage-schedule", [
             {

@@ -132,7 +132,7 @@ const DAMAGE_SHIELDS: LoweringDisposition = LOWERED;
  *  cannot say refuses by name. */
 const COMBAT_RULES: LoweringDisposition = LOWERED;
 
-/** CR 601.3 / 400.11b / 722.3a (issue #12481) — the permissions to cast or play
+/** CR 601.3 / 400.11b / 723.3a (issue #12481) — the permissions to cast or play
  *  a card from a zone other than the hand, LOWERED by
  *  `gre/scenarioCastPermissions.ts`: the card's into
  *  `ScenarioCard.castPermission` (or the one-flag knob that stages exactly
@@ -175,7 +175,7 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     passCount: LOWERED,
     // CR 103.1 — lowered into `startingPlayer`.
     startingPlayerId: LOWERED,
-    // CR 723.1 (issue #8446) — the ACTIVE control is lowered into
+    // CR 724.1 (issue #8446) — the ACTIVE control is lowered into
     // `turnControl`; a pending one is turn-scheduling residue reported in
     // `dropped`.
     turnControls: LOWERED,
@@ -244,7 +244,7 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     extraTurns: TURN_STRUCTURE,
     extraPhases: TURN_STRUCTURE,
     extraCombatsThisTurn: TURN_STRUCTURE,
-    // CR 117.3c / 117.4 / 732.1a (issue #12480) — the auto-pass intents,
+    // CR 117.3c / 117.4 / 733.1a (issue #12480) — the auto-pass intents,
     // each lowered into the spec field of the same name, the player by seat
     // and a Pass Until Action baseline as `spec.stack` indices
     // (`gre/scenarioClientAutomation.ts`). Not inert: the drain takes passes
@@ -434,7 +434,7 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // object a spec reference resolved to its rebuilt instance; a record
     // naming an object the spec cannot place refuses the position.
     exileHeld: LOWERED,
-    // CR 725.1 / 725.3 / 610.3b (issue #12477) — `spec.monarch` and
+    // CR 726.1 / 726.3 / 610.3b (issue #12477) — `spec.monarch` and
     // `spec.monarchCrownings`, the seat and the crown-change count an "until
     // an opponent becomes the monarch" exile measures against.
     monarchId: LOWERED,
@@ -442,13 +442,13 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
         "a cosmetic print pin: its one reader (`buildMonarchDrawStackItem`) stamps it as the draw tile's `sourcePrintId` art, which no rule reads"
     ),
     monarchCrownings: LOWERED,
-    // CR 725.3 / 610.3 — `spec.monarchReturnWatch`, the source a zone
+    // CR 726.3 / 610.3 — `spec.monarchReturnWatch`, the source a zone
     // reference keyed to the same rebuilt object as its `exileHeld` record. A
     // source the spec cannot place refuses by name.
     monarchReturnWatch: LOWERED,
     // CR 702.131c — `spec.cityBlessing`, per seat.
     cityBlessingIds: LOWERED,
-    // CR 731.1 — `spec.dayNight`.
+    // CR 732.1 — `spec.dayNight`.
     dayNight: LOWERED,
     previousTurnActiveSpells: inert(
         "recorded and consumed inside one turn change (`advanceTurn` → `untapStep`): no stable position carries it"
@@ -721,7 +721,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     ),
     castableFromExileBy: LOWERED,
     castableFromExileUntilTurn: LOWERED,
-    // CR 715.3d — lowered into the `adventured` spec field.
+    // CR 716.3d — lowered into the `adventured` spec field.
     castFromExileNotAsAdventure: LOWERED,
     // CR 702.185a/b (issue #1268) — the Warp trio: the cast-instance marker on
     // a permanent still awaiting its end step, the "warped card in exile"
@@ -828,7 +828,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     skipNextUntap: TURN_STRUCTURE,
     returnToHandAtUntapOf: ZONE_CHANGE_RIDERS,
     canAttackDespiteDefenderThisTurn: COMBAT_RULES,
-    // CR 716.2b / 701.37b / 702.171b (issue #12471) — the level and the two
+    // CR 717.2b / 701.37b / 702.171b (issue #12471) — the level and the two
     // designations, lowered into `ScenarioCard.overlays`; a new turn clears
     // `saddled` from a derived half (`clearTurnScopedOverlays`).
     classLevel: LOWERED,
@@ -1140,7 +1140,7 @@ export const STACK_ITEM_DISPOSITIONS: Readonly<
     baseTypes: ON_EVERY_OBJECT,
     baseSubtypes: ON_EVERY_OBJECT,
     staticSeq: ON_EVERY_OBJECT,
-    // CR 701.27f (issue #3537) — the put-onto-the-stack transform stamp,
+    // CR 701.27g (issue #3537) — the put-onto-the-stack transform stamp,
     // re-stamped by `buildActivatedAbilityStackItem` from the REBUILT source.
     stackTransformStamp: ON_ANNOUNCED,
     // The announcement (CR 601.2 / 602.2b).

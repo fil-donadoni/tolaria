@@ -1,4 +1,4 @@
-// The Bot under Turn Control (CR 723.5, ADR 0181).
+// The Bot under Turn Control (CR 724.5, ADR 0181).
 //
 // Two seams, both read through the Acting Player map: the rollout policy's
 // notion of whose interest a mover serves (`selectRolloutMove`), which is what
@@ -55,7 +55,7 @@ const boltTarget = (
 ): { type: string; id: string } | undefined =>
     move?.kind === "cast-spell" ? move.targets?.[0] : undefined;
 
-describe("controlledSeatPick (CR 723.5)", () => {
+describe("controlledSeatPick (CR 724.5)", () => {
     it("plays the controlled seat's cards in the CONTROLLER's interest", () => {
         const { state, me, opp } = position();
         for (const seed of [1, 2, 3]) {
@@ -88,7 +88,7 @@ describe("the registry's Turn Control positions", () => {
     });
 });
 
-describe("selectRolloutMove — a mover's interest is its Acting Player's (CR 723.5)", () => {
+describe("selectRolloutMove — a mover's interest is its Acting Player's (CR 724.5)", () => {
     it("the same seat, the same moves: controlled, it is played against itself; free, for itself", () => {
         const { state, me, opp } = position();
         const moves = enumerateMoves(state, opp);
@@ -104,7 +104,7 @@ describe("selectRolloutMove — a mover's interest is its Acting Player's (CR 72
     });
 });
 
-describe("forceAdvanceOwedInput under Turn Control (CR 723.5, 723.6)", () => {
+describe("forceAdvanceOwedInput under Turn Control (CR 724.5, 724.6)", () => {
     it("the controlling Bot owes the controlled seat's window and declines it AS that seat", () => {
         const { state, me, opp } = position();
         expect(botOwedWindow(state, me)?.input).toEqual({

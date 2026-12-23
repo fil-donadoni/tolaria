@@ -35,43 +35,50 @@ function set(csv: string): ReadonlySet<string> {
 
 /** CR 205.3m — creature (and kindred) types. */
 export const CREATURE_SUBTYPES: ReadonlySet<string> = set(
-    "Advisor,Aetherborn,Alien,Ally,Angel,Antelope,Ape,Archer,Archon," +
-        "Armadillo,Army,Artificer,Assassin,Assembly-Worker,Astartes,Atog," +
-        "Aurochs,Avatar,Azra,Badger,Balloon,Barbarian,Bard,Basilisk,Bat,Bear," +
-        "Beast,Beaver,Beeble,Beholder,Berserker,Bird,Bison,Blinkmoth,Boar," +
-        "Bringer,Brushwagg,C'tan,Camarid,Camel,Capybara,Caribou,Carrier,Cat," +
-        "Centaur,Child,Chimera,Citizen,Cleric,Clown,Cockatrice,Construct," +
-        "Coward,Coyote,Crab,Crocodile,Custodes,Cyberman,Cyclops,Dalek,Dauthi," +
-        "Demigod,Demon,Deserter,Detective,Devil,Dinosaur,Djinn,Doctor,Dog," +
-        "Dragon,Drake,Dreadnought,Drix,Drone,Druid,Dryad,Dwarf,Echidna,Efreet," +
-        "Egg,Elder,Eldrazi,Elemental,Elephant,Elf,Elk,Employee,Eternal,Eye," +
-        "Faerie,Ferret,Fish,Flagbearer,Fox,Fractal,Frog,Fungus,Gamer,Gamma," +
-        "Gargoyle,Germ,Giant,Giraffe,Gith,Glimmer,Gnoll,Gnome,Goat,Goblin,God," +
-        "Golem,Gorgon,Graveborn,Gremlin,Griffin,Guest,Hag,Halfling,Hamster," +
-        "Harpy,Hedgehog,Hellion,Hero,Hippo,Hippogriff,Homarid,Homunculus," +
-        "Horror,Horse,Human,Hydra,Hyena,Illusion,Imp,Incarnation,Inhuman," +
-        "Inkling,Inquisitor,Insect,Jackal,Jellyfish,Juggernaut,Kangaroo,Kavu," +
-        "Kirin,Kithkin,Knight,Kobold,Kor,Kraken,Kree,Lamia,Lammasu,Leech," +
-        "Lemur,Leviathan,Lhurgoyf,Licid,Lizard,Llama,Lobster,Manticore," +
-        "Masticore,Mercenary,Merfolk,Metathran,Minion,Minotaur,Mite,Mole," +
-        "Monger,Mongoose,Monk,Monkey,Moogle,Moonfolk,Mount,Mouse,Mutant,Myr," +
-        "Mystic,Nautilus,Necron,Nephilim,Nightmare,Nightstalker,Ninja,Noble," +
-        "Noggle,Nomad,Nymph,Octopus,Ogre,Ooze,Orb,Orc,Orgg,Otter,Ouphe,Ox," +
-        "Oyster,Pangolin,Peasant,Pegasus,Pentavite,Performer,Pest,Phelddagrif," +
+    "Advisor,Aenar,Aetherborn,Alien,Ally,Andorian,Android,Angel," +
+        "Antelope,Ape,Archer,Archon,Armadillo,Army,Artificer,Assassin," +
+        "Assembly-Worker,Astartes,Atog,Aurochs,Avatar,Azra,Badger,Bajoran," +
+        "Balloon,Barbarian,Bard,Basilisk,Bat,Bear,Beast,Beaver,Beeble," +
+        "Beholder,Berserker,Betazoid,Bird,Bison,Blinkmoth,Boar,Bolian,Borg," +
+        "Brikar,Bringer,Brushwagg,C'tan,Caitian,Camarid,Camel,Capybara," +
+        "Cardassian,Caribou,Carrier,Cat,Centaur,Child,Chimera,Citizen," +
+        "Cleric,Clown,Cockatrice,Construct,Coward,Coyote,Crab,Crocodile," +
+        "Custodes,Cyberman,Cyclops,Dalek,Dauthi,Demigod,Demon,Denobulan," +
+        "Deserter,Detective,Devil,Dinosaur,Djinn,Doctor,Dog,Dragon,Drake," +
+        "Dreadnought,Drix,Drone,Druid,Dryad,Dwarf,Echidna,Edosian,Efreet," +
+        "Egg,El-Aurian,Elder,Eldrazi,Elemental,Elephant,Elf,Elk,Employee," +
+        "Eternal,Excalbian,Eye,Faerie,Ferengi,Ferret,Fish,Flagbearer,Fox," +
+        "Fractal,Frog,Fungus,Gamer,Gamma,Gargoyle,Germ,Giant,Giraffe,Gith," +
+        "Glimmer,Gnoll,Gnome,Goat,Goblin,God,Golem,Gorgon,Gorn,Graveborn," +
+        "Gremlin,Griffin,Guest,Hag,Halfling,Hamster,Harpy,Hedgehog,Hellion," +
+        "Hero,Hippo,Hippogriff,Hirogen,Homarid,Homunculus,Horror,Horse," +
+        "Human,Hydra,Hyena,Illusion,Illyrian,Imp,Incarnation,Inhuman," +
+        "Inkling,Inquisitor,Insect,Jackal,Jellyfish,Jem'Hadar,Juggernaut," +
+        "Kangaroo,Kavu,Kelpien,Kirin,Kithkin,Klingon,Knight,Kobold,Kor," +
+        "Kraken,Kree,Kwejian,Lamia,Lammasu,Lanthanite,Leech,Lemur," +
+        "Leviathan,Lhurgoyf,Licid,Lizard,Llama,Lobster,Manticore,Masticore," +
+        "Medusan,Melkotian,Mercenary,Merfolk,Metathran,Minion,Minotaur," +
+        "Mite,Mole,Monger,Mongoose,Monk,Monkey,Moogle,Moonfolk,Mount,Mouse," +
+        "Mutant,Myr,Mystic,Na'kuhl,Nautilus,Necron,Nephilim,Nightmare," +
+        "Nightstalker,Ninja,Noble,Noggle,Nomad,Nymph,Ocampa,Octopus," +
+        "Officer,Ogre,Ooze,Orb,Orc,Orgg,Orion,Otter,Ouphe,Ox,Oyster," +
+        "Pangolin,Peasant,Pegasus,Pentavite,Performer,Pest,Phelddagrif," +
         "Phoenix,Phyrexian,Pilot,Pincher,Pirate,Plant,Platypus,Porcupine," +
-        "Possum,Praetor,Primarch,Prism,Processor,Qu,Rabbit,Raccoon,Ranger,Rat," +
-        "Rebel,Reflection,Rhino,Rigger,Robot,Rogue,Sable,Salamander,Samurai," +
-        "Sand,Saproling,Satyr,Scarecrow,Scientist,Scion,Scorpion,Scout," +
-        "Sculpture,Seal,Serf,Serpent,Servo,Shade,Shaman,Shapeshifter,Shark," +
-        "Sheep,Shi'ar,Siren,Skeleton,Skrull,Skunk,Slith,Sliver,Sloth,Slug," +
-        "Snail,Snake,Soldier,Soltari,Sorcerer,Spawn,Specter,Spellshaper," +
-        "Sphinx,Spider,Spike,Spirit,Splinter,Sponge,Spy,Squid,Squirrel," +
-        "Starfish,Surrakar,Survivor,Symbiote,Synth,Tentacle,Tetravite," +
-        "Thalakos,Thopter,Thrull,Tiefling,Time Lord,Toy,Treefolk,Trilobite," +
-        "Triskelavite,Troll,Turtle,Tyranid,Unicorn,Utrom,Vampire,Varmint," +
-        "Vedalken,Villain,Volver,Wall,Walrus,Warlock,Warrior,Weasel,Weird," +
-        "Werewolf,Whale,Wizard,Wolf,Wolverine,Wombat,Worm,Wraith,Wurm,Yeti," +
-        "Zombie,Zubera"
+        "Possum,Praetor,Primarch,Prism,Processor,Q,Qu,Rabbit,Raccoon," +
+        "Ranger,Rat,Rebel,Reflection,Rhino,Rigger,Robot,Rogue,Romulan," +
+        "Sable,Salamander,Samurai,Sand,Saproling,Satyr,Scarecrow,Scientist," +
+        "Scion,Scorpion,Scout,Sculpture,Seal,Serf,Serpent,Servo,Shade," +
+        "Shaman,Shapeshifter,Shark,Sheep,Shi'ar,Siren,Skeleton,Skrull," +
+        "Skunk,Slith,Sliver,Sloth,Slug,Snail,Snake,Soldier,Soltari," +
+        "Sorcerer,Spawn,Specter,Spellshaper,Sphinx,Spider,Spike,Spirit," +
+        "Splinter,Sponge,Spy,Squid,Squirrel,Starfish,Surrakar,Survivor," +
+        "Symbiote,Synth,Talaxian,Talosian,Tamarian,Tellarite,Tentacle," +
+        "Tetravite,Thalakos,Tholian,Thopter,Thrull,Tiefling,Time Lord,Tosk," +
+        "Toy,Treefolk,Tribble,Trill,Trilobite,Triskelavite,Troll,Turtle," +
+        "Tyranid,Unicorn,Utrom,Vampire,Varmint,Vau-N'Akat,Vedalken,Villain," +
+        "Volver,Vorta,Vulcan,Wall,Walrus,Warlock,Warrior,Weasel,Weird," +
+        "Werewolf,Whale,Wizard,Wolf,Wolverine,Wombat,Worm,Wraith,Wurm," +
+        "Xindi,Yeti,Zombie,Zubera"
 );
 
 /** CR 205.3i — land types. */
@@ -110,22 +117,25 @@ export const BASIC_LAND_SUBTYPE_ORDER: readonly string[] = [
 /** CR 205.3j — planeswalker types. */
 export const PLANESWALKER_TYPES: ReadonlySet<string> = new Set(
     (
-        "Ajani,Aminatou,Angrath,Arlinn,Ashiok,Bahamut,Basri,Bolas,Calix,Chandra," +
-        "Comet,Dack,Dakkon,Daretti,Davriel,Dellian,Dihada,Domri,Dovin,Ellywick," +
-        "Elminster,Elspeth,Estrid,Freyalise,Garruk,Gideon,Grist,Guff,Huatli,Jace," +
-        "Jared,Jaya,Jeska,Kaito,Karn,Kasmina,Kaya,Kiora,Koth,Liliana,Lolth,Lukka," +
-        "Minsc,Mordenkainen,Nahiri,Narset,Niko,Nissa,Nixilis,Oko,Quintorius,Ral," +
-        "Rowan,Saheeli,Samut,Sarkhan,Serra,Sivitri,Sorin,Szat,Tamiyo,Tasha,Teferi," +
-        "Teyo,Tezzeret,Tibalt,Tyvar,Ugin,Urza,Venser,Vivien,Vraska,Vronos,Will," +
-        "Windgrace,Wrenn,Xenagos,Yanggu,Yanling,Zariel"
+        "Ajani,Aminatou,Angrath,Arlinn,Arzakon,Ashiok,Bahamut,Basri,Bolas," +
+        "Calix,Chandra,Comet,Dack,Dakkon,Daretti,Davriel,Dellian,Dihada," +
+        "Domri,Dovin,Dyfed,Ellywick,Elminster,Elspeth,Estrid,Feroz," +
+        "Freyalise,Garruk,Gideon,Greensleeves,Grist,Guff,Huatli,Jace,Jared," +
+        "Jaya,Jeska,Kaito,Karn,Kasmina,Kaya,Kiora,Koth,Liliana,Lolth,Lukka," +
+        "Minsc,Mordenkainen,Nahiri,Narset,Niko,Nissa,Nixilis,Oko," +
+        "Quintorius,Ral,Rowan,Saheeli,Samut,Sarkhan,Serra,Sifa,Sivitri," +
+        "Sorin,Szat,Tamiyo,Tasha,Teferi,Teyo,Tezzeret,Thomil,Tibalt,Tyvar," +
+        "Ugin,Urza,Venser,Vivien,Vraska,Vronos,Will,Windgrace,Worzel,Wrenn," +
+        "Xenagos,Yanggu,Yanling,Zariel"
     ).split(",")
 );
 
 /** CR 205.3g — artifact types. */
 export const ARTIFACT_SUBTYPES: ReadonlySet<string> = set(
-    "Attraction,Blood,Bobblehead,Book,Clue,Contraption,Equipment,Food," +
-        "Fortification,Gold,Heartwood,Incubator,Infinity,Junk,Lander,Map,Mutagen," +
-        "Powerstone,Spacecraft,Stone,Treasure,Vehicle,Vibranium"
+    "Attraction,Blood,Bobblehead,Book,Clue,Communicator,Contraption," +
+        "Equipment,Food,Fortification,Gold,Heartwood,Incubator,Infinity," +
+        "Junk,Lander,Map,Mutagen,Powerstone,Spacecraft,Stone,Treasure," +
+        "Vehicle,Vibranium"
 );
 
 /** CR 205.3h — enchantment types. */

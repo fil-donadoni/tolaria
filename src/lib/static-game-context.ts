@@ -5,7 +5,7 @@
 // emblems, phased-out permanents — and what it would ACT on is left out: no
 // pending cast, activation, target or choice, so no picker or banner mounts
 // (they live outside `BoardSurface` anyway, and every one submits a mutation).
-// `actingLocked` (CR 723.5's "watched, not played") turns every priority and
+// `actingLocked` (CR 724.5's "watched, not played") turns every priority and
 // declaration predicate off for the seat the board is drawn for.
 //
 // Pure: no Convex, no React, no DOM.

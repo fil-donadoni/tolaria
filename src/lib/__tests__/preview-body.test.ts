@@ -790,11 +790,11 @@ describe("buildPreviewBody — engineView field (issue #2728)", () => {
     });
 });
 
-// CR 715.2 / 722.2 (issue #3303) — a two-part card frame's OTHER half. The
+// CR 716.2 / 723.2 (issue #3303) — a two-part card frame's OTHER half. The
 // builder is the one place it is derived; every preview surface inherits it
 // through `CardPreviewFace` with no diff of its own, which is why this suite
 // pins the DATA and `card-preview-body.test.tsx` pins that it reaches the DOM.
-describe("buildPreviewBody — the inset half of a two-part frame (CR 715.2)", () => {
+describe("buildPreviewBody — the inset half of a two-part frame (CR 716.2)", () => {
     const BORROWER = getCardByName("Brazen Borrower");
     const GIANT = getCardByName("Bonecrusher Giant");
 
@@ -814,7 +814,7 @@ describe("buildPreviewBody — the inset half of a two-part frame (CR 715.2)", (
         );
     });
 
-    it("carries the CARD half when the face is the Adventure on the stack (CR 715.3b)", () => {
+    it("carries the CARD half when the face is the Adventure on the stack (CR 716.3b)", () => {
         const half = buildPreviewBody(`${GIANT.id}#adventure`).insetHalf;
 
         expect(half).not.toBeNull();
@@ -900,10 +900,10 @@ describe("buildPreviewBody — the halves of a split card (CR 709)", () => {
     });
 });
 
-// CR 712.1 / 712.8a (issue #3552) — the BACK face of a double-faced card that is
+// CR 712.1 / 712.6a (issue #3552) — the BACK face of a double-faced card that is
 // showing its front. Before this, every preview surface rendered only the front
 // definition, so a player could not read the land behind a modal spell
-// (CR 712.11b / 712.12) or the planeswalker a transform card becomes. This
+// (CR 712.8b / 712.9) or the planeswalker a transform card becomes. This
 // suite pins the DATA; `card-preview-body.test.tsx`, `card-preview.test.tsx`
 // and `inspect-overlay.test.tsx` pin that it reaches every host's DOM.
 describe("buildPreviewBody — the back face of a double-faced card (CR 712)", () => {
@@ -954,7 +954,7 @@ describe("buildPreviewBody — the back face of a double-faced card (CR 712)", (
         }
     });
 
-    it("keeps the FRONT face as the face the preview is about (CR 712.8a)", () => {
+    it("keeps the FRONT face as the face the preview is about (CR 712.6a)", () => {
         const body = buildPreviewBody(SINK.id);
 
         expect(body.displayName).toBe("Sink into Stupor");
@@ -1008,7 +1008,7 @@ describe("buildPreviewBody — the back face of a double-faced card (CR 712)", (
             .battlefield[0] as unknown as CardInstance;
     }
 
-    it("a MODAL permanent with its back face up labels the FRONT face (CR 712.8f)", () => {
+    it("a MODAL permanent with its back face up labels the FRONT face (CR 712.6e)", () => {
         const TRAWLER = getCardByName("Boggart Trawler");
         const backId = modalBackFaceDefinitionId(TRAWLER.id);
         const body = buildPreviewBody(

@@ -1,17 +1,17 @@
 // Casting the BACK face of a modal double-faced card through the full
-// `game.ts` mutation path (CR 712.11b, issue #7200).
+// `game.ts` mutation path (CR 712.8b, issue #7200).
 //
 // `castMode.bot.test.ts` proves the census stamps the back face in both
 // search executors. This drives `announceCast` → `selectTarget` →
 // `tapForPayment`, the real commit, and then the resolution, because the
 // headline behaviours live at the two ends of the stack:
 //
-//   * CR 712.11b / 712.11c — the face is chosen BEFORE the card reaches the
+//   * CR 712.8b / 712.8c — the face is chosen BEFORE the card reaches the
 //     stack, and only that face is evaluated: the price paid is the back
 //     face's own mana cost, and the target asked for is the back face's.
-//   * CR 712.8f — on the stack, and on the battlefield after a permanent back
+//   * CR 712.6e — on the stack, and on the battlefield after a permanent back
 //     face resolves, the object has only the back face's characteristics.
-//   * CR 712.8a — an instant back face that resolves into the graveyard is its
+//   * CR 712.6a — an instant back face that resolves into the graveyard is its
 //     FRONT face there.
 //
 // Same harness discipline as `splitCardCastPath.test.ts`: a stub
@@ -60,7 +60,7 @@ const CREATURE_BACK_ID = modalBackFaceDefinitionId(
     MODAL_CREATURE_BACK_PROBE_ID
 );
 const INSTANT_BACK_ID = modalBackFaceDefinitionId(MODAL_INSTANT_BACK_PROBE_ID);
-/** CR 712.12 — a LAND back face, from the catalogue: Witch Enchanter //
+/** CR 712.9 — a LAND back face, from the catalogue: Witch Enchanter //
  *  Witch-Blessed Meadow. */
 const WITCH_ENCHANTER = "62061e7c-cf19-4f03-b8fa-2bdba62d6b0b";
 
@@ -162,7 +162,7 @@ const tappedIds = (state: GameState) =>
 
 const cardIdOf = (c: CardInstanceState) => (c.card as { id?: string }).id;
 
-describe("CR 712.11b — the back face is a cast option BESIDE the front", () => {
+describe("CR 712.8b — the back face is a cast option BESIDE the front", () => {
     it("offers the back face of a nonland-backed card, at the back face's cost", () => {
         const state = position(MODAL_CREATURE_BACK_PROBE_ID);
         const options = independentCastOptionsFor(state.players[0].hand[0]);
@@ -172,7 +172,7 @@ describe("CR 712.11b — the back face is a cast option BESIDE the front", () =>
         expect(options[0].mana).toEqual({ X: 2, G: 1 });
     });
 
-    it("offers NO cast of a land back face (CR 305.1 — it is played, CR 712.12)", () => {
+    it("offers NO cast of a land back face (CR 305.1 — it is played, CR 712.9)", () => {
         const state = position(WITCH_ENCHANTER);
         expect(tryGetDefinition(WITCH_ENCHANTER)?.backFace?.types).toContain(
             "Land"
@@ -181,7 +181,7 @@ describe("CR 712.11b — the back face is a cast option BESIDE the front", () =>
     });
 });
 
-describe("announceCast of a modal BACK face (CR 712.11b, issue #7200)", () => {
+describe("announceCast of a modal BACK face (CR 712.8b, issue #7200)", () => {
     it("a creature back face goes on the stack as that face and resolves back face up", async () => {
         const harness = makeMutationCtx("p1", [
             gameStateSeed(position(MODAL_CREATURE_BACK_PROBE_ID)),
@@ -194,12 +194,12 @@ describe("announceCast of a modal BACK face (CR 712.11b, issue #7200)", () => {
 
         const onStack = harness.state();
         expect(onStack.stack).toHaveLength(1);
-        // CR 712.8f — on the stack, only the face that's up.
+        // CR 712.6e — on the stack, only the face that's up.
         const item = onStack.stack[0];
         expect(cardIdOf(item)).toBe(CREATURE_BACK_ID);
         expect(item.types).toEqual(["Creature"]);
         expect(item.power).toBe(4);
-        // CR 712.11c — the {2}{G} back face was the price, not the {W} front.
+        // CR 712.8c — the {2}{G} back face was the price, not the {W} front.
         expect(tappedIds(onStack)).toEqual(["forest0", "forest1", "forest2"]);
         // SURFACE — the client sees the back face, through the projection.
         const projectedStack = projectPublicState(onStack, 1, "p1");
@@ -211,15 +211,15 @@ describe("announceCast of a modal BACK face (CR 712.11b, issue #7200)", () => {
         const permanent = onStack.players[0].battlefield.find(
             (c) => c.id === "mdfc"
         )!;
-        // CR 712.8f — "a modal double-faced permanent … has only the
+        // CR 712.6e — "a modal double-faced permanent … has only the
         // characteristics of the face that's up."
         expect(cardIdOf(permanent)).toBe(CREATURE_BACK_ID);
         expect(permanent.transformed).toBe(true);
         expect(permanent.power).toBe(4);
         expect(permanent.toughness).toBe(4);
         expect(permanent.staticAbilities).toContain("trample");
-        // CR 712.8f — its mana value is the BACK face's own {2}{G}, never the
-        // front's {W} (CR 712.8e is the nonmodal rule).
+        // CR 712.6e — its mana value is the BACK face's own {2}{G}, never the
+        // front's {W} (CR 712.6d is the nonmodal rule).
         expect(permanentManaValue(permanent)).toBe(3);
         const projected = projectPublicState(onStack, 1, "p1");
         const seen = projected.players[0].battlefield.find(
@@ -250,7 +250,7 @@ describe("announceCast of a modal BACK face (CR 712.11b, issue #7200)", () => {
             cardInstanceId: "mdfc",
             alternativeCostId: modalBackCastAltCostId(modalInstantBackProbe),
         });
-        // CR 712.11c — the target requirement asked for is the back face's
+        // CR 712.8c — the target requirement asked for is the back face's
         // ("any target"); the front face, a 2/2 creature, has none.
         expect(harness.state().pendingTarget).toBeDefined();
         await runSelectTarget(harness.ctx, {
@@ -271,7 +271,7 @@ describe("announceCast of a modal BACK face (CR 712.11b, issue #7200)", () => {
         // The back face's effect ran: 3 damage on the 3/3, marked or already
         // lethal (CR 704.5g) depending on whether SBAs ran in between.
         expect(giant === undefined || giant.damageMarked === 3).toBe(true);
-        // CR 712.8a — in the graveyard it has only its front face's
+        // CR 712.6a — in the graveyard it has only its front face's
         // characteristics: the 2/2 Soldier, not the Instant.
         const inGraveyard = state.players[0].graveyard.find(
             (c) => c.id === "mdfc"
@@ -284,7 +284,7 @@ describe("announceCast of a modal BACK face (CR 712.11b, issue #7200)", () => {
     });
 });
 
-describe("CR 712.8a — a back-face spell countered OFF the stack is its front face (issue #7200)", () => {
+describe("CR 712.6a — a back-face spell countered OFF the stack is its front face (issue #7200)", () => {
     /** The creature back face announced, paid and on the stack, then
      *  `counterName` from p2 aimed at it and resolved. */
     async function counteredBy(counterName: string): Promise<GameState> {

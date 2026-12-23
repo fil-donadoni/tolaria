@@ -1,5 +1,5 @@
 /**
- * A Turn Control (CR 723.1) the Bot creates below the root whose controlled
+ * A Turn Control (CR 724.1) the Bot creates below the root whose controlled
  * turn begins past the rollout horizon (ADR 0015): the search stops drawing
  * it, so the `pass` line stops paying the activation's cost for a turn no leaf
  * plays (issue #11368). The blade entry is the Mindslaver keep twin; this file

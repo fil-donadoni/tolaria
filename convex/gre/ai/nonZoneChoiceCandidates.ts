@@ -117,7 +117,7 @@ export const NON_ZONE_CANDIDATE_SOURCE: Record<
     "look-distribute": "none",
     "choose-categorized": "none",
     "legend-keep": "none",
-    // CR 712.21a/b — the two cards are zone members (graveyard/library/exile).
+    // CR 713.8a/b — the two cards are zone members (graveyard/library/exile).
     "meld-arrange": "none",
     // CR 404.3 — the batch is graveyard members.
     "graveyard-order": "none",
@@ -146,7 +146,7 @@ export const NON_ZONE_CANDIDATE_SOURCE: Record<
     "madness-cast": "none",
     "rebound-cast": "none",
     "number-pick": "none",
-    // CR 732.2b — answered by its own mutation with accept or a repetition
+    // CR 733.2b — answered by its own mutation with accept or a repetition
     // number, never a candidate id.
     "shortcut-response": "none",
 };

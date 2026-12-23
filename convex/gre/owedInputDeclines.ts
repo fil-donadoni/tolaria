@@ -287,7 +287,7 @@ export function declareNoBlockersOnState(
 
 /** Decline the attack mana tax. CR 508.1h — the cost to attack is the
  *  declaration's; left unpaid, the declaration cannot be completed and is
- *  reversed (CR 733.1): untap the sources tapped toward it, refund their mana,
+ *  reversed (CR 734.1): untap the sources tapped toward it, refund their mana,
  *  and return to attacker selection. */
 export function cancelAttackTaxOnState(
     state: GameState,

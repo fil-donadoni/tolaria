@@ -47,14 +47,14 @@ export function backFaceAsTokenSpec(backFace: ExpandedCardBackFace): TokenSpec {
         staticAbilities: backFace.staticAbilities,
         staticEffectKeys: backFace.staticEffectKeys,
         activatedAbilities: backFace.activatedAbilities,
-        // CR 712.8e (issue #3249) — the back face's triggered abilities ride
+        // CR 712.6d (issue #3249) — the back face's triggered abilities ride
         // the id by `id`/`oracleText`/`event`/`effects`, exactly as a token's
         // do; the closures are recovered from the printed card on a cold
         // decode.
         triggeredAbilities: backFace.triggeredAbilities,
-        // CR 714.2 (issue #8338) — a Saga back face's chapters ride the id as
+        // CR 715.2 (issue #8338) — a Saga back face's chapters ride the id as
         // the data they are; `expandChapterAbilities` derives the triggers and
-        // the CR 714.3a lore counter from the definition the id presents.
+        // the CR 715.3a lore counter from the definition the id presents.
         ...(backFace.chapterAbilities
             ? { chapterAbilities: backFace.chapterAbilities }
             : {}),

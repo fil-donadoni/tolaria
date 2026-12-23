@@ -305,7 +305,7 @@ describe("oracle:compile classifies the synthetic corpus as expected", () => {
 });
 
 /**
- * CR 712.4 (issue #7581) — a meld pair is three corpus rows, so the pairing is
+ * CR 713.1 (issue #7581) — a meld pair is three corpus rows, so the pairing is
  * resolved over the whole corpus before any card compiles. Without the
  * corpus-level step every row of the trio would be refused as unpaired.
  */
@@ -334,7 +334,7 @@ const MELD_TRIO: CorpusCard[] = [
     }),
 ];
 
-describe("oracle:compile resolves meld pairs across the corpus (CR 712.4, issue #7581)", () => {
+describe("oracle:compile resolves meld pairs across the corpus (CR 713.1, issue #7581)", () => {
     const lock = buildLockfile(MELD_TRIO);
     const fragments = indexFragments(lock);
     const reasonsOf = (name: string): string[] =>

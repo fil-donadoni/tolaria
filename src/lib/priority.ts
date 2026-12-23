@@ -43,11 +43,11 @@ export type HasPriorityCtx = {
      *  trigger on the stack. Survives the wire projection (top-level
      *  `GameState` key kept by `PublicGameState`). */
     pendingExtraCleanupStep?: boolean;
-    /** CR 723.5 (ADR 0181) — another player makes this seat's decisions this
+    /** CR 724.5 (ADR 0181) — another player makes this seat's decisions this
      *  turn. The pending-input owners already name that player
      *  (`lockedSeatView`); this covers the turn-based declarations, which are
      *  read off `activePlayerId` — a display fact that stays the controlled
-     *  player's (CR 723.3). */
+     *  player's (CR 724.3). */
     actingLocked?: boolean;
 };
 

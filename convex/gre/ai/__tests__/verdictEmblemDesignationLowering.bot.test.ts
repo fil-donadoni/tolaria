@@ -3,7 +3,7 @@
 //
 //  - `emblems` — CR 114.2 / 114.4: an emblem in its owner's command zone,
 //    lowered into `spec.emblems` by registry key and owner seat;
-//  - `monarchId` / `monarchCrownings` — CR 725.1 / 725.3: the monarch's seat
+//  - `monarchId` / `monarchCrownings` — CR 726.1 / 726.3: the monarch's seat
 //    and the crown-change count an "until an opponent becomes the monarch"
 //    exile measures against (CR 610.3b);
 //  - `monarchReturnWatch` — Palace Jailer's watch, its source a zone
@@ -200,7 +200,7 @@ describe("emblems and player designations lower (issue #12477)", () => {
         expect(dropped.filter((d) => d.startsWith("emblems"))).toHaveLength(1);
     });
 
-    it("the monarch lowers by seat and the rebuilt end step's draw goes to the same seat (CR 725.1 / 725.2)", () => {
+    it("the monarch lowers by seat and the rebuilt end step's draw goes to the same seat (CR 726.1 / 726.2)", () => {
         const { state, botId } = board([], "POSTCOMBAT_MAIN");
         becomeMonarch(state, botId);
         expect(state.monarchCrownings).toBe(1);
@@ -230,7 +230,7 @@ describe("emblems and player designations lower (issue #12477)", () => {
         expect(bare.stack).toHaveLength(0);
     });
 
-    it("an opponent monarch lowers under the opponent's seat (CR 725.3)", () => {
+    it("an opponent monarch lowers under the opponent's seat (CR 726.3)", () => {
         const { state, botId, oppId } = board([]);
         becomeMonarch(state, botId);
         becomeMonarch(state, oppId);
@@ -250,7 +250,7 @@ describe("emblems and player designations lower (issue #12477)", () => {
         expect(lowered(state, botId).spec.monarch).toBe("me");
     });
 
-    it("Palace Jailer's watch lowers with its source as a zone reference, and an opponent's crowning on the rebuild returns the exiled creature (CR 725.3 / 610.3)", () => {
+    it("Palace Jailer's watch lowers with its source as a zone reference, and an opponent's crowning on the rebuild returns the exiled creature (CR 726.3 / 610.3)", () => {
         const { state, botId, oppId } = board([{ name: JAILER, owner: "me" }]);
         becomeMonarch(state, botId);
         const jailer = named(state, JAILER);
@@ -317,7 +317,7 @@ describe("emblems and player designations lower (issue #12477)", () => {
         );
     });
 
-    it("a rebuild onto a live game holding these facts clears what the spec does not name (CR 114.4 / 725.1 / 702.131b)", () => {
+    it("a rebuild onto a live game holding these facts clears what the spec does not name (CR 114.4 / 726.1 / 702.131b)", () => {
         const { state, botId, oppId } = board([{ name: JAILER, owner: "me" }]);
         giveEmblem(state, SORIN_LORD_OF_INNISTRAD_EMBLEM_ID, botId);
         becomeMonarch(state, oppId, "some-crowning-print");

@@ -686,7 +686,7 @@ export type LookBackStateView = LayerStateView & {
  *  just departed. The single battlefield-departure funnel (`removePermanentTo`,
  *  `gre/state.ts`) correctly reverts three identity swaps on the way out — the
  *  copy effect (CR 707.2 — it "lasts only while the object is on the
- *  battlefield"), the transform (CR 712.8a — "while a double-faced card is …
+ *  battlefield"), the transform (CR 712.6a — "while a double-faced card is …
  *  in a zone other than the battlefield or stack, it has only the
  *  characteristics of its front face") and the face-down status (CR 708.9 —
  *  the owner "must reveal it to all players as they move it") — so by the time
@@ -817,11 +817,11 @@ function lookBackLayer1(
         // abilities. Grants made to it (layer 6, CR 613.1f) are instance state
         // and survive the spread, exactly as for a live face-down permanent.
     } else if (meldResultParentId(entry.defId) === printedId) {
-        // CR 712.21 (ADR 0161) — it left as a MELDED permanent, whose card in
+        // CR 713.8 (ADR 0161) — it left as a MELDED permanent, whose card in
         // the new zone is the half that melded it. Neither a transform (CR
-        // 712.4c) nor a copy: no marker, so no `retainedThroughCopy` union.
+        // 713.1c) nor a copy: no marker, so no `retainedThroughCopy` union.
     } else if (backFaceDefinitionIdOf(printedId) === entry.defId) {
-        // CR 712.8a — it died showing its back face. Unreachable ambiguity,
+        // CR 712.6a — it died showing its back face. Unreachable ambiguity,
         // noted rather than coded around: a double-faced permanent that was a
         // COPY of some other permanent already presenting that same back face
         // lands here too, and would lose the `retainedThroughCopy` union. No

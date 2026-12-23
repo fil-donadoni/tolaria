@@ -85,9 +85,9 @@ export const erode = defineCard(() => ({
     },
 }));
 
-// Emeritus of Truce // Swords to Plowshares is one card (CR 722.2c), the
+// Emeritus of Truce // Swords to Plowshares is one card (CR 723.2c), the
 // Skycoach Conductor shape without "enters prepared": the creature becomes
-// prepared (CR 722.3a) only from its entry trigger, through the
+// prepared (CR 723.3a) only from its entry trigger, through the
 // `becomePrepared` Op — the seam `entersPrepared` uses, so an already-prepared
 // Truce (a flicker inside the trigger's window) makes no second copy.
 //

@@ -157,7 +157,7 @@ export const detectivesPhoenix = defineCard(() => ({
 //     coin" (CR 705.2): a `spell-cast` head with `duringYourTurn`, the active
 //     player being Ral's controller; lose → Ral deals 1 damage to you, win → "you may
 //     exile Ral. If you do, return him to the battlefield transformed" (CR
-//     712.14a), an `optionChoice` whose accept mode is `exileAndReturnTransformed`.
+//     712.11a), an `optionChoice` whose accept mode is `exileAndReturnTransformed`.
 //
 // Back face — Ral, Leyline Prodigy, loyalty 2 (CR 306.5b):
 //   • "enters with an additional loyalty counter on him for each instant and

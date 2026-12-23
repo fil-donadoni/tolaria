@@ -972,7 +972,7 @@ const TOKEN_CARD_TYPES = new Set([
 ]);
 
 /** A non-empty list of card types — `castDuringResolution.spellTypes` and its
- *  rider scope (CR 709.3a / 712.11c / 715.3a). */
+ *  rider scope (CR 709.3a / 712.8c / 716.3a). */
 function isCardTypeList(value: unknown): boolean {
     return isNonEmptyStringArray(value, TOKEN_CARD_TYPES);
 }
@@ -4642,7 +4642,7 @@ const DELAYED_TIMINGS = new Set([
     // Cry). Rejects both `targetPlayer` and `watch` (checked below), like the
     // phase-boundary timings — it is not scoped to a player nor one instance.
     "this-turn-creature-blocks",
-    // Repeating combat-damage-to-player watch (CR 720.2, issue #1199) — fires
+    // Repeating combat-damage-to-player watch (CR 721.2, issue #1199) — fires
     // at most once per DAMAGE_DEALT-carrying event batch for the rest of the
     // turn (Forth Eorlingas!). Rejects both `targetPlayer` and `watch`, same
     // shape as "this-turn-creature-blocks".
@@ -4865,9 +4865,9 @@ function isInlineTargetRequirement(value: unknown): boolean {
  *  one executor (interpreter) and one schema row here; the coverage guard
  *  test fails CI when the three drift apart. `bind` (ADR 0045) is an optional
  *  field on the object-moving Ops that can snapshot their target. */
-/** CR 716.2a / 716.2d (issue #3234) — a class level a `setLevel` Op may name:
+/** CR 717.2a / 717.2d (issue #3234) — a class level a `setLevel` Op may name:
  *  an integer of at least 2. Level 1 is the default every permanent already has
- *  (CR 716.2d), so it is never SET. */
+ *  (CR 717.2d), so it is never SET. */
 const isClassLevel = (value: unknown): boolean =>
     typeof value === "number" && Number.isInteger(value) && value >= 2;
 
@@ -5302,7 +5302,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             // CR 614.1a — "If that spell would be put into your graveyard,
             // exile it instead" (Bilbo, Thief in the Night).
             exilesOnResolve: isBoolean,
-            // CR 709.3a / 712.11c / 715.3a — the spell types the permission
+            // CR 709.3a / 712.8c / 716.3a — the spell types the permission
             // names, asked of each face; and the rider's own type scope.
             spellTypes: isCardTypeList,
             // CR 406.3b — "if that spell's mana value is N or less": a
@@ -6138,14 +6138,14 @@ const OP_SCHEMAS: OpSchemaTable = {
             onto: isObjectSelector,
         },
     },
-    // CR 716.2a (issue #3234) — "this Class's level becomes N". `target` is an
+    // CR 717.2a (issue #3234) — "this Class's level becomes N". `target` is an
     // object selector (announced slot, `$source` — the only shape a class level
     // bar uses — or a forEach `$each`); `level` is a LITERAL integer >= 2, the
-    // number printed on the bar. Not an `EffectValue`: CR 716.2 prints the
+    // number printed on the bar. Not an `EffectValue`: CR 717.2 prints the
     // level on the bar itself, so there is nothing to compute, and a computed
-    // level would make "levels are gained one at a time" (CR 716.2a) a runtime
+    // level would make "levels are gained one at a time" (CR 717.2a) a runtime
     // question rather than a structural one. 1 is rejected because it is the
-    // level every permanent already has (CR 716.2d), so setting it is a no-op
+    // level every permanent already has (CR 717.2d), so setting it is a no-op
     // the author did not mean to write.
     setLevel: {
         required: {
@@ -6171,10 +6171,10 @@ const OP_SCHEMAS: OpSchemaTable = {
             target: isObjectSelector,
         },
     },
-    // CR 722.3a (issue #3689) — "<this permanent> becomes prepared". `target`
+    // CR 723.3a (issue #3689) — "<this permanent> becomes prepared". `target`
     // is an object selector (`$source` — the printed shape — an announced slot
     // or a forEach `$each`). No other field: the designation is gained or the
-    // CR 722.3a refusal makes it a no-op.
+    // CR 723.3a refusal makes it a no-op.
     becomePrepared: {
         required: {
             target: isObjectSelector,
@@ -6303,7 +6303,7 @@ const OP_SCHEMAS: OpSchemaTable = {
     },
     // CR 701.27 / 712 (issue #1210) — transform a permanent. `target` is an
     // object selector (announced slot, `$source`, or a forEach `$each`). No
-    // other fields — CR 712.8a's toggle (front→back / back→front) is
+    // other fields — CR 712.6a's toggle (front→back / back→front) is
     // determined at RESOLUTION time by the permanent's own `transformed`
     // flag, not declared on the Op.
     transform: {
@@ -6439,7 +6439,7 @@ const OP_SCHEMAS: OpSchemaTable = {
         },
         optional: { controller: isPlayerRef },
     },
-    // CR 720.2 (issue #1199) — crown a player the monarch. `controller`
+    // CR 721.2 (issue #1199) — crown a player the monarch. `controller`
     // (default "controller") names who is crowned.
     becomeMonarch: {
         required: {},

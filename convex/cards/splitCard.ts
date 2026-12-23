@@ -65,7 +65,7 @@ export function isSplitCard(def: CardDefinition | undefined): boolean {
  *  half of a split card they are casting BEFORE putting it onto the stack" —
  *  there is no cast that ever puts the combined object there, and 709.4b's
  *  summed cost is a characteristic of the card in a zone, never a price anyone
- *  pays. True for every other card, including an adventurer card (CR 715.3
+ *  pays. True for every other card, including an adventurer card (CR 716.3
  *  offers the normal cast alongside the Adventure).
  *
  *  Read by every surface that offers or accepts a printed cast — the "cast"
@@ -545,7 +545,7 @@ export function splitHalfTwinDefinition(
  *  "If an effect instructs a player to choose a card name and the player wants
  *  to choose a split card's name, the player must choose ONE of those names and
  *  NOT BOTH." So a split card contributes its two HALF names and never the
- *  combined string — which is the one place where this differs from CR 715.5's
+ *  combined string — which is the one place where this differs from CR 716.5's
  *  adventurer card, whose printed name is a real name a player may choose.
  *
  *  Union with the inset half's names, so a single predicate serves both rules

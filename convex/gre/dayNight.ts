@@ -1,9 +1,9 @@
-// Day and night (CR 731) and the two keywords that track it, daybound and
+// Day and night (CR 732) and the two keywords that track it, daybound and
 // nightbound (CR 702.145).
 //
 // The designation belongs to the GAME, not to a player: `GameState.dayNight`,
 // absent while it is neither, and exactly one of the two from the first time
-// it is set (CR 731.1). `becomeDayOrNight` is its only writer.
+// it is set (CR 732.1). `becomeDayOrNight` is its only writer.
 //
 // Three moments touch it:
 //   * "Any time" (CR 702.145c/d/f/g) — `checkDayNight`: a keyword with no
@@ -60,7 +60,7 @@ function disagreesWithDesignation(
               card.staticAbilities.includes(DAYBOUND_KEYWORD)
             : card.transformed === true &&
               card.staticAbilities.includes(NIGHTBOUND_KEYWORD);
-    // CR 712.9 — a single-faced card copying a daybound creature has the
+    // CR 712.7 — a single-faced card copying a daybound creature has the
     // keyword and no other face to show.
     return turns && isDoubleFacedPermanent(card);
 }
@@ -77,7 +77,7 @@ function turnDisagreeingPermanents(state: GameState): void {
     }
 }
 
-/** CR 731.1 — "it becomes day" / "it becomes night": the game takes the
+/** CR 732.1 — "it becomes day" / "it becomes night": the game takes the
  *  designation, losing the other one, and the permanents bound to it turn as
  *  it does (CR 702.145b / 702.145e). */
 export function becomeDayOrNight(state: GameState, to: DayNight): void {
@@ -108,10 +108,10 @@ export function checkDayNight(state: GameState): void {
     turnDisagreeingPermanents(state);
 }
 
-/** CR 502.2 / 731.2 — the second part of the untap step: day becomes night if
+/** CR 502.2 / 732.2 — the second part of the untap step: day becomes night if
  *  the previous turn's active player cast no spells during it, night becomes
  *  day if they cast two or more. While it is neither, nothing is checked (CR
- *  731.2c); neither is anything before the first turn has ended, when there is
+ *  732.2c); neither is anything before the first turn has ended, when there is
  *  no previous turn to read. */
 export function dayNightUntapCheck(state: GameState): void {
     const cast = state.previousTurnActiveSpells;
@@ -149,7 +149,7 @@ export function enterNightFaceUp(
     return stampBackFaceForEntry(state, card);
 }
 
-/** CR 712.8a — the inverse of {@link enterNightFaceUp} for a card that never
+/** CR 712.6a — the inverse of {@link enterNightFaceUp} for a card that never
  *  entered: outside the battlefield it has only its front face. */
 export function leaveNightFace(
     state: GameState,

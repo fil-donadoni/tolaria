@@ -1,13 +1,13 @@
 /**
  * Station STRIATIONS — the line groups a station card is split into before any
- * line is routed (CR 721.2, issue #10528).
+ * line is routed (CR 722.2, issue #10528).
  *
- * CR 721.2: "Any abilities printed within the same text box striation as a
+ * CR 722.2: "Any abilities printed within the same text box striation as a
  * station symbol are part of its static ability." Oracle text prints a symbol
  * as `N+ | ` at the head of its striation's first line, and the striation runs
  * to the next symbol: a line with no symbol under one is part of it (Scryfall's
  * "8+ | Flying\nOther artifacts you control have hexproof and indestructible.").
- * Lines above the first symbol are treated normally (CR 721.4).
+ * Lines above the first symbol are treated normally (CR 722.4).
  *
  * Structural, like `classSections.ts`. The station KEYWORD line is structural
  * too: it is read here, not routed, because the ability it names is what
@@ -21,10 +21,10 @@
 /** CR 702.184a — the keyword line, bare or with its reminder. */
 const STATION_KEYWORD_LINE = /^Station(?: \((.*)\))?$/;
 
-/** The reminder's statement of the P/T box's striation (CR 721.2b). */
+/** The reminder's statement of the P/T box's striation (CR 722.2b). */
 const CREATURE_AT = /It's an artifact creature at (\d+)\+\.$/;
 
-/** CR 721.2 — a station symbol at the head of its striation's first line. */
+/** CR 722.2 — a station symbol at the head of its striation's first line. */
 const STATION_SYMBOL_LINE = /^(\d+)\+ \| (.+)$/;
 
 /** One station symbol with the lines printed in its striation. */
@@ -37,12 +37,12 @@ export interface StationSection {
 }
 
 export interface StationSections {
-    /** CR 721.4 — every line above the first symbol except the keyword. */
+    /** CR 722.4 — every line above the first symbol except the keyword. */
     readonly top: readonly string[];
     readonly sections: readonly StationSection[];
     /** The keyword's printed line. */
     readonly keywordLine: string;
-    /** CR 721.2b — the charge the reminder names for the P/T box, when it
+    /** CR 722.2b — the charge the reminder names for the P/T box, when it
      *  names one. */
     readonly creatureAt?: number;
 }

@@ -11,12 +11,12 @@ import { equipAbility } from "../../abilities/equipment";
 import { isEquippedOnBoard } from "../../filters";
 import { CLASS_SUBTYPE, classLevelOf } from "../../abilities/classLevels";
 
-// Artist's Talent — {1}{R} Enchantment — Class (CR 716).
-// Level 1 (top section, CR 716.3): the cast-loot trigger. Level 2 bar: the
+// Artist's Talent — {1}{R} Enchantment — Class (CR 717).
+// Level 1 (top section, CR 717.3): the cast-loot trigger. Level 2 bar: the
 // noncreature cost reduction, a gateable static. Level 3 bar: a damage
 // replacement (CR 614.1a), which `ClassLevelBarDefinition` has no slot for, so
 // it sits on the definition and gates itself on `classLevelOf(self) >= 3`
-// (CR 716.2a: the ability exists only at level 3 or greater).
+// (CR 717.2a: the ability exists only at level 3 or greater).
 //
 // CR 614.1 / 120.2b — "noncombat damage" is `!event.isCombat` (combat damage
 // is CR 120.2a); the source is "a source you control" (`sourceControllerId`,
@@ -135,7 +135,7 @@ const SWORD_TOKEN: EffectTokenSpec = {
     ],
 };
 
-// Blacksmith's Talent — {R} Enchantment — Class (CR 716).
+// Blacksmith's Talent — {R} Enchantment — Class (CR 717).
 // Level 1: the ETB Sword token (a colorless Equipment artifact token, CR 111.1
 // + 301). Level 2 bar: a beginning-of-combat attach with two independent
 // target groups, the second "up to one" (CR 603.3d); with no creature chosen

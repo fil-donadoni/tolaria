@@ -1,11 +1,11 @@
-// CR 709.4a / 715.5 / 722.5 — WHICH NAMES A CARD HAS, for the one question the
+// CR 709.4a / 716.5 / 723.5 — WHICH NAMES A CARD HAS, for the one question the
 // rules ask about a name that is not "what is this object called": "choose a
 // card name."
 //
 // Two rules print more than one name on a card, and they answer the same
 // question differently in exactly one respect:
 //
-//   * CR 715.5 / 722.5 — an adventurer (or preparation) card: "if an effect
+//   * CR 716.5 / 723.5 — an adventurer (or preparation) card: "if an effect
 //     instructs a player to choose a card name and the player wants to choose
 //     an adventurer card's ALTERNATIVE name, the player may do so." The
 //     printed name and the inset name are BOTH choosable.
@@ -14,10 +14,10 @@
 //     a split card's name, the player must choose one of those names and NOT
 //     BOTH." The two half names are choosable; the combined string is not a
 //     name anyone may choose, because it is not one of "those names".
-//   * CR 712.19 — a double-faced card: "the player may choose the name of
+//   * CR 712.16 — a double-faced card: "the player may choose the name of
 //     either face of a double-faced card but not both." Same answer as the
 //     adventurer card, reached from the other side: the card's own name IS its
-//     front face's (CR 712.8a), so the back face adds the second entry and
+//     front face's (CR 712.6a), so the back face adds the second entry and
 //     nothing has to be excluded.
 //
 // One module rather than a clause in each half's own file, because the
@@ -30,7 +30,7 @@ import type { CardDefinition } from "./types";
 import { chooseableMeldBackName, chooseableModalBackName } from "./modalDfc";
 import { chooseableSplitNames } from "./splitCard";
 
-/** CR 709.4a / 715.5 / 722.5 — every card name an effect may be GIVEN for
+/** CR 709.4a / 716.5 / 723.5 — every card name an effect may be GIVEN for
  *  `def`, in the order a candidate list should show them.
  *
  *  An ordinary card: its one name. An adventurer card: its printed name plus
@@ -41,22 +41,22 @@ export function chooseableNamesOf(def: CardDefinition): string[] {
     const split = chooseableSplitNames(def);
     if (split) return split;
     if (def.insetSpell) return [def.name, def.insetSpell.name];
-    // CR 712.19 — "the player may choose the name of either face of a
+    // CR 712.16 — "the player may choose the name of either face of a
     // double-faced card but not both." The card's own name is its FRONT
-    // face's (CR 712.8a), so `def.name` already IS one of the two and the
+    // face's (CR 712.6a), so `def.name` already IS one of the two and the
     // back face adds the second. Unlike CR 709.4a's split card, nothing is
     // excluded here: both entries are printed names of real faces.
     const modalBack = chooseableModalBackName(def);
     return modalBack ? [def.name, modalBack] : [def.name];
 }
 
-/** CR 712.19 — the name-choice DOMAIN of `def`: {@link chooseableNamesOf}
+/** CR 712.16 / 713.9 — the name-choice DOMAIN of `def`: {@link chooseableNamesOf}
  *  plus a meld pair's combined back face name ("the player may choose the
  *  name of the combined back face of a meld pair").
  *
  *  Kept apart from {@link chooseableNamesOf} because the two answer different
  *  questions. This one is "which strings may a player be OFFERED / submit";
- *  that one is "which names does this object HAVE". CR 712.4b — a meld card's
+ *  that one is "which names does this object HAVE". CR 713.1b — a meld card's
  *  back face "fails to determine its characteristics" — means a meld card in
  *  hand does not have the combined name, so Meddling Mage naming it must not
  *  stop the meld card being cast. Only a melded permanent, presenting the

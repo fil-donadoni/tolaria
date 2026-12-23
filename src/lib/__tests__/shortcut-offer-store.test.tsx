@@ -6,7 +6,7 @@ import {
     useShortcutOfferView,
 } from "../shortcut-offer-store";
 
-describe("shortcut offer store (CR 732.2a)", () => {
+describe("shortcut offer store (CR 733.2a)", () => {
     it("is empty until the server certifies a loop, then carries its count", () => {
         const { result } = renderHook(() => useShortcutOfferView());
         expect(result.current.offer).toBeNull();

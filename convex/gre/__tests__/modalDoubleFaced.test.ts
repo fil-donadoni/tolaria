@@ -1,8 +1,8 @@
-// CR 712.3 / 712.8a / 712.8f / 712.12 / 712.14b / 712.19 — the MODAL
+// CR 712.3 / 712.6a / 712.6e / 712.9 / 712.11b / 712.16 — the MODAL
 // double-faced card (ADR 0122).
 //
 // Subject: Sink into Stupor // Soporific Springs (an INSTANT front face, so
-// CR 712.14b has a live subject) and Witch Enchanter // Witch-Blessed Meadow
+// CR 712.11b has a live subject) and Witch Enchanter // Witch-Blessed Meadow
 // (a CREATURE front face — the control for the same clause).
 
 import { describe, it, expect } from "vitest";
@@ -51,7 +51,7 @@ function handState(cardId: string): {
 }
 
 describe("modal double-faced cards (CR 712.3)", () => {
-    it("registers the back face as a twin definition and hides it from every enumerator (CR 712.8a/712.8f)", () => {
+    it("registers the back face as a twin definition and hides it from every enumerator (CR 712.6a/712.6e)", () => {
         const front = tryGetDefinition(SINK_INTO_STUPOR);
         expect(front?.name).toBe("Sink into Stupor");
         expect(isModalDoubleFaced(front ?? undefined)).toBe(true);
@@ -68,20 +68,20 @@ describe("modal double-faced cards (CR 712.3)", () => {
         expect(twin?.entersTappedUnlessPay).toEqual({ life: 3 });
         expect(twin?.activatedAbilities?.[0]?.useStack).toBe(false);
 
-        // CR 712.8a — one card is one card: outside the battlefield and the
+        // CR 712.6a — one card is one card: outside the battlefield and the
         // stack there is only the front face, so no enumerator may see the
         // twin. `allCards` is what deck legality, the Limited pool and
         // `check:index` read.
         expect(getAllCards().some((c) => c.id.includes("#"))).toBe(false);
     });
 
-    it("offers a land play for the BACK face of a card whose front face is an instant (CR 712.12)", () => {
+    it("offers a land play for the BACK face of a card whose front face is an instant (CR 712.9)", () => {
         const { state, player, instanceId } = handState(SINK_INTO_STUPOR);
         const card = player.hand[0];
 
-        // The card in hand is an Instant (CR 712.8a) …
+        // The card in hand is an Instant (CR 712.6a) …
         expect(card.types).toEqual(["Instant"]);
-        // … and it is still a legal land play, because 712.12 asks about a
+        // … and it is still a legal land play, because 712.9 asks about a
         // FACE.
         expect(landPlayFaces(card)).toEqual(["back"]);
         expect(getLegalActions(state, player, card)).toContain("play");
@@ -102,7 +102,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         expect(choice?.kind).toBe("land-entry-tapped");
         expect(choice?.landEntryFace).toBe("back");
         expect(choice?.prompt).toContain("Soporific Springs");
-        // CR 712.8a — the card is still in HAND for the choice window, and it
+        // CR 712.6a — the card is still in HAND for the choice window, and it
         // is still its front face there.
         expect(player.hand[0].types).toEqual(["Instant"]);
 
@@ -128,7 +128,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         expect(player.landsPlayedThisTurn).toBe(1);
     });
 
-    it("SURFACE: the entered permanent projects as the back face (CR 712.8f)", () => {
+    it("SURFACE: the entered permanent projects as the back face (CR 712.6e)", () => {
         const { state, player, instanceId } = handState(WITCH_ENCHANTER);
         applyPlayLand(state, player, instanceId, "back");
         finalizeLandEntry(
@@ -156,7 +156,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         );
     });
 
-    it("refuses a face that is not a land on that card (CR 712.12)", () => {
+    it("refuses a face that is not a land on that card (CR 712.9)", () => {
         const { state, player } = handState(WITCH_ENCHANTER);
         // The FRONT face is a creature, not a land: `landPlayFaces` names only
         // the back, and the mutation's own gate reads the same list.
@@ -164,7 +164,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         expect(state.pendingChoices).toBeUndefined();
     });
 
-    it("CR 712.10: an effect cannot transform a modal land back into its instant front face", () => {
+    it("CR 701.27e: an effect cannot transform a modal land back into its instant front face", () => {
         const { state, player, instanceId } = handState(SINK_INTO_STUPOR);
         applyPlayLand(state, player, instanceId, "back");
         finalizeLandEntry(
@@ -191,7 +191,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         );
     });
 
-    it("CR 305.9 / 712.12: a play-from-graveyard permission reaches the LAND FACE, and one resolver answers for both the offer and the commit", () => {
+    it("CR 305.9 / 712.9: a play-from-graveyard permission reaches the LAND FACE, and one resolver answers for both the offer and the commit", () => {
         // PR #3412 review, BLOCKING: `getLegalActions` and `enumerateMoves`
         // both offered this play while `playCard`'s own local finder filtered
         // candidates on the FRONT face's type line — an instant — and threw
@@ -239,7 +239,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         expect(player.graveyard).toHaveLength(0);
     });
 
-    it("CR 305.9 / 712.12: a land-inclusive EXILE grant reaches the land face too", () => {
+    it("CR 305.9 / 712.9: a land-inclusive EXILE grant reaches the land face too", () => {
         // The sibling of the finding above, on the origin whose own guard was
         // `!exileLand.types.includes("Land")` — a throw that fired for exactly
         // the card the grant was meant to let you play.
@@ -259,7 +259,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         expect(resolvePlayLandSourceZone(state, player, card.id)).toBe("exile");
     });
 
-    it("CR 712.19: the name-choice list offers both face names, and the card's name is the front face's", () => {
+    it("CR 712.16: the name-choice list offers both face names, and the card's name is the front face's", () => {
         const front = tryGetDefinition(SINK_INTO_STUPOR)!;
         expect(front.name).toBe("Sink into Stupor");
         expect(chooseableNamesOf(front)).toEqual([
@@ -268,7 +268,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         ]);
     });
 
-    it("CR 712.14b: an effect that puts the card onto the battlefield leaves it where it is", () => {
+    it("CR 712.11b: an effect that puts the card onto the battlefield leaves it where it is", () => {
         const card = makeInstance(SINK_INTO_STUPOR, {
             controllerId: "p1",
             zone: "graveyard",
@@ -290,7 +290,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         expect(player.graveyard.map((c) => c.id)).toEqual([card.id]);
     });
 
-    it("CR 712.14b does NOT block a card whose front face IS a permanent card", () => {
+    it("CR 712.11b does NOT block a card whose front face IS a permanent card", () => {
         const card = makeInstance(WITCH_ENCHANTER, {
             controllerId: "p1",
             zone: "graveyard",
@@ -306,7 +306,7 @@ describe("modal double-faced cards (CR 712.3)", () => {
         const item = pushSpell(state, SINK_INTO_STUPOR, "p1");
         const ctx = buildSpellContext(state, item);
         expect(ctx.returnToBattlefield("p1", card.id, "graveyard")).toBe(true);
-        // CR 712.14 — it enters with its FRONT face up: the 2/2 creature.
+        // CR 712.11 — it enters with its FRONT face up: the 2/2 creature.
         const entered = player.battlefield.find((c) => c.id === card.id);
         expect(entered?.types).toEqual(["Creature"]);
     });

@@ -1,7 +1,7 @@
 /**
- * Loop recognition (CR 732.1b): after one player's own actions, has the game
+ * Loop recognition (CR 733.1b): after one player's own actions, has the game
  * returned to the same shape with strictly more of a monotone resource — and
- * if so, how many repetitions may be proposed (CR 732.2a: "a loop that
+ * if so, how many repetitions may be proposed (CR 733.2a: "a loop that
  * repeats a specified number of times")?
  *
  * The answer is a `LoopCertificate`, not a boolean: it carries the loop's
@@ -22,7 +22,7 @@
  * pays at most one fingerprint comparison, usually none — `LoopProbeMeter`
  * counts it.
  *
- * The certificate is a PROPOSAL (CR 732.2a): its repetitions are meant to be
+ * The certificate is a PROPOSAL (CR 733.2a): its repetitions are meant to be
  * run through the real resolution path, one stack at a time. The per-iteration
  * delta is measured on one iteration and extrapolated linearly; the proposer's
  * survival is read at each repetition's low point (gross life lost, gross
@@ -61,7 +61,7 @@ import type {
 const POISON_LOSS_THRESHOLD = 10;
 
 /** The cap an `advantage` loop's N defaults to when the caller declares none.
- *  CR 732.2a asks for "a specified number of times"; twenty repetitions is
+ *  CR 733.2a asks for "a specified number of times"; twenty repetitions is
  *  far past any material margin the evaluation reads, while keeping the real
  *  resolution path the repetitions run through short. */
 export const DEFAULT_LOOP_REPEAT_CAP = 20;
@@ -170,7 +170,7 @@ function allInstanceIds(state: GameState): Set<string> {
     return ids;
 }
 
-/** CR 732.3 — a fragmented loop (each player acting) is not one player's
+/** CR 733.3 — a fragmented loop (each player acting) is not one player's
  *  shortcut. The sequence must open on the proposer's activation or cast and
  *  every other seat may only pass. */
 function isOwnSequence<M>(

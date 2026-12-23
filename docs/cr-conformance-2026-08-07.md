@@ -684,7 +684,7 @@ during a cast, and every write site of `state.pendingTarget`
 (`convex/game.ts:7150-7151`, `:12725`) names the caster, with
 `assertExpectedInput` (`convex/game.ts:9936`) refusing any other actor, so no
 state change can intervene between announcement and target selection. The rewind
-machinery of CR 733 does not exist in the engine and is not needed.
+machinery of CR 734 does not exist in the engine and is not needed.
 
 The only conditional cast-timing permission shipped is player-scoped:
 `state.castTimingFlashGrants`, gated by `hasCastTimingFlashGrant`
@@ -837,11 +837,11 @@ the protection-colour case above.
 
 ## F — Sagas
 
-### F.1 — CR 714.3a (model change): the first lore counter is an intrinsic ability
+### F.1 — CR 715.3a (model change): the first lore counter is an intrinsic ability
 
 Printed:
 
-> **714.3a** Each Saga without read ahead has the intrinsic ability "This Saga
+> **715.3a** Each Saga without read ahead has the intrinsic ability "This Saga
 > enters with a lore counter on it." This ability creates a replacement effect
 > (see rule 614.1c).
 
@@ -893,11 +893,11 @@ draws."_ The counters rule is **122.6** ("…also to an object that's given
 counters as it enters the battlefield") with **122.6a** for who places them.
 → §I.
 
-### F.2 — CR 714.3c (restated): the precombat-main lore counter
+### F.2 — CR 715.3c (restated): the precombat-main lore counter
 
 Printed:
 
-> **714.3c** As a player's precombat main phase begins, that player puts a lore
+> **715.3c** As a player's precombat main phase begins, that player puts a lore
 > counter on each Saga they control with one or more chapter abilities. This
 > turn-based action doesn't use the stack.
 
@@ -918,7 +918,7 @@ Printed:
 > **702.155b** Each Saga with read ahead has the intrinsic abilities "As this
 > Saga enters, choose a number between one and this Saga's final chapter
 > number" and "This Saga enters with the chosen number of lore counters on it."
-> See rule 714.3b.
+> See rule 715.3b.
 
 **Verdict: N/A — no Saga with read ahead in the catalogue.**
 
@@ -1019,14 +1019,14 @@ hybrid reducer means widening `CostModifiers.reduction` from a scalar to a
 `ManaCost`-shaped record and raising a half-choice at 601.2f time — a real
 slice, not a tweak.
 
-### G.4 — CR 712.16: turning a double-faced permanent face down
+### G.4 — CR 712.13: turning a double-faced permanent face down
 
 Printed:
 
-> **712.16.** Melded permanents and other double-faced permanents can't be
-> turned face down. If a spell or ability tries to turn a double-faced permanent
-> face down, nothing happens and that effect doesn't change any of its
-> characteristics or their copiable values.
+> **712.13.** Double-faced permanents can't be turned face down. If a spell or
+> ability tries to turn a double-faced permanent face down, nothing happens and
+> the resulting effect doesn't change any of its characteristics or copiable
+> values.
 
 > **708.2b** A face-down permanent can't be turned face down. If a spell or
 > ability attempts to turn a face-down permanent face down, nothing happens and
@@ -1047,7 +1047,7 @@ of which is an effect acting on a permanent:
   permanent already face down.
 
 No spell or ability in the catalogue turns a permanent on the battlefield face
-down, so neither 712.16 nor the DFC carve-out is reachable. The one shipped
+down, so neither 712.13 nor the DFC carve-out is reachable. The one shipped
 double-faced card lives in `convex/cards/sets/ori/blue.cards.ts`.
 
 The _sibling_ rule 708.2b **is** already satisfied: `turnFaceDown` opens with
@@ -1116,7 +1116,7 @@ not by 205.3h).
 
 Because there is no list, a grown list cannot fall out of sync. The absence is
 worth knowing rather than fixing: a future Room or Class card needs its rules
-section (CR 719 / CR 716) built, not a constant added.
+section (CR 720 / CR 717) built, not a constant added.
 
 ### G.8 — CR 605.1a / Chromatic Sphere
 
@@ -1311,13 +1311,13 @@ above on its own merits, not on a comment.
 | D.3     | 601.7 / 601.7a / 601.7b opponent chooses                                                             | N/A                             |
 | D.4     | 601.8 cost-alterers vs the stack                                                                     | COMPLIANT                       |
 | E.1     | 702.2e / 702.15c / 702.90d LKI                                                                       | **DIVERGENT** (structural)      |
-| F.1     | 714.3a intrinsic entry counter                                                                       | COMPLIANT (+ citation drift)    |
-| F.2     | 714.3c precombat-main counter                                                                        | COMPLIANT                       |
+| F.1     | 715.3a intrinsic entry counter                                                                       | COMPLIANT (+ citation drift)    |
+| F.2     | 715.3c precombat-main counter                                                                        | COMPLIANT                       |
 | F.3     | 702.155b read ahead                                                                                  | N/A                             |
 | G.1     | 107.3e X of another object                                                                           | N/A                             |
 | G.2     | 115.7e final target set                                                                              | COMPLIANT                       |
 | G.3     | 118.7e hybrid cost reduction                                                                         | N/A                             |
-| G.4     | 712.16 DFC face down                                                                                 | N/A                             |
+| G.4     | 712.13 DFC face down                                                                                 | N/A                             |
 | G.5     | 610.5 ability granted as cast                                                                        | N/A                             |
 | G.6     | 707.12a per-copy may cast                                                                            | N/A                             |
 | G.7     | 205.3h enchantment types                                                                             | N/A                             |

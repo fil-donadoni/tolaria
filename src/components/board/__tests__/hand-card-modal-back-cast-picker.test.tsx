@@ -1,4 +1,4 @@
-// Frontend wiring for a modal double-faced card's BACK-face cast (CR 712.11b,
+// Frontend wiring for a modal double-faced card's BACK-face cast (CR 712.8b,
 // issue #7200).
 //
 // The back face is offered through the same cast-option list the split half
@@ -164,11 +164,11 @@ beforeEach(() => {
     Element.prototype.releasePointerCapture = vi.fn();
 });
 
-describe("cast-option picker for a modal double-faced card (CR 712.11b)", () => {
+describe("cast-option picker for a modal double-faced card (CR 712.8b)", () => {
     it("offers the front face's printed cost AND the back face", () => {
         const p = projected();
         expect(p.card.legalActions).toContain("cast");
-        // CR 712.11 — the front face is the default cast, so its row stays.
+        // CR 712.8 — the front face is the default cast, so its row stays.
         expect(p.card.printedCostCastUnavailable).not.toBe(true);
 
         renderCard(p);

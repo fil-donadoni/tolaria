@@ -166,12 +166,12 @@ describe("CardPreviewBody tabs and report (issue #9162)", () => {
     });
 });
 
-// CR 715.2 (issue #3303) — the inset half reaches the DOM. `buildPreviewBody`'s
+// CR 716.2 (issue #3303) — the inset half reaches the DOM. `buildPreviewBody`'s
 // own suite pins the derivation; what is asserted here is the half a player can
 // actually READ, in the surface every preview host composes: before this, the
 // live-text face of an adventurer card rendered only the creature half and the
 // Adventure the player is being offered appeared nowhere.
-describe("CardPreviewBody renders the inset half of a two-part frame (CR 715.2)", () => {
+describe("CardPreviewBody renders the inset half of a two-part frame (CR 716.2)", () => {
     const WITH_INSET: PreviewBodyContent = {
         ...CONTENT,
         cardName: "Brazen Borrower",

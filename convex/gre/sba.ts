@@ -473,7 +473,7 @@ export function checkTokenExistenceSBA(state: GameState): boolean {
     return removed;
 }
 
-/** CR 714.4 (ADR 0078) — "If the number of lore counters on a Saga permanent
+/** CR 715.4 (ADR 0078) — "If the number of lore counters on a Saga permanent
  *  WITH ONE OR MORE CHAPTER ABILITIES is greater than or equal to its final
  *  chapter number, and it isn't the source of a chapter ability that has
  *  triggered but not yet left the stack, that Saga's controller sacrifices it.
@@ -484,12 +484,12 @@ export function checkTokenExistenceSBA(state: GameState): boolean {
  *  1. **Has at least one EFFECTIVE chapter ability.** New in the 2026 rules.
  *     A Saga under Blood Moon / Humility loses its chapter abilities and is
  *     therefore NOT sacrificed — it keeps the lore counters it had, stops
- *     advancing (the matching gate on the CR 714.3c turn-based action), and
+ *     advancing (the matching gate on the CR 715.3c turn-based action), and
  *     persists inert. The pre-2026 rules had no gate, so a stripped Saga's
  *     final chapter collapsed to 0, `lore >= 0` was trivially true, and it
  *     died immediately. This inversion is the rules working correctly.
  *  2. **`lore >= finalChapter`,** with the final chapter DERIVED from those
- *     effective abilities (CR 714.2d) rather than declared.
+ *     effective abilities (CR 715.2d) rather than declared.
  *  3. **No chapter ability of THIS Saga on the stack** — narrower than "any
  *     trigger sourced from this Saga", so a granted trigger (Backup-style)
  *     cannot defer the sacrifice for a turn. See `hasChapterAbilityOnStack`
@@ -1034,7 +1034,7 @@ export function finalizeLegendKeep(
     }
 }
 
-/** Commits a `meld-arrange` PendingChoice (CR 712.21a / 712.21b): the
+/** Commits a `meld-arrange` PendingChoice (CR 713.8a / 713.8b): the
  *  chosen card goes on top of its partner, then the SBA sweep re-runs and
  *  priority returns to the active player once nothing else is pending —
  *  the `finalizeLegendKeep` shape. */
@@ -1046,7 +1046,7 @@ export function finalizeMeldArrangement(
     if (!head || head.kind !== "meld-arrange" || head.stackItemId !== "") {
         return;
     }
-    // CR 712.21a — the owner "doesn't reveal the order" of the two cards in a
+    // CR 713.8a — the owner "doesn't reveal the order" of the two cards in a
     // library, so the pair's public placement narrows to whoever arranged it.
     if (head.zone === "library" && head.candidateIds) {
         narrowLibraryPositionToChooser(
@@ -1353,12 +1353,12 @@ function checkStateBasedActionsInner(state: GameState): void {
                 // are damage-driven destroys through the same replacement pipeline.
                 zoneActed = checkLethalDamageSBA(state) || zoneActed;
                 zoneActed = checkTokenExistenceSBA(state) || zoneActed;
-                // CR 704.5e + 722.3c — a copy of a card off the stack and the
+                // CR 704.5e + 723.3c — a copy of a card off the stack and the
                 // battlefield ceases to exist, save a prepare spell's exiled copy
                 // while its permanent is on the battlefield and prepared.
                 zoneActed = checkPreparedCopySBA(state) || zoneActed;
                 zoneActed = checkCardCopySBA(state) || zoneActed;
-                // CR 714.4 — a Saga past its final chapter with no chapter ability of
+                // CR 715.4 — a Saga past its final chapter with no chapter ability of
                 // its own still on the stack is sacrificed. Placed after the
                 // death/removal checks and before the world/legend rules: it is an
                 // ordinary zone-change SBA whose condition never depends on them.
@@ -1405,7 +1405,7 @@ function checkStateBasedActionsInner(state: GameState): void {
         if (state.gameOver) return;
         if (!acted) break;
     }
-    // CR 712.21a / 712.21b (ADR 0161) — a melded permanent that split into two
+    // CR 713.8a / 713.8b (ADR 0161) — a melded permanent that split into two
     // cards in one player's zone during this action is arranged by its owner
     // (or exiler) before anything else proceeds. Not an SBA: raised here, at
     // the sweep's settle point, because this is where the engine already

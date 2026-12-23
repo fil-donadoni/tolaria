@@ -169,7 +169,7 @@ export type CastCommitRecord = {
 /** CR 601.2b — the cast mode the caster announced, as the markers the
  *  announcement derived from the chosen alternative cost. The kernel stamps
  *  the flag-shaped ones and applies the characteristic-changing ones
- *  (CR 702.103b bestow, 702.37c morph, 715.3b adventure, 709.3b split, 712.8f
+ *  (CR 702.103b bestow, 702.37c morph, 716.3b adventure, 709.3b split, 712.6e
  *  modal back face) on the
  *  built item immediately before it reaches the stack, so no viewer and no
  *  cast trigger ever observes the printed card. */
@@ -255,13 +255,13 @@ export function stampCastFace(
     // sees the face-down 2/2 with no name — which is what the spell IS at that
     // moment — and the projection never observes a face-up morph spell.
     if (mode.morphed) turnFaceDown(state, item, "morph");
-    // CR 715.3b (ADR 0120) — "while on the stack as an Adventure, the spell
+    // CR 716.3b (ADR 0120) — "while on the stack as an Adventure, the spell
     // has only its alternative characteristics." Same seam, same reason.
     if (mode.castAsAdventure) castAsAdventure(item);
     // CR 709.3b (ADR 0121) — "while on the stack, only the characteristics of
     // the half being cast exist." Same seam, same reason.
     if (mode.castAsSplitHalf) castAsSplitHalf(item, mode.castAsSplitHalf);
-    // CR 712.8f (issue #7200) — "while a modal double-faced spell is on the
+    // CR 712.6e (issue #7200) — "while a modal double-faced spell is on the
     // stack … it has only the characteristics of the face that's up."
     if (mode.castAsModalBack) castAsModalBack(state, item);
 }

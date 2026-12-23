@@ -50,7 +50,7 @@ export function autoPassBlocked(state: GameState, playerId: string): boolean {
  *  Reads the seat's preferences off the transient `state.seatSkipPrefs`; a
  *  seat with none hydrated is never skipped (ADR 0077 §5). */
 export function phaseStopSkips(state: GameState, playerId: string): boolean {
-    // CR 723.5 (ADR 0181) — skipping a window is a decision, so a controlled
+    // CR 724.5 (ADR 0181) — skipping a window is a decision, so a controlled
     // seat's windows are skipped by the preferences of the player who answers
     // for it, never by the controlled user's own.
     const actingId = actingPlayerFor(state, playerId);

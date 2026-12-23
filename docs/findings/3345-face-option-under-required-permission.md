@@ -6,7 +6,7 @@ confidence: medium
 ---
 
 **What is wrong.** `announceCast` now asks `castPermissionRequiredFor` about the
-announced subject (CR 709.3a / 715.3a), so an Adventure that is an instant on a
+announced subject (CR 709.3a / 716.3a), so an Adventure that is an instant on a
 creature card with mana value 3 or less, under Aluren and outside its caster's
 sorcery window, is accepted: the permission covers the creature, not Petty
 Theft. The Bot and the client still ask the question of the printed card.

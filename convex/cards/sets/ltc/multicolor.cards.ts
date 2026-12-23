@@ -14,7 +14,7 @@ import { defineCard } from "../../types";
 //   1. `createToken` with `count: { X: true }` (CR 601.2b — chosen X).
 //   2. `delayedTrigger` (CR 603.7, ADR 0048) scheduling a REPEATING
 //      combat-damage-to-player watch (`this-turn-creature-deals-combat-
-//      damage-to-player`, CR 720.2, issue #1199) whose inline body is a
+//      damage-to-player`, CR 721.2, issue #1199) whose inline body is a
 //      single `becomeMonarch` Op. The watch stays armed the rest of the turn
 //      (mirrors the `this-turn-creature-blocks` shape, Battle Cry) and needs
 //      no `capture`: at fire time `ctx.controller` already IS the scheduling

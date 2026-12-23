@@ -1456,7 +1456,7 @@ export const wordOfCommand = defineCard(() => ({
         // (so the choiceIds must be stable). Any pick that is unmeetable from
         // the opponent's resources means the card is NOT played ("if able").
 
-        // FACE (CR 709.3 / 712.11b / 715.3) — a split half, an Adventure or a
+        // FACE (CR 709.3 / 712.8b / 716.3) — a split half, an Adventure or a
         // modal back face is announced first: every decision below is asked of
         // that subject alone. Nothing castable → not played ("if able").
         const face = ctx.requestCastFace({

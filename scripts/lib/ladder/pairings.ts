@@ -34,7 +34,7 @@ export type LadderPairing = {
 // a KNOWN HOLE, not an oversight. ADR 0102 measured the activation is chosen
 // 2/5 → 1/5 → 0/5 at 400/1200/4000 iterations because the payoff sits ~40
 // plies past the search horizon — the dynamic cannot be measured until PRD
-// #2687 (CR 732 loop shortcut) lands. The deck belongs to that slice, not to
+// #2687 (CR 733 loop shortcut) lands. The deck belongs to that slice, not to
 // R2 here.
 export const LADDER_PAIRINGS: LadderPairing[] = [
     {

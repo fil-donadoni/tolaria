@@ -109,10 +109,10 @@ describe("Yavimaya, Cradle of Growth ({T}: Add {G} via basic-land inference — 
 
 // ───────────────────────────────────────────────────────────────────────────
 // Urza's Saga (issue #1884) — the first real consumer of the Saga framework
-// (CR 714, #1879), of indefinite activated grants + granted mana-ability
+// (CR 715, #1879), of indefinite activated grants + granted mana-ability
 // visibility (CR 611.2c / 605.1a, #1880) and of `manaCostEquals` (CR 202.3b,
 // #1881). Everything below drives the PRODUCTION path: the land drop
-// (`applyPlayLand`), the CR 714.3c turn-based action
+// (`applyPlayLand`), the CR 715.3c turn-based action
 // (`advanceSagasAtPrecombatMain`), real trigger processing
 // (`processPendingActionTriggers`), real resolution (`resolveTopOfStack`) and
 // the real SBA sweep (`checkStateBasedActions`).
@@ -161,7 +161,7 @@ describe("Urza's Saga — printed characteristics (CR 205.3h / 205.3i, ADR 0078 
     });
 });
 
-describe("entering the battlefield (CR 714.3a, CR 305.9)", () => {
+describe("entering the battlefield (CR 715.3a, CR 305.9)", () => {
     function playSaga(battlefield: CardInstanceState[] = []) {
         const inHand = makeInstance(urzasSaga.id, {
             id: "saga-hand",
@@ -424,7 +424,7 @@ describe("chapter III — manaCostEquals tutor (CR 202.3b, #1881)", () => {
     });
 });
 
-describe("CR 714.4 — the SBA sacrifices AFTER chapter III leaves the stack", () => {
+describe("CR 715.4 — the SBA sacrifices AFTER chapter III leaves the stack", () => {
     it("is DEFERRED while the chapter III ability is still on the stack", () => {
         const { state, saga } = sagaBoard({ lore: 2 });
         advanceSagasAtPrecombatMain(state);
@@ -474,7 +474,7 @@ describe("CR 714.4 — the SBA sacrifices AFTER chapter III leaves the stack", (
     });
 });
 
-describe("under Blood Moon (CR 305.7 + the 2026 CR 714 gates, #1882)", () => {
+describe("under Blood Moon (CR 305.7 + the 2026 CR 715 gates, #1882)", () => {
     const moon = () =>
         makeInstance(bloodMoon.id, {
             id: "moon-1",
@@ -483,7 +483,7 @@ describe("under Blood Moon (CR 305.7 + the 2026 CR 714 gates, #1882)", () => {
             zone: "battlefield",
         });
 
-    it("enters with ZERO lore counters — CR 714.3a is an ability, and it is suppressed", () => {
+    it("enters with ZERO lore counters — CR 715.3a is an ability, and it is suppressed", () => {
         // The catalogue's only real-card instance of the interaction: an
         // `Enchantment Land — Urza's` loses its abilities to CR 305.7's
         // land-type reset, so the entry lore counter is never applied
@@ -508,7 +508,7 @@ describe("under Blood Moon (CR 305.7 + the 2026 CR 714 gates, #1882)", () => {
         expect(entered.grantedActivatedAbilities ?? []).toEqual([]);
     });
 
-    it("does not advance at precombat main and is NOT sacrificed (both CR 714 gates are shut)", () => {
+    it("does not advance at precombat main and is NOT sacrificed (both CR 715 gates are shut)", () => {
         // Deliberately seeded at 5 lore counters, past what WOULD be its final
         // chapter: under the PRE-2026 rules `finalChapter` collapsed to 0 and
         // the Saga died on the spot ("Blood Moon kills Urza's Saga"). Under

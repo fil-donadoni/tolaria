@@ -1,4 +1,4 @@
-// CR 701.42a / 701.42b / 701.42c / 712.4a (issue #3341) — the `meld` Op, through
+// CR 701.42a / 701.42b / 701.42c / 713.1a (issue #3341) — the `meld` Op, through
 // the shipped pair: Urza, Lord Protector's own ability script, run by the real
 // interpreter, then the real SBA sweep and the real projection.
 
@@ -90,7 +90,7 @@ describe("the meld Op (CR 701.42a, Urza, Lord Protector)", () => {
         expect(battlefield.map((c) => c.id)).toEqual(["urza"]);
         expect((battlefield[0].card as { id: string }).id).toBe(TWIN_ID);
         expect(battlefield[0].counters?.loyalty).toBe(7);
-        // CR 712.8g — 3 + 5.
+        // CR 713.5c — 3 + 5.
         expect(manaValue(getPermanentManaValueCost(battlefield[0]))).toBe(8);
 
         const projected = projectPublicState(state, 1, "p2").players[0]
@@ -200,7 +200,7 @@ describe("the meld Op (CR 701.42a, Urza, Lord Protector)", () => {
     });
 });
 
-describe("Urza, Planeswalker on the battlefield (CR 606.3, CR 712.8g)", () => {
+describe("Urza, Planeswalker on the battlefield (CR 606.3, CR 713.5c)", () => {
     function walker(): { state: GameState; melded: CardInstanceState } {
         const state = board([urza(), stone()]);
         resolve(state);
@@ -246,7 +246,7 @@ describe("Urza, Planeswalker on the battlefield (CR 606.3, CR 712.8g)", () => {
         expect(state.players[1].battlefield).toEqual([]);
     });
 
-    it("Flickerwisp exiles it and returns BOTH cards front face up (CR 712.14, CR 712.21c)", () => {
+    it("Flickerwisp exiles it and returns BOTH cards front face up (CR 713.5b, CR 713.8c)", () => {
         const flickerwisp = getCardByName("Flickerwisp");
         const wisp = makeInstance(flickerwisp.id, {
             id: "wisp",

@@ -5,7 +5,7 @@ import CardPreviewCapabilities from "./card-preview-capabilities";
 import OracleParagraph from "./oracle-paragraph";
 import type { PreviewOtherFaceHalf } from "~/lib/preview-body";
 
-// CR 712.1 / 712.8a (issue #3552) — the back face of a double-faced card that
+// CR 712.1 / 712.6a (issue #3552) — the back face of a double-faced card that
 // is showing its front, as a labelled subordinate section inside the front
 // face's text column (so the `split` layout's scroll container carries it, the
 // same placement the inset half uses). Always rendered, never behind a toggle:

@@ -182,7 +182,7 @@ const POISON_PER_COUNTER = 16; // CR 122.1f — ten poison counters LOSE the gam
 // the same "life total is 20, poison is 10" ratio, no engine card exposes it
 // yet (the `addPlayerCounter` Op admits it; infect damage has its own path).
 const ATTACH_VALUE = 15; // reconfigure/equip-style self-attach — a small pump bump
-const MONARCH_VALUE = 70; // CR 720 — a recurring end-step draw, contested
+const MONARCH_VALUE = 70; // CR 721 — a recurring end-step draw, contested
 const DISCARD_VALUE = 40; // a single discarded card — a hair under a drawn card
 const WHOLE_HAND_DISCARD_VALUE = 110; // representative whole-hand discard (~3 cards)
 const CARD_SELECTION_VALUE = 30; // lookDistribute/digMatchingToHand — an impulse-drawn card
@@ -229,7 +229,7 @@ const EXTRA_TURN_VALUE = 300; // CR 500.7 — an entire additional turn
 // consistent by construction instead of by coincidence.
 const EXTRA_COMBAT_VALUE = 150;
 const SKIP_TURN_VALUE = 300; // CR 614.10 — forfeiting an entire turn, the mirror of EXTRA_TURN_VALUE
-const CONTROL_TURN_VALUE = 300; // CR 723.5 — a whole turn of the player's decisions made by someone else: priced as the turn they lose (SKIP_TURN_VALUE), the floor of what a controller does with it
+const CONTROL_TURN_VALUE = 300; // CR 724.5 — a whole turn of the player's decisions made by someone else: priced as the turn they lose (SKIP_TURN_VALUE), the floor of what a controller does with it
 const WIN_GAME_VALUE = 100000; // CR 104.2a — an alternate win condition
 const RANGED_TOPDECK_PER_CARD = 3; // Sylvan Library-style selection upside per pool card, smaller than putBack since it's an optional life-gated pick, not a free reorder
 const SKIP_DRAW_STEP_SELF_VALUE = -40; // CR 504.1/500.8 — forfeiting your OWN draw step is a real cost, a hair under one `latent.cardAdvantage` unit (the shipped card, Elfhame Sanctuary, pairs it with a land-to-hand upside elsewhere in the script)
@@ -2661,9 +2661,9 @@ const counters: Valuer<"counters"> = (op, ctx) => {
     };
 };
 
-/** CR 716.2a (issue #3234) — levelling a Class up. The Op itself writes one
+/** CR 717.2a (issue #3234) — levelling a Class up. The Op itself writes one
  *  number; everything it is WORTH is the abilities the new level turns on
- *  (CR 716.2a's "as long as this Class is level N or greater, it has
+ *  (CR 717.2a's "as long as this Class is level N or greater, it has
  *  [abilities]"), and this valuer cannot see them: it is handed the Op, not the
  *  definition whose bars carry the section.
  *
@@ -3166,11 +3166,11 @@ const skipNextTurn: Valuer<"skipNextTurn"> = (op, ctx) => {
     return { points: (self ? -1 : 1) * SKIP_TURN_VALUE, tags };
 };
 
-// CR 723.1 (issue #8446) — controlling a player's next turn takes that turn's
+// CR 724.1 (issue #8446) — controlling a player's next turn takes that turn's
 // decisions away from them: at least the turn they would have played
 // (`CONTROL_TURN_VALUE`), credited to the caster when the controlled player is
 // the opponent. Harmful-by-default like `skipNextTurn`: an announced target
-// slot is assumed to name the OPPONENT. Controlling yourself (CR 723.9) changes
+// slot is assumed to name the OPPONENT. Controlling yourself (CR 724.9) changes
 // who decides nothing, so it is worth nothing rather than a cost.
 const controlNextTurn: Valuer<"controlNextTurn"> = (op, ctx) => ({
     points: ctx.isSelf(op.player, "opponent") ? 0 : CONTROL_TURN_VALUE,
@@ -3323,7 +3323,7 @@ const grantCastFromExile: Valuer<"grantCastFromExile"> = grantCastPermission;
 const grantCastFromGraveyard: Valuer<"grantCastFromGraveyard"> =
     grantCastPermission;
 
-// CR 722.3a/c (issue #3689) — becoming prepared creates an exiled copy of the
+// CR 723.3a/c (issue #3689) — becoming prepared creates an exiled copy of the
 // prepare spell its controller may cast: a cast permission on one known card,
 // priced like the grants above. A refused subject (no prepare spell, already
 // prepared) is a no-op the grounding context cannot see, read at its yield.
@@ -4502,7 +4502,7 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // a silent absence would read as "sign genuinely context-dependent".
     extraCombat: "beneficial",
     regenerate: "beneficial",
-    // CR 716.2a (issue #3234) — a level is only ever GAINED, and gaining one
+    // CR 717.2a (issue #3234) — a level is only ever GAINED, and gaining one
     // only ever ADDS the abilities printed in that section; there is no clause
     // on a Class that takes something away at a higher level. The recipient is
     // the Class itself, i.e. its controller, so a redirect reader that lands on

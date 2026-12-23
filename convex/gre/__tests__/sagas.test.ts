@@ -1,7 +1,7 @@
-// Sagas — CR 714 framework (ADR 0078, issue #1879).
+// Sagas — CR 715 framework (ADR 0078, issue #1879).
 //
-// The 2026 Comprehensive Rules rewrote CR 714. Both the turn-based lore
-// counter (714.3c) and the sacrifice SBA (714.4) now apply only to a Saga
+// The 2026 Comprehensive Rules rewrote CR 715. Both the turn-based lore
+// counter (715.3c) and the sacrifice SBA (715.4) now apply only to a Saga
 // "with one or more chapter abilities", which INVERTS the widely-remembered
 // pre-2026 behaviour: a Saga stripped of its abilities is NOT sacrificed. The
 // ability-stripped block below pins that in both directions so nobody "fixes"
@@ -68,7 +68,7 @@ const selfView = (id: string): PermanentView =>
     }) as unknown as PermanentView;
 
 /** A two-chapter test Saga whose chapters are declared SEPARATELY, so each is
- *  its own ability — the shape CR 714.2b describes for "I —" / "II —". */
+ *  its own ability — the shape CR 715.2b describes for "I —" / "II —". */
 const twoChapterSaga: ExpandedCardDefinition = {
     id: "test-saga-separate-chapters",
     name: "Test Saga",
@@ -99,15 +99,15 @@ function sagaOnBattlefield(
     return { state, saga };
 }
 
-describe("Saga desugaring (CR 714.2, ADR 0078)", () => {
-    it("injects the CR 714.3a entry lore counter", () => {
+describe("Saga desugaring (CR 715.2, ADR 0078)", () => {
+    it("injects the CR 715.3a entry lore counter", () => {
         const def = getDefinition(HISTORY_OF_BENALIA);
         expect(def.entersWith?.counters).toEqual([
             { type: LORE_COUNTER, count: 1 },
         ]);
     });
 
-    it('renders "I, II" as ONE ability, not two (CR 714.2c)', () => {
+    it('renders "I, II" as ONE ability, not two (CR 715.2c)', () => {
         const def = getDefinition(HISTORY_OF_BENALIA);
         const chapters = (def.triggeredAbilities ?? []).filter(
             (a) => a.chapterNumbers
@@ -139,7 +139,7 @@ describe("Saga desugaring (CR 714.2, ADR 0078)", () => {
     });
 });
 
-describe("chapter condition is a TRIGGER condition (CR 714.2b, ADR 0078 §6)", () => {
+describe("chapter condition is a TRIGGER condition (CR 715.2b, ADR 0078 §6)", () => {
     const abilities =
         expandChapterAbilities(twoChapterSaga).triggeredAbilities!;
     const chapterI = abilities.find((a) => a.id === chapterAbilityId([1]))!;
@@ -176,7 +176,7 @@ describe("chapter condition is a TRIGGER condition (CR 714.2b, ADR 0078 §6)", (
     });
 });
 
-describe("finalChapter is DERIVED from effective abilities (CR 714.2d)", () => {
+describe("finalChapter is DERIVED from effective abilities (CR 715.2d)", () => {
     it("takes the max chapter number", () => {
         const { saga } = sagaOnBattlefield();
         expect(isSaga(saga)).toBe(true);
@@ -231,7 +231,7 @@ describe("chapter I triggers on entry (ADR 0078 §7 — applyEntersWithCounters 
 
 const TARGETED_SAGA_ID = "test-saga-targeted-chapter";
 
-/** A one-chapter Saga whose chapter I prints a target (CR 714.2b + 603.3d). */
+/** A one-chapter Saga whose chapter I prints a target (CR 715.2b + 603.3d). */
 const targetedChapterSaga: ExpandedCardDefinition = {
     id: TARGETED_SAGA_ID,
     name: "Targeted Saga",
@@ -254,7 +254,7 @@ const targetedChapterSaga: ExpandedCardDefinition = {
     ],
 };
 
-describe("a chapter ability with a target (CR 714.2b, CR 603.3d)", () => {
+describe("a chapter ability with a target (CR 715.2b, CR 603.3d)", () => {
     it("forwards the declared requirement to the synthesized trigger", () => {
         const expanded = expandChapterAbilities(targetedChapterSaga);
         const trigger = expanded.triggeredAbilities?.find(
@@ -296,7 +296,7 @@ describe("a chapter ability with a target (CR 714.2b, CR 603.3d)", () => {
     });
 });
 
-describe("turn-based lore counter (CR 714.3c)", () => {
+describe("turn-based lore counter (CR 715.3c)", () => {
     it("adds one counter to each Saga the ACTIVE player controls", () => {
         const mine = makeInstance(HISTORY_OF_BENALIA, { controllerId: "p1" });
         const theirs = makeInstance(HISTORY_OF_BENALIA, { controllerId: "p2" });
@@ -345,7 +345,7 @@ describe("turn-based lore counter (CR 714.3c)", () => {
     });
 });
 
-describe("sacrifice SBA (CR 714.4)", () => {
+describe("sacrifice SBA (CR 715.4)", () => {
     it("sacrifices a Saga at or past its final chapter with an empty stack", () => {
         const { state, saga } = sagaOnBattlefield({
             counters: { [LORE_COUNTER]: 3 },
@@ -470,7 +470,7 @@ describe("sacrifice SBA (CR 714.4)", () => {
     });
 });
 
-describe("ability-stripped Saga (2026 CR 714.3c / 714.4 gates)", () => {
+describe("ability-stripped Saga (2026 CR 715.3c / 715.4 gates)", () => {
     // Blood Moon / Humility. Under the PRE-2026 rules this Saga's final
     // chapter collapsed to 0, `lore >= 0` was trivially true, and it was
     // sacrificed on the spot. Under the current rules BOTH gates read "with

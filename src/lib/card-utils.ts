@@ -578,7 +578,7 @@ function clientManaAbilities(
             )
             // CR 702.177a — an exhausted mana ability is not offered.
             .filter((a) => exhaustGateOpen(a, card))
-            // CR 721.2a — nor one in a station striation not yet reached.
+            // CR 722.2a — nor one in a station striation not yet reached.
             .filter((a) => stationChargeGateOpen(a, card))
             // CR 118.3 / 602.1a (issue #2712) — an UNPAYABLE fixed counter-removal
             // leg means no usable mana ability, the same answer the server's
@@ -2614,14 +2614,14 @@ export function isActivationTimingAllowed(
      *  useless: the ability would be offered on every untapped creature all
      *  game and only the server's throw would say no. */
     hasAttackedThisTurn?: boolean,
-    /** The SOURCE permanent's class level (CR 716.2b), driving the two CR
-     *  716.2a gates: a class level bar activates only at level N-1, and an
+    /** The SOURCE permanent's class level (CR 717.2b), driving the two CR
+     *  717.2a gates: a class level bar activates only at level N-1, and an
      *  ability printed in the level-N section exists only at level N or
      *  greater. Fail-CLOSED like `hasAttackedThisTurn` and for the same reason
-     *  — absence is not ambiguity: CR 716.2d says a permanent with no level IS
+     *  — absence is not ambiguity: CR 717.2d says a permanent with no level IS
      *  level 1, and `slimCard` spreads the instance so the field reaches the
      *  client intact. Failing open would offer every bar of a Class at once,
-     *  which is precisely the affordance CR 716.2a forbids. */
+     *  which is precisely the affordance CR 717.2a forbids. */
     classLevel?: number,
     /** Whether the stack is empty, for the sorcery-speed window (CR 307.5).
      *  Omit (unknown) fails OPEN, like `phase` / `activePlayerId`. */
@@ -2674,7 +2674,7 @@ export function isActivationTimingAllowed(
     if (ability.requiresAttackedThisTurn && hasAttackedThisTurn !== true) {
         return false;
     }
-    // CR 716.2a — the class level gates. The SAME predicate the server
+    // CR 717.2a — the class level gates. The SAME predicate the server
     // (`assertActivationTimingLegal`) and the Bot enumerator
     // (`enumerateAbilityMoves`) run, imported from the pure engine module
     // rather than restated here (ADR 0074 — shared module, no client

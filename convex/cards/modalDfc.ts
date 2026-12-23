@@ -1,7 +1,7 @@
-// CR 712.3 / 712.8a / 712.12 — the MODAL double-faced card, as its FRONT face
+// CR 712.3 / 712.6a / 712.9 — the MODAL double-faced card, as its FRONT face
 // plus a registered back TWIN (ADR 0122).
 //
-// CR 712.8a is what makes this the cheapest of the four multi-faced layouts,
+// CR 712.6a is what makes this the cheapest of the four multi-faced layouts,
 // not the dearest: "while a double-faced card is outside the game or in a zone
 // other than the battlefield or stack, it has only the characteristics of its
 // front face." Nothing is combined (unlike CR 709.4's split card) and nothing
@@ -14,7 +14,7 @@
 // second face to miss.
 //
 // What DOES need an object is the back face while it is face up on the
-// battlefield (CR 712.8f — "while a modal double-faced permanent is on the
+// battlefield (CR 712.6e — "while a modal double-faced permanent is on the
 // battlefield, it has only the characteristics of the face that's up"). A
 // modal back face is a whole card face — Soporific Springs carries an entry
 // replacement AND a mana ability — so it is built into a real
@@ -49,8 +49,8 @@ import { parentIdOfTwin, twinDefinitionId } from "./twinId";
  *  builder), and neither has any business asking which rule minted an id. */
 export const MODAL_BACK_FACE_SUFFIX = "back";
 
-/** Per-kind facts about a {@link CardBackFace}, keyed by the door CR 712.1
- *  says the face is reached through.
+/** Per-kind facts about a {@link CardBackFace}, keyed by the door
+ *  the face is reached through (CR 712.1, and CR 713.1 for meld).
  *
  *  A `Record<CardBackFaceKind, …>` rather than a pair of predicates, for
  *  ADR 0120 §1's reason and ADR 0122 §1's restatement of it: a third kind
@@ -72,7 +72,7 @@ export const CARD_BACK_FACE_KINDS: Record<
          *  `${parentId}#back` (ADR 0120 §2). Unbounded by the codec, and the
          *  only registration that can carry a face's entry replacement. */
         registration: "token-codec" | "twin";
-        /** CR 712.19 — whether the face's name joins the card's name-choice
+        /** CR 712.16 — whether the face's name joins the card's name-choice
          *  domain today ("the player may choose the name of either face of a
          *  double-faced card but not both").
          *
@@ -97,11 +97,11 @@ export const CARD_BACK_FACE_KINDS: Record<
         contributesChooseableName: false,
     },
     modal: { registration: "twin", contributesChooseableName: true },
-    // CR 712.4 (ADR 0161) — the combined back face registers as a twin
-    // under `${parentId}#meld` (`cards/meld.ts`). CR 712.19 lets a player
+    // CR 713.1 (ADR 0161) — the combined back face registers as a twin
+    // under `${parentId}#meld` (`cards/meld.ts`). CR 713.9 lets a player
     // choose its name, so it joins the name-choice DOMAIN
     // (`chooseableDomainNamesOf`, `cards/cardNames.ts`) — and only the
-    // domain: CR 712.4b keeps the face from determining a meld card's
+    // domain: CR 713.1b keeps the face from determining a meld card's
     // characteristics, so the OBJECT predicate (`chooseableNamesOf`) never
     // reads this flag (issue #7640).
     meld: { registration: "twin", contributesChooseableName: true },
@@ -131,8 +131,8 @@ export function backFaceKind(backFace: CardBackFace): CardBackFaceKind {
  *
  *  THE predicate every surface asks, rather than each site testing
  *  `def.backFace?.kind === "modal"`: the question has consequences at the land
- *  play (712.12), at the put-onto-battlefield chokepoint (712.14b), at the
- *  name-choice seam (712.19) and in the compiler, and one named predicate is
+ *  play (712.9), at the put-onto-battlefield chokepoint (712.11b), at the
+ *  name-choice seam (712.16) and in the compiler, and one named predicate is
  *  what keeps those four agreeing. */
 export function isModalDoubleFaced(def: CardDefinition | undefined): boolean {
     return (
@@ -154,8 +154,8 @@ export function modalBackFaceDefinitionId(parentId: string): string {
  *  Keyed on the suffix alone, like `splitSideOfDefinitionId`: the twin
  *  namespace is shared, the vocabulary is not, and only this module mints
  *  `#back`. It is what lets a name → card resolver tell the one twin that IS
- *  placeable (CR 712.8f — a modal permanent can be on the battlefield with its
- *  back face up) from the ones that are not (CR 715.4 / 709.4). */
+ *  placeable (CR 712.6e — a modal permanent can be on the battlefield with its
+ *  back face up) from the ones that are not (CR 716.4 / 709.4). */
 export function modalBackFaceParentId(cardId: string): string | undefined {
     const parent = parentIdOfTwin(cardId);
     return parent !== undefined && cardId === modalBackFaceDefinitionId(parent)
@@ -163,7 +163,7 @@ export function modalBackFaceParentId(cardId: string): string | undefined {
         : undefined;
 }
 
-/** CR 712.8f — the twin `CardDefinition` for `parent`'s modal back face, or
+/** CR 712.6e — the twin `CardDefinition` for `parent`'s modal back face, or
  *  `undefined` when the card has no modal back face.
  *
  *  Pure and cheap: `preloadDefinitions` calls it once per catalogue card at
@@ -175,9 +175,9 @@ export function modalBackFaceParentId(cardId: string): string | undefined {
  *  characteristics of the face that's up", so the parent's cost, types,
  *  keywords, statics, triggers, P/T and effects are all absent by
  *  construction: the twin is built from the back-face record alone. Its mana
- *  cost is the BACK face's own printed one (CR 712.8f leaves the front's cost
+ *  cost is the BACK face's own printed one (CR 712.6e leaves the front's cost
  *  behind with the front's other characteristics): absent on a land back,
- *  the cost CR 712.11b's cast pays on a spell back.
+ *  the cost CR 712.8b's cast pays on a spell back.
  *
  *  It carries the parent's `rarity` because rarity is a property of the
  *  PRINTING (CR 206.1), and one modal double-faced card is one printing. Art
@@ -203,7 +203,7 @@ export function modalBackTwinDefinition(
 
 /** The registered twin definition of `back`, `parent`'s back face, under
  *  `id` — the face's printed characteristics as a flat `CardDefinition`
- *  (CR 712.8f for a modal face, CR 712.8g for a meld pair's combined back
+ *  (CR 712.6e for a modal face, CR 713.5c for a meld pair's combined back
  *  face), shared by every `registration: "twin"` kind so the two can never
  *  disagree about which fields a face carries. */
 export function backFaceTwinDefinition(
@@ -259,7 +259,7 @@ export function backFaceTwinDefinition(
             : {}),
         // CR 614.1d (issue #9467) — "This land enters tapped." on the face.
         ...(back.entersTapped ? { entersTapped: true } : {}),
-        // CR 712.11b — what a cast back face does and aims at (issue #7200).
+        // CR 712.8b — what a cast back face does and aims at (issue #7200).
         ...(back.effects ? { effects: back.effects } : {}),
         ...(back.targetRequirement
             ? { targetRequirement: back.targetRequirement }
@@ -270,11 +270,11 @@ export function backFaceTwinDefinition(
     };
 }
 
-/** CR 712.19 — the modal back face's contribution to the name-choice domain
+/** CR 712.16 — the modal back face's contribution to the name-choice domain
  *  ("the player may choose the name of either face of a double-faced card but
  *  not both"), or `undefined` for a card with no such face.
  *
- *  The card's OWN name is its front face's (CR 712.8a), which is `def.name`
+ *  The card's OWN name is its front face's (CR 712.6a), which is `def.name`
  *  and needs nothing here — this adds the second entry, and the caller
  *  (`chooseableNamesOf`, `cards/cardNames.ts`) is the single seam every
  *  name-choice consumer reads. */
@@ -289,11 +289,11 @@ export function chooseableModalBackName(
         : undefined;
 }
 
-/** CR 712.19 — a meld pair's COMBINED back face name ("the player may choose
+/** CR 713.9 — a meld pair's COMBINED back face name ("the player may choose
  *  the name of the combined back face of a meld pair"), or `undefined` for a
  *  card with no `"meld"` face.
  *
- *  A name-choice DOMAIN entry only. CR 712.4b — the back face "fails to
+ *  A name-choice DOMAIN entry only. CR 713.1b — the back face "fails to
  *  determine its characteristics" outside a melded permanent — means the meld
  *  CARD does not have this name, so the object predicate
  *  (`chooseableNamesOf`) must not read it; only the melded permanent, which
@@ -308,7 +308,7 @@ export function chooseableMeldBackName(
         : undefined;
 }
 
-/** CR 712.4b — the combined back face of `front`'s meld pair, read as a
+/** CR 713.1b — the combined back face of `front`'s meld pair, read as a
  *  stand-in definition for the characteristics a NAME restriction or filter
  *  looks at (types, supertypes, subtypes), or `undefined` for a card with no
  *  `"meld"` face. Not a registered twin and carries no cost: a filter keyed on
@@ -334,12 +334,12 @@ export function meldBackFaceStandIn(
     };
 }
 
-/** CR 712.12 — the faces of a modal double-faced card, in the order a face
+/** CR 712.9 — the faces of a modal double-faced card, in the order a face
  *  picker should show them: front first, as printed. */
 export const PLAY_LAND_FACES = ["front", "back"] as const;
 
 /** Which FACE of a card a `play-land` action puts onto the battlefield
- *  (CR 712.12 — "chooses one of its faces that's a land before putting it onto
+ *  (CR 712.9 — "chooses one of its faces that's a land before putting it onto
  *  the battlefield. It enters the battlefield with that face up").
  *
  *  Absent on a Move / mutation argument means `"front"`, which is what every
@@ -347,15 +347,16 @@ export const PLAY_LAND_FACES = ["front", "back"] as const;
  *  as its only face and carries no marker. */
 export type PlayLandFace = (typeof PLAY_LAND_FACES)[number];
 
-/** CR 712.14b — `true` when `def`'s FRONT face is a permanent card.
+/** CR 712.11b — `true` when `def`'s FRONT face is a permanent card.
  *
- *  "If a player is instructed to put a modal double-faced card onto the
- *  battlefield and its front face isn't a permanent card, the card stays in
- *  its current zone." Read at the shared put-onto-battlefield chokepoint
+ *  "If a player is instructed to put a double-faced card onto the battlefield
+ *  with an instant or sorcery face up, that card stays in its current zone."
+ *  It would enter front face up (CR 712.11), so the front face answers. Read
+ *  at the shared put-onto-battlefield chokepoint
  *  (`stageReanimatedOnBattlefield`, `gre/state.ts`); Sink into Stupor's front
  *  face is an instant, so the clause has a live subject on day one.
  *
- *  Asked of the DEFINITION, never of the instance's `types`: 712.8a means a
+ *  Asked of the DEFINITION, never of the instance's `types`: 712.6a means a
  *  modal card outside the battlefield and the stack has only its front face's
  *  characteristics, so the instance in a graveyard or a library already
  *  reports them — but a continuous effect that added a type to the card there
@@ -366,11 +367,11 @@ export function modalFrontFaceIsPermanentCard(def: CardDefinition): boolean {
     return isPermanentTypeLine(def.types);
 }
 
-/** CR 712.10 / 712.14b — does this type line belong to a PERMANENT card?
+/** CR 701.27e / 712.11b — does this type line belong to a PERMANENT card?
  *
  *  THE predicate both clauses read, and they are the same question asked of
- *  two faces: 712.14b about the FRONT face at the put-onto-battlefield
- *  chokepoint, 712.10 about whichever face a transform would turn up. Two
+ *  two faces: 712.11b about the FRONT face at the put-onto-battlefield
+ *  chokepoint, 701.27e about whichever face a transform would turn up. Two
  *  copies of a `PERMANENT_TYPES.some(...)` would let one direction be enforced
  *  and the other forgotten, which is exactly what nearly shipped (PR #3412
  *  review). */

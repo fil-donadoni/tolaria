@@ -1,5 +1,5 @@
 // The Bot's reach for a modal double-faced card's BACK face cast from a zone
-// other than the hand (CR 712.11c, issue #7398): `enumerateMoves` offers the
+// other than the hand (CR 712.8c, issue #7398): `enumerateMoves` offers the
 // back face exactly where the licence reaches it — a generic permission —
 // and never under an ability of the front face, which `announceCast` refuses
 // (the #2283/#2284 freeze shape). Same boards as the engine suite
@@ -33,7 +33,7 @@ const frontFaceMoves = (state: ReturnType<typeof position>) =>
             m.alternativeCostId === undefined
     );
 
-describe("CR 712.11c — the Bot enumerates a non-hand back-face cast", () => {
+describe("CR 712.8c — the Bot enumerates a non-hand back-face cast", () => {
     it.each(GENERIC)("$name: the back face is a Move", ({ cardId, place }) => {
         expect(
             backFaceMoves(cardId, position(cardId, place)).length

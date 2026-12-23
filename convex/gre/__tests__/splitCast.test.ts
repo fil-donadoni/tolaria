@@ -6,7 +6,7 @@
 // `CAST_MODE_CENSUS` is a different price for the printed spell and rides the
 // printed conjunction; this one replaces it. A surface that kept offering the
 // printed cast would offer a {2}{W}{U} announcement that resolves to neither
-// half — and, like the CR 715.3a pre-commit problem before it, nothing
+// half — and, like the CR 716.3a pre-commit problem before it, nothing
 // anywhere would be red.
 //
 // The assertions walk the path a real cast walks: legality

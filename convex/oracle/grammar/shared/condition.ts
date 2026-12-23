@@ -187,7 +187,7 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "has-counters"; readonly object: "self" | "departed" }
     /**
-     * CR 725.1 + CR 603.4 — "if you're the monarch": the ability's controller
+     * CR 726.1 + CR 603.4 — "if you're the monarch": the ability's controller
      * holds the monarch designation, re-read as the trigger resolves.
      */
     | { readonly kind: "you-are-monarch" }
@@ -675,7 +675,7 @@ const SELF_HAS_COUNTERS = /^(.+) has counters on it$/;
 const DEPARTED_HAD_COUNTERS = /^it had counters on it$/;
 
 /**
- * CR 725.1 — the monarch designation, held by "you" (CR 109.5, the ability's
+ * CR 726.1 — the monarch designation, held by "you" (CR 109.5, the ability's
  * controller). Only the positive form the corpus prints after a trigger head;
  * "if you aren't the monarch" / "if an opponent is the monarch" wait for a
  * card that prints them.

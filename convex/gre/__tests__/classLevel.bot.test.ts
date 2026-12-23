@@ -1,8 +1,8 @@
-// Bot reachability for Class cards (CR 716, issue #3234) — the three seams a
+// Bot reachability for Class cards (CR 717, issue #3234) — the three seams a
 // new mechanic owes (`.claude/rules/gre-development.md` § Bot reachability):
 //
 //   1. REACHABLE?  `enumerateMoves` must offer the class level bar, must offer
-//      ONLY the one CR 716.2a admits (the bar for level+1), and must stop
+//      ONLY the one CR 717.2a admits (the bar for level+1), and must stop
 //      offering it outside CR 307.5 sorcery timing. This is the seam the whole
 //      mechanic was shaped around: `enumerateAbilityMoves` SKIPS any ability
 //      carrying a `canActivate` closure, so a closure-gated level bar would be
@@ -89,7 +89,7 @@ function barMoves(
     );
 }
 
-describe("Class level bars — Bot reachability (CR 716.2a)", () => {
+describe("Class level bars — Bot reachability (CR 717.2a)", () => {
     it("seam 1 — at level 1 the level-2 bar is enumerated, and it is the ONLY one", () => {
         const moves = barMoves(board({ islands: 4 }).state);
         expect(moves.map((m) => m.abilityId)).toEqual(["class-level-2"]);

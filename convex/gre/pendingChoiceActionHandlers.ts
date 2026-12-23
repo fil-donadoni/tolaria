@@ -221,7 +221,7 @@ export function graveyardOrderActions(
     return [ctx.submit((head.candidateIds ?? []).slice())];
 }
 
-// CR 732.2b — a shortcut response: accept the proposal, or shorten it by
+// CR 733.2b — a shortcut response: accept the proposal, or shorten it by
 // naming the repetition where the responder will act differently.
 export function shortcutResponseActions(
     _state: GameState,

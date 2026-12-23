@@ -10,7 +10,7 @@
 // PURE: no Math.random, no mutation, no ctx. Reuses the same legality helpers
 // the human UI uses (`getLegalActions`, `getLegalTargets`, combat validators)
 // so an enumerated move that the server then rejects is a bug, not a feature —
-// the server stays the sole authority (CR 720), this is only a candidate list.
+// the server stays the sole authority (CR 721), this is only a candidate list.
 //
 // Combinatorial windows (attacker subsets, blocker assignments, multi-target
 // spells, X spells) are bounded by `MAX_COMBINATIONS`: for the small positions
@@ -534,7 +534,7 @@ export type Move =
     | {
           kind: "play-land";
           cardInstanceId: string;
-          /** CR 712.12 (ADR 0122 §2) — which FACE is put onto the
+          /** CR 712.9 (ADR 0122 §2) — which FACE is put onto the
            *  battlefield: "a player playing a modal double-faced card … as a
            *  land chooses one of its faces that's a land before putting it
            *  onto the battlefield."
@@ -889,11 +889,11 @@ export type Move =
           assignments: { blockerId: string; attackerId: string }[];
       }
     | {
-          /** CR 732.2a — propose a shortcut: ONE repetition of a loop the
+          /** CR 733.2a — propose a shortcut: ONE repetition of a loop the
            *  detector certified from this position (`repeatLoopMoves.ts`).
            *  Realised through the `proposeShortcut` mutation, which
            *  re-certifies `steps` and derives the count itself; the other
-           *  player then answers one `shortcut-response` choice (CR 732.2b).
+           *  player then answers one `shortcut-response` choice (CR 733.2b).
            *  The whole loop is ONE Move, so the evaluation reads the board the
            *  repetitions leave a ply later instead of ~40 identical plies
            *  away (ADR 0102). */
@@ -906,7 +906,7 @@ export type Move =
           repetitions: number;
       }
     | {
-          /** CR 732.2b — answer a `shortcut-response` choice: accept every
+          /** CR 733.2b — answer a `shortcut-response` choice: accept every
            *  proposed repetition (`deviateAt` absent), or name repetition
            *  `deviateAt` as the place this player acts differently. Realised
            *  through the `respondToShortcut` mutation. */
@@ -949,7 +949,7 @@ export const SPECIAL_ACTION_MOVE_KINDS: ReadonlySet<Move["kind"]> = new Set([
     "unlock-half",
 ]);
 
-/** CR 712.12 — one `play-land` Move per FACE of `card` that is a land, in
+/** CR 712.9 — one `play-land` Move per FACE of `card` that is a land, in
  *  printed order.
  *
  *  THE minter, so the three enumeration sites (hand, graveyard, library top)
@@ -5568,7 +5568,7 @@ function enumerateCastMovesFromZone(
         }
     }
 
-    // CR 715.3 / 709.3 — the INDEPENDENT cast options (`castMode.ts`): the
+    // CR 716.3 / 709.3 — the INDEPENDENT cast options (`castMode.ts`): the
     // Adventure and a split card's two halves, i.e. every option that is a
     // different SPELL rather than a cheaper price for the printed one. This is
     // the seam that makes both mechanics reachable for the Bot
@@ -5578,17 +5578,17 @@ function enumerateCastMovesFromZone(
     // the others and the tree picks on the resulting board.
     //
     // Unlike every branch above they must enumerate TARGETS: each half carries
-    // its own `targetRequirement` (CR 715.3a / 709.3a — only the chosen half is
+    // its own `targetRequirement` (CR 716.3a / 709.3a — only the chosen half is
     // evaluated), so the target tuples are built against the SUBJECT view, not
     // the printed card. Without that the Bot would offer a zero-target cast the
     // mutation refuses, which is the #2283/#2284 bot-freeze shape.
     //
     // `independentCastOptionsFor` (not the per-mechanic builders) is what
     // withdraws the Adventure on a card exiled by its own Adventure
-    // (CR 715.3d) and what a third such mode would join.
+    // (CR 716.3d) and what a third such mode would join.
     const altList =
         chosenAltCost === undefined
-            ? // CR 712.11c — a modal card's back face only where the licence this
+            ? // CR 712.8c — a modal card's back face only where the licence this
               // cast rides reaches it: the authority `getLegalActions` and
               // `announceCast` ask.
               independentCastOptionsFor(
@@ -5623,7 +5623,7 @@ function enumerateCastMovesFromZone(
         // the reason the dash and overload branches above keep their own
         // `lifeInsteadOfMana` guards. `ridesManaCostReplacement` names the
         // exemptions, for the reasons `announceCast`'s own states: choosing a
-        // split half (CR 709.3) or a modal back face (CR 712.11b) is not a
+        // split half (CR 709.3) or a modal back face (CR 712.8b) is not a
         // price at all, and the Adventure's ruling says it is no alternative
         // cost (issue #7570).
         //
@@ -5674,7 +5674,7 @@ function enumerateCastMovesFromZone(
         // builds and the total the mutation charges cannot disagree — the
         // #2283/#2284 bot-freeze shape. Identity for a hand cast and for the
         // Adventure, which is priced by its own alternative characteristics
-        // (CR 715.3a) unless a permission replaces the mana cost (issue #7570).
+        // (CR 716.3a) unless a permission replaces the mana cost (issue #7570).
         const zoneAlt = castAlternativeCostForZone(
             state,
             card,
@@ -5685,7 +5685,7 @@ function enumerateCastMovesFromZone(
         );
         const altCost = normalizeManaCost(zoneAlt?.mana ?? {}, { chosenX: 0 });
         foldFlashSurchargeCost(altCost, flashSurcharge, flashSurchargeOwed);
-        // CR 601.2f–h — 715.3 / 709.3 route these casts through the
+        // CR 601.2f–h — 716.3 / 709.3 route these casts through the
         // ordinary alternative-cost rules, so the battlefield cost
         // modifiers every other cast branch folds apply to the HALF's cost.
         applyCostModifiers(
@@ -5740,7 +5740,7 @@ function enumerateCastMovesFromZone(
         const altLastReq = altGroups[altGroups.length - 1];
         // CR 601.2c (issue #4193) — the SUBJECT's script, paired with the
         // SUBJECT's requirements above: an Adventure or split half is its own
-        // definition (CR 715.3a/b, ADR 0120 §4), so reading the printed card
+        // definition (CR 716.3a/b, ADR 0120 §4), so reading the printed card
         // here would pick one half's targets by the other half's rules.
         const altOrdered = orderedGroupFlags(
             announcedRoleScript(subjectDef, undefined),
@@ -5918,7 +5918,7 @@ function enumerateAbilityMoves(
         ) {
             continue;
         }
-        // CR 716.2a (issue #3234) — the class level gates, DECLARATIVE for
+        // CR 717.2a (issue #3234) — the class level gates, DECLARATIVE for
         // exactly the reason the Boast one above is. Shared predicate
         // with the server's `assertActivationTimingLegal`, so this enumerator
         // can never offer a level-up the mutation would reject.
@@ -7083,7 +7083,7 @@ export type EnumerateMovesOptions = {
      *  `searchWithTrace`, which prunes at the root and reuses the verdict for
      *  the root layer of every iteration (issue #1905 review finding 3). */
     pruneDominatedNoOps?: boolean;
-    /** Skip the `repeat-loop` probe (CR 732.2a, `repeatLoopMoves.ts`): one
+    /** Skip the `repeat-loop` probe (CR 733.2a, `repeatLoopMoves.ts`): one
      *  replayed repetition per free activation. Set by `legalActions`, which
      *  keeps no `repeat-loop` (a proposal is its own mutation, gated by
      *  `proposeShortcut`), so the server never pays for it. */
@@ -7358,7 +7358,7 @@ function enumerateMovesInScope(
         const card = cardList3[i];
         const actions = getLegalActions(state, player, card);
         if (actions.includes("play")) {
-            // CR 712.12 — one Move per FACE that is a land. An ordinary land
+            // CR 712.9 — one Move per FACE that is a land. An ordinary land
             // yields exactly one, unmarked (`landPlayMove` omits `face` for
             // the front), so every existing Move is byte-identical; a modal
             // card yields one or two, and the ten `land // land` pathways are
@@ -7389,10 +7389,10 @@ function enumerateMovesInScope(
     const cardList4 = player.graveyard;
     for (let i = 0; i < cardList4.length; i++) {
         const card = cardList4[i];
-        // CR 712.12 — the same face walk as the hand loop. The candidate
+        // CR 712.9 — the same face walk as the hand loop. The candidate
         // filter is `landPlayFaces` rather than `types.includes("Land")` for
         // the same reason `getLegalActions` reads it: a modal card in a
-        // graveyard is its FRONT face (CR 712.8a), which may well be an
+        // graveyard is its FRONT face (CR 712.6a), which may well be an
         // instant, while the face the permission would play is the back one.
         if (landPlayFaces(card).length === 0) continue;
         if (getLegalActions(state, player, card).includes("play")) {
@@ -7496,7 +7496,7 @@ function enumerateMovesInScope(
     // A land is PLAYED, never cast (CR 305.9): under a land-inclusive play
     // grant (`castableFromExileIncludesLand`, "you may PLAY that card") a card
     // with a land face is a `play-land` Move, one per land face as for hand
-    // and graveyard (CR 712.12); a cast-only grant offers no play, which
+    // and graveyard (CR 712.9); a cast-only grant offers no play, which
     // `getLegalActions` decides. A land is never cast, so it stops there.
     // The caster is `player` on both sides, the subject `assertLegalAction`
     // asks about at the mutation, because the drop count and the sorcery
@@ -7818,7 +7818,7 @@ function enumerateMovesInScope(
             )
         );
     }
-    // CR 732.2a — a loop the detector certifies from here, offered as ONE
+    // CR 733.2a — a loop the detector certifies from here, offered as ONE
     // Move (`repeatLoopMoves.ts`), so its payoff is a ply away instead of
     // every repetition's plies away.
     if (!options?.noRepeatLoop) {

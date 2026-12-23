@@ -187,7 +187,7 @@ const STORED: Required<ScenarioSpec> = {
             duration: { phase: "end-of-turn" },
         },
     ],
-    // CR 114.2 / 725.1 / 702.131c — an emblem, the monarch with its
+    // CR 114.2 / 726.1 / 702.131c — an emblem, the monarch with its
     // crown-change count and a Palace Jailer watch, and the city's blessing,
     // all `preserved`.
     emblems: [{ owner: "me", emblem: "sorin-lord-of-innistrad-emblem" }],
@@ -209,7 +209,7 @@ const STORED: Required<ScenarioSpec> = {
     playerProtectionFromEverything: { me: true },
     playerRestrictions: [{ player: "opp", kind: "cantGainLife" }],
     maxHandSizeOverride: { me: "unlimited" },
-    // CR 117.3c / 732.1a — the client automation fields, all `preserved`.
+    // CR 117.3c / 733.1a — the client automation fields, all `preserved`.
     singleShotAutoPass: "opp",
     autoPassPlayers: ["opp"],
     queuedEndTurn: ["me"],
@@ -592,7 +592,7 @@ describe("scenario spec field ownership", () => {
         expect(draftToCard(cardToDraft(departed))).toEqual(departed);
     });
 
-    it("keeps an Adventured Card's permission shape through the draft round trip (CR 715.3d)", () => {
+    it("keeps an Adventured Card's permission shape through the draft round trip (CR 716.3d)", () => {
         // The form has no input for it, and `castableFromExile` cannot stand
         // in: a save that dropped it would re-offer the Adventure.
         const adventured = {

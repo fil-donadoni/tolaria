@@ -161,7 +161,7 @@ export function computeOwedPlayerIds(state: GameState): string[] {
 
 /** The players who must ANSWER right now (ADR 0181): each owed seat mapped to
  *  its Acting Player, deduplicated. Equal to {@link computeOwedPlayerIds} on
- *  every board with no active Turn Control. While one is active (CR 723.5) the
+ *  every board with no active Turn Control. While one is active (CR 724.5) the
  *  controller is named for the controlled seat's windows and the controlled
  *  player for none — which is what a subscriber that wakes, times or charges
  *  a PLAYER must read (`gameTicks.owedPlayerIds`: the vs-AI driver, the Bot
@@ -179,7 +179,7 @@ export function computeOwedActingPlayerIds(state: GameState): string[] {
 }
 
 /** The owed seat `playerId` must answer for right now — their own, or one
- *  they control (CR 723.5, 723.8) — or `null` when they owe nothing. The seat
+ *  they control (CR 724.5, 724.8) — or `null` when they owe nothing. The seat
  *  is what an action is submitted AS: the gate and the rules read it. */
 export function actedSeatFor(
     state: GameState,

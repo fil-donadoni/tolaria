@@ -13,7 +13,7 @@ exile-until-source-leaves family: `exileWithAttachments`
 ETB exiles nothing instead of stranding the card. Palace Jailer
 (`exileUntilMonarchChanges`, `convex/gre/state.ts`) deliberately leaves that
 opt false, and correctly so: its specified event is a MONARCH CHANGE, not the
-Jailer's own departure, so the exile must survive the Jailer's death (CR 720).
+Jailer's own departure, so the exile must survive the Jailer's death (CR 726).
 
 But Palace Jailer has the same CR 610.3b hole against its OWN event. If an
 opponent of the Jailer's controller becomes the monarch between the ETB

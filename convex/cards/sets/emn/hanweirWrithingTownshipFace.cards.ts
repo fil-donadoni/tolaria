@@ -1,5 +1,5 @@
 // emn — Hanweir, the Writhing Township: the combined back face of the meld
-// pair Hanweir Garrison + Hanweir Battlements (CR 712.4a). Declared here because
+// pair Hanweir Garrison + Hanweir Battlements (CR 713.1a). Declared here because
 // BOTH halves declare it and CR 701.42b reads the two declarations against each
 // other; each half registers it as its own `#meld` twin (ADR 0161).
 //

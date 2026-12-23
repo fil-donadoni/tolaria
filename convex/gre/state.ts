@@ -1091,7 +1091,7 @@ const COMBAT_STEPS: ReadonlyArray<Phase> = [
  *
  *  Fails CLOSED outside combat: a persistent unit that somehow floats into a
  *  main phase — an effect that ENDS the combat phase, skipping straight past
- *  END_OF_COMBAT (CR 724.2, Mandate of Peace) — empties at the very next
+ *  END_OF_COMBAT (CR 725.2, Mandate of Peace) — empties at the very next
  *  boundary rather than lingering for the rest of the turn. "Until end of
  *  combat" can only ever mean less time than that, never more.
  *
@@ -2535,7 +2535,7 @@ export function processPendingActionTriggers(state: GameState): void {
     // action to have emitted a trigger-visible event).
     const reflexive = state.pendingReflexiveTriggers ?? [];
     if (reflexive.length > 0) delete state.pendingReflexiveTriggers;
-    // CR 701.27f (issue #3537) — "since the ability was put onto the stack":
+    // CR 701.27g (issue #3537) — "since the ability was put onto the stack":
     // a reflexive trigger is put there NOW, so its source's transform count is
     // re-read here rather than kept from its creation mid-resolution.
     for (let i = 0; i < reflexive.length; i++) {
@@ -4887,7 +4887,7 @@ export function resetStackTransientState(item: StackItem): void {
     // onto the battlefield never calls this function, which is exactly what
     // lets the resolved permanent stay bestowed (CR 702.103b).
     revertBestow(item);
-    // CR 715.4 — the exact same obligation, one mechanic later: an Adventure
+    // CR 716.4 — the exact same obligation, one mechanic later: an Adventure
     // cast MUTATED the object's identity in place (`card.card.id` is the twin,
     // and its type line with it), so a bare departure would leave an Instant
     // named "Petty Theft" sitting in a hand, a library or exile — an object
@@ -4898,14 +4898,14 @@ export function resetStackTransientState(item: StackItem): void {
     // `counter()`'s exile / library-top / hand branches (Remand, Memory Lapse),
     // `moveSpellFromStack` (Subtlety, Reprieve), and the shuffle-into-library /
     // rebound / exile-on-resolve / buyback redirects were ALL uncovered while
-    // only the graveyard and 715.3d paths called it (PR #3302 review finding 2).
+    // only the graveyard and 716.3d paths called it (PR #3302 review finding 2).
     // A no-op on every item not cast as an Adventure.
     revertAdventureIdentity(item);
     // CR 709.4 — the same rule for a SPLIT half: "in every zone except the
     // stack, the characteristics of a split card are those of its two halves
     // combined." A no-op on every item not cast as a split half.
     revertSplitIdentity(item);
-    // CR 712.8a (issue #7200) — the same rule for a modal BACK face: outside
+    // CR 712.6a (issue #7200) — the same rule for a modal BACK face: outside
     // the battlefield and the stack it "has only the characteristics of its
     // front face". A no-op on every item not cast as a back face.
     revertModalBackCastIdentity(item);
@@ -5003,7 +5003,7 @@ export function sendStackItemToGraveyard(
     // onto the battlefield (which is CR 708.4's face-down permanent and must
     // stay face down).
     turnFaceUp(state, item);
-    // CR 715.4 — the same rule, one rule later: "in every zone except the
+    // CR 716.4 — the same rule, one rule later: "in every zone except the
     // stack, and while on the stack not as an Adventure, an adventurer card has
     // only its NORMAL characteristics." A COUNTERED or FIZZLED Adventure leaves
     // the stack here, and what reaches the graveyard is the adventurer CARD —
@@ -5014,7 +5014,7 @@ export function sendStackItemToGraveyard(
     // stack, the characteristics of a split card are those of its two halves
     // combined." A no-op on every item not cast as a split half.
     revertSplitIdentity(item);
-    // CR 712.8a (issue #7200) — the same rule for a modal BACK face: outside
+    // CR 712.6a (issue #7200) — the same rule for a modal BACK face: outside
     // the battlefield and the stack it "has only the characteristics of its
     // front face". A no-op on every item not cast as a back face.
     revertModalBackCastIdentity(item);
@@ -5582,8 +5582,8 @@ function finalizeSpellResolution(
         // Escape (CR 702.138), Retrace (CR 702.81), or a graveyard-cast
         // permission — read by Twilight Diviner's "entered or were cast from a
         // graveyard".
-        // CR 722.3a — "enters prepared", applied as it enters (the
-        // `entersTapped` shape), so the CR 722.3c exiled copy exists before
+        // CR 723.3a — "enters prepared", applied as it enters (the
+        // `entersTapped` shape), so the CR 723.3c exiled copy exists before
         // any ETB trigger is put on the stack.
         applyEntersPrepared(state, item);
         // CR 400.7a — the entry grant riders this spell carries: the rider of
@@ -5743,7 +5743,7 @@ function finalizeSpellResolution(
             owner.hand.push(item);
             return;
         }
-        // CR 715.3d (ADR 0120 §4) — "instead of putting a spell that was cast
+        // CR 716.3d (ADR 0120 §4) — "instead of putting a spell that was cast
         // as an Adventure into its owner's graveyard as it RESOLVES, its
         // controller exiles it. For as long as that card remains exiled, that
         // player may play it."
@@ -5761,10 +5761,10 @@ function finalizeSpellResolution(
         //
         // Ordered LAST among the redirects, after buyback: a spell's own
         // "exile this" self-instruction (CR 608.2) and a paid buyback are both
-        // choices made about THIS cast, while 715.3d is the default destination
+        // choices made about THIS cast, while 716.3d is the default destination
         // for the mode. No shipped card combines them.
         if (wasCastAsAdventure(item)) {
-            // CR 715.4 — the object stops being on the stack, so it has only
+            // CR 716.4 — the object stops being on the stack, so it has only
             // its NORMAL characteristics again. Reverted BEFORE the zone write
             // so nothing ever observes a twin id in exile: what the player may
             // play from there is the adventurer CARD.
@@ -5775,18 +5775,18 @@ function finalizeSpellResolution(
             const adventureController = item.castById ?? owner.id;
             item.zone = "exile";
             resetStackTransientState(item);
-            // CR 715.3d — "for as long as that card remains exiled": an
+            // CR 716.3d — "for as long as that card remains exiled": an
             // open-ended grant, so NO `castableFromExileUntilTurn`, whose
             // absence is exactly what the field's own doc calls open-ended.
             // `castFromExileNotAsAdventure` is the seventh sibling: "it can't
             // be cast as an Adventure THIS WAY", a property of the permission
-            // and not of the zone (715.3d explicitly allows another effect that
+            // and not of the zone (716.3d explicitly allows another effect that
             // grants a cast from exile to allow the Adventure again).
             //
             // Written AFTER `resetStackTransientState`, which strips stack-only
             // cast-time snapshots — the grant is not one of those and must
             // survive into exile.
-            // CR 715.3d names the CONTROLLER, not the owner: "its controller
+            // CR 716.3d names the CONTROLLER, not the owner: "its controller
             // exiles it … that player may play it." The exile ZONE is still
             // the owner's (CR 400.7 — an object moves to the zone belonging to
             // its owner), which is what every other redirect above does too;
@@ -6683,7 +6683,7 @@ function syncFullText(state: GameState): boolean {
 }
 
 /** CR 701.27a — turns a double-faced permanent over in place and settles what
- *  follows from it: the CR 701.27f counts, the new timestamp, the statics of
+ *  follows from it: the CR 701.27g counts, the new timestamp, the statics of
  *  the face now up, and the "transforms into" event. Nothing happens when the
  *  permanent has no other face to show. The one body behind an effect's
  *  "transform" and the daybound / nightbound turn (`gre/dayNight.ts`). */
@@ -6706,7 +6706,7 @@ export function turnPermanentOver(
     // and the old face's out, in either direction.
     card.staticSeq = allocStaticTimestamp(state);
     recomputeContinuousEffects(state);
-    // CR 701.27e — queued after the flip, so the face now up is the one whose
+    // CR 701.27f — queued after the flip, so the face now up is the one whose
     // "transforms into" ability is collected.
     state.pendingEvents = (state.pendingEvents ?? []).concat([
         {
@@ -8742,7 +8742,7 @@ export function unattachFromEnteringObject(
     }
 }
 
-/** CR 701.27f (issue #3249) — true when `item` is a fired delayed triggered
+/** CR 701.27g (issue #3249) — true when `item` is a fired delayed triggered
  *  ability of `card` itself and `card` has transformed since that delayed
  *  trigger was created, so its instruction to transform `card` is ignored. A
  *  spell, a non-delayed ability, or a delayed trigger of a DIFFERENT permanent
@@ -8760,7 +8760,7 @@ export function transformedSinceDelayedOrigin(
     );
 }
 
-/** CR 701.27f (issue #3537) — true when `item` is a non-delayed activated or
+/** CR 701.27g (issue #3537) — true when `item` is a non-delayed activated or
  *  triggered ability (reflexive included) of `card` itself and `card` has
  *  transformed since that ability was put onto the stack, so its instruction
  *  to transform `card` is ignored. An ability of a DIFFERENT permanent, a
@@ -9084,7 +9084,7 @@ export function removePermanentTo(
             initial.card.ownerId,
             "battlefield"
         );
-        // CR 712.21d — a melded permanent is two cards, possibly of two
+        // CR 713.8d — a melded permanent is two cards, possibly of two
         // owners: a graveyard replacement applying to EITHER card's graveyard
         // applies to the event, and moves both cards.
         const other = initial.card.meldedFrom?.[1];
@@ -9398,7 +9398,7 @@ export function removePermanentTo(
     // trigger reads the moment-of-death 2/2, which is what the permanent was
     // when it died (CR 603.10).
     turnFaceUp(state, creature);
-    // CR 712.8a — while a double-faced card is outside the game or in a zone
+    // CR 712.6a — while a double-faced card is outside the game or in a zone
     // other than the battlefield or the stack, it has only the characteristics
     // of its FRONT face. The transform sibling of the CR 707.2 copy revert
     // directly above, deliberately at the same site and for the same reason:
@@ -9468,7 +9468,7 @@ export function removePermanentTo(
         // pushing one entry per upkeep.)
         purgeContinuousEffectsForInstance(state, creature.id);
     }
-    // CR 712.21 (ADR 0161) — "If a melded permanent leaves the battlefield,
+    // CR 713.8 (ADR 0161) — "If a melded permanent leaves the battlefield,
     // one permanent leaves the battlefield and two cards are put into the
     // appropriate zone." AFTER the LKI snapshots (the leave events below
     // describe ONE object) and after the reset ladder (whose zone-change
@@ -9510,10 +9510,10 @@ export function removePermanentTo(
         delete creature.abilitiesAtLeave;
     }
     delete creature.counters;
-    // CR 400.7 / 716.2b — the class level goes with the object on EVERY
+    // CR 400.7 / 717.2b — the class level goes with the object on EVERY
     // departure, for the same reason the counter map above does: the card that
-    // lands in the graveyard or in exile is a NEW object, and CR 716.2d makes
-    // it level 1 again. CR 716.2b's "a Class retains its level even if it stops
+    // lands in the graveyard or in exile is a NEW object, and CR 717.2d makes
+    // it level 1 again. CR 717.2b's "a Class retains its level even if it stops
     // being a Class" is about a permanent whose TYPE changes while it stays on
     // the battlefield, not about a zone change. The hand/library branch above
     // already did it via `resetBattlefieldTransientState`; this is the funnel
@@ -9540,7 +9540,7 @@ export function removePermanentTo(
     // this orientation holding here AND at `moveCard` — the two together are
     // the whole guarantee.
     (owner[toZone] as CardInstanceState[]).push(creature);
-    // CR 712.21a — the melded permanent's other card goes to ITS owner's zone
+    // CR 713.8a — the melded permanent's other card goes to ITS owner's zone
     // of the same name, beside the first.
     if (meldPartner) {
         (
@@ -9564,7 +9564,7 @@ export function removePermanentTo(
     }
     // issue #3242 — a tuck, or a CR 614 redirect to the library (Blightsteel
     // Colossus), puts this card into a library from the battlefield. CR
-    // 712.21e — a melded permanent is TWO cards put there.
+    // 713.8e — a melded permanent is TWO cards put there.
     if (toZone === "library") {
         emitCardsPutIntoLibrary(
             state,
@@ -9604,7 +9604,7 @@ export function removePermanentTo(
     // here always ends in a shuffle.
     if (redirectedToLibrary) {
         shuffleAfterGraveyardBoundLibraryRedirect(state, owner);
-        // CR 712.21d — the redirect moved BOTH cards; a partner owned by
+        // CR 713.8d — the redirect moved BOTH cards; a partner owned by
         // another player went into, and is shuffled into, THAT library.
         if (meldPartner && meldPartner.ownerId !== owner.id) {
             shuffleAfterGraveyardBoundLibraryRedirect(
@@ -9873,7 +9873,7 @@ export function phaseInBundle(state: GameState, bundleId: string): boolean {
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
         getPlayer(state, card.controllerId).battlefield.push(card);
-        // CR 722.3c — a permanent that "phases in prepared" makes a new copy.
+        // CR 723.3c — a permanent that "phases in prepared" makes a new copy.
         onPhasedInPrepared(state, card);
     }
     // CR 702.131b — continuous Ascend check (`gre/cityBlessing.ts`): a phased-in
@@ -9963,7 +9963,7 @@ export function sourceAlreadyLeftBattlefield(
     return !isOwnResolvingSpell;
 }
 
-/** CR 610.3b / 725.3 — whether an opponent of `controllerId` has become the
+/** CR 610.3b / 726.3 — whether an opponent of `controllerId` has become the
  *  monarch since the crown-change epoch read `crowningsAtTrigger`. Every
  *  crowning `becomeMonarch` counts moves the crown to a DIFFERENT player, so
  *  of two or more crownings at least one went to someone other than
@@ -10092,7 +10092,7 @@ export function exileWithAttachments(
         }
         return removePermanentTo(state, targetId, "exile");
     });
-    // CR 712.21 / 712.21e — a melded host is two cards exiled.
+    // CR 713.8 / 713.8e — a melded host is two cards exiled.
     const meldPartners =
         movedHost && movedHost.zone === "exile"
             ? meldGroupPartners(state, movedHost.id)
@@ -10172,7 +10172,7 @@ export function returnExiledForSource(
                 ownerId: bundle.hostOwnerId,
             });
         }
-        // CR 712.21c — the return finds both cards of a melded host; each
+        // CR 713.8c — the return finds both cards of a melded host; each
         // comes back under its owner's control as its own permanent.
         const pList = bundle.meldPartners ?? [];
         for (let k = 0; k < pList.length; k++) {
@@ -10238,16 +10238,16 @@ export function returnExiledForSource(
     }
 }
 
-// --- Monarch (CR 720, issue #1199) -----------------------------------------
+// --- Monarch (CR 721, issue #1199) -----------------------------------------
 
-/** CR 720.2 — crowns `playerId` the monarch, displacing whoever held it
+/** CR 721.2 — crowns `playerId` the monarch, displacing whoever held it
  *  before (a single scalar assignment IS the reassignment — no explicit
  *  "stop being monarch" step). Idempotent: a player who is already the
- *  monarch becoming the monarch again is a no-op (CR 720.3's "unless that
+ *  monarch becoming the monarch again is a no-op (CR 721.3's "unless that
  *  player is already the monarch" reads naturally off this guard, and it
  *  keeps a same-player re-crowning from spuriously releasing a Palace
  *  Jailer watch armed against that same controller). When the crown DOES
- *  change hands, sweeps `monarchReturnWatch` (Palace Jailer, CR 720) and
+ *  change hands, sweeps `monarchReturnWatch` (Palace Jailer, CR 721) and
  *  returns every held exile whose watch names a DIFFERENT controller than
  *  the new monarch ("an opponent becomes the monarch"). */
 export function becomeMonarch(
@@ -10257,12 +10257,12 @@ export function becomeMonarch(
 ): void {
     if (state.monarchId === playerId) return;
     state.monarchId = playerId;
-    // CR 725.3 — the crown changed hands: advance the epoch the CR 610.3b
+    // CR 726.3 — the crown changed hands: advance the epoch the CR 610.3b
     // monarch-exile guard measures against (`monarchEventSince`).
     state.monarchCrownings = (state.monarchCrownings ?? 0) + 1;
     // Cosmetic provenance (issue #1305): remember which card crowned them so
     // the end-step draw tile can theme its marker art to that card's own
-    // printing. A source-less crown (CR 720.3 combat-damage steal) passes
+    // printing. A source-less crown (CR 721.3 combat-damage steal) passes
     // undefined, clearing it back to the global marker art.
     state.monarchSourceCardId = sourceCardId || undefined;
     const watches = state.monarchReturnWatch;
@@ -10279,7 +10279,7 @@ export function becomeMonarch(
     state.monarchReturnWatch = remaining.length > 0 ? remaining : undefined;
 }
 
-/** CR 720 (Palace Jailer) — exiles `targetId` (host-only, CR 701.13 — its
+/** CR 721 (Palace Jailer) — exiles `targetId` (host-only, CR 701.13 — its
  *  Auras fall to the orphan-aura SBA and Equipment detaches, matching the
  *  O-Ring precedent) keyed to `sourceId`, and arms a watch that returns it
  *  the next time an opponent of `controllerId` becomes the monarch
@@ -10430,7 +10430,7 @@ export function emitSpellCastEvent(
             total,
         });
     }
-    // CR 722.3c / 601.2i — casting a prepare spell's exiled copy unprepares
+    // CR 723.3c / 601.2i — casting a prepare spell's exiled copy unprepares
     // its permanent "at the time the spell becomes cast", which is this
     // choke point.
     onPreparedCopyCast(state, item);
@@ -11165,7 +11165,7 @@ export function emitCardsExiledFromBattlefield(
     if (!moved || moved.zone !== "exile") return;
     // CR 111.6 — a token isn't a card, so its exile puts no card into exile.
     if (moved.isToken === true) return;
-    // CR 712.21e — a melded permanent exiled is ONE object but TWO cards.
+    // CR 713.8e — a melded permanent exiled is ONE object but TWO cards.
     emitCardsExiled(
         state,
         [moved].concat(meldGroupPartners(state, moved.id)).map((card) => ({
@@ -11533,22 +11533,22 @@ export function addCounterToCard(
     return placed;
 }
 
-/** CR 716.2a (issue #3234) — set a permanent's LEVEL and emit the
+/** CR 717.2a (issue #3234) — set a permanent's LEVEL and emit the
  *  `LEVEL_GAINED` event "When this Class becomes level N" triggers listen for.
  *  The single writer of `CardInstanceState.classLevel`; the twin of
- *  `addCounterToCard` for the designation CR 716.4 keeps OUT of the counter
+ *  `addCounterToCard` for the designation CR 717.4 keeps OUT of the counter
  *  system (a `"level"` counter would be visible to every counter-removal and
  *  counter-doubling effect, the trap CR 711.7 warns about).
  *
  *  Refuses a level that is not strictly greater than the current one
- *  (CR 716.2d — absent reads as 1). Levels are gained, never lost: a re-set to
+ *  (CR 717.2d — absent reads as 1). Levels are gained, never lost: a re-set to
  *  the same or a lower level would otherwise re-arm a "becomes level N" trigger
  *  that has already been spent. Today the `classLevelBar` activation gate makes
- *  that unreachable (CR 716.2a activates only at level N-1), so this is the
+ *  that unreachable (CR 717.2a activates only at level N-1), so this is the
  *  invariant for the NEXT producer, not a live branch.
  *
  *  Re-runs `recomputeContinuousEffects` exactly as `addCounterToCard` does
- *  (CR 613.5). A CR 716.2a section grant is an `applies`-gated static, and
+ *  (CR 613.5). A CR 717.2a section grant is an `applies`-gated static, and
  *  `GateableStaticEffect` admits the layer 2-6 kinds whose answer is
  *  MATERIALIZED onto the card by `syncLayer6` / `syncLayers2to5` rather than
  *  re-derived at every read: without this tick a bar that grants a keyword
@@ -12837,16 +12837,16 @@ export function resetBattlefieldTransientState(
     delete (card as Partial<StackItem>).illegalTargetSlots;
 }
 
-/** CR 712.14b — `true` when an instruction to put `card` onto the battlefield
+/** CR 712.11b — `true` when an instruction to put `card` onto the battlefield
  *  does nothing, because it is a MODAL double-faced card whose front face is
  *  not a permanent card.
  *
  *  Asked of the printed front face (`modalFrontFaceIsPermanentCard`,
  *  `cards/modalDfc.ts`) rather than of the instance's live `types`: the rule
- *  speaks about the CARD's front face, and CR 712.14 has already decided that
+ *  speaks about the CARD's front face, and CR 712.11 has already decided that
  *  a double-faced card put onto the battlefield from a zone other than the
- *  stack enters front face up. A NONMODAL card is untouched — 712.14b names
- *  the modal kind, and 712.14a's "transformed" entry is the nonmodal answer to
+ *  stack enters front face up. A NONMODAL card is untouched — its front face is a
+ *  permanent's, so 712.11b never bites, and 712.11a's "transformed" entry is the nonmodal answer to
  *  the same question. */
 function refusedByModalFrontFace(card: CardInstanceState): boolean {
     const cardId = (card.card as { id?: string } | undefined)?.id;
@@ -12855,14 +12855,14 @@ function refusedByModalFrontFace(card: CardInstanceState): boolean {
     return !modalFrontFaceIsPermanentCard(def);
 }
 
-/** CR 712.14b — "the card stays in its current zone." Puts `card` back into
+/** CR 712.11b — "the card stays in its current zone." Puts `card` back into
  *  the zone it still reports, on its OWNER's side (every caller of the
  *  put-onto-battlefield chokepoint spliced it out of exactly that array and
  *  left `card.zone` naming it).
  *
  *  The zones this can actually be reached from are hand, graveyard and exile —
  *  a library SEARCH cannot find such a card in the first place, because
- *  CR 712.8a makes it an instant/sorcery card in the library and no shipped
+ *  CR 712.6a makes it an instant/sorcery card in the library and no shipped
  *  "search for a … card" filter matches one. Position within the restored zone
  *  is not preserved, which for those three costs nothing this engine models;
  *  the library case is named here rather than guessed at because it is
@@ -12885,13 +12885,13 @@ function restoreToCurrentZone(state: GameState, card: CardInstanceState): void {
         default:
             // Stack / battlefield: no caller reaches this chokepoint from
             // either (a resolving permanent spell goes through
-            // `finalizeSpellResolution`, and CR 712.13 governs it). Loud
+            // `finalizeSpellResolution`, and CR 712.10 governs it). Loud
             // rather than silently relocating a card to a zone no rule sent it
             // to: "stays in its current zone" has no reading for an origin
             // this function cannot name, and a quiet graveyard push would be a
             // card in the wrong pile instead of an obvious failure.
             throw new Error(
-                `CR 712.14b: cannot restore ${card.id} to zone "${card.zone}"`
+                `CR 712.11b: cannot restore ${card.id} to zone "${card.zone}"`
             );
     }
 }
@@ -12959,20 +12959,20 @@ function stageReanimatedOnBattlefield(
     }
     // CR 614.17 — "Creature cards in graveyards and libraries can't enter the
     // battlefield" (`blocksBattlefieldEntryFrom`): the card stays where it is,
-    // exactly like the CR 712.14b case below (callers restore it).
+    // exactly like the CR 712.11b case below (callers restore it).
     if (battlefieldEntryBlockedFrom(state, card)) {
         discardEntryTypeLine(card);
         restoreToCurrentZone(state, card);
         return false;
     }
-    // CR 712.14b (ADR 0122 §3) — "if a player is instructed to put a modal
-    // double-faced card onto the battlefield and its front face isn't a
-    // permanent card, the card stays in its current zone."
+    // CR 712.11b (ADR 0122 §3) — "if a player is instructed to put a
+    // double-faced card onto the battlefield with an instant or sorcery face
+    // up, that card stays in its current zone."
     //
     // Sited at this shared non-cast chokepoint, which is every "put onto the
     // battlefield" this engine has (reanimation, a library/hand tutor, a blink
     // return, the graveyard-set batch). The clause has a live subject on day
-    // one: Sink into Stupor's front face is an instant, and CR 712.8a means
+    // one: Sink into Stupor's front face is an instant, and CR 712.6a means
     // the card an effect finds in a graveyard or a library IS that instant.
     //
     // "Stays in its current zone" is answered by returning FALSE without
@@ -13351,7 +13351,7 @@ function finishReanimatedEntry(
     // CR 603.6 — ETB notification for self-ETB triggers, matching the
     // finalizeSpellResolution path so reanimated permanents behave like
     // freshly-cast ones for trigger purposes.
-    // CR 722.3a — "enters prepared" (a blinked or reanimated preparation card
+    // CR 723.3a — "enters prepared" (a blinked or reanimated preparation card
     // is a new object, CR 400.7, and enters prepared again).
     applyEntersPrepared(state, card);
     emitPermanentEntered(state, card, { enteredFromGraveyard });
@@ -13398,13 +13398,13 @@ function putReanimatedOnBattlefield(
     return false;
 }
 
-/** CR 701.42a / 712.4a (ADR 0161) — "exile them, then meld them": the
+/** CR 701.42a / 713.1a (ADR 0161) — "exile them, then meld them": the
  *  engine half of the meld keyword action. Exiles `holderId` (the permanent
  *  whose ability melds) and `partnerId` from the battlefield, then — when
  *  the two exiled objects are a meld pair (CR 701.42b: two non-token cards
  *  declaring the same combined back face) — puts them onto the battlefield
  *  under `controllerId` as ONE melded permanent with their back faces up and
- *  combined (CR 712.14c), presenting the holder's meld twin and keeping the
+ *  combined (CR 713.6), presenting the holder's meld twin and keeping the
  *  holder's instance id.
  *
  *  Atomic by construction: the exile has already happened when the meld
@@ -13647,7 +13647,7 @@ export function putReanimatedSetOnBattlefield(
         const card = staged[i];
         applyExistingGrantsTo(state, card);
     }
-    // CR 722.3a — "enters prepared", for each member of the batch.
+    // CR 723.3a — "enters prepared", for each member of the batch.
     for (let i = 0; i < staged.length; i++) {
         const card = staged[i];
         applyEntersPrepared(state, card);
@@ -15223,7 +15223,7 @@ function finishAuraEntry(state: GameState, aura: CardInstanceState): void {
     applyExistingGrantsTo(state, aura);
     beginApplyingStaticEffects(state, aura);
     applyAuraControlChange(state, aura);
-    // CR 722.3a — "enters prepared", at this entry site too.
+    // CR 723.3a — "enters prepared", at this entry site too.
     applyEntersPrepared(state, aura);
     emitPermanentEntered(state, aura);
 }
@@ -17122,7 +17122,7 @@ export function buildSpellContext(
                 item.triggeredAbilityId
             );
         },
-        // CR 716.2a (issue #3234) — "this Class's level becomes N". Routed
+        // CR 717.2a (issue #3234) — "this Class's level becomes N". Routed
         // through the shared `setClassLevelOnCard` mutator so the
         // `LEVEL_GAINED` emission and the "levels are gained, never lost"
         // refusal have ONE execution path, exactly as `addCounter` routes
@@ -17143,8 +17143,8 @@ export function buildSpellContext(
             if (!found) return;
             becomeMonstrousOnCard(state, found.card, count, item.castById);
         },
-        // CR 722.3a — "becomes prepared": the seam "enters prepared" uses, so
-        // its refusals (no prepare spell; already prepared) and the CR 722.3c
+        // CR 723.3a — "becomes prepared": the seam "enters prepared" uses, so
+        // its refusals (no prepare spell; already prepared) and the CR 723.3c
         // exiled copy come from one place. No-op once gone (CR 608.2b).
         becomePrepared(target: TargetSelection): void {
             if (target.type !== "permanent") return;
@@ -17758,7 +17758,7 @@ export function buildSpellContext(
         exile(target: TargetSelection): void {
             if (target.type === "player")
                 throw new Error("Cannot exile a player");
-            // CR 712.21b — the exiling player orders a melded permanent's
+            // CR 713.8b — the exiling player orders a melded permanent's
             // two cards: the controller of the resolving spell or ability.
             removePermanentTo(
                 state,
@@ -17811,10 +17811,10 @@ export function buildSpellContext(
                     : Math.max(0, positionFromTop - 1);
             owner.library.splice(insertAt, 0, card);
             recordPublicLibraryPlacement(state, card);
-            // CR 712.21 — a melded permanent is two cards put there: its
+            // CR 713.8 — a melded permanent is two cards put there: its
             // other card goes to the same position of ITS owner's library,
             // directly below the first when they share one (the owner then
-            // arranges the pair, CR 712.21a).
+            // arranges the pair, CR 713.8a).
             const partnerList = meldGroupPartners(state, moved.id);
             for (let i = 0; i < partnerList.length; i++) {
                 const partner = partnerList[i];
@@ -18100,13 +18100,13 @@ export function buildSpellContext(
             const card = player[sourceZone].find(
                 (c) => c.id === cardInstanceId
             );
-            // CR 712.12 (ADR 0122 §2) — "a land" is a FACE question here too:
+            // CR 712.9 (ADR 0122 §2) — "a land" is a FACE question here too:
             // "that player plays that card if able" (CR 608.2g) can name a
-            // modal double-faced card, whose own type line (CR 712.8a) is its
+            // modal double-faced card, whose own type line (CR 712.6a) is its
             // front face's. The face is not a parameter because this primitive
             // has no chooser to ask — the CHOSEN card's controller plays it,
             // and every printed land-backed modal card has exactly one land
-            // face, so the choice CR 712.12 gives has one answer. A
+            // face, so the choice CR 712.9 gives has one answer. A
             // `land // land` pathway reaching here would be played as its
             // front face; none is in a shipped pool, and the day one is, the
             // choice belongs to the played player, not to this call site.
@@ -18129,7 +18129,7 @@ export function buildSpellContext(
             // ETB (CR 603.6a) and settles SBAs through the SAME
             // `settleEnteredLand` tail (`gre/playLand.ts`), so a resolve-time
             // exile play and a normal hand drop can never drift.
-            // CR 712.12 — the face the play puts onto the battlefield: the
+            // CR 712.9 — the face the play puts onto the battlefield: the
             // card's only land face (see above).
             const face = faces[0];
             switch (sourceZone) {
@@ -18210,7 +18210,7 @@ export function buildSpellContext(
         },
         // CR 701.27 / 712 (issue #1210, ADR 0067) — transform: flip to the
         // back face if currently showing front, or back to front if already
-        // transformed (CR 712.8a — the same primitive flips either
+        // transformed (CR 712.6a — the same primitive flips either
         // direction). No-ops if the target left the battlefield (CR 608.2b)
         // or its current face declares no `backFace` — see
         // `transformPermanent` (`gre/transform.ts`) for the definition-swap.
@@ -18219,7 +18219,7 @@ export function buildSpellContext(
                 throw new Error("Cannot transform a player");
             const found = findOnBattlefield(state, target.id);
             if (!found) return;
-            // CR 701.27f — an activated or triggered ability OF this
+            // CR 701.27g — an activated or triggered ability OF this
             // permanent that tries to transform it does so only if it hasn't
             // transformed since the ability was put onto the stack (a delayed
             // one: since that delayed trigger was created); otherwise the
@@ -18800,13 +18800,13 @@ export function buildSpellContext(
         returnExiledForSource(sourceId) {
             returnExiledForSource(state, sourceId);
         },
-        // CR 720.2 (issue #1199) — crown `playerId` the monarch. See
+        // CR 721.2 (issue #1199) — crown `playerId` the monarch. See
         // `becomeMonarch`. Passes the resolving card's id as the crowning
         // source so the end-step draw tile themes its marker art (#1305).
         becomeMonarch(playerId) {
             becomeMonarch(state, playerId, (item.card as { id?: string }).id);
         },
-        // CR 720 (Palace Jailer, issue #1199) — exile a creature until an
+        // CR 721 (Palace Jailer, issue #1199) — exile a creature until an
         // opponent of `sourceInstanceId`'s controller becomes the monarch. See
         // `exileUntilMonarchChanges`.
         exileUntilMonarchChanges(targetId, opts) {
@@ -19501,7 +19501,7 @@ export function buildSpellContext(
                 card.castFromExileWithoutPayingManaCost = true;
             } else {
                 delete card.castFromExileWithoutPayingManaCost;
-                // CR 715.3d — the SEVENTH sibling, cleared in the SAME permission
+                // CR 716.3d — the SEVENTH sibling, cleared in the SAME permission
                 // window as the six above. Left standing it is durable and
                 // zone-independent: a card exiled by its own Adventure, cast from
                 // exile and later bounced would refuse the Adventure from HAND for
@@ -20141,7 +20141,7 @@ export function buildSpellContext(
             getPlayer(state, afterNextTurnOf);
             scheduleExtraTurn(state, playerId, afterNextTurnOf);
         },
-        // CR 723.1 / 723.1a (ADR 0181): the controller of the resolving object
+        // CR 724.1 / 724.1a (ADR 0181): the controller of the resolving object
         // controls `playerId` during that player's next turn.
         controlPlayerNextTurn(playerId: string): void {
             getPlayer(state, playerId);
@@ -20224,7 +20224,7 @@ export function buildSpellContext(
             // A token's own ability that creates a token inherits the printing
             // ITS creator recorded (`item.sourcePrintId`), never the synthetic
             // `token:` definition id, which no print row names.
-            // CR 712.8e / 712.8f — a double-faced permanent showing its back
+            // CR 712.6d / 712.6e — a double-faced permanent showing its back
             // face presents a synthetic face id (the codec's `token:` id, or
             // the modal `${parentId}#back` twin); the physical card's Card ID
             // is the front id kept in `transformedFrom` — unless a copy
@@ -20790,7 +20790,7 @@ export function buildSpellContext(
             const instance: DelayedTriggerInstance = {
                 id: `delayed-${state.nextDelayedSeq}`,
                 sourceCardId,
-                // CR 701.27f (issue #3249) — the creating permanent, the same
+                // CR 701.27g (issue #3249) — the creating permanent, the same
                 // id `SpellContext.sourceInstanceId` reports for this item.
                 sourceInstanceId: item.triggerSourceId ?? item.id,
                 triggerId,
@@ -20834,7 +20834,7 @@ export function buildSpellContext(
             payload: Record<string, string | string[]>,
             targetRequirement?: TargetRequirement
         ): void {
-            // CR 701.27f (issue #3537) — a reflexive trigger is a triggered
+            // CR 701.27g (issue #3537) — a reflexive trigger is a triggered
             // ability of the resolving ability's source permanent (none for a
             // spell: its id is on no battlefield).
             state.pendingReflexiveTriggers = (
@@ -23756,7 +23756,7 @@ export function buildSpellContext(
                     // Knowledge's "each other card named ~", issue #985).
                     name: def?.name ?? "",
                     types: zc?.types ?? def?.types ?? c.types,
-                    // CR 709.3a / 712.11c / 715.3a — the spells it can be cast
+                    // CR 709.3a / 712.8c / 716.3a — the spells it can be cast
                     // as, for `EffectCardFilter.castFaceType`.
                     faceTypes: castFaceTypeSets(def ?? undefined),
                     subtypes: zc?.subtypes ?? def?.subtypes ?? c.subtypes,
@@ -23873,7 +23873,7 @@ export function buildSpellContext(
             }
             return undefined;
         },
-        // CR 712.21c (ADR 0161) — the group partners of a split melded
+        // CR 713.8c (ADR 0161) — the group partners of a split melded
         // permanent's card, as the selections an Op acts on.
         meldGroupPartners(id: string): TargetSelection[] {
             return expandMeldGroup(state, {
@@ -24302,11 +24302,11 @@ export function buildSpellContext(
             if (alternativeCostId === undefined && !offersPrintedCast(def)) {
                 return false;
             }
-            // CR 709.3a / 712.11c / 715.3a — only the announced face is
+            // CR 709.3a / 712.8c / 716.3a — only the announced face is
             // evaluated to see if it can be cast.
             const subject = castSubjectDefinition(def, alternativeCostId);
             if ((subject?.types ?? []).includes("Land")) return false;
-            // CR 709.3a / 712.11c / 715.3a — a permission that names spell
+            // CR 709.3a / 712.8c / 716.3a — a permission that names spell
             // types is asked of the face being cast alone.
             if (
                 spellTypes !== undefined &&
@@ -24383,7 +24383,7 @@ export function buildSpellContext(
             return undefined;
         },
         getCastFaceTypes(playerId, cardInstanceId, _sourceZone, faceId) {
-            // CR 709.3a / 712.11c / 715.3a — the announced face's own types.
+            // CR 709.3a / 712.8c / 716.3a — the announced face's own types.
             return (
                 castSubjectDefinition(
                     getHandCardDef(state, playerId, cardInstanceId),
@@ -24392,7 +24392,7 @@ export function buildSpellContext(
             ).slice();
         },
         getCastFaceOptions(playerId, cardInstanceId, sourceZone, opts) {
-            // CR 709.3 / 712.11b / 715.3 — the faces a cast during resolution
+            // CR 709.3 / 712.8b / 716.3 — the faces a cast during resolution
             // (CR 608.2g) can announce, each judged against its own subject
             // exactly as `getLegalActions` judges an independent option; timing
             // is the one question not asked, the effect being the permission.
@@ -24407,8 +24407,8 @@ export function buildSpellContext(
             const def = getHandCardDef(state, playerId, cardInstanceId);
             // Unless the permission names spell types (`opts.spellTypes`, asked
             // of each face below), it names the card and no characteristic of
-            // it, so it reaches every face: CR 712.11c for a
-            // modal back face, and CR 715.3d's "other effects that allow a
+            // it, so it reaches every face: CR 712.8c for a
+            // modal back face, and CR 716.3d's "other effects that allow a
             // player to cast it may allow a player to cast it as an Adventure"
             // for a card its own Adventure exiled.
             const options = independentCastOptionsFor(
@@ -24472,7 +24472,7 @@ export function buildSpellContext(
                 .map((alt) => ({ id: alt.id, label: alt.description }));
         },
         requestCastFace(req) {
-            // CR 709.3 / 712.11b / 715.3 — "before putting it onto the stack":
+            // CR 709.3 / 712.8b / 716.3 — "before putting it onto the stack":
             // the announcement, for a caller whose offer carried no face rows.
             const { casterId, cardInstanceId, sourceZone } = req;
             const faces = ctx.getCastFaceOptions(
@@ -24707,7 +24707,7 @@ export function buildSpellContext(
             // (CR 700.2c) falling back to the card's, then the mode's or the
             // card's `additionalTargetRequirements`. Unkicked: neither cast
             // pays a kicker (CR 702.33g drops the gated groups).
-            // CR 709.3a / 712.11c / 715.3a — of the announced face alone.
+            // CR 709.3a / 712.8c / 716.3a — of the announced face alone.
             const def = castSubjectDefinition(
                 getHandCardDef(state, casterId, cardInstanceId),
                 query.alternativeCostId
@@ -24751,7 +24751,7 @@ export function buildSpellContext(
             const legal = getLegalTargets(
                 state,
                 requirement,
-                // CR 709.3a / 712.11c / 715.3a — the announced face is the
+                // CR 709.3a / 712.8c / 716.3a — the announced face is the
                 // source a protection or "can't be the target" clause reads;
                 // the characteristics come off the INSTANCE (moves.ts).
                 found
@@ -24813,7 +24813,7 @@ export function buildSpellContext(
             const def = cardId ? tryGetDefinition(cardId) : undefined;
             if (!def) return false;
 
-            // CR 709.3 / 712.11b / 715.3 — WHICH face this cast announced, and
+            // CR 709.3 / 712.8b / 716.3 — WHICH face this cast announced, and
             // never a price: only a face choice or the Adventure may ride here.
             // A split card has no printed cast to fall back on.
             const alternativeCostId = opts?.alternativeCostId;
@@ -25825,7 +25825,7 @@ function finishTokenEntry(
         // copiable characteristic on before the chokepoint, so there is nothing
         // left for a caller to defer this emit for (it superseded the
         // `deferEntryEvent` opt #2300 added for exactly that reason).
-        // CR 722.3a / 722.2b — a token copy of a preparation card has its
+        // CR 723.3a / 723.2b — a token copy of a preparation card has its
         // prepare spell (copiable values) and so enters prepared too.
         applyEntersPrepared(state, token);
         emitPermanentEntered(state, token);
@@ -26202,7 +26202,7 @@ function emitCardsLeftGraveyard(
  *  general movers), `removePermanentTo` and its meld partner,
  *  `sendStackItemToGraveyard`, and the two abandoned entries (a land barred
  *  from entering, a staged object). `restoreToCurrentZone` is deliberately not
- *  on it: that card never left (CR 712.14b). */
+ *  on it: that card never left (CR 712.11b). */
 export function noteGraveyardArrival(card: CardInstanceState): void {
     card.putIntoGraveyardThisTurn = true;
 }
@@ -26399,7 +26399,7 @@ export function moveCard(
 
     const [card] = sourceZone.splice(cardIndex, 1);
     card.zone = to;
-    // CR 400.7 / 712.21c (ADR 0161) — a card of a split melded permanent that
+    // CR 400.7 / 713.8c (ADR 0161) — a card of a split melded permanent that
     // moves on is a new object, no longer one of the two cards an effect
     // that found the departed permanent finds.
     leaveMeldGroup(card);
@@ -26497,7 +26497,7 @@ export function moveCard(
         delete card.castDeclinedExileRoute;
         delete card.grantedForetellCost;
         delete card.castFromExileWithoutPayingManaCost;
-        // CR 715.3d — the SEVENTH sibling, cleared in the SAME permission
+        // CR 716.3d — the SEVENTH sibling, cleared in the SAME permission
         // window as the six above. Left standing it is durable and
         // zone-independent: a card exiled by its own Adventure, cast from
         // exile and later bounced would refuse the Adventure from HAND for
@@ -26913,7 +26913,7 @@ export function removeFromZone(
     // CR 601.3 (issue #1156) — the free-cast waiver (Dauthi Voidwalker) rides
     // the SAME permission window as `castableFromExileBy`; consumed together.
     delete card.castFromExileWithoutPayingManaCost;
-    // CR 715.3d — the SEVENTH sibling, cleared in the SAME permission
+    // CR 716.3d — the SEVENTH sibling, cleared in the SAME permission
     // window as the six above. Left standing it is durable and
     // zone-independent: a card exiled by its own Adventure, cast from
     // exile and later bounced would refuse the Adventure from HAND for

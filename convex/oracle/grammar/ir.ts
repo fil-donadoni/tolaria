@@ -314,7 +314,7 @@ export type SlotIR =
           readonly modes: readonly SpellModeIR[];
       }
     /**
-     * CR 714.2b / 714.2c — a Saga's chapter line: the chapter numbers its
+     * CR 715.2b / 715.2c — a Saga's chapter line: the chapter numbers its
      * symbols name, and the effect that triggers on any of them.
      */
     | {

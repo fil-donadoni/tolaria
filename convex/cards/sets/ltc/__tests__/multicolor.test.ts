@@ -14,7 +14,7 @@ import { getDefinition } from "../../../index";
 
 const forthEorlingas = getDefinition("06c053d3-028e-4961-93a5-5b7bb5a8601c");
 
-describe("Forth Eorlingas! — X tokens + delayed monarch grab (CR 720.2, issue #1199)", () => {
+describe("Forth Eorlingas! — X tokens + delayed monarch grab (CR 721.2, issue #1199)", () => {
     it("creates X 2/2 red Human Knight tokens with trample and haste", () => {
         const state = makeState({
             players: [makePlayer("p1"), makePlayer("p2")],

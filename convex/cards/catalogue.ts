@@ -272,22 +272,22 @@ const setCodeOf = (id: string): string | undefined => {
  *  assumes; hand-written names are unique by the generator's own refusal
  *  (`scripts/lib/definition-index.ts`).
  *
- *  The twin keys — CR 715.5 / 722.5 (ADR 0120): "if an effect instructs a
+ *  The twin keys — CR 716.5 / 723.5 (ADR 0120): "if an effect instructs a
  *  player to choose a card name and the player wants to choose an adventurer
  *  card's ALTERNATIVE name, the player may do so"; CR 709.4a: a split card's
- *  half names; CR 712.19 (ADR 0122): a modal double-faced card's back-face
+ *  half names; CR 712.16 (ADR 0122): a modal double-faced card's back-face
  *  name and its full `front // back` name — live in this LOOKUP only. Every
  *  enumerated population (deck legality, the Limited pool, `check:index`,
  *  `getAllCardNames`, the deck-builder search index) still sees exactly one
- *  card (CR 715.2c, 709.2). */
+ *  card (CR 716.2c, 709.2). */
 const nameIndex = new Map<string, string>();
 
 /** definitionId → its choosable names, where they are not just its printed
- *  name (CR 715.5 / 709.4a / 712.19). */
+ *  name (CR 716.5 / 709.4a / 712.16 / 713.9). */
 const chooseableById = new Map<string, readonly string[]>();
 
 /** A printed nonmodal back face's token id → the declaring card's id
- *  (CR 712.8e, issue #3249). */
+ *  (CR 712.6d, issue #3249). */
 const backFaceOwner = new Map<string, string>();
 
 const ownEntries = <T>(record: Readonly<Record<string, T>>, key: string) =>
@@ -632,14 +632,14 @@ export const getAllCardNames = (): string[] =>
  *  - `printed` — it names a printed card: its id, its printed name (the
  *    canonical casing) and whether the SUBMITTED spelling is one a player may
  *    CHOOSE (CR 709.4a — a split card's combined `left // right` key is a
- *    lookup, never a choice; CR 712.19 — either face of a modal card, not
+ *    lookup, never a choice; CR 712.16 — either face of a modal card, not
  *    both). */
 export type IndexedCardName =
     | { readonly kind: "unknown" }
     | { readonly kind: "twin" }
     | {
-          /** CR 712.19 — a meld pair's combined back face name: choosable,
-           *  but it names no card (CR 712.4b), so it resolves to no
+          /** CR 713.9 — a meld pair's combined back face name: choosable,
+           *  but it names no card (CR 713.1b), so it resolves to no
            *  definition. `id` is the FRONT card that declares it. */
           readonly kind: "meld-back";
           readonly id: string;
@@ -652,7 +652,7 @@ export type IndexedCardName =
           readonly chooseable: boolean;
       };
 
-/** CR 712.19 — the choice-domain name `name` is, when it is no card's lookup
+/** CR 713.9 — the choice-domain name `name` is, when it is no card's lookup
  *  key: a meld pair's combined back face name, which `chooseableById` holds
  *  beside its front card's names but `nameIndex` deliberately does not (it
  *  would resolve a LOOKUP — a deck row, a scenario spec — to the front card).
@@ -706,13 +706,13 @@ export const resolveCardName = (id: string): string | null =>
     tryGetDefinition(id)?.name ??
     null;
 
-/** CR 715.4 / 715.2c — `tryGetCardByName` restricted to names that can be
+/** CR 716.4 / 716.2c — `tryGetCardByName` restricted to names that can be
  *  PLACED as a card: a printed catalogue card, never an inset spell's twin.
  *
  *  One twin IS a card in a zone: a modal double-faced card's back face, which
- *  a permanent can show on the battlefield (CR 712.8f). Its name resolves to
+ *  a permanent can show on the battlefield (CR 712.6e). Its name resolves to
  *  the CARD that carries it — the front face's definition, which is what the
- *  card is in every other zone (CR 712.8a) and what a deck, a cube or a banlist
+ *  card is in every other zone (CR 712.6a) and what a deck, a cube or a banlist
  *  row naming either face means. A caller that places it back face up asks the
  *  bare lookup which face was named (the scenario builder, issue #4767).
  *
@@ -726,7 +726,7 @@ export const resolveCardName = (id: string): string | null =>
  *  never revert (PR #3302 review finding 5). Fail closed: unknown and
  *  not-placeable are the same `null`.
  *
- *  `tryGetCardByName` itself stays wide, because CR 715.5's name CHOICE is a
+ *  `tryGetCardByName` itself stays wide, because CR 716.5's name CHOICE is a
  *  legitimate consumer of the alternative name. */
 export const tryGetPlaceableCardByName = (
     name: string
@@ -738,7 +738,7 @@ export const tryGetPlaceableCardByName = (
     return frontId ? (tryGetDefinition(frontId) ?? null) : null;
 };
 
-/** CR 715.5 / 722.5 — every card name a player may CHOOSE when an effect says
+/** CR 716.5 / 723.5 — every card name a player may CHOOSE when an effect says
  *  "choose a card name": {@link getAllCardNames} plus every inset spell's
  *  alternative name ("if an effect instructs a player to choose a card name and
  *  the player wants to choose an adventurer card's alternative name, the player
@@ -747,9 +747,9 @@ export const tryGetPlaceableCardByName = (
  *  A SECOND seam rather than a widening of `getAllCardNames`, and the split is
  *  the same one the lookups already make: `tryGetCardByName` resolves an inset
  *  name and every ENUMERATED population — deck legality, the Limited pool, the
- *  card index, the debug-scenario allow-list — does not, because CR 715.2c says
+ *  card index, the debug-scenario allow-list — does not, because CR 716.2c says
  *  an adventurer card is one card and none of those may see two. This one is
- *  the choice DOMAIN, which is exactly where 715.5 says the extra name belongs.
+ *  the choice DOMAIN, which is exactly where 716.5 says the extra name belongs.
  *
  *  Its consumer is the client's `name-card` input, whose candidate list AND
  *  submit gate were built from `getAllCardNames()` — so the server accepted

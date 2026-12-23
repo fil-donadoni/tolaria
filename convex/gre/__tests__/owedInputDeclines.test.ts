@@ -144,7 +144,7 @@ describe("declareNoBlockersOnState (CR 509.1a)", () => {
     });
 });
 
-describe("cancelAttackTaxOnState (CR 508.1h / 733.1)", () => {
+describe("cancelAttackTaxOnState (CR 508.1h / 734.1)", () => {
     it("untaps the tax payment, refunds its mana and reopens attacker selection", () => {
         const state = makeState({
             players: [p1WithTappedPlains(), makePlayer("p2")],
@@ -224,7 +224,7 @@ describe("cancelTargetOnState (CR 603.3d / 601.2)", () => {
     });
 });
 
-describe("cancelCastOnState (CR 601.2 / 733.1)", () => {
+describe("cancelCastOnState (CR 601.2 / 734.1)", () => {
     it("reverses the payment taps and clears the pending cast", () => {
         const state = makeState({
             players: [p1WithTappedPlains(), makePlayer("p2")],
@@ -245,7 +245,7 @@ describe("cancelCastOnState (CR 601.2 / 733.1)", () => {
     });
 });
 
-describe("cancelActivationOnState (CR 602.2 / 733.1)", () => {
+describe("cancelActivationOnState (CR 602.2 / 734.1)", () => {
     it("reverses the payment taps and clears the pending activation", () => {
         const state = makeState({
             players: [p1WithTappedPlains(), makePlayer("p2")],

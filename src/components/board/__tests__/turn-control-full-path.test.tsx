@@ -1,4 +1,4 @@
-// Turn Control, the whole path (CR 723, ADR 0181, issue #8446):
+// Turn Control, the whole path (CR 724, ADR 0181, issue #8446):
 //
 //   GRE     — a `controlNextTurn` spell resolves through the real interpreter
 //             and the real turn boundary activates it;
@@ -75,7 +75,7 @@ const priorityCtx = (state: PublicGameState) => ({
     pendingActivation: state.pendingActivation,
 });
 
-describe("Turn Control — GRE → game.ts → UI (CR 723)", () => {
+describe("Turn Control — GRE → game.ts → UI (CR 724)", () => {
     it("a resolved control spell hands the opponent's next turn to its caster, on both boards", async () => {
         await withTemporaryDefinitionAsync(CONTROL_SPELL, async () => {
             const hand = (owner: string, id: string) =>
@@ -167,7 +167,7 @@ describe("Turn Control — GRE → game.ts → UI (CR 723)", () => {
             const aliceViewer = boardViewerSeat(aliceState, "alice", false);
             expect(aliceViewer).toBe("bob");
             expect(isSeatLocked(aliceState, "alice")).toBe(false);
-            // Both hands are on the wire for her (CR 723.4), bob's playable.
+            // Both hands are on the wire for her (CR 724.4), bob's playable.
             const seat = (s: PublicGameState, id: string) =>
                 s.players.find((p) => p.id === id)!;
             expect(seat(aliceState, "bob").hand.map((c) => c?.id)).toContain(

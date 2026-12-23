@@ -1872,7 +1872,7 @@ describe("declaredBlockDelta — a double block that kills nothing (issue #2436,
 });
 
 // Issue #4755 — an exiled card its player may still PLAY is latent material,
-// priced like a hand card (CR 715.3d: an Adventure resolves into exile and its
+// priced like a hand card (CR 716.3d: an Adventure resolves into exile and its
 // owner may cast the creature half from there; CR 400.7 for a cross-player
 // grant). Read only through `exileCastPermission`.
 describe("exiled cards with an open play permission (issue #4755)", () => {

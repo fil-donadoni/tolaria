@@ -749,7 +749,7 @@ export function submitLegendKeep(
     finalizeLegendKeep(state, args.cardInstanceIds);
 }
 
-/** `meld-arrange` (CR 712.21a / 712.21b) is always SBA-level: the
+/** `meld-arrange` (CR 713.8a / 713.8b) is always SBA-level: the
  *  submission must be exactly one of the split melded permanent's two cards
  *  — the one that goes on top. */
 export function submitMeldArrange(

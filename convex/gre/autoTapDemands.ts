@@ -325,7 +325,7 @@ function isActivatableNow(
         perm.hasAttackedThisTurn !== true
     )
         return false;
-    // CR 716.2a (issue #3234) — a level bar the Class's current level does not
+    // CR 717.2a (issue #3234) — a level bar the Class's current level does not
     // admit.
     if (classLevelActivationViolation(perm, ability) !== null) return false;
     // CR 302.6 — a {T} cost of a tapped or summoning-sick creature.

@@ -29,7 +29,7 @@ const AANG_AT_THE_CROSSROADS_ID = "fea89ca0-8070-4f28-9851-994314f9d248";
 // freezes THIS Aang: if he leaves and comes back first he is a new object (CR
 // 400.7) and the capture is dropped at his re-entry, and if several creatures
 // leave, the second delayed trigger finds Aang already transformed since it
-// was created and does nothing (CR 701.27f) — both answered by the engine, not
+// was created and does nothing (CR 701.27g) — both answered by the engine, not
 // the card.
 //
 // BACK: Aang, Destined Savior, 4/4 Legendary Creature — Avatar Ally, flying, no

@@ -7,7 +7,7 @@
 // `.claude/rules/gre-development.md` § per-Op regime, an explicit generator
 // skip IS the signal to hand-write the card's test, which is what this file
 // is: chapter III's "Knights you control get +2/+1 until end of turn" driven
-// through the real CR 714.3c turn-based action, asserted on the board, over
+// through the real CR 715.3c turn-based action, asserted on the board, over
 // the wire, and at the CR 514.2 cleanup boundary.
 //
 // The chapter I/II token itself is covered generically in
@@ -38,7 +38,7 @@ import { getDefinition } from "../../../index";
 const historyOfBenalia = getDefinition("d134385d-b01c-41c7-bb2d-30722b44dc5a");
 const elvishArchers = getDefinition("1cb9d405-f2b5-4e10-a405-feafd2a87d90");
 
-/** One CR 714.3c turn-based lore counter on the active player's Sagas, the
+/** One CR 715.3c turn-based lore counter on the active player's Sagas, the
  *  chapter trigger it raises put on the stack (CR 603.2), and that chapter
  *  resolved — the exact pair `performPhaseEntry`'s PRECOMBAT_MAIN case runs. */
 function tickChapter(state: GameState): void {
@@ -87,7 +87,7 @@ function benaliaBoard(): {
     return { state, saga, ownArcher, theirKnight };
 }
 
-describe("History of Benalia — chapter III (CR 714.2, issue #1879)", () => {
+describe("History of Benalia — chapter III (CR 715.2, issue #1879)", () => {
     it("gives Knights you control +2/+1 until end of turn", () => {
         const { state, saga, ownArcher, theirKnight } = benaliaBoard();
 

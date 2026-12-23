@@ -532,10 +532,10 @@ export type TriggerCondition =
           readonly atMost: number;
       }
     /**
-     * CR 725.1 + CR 603.4 — "if you're the monarch": the ability's controller
+     * CR 726.1 + CR 603.4 — "if you're the monarch": the ability's controller
      * holds the monarch designation (`TriggerStateView.monarchId`), checked as
      * the trigger would trigger and again as it resolves. No monarch in the
-     * game (CR 725.1) and an absent view both fail closed.
+     * game (CR 726.1) and an absent view both fail closed.
      */
     | { readonly kind: "you-are-monarch" }
     /**
@@ -1275,7 +1275,7 @@ export type TriggerHead =
     | { readonly kind: "cycled" }
     /** CR 603.8 — "when this creature's power is N or greater" (state trigger). */
     | { readonly kind: "power-reached"; readonly atLeast: number }
-    /** CR 716.2a — "when this Class becomes level N". */
+    /** CR 717.2a — "when this Class becomes level N". */
     | { readonly kind: "class-level-gained"; readonly level: number }
     /** CR 603.6a — "at the beginning of [your/each] <step>". */
     | {
@@ -1403,7 +1403,7 @@ export type TriggerHead =
      *  <a permanent>" (`counterAddedTrigger`): a permanent of `scope` matching
      *  `filter`; `counterType` absent is any kind of counter; `placedBy: "you"`
      *  is "whenever YOU put …", the event's placer being this ability's
-     *  controller. `crosses` is a count the placement crosses — CR 714.2b's
+     *  controller. `crosses` is a count the placement crosses — CR 715.2b's
      *  "was less than N and became at least N", for any N listed. `placedByAbility`
      *  is the triggered ability whose resolution put them on — CR 702.100b's
      *  "evolves", the counters its evolve ability puts on. */
@@ -3149,7 +3149,7 @@ function resolveTriggerHead(
         case "cycled":
             return cycledTrigger(common);
         case "class-level-gained":
-            // CR 716.2a — the factory a hand-written Class calls. Levels are
+            // CR 717.2a — the factory a hand-written Class calls. Levels are
             // gained one at a time and only upward, so the head alone says when
             // it fires, and a Class line prints no gate beside it.
             if (descriptor.condition !== undefined)
@@ -3581,7 +3581,7 @@ type CounterAddedHead = Extract<TriggerHead, { kind: "counter-added" }>;
  * CR 603.2 — the firing tests a `counter-added` head prints beyond scope,
  * type and filter, read off the event as it occurs; `undefined` when it
  * prints none. CR 122.6 — "you put": the event's placer is this ability's
- * controller. CR 714.2b — the count "was less than N and became at least N"
+ * controller. CR 715.2b — the count "was less than N and became at least N"
  * for some listed N. CR 702.100b — the counters were put on by the named
  * triggered ability resolving.
  */
@@ -3822,7 +3822,7 @@ function rebuildTriggers(
     return descriptors.map(resolveCompiledTrigger);
 }
 
-/** CR 716.2a — a Class section's descriptors, rebuilt in place on their bar so
+/** CR 717.2a — a Class section's descriptors, rebuilt in place on their bar so
  *  `expandClassLevelBars`, which runs after this seam, gates them exactly as it
  *  gates a hand-written section. */
 function expandBarTriggers(base: CardDefinition): CardDefinition {
@@ -3845,7 +3845,7 @@ function expandBarTriggers(base: CardDefinition): CardDefinition {
     };
 }
 
-/** CR 721.2a (issue #10528) — a station striation's descriptors, rebuilt in
+/** CR 722.2a (issue #10528) — a station striation's descriptors, rebuilt in
  *  place on their threshold so `expandStationThresholds`, which runs after this
  *  seam, charge-gates them. */
 function expandStationTriggers(base: CardDefinition): CardDefinition {
@@ -3868,7 +3868,7 @@ function expandStationTriggers(base: CardDefinition): CardDefinition {
     };
 }
 
-/** CR 712.8e — a compiled back face's descriptors, rebuilt onto the face on the
+/** CR 712.6d — a compiled back face's descriptors, rebuilt onto the face on the
  *  card that declares it: `registerBackFaceDefinition` and a cold decode of the
  *  face's id (`printedBackFaceTriggers`) both read `backFace.triggeredAbilities`
  *  off the expanded card. */

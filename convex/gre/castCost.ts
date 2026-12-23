@@ -314,7 +314,7 @@ function exileCastPricedByGrant(
  *  zone it comes from is known.
  *
  *  Identity for every announcement but one: a FACE CHOICE — a split half, or
- *  a modal double-faced card's back face (CR 712.11b, `isFaceChoiceCastId`) —
+ *  a modal double-faced card's back face (CR 712.8b, `isFaceChoiceCastId`) —
  *  cast from outside the hand. That announcement rides the CR 601.2b alternative-cost channel (it is
  *  how "which half" is said at all, `gre/splitCast.ts`) but it is NOT an
  *  alternative cost in the CR 118.9 sense — the half's printed cost is a price
@@ -328,7 +328,7 @@ function exileCastPricedByGrant(
  *  The Adventure joins them only under a permission that replaces the mana cost
  *  (issue #7570, `ridesManaCostReplacement`): its `{1}{U}` would otherwise be
  *  charged on top of the life. In every other zone it keeps its own cost, which
- *  CR 715.3a makes the only one evaluated.
+ *  CR 716.3a makes the only one evaluated.
  *
  *  Applied at the ONE place both commit paths resolve the announced option
  *  (`resolveCastAlternativeCost`'s two call sites in `convex/game.ts`), so the
@@ -646,7 +646,7 @@ export function graveyardCastMechanismForMember(
     return undefined;
 }
 
-/** CR 712.11c — whether each graveyard-cast mechanism reaches a modal
+/** CR 712.8c — whether each graveyard-cast mechanism reaches a modal
  *  double-faced card's BACK face: "only the face that will be face up on the
  *  stack is evaluated to determine if it can be cast." A `Record`, so a new
  *  mechanism cannot ship without deciding.
@@ -655,7 +655,7 @@ export function graveyardCastMechanismForMember(
  *  per-card grant (Malcolm), a graveyard play permission (Yawgmoth's Will) —
  *  so the back face, evaluated alone, is still covered. Escape, flashback,
  *  harmonize, retrace and the intrinsic "you may cast this card from your graveyard" are
- *  abilities of the FRONT face: the back face does not have them (CR 712.8a
+ *  abilities of the FRONT face: the back face does not have them (CR 712.6a
  *  — in the graveyard the card has only its front face's characteristics), so
  *  they license the front face only. */
 const GRAVEYARD_LICENCE_REACHES_BACK_FACE: Record<
@@ -672,7 +672,7 @@ const GRAVEYARD_LICENCE_REACHES_BACK_FACE: Record<
     permission: true,
 };
 
-/** CR 712.11b / 712.11c — whether the licence for casting `card` out of
+/** CR 712.8b / 712.8c — whether the licence for casting `card` out of
  *  `zone` reaches its BACK face, the one authority the legality gate
  *  (`gre/rules.ts`), the Bot's enumerator (`gre/moves.ts`), the client picker
  *  (`affordableAlternativeCosts`) and `announceCast` ask, so no surface offers
@@ -683,7 +683,7 @@ const GRAVEYARD_LICENCE_REACHES_BACK_FACE: Record<
  *  ({@link GRAVEYARD_LICENCE_REACHES_BACK_FACE}, in `graveyardCastMechanism`'s
  *  precedence). A graveyard play permission must also cover the back face
  *  ITSELF: its card-type and mana-value axes are asked of the face being cast
- *  (CR 712.11c), and of the permission the commit will spend — the one
+ *  (CR 712.8c), and of the permission the commit will spend — the one
  *  `selectGraveyardPlayPermission` picks for the card — so a once-per-turn
  *  "mana value 2 or less" permission covering a two-mana front face never
  *  lends itself to a four-mana back. Every other zone is read off the card
@@ -700,7 +700,7 @@ export function modalBackCastLicensed(
 ): boolean {
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
     if (!castableModalBackTwin(def ?? undefined)) return false;
-    // CR 712.11c — "you may play a card you own from outside the game" is a
+    // CR 712.8c — "you may play a card you own from outside the game" is a
     // generic permission naming no face, so it reaches the back face exactly
     // as a hand or library-top cast does.
     if (zone === "outsideGame") return true;

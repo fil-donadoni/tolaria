@@ -1154,7 +1154,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "CR 106.6 floating-mana reachability. Covers `unrestrictedFloatingMana` at both readers that consume it — `planManaPayment` (gre/moves.ts, which decides whether the cast is enumerated at all) and `poolUnits`/`manaCensusFor` (gre/manaAvailability.ts, the colour-aware castability census). Genuinely RESTRICTED units are deliberately still excluded from both, since their eligibility depends on the cost being paid.",
     },
     {
-        // ADVENTURE reachability (CR 715.3, issue #3303). The bot holds one
+        // ADVENTURE reachability (CR 716.3, issue #3303). The bot holds one
         // card with two castable halves and only two lands: the creature half
         // ({2}{R}) is unaffordable, the Adventure ({1}{R}) kills the
         // opponent's only creature outright. Every other line on this board —
@@ -1163,7 +1163,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // The claim is REACHABILITY, not preference, and it is the claim worth
         // pinning: an Adventure is not a cheaper price for the same spell, it
         // is a DIFFERENT spell with its own cost, type line and script (CR
-        // 715.3b), reached only if `enumerateMoves` offers the alternative cast
+        // 716.3b), reached only if `enumerateMoves` offers the alternative cast
         // option and the commit path stamps it. Nothing else goes red when that
         // seam breaks — the bot simply never plays the half, the same silent
         // failure the ninjutsu entry above exists for.
@@ -1195,7 +1195,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 (move.alternativeCostId ?? "").startsWith("adventure:"),
             describe: "casts Bonecrusher Giant as its Adventure half (Stomp)",
         },
-        note: "CR 715.3 Adventure reachability. `MoveMatcher` has no field for `alternativeCostId`, so the predicate shape (as for overload / dash). Also the end-to-end cover for the `suppressDamagePrevention` Op inside Stomp's script.",
+        note: "CR 716.3 Adventure reachability. `MoveMatcher` has no field for `alternativeCostId`, so the predicate shape (as for overload / dash). Also the end-to-end cover for the `suppressDamagePrevention` Op inside Stomp's script.",
     },
     {
         // FUSE reachability (CR 702.102a). The bot holds Wear // Tear and
@@ -1234,7 +1234,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "CR 702.102 Fuse reachability and preference: both targets present, the fused cost exactly affordable. Predicate shape because `MoveMatcher` has no field for `alternativeCostId` (as for the Adventure entry above).",
     },
     {
-        // PREPARATION reachability (CR 722.3c). The bot controls a PREPARED
+        // PREPARATION reachability (CR 723.3c). The bot controls a PREPARED
         // Skycoach Conductor — the builder stages "enters prepared" with its
         // exiled copy of All Aboard — one Island, and a Flametongue Kavu; the
         // opponent has a Serra Angel. Casting the copy flickers the Kavu: it
@@ -1278,10 +1278,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 }),
             describe: "casts the exiled copy of All Aboard on Flametongue Kavu",
         },
-        note: "CR 722.3c prepare-copy cast reachability: the copy is matched by the prepare spell's own name, which resolves to the registered twin the exiled instance carries.",
+        note: "CR 723.3c prepare-copy cast reachability: the copy is matched by the prepare spell's own name, which resolves to the registered twin the exiled instance carries.",
     },
     {
-        // MDFC LAND-PLAY reachability (CR 712.12, ADR 0122, issue #3311). The
+        // MDFC LAND-PLAY reachability (CR 712.9, ADR 0122, issue #3311). The
         // bot's main phase, an empty board, and ONE card in hand: Sink into
         // Stupor — whose printed type line says Instant. Its land face is the
         // only thing it can do that is not `pass`, and the land drop is
@@ -1291,9 +1291,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // What it guards is not the preference but the REACHABILITY: before
         // this slice `enumerateMoves` filtered land plays on
         // `types.includes("Land")`, which is false for this card in every
-        // zone (CR 712.8a), so the bot would hold it forever and pass. The
+        // zone (CR 712.6a), so the bot would hold it forever and pass. The
         // matcher resolves the card by its FRONT face's name, which is the
-        // card's own name (CR 712.8a) — there is no second name to match on.
+        // card's own name (CR 712.6a) — there is no second name to match on.
         label: "mdfc: plays the land face of a card whose front face is an instant",
         classification: { kind: "absolute" },
         spec: {
@@ -1313,7 +1313,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "plays Sink into Stupor as Soporific Springs (its back face)",
         },
-        note: 'CR 712.12 land-play reachability. `MoveMatcher` has no field for the chosen FACE, so the predicate shape (as for adventure / overload): a `{ kind: "play-land", card: "Sink into Stupor" }` matcher would pass on a front-face play that cannot legally exist, which is the one outcome this entry has to be able to fail on.',
+        note: 'CR 712.9 land-play reachability. `MoveMatcher` has no field for the chosen FACE, so the predicate shape (as for adventure / overload): a `{ kind: "play-land", card: "Sink into Stupor" }` matcher would pass on a front-face play that cannot legally exist, which is the one outcome this entry has to be able to fail on.',
     },
     {
         // AS-ENTERS NAME CHOICE reachability (CR 614.1c / 201.4a, issue #6676).
@@ -5759,7 +5759,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { kind: "cast-spell", card: "Ancestral Recall", target: "opp" },
             ],
         },
-        note: "Issue #8954, the reported position: the Bot cast the prepared copy of Ancestral Recall (Emeritus of Ideation's inset frame, CR 722.3c) at the human. The matcher names the copy by the name it presents (CR 722.3c), which `instanceIdsForName` resolves beside the real card. Holding the spell is accepted: `last-window-deferral` is right to keep an instant for the opponent's turn, and the issue is the TARGET, not the timing. WHAT THIS LOWERING IS: the board, hands, graveyards and exiles are the report's; the libraries are `libraryCount` filler and the sideboards are not lowered, so the search's deck knowledge differs from the prod game's and on this spec the root prefers the Brazen Borrower bounce on Ouroboroid by `mean-reward` on every seed, under the base vector and under `reward-soft-tail` alike. A POSITION GUARD for the reported shape (the misdirected cast is never chosen), not the discriminating proof: the full-reconstruction traces live in ADR 0176, and `rewardTail.bot.test.ts` pins the flat-floor signature on the hand-cast entry below.",
+        note: "Issue #8954, the reported position: the Bot cast the prepared copy of Ancestral Recall (Emeritus of Ideation's inset frame, CR 723.3c) at the human. The matcher names the copy by the name it presents (CR 723.3c), which `instanceIdsForName` resolves beside the real card. Holding the spell is accepted: `last-window-deferral` is right to keep an instant for the opponent's turn, and the issue is the TARGET, not the timing. WHAT THIS LOWERING IS: the board, hands, graveyards and exiles are the report's; the libraries are `libraryCount` filler and the sideboards are not lowered, so the search's deck knowledge differs from the prod game's and on this spec the root prefers the Brazen Borrower bounce on Ouroboroid by `mean-reward` on every seed, under the base vector and under `reward-soft-tail` alike. A POSITION GUARD for the reported shape (the misdirected cast is never chosen), not the discriminating proof: the full-reconstruction traces live in ADR 0176, and `rewardTail.bot.test.ts` pins the flat-floor signature on the hand-cast entry below.",
     },
     {
         // Issue #8954 — the hand-cast shape of the same class, in a minimal
@@ -7668,7 +7668,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Twin combo recognition (PRD #2687). The bot has Exarch on board and Twin in hand with 2RR available, and should enchant the Exarch. Once Twin resolves, the CR 732.2a shortcut is ONE `repeat-loop` Move (`repeatLoopMoves.ts`) the enumerator offers only where the loop detector certifies it, so the payoff — twenty hasty copies — is a ply behind the cast instead of ~40 identical activations behind it. Was `stretch` with a `horizon` cause (issue #3138): 0/5 at 400, 1200, 4000 and 12000 iterations without the Move. Promoted by issue #3141.",
+        note: "Twin combo recognition (PRD #2687). The bot has Exarch on board and Twin in hand with 2RR available, and should enchant the Exarch. Once Twin resolves, the CR 733.2a shortcut is ONE `repeat-loop` Move (`repeatLoopMoves.ts`) the enumerator offers only where the loop detector certifies it, so the payoff — twenty hasty copies — is a ply behind the cast instead of ~40 identical activations behind it. Was `stretch` with a `horizon` cause (issue #3138): 0/5 at 400, 1200, 4000 and 12000 iterations without the Move. Promoted by issue #3141.",
     },
     {
         label: "combo: activates Splinter Twin on granted Grizzly Bears (#2469)",
@@ -7744,10 +7744,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             moves: [{ kind: "repeat-loop", card: "Deceiver Exarch" }],
         },
-        note: "Twin combo execution (PRD #2687). Twin attached to Exarch: the granted '{T}: create a hasty copy' plus the copy's ETB untap is a loop, and the bot should PROPOSE it (CR 732.2a) as one `repeat-loop` Move rather than activate once by hand. The enumerator offers the Move only where the loop detector certifies the repetition (`repeatLoopMoves.ts`), and its one-ply reading is the board twenty repetitions leave. Was `stretch` with a `horizon` cause (issue #3138): the hand activation chose `pass` on 3 of 5 seeds at 400 iterations, because ~40 identical plies separated it from lethal. Promoted by issue #3141, its expectation moved from the hand activation to the proposal.",
+        note: "Twin combo execution (PRD #2687). Twin attached to Exarch: the granted '{T}: create a hasty copy' plus the copy's ETB untap is a loop, and the bot should PROPOSE it (CR 733.2a) as one `repeat-loop` Move rather than activate once by hand. The enumerator offers the Move only where the loop detector certifies the repetition (`repeatLoopMoves.ts`), and its one-ply reading is the board twenty repetitions leave. Was `stretch` with a `horizon` cause (issue #3138): the hand activation chose `pass` on 3 of 5 seeds at 400 iterations, because ~40 identical plies separated it from lethal. Promoted by issue #3141, its expectation moved from the hand activation to the proposal.",
     },
     {
-        label: "loop: a free repeatable activation that gains nothing is never proposed as a repeat (CR 732.2a)",
+        label: "loop: a free repeatable activation that gains nothing is never proposed as a repeat (CR 733.2a)",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -7776,7 +7776,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             mustNot: [{ kind: "repeat-loop" }],
         },
-        note: "Negative control for the CR 732 shortcut Move (issue #3141). Urza's Avenger's '{0}: -1/-1 and a keyword of your choice' is free, untargeted and legal again after it resolves — the activation a shortcut step can carry — but each repetition shrinks the creature and gains no monotone resource, so the loop detector refuses it (CR 732.1b) and `enumerateRepeatLoopMoves` offers nothing. Whatever else the bot does here, it never proposes a repeat.",
+        note: "Negative control for the CR 733 shortcut Move (issue #3141). Urza's Avenger's '{0}: -1/-1 and a keyword of your choice' is free, untargeted and legal again after it resolves — the activation a shortcut step can carry — but each repetition shrinks the creature and gains no monotone resource, so the loop detector refuses it (CR 733.1b) and `enumerateRepeatLoopMoves` offers nothing. Whatever else the bot does here, it never proposes a repeat.",
     },
     {
         label: "channel: activates a player-level grant to fund a lethal Fireball (#2903)",
@@ -16289,7 +16289,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // refilled by exiling the Wave (which returned the Psychatog), exiled
         // the Psychatog again — and stands in the very position it stood in a
         // lap ago. Refilling again only restarts the lap; CR 104.4b makes an
-        // optional loop no draw and CR 732.5 obliges nobody to end it, so the
+        // optional loop no draw and CR 733.5 obliges nobody to end it, so the
         // Bot must. The Tier 1 smoke's `parallax-replenish vs psychatog` spent
         // 1400 plies of one turn in exactly this cycle.
         //
@@ -26048,7 +26048,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #10495 — suspend is a banking special action like plot: a suspended card is latent material for its owner (`exileCastOpensLater`), so banking and deferring tie and `free-development` takes the suspend with mana that would otherwise empty.",
     },
     {
-        // CR 601.2b / 715.3b (issue #7570) — an Adventure may ride a permission
+        // CR 601.2b / 716.3b (issue #7570) — an Adventure may ride a permission
         // that replaces the mana cost: "Casting a card as an Adventure isn't
         // casting it for an alternative cost." No land in play, so the Citadel's
         // life is the only way to pay: Stomp costs 2 life and deals the last 2
@@ -32878,7 +32878,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "neither casts the controlled player's creature nor plays their land",
         },
-        note: "Issue #8446, CR 723.5 (ADR 0181). The bot controls the opponent's turn: the decision is for the OPPONENT's seat (its hand, its lands) and is made in the BOT's interest, so a 4/4 flier and a land drop — the two best plays for the seat — are the two the controller must not make. No tree runs (`controlledSeatPick`), so the budget is nominal. Wrong whatever else is on the board (`absolute`). Discriminating: with the rollout policy reading the mover's interest off the seat rather than its Acting Player, the pick is the Serra Angel cast on 5/5 seeds.",
+        note: "Issue #8446, CR 724.5 (ADR 0181). The bot controls the opponent's turn: the decision is for the OPPONENT's seat (its hand, its lands) and is made in the BOT's interest, so a 4/4 flier and a land drop — the two best plays for the seat — are the two the controller must not make. No tree runs (`controlledSeatPick`), so the budget is nominal. Wrong whatever else is on the board (`absolute`). Discriminating: with the rollout policy reading the mover's interest off the seat rather than its Acting Player, the pick is the Serra Angel cast on 5/5 seeds.",
     },
     {
         label: "turn control: turns the controlled player's removal on their own creature",
@@ -32915,9 +32915,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             describe:
                 "casts the controlled player's Lightning Bolt at a permanent — their own Grizzly Bears, the only creature on the board",
         },
-        note: "Issue #8446, CR 723.5 / 723.5a (ADR 0181). Twin of `turn control: spends the controlled player's turn instead of developing their board`: a controlled turn is not only a wasted one. The opponent's burn spell, paid with the opponent's own Mountain, is aimed where it costs the opponent most — and never at the bot. Wrong whatever else is on the board (`absolute`). Discriminating: read in the seat's own interest the pick is `pass` — the Bolt held — on 5/5 seeds.",
+        note: "Issue #8446, CR 724.5 / 724.5a (ADR 0181). Twin of `turn control: spends the controlled player's turn instead of developing their board`: a controlled turn is not only a wasted one. The opponent's burn spell, paid with the opponent's own Mountain, is aimed where it costs the opponent most — and never at the bot. Wrong whatever else is on the board (`absolute`). Discriminating: read in the seat's own interest the pick is `pass` — the Bolt held — on 5/5 seeds.",
     },
-    // Issue #9541 — the Bot SEEKS a Turn Control (CR 723.1, ADR 0181): at its
+    // Issue #9541 — the Bot SEEKS a Turn Control (CR 724.1, ADR 0181): at its
     // own end step the activation buys the opponent's very next turn, played
     // inside the rollout horizon in the Bot's interest (`Edge.interest`), and
     // the standing-spend hold stands aside for an activation that creates a
@@ -32976,7 +32976,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #9541, CR 723.1 / 723.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Chainer's Edicts against an even board: controlled, each Edict makes the opponent sacrifice one of its own Angels. Conditional on what the controlled turn holds: its twin, `turn control: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair — see the twin's note). DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and, with the hold disabled, 3/5 at 400 iterations while the tree stored the controlled turn in the opponent's interest (`Edge.interest`). Issue #11368: the opponent's hand is REVEALED (`reveal-hand`), so the plays the turn holds are a fact the Bot knows, not a hand re-sampled from the list. Issue #11485: the opponent's removal is SORCERY-speed. The board held two Swords to Plowshares, instants the opponent fired at the Bot's Angels in response to the activation, before control began, which left the controlled turn a one-turn delay of one Angel (≈ 90 margin against the ≈ 211 of Mindslaver kept) and the entry a near-tie on the wide seeds. A sorcery waits for the controlled turn: ROBUST on `mean-reward`, 20/20 wide seeds at ½×, 1× and 2×.",
+        note: "Issue #9541, CR 724.1 / 724.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Chainer's Edicts against an even board: controlled, each Edict makes the opponent sacrifice one of its own Angels. Conditional on what the controlled turn holds: its twin, `turn control: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair — see the twin's note). DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and, with the hold disabled, 3/5 at 400 iterations while the tree stored the controlled turn in the opponent's interest (`Edge.interest`). Issue #11368: the opponent's hand is REVEALED (`reveal-hand`), so the plays the turn holds are a fact the Bot knows, not a hand re-sampled from the list. Issue #11485: the opponent's removal is SORCERY-speed. The board held two Swords to Plowshares, instants the opponent fired at the Bot's Angels in response to the activation, before control began, which left the controlled turn a one-turn delay of one Angel (≈ 90 margin against the ≈ 211 of Mindslaver kept) and the entry a near-tie on the wide seeds. A sorcery waits for the controlled turn: ROBUST on `mean-reward`, 20/20 wide seeds at ½×, 1× and 2×.",
     },
     {
         label: "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take",
@@ -33001,9 +33001,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "pass" }] },
-        note: "Issue #9541, CR 723.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains (the Bot's two Serra Angels leave with theirs, keeping the board even and the reward off the clip). Controlling that turn takes nothing, so Mindslaver is kept for a turn that holds plays. ROBUST since issue #11368, on `mean-reward` (20/20 wide seeds, `pass` 0.618 against the activation's 0.489 on seed 5): below the root the search no longer draws a Turn Control whose controlled turn begins past the rollout horizon (`isPastHorizonTurnControl`), so the `pass` line keeps the artifact (about 260 margin) instead of spending it at nearly every Bot window of the opponent's turn. Before, the two lines were outcome-equal and `material-tiebreak` picked by rollout order (seed 5 activated). Guards the narrowing of `standing-spend-hold` (`createsTurnControl`) against firing every Turn Control on sight. The twin of `turn control: takes the opponent's next turn with Mindslaver at its own end step`, NOT its Minimal Pair half: the two differ by the opponent's whole next turn (hand, creatures, library), and the hidden hand is re-sampled from the deck knowledge, which a pair's halves must share — so both stay conditional debt until a single visible card can carry the difference.",
+        note: "Issue #9541, CR 724.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains (the Bot's two Serra Angels leave with theirs, keeping the board even and the reward off the clip). Controlling that turn takes nothing, so Mindslaver is kept for a turn that holds plays. ROBUST since issue #11368, on `mean-reward` (20/20 wide seeds, `pass` 0.618 against the activation's 0.489 on seed 5): below the root the search no longer draws a Turn Control whose controlled turn begins past the rollout horizon (`isPastHorizonTurnControl`), so the `pass` line keeps the artifact (about 260 margin) instead of spending it at nearly every Bot window of the opponent's turn. Before, the two lines were outcome-equal and `material-tiebreak` picked by rollout order (seed 5 activated). Guards the narrowing of `standing-spend-hold` (`createsTurnControl`) against firing every Turn Control on sight. The twin of `turn control: takes the opponent's next turn with Mindslaver at its own end step`, NOT its Minimal Pair half: the two differ by the opponent's whole next turn (hand, creatures, library), and the hidden hand is re-sampled from the deck knowledge, which a pair's halves must share — so both stay conditional debt until a single visible card can carry the difference.",
     },
-    // Issue #12185 — the same Turn Control sought through a SPELL (CR 723.1):
+    // Issue #12185 — the same Turn Control sought through a SPELL (CR 724.1):
     // in the Bot's own main phase, where the eight mana could also go to its
     // own turn, the cast buys the opponent's next turn only when that turn
     // holds plays worth taking.
@@ -33061,7 +33061,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #12185, CR 723.1. The spell route of `turn control: takes the opponent's next turn with Mindslaver at its own end step`: an opponent turn holding plays (a revealed Serra Angel and THREE Chainer's Edicts against an even board of Angels), bought by a sorcery in the Bot's own postcombat main phase, where the eight Swamps could also go to the Bot's own turn. Controlled, each Edict makes the opponent sacrifice one of its own Angels; uncontrolled, the same Edicts take the Bot's. The opponent's removal is SORCERY-speed: an instant (Swords to Plowshares, the board in issue #11326) is fired before control begins, leaving the controlled turn worth little. Three Edicts, not the Mindslaver board's two: with two, cast led pass by only 0.03 to 0.08 in rollout reward, and the refit vector of issue #12877 dropped seed 0xb1ade to `material-tiebreak` (pass); the third doubles the smallest lead. Conditional on what the controlled turn holds: its twin, `turn control: holds Worst Fears when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair, for the reason the Mindslaver twin's note gives). ROBUST on both the committed and the refit vector: own seeds 5/5, wide seeds 20/20 at ½×, 1× and 2×, all 30 audit runs, every run on `mean-reward`.",
+        note: "Issue #12185, CR 724.1. The spell route of `turn control: takes the opponent's next turn with Mindslaver at its own end step`: an opponent turn holding plays (a revealed Serra Angel and THREE Chainer's Edicts against an even board of Angels), bought by a sorcery in the Bot's own postcombat main phase, where the eight Swamps could also go to the Bot's own turn. Controlled, each Edict makes the opponent sacrifice one of its own Angels; uncontrolled, the same Edicts take the Bot's. The opponent's removal is SORCERY-speed: an instant (Swords to Plowshares, the board in issue #11326) is fired before control begins, leaving the controlled turn worth little. Three Edicts, not the Mindslaver board's two: with two, cast led pass by only 0.03 to 0.08 in rollout reward, and the refit vector of issue #12877 dropped seed 0xb1ade to `material-tiebreak` (pass); the third doubles the smallest lead. Conditional on what the controlled turn holds: its twin, `turn control: holds Worst Fears when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair, for the reason the Mindslaver twin's note gives). ROBUST on both the committed and the refit vector: own seeds 5/5, wide seeds 20/20 at ½×, 1× and 2×, all 30 audit runs, every run on `mean-reward`.",
     },
     {
         label: "turn control: holds Worst Fears when the opponent's next turn holds nothing to take",
@@ -33086,7 +33086,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "pass" }] },
-        note: "Issue #12185, CR 723.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains. Casting Worst Fears takes nothing, so the card is held for a turn that holds plays. The twin of `turn control: casts Worst Fears when the opponent's next turn holds plays`, NOT its Minimal Pair half: the two differ by the opponent's whole next turn (hand, creatures, library), as the Mindslaver twins do. ROBUST on `mean-reward`, 20/20 wide seeds at every budget.",
+        note: "Issue #12185, CR 724.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains. Casting Worst Fears takes nothing, so the card is held for a turn that holds plays. The twin of `turn control: casts Worst Fears when the opponent's next turn holds plays`, NOT its Minimal Pair half: the two differ by the opponent's whole next turn (hand, creatures, library), as the Mindslaver twins do. ROBUST on `mean-reward`, 20/20 wide seeds at every budget.",
     },
     // Issue #9555 — the self-mill × graveyard-position reader class (CR 404.3):
     // a reveal that puts the whole library into the graveyard is a line only
@@ -33523,7 +33523,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #9690, CR 714.3c / 714.4. Chapter III on the stack is the last window: the Saga stays while its chapter ability is on the stack, then it is sacrificed. The granted {2}, {T} ability is instant speed, so a pass in any earlier window (the main phase that granted it, its own end step) is no blunder — it can still be made later. Two Plains pay the {2}.",
+        note: "Issue #9690, CR 715.3c / 715.4. Chapter III on the stack is the last window: the Saga stays while its chapter ability is on the stack, then it is sacrificed. The granted {2}, {T} ability is instant speed, so a pass in any earlier window (the main phase that granted it, its own end step) is no blunder — it can still be made later. Two Plains pay the {2}.",
     },
     {
         label: "saga: Urza's Saga never leaves the mana idle as chapter III resolves",
@@ -33565,7 +33565,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             mustNot: [{ kind: "pass" }],
         },
-        note: "Issue #9690, CR 714.4. The same last window on a contested board: an Ornithopter makes the Construct a 2/2 facing the opponent's Grizzly Bears. Passing lets chapter III resolve and the Saga go with no token made and the two Plains unspent.",
+        note: "Issue #9690, CR 715.4. The same last window on a contested board: an Ornithopter makes the Construct a 2/2 facing the opponent's Grizzly Bears. Passing lets chapter III resolve and the Saga go with no token made and the two Plains unspent.",
     },
     {
         label: "saga: Urza's Saga floats its mana before chapter III's search sacrifices it",
@@ -33623,7 +33623,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: {
             moves: [{ kind: "activate-mana-ability", card: "Urza's Saga" }],
         },
-        note: "Issue #9865, CR 605.3a / 106.4 / 714.4. Chapter III's library search parks its resolution on a choice even when nothing in the library qualifies; the float probe settles it by finding nothing (CR 701.23b) and sees the Saga sacrificed. Tapping the Saga in response keeps its {C} in the pool through the resolution, and with Fiery Islet it pays Frogmite's {2} (affinity for Skateboard and Ornithopter); the Islet alone cannot. Two other untapped mana sources are not there, so the Construct ability is out of reach and the float is the only play that keeps the Saga's mana.",
+        note: "Issue #9865, CR 605.3a / 106.4 / 715.4. Chapter III's library search parks its resolution on a choice even when nothing in the library qualifies; the float probe settles it by finding nothing (CR 701.23b) and sees the Saga sacrificed. Tapping the Saga in response keeps its {C} in the pool through the resolution, and with Fiery Islet it pays Frogmite's {2} (affinity for Skateboard and Ornithopter); the Islet alone cannot. Two other untapped mana sources are not there, so the Construct ability is out of reach and the float is the only play that keeps the Saga's mana.",
     },
     {
         label: "kicker: Sowing Mycospawn is cast kicked when the kicker is affordable",

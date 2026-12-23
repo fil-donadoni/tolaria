@@ -243,7 +243,7 @@ export function useControllerActions(): ControllerState {
     const opponentSelectingAttackers =
         waitingOnOpponent && phase === "DECLARE_ATTACKERS";
     const hasPriority = computeHasPriority(priorityCtx);
-    // CR 732.2a — the loop the server certified from what the viewer just did
+    // CR 733.2a — the loop the server certified from what the viewer just did
     // by hand; null (no button) whenever it did not.
     const shortcut = useShortcutOfferView();
     const isAutoPass = autoPassPlayers?.includes(playerId) ?? false;

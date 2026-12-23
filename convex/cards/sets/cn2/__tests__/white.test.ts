@@ -44,7 +44,7 @@ function jailerExileTriggerOnTop(priorMonarch?: string): GameState {
     return state;
 }
 
-describe("Palace Jailer — become the monarch + exile-until-monarch-changes (CR 720, issue #1199)", () => {
+describe("Palace Jailer — become the monarch + exile-until-monarch-changes (CR 721, issue #1199)", () => {
     it("becomes the monarch and exiles the sole legal opposing creature on ETB", () => {
         const bear = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
         const victim = makeInstance(bear.id, {

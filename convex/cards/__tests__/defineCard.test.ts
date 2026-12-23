@@ -94,7 +94,7 @@ describe("the catalogue resolves a factory card as it resolves an eager one (iss
         }
     );
 
-    it("derives a factory card's modal back face (CR 712.8f) and resolves its name to the card (CR 712.8a)", () => {
+    it("derives a factory card's modal back face (CR 712.6e) and resolves its name to the card (CR 712.6a)", () => {
         const front = witchEnchanter();
         const back = tryGetCardByName("Witch-Blessed Meadow");
         expect(back?.id).toBe(modalBackFaceDefinitionId(front.id));

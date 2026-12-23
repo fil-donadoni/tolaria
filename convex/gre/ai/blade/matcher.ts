@@ -76,8 +76,8 @@ export function instanceIdsForName(
         const id = (inst.card as { id?: string } | undefined)?.id;
         // The definition id, or the NAME the object presents: a prepare
         // spell's exiled copy is an instance of the twin definition
-        // (`${parentId}#prepare`, CR 722.3c) whose characteristics — the name
-        // first — are the copied card's (CR 722.3c), so "Ancestral Recall"
+        // (`${parentId}#prepare`, CR 723.3c) whose characteristics — the name
+        // first — are the copied card's (CR 723.3c), so "Ancestral Recall"
         // must find Emeritus of Ideation's copy as it finds the real card
         // (issue #8954). Name-equality is read off the registry, never off
         // the instance, so a face-down sentinel still resolves to nothing.
@@ -131,7 +131,7 @@ export function movingCardIds(move: Move): string[] {
         case "mulligan-bottom":
         case "resolution-choice":
             return move.cardInstanceIds;
-        // CR 732.2a — a loop acts with the source of the activation it opens
+        // CR 733.2a — a loop acts with the source of the activation it opens
         // on, so `card:` names the piece that repeats.
         case "repeat-loop": {
             const opening = move.steps[0];

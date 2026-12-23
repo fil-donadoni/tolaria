@@ -40,7 +40,7 @@ export type PodViewInput = {
     /** The viewer's minimised choice, if any. */
     collapsedChoice?: { label: string; restore: () => void };
     botThinking: boolean;
-    /** Turn Control (CR 723): who is making whose decisions this turn. */
+    /** Turn Control (CR 724): who is making whose decisions this turn. */
     turnControl?: { kind: "controlled" | "controlling"; text: string };
 };
 

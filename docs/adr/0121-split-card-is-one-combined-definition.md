@@ -148,7 +148,7 @@ registration is exactly the drift `castMode.ts` was created to prevent (issue
 choose a card name and the player wants to choose a split card's name, the
 player must choose one of those names and not both." The name-choice seam
 already exists (`chosenName` — `convex/gre/state.ts`,
-`convex/gre/pendingChoiceSubmit.ts`; Meddling Mage, `convex/cards/sets/pls/multicolor.ts`), and ADR 0120 already owes it the Inset Spell's name (CR 715.5).
+`convex/gre/pendingChoiceSubmit.ts`; Meddling Mage, `convex/cards/sets/pls/multicolor.ts`), and ADR 0120 already owes it the Inset Spell's name (CR 716.5).
 One predicate serves both: `hasName(def, chosen)` is true when `chosen` equals a
 half's name, and the choice **list** offers the two half names and never the
 combined string.

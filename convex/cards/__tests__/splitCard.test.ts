@@ -240,7 +240,7 @@ describe("two names, and not both (CR 709.4a)", () => {
         expect(isLegalNamedCard(empty, head, "Brazen Borrower")).toBe(true);
     });
 
-    it("`hasName` still answers CR 715.5 and the ordinary one-name case", () => {
+    it("`hasName` still answers CR 716.5 and the ordinary one-name case", () => {
         // One predicate, two rules — the reason it is not `def.name ===`.
         const plain = getCardByName("Boomerang");
         expect(hasName(plain, "Boomerang")).toBe(true);
@@ -256,7 +256,7 @@ describe("a split card offers no printed cast (CR 709.3)", () => {
         expect(isSplitCard(getCardByName(CARD))).toBe(true);
         expect(offersPrintedCast(getCardByName(CARD))).toBe(false);
         expect(offersPrintedCast(getCardByName("Wax // Wane"))).toBe(false);
-        // An adventurer card DOES offer one (CR 715.3), which is the one place
+        // An adventurer card DOES offer one (CR 716.3), which is the one place
         // the two mechanics differ.
         expect(offersPrintedCast(getCardByName("Brazen Borrower"))).toBe(true);
         expect(offersPrintedCast(getCardByName("Boomerang"))).toBe(true);

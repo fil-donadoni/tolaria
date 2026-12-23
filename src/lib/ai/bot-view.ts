@@ -1205,7 +1205,7 @@ function nameCardDefaultFor(
  *  whose `tryGetCardByName` reads the catalogue's name registry: a synthetic
  *  definition is not a legal card name and cannot be returned here. The ONE
  *  exception is deliberate — an inset spell's TWIN is registry-only and IS a
- *  legal name, because CR 715.5 says a player choosing a card name may choose
+ *  legal name, because CR 716.5 says a player choosing a card name may choose
  *  an adventurer card's alternative name (ADR 0120).
  *
  *  Lazy, so the common case stops at the first candidate instead of decoding
@@ -1600,7 +1600,7 @@ export function botActionToMove(
             return { kind: "rebound-decline" };
         }
         case "shortcut-accept": {
-            // CR 732.2b — routes through `respondToShortcut` with no deviation
+            // CR 733.2b — routes through `respondToShortcut` with no deviation
             // point. The server reads the proposal off the head choice.
             const head = state.pendingChoices?.[0];
             if (

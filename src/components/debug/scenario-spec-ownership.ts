@@ -135,7 +135,7 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // (seat, card, ability id, duration) no input kind in this form has;
     // captured or hand-written, and carried through untouched.
     grantedAbilities: "preserved",
-    // CR 114.2 / 725.1 / 702.131c — the emblems (seat, registry key), the
+    // CR 114.2 / 726.1 / 702.131c — the emblems (seat, registry key), the
     // monarch's seat and crown-change count, the Palace Jailer watches (which
     // CROSS-REFERENCE the card list) and the city's blessing per seat. No
     // input kind in this form has those shapes; captured (`specFromState`)
@@ -156,7 +156,7 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     playerProtectionFromEverything: "preserved",
     playerRestrictions: "preserved",
     maxHandSizeOverride: "preserved",
-    // CR 117.3c / 732.1a — how a seat asked the engine to act for it: the
+    // CR 117.3c / 733.1a — how a seat asked the engine to act for it: the
     // auto-pass intents (a Pass Until Action baseline INDEXES the stack),
     // the replacement opt-outs, Phase Stops and automatic ordering. No input
     // kind here has those shapes; captured (`specFromState`) or
@@ -226,7 +226,7 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // (`dropStaleStack`).
     triggerTargetAnnouncement: "preserved",
     companion: "form-owned",
-    // CR 723.1 (issue #8446) — an active Turn Control, `preserved` like
+    // CR 724.1 (issue #8446) — an active Turn Control, `preserved` like
     // `combat`: it has to COHERE with the turn holder (a control is active
     // only during the controlled seat's own turn), which a pair of free
     // selects beside `activePlayer` would let an edit break. Captured

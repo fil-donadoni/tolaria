@@ -138,7 +138,7 @@ interface Accumulator {
     staticAbilities: string[];
     activatedAbilities: ActivatedAbility[];
     triggerDescriptors: TriggerDescriptor[];
-    /** CR 714.2 — a Saga's chapter lines, in printed order. */
+    /** CR 715.2 — a Saga's chapter lines, in printed order. */
     chapterAbilities: ChapterAbilityDefinition[];
     compiledStaticEffects: CompiledStaticEffect[];
     entersTapped: boolean;
@@ -147,7 +147,7 @@ interface Accumulator {
     entersTappedUnlessPay?: { life: number } | { behold: BeholdCost };
     /** CR 614.1d — "enters tapped unless you control …". */
     entersTappedUnlessControls?: CompiledControlsCondition;
-    /** CR 722.3a — "This creature enters prepared." */
+    /** CR 723.3a — "This creature enters prepared." */
     entersPrepared: boolean;
     drawStepReplacement: boolean;
     shuffleFromAnywhere: boolean;
@@ -1922,7 +1922,7 @@ export function lowerCard(
     // cast payment to record it.
     if (readsSourceManaSpentOnCast(acc.triggerDescriptors))
         definition.noteManaSpent = true;
-    // CR 714.2 — plain data: `expandChapterAbilities` derives the triggers.
+    // CR 715.2 — plain data: `expandChapterAbilities` derives the triggers.
     if (acc.chapterAbilities.length > 0)
         definition.chapterAbilities = acc.chapterAbilities;
     // CR 611 — descriptors, not effects, for the same reason as the triggers
@@ -1939,7 +1939,7 @@ export function lowerCard(
     // CR 614.1d — the board-conditional sibling, read AS the land enters.
     if (acc.entersTappedUnlessControls)
         definition.entersTappedUnlessControls = acc.entersTappedUnlessControls;
-    // CR 722.3a — "enters prepared", the same as-it-enters slot.
+    // CR 723.3a — "enters prepared", the same as-it-enters slot.
     if (acc.entersPrepared) definition.entersPrepared = true;
     // CR 614.10 — "Skip your draw step" is a replacement effect the phase code
     // reads off the definition, never a trigger and never a continuous effect.

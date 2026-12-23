@@ -207,7 +207,7 @@ export function registerBladeShard(shard: number): void {
                         // could. `horizon` (ADR 0102, issue #3138): when the payoff
                         // sits behind a LOOP, ~40 plies of identical activations
                         // separate the position from lethal and what clears it is the
-                        // CR 732 shortcut Move (PRD #2687), not more iterations.
+                        // CR 733 shortcut Move (PRD #2687), not more iterations.
                         // `branching` and `hidden-information` name a genuine compute
                         // shortfall that more search eventually clears, so they must
                         // carry the budget that clears it.

@@ -113,7 +113,7 @@ export function buildActivatedAbilityStackItem(
     }
     if (commit.costTappedId) item.costTapped = { id: commit.costTappedId };
     if (commit.notedManaSpent) item.notedManaSpent = commit.notedManaSpent;
-    // CR 701.27f (issue #3537) — the moment this ability is put onto the
+    // CR 701.27g (issue #3537) — the moment this ability is put onto the
     // stack, as its source and that source's transform count.
     item.stackTransformStamp = stackTransformStamp(source);
     return item;

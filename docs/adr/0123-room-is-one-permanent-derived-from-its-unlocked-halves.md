@@ -82,7 +82,7 @@ exists and has four callers:
 | ----------------------------------- | --------------------------------- | -------- |
 | Face-down (CR 708.2)                | `faceDown` / `faceDownOf`         | ADR 0013 |
 | Transform (CR 712)                  | `transformed` / `transformedFrom` | ADR 0067 |
-| Adventure (CR 715)                  | `adventureOf`                     | ADR 0120 |
+| Adventure (CR 716)                  | `adventureOf`                     | ADR 0120 |
 | Split half on the stack (CR 709.3b) | `splitHalfOf`                     | ADR 0121 |
 
 Each overwrites `card.id` and the instance's mutable characteristic fields from

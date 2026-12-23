@@ -268,7 +268,7 @@ describe("library-top cast with a REPLACED mana cost — illegal announcement ch
         });
     });
 
-    it("CR 712.11b / 712.11c (issue #7398) — a modal card under a Citadel: the picker names the face, life for either", () => {
+    it("CR 712.8b / 712.8c (issue #7398) — a modal card under a Citadel: the picker names the face, life for either", () => {
         // Choosing the back face is no second alternative method (CR 601.2b):
         // it is how the spell is named, like a split half, and the Citadel
         // names the card, not a face.

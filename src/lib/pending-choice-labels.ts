@@ -47,7 +47,7 @@ const PENDING_CHOICE_KIND_LABELS: Record<PendingChoiceKind, string> = {
     "choose-categorized": "Choose",
     // legend rule (CR 704.5j)
     "legend-keep": "Legend rule",
-    // CR 712.21a/b — arrange a split melded permanent's two cards
+    // CR 713.8a/b — arrange a split melded permanent's two cards
     "meld-arrange": "Arrange cards",
     "graveyard-order": "Order graveyard",
     // non-cast Aura host choice (CR 303.4f — Replenish, Living Death)
@@ -73,7 +73,7 @@ const PENDING_CHOICE_KIND_LABELS: Record<PendingChoiceKind, string> = {
     "replacement-order": "Apply first",
     // numeric-nomination family (CR 107.1b / 107.3f, issue #1701)
     "number-pick": "Choose an amount",
-    // CR 732.2b — accept or shorten a proposed shortcut
+    // CR 733.2b — accept or shorten a proposed shortcut
     "shortcut-response": "Shortcut",
     // random-reveal family (CR 705, ADR 0023)
     "random-reveal": "Coin flip",

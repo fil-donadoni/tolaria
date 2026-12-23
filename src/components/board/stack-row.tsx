@@ -100,7 +100,7 @@ export default function StackRow({
     const reduceMotion = useReducedMotion();
     const tokenPrints = useTokenPrints();
     const kind = stackAbilityKindOf(item);
-    // CR 725 (issue #1305) — a source-less inherent designation triggered
+    // CR 726 (issue #1305) — a source-less inherent designation triggered
     // ability (the Monarch's end-step draw) carries `designationId` but no card
     // (`card.id` is ""). Render its marker-card art + name and label it a plain
     // triggered ability rather than the internal "Delayed trigger".

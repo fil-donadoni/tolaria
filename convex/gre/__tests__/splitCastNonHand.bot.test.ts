@@ -170,7 +170,7 @@ describe("CR 709.3 — the Bot reaches a split half outside the hand (issue #334
         // "Casting a card as an Adventure isn't casting it for an alternative
         // cost" (the 2019-10-04 ruling), so CR 601.2b does not refuse it, and
         // `announceCast` commits this Move. Priced at Stomp's mana value 2 (CR
-        // 715.3b), never Bonecrusher Giant's 3, with no tap plan on top.
+        // 716.3b), never Bonecrusher Giant's 3, with no tap plan on top.
         const card = makeInstance(bonecrusherGiant().id, {
             id: "giant-card",
             controllerId: "p1",

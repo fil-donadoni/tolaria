@@ -1,4 +1,4 @@
-// Bot reachability for a prepare spell with an {X}{X} cost (CR 722.3c, CR 107.3,
+// Bot reachability for a prepare spell with an {X}{X} cost (CR 723.3c, CR 107.3,
 // issue #3690): Oracle's Gift, cast from the exiled copy, is enumerated with
 // every X the pool can pay for twice, and X = 0 included.
 import { describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ const JADZI = getCardByName("Jadzi, Steward of Fate").id;
 const GIFT = insetSpellDefinitionId(JADZI, "prepare");
 const ISLAND = getCardByName("Island").id;
 
-describe("Oracle's Gift {X}{X}{U} from exile (CR 722.3c / CR 107.3)", () => {
+describe("Oracle's Gift {X}{X}{U} from exile (CR 723.3c / CR 107.3)", () => {
     it("the Bot enumerates the cast for each affordable X", () => {
         const lands = Array.from({ length: 5 }, (_, i) =>
             makeInstance(ISLAND, {

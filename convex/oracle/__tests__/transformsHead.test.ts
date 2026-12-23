@@ -1,5 +1,5 @@
-// The "transforms into {self}" trigger head (issue #8164, CR 701.27e) and the
-// compiled transform back face that carries it (CR 712.8e).
+// The "transforms into {self}" trigger head (issue #8164, CR 701.27f) and the
+// compiled transform back face that carries it (CR 712.6d).
 //
 // The golden (Concealing Curtains) lives in `grammar/fixtures.ts`; this file
 // pins what a golden cannot: the openers a corpus card has not yet brought to
@@ -48,7 +48,7 @@ const transformCard = (backText: string): OracleCard => ({
 const PICK_BODY =
     "target opponent reveals their hand. You may choose a nonland card from it. If you do, that player discards that card, then draws a card.";
 
-describe("'transforms into {self}' head (CR 701.27e)", () => {
+describe("'transforms into {self}' head (CR 701.27f)", () => {
     it.each([
         "When this creature transforms into {self}",
         "Whenever this creature transforms into {self}",
@@ -59,7 +59,7 @@ describe("'transforms into {self}' head (CR 701.27e)", () => {
     });
 
     it.each([
-        // No corpus self head prints the bare verb: CR 701.27e's "into" is what
+        // No corpus self head prints the bare verb: CR 701.27f's "into" is what
         // the row reads.
         "When this creature transforms",
         // CR 603.2 — another permanent's flip is not this head's event.
@@ -70,7 +70,7 @@ describe("'transforms into {self}' head (CR 701.27e)", () => {
     });
 });
 
-describe("compiled transform back face (CR 712.8e)", () => {
+describe("compiled transform back face (CR 712.6d)", () => {
     const definition = (text: string): ExpandedCardDefinition => {
         const outcome = compileCard(transformCard(text));
         if (outcome.state === "unparsed")

@@ -9,13 +9,13 @@
 // an invariant — the timing gate, the cast-option list, `announceCast`,
 // `enumerateCastMoves`, the client picker — and a second channel would
 // duplicate exactly that drift surface (the argument `adventure.ts` records
-// for CR 715.3, unchanged here).
+// for CR 716.3, unchanged here).
 //
 // Where split DIFFERS from every other cast mode, and the only place it does:
 //
 //   * CR 709.3a — "ONLY the chosen half is evaluated to see if it can be cast.
 //     Only that half is considered to be put onto the stack." Same shape as
-//     715.3a, same answer: the `subject` member of `CAST_MODE_CENSUS`
+//     716.3a, same answer: the `subject` member of `CAST_MODE_CENSUS`
 //     (`castMode.ts`), so timing, affordability and targeting all judge the
 //     TWIN, before any stack item exists.
 //   * CR 709.3 puts the choice BEFORE the card reaches the stack, so there is
@@ -28,7 +28,7 @@
 //   * CR 709.4 — "in every zone except the stack, the characteristics of a
 //     split card are those of its two halves combined." So the identity swap
 //     is scoped to the stack item and the parent id is retained for the
-//     revert, exactly as `adventureOf` retains it for CR 715.4.
+//     revert, exactly as `adventureOf` retains it for CR 716.4.
 
 import { tryGetDefinition } from "../cards";
 import {
@@ -149,7 +149,7 @@ export function splitCastAlternativeCost(
  *  (`affordableAlternativeCosts`, `getLegalActions`, `enumerateCastMoves`,
  *  `announceCast`), mirroring `adventureCastOptionFor`. Unlike Adventure's
  *  there is no instance-scoped withdrawal to apply: CR 709 has no counterpart
- *  to 715.3d's "it can't be cast as an Adventure this way". */
+ *  to 716.3d's "it can't be cast as an Adventure this way". */
 export function splitCastOptionsFor(
     card: CardInstanceState
 ): AlternativeCost[] {

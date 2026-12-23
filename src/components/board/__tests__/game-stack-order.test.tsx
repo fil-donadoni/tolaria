@@ -151,7 +151,7 @@ describe("GameStack ability-kind detection (#935)", () => {
         expect(second.container.textContent).not.toContain("Reflexive trigger");
     });
 
-    it("renders the Monarch end-step draw as a marker-art triggered ability (CR 725, #1305)", () => {
+    it("renders the Monarch end-step draw as a marker-art triggered ability (CR 726, #1305)", () => {
         // The source-less inherent designation trigger carries `designationId`
         // but no card (`card.id` is ""). It must render with the Monarch marker
         // ART + name, labelled a plain "Triggered ability" — not the empty
@@ -179,7 +179,7 @@ describe("GameStack ability-kind detection (#935)", () => {
         expect(container.textContent).not.toContain("Token");
     });
 
-    it("themes the Monarch tile to the crowning card's Token Print when it has one (CR 725, #1305, #4120)", () => {
+    it("themes the Monarch tile to the crowning card's Token Print when it has one (CR 726, #1305, #4120)", () => {
         // The crowning card's Card ID rides as `sourcePrintId`; its row's
         // "The Monarch" Token Print — not the designation's global
         // `imagePrintId` — is the art, so the tile matches the card.

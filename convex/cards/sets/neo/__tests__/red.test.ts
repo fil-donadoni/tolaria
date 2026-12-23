@@ -14,7 +14,7 @@
 //   * chapter III is the first `exileAndReturnTransformed` with a `controller`
 //     override, and the first Saga in the catalogue that transforms at all.
 //
-// Every assertion here runs through a real engine entry point: the CR 714.3c
+// Every assertion here runs through a real engine entry point: the CR 715.3c
 // turn-based action for chapters, `emitAttackersDeclaredEvents` (CR 508.1) for
 // the token's attack trigger, `activateAbilityOnState` /
 // `applyOneTargetSelection` / `finalizeTargetSelection` for the back face, and
@@ -56,7 +56,7 @@ const jasmineBoreal = getDefinition("db6ef678-4ce9-48d6-aa4f-2afd9a1ad724");
 const SHAMAN_TRIGGER_ID = "goblin-shaman-attacks-treasure";
 const KIKI_ABILITY_ID = "reflection-of-kiki-jiki-copy";
 
-/** One CR 714.3c turn-based lore counter on the active player's Sagas, the
+/** One CR 715.3c turn-based lore counter on the active player's Sagas, the
  *  chapter trigger it raises put on the stack (CR 603.2), and that chapter
  *  resolved — the exact pair `performPhaseEntry`'s PRECOMBAT_MAIN case runs.
  *  Returns null when the chapter SUSPENDED on a pending choice (chapter II). */
@@ -83,7 +83,7 @@ function declareAttackers(state: GameState, attackerIds: string[]): void {
 }
 
 /** Fable on p1's battlefield with `lore` counters already on it, so the next
- *  `tickChapter` crosses chapter `lore + 1` (CR 714.2b). */
+ *  `tickChapter` crosses chapter `lore + 1` (CR 715.2b). */
 function fableBoard(
     lore: number,
     opts: { hand?: string[]; ownerId?: string } = {}
@@ -119,7 +119,7 @@ const goblinShaman = (state: GameState): CardInstanceState | undefined =>
 const treasures = (state: GameState): CardInstanceState[] =>
     state.players[0].battlefield.filter((c) => c.subtypes.includes("Treasure"));
 
-describe("Fable of the Mirror-Breaker — chapter I (CR 714.2b / 707.2 / 508.1m)", () => {
+describe("Fable of the Mirror-Breaker — chapter I (CR 715.2b / 707.2 / 508.1m)", () => {
     it("creates a 2/2 red Goblin Shaman token carrying its OWN attack trigger", () => {
         const { state } = fableBoard(0);
         tickChapter(state);
@@ -240,7 +240,7 @@ describe("Fable of the Mirror-Breaker — chapter I (CR 714.2b / 707.2 / 508.1m)
     });
 });
 
-describe("Fable of the Mirror-Breaker — chapter II (CR 714.2b / 121.2)", () => {
+describe("Fable of the Mirror-Breaker — chapter II (CR 715.2b / 121.2)", () => {
     /** Advances to chapter II with `hand` in hand, answers the discard choice
      *  with `picks`, and returns the resulting state. */
     function chapterTwo(hand: string[], picks: string[]): GameState {
@@ -302,7 +302,7 @@ describe("Fable of the Mirror-Breaker — chapter II (CR 714.2b / 121.2)", () =>
     });
 });
 
-describe("Fable of the Mirror-Breaker — chapter III (CR 712.14a / 400.7)", () => {
+describe("Fable of the Mirror-Breaker — chapter III (CR 712.11a / 400.7)", () => {
     it("exiles the Saga and returns it transformed as Reflection of Kiki-Jiki", () => {
         const { state } = fableBoard(2);
         tickChapter(state);
@@ -319,7 +319,7 @@ describe("Fable of the Mirror-Breaker — chapter III (CR 712.14a / 400.7)", () 
         expect(backFace.subtypes).not.toContain("Saga");
         expect(backFace.power).toBe(2);
         expect(backFace.toughness).toBe(2);
-        // CR 714.3a's lore counters do not survive the zone change.
+        // CR 715.3a's lore counters do not survive the zone change.
         expect(backFace.counters?.[LORE_COUNTER] ?? 0).toBe(0);
         expect(state.players[0].exile).toHaveLength(0);
     });

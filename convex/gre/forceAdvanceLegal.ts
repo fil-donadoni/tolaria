@@ -185,7 +185,7 @@ function choiceAnswerRank(action: ChoiceAction): number | null {
             return action.reveal ? 100 : 0;
         case "submit-choice":
             return 1 + action.cardInstanceIds.length;
-        // CR 732.2b — accepting takes only the passes the proposal names;
+        // CR 733.2b — accepting takes only the passes the proposal names;
         // a deviation hands the seat a priority it would then owe again.
         case "submit-shortcut-response":
             return action.deviateAt === undefined ? 0 : 100;

@@ -10,7 +10,7 @@ import { EFFECT_TREASURE_TOKEN } from "../../sharedTokens";
 // Fable of the Mirror-Breaker // Reflection of Kiki-Jiki (issue #2399)
 // ─────────────────────────────────────────────────────────────────────────
 //
-// The first Saga in the catalogue that TRANSFORMS (CR 714 + CR 712), and the
+// The first Saga in the catalogue that TRANSFORMS (CR 715 + CR 712), and the
 // first card needing a token to carry its OWN attack trigger.
 //
 // Three clauses, three already-shipped seams plus one earned extension:
@@ -30,12 +30,12 @@ import { EFFECT_TREASURE_TOKEN } from "../../sharedTokens";
 //         off a picks list, but it does not have to be: iterating the picks
 //         and drawing one per member is CR-identical (CR 121.2 — "draw two
 //         cards" is two sequential draws) and scales to 0/1/2 for free.
-//   III — `exileAndReturnTransformed` (CR 712.14a). Fable says "under YOUR
+//   III — `exileAndReturnTransformed` (CR 712.11a). Fable says "under YOUR
 //         control", where the shipped ORI flip-walker template says "under his
 //         OWNER's control", so the Op grew an optional `controller` (issue
 //         #2399); every prior caller keeps the owner default.
 //
-// CR 714.4's sacrifice SBA never fires here: chapter III is on the stack when
+// CR 715.4's sacrifice SBA never fires here: chapter III is on the stack when
 // the lore count reaches the final chapter (the SBA's own "isn't the source of
 // a chapter ability that has triggered but not yet left the stack" clause), and
 // by the time it has left, the Saga is no longer on the battlefield — it is a
@@ -165,7 +165,7 @@ export const fableOfTheMirrorBreaker = defineCard(() => ({
                     op: "exileAndReturnTransformed",
                     target: { ref: "$source" },
                     // "under YOUR control" — the chapter ability's controller,
-                    // not the card's owner (CR 712.14a says only that it
+                    // not the card's owner (CR 712.11a says only that it
                     // enters with its back face up; who it enters under is the
                     // Oracle clause's own wording).
                     controller: "controller",

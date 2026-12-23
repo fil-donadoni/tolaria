@@ -17,7 +17,7 @@
 // `checkStateBasedActions`); combat damage is applied by the real phase machine
 // (`advancePhase` → `performPhaseEntry`) once both players pass through the
 // damage step. The bot still plays only through existing mutations; the server
-// stays the sole authority (CR 720).
+// stays the sole authority (CR 721).
 //
 // Determinism: every random choice draws from a single seeded stream
 // (`makeRng(seed)`), so `search` with a fixed seed and an iteration budget is
@@ -551,7 +551,7 @@ export type Edge = {
     mover: string;
     /** The player whose INTEREST the move was chosen in — the perspective
      *  the rewards are stored in: the mover's Acting Player on the world the
-     *  move was made from (CR 723.5, ADR 0181), so a seat the bot controls
+     *  move was made from (CR 724.5, ADR 0181), so a seat the bot controls
      *  this turn stores the bot's reward. `mover` itself on every board with
      *  no active Turn Control; absent reads as `mover` (a hand-built edge). */
     interest?: string;
@@ -742,7 +742,7 @@ export function decidingPlayer(state: GameState): string | null {
  *  and after the activation it was meant to encourage, and at its top stage it
  *  saturated the material signal — so more search converged AWAY from the
  *  combo (2/5 → 1/5 → 0/5 at 400/1200/4000 iterations). The replacement is the
- *  CR 732 loop shortcut offered as a Move (PRD #2687), whose payoff the
+ *  CR 733 loop shortcut offered as a Move (PRD #2687), whose payoff the
  *  evaluation sees one ply later with no card knowledge at all. */
 export function reward(
     state: GameState,
@@ -953,7 +953,7 @@ function passInSearch(
     checkStateBasedActions(state);
 }
 
-/** CR 732.2b — a proposal whose responder has nothing to act with is
+/** CR 733.2b — a proposal whose responder has nothing to act with is
  *  answered on the spot: `shortcutResponseCandidates` offers accept alone
  *  there, so the answer is one deterministic function of the world (no
  *  edge, like `advanceToDecision`'s forced answers), and the proposal's
@@ -1582,17 +1582,17 @@ export function applyMoveInSearch(
             );
 
         case "repeat-loop":
-            // CR 732.2a — the proposal, through the SAME core the
+            // CR 733.2a — the proposal, through the SAME core the
             // `proposeShortcut` mutation runs: it re-certifies the steps from
             // this world (a determinized one may refuse them, and then nothing
             // is proposed) and queues ONE `shortcut-response` choice, a node
-            // the other seat answers in-tree (CR 732.2b).
+            // the other seat answers in-tree (CR 733.2b).
             if (!proposeShortcutInSearch(state, playerId, move.steps)) return;
             acceptForcedShortcutResponse(state);
             return;
 
         case "shortcut-response":
-            // CR 732.2b / 732.2c — accept or deviate, through the core the
+            // CR 733.2b / 733.2c — accept or deviate, through the core the
             // `respondToShortcut` mutation runs: every repetition taken runs
             // the real stack.
             respondToShortcutOnState(state, playerId, move.deviateAt);
@@ -2081,7 +2081,7 @@ export function rollout(
             applyMoveInSearch(state, pid, FORCED_PASS, true);
             continue;
         }
-        // CR 732.2a — the playout never proposes a loop: the probe replays
+        // CR 733.2a — the playout never proposes a loop: the probe replays
         // the engine at every ply, and the TREE offers the `repeat-loop`
         // Move at every node it expands (`keyedMovesFor`).
         const enumerated = enumerateMoves(state, pid, { noRepeatLoop: true });
@@ -3098,7 +3098,7 @@ export function policyValueOfSettled(
 let rolloutProbeCount = 0;
 
 /** The player whose INTEREST a tree node's move serves (issue #9541): the
- *  mover's Acting Player on the world the move is made from (CR 723.5,
+ *  mover's Acting Player on the world the move is made from (CR 724.5,
  *  ADR 0181), so a seat the bot controls this turn is a bot node. The tree's
  *  one read of the map — `Edge.interest`, the action prior and the
  *  saturation prior all go through it; the sites that ask whose RESOURCES or
@@ -3146,7 +3146,7 @@ export function selectRolloutMove(
     weights: EvalWeights = DEFAULT_EVAL_WEIGHTS,
     memo: ManaCensusMemo = newManaCensusMemo()
 ): Move {
-    // CR 723.5 (ADR 0181) — a mover's interest is the player who DECIDES for
+    // CR 724.5 (ADR 0181) — a mover's interest is the player who DECIDES for
     // it: a seat the bot controls this turn is played for the bot, and the
     // bot's own seat under another player's control is played against it. The
     // identity on every board with no active Turn Control.
@@ -4556,7 +4556,7 @@ export function isOneSidedPutCast(
     );
 }
 
-/** Whether `move` is the bot creating a Turn Control (CR 723.1,
+/** Whether `move` is the bot creating a Turn Control (CR 724.1,
  *  `ai/turnControlScript.ts`) whose controlled turn begins past the rollout
  *  horizon (ADR 0015, `pastRootHorizon`): the cost is paid inside the
  *  horizon, the turn it buys is never played there, so no leaf can credit it.
@@ -6779,7 +6779,7 @@ function resolvedMoveReading(
  *  authoritative `playCard` mutation and the 1-ply mover reach, so a rollout
  *  land enters under the real rules (tapped on entry, CR 400.7 transient
  *  reset, entry counters, statics). It resolves the source zone (hand,
- *  graveyard, library top, exile), stamps the modal face (CR 712.12) and
+ *  graveyard, library top, exile), stamps the modal face (CR 712.9) and
  *  spends a graveyard play permission itself; a stale move returns null and
  *  changes nothing. A pay-or-tapped land suspends entry on a
  *  `land-entry-tapped` choice a rollout cannot answer (CR 614.12, ADR 0051):
@@ -8642,7 +8642,7 @@ export function selectRootMove(
     // goes here.
     //
     // EXCLUDED when the activation creates a TURN CONTROL over another player
-    // (CR 723.1, ADR 0181 Amendment I) — the first such narrowing. What it
+    // (CR 724.1, ADR 0181 Amendment I) — the first such narrowing. What it
     // buys is the controlled player's next turn, and `evaluate` does not read
     // a pending `turnControls` entry, so the one-ply probe scores the fired
     // side as "the permanent lost, nothing gained" and the rule held a
@@ -9813,12 +9813,12 @@ function isDeferredEngineActivation(
 }
 
 /** Whether `move`, once resolved, gives `pid` control of ANOTHER player's
- *  next turn (CR 723.1) — a pending `turnControls` entry naming `pid` as the
+ *  next turn (CR 724.1) — a pending `turnControls` entry naming `pid` as the
  *  controller that the state did not hold before. Effect-keyed, never a card
  *  list: clones `state`, applies the move, settles the stack through the
  *  search's own seams (`applyMoveInSearch`, `settleStackForBreakdown`, as
  *  `botExtraTurnGrantDelta` does) and compares. Controlling yourself
- *  (CR 723.9) changes who decides nothing and reads false. A throw while
+ *  (CR 724.9) changes who decides nothing and reads false. A throw while
  *  probing reads false: no control was realised.
  *
  *  Root-only, from the standing-spend HOLD rule's guard (issue #9541): the
@@ -10433,7 +10433,7 @@ function rootCandidates(
         onCollapsed: (m) => deniedAtRoot.push(m),
     });
     if (moves.length === 0) return { moves, deniedAtRoot, truncations };
-    // Issue #3590 — an optional loop (CR 104.4b / 732.5: nothing but the player
+    // Issue #3590 — an optional loop (CR 104.4b / 733.5: nothing but the player
     // ever stops one). A move this seat already took in this step, with no
     // progress since (`ai/repetition.ts`), would only run the lap again, so it
     // is denied — the same deny-set shape as the dominance and collapse
@@ -10855,7 +10855,7 @@ export function greedyRootPick(
 }
 
 /** The move `controllerId` makes for `seatId`, a player they control this turn
- *  (CR 723.5, ADR 0181): the seat's legal moves, each read one ply ahead by
+ *  (CR 724.5, ADR 0181): the seat's legal moves, each read one ply ahead by
  *  the rollout policy (`selectRolloutMove`) in the CONTROLLER's interest —
  *  the policy maps the mover to its Acting Player, so nothing here flips a
  *  sign. Returns null when `seatId` owes no decision the move model

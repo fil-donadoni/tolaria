@@ -1,4 +1,4 @@
-// The shortcut (CR 732.2a–c) on a real Twin/Exarch board: the server derives
+// The shortcut (CR 733.2a–c) on a real Twin/Exarch board: the server derives
 // N from the loop certificate, the other player gets ONE response choice, and
 // every repetition runs through the real stack.
 import { describe, expect, it } from "vitest";
@@ -35,7 +35,7 @@ function proposed(): { state: GameState; hostId: string } {
     return { state, hostId };
 }
 
-describe("shortcut proposal (CR 732.2a)", () => {
+describe("shortcut proposal (CR 733.2a)", () => {
     it("certifies the Twin loop and derives N server-side: the declared cap, counting the probed repetition", () => {
         const { state } = proposed();
         const head = state.pendingChoices![0];
@@ -47,7 +47,7 @@ describe("shortcut proposal (CR 732.2a)", () => {
         expect(state.stack).toHaveLength(0);
     });
 
-    it("CR 732.2b — the other player receives exactly ONE prompt, whatever N", () => {
+    it("CR 733.2b — the other player receives exactly ONE prompt, whatever N", () => {
         const { state } = proposed();
         expect(state.pendingChoices).toHaveLength(1);
         expect(state.pendingChoices![0].playerId).toBe(OPP);
@@ -97,7 +97,7 @@ describe("shortcut proposal (CR 732.2a)", () => {
     });
 });
 
-describe("shortcut response (CR 732.2b / 732.2c)", () => {
+describe("shortcut response (CR 733.2b / 733.2c)", () => {
     it("accept takes every repetition through the stack and hands priority back to the proposer", () => {
         const { state, hostId } = proposed();
         const result = respondToShortcutOnState(state, OPP);
@@ -232,7 +232,7 @@ function afterOneByHand(
     return { state, hostId };
 }
 
-describe("shortcut offer to the proposer (CR 732.2a)", () => {
+describe("shortcut offer to the proposer (CR 733.2a)", () => {
     it("a certified by-hand iteration is on offer: its steps, N and loop kind, the board untouched", () => {
         const { state, hostId } = afterOneByHand();
         expect(tokenCount(state, ME)).toBe(1);

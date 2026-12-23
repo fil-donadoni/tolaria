@@ -2243,7 +2243,7 @@ describe("an AUTHORED trigger event is checked against the vocabulary (issue #35
     });
 });
 
-/** CR 714.3a — Urza's Saga enters with a lore counter, so its chapter I
+/** CR 715.3a — Urza's Saga enters with a lore counter, so its chapter I
  *  ability triggers on the way in; Yavimaya's CR 613.1d (layer 4) static makes
  *  every land, the Saga included, a Forest. The position is read the way the
  *  verdict quiz reads it: through the wire projection and back, so the Saga on

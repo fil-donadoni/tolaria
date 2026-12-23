@@ -75,13 +75,13 @@ export type CardDraft = {
     warped?: boolean;
     reboundExiled?: boolean;
     madnessExiled?: boolean;
-    /** Carried opaquely like the three above: the CR 715.3d permission shape
+    /** Carried opaquely like the three above: the CR 716.3d permission shape
      *  of an Adventured Card, which `castableFromExile` cannot stand in for. */
     adventured?: boolean;
     /** Carried opaquely like the four above: CR 701.58a — which face-down
      *  body `faceDown` stages (a cloaked 2/2 with ward {2}). */
     cloaked?: boolean;
-    /** Carried opaquely like the five above: CR 712.8e — a nonmodal
+    /** Carried opaquely like the five above: CR 712.6d — a nonmodal
      *  double-faced card staged back face up. */
     transformed?: boolean;
     /** Carried opaquely like the six above: a departed card's last known
@@ -111,7 +111,7 @@ export type CardDraft = {
     /** Carried opaquely like `castRoute`: the permissions to cast or play the
      *  card from where it is (CR 601.3), the two designations with a knob of
      *  their own (CR 702.170d / 702.185a), and whether it is prepared where
-     *  that is not what it enters as (CR 722.3a), written by
+     *  that is not what it enters as (CR 723.3a), written by
      *  `specFromState`. */
     castPermission?: ScenarioCard["castPermission"];
     plotted?: boolean;

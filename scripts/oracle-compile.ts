@@ -216,7 +216,7 @@ function toOracleCard(card: CorpusCard): OracleCard {
         loyalty: card.loyalty,
         ...(card.colorIndicator ? { colorIndicator: card.colorIndicator } : {}),
         layout: card.layout,
-        // CR 715 / 722 (ADR 0120 §5) — the corpus reducer has produced
+        // CR 716 / 723 (ADR 0120 §5) — the corpus reducer has produced
         // `card_faces` since before anything consumed it. Threading it here is
         // what makes `SUPPORTED_INSET_LAYOUTS` reachable from the corpus rather
         // than only from the gold harness's synthetic input.
@@ -325,7 +325,7 @@ export function buildLockfile(
 
     const rawRows: CardRow[] = [];
 
-    // CR 712.4 (issue #7581) — a meld pair spans three corpus rows, so it is
+    // CR 713.1 (issue #7581) — a meld pair spans three corpus rows, so it is
     // resolved over the whole corpus before any one card compiles.
     const oracleCards = withMeldPairs(corpus.map(toOracleCard));
     for (const [index, card] of corpus.entries()) {

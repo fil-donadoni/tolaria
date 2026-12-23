@@ -2,7 +2,7 @@
 // #4857, PRD #4849): the REGISTERED `game.ts` mutations play the three
 // converted cards on the stub `MutationCtx` — Breath of Darigaaz (`resolve()`),
 // Aura Blast (an Effect Script, targeted) and Witch Enchanter played as its
-// modal back face, Witch-Blessed Meadow (CR 712.12) — and every outcome
+// modal back face, Witch-Blessed Meadow (CR 712.9) — and every outcome
 // reaches the client through `projectPublicState`.
 //
 // The game graph is loaded FRESH, so loading `game.ts` builds no factory —
@@ -162,7 +162,7 @@ describe("defineCard cards through the game mutations (issue #4857)", () => {
             "my-lib-0"
         );
 
-        // Witch Enchanter played as its back face, a land (CR 712.12),
+        // Witch Enchanter played as its back face, a land (CR 712.9),
         // paying 3 life so it enters untapped (CR 614.12).
         await call(harness, game.playCard, {
             playerId: ME,
@@ -178,7 +178,7 @@ describe("defineCard cards through the game mutations (issue #4857)", () => {
         const meadow = projections
             .projectPublicState(state, 1, ME)
             .players[0].battlefield.find((c) => c.id === "enchanter");
-        // CR 712.8f — on the battlefield it has only its back face's
+        // CR 712.6e — on the battlefield it has only its back face's
         // characteristics: the derived `#back` twin, a Land.
         expect(meadow?.card.id).toBe(modalBackFaceDefinitionId(enchanter().id));
         expect(meadow?.types).toEqual(["Land"]);

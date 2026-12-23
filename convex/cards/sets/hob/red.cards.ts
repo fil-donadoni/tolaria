@@ -5,7 +5,7 @@
 import { defineCard } from "../../../../convex/cards/types";
 
 // Gandalf, Goblins' Bane // Flameshape — {2}{R} Legendary Creature — Avatar
-// Wizard, 2/3 (Vintage Cube, issue #7233). One card (CR 715.2c): the Adventure
+// Wizard, 2/3 (Vintage Cube, issue #7233). One card (CR 716.2c): the Adventure
 // half is the `insetSpell`, built into the `${id}#adventure` twin by
 // `cards/insetSpell.ts`.
 //   - "Whenever you cast a noncreature spell": the shared `spellCastTrigger`
@@ -54,8 +54,8 @@ export const gandalfGoblinsBane = defineCard(() => ({
             ],
         },
     ],
-    // CR 715.2 — the inset frame; `kind: "adventure"` makes the parent offer
-    // the cast option (CR 715.3).
+    // CR 716.2 — the inset frame; `kind: "adventure"` makes the parent offer
+    // the cast option (CR 716.3).
     insetSpell: {
         kind: "adventure",
         name: "Flameshape",

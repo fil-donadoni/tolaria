@@ -36,7 +36,7 @@ import { getPermanentManaValueCost } from "../cards/registry";
  *  A token that is not a copy has no mana cost (CR 111.3), so its value is 0
  *  (CR 202.3a) — the registered token definition's one-pip-per-colour cost is
  *  a rendering artefact, never a mana cost. A transformed nonmodal
- *  double-faced permanent reads its FRONT face's cost (CR 712.8e); see
+ *  double-faced permanent reads its FRONT face's cost (CR 712.6d); see
  *  `getPermanentManaValueCost`. The single authority for
  *  `MatchablePermanent.manaValue` (`PermanentFilter.manaValueAtLeast`). */
 export function permanentManaValue(card: CardInstanceState): number {

@@ -1,8 +1,8 @@
-// CR 701.42 / 712.4 (ADR 0161) — the card-level half of meld: which cards
+// CR 701.42 / 713.1 (ADR 0161) — the card-level half of meld: which cards
 // are meld cards, which two form a pair, and the registered twin a melded
 // permanent presents.
 //
-// A meld card is a flat `CardDefinition` (its FRONT face — CR 712.8a/712.8b
+// A meld card is a flat `CardDefinition` (its FRONT face — CR 713.5a/713.5b
 // leave only the front face's characteristics outside a melded permanent)
 // carrying `backFace.kind: "meld"`: the pair's COMBINED back face, declared
 // on BOTH halves. The declaration is the marker that says "I am a meld
@@ -14,7 +14,7 @@
 // The twin is registered under `${parentId}#meld` for each half, through
 // the ADR 0120 §2 seam (`preloadDefinitions`, `cards/registry.ts`) — never in
 // `catalogue.ts`'s `allCards`, so deck legality, the Limited pool,
-// `check:index` and `getAllCardNames` never see a third card (CR 712.4b:
+// `check:index` and `getAllCardNames` never see a third card (CR 713.1b:
 // the back face is no card of its own). A melded permanent presents the twin
 // of the half whose ability melded it; the two twins of one pair are
 // identical by construction, since both halves declare the same face.
@@ -27,7 +27,7 @@ import { parentIdOfTwin, twinDefinitionId } from "./twinId";
  *  in the shared twin namespace (`cards/twinId.ts`). */
 export const MELD_BACK_FACE_SUFFIX = "meld";
 
-/** CR 712.4 — `true` when `def` is a MELD card: its back face is half of a
+/** CR 713.1 — `true` when `def` is a MELD card: its back face is half of a
  *  meld pair's combined back face. */
 export function isMeldCard(def: CardDefinition | undefined): boolean {
     return def?.backFace !== undefined && backFaceKind(def.backFace) === "meld";
@@ -53,7 +53,7 @@ export function meldResultParentId(cardId: string): string | undefined {
         : undefined;
 }
 
-/** CR 712.8g — the twin definition a melded permanent presents: ONLY the
+/** CR 713.5c — the twin definition a melded permanent presents: ONLY the
  *  combined back face's characteristics. Its printed `manaCost` is absent
  *  (a combined back face has none); the melded permanent's mana value is the
  *  sum of its front faces' (`meldedManaValueCost`), read off the instance's
@@ -91,7 +91,7 @@ export function formMeldPair(
     return a.backFace!.name === b.backFace!.name;
 }
 
-/** CR 712.8g — "its mana value is the sum of the mana values of its front
+/** CR 713.5c — "its mana value is the sum of the mana values of its front
  *  faces": the two front costs merged pip by pip, so `manaValue` (CR 202.3)
  *  of the result is the sum of theirs. Mana VALUE only — a melded permanent
  *  has no mana cost to pay. A front face's variable `{X}` marker counts 0

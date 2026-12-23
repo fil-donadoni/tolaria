@@ -1,5 +1,5 @@
 // State designations modeled like emblems (issue #1199, #1305). A designation
-// is a game-state status a player holds — the Monarch (CR 725) and the City's
+// is a game-state status a player holds — the Monarch (CR 726) and the City's
 // Blessing (CR 702.131 Ascend) — rendered with a single canonical printed
 // MARKER-card art, exactly the way an emblem carries `EmblemDefinition.
 // imagePrintId` (resolved to a Scryfall image by `src/lib/images.ts`, with a
@@ -14,7 +14,7 @@
 // crowning card's Card ID as `StackItem.sourcePrintId` in
 // `buildMonarchDrawStackItem` (ADR 0140 §6, issue #4120) and the client's
 // token-art resolver picks the Token Print. When no themed source exists (a
-// CR 725.2 combat-damage steal, or a card with no Token Print of that name),
+// CR 726.2 combat-damage steal, or a card with no Token Print of that name),
 // the tile falls back to the global `imagePrintId` here.
 //
 // This is pure display data (no closures / engine imports), so both the engine
@@ -38,7 +38,7 @@ export interface StateDesignationDefinition {
     imagePrintFace?: "back";
 }
 
-/** CR 725 — The Monarch. Art: the "The Monarch" marker (Commander Masters
+/** CR 726 — The Monarch. Art: the "The Monarch" marker (Commander Masters
  *  printing `tcmm`). */
 export const MONARCH_DESIGNATION: StateDesignationDefinition = {
     id: "monarch",
@@ -75,7 +75,7 @@ export const SPEED_DESIGNATION: StateDesignationDefinition = {
     imagePrintId: "82613de6-ed37-48c1-8d2f-d91a3f496794",
 };
 
-/** CR 731 — Day and Night, the two faces of one marker card (Innistrad:
+/** CR 732 — Day and Night, the two faces of one marker card (Innistrad:
  *  Midnight Hunt printing `tmid`). A designation of the GAME, not of a player
  *  (`GameState.dayNight`): at most one tile on the board. */
 export const DAY_DESIGNATION: StateDesignationDefinition = {

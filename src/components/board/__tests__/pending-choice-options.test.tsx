@@ -26,7 +26,7 @@ const PRIMAL_CLAY_OPTIONS = [
     { id: "1-6-wall", label: "1/6 Wall (defender)" },
 ];
 
-describe("PendingChoiceOptions — the face a cast during resolution announces (CR 715.3 / 608.2g)", () => {
+describe("PendingChoiceOptions — the face a cast during resolution announces (CR 716.3 / 608.2g)", () => {
     it("renders the rows the real offer projects and answers with the face's id", () => {
         const giant = getCardByName("Bonecrusher Giant");
         const script = "test-dialog-cdr-face";

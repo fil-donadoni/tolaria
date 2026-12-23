@@ -1,5 +1,5 @@
-// Monarch designation (CR 725 / 720, issue #1199). Covers the four CR clauses:
-// 725.1/725.2 (at most one monarch, crowning reassigns and is idempotent),
+// Monarch designation (CR 726, issue #1199). Covers the four CR clauses:
+// 726.1/726.2 (at most one monarch, crowning reassigns and is idempotent),
 // the combat-damage steal (an immediate hook in `applyOneCombatDamage`,
 // phases.ts), the monarch's end-step DRAW (a real triggered ability that USES
 // THE STACK — pushed by `buildMonarchDrawStackItem`, resolved via
@@ -54,7 +54,7 @@ function libraryCard(id: string, ownerId: string): CardInstanceState {
     };
 }
 
-describe("Monarch — crowning (CR 720.1 / 720.2, issue #1199)", () => {
+describe("Monarch — crowning (CR 721.1 / 721.2, issue #1199)", () => {
     it("starts with no monarch", () => {
         const state = makeState({
             players: [makePlayer("p1"), makePlayer("p2")],
@@ -89,7 +89,7 @@ describe("Monarch — crowning (CR 720.1 / 720.2, issue #1199)", () => {
     });
 });
 
-describe("Monarch — combat-damage steal (CR 720.3, issue #1199)", () => {
+describe("Monarch — combat-damage steal (CR 721.3, issue #1199)", () => {
     it("a creature dealing combat damage to the monarch steals the designation for its controller", () => {
         const attacker = creature("atk", 3, 3, {
             controllerId: "p2",
@@ -164,14 +164,14 @@ describe("Monarch — combat-damage steal (CR 720.3, issue #1199)", () => {
             } as GameState["combat"],
         });
         // p1 is damaged but p2 (the attacker's controller) is already the
-        // monarch — CR 720.3 "unless that player is already the monarch".
+        // monarch — CR 721.3 "unless that player is already the monarch".
         becomeMonarch(state, "p2");
         applyAllCombatDamage(state, {});
         expect(state.monarchId).toBe("p2");
     });
 });
 
-describe("Monarch — end-step draw (CR 725.2, issue #1199)", () => {
+describe("Monarch — end-step draw (CR 726.2, issue #1199)", () => {
     it("goes on the STACK as a triggered ability, and draws only once it resolves", () => {
         const state = makeState({
             phase: "POSTCOMBAT_MAIN",
@@ -189,7 +189,7 @@ describe("Monarch — end-step draw (CR 725.2, issue #1199)", () => {
         advancePhase(state);
 
         // The draw is a responantable triggered ability — it is on the stack,
-        // NOT yet drawn (CR 725.2). Priority is with the active player.
+        // NOT yet drawn (CR 726.2). Priority is with the active player.
         expect(state.phase).toBe("END_STEP");
         expect(state.stack).toHaveLength(1);
         expect(state.stack[0].castById).toBe("p1");
@@ -326,7 +326,7 @@ describe("Monarch — end-step draw (CR 725.2, issue #1199)", () => {
     });
 
     it("falls back to the global marker art when the crown was stolen in combat (no card source, #1305)", () => {
-        // A CR 720.3 combat-damage steal crowns with no card source, so the
+        // A CR 721.3 combat-damage steal crowns with no card source, so the
         // themed source is cleared and the tile uses the global marker.
         const state = makeState({
             phase: "POSTCOMBAT_MAIN",
@@ -347,7 +347,7 @@ describe("Monarch — end-step draw (CR 725.2, issue #1199)", () => {
     });
 });
 
-describe("Monarch — Palace Jailer's exile-until-monarch-changes primitive (CR 720, issue #1199)", () => {
+describe("Monarch — Palace Jailer's exile-until-monarch-changes primitive (CR 721, issue #1199)", () => {
     it("exiles the target and arms a watch keyed to the exiler's controller", () => {
         const victim = creature("victim", 2, 2, {
             controllerId: "p2",

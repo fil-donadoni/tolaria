@@ -20,9 +20,9 @@ const FRONT_ID = "00000000-0000-4000-8000-0000000000aa";
 const FRONT = "Meld Front Half";
 const COMBINED = "Meld Combined Colossus";
 
-/** Issue #7640, CR 712.19 — the combined back face name is choosable on both
- *  doors (candidate list, submit gate) yet resolves to no card (CR 712.4b). */
-describe("a meld pair's combined name in the name-choice domain (CR 712.19)", () => {
+/** Issue #7640, CR 713.9 — the combined back face name is choosable on both
+ *  doors (candidate list, submit gate) yet resolves to no card (CR 713.1b). */
+describe("a meld pair's combined name in the name-choice domain (CR 713.9)", () => {
     registerCompiledShard(
         {
             key: "meld-test",

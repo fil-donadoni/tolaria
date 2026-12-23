@@ -1,5 +1,5 @@
-// Preparation (CR 722) in the compiler: the `prepare` layout, the
-// "enters prepared" entry rider (CR 722.3a) and the flicker the first
+// Preparation (CR 723) in the compiler: the `prepare` layout, the
+// "enters prepared" entry rider (CR 723.3a) and the flicker the first
 // preparation card's prepare spell prints (CR 400.7).
 //
 //  1. GOLDEN — real corpus cards compiled whole equal the full Compiled
@@ -55,7 +55,7 @@ function instant(oracleText: string): OracleCard {
     });
 }
 
-describe("CR 722 — the prepare layout and the enters-prepared rider (golden)", () => {
+describe("CR 723 — the prepare layout and the enters-prepared rider (golden)", () => {
     it('Skycoach Conductor // All Aboard compiles whole: the card, `entersPrepared`, and the inset spell as `kind: "prepare"`', () => {
         const outcome = compileCard(SKYCOACH_CONDUCTOR);
         expect(outcome.state).toBe("ready");

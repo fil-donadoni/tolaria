@@ -320,7 +320,7 @@ describe("rolloutProbeCandidates (ADR 0184, issue #10473)", () => {
             });
         }
 
-        /** p2's turn, controlled by p1 (CR 723.5). */
+        /** p2's turn, controlled by p1 (CR 724.5). */
         function controlledBoltBoard(): GameState {
             const state = boltBoard("p2");
             state.turnControls = [
@@ -373,10 +373,10 @@ describe("rolloutProbeCandidates (ADR 0184, issue #10473)", () => {
             }
         });
 
-        // CR 723.5 — the controller decides what the controlled player's
+        // CR 724.5 — the controller decides what the controlled player's
         // spells target: on p2's turn controlled by p1, the kept Bolt is the
         // one aimed at p2's own side, p1's interest.
-        it("reads the mover's Acting Player on a controlled turn (CR 723.5)", () => {
+        it("reads the mover's Acting Player on a controlled turn (CR 724.5)", () => {
             expect(keptSides(controlledBoltBoard(), true)).toEqual(["p2"]);
         });
     });

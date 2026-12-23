@@ -1,6 +1,6 @@
 // The position the admin disagreement review draws as the real board
 // (issue #11452): the Verdict's spec AFTER its setup steps, projected as the
-// deciding seat saw it (CR 723.4 — its hand an information seat's) for a
+// deciding seat saw it (CR 724.4 — its hand an information seat's) for a
 // viewer who acts for nobody, so no card carries an affordance.
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../cards";
@@ -78,7 +78,7 @@ describe("verdictPositionView (issue #11452)", () => {
     });
 
     // A Deep-Cavern Bat trigger mid-resolution: the deciding seat looks at
-    // the other seat's hand and picks a card from it. CR 723.4 — what the
+    // the other seat's hand and picks a card from it. CR 724.4 — what the
     // deciding seat sees is visible to the spectator holding its information.
     const BAT_SPEC: ScenarioSpec = {
         cards: [

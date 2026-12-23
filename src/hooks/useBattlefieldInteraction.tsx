@@ -182,7 +182,7 @@ export function useBattlefieldInteraction(player: Player) {
     // from the engine's own `computeOwedPlayerIds`, so a non-active
     // combat-damage assigner still counts and the solo seat follows the one
     // the viewer is acting for.
-    // A seat another player controls owes nothing itself (CR 723.5).
+    // A seat another player controls owes nothing itself (CR 724.5).
     // Under a Focused Choice the board is look-only: the choice is owed, but no
     // permanent is part of its answer (issue #11648).
     const viewerOwes =
@@ -1538,7 +1538,7 @@ export function useBattlefieldInteraction(player: Player) {
         // tapping several sources toward one cost is a legitimate burst of
         // concurrent dispatches.
         if (hasPendingGameIntent()) return;
-        // CR 732.2a — the plain activation is a choice a shortcut can name.
+        // CR 733.2a — the plain activation is a choice a shortcut can name.
         recordShortcutStep(
             { kind: "activate-ability", cardInstanceId, abilityId },
             game.stackCount === 0

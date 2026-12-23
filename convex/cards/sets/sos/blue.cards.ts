@@ -7,7 +7,7 @@
 import { FRACTAL_TOKEN } from "../../sharedTokens";
 import { defineCard } from "../../types";
 
-// Jadzi, Steward of Fate // Oracle's Gift is one card (CR 722.2c), the
+// Jadzi, Steward of Fate // Oracle's Gift is one card (CR 723.2c), the
 // Skycoach Conductor shape: `entersPrepared` + a prepare `insetSpell`.
 //
 // Oracle's Gift is {X}{X}{U} (`xFactor: 2`, CR 107.3): X tokens, then X +1/+1

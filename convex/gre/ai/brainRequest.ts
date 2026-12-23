@@ -148,7 +148,7 @@ export function handleBrainRequest(
         // `library.known[]` can be restored as `knownTo` and survive
         // determinization (issue #1524).
         const root = projectedToGameState(state, deckKnowledge, botId);
-        // CR 723.5 (ADR 0181) — the decision is for a seat the Bot CONTROLS
+        // CR 724.5 (ADR 0181) — the decision is for a seat the Bot CONTROLS
         // this turn: no tree, the controlled seat's moves read one ply ahead
         // in the Bot's interest (`controlledSeatPick`). No repetition record:
         // the history is the Bot's own seat's.

@@ -560,10 +560,10 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 723.1 — "You control target player during that player's next
+           * CR 724.1 — "You control target player during that player's next
            * turn": `player` is the one whose next turn the controller
            * decides. Only the announced-player subject with that exact span
-           * is read; "gain control of", a limited duration (CR 723.2) and a
+           * is read; "gain control of", a limited duration (CR 724.2) and a
            * rider on the turn ("After that turn, …") are other instructions.
            */
           readonly frame: "controlNextTurn";
@@ -677,7 +677,7 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 725.1 — "you become the monarch": the controller takes the
+           * CR 726.1 — "you become the monarch": the controller takes the
            * designation. Only the bare "you" subject is read; "target
            * opponent becomes the monarch" earns the wider subject when a
            * card prints it standalone.
@@ -850,7 +850,7 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 722.3a — "<this permanent> becomes prepared": the permanent the
+           * CR 723.3a — "<this permanent> becomes prepared": the permanent the
            * ability is printed on gains the prepared designation. Self only —
            * no printed card prepares another permanent.
            */
@@ -916,7 +916,7 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 712.14a + CR 400.7 — "Exile <this permanent>, then return it to
+           * CR 712.11a + CR 400.7 — "Exile <this permanent>, then return it to
            * the battlefield transformed under <controller>'s control": read
            * whole, because nothing may be interposed between the two legs and
            * what returns is a new object showing its back face. Self only: the
@@ -1638,7 +1638,7 @@ export function frameOf(span: string): FrameName | null {
 }
 
 /**
- * CR 712.14a — the printed shape of the `exileReturnTransformed` frame: the
+ * CR 712.11a — the printed shape of the `exileReturnTransformed` frame: the
  * exiled phrase, the delay, the returned pronoun, the control wording.
  */
 const EXILE_RETURN_TRANSFORMED =
@@ -1711,7 +1711,7 @@ const EARTHBENT_LAND = "target land you control";
  * is <quantity>" (CR 107.3): the tail defining X is the shared one.
  */
 const EMPOWER_JACE = /^empower jace (\S+?)(?:, where X is (.+))?$/i;
-/** CR 725.1 — the whole sentence, nothing trailing. */
+/** CR 726.1 — the whole sentence, nothing trailing. */
 const BECOME_MONARCH = "you become the monarch";
 /** CR 104.2b — the whole sentence, nothing trailing. */
 const WIN_GAME = "you win the game";
@@ -1767,7 +1767,7 @@ const PLAYER_COUNTERS =
 /** CR 500.7 — the one extra-turn spelling per subject; nothing trails "this one". */
 const EXTRA_TURN =
     /^(?:(take)|(you take|target player takes)) an extra turn after this one$/;
-/** CR 723.1 — the one player-control spelling; nothing trails "next turn". */
+/** CR 724.1 — the one player-control spelling; nothing trails "next turn". */
 const CONTROL_NEXT_TURN =
     /^you control (target player|target opponent) during that player's next turn$/;
 /** CR 119.7 — the life-gain lock, game-long (CR 611.2a) or "this turn"
@@ -3050,7 +3050,7 @@ function readLoseAbilityFrame(
 }
 
 /**
- * CR 712.14a — one `exileReturnTransformed` member, or why it is refused. A
+ * CR 712.11a — one `exileReturnTransformed` member, or why it is refused. A
  * control wording the shape does not name, or a possessive disagreeing with
  * the returned pronoun, refuses rather than falling to the owner default.
  */
@@ -3354,8 +3354,8 @@ function readMember(
         };
     }
     if (opensFrame("controlNextTurn", lower)) {
-        // CR 723.1 — "during that player's next turn" ends the instruction:
-        // another duration (CR 723.2) is a different effect.
+        // CR 724.1 — "during that player's next turn" ends the instruction:
+        // another duration (CR 724.2) is a different effect.
         const controlled = lower.match(CONTROL_NEXT_TURN);
         if (controlled === null)
             return {
@@ -4036,7 +4036,7 @@ function voteCandidates(
  * card and a Plains card" reaches the descriptor whole and is refused there.
  */
 function splitMembers(body: string): string[] {
-    // CR 712.14a — the exile and its transformed return are ONE member: the
+    // CR 712.11a — the exile and its transformed return are ONE member: the
     // ", then" inside it is the clause's own, never a join of two instructions.
     if (frameOf(body) === "exileReturnTransformed") return [body];
     // CR 113.1a — a quoted ability is the granted ability's own text: its

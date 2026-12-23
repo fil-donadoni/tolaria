@@ -1,5 +1,5 @@
 // bro — Mishra, Lost to Phyrexia: the combined back face of the meld pair
-// Phyrexian Dragon Engine + Mishra, Claimed by Gix (CR 712.4a). Declared here
+// Phyrexian Dragon Engine + Mishra, Claimed by Gix (CR 713.1a). Declared here
 // because BOTH halves declare it and CR 701.42b reads the two declarations
 // against each other; each half registers it as its own `#meld` twin (ADR 0161).
 //

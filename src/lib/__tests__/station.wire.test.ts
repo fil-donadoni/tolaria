@@ -1,11 +1,11 @@
-// Frontend wiring for Station (CR 702.184) and station symbols (CR 721.2) —
+// Frontend wiring for Station (CR 702.184) and station symbols (CR 722.2) —
 // issue #10528.
 //
 // Full path GRE → wire → client: the board is projected by the REAL
 // `projectPublicState`, and the client reads it through its own helpers —
-// `effectivePower` / `effectiveToughness` for the CR 721.2b P/T box and
+// `effectivePower` / `effectiveToughness` for the CR 722.2b P/T box and
 // `getStackAbilities` for the activation affordance (the station ability, and
-// a striation's ability only at N+ charge counters, CR 721.2a).
+// a striation's ability only at N+ charge counters, CR 722.2a).
 
 import { describe, expect, it } from "vitest";
 import { projectPublicState } from "@convex/gameProjections";
@@ -68,8 +68,8 @@ function offered(charge: number): string[] {
     );
 }
 
-describe("Station on the client (CR 702.184 / 721.2)", () => {
-    it("reads the P/T box's base power and toughness at N+ (CR 721.2b)", () => {
+describe("Station on the client (CR 702.184 / 722.2)", () => {
+    it("reads the P/T box's base power and toughness at N+ (CR 722.2b)", () => {
         const { wire, ship } = wireBoard(5);
         const players = wire.players as unknown as Parameters<
             typeof effectivePower
@@ -95,12 +95,12 @@ describe("Station on the client (CR 702.184 / 721.2)", () => {
         ).toBe(6);
     });
 
-    it("offers the station ability at any charge (CR 721.4)", () => {
+    it("offers the station ability at any charge (CR 722.4)", () => {
         expect(offered(0)).toContain("station");
         expect(offered(9)).toContain("station");
     });
 
-    it("offers a striation's activated ability only at N+ (CR 721.2a)", () => {
+    it("offers a striation's activated ability only at N+ (CR 722.2a)", () => {
         expect(offered(1)).not.toContain("test-station-draw");
         expect(offered(2)).toContain("test-station-draw");
     });
