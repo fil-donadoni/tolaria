@@ -20051,6 +20051,7 @@
         {"id":"605.3a","line":"/** CR 113.1b / 605.3a (issue #2903) — pay a PLAYER-level granted ability","sites":1,"status":"confirmed","ruleHash":"815b98f7997a3391"},
         {"id":"702.33c","line":"it(\"Multikicker paid N times is N kicks, not one (CR 702.33c/d)\", () => {","sites":1,"status":"baseline"},
         {"id":"103.4","line":"* CR 119.1 + CR 103.4 — \"if your life total is less than or equal to half","sites":1,"status":"confirmed","ruleHash":"5a5aeff70ff9709b"},
+        {"id":"702.145b","line":"// would be a transform (CR 702.145b).","sites":1,"status":"confirmed","ruleHash":"5b0849abbfbc15df"},
         {"id":"401.4","line":"// CR 401.4 / 701.23: while the viewer is the chooser of an active","sites":1,"status":"baseline"},
         {"id":"612","line":"// all instances of one color word with another.\" (CR 612 text-changing effect,","sites":1,"status":"baseline"},
         {"id":"113.7a","line":"// Bounce the land — CR 113.7a / 608.2h: the link SURVIVES the departure.","sites":1,"status":"baseline"},
