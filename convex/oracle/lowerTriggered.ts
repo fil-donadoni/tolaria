@@ -454,6 +454,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "became-monstrous", scope: "self" };
         case "transforms":
             return { kind: "transforms" };
+        case "door-unlocked":
+            return { kind: "door-unlocked" };
         case "becomes-attached":
             return { kind: "became-attached", hostType: head.hostType };
         case "becomes-tapped":

@@ -239,6 +239,17 @@ export const EVENT_FIELD_KINDS: {
         permanentId: "object",
         controllerId: "player",
     },
+    // CR 709.5h — the permanent was just given a door's unlocked designation.
+    PERMANENT_HALF_UNLOCKED: {
+        permanentId: "object",
+        controllerId: "player",
+        side: "scalar",
+    },
+    // CR 709.5i — the permanent now holds both unlocked designations.
+    PERMANENT_FULLY_UNLOCKED: {
+        permanentId: "object",
+        controllerId: "player",
+    },
     // CR 702.134c — the mentor may have left the battlefield; the name-and-seat
     // walk refuses an object it cannot name.
     CREATURE_MENTORED: {

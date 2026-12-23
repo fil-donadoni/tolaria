@@ -78,6 +78,7 @@ import { hasMaxSpeed } from "../gre/speed";
 import { manaAddedByAbilityThisTurn } from "../gre/manaAddedByAbility";
 import { attackerUnblockedTrigger } from "./abilities/triggers/attackerUnblockedTrigger";
 import { becameTargetTrigger } from "./abilities/triggers/becameTargetTrigger";
+import { doorUnlockedTrigger } from "./abilities/triggers/doorUnlockedTrigger";
 import { transformsTrigger } from "./abilities/triggers/transformsTrigger";
 import { becameAttachedTrigger } from "./abilities/triggers/becameAttachedTrigger";
 import { turnedFaceUpTrigger } from "./abilities/triggers/turnedFaceUpTrigger";
@@ -1208,6 +1209,12 @@ export type TriggerHead =
     /** CR 708.8 — "when this creature is turned face up". Self only. */
     | { readonly kind: "turned-face-up" }
     | { readonly kind: "transforms" }
+    /** CR 709.5h — "when you unlock this door" (`doorUnlockedTrigger`):
+     *  the source was given the unlocked designation of `door`, the half the
+     *  ability is printed on. The compiled half carries no `door`; the split
+     *  derivation stamps it as it merges the half's text
+     *  (`cards/splitCard.ts`), so every presented definition names it. */
+    | { readonly kind: "door-unlocked"; readonly door?: "left" | "right" }
     /** CR 701.37a — "when this creature becomes monstrous"
      *  (`becameMonstrousTrigger`): the transition only, so once per object
      *  (CR 701.37b); the shared permanent scope reads the permanent that
@@ -3020,6 +3027,11 @@ function resolveTriggerHead(
             return becameMonstrousTrigger({ ...common, scope: head.scope });
         case "transforms":
             return transformsTrigger(common);
+        case "door-unlocked":
+            return doorUnlockedTrigger({
+                ...common,
+                ...(head.door !== undefined ? { door: head.door } : {}),
+            });
         case "became-attached":
             return becameAttachedTrigger({
                 ...common,

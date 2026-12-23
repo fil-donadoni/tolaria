@@ -553,6 +553,14 @@ export type TriggerHeadIR =
       }
     | { readonly kind: "transforms" }
     /**
+     * CR 709.5h — "when you unlock this door": the permanent split card
+     * carrying the ability is given the unlocked designation of the half the
+     * ability is printed on. Which half that is, the head does not know: the
+     * split derivation names it when it merges the half's text
+     * (`cards/splitCard.ts`).
+     */
+    | { readonly kind: "door-unlocked" }
+    /**
      * CR 701.3a — "whenever this Equipment becomes attached to a creature":
      * the source itself became attached to a host that is a creature (Equip,
      * Reconfigure, an attach effect, or an entry already attached). Self only;
@@ -870,6 +878,10 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever you attack",
         { kind: "attacks", scope: "yours", oneOrMore: true },
     ],
+    // CR 709.5h — a door of the Room printing the ability was given its
+    // unlocked designation: the entry with a cast door, the unlock special
+    // action or an unlock effect alike.
+    ["when you unlock this door", { kind: "door-unlocked" }],
     [
         "whenever you attack with one or more creatures",
         { kind: "attacks", scope: "yours", oneOrMore: true },
@@ -1826,6 +1838,10 @@ export function headPronounReferent(
         // CR 701.27e — the permanent that transformed is the source itself.
         case "transforms":
             return "source";
+        // CR 709.5h — the head names the Room, but a door's body says "this
+        // Room" for it; an "it" there names something the body introduced.
+        case "door-unlocked":
+            return null;
         // CR 701.3a — the head names two objects, the attachment (the source)
         // and the creature it became attached to; "it" would be a guess
         // between them, so it stays unread ("that creature" names the host).

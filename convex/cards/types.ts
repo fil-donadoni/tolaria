@@ -3928,6 +3928,10 @@ export interface SplitHalf {
     compiledStaticEffects?: CompiledStaticEffect[];
     triggerDescriptors?: AuthoredTriggerDescriptor[];
     activatedAbilities?: ActivatedAbility[];
+    /** CR 709.5 — a half's graveyard play permission (ADR 0093), the
+     *  permanent's only while that half is unlocked. One record per
+     *  definition, so at most one half of a card carries it. */
+    graveyardPlayPermission?: GraveyardPlayPermission;
 }
 
 /** JSON-pure subset of {@link CardBackFace} for the `createToken` Effect
@@ -13479,6 +13483,8 @@ export type GameEventType =
     | "CREATURE_ENLISTED"
     | "PERMANENT_TURNED_FACE_UP"
     | "PERMANENT_TRANSFORMED"
+    | "PERMANENT_HALF_UNLOCKED"
+    | "PERMANENT_FULLY_UNLOCKED"
     | "ABILITY_ACTIVATED"
     | "STATE_CHECK"
     | "TRIGGER_FIZZLED"
@@ -14102,6 +14108,29 @@ export interface PermanentTurnedFaceUpEvent {
  *  and CR 701.27b keeps a turn-up apart from a transform. */
 export interface PermanentTransformedEvent {
     type: "PERMANENT_TRANSFORMED";
+    permanentId: string;
+    controllerId: string;
+}
+
+/** CR 709.5h — a permanent split card was given the unlocked designation of
+ *  `side`, "regardless of whether it was given that designation while
+ *  entering the battlefield or after entering the battlefield". Queued by the
+ *  one designation-grant emitter (`queueUnlockDesignationEvents`,
+ *  gre/unlock.ts) for the CR 709.5d entry, the CR 709.5e special action and a
+ *  CR 709.5f unlock effect alike; a CR 709.5g lock queues nothing. */
+export interface PermanentHalfUnlockedEvent {
+    type: "PERMANENT_HALF_UNLOCKED";
+    permanentId: string;
+    controllerId: string;
+    side: "left" | "right";
+}
+
+/** CR 709.5i — a permanent split card "has one of the two unlocked
+ *  designations and gets the other, or … has neither designation and gains
+ *  both": queued by the same emitter as {@link PermanentHalfUnlockedEvent},
+ *  after it, only when the grant completes the pair. */
+export interface PermanentFullyUnlockedEvent {
+    type: "PERMANENT_FULLY_UNLOCKED";
     permanentId: string;
     controllerId: string;
 }
@@ -15026,6 +15055,8 @@ export type GameEvent =
     | CreatureEnlistedEvent
     | PermanentTurnedFaceUpEvent
     | PermanentTransformedEvent
+    | PermanentHalfUnlockedEvent
+    | PermanentFullyUnlockedEvent
     | AbilityActivatedEvent
     | StateCheckEvent
     | TriggerFizzledEvent

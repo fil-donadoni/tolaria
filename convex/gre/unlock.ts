@@ -28,11 +28,10 @@ import {
     type SplitHalfSide,
     unlockedSidesOfPresentedId,
 } from "../cards/splitCard";
-import type { CardDefinition, ManaCost } from "../cards/types";
+import type { CardDefinition, GameEvent, ManaCost } from "../cards/types";
 import type { AutoTapPlan } from "./autoTap";
 import { withdrawFullText } from "./fullText";
 import { rebuildCopiableValuesAndReplayOverlays } from "./identitySwap";
-import type { LayerStateView } from "./layers";
 import { isSorceryTimingFor } from "./phases";
 import { checkStateBasedActionsAfterSpecialAction } from "./sba";
 import {
@@ -179,7 +178,7 @@ export function unlockableHalves(
  *  for a permanent that is not a permanent split card, or whose lock state
  *  already is `unlocked`. Returns whether the presented id changed. */
 export function setUnlockedHalves(
-    state: LayerStateView,
+    state: GameState,
     card: CardInstanceState,
     unlocked: readonly SplitHalfSide[]
 ): boolean {
@@ -200,12 +199,52 @@ export function setUnlockedHalves(
         toughness: def.toughness,
         staticAbilities: (def.staticAbilities ?? []).slice(),
     });
+    queueUnlockDesignationEvents(state, card, lock.unlocked);
     return true;
+}
+
+/** CR 709.5h / 709.5i — THE one emitter of the unlock events (ADR 0123 §5).
+ *  Compares the designations `card` held BEFORE (`before`; `[]` for a
+ *  permanent entering the battlefield) with the ones its presented id names
+ *  now, and queues one `PERMANENT_HALF_UNLOCKED` per door GAINED — "regardless
+ *  of whether it was given that designation while entering the battlefield or
+ *  after" (CR 709.5h) — then `PERMANENT_FULLY_UNLOCKED` when the permanent now
+ *  holds both and did not before (CR 709.5i). A lost designation (CR 709.5g)
+ *  queues nothing: no rule names a lock trigger.
+ *
+ *  Called at the two places the presented id gains a designation: the
+ *  in-place swap ({@link setUnlockedHalves} — the special action and the
+ *  unlock effects) and the CR 709.5d entry (`state.ts`). Never from the action
+ *  that caused the grant. */
+export function queueUnlockDesignationEvents(
+    state: GameState,
+    card: CardInstanceState,
+    before: readonly SplitHalfSide[]
+): void {
+    const after = unlockedHalvesOf(card);
+    const gained = after.filter((side) => !before.includes(side));
+    if (gained.length === 0) return;
+    const events: GameEvent[] = gained.map((side) => ({
+        type: "PERMANENT_HALF_UNLOCKED",
+        permanentId: card.id,
+        controllerId: card.controllerId,
+        side,
+    }));
+    // A door was gained, so the pre-state lacked one: holding both now is
+    // CR 709.5i's "gets the other" or "gains both".
+    if (after.length === SPLIT_HALF_SIDES.length) {
+        events.push({
+            type: "PERMANENT_FULLY_UNLOCKED",
+            permanentId: card.id,
+            controllerId: card.controllerId,
+        });
+    }
+    state.pendingEvents = (state.pendingEvents ?? []).concat(events);
 }
 
 /** CR 709.5e/5f — give `card` the unlocked designation of `side`. */
 export function unlockHalfOf(
-    state: LayerStateView,
+    state: GameState,
     card: CardInstanceState,
     side: SplitHalfSide
 ): boolean {
@@ -216,7 +255,7 @@ export function unlockHalfOf(
 
 /** CR 709.5g — `card` loses the unlocked designation of `side`. */
 export function lockHalfOf(
-    state: LayerStateView,
+    state: GameState,
     card: CardInstanceState,
     side: SplitHalfSide
 ): boolean {

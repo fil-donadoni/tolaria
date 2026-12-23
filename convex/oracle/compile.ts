@@ -323,6 +323,7 @@ const SPLIT_HALF_BATTLEFIELD_FIELD_LIST = [
     "compiledStaticEffects",
     "triggerDescriptors",
     "activatedAbilities",
+    "graveyardPlayPermission",
 ] as const;
 const SPLIT_HALF_BATTLEFIELD_FIELDS = new Set<string>(
     SPLIT_HALF_BATTLEFIELD_FIELD_LIST
@@ -357,6 +358,27 @@ const INSET_SPELL_FIELDS = new Set<string>([
 ]);
 
 export function compileCard(card: OracleCard): CompileOutcome {
+    const outcome = compileCardBody(card);
+    // CR 709.5h — "this door" is a half of a permanent split card; on any
+    // other layout the head has no door to name, so it is refused rather than
+    // shipped as a trigger that can never fire.
+    if (
+        outcome.state !== "unparsed" &&
+        card.layout !== SPLIT_LAYOUT &&
+        JSON.stringify(outcome.definition).includes('"kind":"door-unlocked"')
+    ) {
+        return unparsed([
+            {
+                line: card.oracleText,
+                fragment: "When you unlock this door",
+                reason: '"this door" names a half of a permanent split card (CR 709.5h); this card has none',
+            },
+        ]);
+    }
+    return outcome;
+}
+
+function compileCardBody(card: OracleCard): CompileOutcome {
     const layout = card.layout ?? "normal";
     const insetKind = SUPPORTED_INSET_LAYOUTS[layout];
     if (insetKind !== undefined) return compileInsetLayout(card, insetKind);
@@ -1292,7 +1314,7 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
         f.oracleText.split("\n").some((line) => FUSE_LINE.test(line))
     );
     const compiled = faces.map((face) =>
-        compileCard(
+        compileCardBody(
             faceAsOracleCard(card, {
                 ...face,
                 oracleText: face.oracleText
@@ -1338,6 +1360,17 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
                 : {}),
             ...pickBattlefieldFields(half),
         });
+    }
+    // ADR 0093 — a definition holds ONE graveyard play permission record, so
+    // two halves each printing one have nothing to merge into.
+    if (halves.every((h) => h.graveyardPlayPermission !== undefined)) {
+        return unparsed([
+            {
+                line: faces[1].oracleText,
+                fragment: faces[1].oracleText,
+                reason: "both split halves carry a graveyardPlayPermission; a definition holds one (ADR 0093)",
+            },
+        ]);
     }
     // CR 702.102d — a fused split spell follows the left half's instructions
     // and then the right half's; halves whose scripts cannot be concatenated

@@ -400,6 +400,12 @@ const declaresIndexedStatic = (
 ): boolean => {
     if (indexed.has(cardId)) return true;
     if (registry.has(cardId)) return false;
+    // CR 709.5 — a lock-state id is synthesized on lookup and never
+    // registered, so it is never indexed itself. Its fields are a subset of
+    // its parent's (the unlocked halves' text, ADR 0123 §2), so the parent's
+    // membership answers: a stale TRUE for a locked door, never a stale FALSE.
+    const lockState = lockStateOfDefinitionId(cardId);
+    if (lockState) return declaresIndexedStatic(lockState.parentId, indexed);
     tryGetDefinition(cardId);
     return indexed.has(cardId);
 };
