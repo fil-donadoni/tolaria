@@ -309,7 +309,7 @@ describe("forced-pass fast path: lockstep against the unconditional path", () =>
 });
 
 describe("onlyPassIsLegal names every move source of the priority window", () => {
-    it("the ordinary window of `enumerateMoves` has the twenty-four `moves.push` sites the probe was written against", () => {
+    it("the ordinary window of `enumerateMoves` has the twenty-five `moves.push` sites the probe was written against", () => {
         const source = readFileSync(
             fileURLToPath(new URL("../moves.ts", import.meta.url)),
             "utf8"
@@ -326,8 +326,10 @@ describe("onlyPassIsLegal names every move source of the priority window", () =>
         // activation the same window enumerates: whatever rules the
         // activation out rules the loop out. Twenty-four since the
         // exile-source activation scan (`onlyPassIsLegal`'s own-exile loop).
+        // Twenty-five since the CR 709.5e unlock special action
+        // (`onlyPassIsLegal` asks `unlockableHalves`).
         expect(source.slice(start, end).split("moves.push(").length - 1).toBe(
-            24
+            25
         );
     });
 });
