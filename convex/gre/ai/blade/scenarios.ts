@@ -29673,10 +29673,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // entering makes unblockable for the turn, and an opponent holding
         // the artifact makers to do it before combat. Elking it is the only
         // line that survives the swing. 8 life, not the Verdict's 4: at 4 the
-        // thopters' chip damage kills the elk line too, and on a jittered
-        // vector its lead fell inside the tie window (issue #14095). Reduced from the Verdict `v1-93cf5f1f8e91…`,
-        // since retired (its spec lacks the monarch, issue #13839); this
-        // entry stands on its own board.
+        // elk line's own rollouts lose often enough that, on a jittered
+        // vector, its lead over Sylvan Safekeeper fell inside the tie window.
+        // Reduced from the Verdict `v1-93cf5f1f8e91…`, since retired (its
+        // spec lacks the monarch, issue #13839); this entry stands on its
+        // own board.
         label: "lethal next turn: Oko elks the attacker an artifact makes unblockable",
         classification: { kind: "absolute" },
         spec: {
