@@ -783,6 +783,7 @@ export function buildPendingActivation(opts: {
     grantedAbilityOrigin?: GrantedAbilityOrigin;
     fromGraveyard?: boolean;
     fromHand?: boolean;
+    fromExile?: boolean;
     /** Unified filtered-sacrifice choice (own cost + static Drought), built by
      *  the caller which has `state` (CR 701.21a). */
     sacrificeSelection?: SacrificeSelection;
@@ -800,6 +801,7 @@ export function buildPendingActivation(opts: {
         cardInstanceId: opts.cardInstanceId,
         ...(opts.fromGraveyard ? { fromGraveyard: true } : {}),
         ...(opts.fromHand ? { fromHand: true } : {}),
+        ...(opts.fromExile ? { fromExile: true } : {}),
         abilityId: opts.abilityId,
         ...announcedModeFields(opts),
         manaCost: opts.manaCost ?? {},
@@ -914,6 +916,9 @@ export function buildPendingActivation(opts: {
                   discardFilterChoice: {
                       filter: ability.cost.discardFilter.filter,
                       count: ability.cost.discardFilter.count,
+                      ...(ability.cost.discardFilter.action
+                          ? { action: ability.cost.discardFilter.action }
+                          : {}),
                   },
               }
             : {}),
@@ -1045,7 +1050,8 @@ function findActivationSource(
  *     mid-payment still reads as gone instead of resurrecting from its
  *     graveyard;
  *   - CR 113.6 / 702.29a — the activator's hand, only under `fromHand`
- *     (Cycling), for the same reason.
+ *     (Cycling), for the same reason;
+ *   - CR 113.6b / 602.2 — the activator's exile zone, only under `fromExile`.
  *
  *  Extracted (issue #2944) because two callers now need it BEFORE they spend
  *  anything: the commit path's mana-coverage check and `autoTapForPayment`'s
@@ -1059,6 +1065,7 @@ export function findPendingActivationSource(
         cardInstanceId: string;
         fromGraveyard?: boolean;
         fromHand?: boolean;
+        fromExile?: boolean;
     }
 ): CardInstanceState | undefined {
     const pList = state.players;
@@ -1077,6 +1084,12 @@ export function findPendingActivationSource(
     }
     if (pa.fromHand) {
         const found = player.hand.find((c) => c.id === pa.cardInstanceId);
+        if (found) return found;
+    }
+    // CR 113.6b / 602.2 — the activator's own exile zone, only under
+    // `fromExile` (a granted `activateFromExile` ability).
+    if (pa.fromExile) {
+        const found = player.exile.find((c) => c.id === pa.cardInstanceId);
         if (found) return found;
     }
     return undefined;
@@ -1410,7 +1423,13 @@ function commitPendingActivationNow(
         const idList = pa.discardFilterChoice.pickedCardIds;
         for (let i = 0; i < idList.length; i++) {
             const id = idList[i];
-            discardToGraveyard(state, playerId, id, { kind: "cost" });
+            if (pa.discardFilterChoice.action === "exile") {
+                // CR 701.13 — "Exile a card from your hand" (Q, Stacking the
+                // Deck): the same chosen-hand-card leg, paid to exile.
+                exileHandOrGraveyardCard(state, player, id, "hand");
+            } else {
+                discardToGraveyard(state, playerId, id, { kind: "cost" });
+            }
         }
     }
     // CR 602.1 / 118.5 / 701.21a — execute the player-chosen filtered
@@ -2528,6 +2547,18 @@ export function activateAbilityOnState(
             fromHand = true;
         }
     }
+    // CR 113.6b / 602.2 — an exile-source activated ability (a card granted
+    // "Activate only if this card is exiled", Q, Stacking the Deck). Only the
+    // activator's OWN exile zone is searched: an exiled card has no
+    // controller, and the activator is the player who owns it.
+    let fromExile = false;
+    if (!card) {
+        const found = player.exile.find((c) => c.id === args.cardInstanceId);
+        if (found) {
+            card = found;
+            fromExile = true;
+        }
+    }
     if (!card) throw new Error("Card not on battlefield");
 
     const cardId = (card.card as { id?: string }).id;
@@ -2560,7 +2591,21 @@ export function activateAbilityOnState(
         if (card.ownerId !== args.playerId) {
             throw new Error("You do not own this card");
         }
-    } else if (ability.activateFromHand || ability.activateFromGraveyard) {
+    } else if (fromExile) {
+        // CR 113.6b / 602.2 — the source is in exile: legal only for an
+        // ability that opts in via `activateFromExile`, and only the card's
+        // owner may activate it (an exiled card has no controller).
+        if (!ability.activateFromExile) {
+            throw new Error("This ability can't be activated from exile");
+        }
+        if (card.ownerId !== args.playerId) {
+            throw new Error("You do not own this card");
+        }
+    } else if (
+        ability.activateFromHand ||
+        ability.activateFromGraveyard ||
+        ability.activateFromExile
+    ) {
         // CR 113.6 / 702.29a — the source was located on the battlefield
         // (neither `fromHand` nor `fromGraveyard`), but this ability
         // functions ONLY from the hand (Cycling) or graveyard (Ashen
@@ -3177,6 +3222,7 @@ export function activateAbilityOnState(
             grantedAbilityOrigin,
             fromGraveyard,
             fromHand,
+            fromExile,
             ...(activationSac ? { sacrificeSelection: activationSac } : {}),
             phyrexianLife,
         });

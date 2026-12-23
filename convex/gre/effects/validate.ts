@@ -5351,13 +5351,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             }
             if (
                 entry.asCopy === true &&
-                (!isBarePicksRef(entry.card) ||
+                // The copied card is a bound picks ref, or the ability's own
+                // source card (`{ thisCard: true }`, a card granted an ability
+                // in exile: "Create a copy of this card").
+                ((!isBarePicksRef(entry.card) &&
+                    !isThisCardSelector(entry.card)) ||
                     entry.source !== "exile" ||
                     entry.anyNumber === true ||
                     entry.includesLand === true)
             ) {
                 errors.push(
-                    'field "asCopy" requires a bare picks "card" and source "exile", without "anyNumber" or "includesLand"'
+                    'field "asCopy" requires a bare picks "card" (or { thisCard: true }) and source "exile", without "anyNumber" or "includesLand"'
                 );
             }
             // CR 608.2g — "any number" iterates a SET of cards an earlier Op
@@ -10115,6 +10119,23 @@ function checkOpListRefs(
                     collectRefUses(token.power, "power", uses);
                     collectRefUses(token.toughness, "toughness", uses);
                 }
+                continue;
+            }
+            // CR 611.2c — an INDEFINITE activated-ability grant to a card an
+            // earlier Op bound as PICKS ("exile cards … until you exile a
+            // nonland card. That nonland card gains '…'", Q, Stacking the
+            // Deck): the card sits in exile, never on a battlefield, so its
+            // `target` names a picks binding and reads as one. A snapshot
+            // (`$each`, an `exile` Op's `bind`) keeps the object position.
+            if (
+                entry.op === "grantAbility" &&
+                k === "target" &&
+                "grantedActivatedId" in entry &&
+                !("duration" in entry) &&
+                typeof (v as { ref?: unknown } | null)?.ref === "string" &&
+                declared.get((v as { ref: string }).ref) === "picks"
+            ) {
+                collectRefUses(v, "card", uses);
                 continue;
             }
             // `counter.target` (issue #3206) accepts EITHER an announced slot

@@ -3915,10 +3915,14 @@ export function isManaAbilityForRules(
 export function functionsOnBattlefield(
     ability: Pick<
         ActivatedAbility,
-        "activateFromHand" | "activateFromGraveyard"
+        "activateFromHand" | "activateFromGraveyard" | "activateFromExile"
     >
 ): boolean {
-    return !ability.activateFromHand && !ability.activateFromGraveyard;
+    return (
+        !ability.activateFromHand &&
+        !ability.activateFromGraveyard &&
+        !ability.activateFromExile
+    );
 }
 
 /** Returns the activated mana ability definition for a card, or null.

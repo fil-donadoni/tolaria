@@ -150,7 +150,8 @@ export function describePaymentRequest(
             input.me?.hand.find(
                 (c) => c !== null && c.id === pa.cardInstanceId
             ) ??
-            inGraveyard;
+            inGraveyard ??
+            input.me?.exile?.find((c) => c.id === pa.cardInstanceId);
         cardName = source
             ? getDefinition(displayCardId(source)).name
             : "ability";

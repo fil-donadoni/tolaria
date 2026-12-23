@@ -1230,7 +1230,12 @@ function hasFlexibleActivation(
     for (let i = 0; i < abilities.length; i++) {
         const { ability } = abilities[i];
         if (!isDeferrableStackAbility(ability)) continue;
-        if (ability.activateFromHand || ability.activateFromGraveyard) continue;
+        if (
+            ability.activateFromHand ||
+            ability.activateFromGraveyard ||
+            ability.activateFromExile
+        )
+            continue;
         // CR 602.1 — "Only your opponents may activate this ability" (Clergy of
         // the Holy Nimbus). It is not an option THIS player holds at all, and
         // `enumerateMoves` offers them none; without this gate the term credited

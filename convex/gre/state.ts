@@ -20434,13 +20434,24 @@ export function buildSpellContext(
             sourceCardId: string,
             abilityId: string
         ): void {
-            if (target.type !== "permanent") return;
-            const found = findOnBattlefield(state, target.id);
+            // CR 611.2c — a card in EXILE gains the ability too (Q, Stacking
+            // the Deck: "That nonland card gains '…'"): the bound card is
+            // carried as a `graveyard-card` selection (the carrier a card in
+            // a non-battlefield zone travels in). The grant lives on the exile
+            // object, so it ends the moment the card leaves exile (CR 400.7).
+            const found =
+                target.type === "permanent"
+                    ? findOnBattlefield(state, target.id)?.card
+                    : target.type === "graveyard-card"
+                      ? state.players
+                            .flatMap((p) => p.exile)
+                            .find((c) => c.id === target.id)
+                      : undefined;
             if (!found) return;
             // Idempotent: don't stack a second copy of the same grant from the
             // same source on a permanent that already carries it (CR 113.1 —
             // re-applying an identical grant has no extra effect).
-            const already = (found.card.grantedActivatedAbilities ?? []).some(
+            const already = (found.grantedActivatedAbilities ?? []).some(
                 (g) =>
                     g.sourceCardId === sourceCardId &&
                     g.abilityId === abilityId &&
@@ -20448,8 +20459,8 @@ export function buildSpellContext(
                     g.auraId === undefined
             );
             if (already) return;
-            found.card.grantedActivatedAbilities = [
-                ...(found.card.grantedActivatedAbilities ?? []),
+            found.grantedActivatedAbilities = [
+                ...(found.grantedActivatedAbilities ?? []),
                 // CR 613.7 timestamp — see `grantActivatedAbility` above.
                 { sourceCardId, abilityId, seq: allocStaticTimestamp(state) },
             ];
@@ -26317,6 +26328,10 @@ export function moveCard(
         // CR 702.99c — "remains encoded ... as long as the card with cipher
         // remains exiled".
         delete card.encodedOn;
+        // CR 400.7 / 611.2c — an ability an effect GRANTED the exiled card
+        // (Q, Stacking the Deck's "That nonland card gains '…'") belongs to the
+        // object in exile; the card that moves on is a new object without it.
+        delete card.grantedActivatedAbilities;
     }
     // CR 122.1e / 400.7 — a counter exists only on the object it's on in its
     // current zone; a zone change makes a new object with no counters. A card

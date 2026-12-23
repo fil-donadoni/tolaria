@@ -3945,6 +3945,28 @@ function sourceSpellGrantTarget(
     return { type: "spell", id: ctx.sourceInstanceId };
 }
 
+/** CR 611.2c — the card a PICKS binding names, when it sits in exile: the
+ *  recipient of an INDEFINITE activated-ability grant made to an exiled card
+ *  (Q, Stacking the Deck: "exile cards … until you exile a nonland card. That
+ *  nonland card gains '…'"). `resolveObjectRef` answers for a battlefield
+ *  object or a snapshot; a `revealUntilMatch` `bind` is a plain list of ids
+ *  with no snapshot, so it reads as nothing there. Returned in the
+ *  `graveyard-card` carrier a card in a non-battlefield zone travels in; a card
+ *  that is no longer in exile is a new object (CR 400.7) and grants nothing. */
+function boundExileCardGrantTarget(
+    ctx: SpellContext,
+    op: Extract<EffectOp, { op: "grantAbility" }>
+): TargetSelection | undefined {
+    if (!op.grantedActivatedId || op.duration !== undefined) return undefined;
+    if (!("ref" in op.target)) return undefined;
+    const id = resolvePicks(ctx, op.target)?.[0];
+    if (id === undefined) return undefined;
+    const ownerId = ctx.getExileCardOwner(id);
+    return ownerId === undefined
+        ? undefined
+        : { type: "graveyard-card", id, playerId: ownerId };
+}
+
 /** True for the `{ ref: "$source" }` selector — the ONE selector that denotes
  *  the resolving ability's own object, and therefore the one whose failure to
  *  resolve is answered by the default stack-item damage path (CR 113.7a). */
@@ -5936,7 +5958,9 @@ export const OP_EXECUTORS: {
     // time; the phase-boundary purge splices it back out on expiry.
     grantAbility(ctx, op) {
         const target =
-            resolveObjectRef(ctx, op.target) ?? sourceSpellGrantTarget(ctx, op);
+            resolveObjectRef(ctx, op.target) ??
+            sourceSpellGrantTarget(ctx, op) ??
+            boundExileCardGrantTarget(ctx, op);
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // Keyword static grant (Berserk's trample) OR a duration-scoped

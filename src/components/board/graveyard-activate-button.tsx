@@ -17,7 +17,11 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
  *  opens the `pendingActivation` mana-payment phase for the {B}, and the global
  *  payment overlay finishes the tap. One button per eligible ability (Ashen
  *  Ghoul has exactly one). Calls `onCommitted` after dispatch so the host can
- *  close the reveal dialog. */
+ *  close the reveal dialog.
+ *
+ *  The Exile zone's reveal dialog reuses it unchanged (CR 113.6b — an ability
+ *  GRANTED to an exiled card, Q, Stacking the Deck): the mutation is the same
+ *  and the server finds the source by zone, so the button is zone-agnostic. */
 export default function GraveyardActivateButton({
     cardInstanceId,
     abilities,

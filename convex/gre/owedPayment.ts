@@ -198,6 +198,7 @@ export const ACTIVATION_KEY_CENSUS: Record<keyof PendingActivation, ParkClass> =
         /** CR 113.6 — where the source lives; a lookup hint, not a decision. */
         fromGraveyard: "non-park",
         fromHand: "non-park",
+        fromExile: "non-park",
         /** CR 113.1 — the granting card's def id, for template lookup. */
         grantedSourceCardId: "non-park",
         /** CR 113.1 — WHICH list on that def holds the template (issue
