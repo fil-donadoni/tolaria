@@ -2751,6 +2751,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › one of them",
+            "issue": 14120
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › target filter › colors",
             "issue": 4589
         },
@@ -7543,6 +7548,11 @@
             "kind": "scenario",
             "key": "smoke-scenario › amount reads a selected object's mana value — not faithfully sizable in a canned scenario",
             "issue": 5266
+        },
+        {
+            "kind": "scenario",
+            "key": "smoke-scenario › amount reads whether the \"bargain\" kicker was paid — the canned generator casts unkicked",
+            "issue": 14121
         },
         {
             "kind": "scenario",
