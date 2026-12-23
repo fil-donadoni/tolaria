@@ -1,540 +1,540 @@
-Giver of Runes
-Guide of Souls
-Mother of Runes
-Ocelot Pride
-Thraben Inspector
+Aang's Iceberg
+Abandoned Air Temple
+Adeline, Resplendent Cathar
 Ajani, Nacatl Pariah
+Auriok Salvagers
+Balance
 Cathar Commando
 Containment Priest
-Jacked Rabbit
-Jennifer Walters
-Lion Sash
-Luminarch Aspirant
-Night Nurse, Healer of Heroes
-Phelia, Exuberant Shepherd
-Stoneforge Mystic
-Voice of Victory
-Adeline, Resplendent Cathar
-Elite Spellbinder
-Enduring Innocence
-Flickerwisp
-Loran of the Third Path
-Sage of the Skies
-Sanguine Evangelist
-Skyclave Apparition
-Auriok Salvagers
-Palace Jailer
-Serra Paragon
-Guardian Scalelord
-Solitude
+Council's Judgment
+Damn
 Eagles of the North
-Overlord of the Mistmoors
-The Wandering Emperor
+Elite Spellbinder
 Elspeth, Storm Slayer
+Enduring Innocence
 Enlightened Tutor
 Erode
-Mana Tithe
-Path to Exile
-Swords to Plowshares
-Get Lost
-Reprieve
-Unexpectedly Absent
-Oust
-Prismatic Ending
-Balance
-Winds of Abandon
-Council's Judgment
-Lingering Souls
-Sunfall
-Portable Hole
+Flickerwisp
+Giver of Runes
 Glimmer Lens
-Staff of the Storyteller
-Swift Reconfiguration
-Aang's Iceberg
-Parallax Wave
+Guide of Souls
+Jacked Rabbit
+Jennifer Walters
+Karakas
 Leyline Binding
-Abandoned Air Temple
+Lion Sash
+Loran of the Third Path
+Luminarch Aspirant
+Mana Tithe
+Mother of Runes
+Mox Pearl
+Night Nurse, Healer of Heroes
+Ocelot Pride
+Oust
+Palace Jailer
+Parallax Wave
+Path to Exile
+Phelia, Exuberant Shepherd
+Portable Hole
+Prismatic Ending
+Reprieve
+Sage of the Skies
+Sanguine Evangelist
+Serra Paragon
+Skyclave Apparition
+Solitude
+Staff of the Storyteller
+Sunfall
+Swords to Plowshares
+The Wandering Emperor
+Thraben Inspector
+Unexpectedly Absent
+Voice of Victory
+Winds of Abandon
 Witch Enchanter
-Tamiyo, Inquisitive Student
-Bilbo, Thief in the Night
-Faerie Mastermind
-Jace, Vryn's Prodigy
-Ledger Shredder
-Malcolm, Alluring Scoundrel
-Phantasmal Image
-Snapcaster Mage
-Thassa's Oracle
-The Wondrous Wasp
-Thieving Skydiver
-Thundertrap Trainer
-Wan Shi Tong, Librarian
 Abhorrent Oculus
-Brazen Borrower
-Emry, Lurker of the Loch
-Forensic Gadgeteer
-Hullbreacher
-Seasoned Cryomancer
-Spellseeker
-Tishana's Tidebinder
-Displacer Kitten
-Sphinx of False Conclusions
-Subtlety
-Urza, Lord High Artificer
-Emeritus of Ideation
-Quantum Riddler
-Wan Shi Tong, All-Knowing
-Kappa Cannoneer
-Narset, Parter of Veils
-Jace, the Mind Sculptor
-Jace, Wielder of Mysteries
+Aether Spellbomb
 Ancestral Recall
-Brainstorm
-Consider
-Mystical Tutor
-Occult Epiphany
-Spell Pierce
-Stern Scolding
-Thought Scour
+Astrologian's Planisphere
+Bilbo, Thief in the Night
+Boomerang Basics
 Brain Freeze
+Brainstorm
+Brazen Borrower
+Consider
+Council of Reeds
 Counterspell
 Daze
+Displacer Kitten
+Echo of Eons
+Emeritus of Ideation
+Emry, Lurker of the Loch
+Faerie Mastermind
 Flash
+Force of Negation
+Force of Will
+Forensic Gadgeteer
+Frantic Search
+Geist of Saint Thalia
+Gitaxian Probe
+Hullbreacher
+Into the Flood Maw
+Jace, Vryn's Prodigy
+Kappa Cannoneer
+Lórien Revealed
+Ledger Shredder
 Lose Focus
+Malcolm, Alluring Scoundrel
 Mana Drain
 Mana Leak
 Memory Lapse
+Mental Note
 Miscalculation
-Remand
-Force of Negation
-Frantic Search
-Paradoxical Outcome
-Force of Will
-Gush
+Mox Sapphire
+Murktide Regent
 Mystic Confluence
-Boomerang Basics
+Mystical Tutor
+Narset, Parter of Veils
+Occult Epiphany
+Otawara, Soaring City
+Paradoxical Outcome
 Ponder
 Preordain
-Time Walk
+Proft's Eidetic Memory
+Quantum Riddler
+Remand
+Seasoned Cryomancer
+Sewer-veillance Cam
+Shelldock Isle
 Show and Tell
+Sink into Stupor
+Snapcaster Mage
+Spell Pierce
+Spellseeker
+Stern Scolding
 Stock Up
+Stormchaser's Talent
+Subtlety
+Tamiyo, Inquisitive Student
+The Theorist, Jace Beleren
+The Wondrous Wasp
+Thieving Skydiver
+Thought Scour
+Thundertrap Trainer
+Time Spiral
+Time Walk
 Timetwister
 Tinker
-Lórien Revealed
-Echo of Eons
-Time Spiral
-Upheaval
+Tishana's Tidebinder
+Tolarian Academy
 Treasure Cruise
-Aether Spellbomb
-Sewer-veillance Cam
-Astrologian's Planisphere
-Cryogen Relic
-Stormchaser's Talent
-Proft's Eidetic Memory
-Otawara, Soaring City
-Shelldock Isle
-Sink into Stupor
-Concealing Curtains
-Moonshadow
-Nethergoyf
-Black Widow, Super Spy
-Caustic Bronco
-Dark Confidant
-Dauthi Voidwalker
-Deep-Cavern Bat
-Emperor of Bones
-Iron-Shield Elf
-Orcish Bowmasters
-Super Shredder
-Barrowgoyf
-Sanctum Lurker
-Sedgemoor Witch
-Grief
-Sheoldred, the Apocalypse
-Harvester of Misery
-Overlord of the Balemurk
-Crabomination
-Metamorphosis Fanatic
-Troll of Khazad-dûm
+Upheaval
+Urza, Lord High Artificer
+Wan Shi Tong, All-Knowing
+Wan Shi Tong, Librarian
+Animate Dead
 Archon of Cruelty
-Griselbrand
-Liliana of the Veil
-Cut Down
-Dark Ritual
-Entomb
-Fatal Push
-Vampiric Tutor
+Armus, Skin of Evil
+Barrowgoyf
+Beseech the Mirror
 Bitter Triumph
-Cabal Ritual
-Infernal Grasp
-Shallow Grave
-Sheoldred's Edict
-Corpse Dance
-Snuff Out
+Black Widow, Super Spy
 Bloodchief's Thirst
+Bolas's Citadel
 Bone Shards
-Duress
-Imperial Seal
-Inquisition of Kozilek
-Mind Twist
-Reanimate
-Thoughtseize
-Unearth
+Cabal Ritual
+Caustic Bronco
+Cecil, Dark Knight
 Chain of Smog
 Collective Brutality
-Demonic Tutor
-Exhume
-Hymn to Tourach
-Life // Death
-Night's Whisper
-Vraska's Final Mercy
-Doomsday
-Toxic Deluge
-Yawgmoth's Will
+Concealing Curtains
+Corpse Dance
+Crabomination
+Cut Down
 Damnation
-Tendrils of Agony
-Wishclaw Talisman
-Bolas's Citadel
-Animate Dead
+Dark Confidant
+Dark Ritual
+Dauthi Voidwalker
+Deep-Cavern Bat
+Demonic Tutor
+Duress
+Emperor of Bones
+Entomb
+Exhume
+Fatal Push
+Graveyard Trespasser
+Grief
+Griselbrand
+Harvester of Misery
+Hymn to Tourach
+Imperial Seal
+Infernal Grasp
+Inquisition of Kozilek
+Iron-Shield Elf
+Life // Death
+Metamorphosis Fanatic
+Mind Twist
+Moonshadow
+Mox Jet
 Necromancy
+Nethergoyf
+Orcish Bowmasters
+Overlord of the Balemurk
+Reanimate
 Recurring Nightmare
+Salt Vampire
+Sedgemoor Witch
+Shallow Grave
+Sheoldred, the Apocalypse
+Sheoldred's Edict
+Snuff Out
+Super Shredder
+Tendrils of Agony
+Thoughtseize
+Toxic Deluge
+Troll of Khazad-dûm
+Unearth
 Urborg, Tomb of Yawgmoth
-Dragon's Rage Channeler
-Goblin Welder
-Monastery Swiftspear
-Orcish Lumberjack
-Pompous Battlemage
-Ragavan, Nimble Pilferer
-Soul-Scar Mage
-Voldaren Epicure
+Vampiric Tutor
+Voq, Torchbearer
+Wishclaw Talisman
+Yawgmoth's Will
+Abrade
+Arena of Glory
 Batroc the Leaper
-Embereth Shieldbreaker
-Fear of Missing Out
-Gau, Feral Youth
-Generous Plunderer
-Goblin Engineer
-Inti, Seneschal of the Sun
-Ivora, Insatiable Heir
-Samut, Hazoret's Champion
-Slickshot Show-Off
-Stingcaster Mage
 Bonecrusher Giant
 Broadside Bombardiers
-Death-Greeter's Champion
-Detective's Phoenix
-Gandalf, Goblins' Bane
-Gut, True Soul Zealot
-Laelia, the Blade Reforged
-Phyrexian Dragon Engine
-Screaming Nemesis
-Seasoned Pyromancer
-Headliner Scarlett
-Pyrogoyf
-Fury
-Oliphaunt
-Etali, Primal Conqueror
-Chandra, Torch of Defiance
 Burst Lightning
-Flashback
-Galvanic Discharge
-Lava Dart
-Lightning Bolt
-Tarfire
-Unholy Heat
-Abrade
-Sear
-Delayed Blast Fireball
-Dead // Gone
-Mine Collapse
-Through the Breach
-Fireblast
-Pyrokinesis
 Chain Lightning
+Cori-Steel Cutter
+Dead // Gone
+Death-Greeter's Champion
+Delayed Blast Fireball
+Den of the Bugbear
+Detective's Phoenix
+Dragon's Rage Channeler
+Etali, Primal Conqueror
+Fable of the Mirror-Breaker
 Faithless Looting
+Fear of Missing Out
+Fiery Confluence
+Fireblast
 Firebolt
 Flame Slash
-Impractical Joke
-Suplex
-Wheel of Fortune
-Fiery Confluence
-Pyrite Spellbomb
-Cori-Steel Cutter
-Legion Extruder
+Fury
+Galvanic Discharge
+Gau, Feral Youth
+Generous Plunderer
 Goblin Bombardment
-Underworld Breach
-Fable of the Mirror-Breaker
+Goblin Engineer
+Goblin Welder
+Gut, True Soul Zealot
+Headliner Scarlett
+Inti, Seneschal of the Sun
+Ivora, Insatiable Heir
+Laelia, the Blade Reforged
+Lava Dart
+Legion Extruder
+Lightning Bolt
+Mine Collapse
+Monastery Swiftspear
+Monstrous Rage
+Mox Ruby
+Oliphaunt
+Phyrexian Dragon Engine
+Pompous Battlemage
+Pyrite Spellbomb
+Pyrogoyf
+Pyrokinesis
+Q, Stacking the Deck
+Ragavan, Nimble Pilferer
+Samut, Hazoret's Champion
+Screaming Nemesis
+Seal of Fire
+Sear
+Seasoned Pyromancer
+Slickshot Show-Off
 Sneak Attack
-Arena of Glory
-Birds of Paradise
-Delighted Halfling
-Elvish Mystic
-Elvish Reclaimer
-Haywire Mite
-Hexdrinker
-Ignoble Hierarch
-Llanowar Elves
-Noble Hierarch
-Quirion Ranger
-Sylvan Safekeeper
+Soul-Scar Mage
+Stingcaster Mage
+Suplex
+Tarfire
+Tasha Yar, Out of Time
+The Legend of Roku
+Through the Breach
+Underworld Breach
+Unholy Heat
+Voldaren Epicure
+Wheel of Fortune
+Ba Sing Se
 Badgermole Cub
+Baloth Prime
+Birds of Paradise
+Boseiju, Who Endures
 Bristly Bill, Spine Sower
 Carnivorous Cultivator
-Devoted Druid
-Fanatic of Rhonas
-Keen-Eyed Curator
-Marwyn, the Preserver
-Scythecat Cub
-Springheart Nantuko
+Crop Rotation
+Delighted Halfling
+Dr. Leonard "Bones" McCoy
+Elvish Mystic
+Elvish Reclaimer
 Emeritus of Abundance
 Endurance
+Esika's Chariot
+Exploration
+Fanatic of Rhonas
+Fastbond
+Force of Vigor
 Formidable Speaker
-Mole Man, Moloid Master
-Sentinel of the Nameless City
-Six
-Tireless Tracker
-Ursine Monstrosity
-Baloth Prime
-Icetill Explorer
-Ouroboroid
-Questing Beast
-Sowing Mycospawn
-Titania, Protector of Argoth
+Fyndhorn Elves
+Gaea's Cradle
+Garruk, Curse Breaker
 Generous Ent
+Green Sun's Zenith
+Haywire Mite
+Hexdrinker
+Icetill Explorer
+Ignoble Hierarch
+Keen-Eyed Curator
+Llanowar Elves
+Malevolent Rumble
+Mole Man, Moloid Master
+Mox Emerald
+Natural Order
+Nissa, Who Shakes the World
+Noble Hierarch
+Oath of Druids
+Once Upon a Time
+Ouroboroid
+Outland Liberator
+Pest Infestation
+Primeval Titan
+Questing Beast
+Quirion Ranger
+Roiling Canopy
+Scythecat Cub
+Sentinel of the Nameless City
+Shifting Woodland
+Six
+Sowing Mycospawn
+Springheart Nantuko
+Sylvan Safekeeper
+Tamiyo's Safekeeping
+Test of Courage
+Titania, Protector of Argoth
+Ursine Monstrosity
 Vaultborn Tyrant
 Woodfall Primus
 Worldspine Wurm
-Garruk, Curse Breaker
-Nissa, Who Shakes the World
-Crop Rotation
-Tamiyo's Safekeeping
-Once Upon a Time
-Force of Vigor
-Green Sun's Zenith
-Pest Infestation
-Malevolent Rumble
-Natural Order
-Esika's Chariot
-Fastbond
-Oath of Druids
-Boseiju, Who Endures
-Shifting Woodland
 Yavimaya, Cradle of Growth
-Walking Ballista
-Painter's Servant
-Phyrexian Metamorph
-Ginger, Queen of Sweets
-Myr Battlesphere
-Blightsteel Colossus
-Emrakul, the Aeons Torn
-Tezzeret, Cruel Captain
-Karn, Scion of Urza
-Ugin, Eye of the Storms
-Mutagenic Growth
-Dismember
-Gitaxian Probe
-Black Lotus
-Chrome Mox
-Engineered Explosives
-Everflowing Chalice
-Lion's Eye Diamond
-Lotus Petal
-Mana Crypt
-Mishra's Bauble
-Mox Diamond
-Mox Emerald
-Mox Jet
-Mox Opal
-Mox Pearl
-Mox Ruby
-Mox Sapphire
-Urza's Bauble
-Zuran Orb
-Candelabra of Tawnos
-Chromatic Star
-Currency Converter
-Expedition Map
-Grindstone
-Mana Vault
-Manifold Key
-Retrofitter Foundry
-Sensei's Divining Top
-Skateboard
-Skullclamp
-Sol Ring
-Soul-Guide Lantern
-Agatha's Soul Cauldron
-Grim Monolith
-Lightning Greaves
-Mind Stone
-Pentad Prism
-Smuggler's Copter
-Sword of the Meek
-The Echoverse Fulcrum
-Umezawa's Jitte
-Basalt Monolith
-Coalition Relic
-Iron Man Armor
-Nettlecyst
-Palantír of Orthanc
-The Fantasticar
-Mystic Forge
-The One Ring
-Memory Jar
-The Mightstone and Weakstone
-Coveted Jewel
-Kaldra Compleat
-Portal to Phyrexia
-No More Lies
-Spider-Woman, Stunning Savior
-Talisman of Progress
 Aang, Swift Savior
-Teferi, Time Raveler
-Shorikai, Genesis Engine
-Fractured Identity
-Teferi, Hero of Dominaria
-Baleful Strix
-Psychic Frog
-Talisman of Dominance
-Kaito, Bane of Nightmares
-Superior Spider-Man
-Fallen Shinobi
-Bloodtithe Harvester
-Carnage Interpreter
-Fire Covenant
-Kolaghan's Command
-Manamorphose
-Wrenn and Six
-Minsc & Boo, Timeless Heroes
-Bloodbraid Challenger
-Escape to the Wilds
-Vibrance
-Figure of Fable
-Knight of the Reliquary
-Brightglass Gearhulk
-Okoye, Mighty and Adored
-Torsten, Founder of Benalia
-Damn
-Tidehollow Sculler
-Cloak and Dagger, Entwined
-Lurrus of the Dream-Den
-Expressive Iteration
-Talisman of Creativity
-Third Path Iconoclast
-Traumatic Critique
-Dack Fayden
-Flame of Anor
-Lutri, the Spellchaser
-Saheeli, Sublime Artificer
-Vivi Ornitier
-Deathrite Shaman
-Pillage the Bog
-Tear Asunder
-Wight of the Reliquary
-Witherbloom Apprentice
-Grist, the Hunger Tide
-Vicious Rivalry
-Alpha Deathclaw
-Figure of Destiny
-Forth Eorlingas!
-Phlage, Titan of Fire's Fury
-Zirda, the Dawnwaker
-Otharri, Suns' Glory
-Avatar of Burgeoning Echoes
-Talisman of Curiosity
-Absorbing Man
-Nadu, Winged Wisdom
-Oko, Thief of Crowns
-Uro, Titan of Nature's Wrath
-Tamiyo, Collector of Tales
-Wistfulness
-Thopter Foundry
-Relic of Sauron
-Omnath, Locus of Creation
-Atraxa, Grand Unifier
 Celestial Colonnade
 Flooded Strand
+Fractured Identity
 Hallowed Fountain
 Meticulous Archive
+No More Lies
 Seachrome Coast
+Shorikai, Genesis Engine
+Spider-Woman, Stunning Savior
+Talisman of Progress
+Teferi, Hero of Dominaria
+Teferi, Time Raveler
 Tundra
+Arid Mesa
+Elegant Parlor
+Figure of Destiny
+Forth Eorlingas!
+Inspiring Vantage
+Otharri, Suns' Glory
+Phlage, Titan of Fire's Fury
+Plateau
+Sacred Foundry
+Sunbaked Canyon
+Zirda, the Dawnwaker
+Baleful Strix
 Creeping Tar Pit
 Darkslick Shores
+Fallen Shinobi
+Gloomlake Verge
+Kaito, Bane of Nightmares
 Polluted Delta
+Psychic Frog
+Superior Spider-Man
+Talisman of Dominance
+Theorix Charm
 Undercity Sewers
 Underground Sea
 Watery Grave
+Bayou
+Blooming Marsh
+Deathrite Shaman
+Grist, the Hunger Tide
+Nog, Ambitious Cadet
+Nurturing Peatland
+Overgrown Tomb
+Tear Asunder
+Underground Mortuary
+Verdant Catacombs
+Vicious Rivalry
+Wight of the Reliquary
+Witherbloom Apprentice
+Bloodbraid Challenger
+Commercial District
+Copperline Gorge
+Escape to the Wilds
+Hit It!
+Manamorphose
+Minsc & Boo, Timeless Heroes
+Orcish Lumberjack
+Questing Druid
+Stomping Ground
+Taiga
+Thornspire Verge
+Toph, Greatest Earthbender
+Wooded Foothills
+Wrenn and Six
+Dack Fayden
+Expressive Iteration
+Fiery Islet
+Flame of Anor
+Lutri, the Spellchaser
+Riverpyre Verge
+Saheeli, Sublime Artificer
+Scalding Tarn
+Spirebluff Canal
+Steam Vents
+Talisman of Creativity
+Thundering Falls
+Traumatic Critique
+Vivi Ornitier
+Volcanic Island
+Bleachbone Verge
+Cloak and Dagger, Entwined
+Concealed Courtyard
+Deliver from Chaos
+Godless Shrine
+Lingering Souls
+Lurrus of the Dream-Den
+Marsh Flats
+Scrubland
+Shadowy Backstreet
+Tidehollow Sculler
+Zero, Incorporeal Sensate
 Badlands
 Blackcleave Cliffs
 Blazemire Verge
 Blood Crypt
 Bloodstained Mire
+Bloodtithe Harvester
+Carnage Interpreter
+Fire Covenant
+Kolaghan's Command
 Raucous Theater
-Commercial District
-Copperline Gorge
-Stomping Ground
-Taiga
-Thornspire Verge
-Wooded Foothills
+Brightglass Gearhulk
+Figure of Fable
 Horizon Canopy
 Lush Portico
+Okoye, Mighty and Adored
 Razorverge Thicket
 Savannah
 Temple Garden
+Torsten, Founder of Benalia
 Windswept Heath
-Bleachbone Verge
-Concealed Courtyard
-Godless Shrine
-Marsh Flats
-Scrubland
-Shadowy Backstreet
-Riverpyre Verge
-Scalding Tarn
-Spirebluff Canal
-Steam Vents
-Thundering Falls
-Volcanic Island
-Bayou
-Blooming Marsh
-Overgrown Tomb
-Underground Mortuary
-Verdant Catacombs
-Wastewood Verge
-Arid Mesa
-Elegant Parlor
-Inspiring Vantage
-Plateau
-Sacred Foundry
-Sunbaked Canyon
 Botanical Sanctum
 Breeding Pool
 Hedge Maze
+Kinnan, Bonder Prodigy
 Misty Rainforest
+Nadu, Winged Wisdom
+Oko, Thief of Crowns
+Talisman of Curiosity
+Tamiyo, Collector of Tales
 Tropical Island
+Uro, Titan of Nature's Wrath
 Waterlogged Grove
-Spara's Headquarters
-Raffine's Tower
-Xander's Lounge
-Ziatora's Proving Ground
-Jetmir's Garden
-Savai Triome
-Ketria Triome
-Indatha Triome
-Raugrin Triome
-Zagoth Triome
-Ancient Tomb
-City of Traitors
-Dark Depths
+Atraxa, Grand Unifier
 Fabled Passage
-Gaea's Cradle
-Karakas
-Library of Alexandria
+Indatha Triome
+Jetmir's Garden
+Ketria Triome
 Mana Confluence
-Mishra's Workshop
 Multiversal Passage
+Omnath, Locus of Creation
 Prismatic Vista
+Raffine's Tower
+Raugrin Triome
+Relic of Sauron
+Savai Triome
+Spara's Headquarters
 Starting Town
-Strip Mine
 Talon Gates of Madara
+Thopter Foundry
+Xander's Lounge
+Zagoth Triome
+Ziatora's Proving Ground
+Agatha's Soul Cauldron
+Ancient Tomb
+Basalt Monolith
+Black Lotus
+Candelabra of Tawnos
+Chromatic Star
+Chrome Mox
+City of Traitors
+Coalition Relic
+Coveted Jewel
+Cryogen Relic
+Currency Converter
+Dark Depths
+Dismember
+Emrakul, the Aeons Torn
+Engineered Explosives
+Everflowing Chalice
+Expedition Map
+Grim Monolith
+Grindstone
+Jeweled Amulet
+Karn, Scion of Urza
+Library of Alexandria
+Lightning Greaves
+Lion's Eye Diamond
+Lotus Petal
+Mana Crypt
+Mana Vault
+Manifold Key
+Memnarch, the Warden
+Memory Jar
+Mind Stone
+Mishra's Bauble
+Mishra's Workshop
+Mox Diamond
+Mox Opal
+Mutagenic Growth
+Myr Battlesphere
+Mystic Forge
+Painter's Servant
+Pentad Prism
+Phyrexian Metamorph
+Portal to Phyrexia
+Retrofitter Foundry
+Sensei's Divining Top
+Skateboard
+Skullclamp
+Smuggler's Copter
+Sol Ring
+Soul-Guide Lantern
+Strip Mine
+Sword of the Meek
+Tezzeret, Cruel Captain
+The Echoverse Fulcrum
+The Fantasticar
+The Mightstone and Weakstone
+The One Ring
 Thespian's Stage
-Tolarian Academy
+Tormod's Crypt
+Ugin, Eye of the Storms
+Urza's Bauble
 Urza's Saga
+Walking Ballista
 Wasteland
+Zuran Orb
