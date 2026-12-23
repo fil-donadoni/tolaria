@@ -6,7 +6,21 @@ import { describe, it, expect } from "vitest";
 import type { CardDefinition } from "../../../types";
 import { getDefinition } from "../../../index";
 import { getManaTapOptions } from "../../../../gre/constants";
-import { makeInstance } from "../../../__tests__/setup.helper";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    resolveActivated,
+} from "../../../__tests__/setup.helper";
+import { beginApplyingStaticEffects } from "../../../../gre/state";
+import {
+    getEffectivePower,
+    getEffectiveToughness,
+} from "../../../../gre/layers";
+import { projectPublicState } from "../../../../gameProjections";
+import { preloadDefinitions } from "../../../registry";
+import { resolveCardExport } from "../../../defineCard";
+import { unlicensedHearse as hearseModuleExport } from "../colorless.cards";
 
 const jetmirsGarden = getDefinition("26d40e03-6de4-4373-9fbf-04c1dd79e995");
 const xandersLounge = getDefinition("54f449ff-4025-465e-9ec5-a5cf42c4c9d3");
@@ -74,5 +88,67 @@ describe("SNC Triomes (CR 702.29 Cycling, CR 305.6 nonbasic land)", () => {
             ["Plains", "Island", "Swamp"],
             ["W", "U", "B"]
         );
+    });
+});
+
+// The PR head carries no `definition-index.json` row for the card (derived
+// state is regenerated post-merge), so register the module's own definition.
+preloadDefinitions([resolveCardExport(hearseModuleExport)!]);
+const hearseDef = getDefinition("93ee60f7-31dd-4bc6-b71f-57a1a0d19d20");
+const bears = getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
+
+function hearseBoard() {
+    const hearse = makeInstance(hearseDef.id, {
+        id: "hearse",
+        controllerId: "p1",
+        ownerId: "p1",
+    });
+    const gy = ["a", "b", "c"].map((id) =>
+        makeInstance(bears.id, {
+            id,
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "graveyard",
+        })
+    );
+    const state = makeState({
+        players: [
+            makePlayer("p1", { battlefield: [hearse] }),
+            makePlayer("p2", { graveyard: gy }),
+        ],
+    });
+    beginApplyingStaticEffects(state, hearse);
+    return { state, hearse };
+}
+
+describe("Unlicensed Hearse (CR 604.3, CR 607.2a, CR 301.7)", () => {
+    it("exiles up to two cards and its P/T tracks the linked pile, as a creature", () => {
+        const { state, hearse } = hearseBoard();
+        resolveActivated(state, hearse, "unlicensed-hearse-exile", [
+            { type: "graveyard-card", id: "a", playerId: "p2" },
+            { type: "graveyard-card", id: "b", playerId: "p2" },
+        ]);
+        expect(state.players[1].exile.map((c) => c.id).sort()).toEqual([
+            "a",
+            "b",
+        ]);
+        // Crewed: the animation must not overwrite the CDA with a printed 0/0.
+        resolveActivated(state, hearse, "unlicensed-hearse-crew", []);
+        expect(hearse.types).toContain("Creature");
+        expect(getEffectivePower(state, hearse)).toBe(2);
+        expect(getEffectiveToughness(state, hearse)).toBe(2);
+    });
+
+    it("survives projectPublicState (wire format)", () => {
+        const { state, hearse } = hearseBoard();
+        resolveActivated(state, hearse, "unlicensed-hearse-exile", [
+            { type: "graveyard-card", id: "c", playerId: "p2" },
+        ]);
+        resolveActivated(state, hearse, "unlicensed-hearse-crew", []);
+        const projected = projectPublicState(state, 1, "p2");
+        const slim = projected.players[0].battlefield.find(
+            (c) => c.id === "hearse"
+        )!;
+        expect(getEffectivePower(projected, slim)).toBe(1);
     });
 });
