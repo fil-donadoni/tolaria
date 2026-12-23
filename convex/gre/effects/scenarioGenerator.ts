@@ -14074,8 +14074,10 @@ function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
 }
 
 /** One announced object an Op moves, and the zone it goes to: a `destroy`
- *  (CR 701.8a — to its owner's graveyard), an `exile`, or a `moveZone` of a
- *  target to any zone but the battlefield. Undefined for any other shape. */
+ *  (CR 701.8a — to its owner's graveyard),
+ *  an `exile` (CR 701.13a — to the exile zone),
+ *  or a `moveZone` of a target to any zone but the battlefield. Undefined for
+ *  any other shape. */
 function targetedMove(
     op: EffectOp
 ): { readonly slot: number; readonly to: string } | undefined {
