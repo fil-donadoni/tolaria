@@ -19897,4 +19897,134 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    // CR 603.7a + CR 700.4 + CR 122.6 — a chosen creature's dies watch whose
+    // body returns the card at the next end step with a +1/+1 counter.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "0157faee-f307-43c0-b308-bbf36ce02e32",
+            name: 'Dr. Leonard "Bones" McCoy',
+            manaCost: "{1}{G}{G}",
+            typeLine: "Legendary Creature — Human Doctor",
+            oracleText:
+                "Flash\nWhen Dr. McCoy enters, choose one —\n• Return target non-Doctor permanent card from your graveyard to your hand.\n• Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+            power: "3",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            manaCost: {
+                G: 2,
+                X: 1,
+            },
+            name: 'Dr. Leonard "Bones" McCoy',
+            oracleText:
+                "Flash\nWhen Dr. McCoy enters, choose one —\n• Return target non-Doctor permanent card from your graveyard to your hand.\n• Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+            power: 3,
+            staticAbilities: ["flash"],
+            subtypes: ["Human", "Doctor"],
+            supertypes: ["Legendary"],
+            toughness: 2,
+            triggerDescriptors: [
+                {
+                    effects: [],
+                    head: {
+                        kind: "entered",
+                        scope: "self",
+                    },
+                    id: "dr-leonard-bones-mccoy-trigger",
+                    modes: [
+                        {
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: {
+                                        target: 0,
+                                    },
+                                    to: "hand",
+                                },
+                            ],
+                            id: "dr-leonard-bones-mccoy-trigger-mode-1",
+                            label: "Return target non-Doctor permanent card from your graveyard to your hand",
+                            oracleText:
+                                "Return target non-Doctor permanent card from your graveyard to your hand.",
+                            targetRequirement: {
+                                controller: "you",
+                                count: 1,
+                                excludeSubtypes: ["Doctor"],
+                                type: [
+                                    "Artifact",
+                                    "Battle",
+                                    "Creature",
+                                    "Enchantment",
+                                    "Land",
+                                    "Planeswalker",
+                                ],
+                                zone: "graveyard",
+                            },
+                        },
+                        {
+                            effects: [
+                                {
+                                    capture: {
+                                        $captured: {
+                                            target: 0,
+                                        },
+                                    },
+                                    effects: [
+                                        {
+                                            capture: {
+                                                $c: {
+                                                    ref: "$captured",
+                                                },
+                                            },
+                                            effects: [
+                                                {
+                                                    entersWithCounters: {
+                                                        "+1/+1": 1,
+                                                    },
+                                                    from: "graveyard",
+                                                    op: "moveZone",
+                                                    target: {
+                                                        ref: "$c",
+                                                    },
+                                                    to: "battlefield",
+                                                },
+                                            ],
+                                            op: "delayedTrigger",
+                                            oracleText:
+                                                "Return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+                                            timing: "next-end-step",
+                                        },
+                                    ],
+                                    op: "delayedTrigger",
+                                    oracleText:
+                                        "When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+                                    timing: "dies",
+                                    watch: {
+                                        target: 0,
+                                    },
+                                },
+                            ],
+                            id: "dr-leonard-bones-mccoy-trigger-mode-2",
+                            label: "Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step",
+                            oracleText:
+                                "Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+                            targetRequirement: {
+                                count: {
+                                    max: 1,
+                                    min: 0,
+                                },
+                                excludeSource: true,
+                                type: "Creature",
+                            },
+                        },
+                    ],
+                    oracleText:
+                        "When Dr. McCoy enters, choose one —\n• Return target non-Doctor permanent card from your graveyard to your hand.\n• Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+                },
+            ],
+            types: ["Creature"],
+        },
+    },
 ]);
