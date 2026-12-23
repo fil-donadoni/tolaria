@@ -31,6 +31,7 @@ import * as jou from "./sets/jou/index.cards";
 // Vintage Cube card-draw / card-advantage tranche (issue #674)
 import * as lrw from "./sets/lrw/index.cards";
 import * as m10 from "./sets/m10/index.cards";
+import * as grn from "./sets/grn/index.cards";
 import * as m11 from "./sets/m11/index.cards";
 import * as m12 from "./sets/m12/index.cards";
 import * as dft from "./sets/dft/index.cards";
@@ -194,6 +195,7 @@ const setModules: { code: string; exports: SetModuleExports }[] = [
     { code: "jou", exports: jou },
     { code: "lrw", exports: lrw },
     { code: "m10", exports: m10 },
+    { code: "grn", exports: grn },
     { code: "m11", exports: m11 },
     { code: "m12", exports: m12 },
     { code: "dft", exports: dft },

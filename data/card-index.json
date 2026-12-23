@@ -4798,6 +4798,14 @@
         "source": "compiled"
     },
     {
+        "name": "Arclight Phoenix",
+        "scryfallId": "787de9ce-02c5-4a17-a88b-d38e83dbeb0b",
+        "oracleId": "a80ea391-54d1-4b61-95a3-f8deb4cbe842",
+        "firstSet": "grn",
+        "firstPrintId": "787de9ce-02c5-4a17-a88b-d38e83dbeb0b",
+        "firstPrintSet": "grn"
+    },
+    {
         "name": "Arctic Aven",
         "scryfallId": "06f6aab1-c400-4d87-b68e-f36552e7417f",
         "oracleId": "616cb1be-074a-46c2-b8f1-6b9f15b7bc23",
