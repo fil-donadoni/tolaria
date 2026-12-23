@@ -8035,11 +8035,21 @@ function lowerFrameChain(
             case "copyToken": {
                 const source = objectSelector(frame.source, walk.targets, site);
                 if (!source.ok) return source;
-                ops.push({
+                const copy: Extract<EffectOp, { op: "createTokenCopy" }> = {
                     op: "createTokenCopy",
                     source: source.value,
                     controller: "controller",
-                });
+                };
+                ops.push(copy);
+                // CR 111.1 + CR 608.2h — the ONE token is the object a later
+                // "it" of this effect names ("Sacrifice it at the beginning
+                // of the next end step"). What it copies decides its types
+                // (CR 707.2), unknown here, so it is never "that creature".
+                walk.introduced = {
+                    op: copy,
+                    creature: false,
+                    slots: walk.targets.requirements().length,
+                };
                 break;
             }
             // CR 608.2d + CR 707.2 — the controller picks one of their own
