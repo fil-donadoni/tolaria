@@ -85803,6 +85803,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ribbon Snake",
+        "scryfallId": "eb5135dc-4fc1-48a1-8405-44b2f93a3c21",
+        "oracleId": "98b53af9-af1b-4d5d-ae5a-bd444c1339d2",
+        "firstSet": "pcy",
+        "firstPrintId": "eb5135dc-4fc1-48a1-8405-44b2f93a3c21",
+        "firstPrintSet": "pcy",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Ribbons of the Reikai",
         "scryfallId": "e7a3b0da-026e-4ea9-8035-38c909e5f9a4",
         "oracleId": "22b76ab7-9658-41a3-b8bb-fc02de0631a4",
@@ -106541,6 +106551,16 @@
         "source": "compiled"
     },
     {
+        "name": "Swooping Talon",
+        "scryfallId": "34c3d19c-d4c6-4c5c-85eb-11d55959a89c",
+        "oracleId": "c292d5cc-b6f4-4bb5-bc74-ff67e0643293",
+        "firstSet": "lgn",
+        "firstPrintId": "34c3d19c-d4c6-4c5c-85eb-11d55959a89c",
+        "firstPrintSet": "lgn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Sword Dancer",
         "scryfallId": "a06f00e8-3e58-4ba7-9542-ce6b17fd4005",
         "oracleId": "9ae49b45-a38f-4bd6-aa08-b5a5da6e75a1",
@@ -118993,6 +119013,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vintara Elephant",
+        "scryfallId": "f99f7aef-7398-4e10-9f4e-68e7c294c101",
+        "oracleId": "0a73b4da-9b5c-480e-b58b-6a82a52ea71e",
+        "firstSet": "pcy",
+        "firstPrintId": "f99f7aef-7398-4e10-9f4e-68e7c294c101",
+        "firstPrintSet": "pcy",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Violent Eruption",
         "scryfallId": "ff19c870-331d-4703-a92d-c5b1d4289338",
         "oracleId": "842578ca-0a86-4e96-bfd5-45931488f7c1",
@@ -126277,6 +126307,16 @@
         "firstSet": "mom",
         "firstPrintId": "14456a8e-016c-4407-8410-c490db3f5ea9",
         "firstPrintSet": "mom",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Zerapa Minotaur",
+        "scryfallId": "55a8e1ce-e394-48d6-938a-aa76c0273abe",
+        "oracleId": "4520c630-3650-462f-ab01-215eb2bdbbf5",
+        "firstSet": "pcy",
+        "firstPrintId": "55a8e1ce-e394-48d6-938a-aa76c0273abe",
+        "firstPrintSet": "pcy",
         "rarity": "common",
         "source": "compiled"
     },
