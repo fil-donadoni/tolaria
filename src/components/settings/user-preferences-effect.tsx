@@ -10,10 +10,10 @@ import { setEffectsPreference } from "~/lib/effects-allowed";
  * Renders nothing. Publishes the signed-in user's Settings (issue #2595) to
  * the two mechanisms their consumers read:
  *  - density/motion/effects onto `<html>` as `[data-density]`/`[data-motion]`/
- *    `[data-effects]` (issue #7428) — the
+ *    `[data-effects]` — the
  *    CSS layer `src/index.css` reads (`applyDocumentPreferences`).
  *  - the motion preference into `~/lib/motion-allowed`, which
- *    `useMotionAllowed` (issue #11672) combines with the OS setting — the
+ *    `useMotionAllowed` combines with the OS setting — the
  *    one answer to "may this animate?" for JS-driven animation.
  *  - the card-preview default into `~/lib/preview-preference-store` — the
  *    module-level seed `CardPreviewBody` reads at mount
