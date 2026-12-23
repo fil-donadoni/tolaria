@@ -1,7 +1,8 @@
 // Library window split: "Look at the top three cards of your library. Put one
 // of them into your hand, put one of them on the bottom of your library, and
-// exile one of them. You may play the exiled card this turn." (CR 701.20e look,
-// CR 608.2c — the instructions run in order over the one window).
+// exile one of them. You may play the exiled card this turn."
+// CR 701.20e — a look follows the rules of a reveal, shown to one player.
+// CR 608.2c — the instructions run in order over the one window.
 //
 //  1. GOLDEN — Expressive Iteration compiled whole: a bound look
 //     (`libraryLook`), a pick into the hand, a pick into exile granted "play
