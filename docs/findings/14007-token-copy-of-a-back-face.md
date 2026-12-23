@@ -1,7 +1,8 @@
 ---
 title: A token copy of a permanent showing its back face is single-faced in the engine
 discoveredBy: 14007
-status: draft
+status: triaged
+issue: 14093
 confidence: high
 ---
 

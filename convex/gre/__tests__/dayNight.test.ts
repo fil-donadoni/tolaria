@@ -16,9 +16,10 @@ import { advancePhase } from "../phases";
 import { checkStateBasedActions } from "../sba";
 import { becomeDayOrNight, checkDayNight } from "../dayNight";
 import { applyCopy } from "../copy";
+import { transformPermanent } from "../transform";
 import { compactState, expandState } from "../serialize";
 import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
-import { registerTokenDefinition } from "../../cards";
+import { getCardByName, registerTokenDefinition } from "../../cards";
 import type { CardDefinition, CardType } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import {
@@ -60,6 +61,27 @@ registerTokenDefinition({
     types: ["Creature"],
     power: 0,
     toughness: 1,
+} as unknown as CardDefinition);
+
+// A transforming card without daybound: only an instruction turns it.
+const FLIP = "test-transforming-front-707-8a";
+registerTokenDefinition({
+    id: FLIP,
+    name: "Test Flipper",
+    rarity: "common",
+    manaCost: { U: 1 },
+    types: ["Creature"],
+    subtypes: ["Human"],
+    power: 1,
+    toughness: 1,
+    backFace: {
+        name: "Test Flipped",
+        types: ["Creature"],
+        subtypes: ["Horror"],
+        colors: ["U"],
+        power: 5,
+        toughness: 5,
+    },
 } as unknown as CardDefinition);
 
 const wolf = (id: string, controllerId = "p1") =>
@@ -239,6 +261,129 @@ describe("entering at night (CR 702.145b, 614.12)", () => {
             { copyOf: { source: wolf("src") } }
         );
         expect(find(state, id).transformed).toBe(true);
+    });
+});
+
+describe("a token copy of a back-face-up permanent (CR 707.8a)", () => {
+    const copyToken = (state: GameState, source: CardInstanceState) =>
+        createTokenPermanents(
+            state,
+            { name: "Copy", types: ["Creature"], power: 0, toughness: 0 },
+            "p1",
+            1,
+            undefined,
+            { copyOf: { source } }
+        )[0];
+    const nightBoard = () => {
+        const state = board([wolf("w")], [], { dayNight: "day" });
+        becomeDayOrNight(state, "night");
+        state.pendingEvents = [];
+        return state;
+    };
+
+    it("enters back face up, transforms nothing, and turns when it becomes day (CR 702.145f)", () => {
+        const state = nightBoard();
+        const id = copyToken(state, find(state, "w"));
+        expect(find(state, id)).toMatchObject({
+            transformed: true,
+            power: 4,
+            staticAbilities: ["nightbound"],
+        });
+        expect(find(state, id).transformCount).toBeUndefined();
+        expect(
+            state.pendingEvents?.filter(
+                (e) => e.type === "PERMANENT_TRANSFORMED"
+            )
+        ).toHaveLength(0);
+        becomeDayOrNight(state, "day");
+        expect(find(state, "w").transformed).toBeUndefined();
+        expect(find(state, id).transformed).toBeUndefined();
+        expect(find(state, id)).toMatchObject({
+            power: 2,
+            staticAbilities: ["daybound"],
+        });
+    });
+
+    it("a transforming creature without daybound obeys a transform instruction (CR 701.27a)", () => {
+        const flipper = makeInstance(FLIP, {
+            id: "f",
+            controllerId: "p1",
+            ownerId: "p1",
+            types: ["Creature"],
+            subtypes: ["Human"],
+            power: 1,
+            toughness: 1,
+        });
+        const state = board([flipper]);
+        transformPermanent(state, find(state, "f"));
+        const id = copyToken(state, find(state, "f"));
+        expect(find(state, id)).toMatchObject({ transformed: true, power: 5 });
+        const item = pushSpell(state, CLONE, "p1", []);
+        buildSpellContext(state, item).transform({ type: "permanent", id });
+        expect(find(state, id).transformed).toBeUndefined();
+        expect(find(state, id).power).toBe(1);
+    });
+
+    it("a single-faced card copying it still never turns (CR 712.9)", () => {
+        const clone = makeInstance(CLONE, {
+            id: "c",
+            controllerId: "p1",
+            ownerId: "p1",
+            types: ["Creature"],
+        });
+        const state = nightBoard();
+        state.players[0].battlefield.push(clone);
+        applyCopy(state, find(state, "c"), find(state, "w"), {});
+        expect(find(state, "c").power).toBe(4);
+        becomeDayOrNight(state, "day");
+        expect(find(state, "c").transformed).toBeUndefined();
+        expect(find(state, "c").power).toBe(4);
+    });
+
+    it("round-trips through the Scenario Spec with both faces (ADR 0189)", () => {
+        const def = getCardByName("Tamiyo, Inquisitive Student");
+        const live = board([
+            makeInstance(def.id, {
+                id: "t",
+                controllerId: "p1",
+                ownerId: "p1",
+                types: def.types.slice(),
+                power: def.power,
+                toughness: def.toughness,
+            }),
+        ]);
+        transformPermanent(live, find(live, "t"));
+        const id = copyToken(live, find(live, "t"));
+        const { spec, dropped, notCaptured } = specFromState(live, {
+            mySeatId: "p1",
+        });
+        expect([...dropped, ...notCaptured]).toEqual([]);
+        const state = buildStateFromScenario(live, spec);
+        const token = state.players[0].battlefield.find((c) => c.isToken)!;
+        expect(token.card).toEqual(find(live, id).card);
+        expect(token.transformedFrom).toBe(def.id);
+        const item = pushSpell(state, CLONE, "p1", []);
+        buildSpellContext(state, item).transform({
+            type: "permanent",
+            id: token.id,
+        });
+        expect(token.transformed).toBeUndefined();
+        expect(token.card).toEqual({ id: def.id });
+    });
+
+    it("keeps both faces through a save and the client projection", () => {
+        const live = nightBoard();
+        const id = copyToken(live, find(live, "w"));
+        const state = expandState(compactState(live));
+        for (const viewer of ["p1", "p2"]) {
+            const seen = projectPublicState(state, 1, viewer)
+                .players.flatMap((p) => p.battlefield)
+                .find((c) => c.id === id)!;
+            expect(seen).toMatchObject({ transformed: true, power: 4 });
+        }
+        becomeDayOrNight(state, "day");
+        expect(find(state, id)).toMatchObject({ power: 2 });
+        expect(find(state, id).transformed).toBeUndefined();
     });
 });
 

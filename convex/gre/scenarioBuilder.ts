@@ -2958,6 +2958,28 @@ function copiedDefinitionId(copyOf: string): string {
         : getCardByName(copyOf).id;
 }
 
+/** The stand-in a token `copyOf` entry copies: the named definition, or its
+ *  back face with the front recorded when the entry is `transformed`. */
+function tokenCopySource(
+    entry: ScenarioSpec["cards"][number],
+    copyOf: string
+): CopySource & Pick<CardInstanceState, "transformed" | "transformedFrom"> {
+    const copiedId = copiedDefinitionId(copyOf);
+    if (!entry.transformed) return { card: { id: copiedId } } as CopySource;
+    const backId = backFaceDefinitionIdOf(copiedId);
+    if (!backId) {
+        throw new Error(
+            `buildStateFromScenario: token "${entry.name}" copies "${copyOf}", which has no nonmodal back face to show (CR 707.8a).`
+        );
+    }
+    return {
+        card: { id: backId },
+        transformed: true,
+        transformedFrom: copiedId,
+    } as CopySource &
+        Pick<CardInstanceState, "transformed" | "transformedFrom">;
+}
+
 /**
  * Create a scenario entry's TOKEN permanents (CR 111 / 707.2) and apply the
  * per-entry battlefield knobs to each copy.
@@ -2987,11 +3009,12 @@ function placeScenarioTokens(
     // engine's own copy-on-entry option, from the same disposable placeholder
     // `createTokenCopyOf` uses, so it presents the copied definition and the
     // entry's CR 707.9b "except" clause exactly as the live token did.
+    // CR 707.8a — `transformed` beside `copyOf`: the token copied that front
+    // face's permanent while its back face was up, so the source stands in
+    // back face up and the token keeps the front face it can turn to.
     const copyOf = entry.copyOf
         ? {
-              source: {
-                  card: { id: copiedDefinitionId(entry.copyOf) },
-              } as CopySource,
+              source: tokenCopySource(entry, entry.copyOf),
               copyOpts: entry.copyExcept ?? {},
           }
         : undefined;
@@ -6826,6 +6849,23 @@ function nonmodalTransformedFrontId(
         : undefined;
 }
 
+/** CR 707.8a — the FRONT-face definition id of a TOKEN created as a copy of a
+ *  double-faced permanent with its back face up (`adoptCopiedFrontFace`), or
+ *  undefined. Trusted only when the presented face is that front's own back
+ *  face, as for {@link nonmodalTransformedFrontId}. */
+function transformedTokenCopyFrontId(
+    card: CardInstanceState
+): string | undefined {
+    if (!card.isToken || card.transformed !== true || !card.transformedFrom) {
+        return undefined;
+    }
+    if (isSynthesizedTokenDefinitionId(card.transformedFrom)) return undefined;
+    const presented = (card.card as { id?: string }).id ?? "";
+    return backFaceDefinitionIdOf(card.transformedFrom) === presented
+        ? card.transformedFrom
+        : undefined;
+}
+
 /**
  * Prefix every "this object's identity is not in the state" note starts with
  * (issue #3554), so `lowerDecision` can refuse on it by prefix rather than by
@@ -6959,6 +6999,17 @@ function entryIdentity(card: CardInstanceState): {
         // read off what it presents: a printed card's definition, or a token
         // shape carrying a CR 707.9b "except" clause (without one, a copy of
         // a token shape IS that shape and its plain entry rebuilds it).
+        // CR 707.8a — a token copy of a back-face-up double-faced permanent
+        // keeps its front face in `transformedFrom`: `copyOf` names that front
+        // face and `transformed` turns the copy's back face up again.
+        const copiedFront = transformedTokenCopyFrontId(card);
+        if (copiedFront) {
+            const front = displayNameForDefId(copiedFront, false);
+            return withCopyExcept(
+                { name: front, copyOf: front, transformed: true },
+                card
+            );
+        }
         const origin = tokenOrigin(presentedDefId(card));
         if (!origin.copyOf && card.copyExcept) origin.copyOf = origin.name;
         return withCopyExcept(origin, card);
@@ -6972,10 +7023,10 @@ function entryIdentity(card: CardInstanceState): {
 
 /** `identity`, carrying `card`'s CR 707.9b "except" stamp when the identity
  *  places a copy — the clause the builder re-applies with `copyOf`. */
-function withCopyExcept(
-    identity: { name: string; copyOf?: string },
+function withCopyExcept<T extends { name: string; copyOf?: string }>(
+    identity: T,
     card: CardInstanceState
-): { name: string; copyOf?: string; copyExcept?: CopyExcept } {
+): T & { copyExcept?: CopyExcept } {
     return identity.copyOf && card.copyExcept
         ? {
               ...identity,
