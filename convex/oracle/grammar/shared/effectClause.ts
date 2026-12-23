@@ -8181,6 +8181,11 @@ const INSTEAD = /^If (you control .+?), (?:instead (.+)|(.+) instead)$/;
 
 /** The window: "Look at [or Reveal] the top four cards of your library". */
 const LIBRARY_LOOK = /^(Look at|Reveal) the top (\S+) cards of your library$/;
+/** CR 107.3 + CR 401.4 — the window an X wide whose tail defines X: "Look at
+ *  the top X cards of your library, where X is the number of lands you
+ *  control". A look only: a reveal with a counted width has no fixture. */
+const LIBRARY_LOOK_WHERE_X =
+    /^Look at the top X cards of your library, where X is (.+)$/;
 /** CR 107.3 — the window twice the announced X wide: "Look at twice X cards
  *  from the top of your library". */
 const LIBRARY_LOOK_TWICE_X =
@@ -10466,6 +10471,16 @@ function libraryHalf(span: string, ctx: unknown) {
             role: "library-look" as const,
             reveal: look[1] === "Reveal",
             count,
+        } satisfies SentenceIR);
+    }
+    const whereXLook = span.match(LIBRARY_LOOK_WHERE_X);
+    if (whereXLook !== null) {
+        const count = whereXAmount(whereXLook[1]!, ctx);
+        if (!count.ok) return count;
+        return ok({
+            role: "library-look" as const,
+            reveal: false,
+            count: count.value,
         } satisfies SentenceIR);
     }
     if (LIBRARY_LOOK_TWICE_X.test(span))

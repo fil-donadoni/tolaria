@@ -577,6 +577,7 @@ export const worldlyCounsel = defineCard(() => ({
             keepTo: "hand",
             player: "controller",
             look: { domain: { of: "controller" } },
+            take: 1,
         },
     ],
 }));
