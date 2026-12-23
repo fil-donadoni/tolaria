@@ -39,6 +39,7 @@ import type {
     ContinuousEffectSlot,
 } from "./gre/continuousEffects";
 import { MANA_COLORS } from "./gre/manaColors";
+import { SPLIT_HALF_SIDES } from "./cards/splitCard";
 
 // Debug scenario spec (issue #769, ADR 0044). The *argument* to the existing,
 // unchanged `debugSetupScenario` builder (`convex/game.ts`) — the card
@@ -1077,6 +1078,14 @@ export const scenarioCardValidator = v.object({
     // `copyOf`, `copyOf` names the copied FRONT face and the copy is the
     // object turned back face up (CR 707.8).
     transformed: v.optional(v.boolean()),
+    // CR 709.5c — BATTLEFIELD, a permanent split card (a Room): the doors it
+    // holds the unlocked designation of, `[]` for neither. The designations
+    // ride the presented definition id (ADR 0123 §1), which a name cannot
+    // carry: a Room's name resolves to its parent, both doors unlocked.
+    // Absent = placed as named, both unlocked.
+    unlockedDoors: v.optional(
+        v.array(v.union(v.literal("left"), v.literal("right")))
+    ),
     faceDownExile: v.optional(v.boolean()),
     castableFromExile: v.optional(v.boolean()),
     // CR 305.9 (issue #1689) — only when this is ALSO set does
@@ -3240,6 +3249,9 @@ export type ScenarioCard = {
     /** CR 712.8e — battlefield, a nonmodal DFC placed back face up. See the
      *  validator's own note. */
     transformed?: boolean;
+    /** CR 709.5c — battlefield, a Room: the doors it holds unlocked. See the
+     *  validator's own note. */
+    unlockedDoors?: ("left" | "right")[];
     faceDownExile?: boolean;
     castableFromExile?: boolean;
     castableFromExileIncludesLand?: boolean;
@@ -7157,6 +7169,11 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "cloaked", pickBoolean(raw.cloaked));
     set(card, "handle", pickString(raw.handle));
     set(card, "transformed", pickBoolean(raw.transformed));
+    if (Array.isArray(raw.unlockedDoors)) {
+        card.unlockedDoors = SPLIT_HALF_SIDES.filter((side) =>
+            (raw.unlockedDoors as unknown[]).includes(side)
+        );
+    }
     set(card, "faceDownExile", pickBoolean(raw.faceDownExile));
     set(card, "castableFromExile", pickBoolean(raw.castableFromExile));
     set(card, "plotted", pickBoolean(raw.plotted));

@@ -1994,6 +1994,13 @@
             "needsSetup": false
         }
     ],
+    "Walk-In Closet // Forgotten Cellar": [
+        {
+            "label": "Room unlock: pays Walk-In Closet's {2}{G} with mana that would otherwise go unspent",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Walking Ballista": [
         {
             "label": "activation payoff: shoots its own last counter at a face on 1",

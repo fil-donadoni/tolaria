@@ -7169,6 +7169,40 @@
             }
         ]
     },
+    "Room unlock: pays Walk-In Closet's {2}{G} with mana that would otherwise go unspent": {
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 3,
+        "landCount": 0,
+        "libraryCount": 20,
+        "cards": [
+            {
+                "name": "Walk-In Closet // Forgotten Cellar",
+                "owner": "me",
+                "zone": "battlefield",
+                "unlockedDoors": []
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "graveyard"
+            }
+        ]
+    },
     "sacrifice mana alternative: sacrifices Tinder Farm for the {W} that casts Armadillo Cloak": {
         "cards": [
             {
