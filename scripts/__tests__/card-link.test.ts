@@ -3,6 +3,8 @@ import {
     cardLinks,
     formatCardLink,
     loadCardLinkSources,
+    loadCardNames,
+    offlineCardLink,
     type CardLinkSources,
     type ScryfallCard,
     type ScryfallFetch,
@@ -127,5 +129,63 @@ describe("card:link (issue #3666)", () => {
         expect(out.links).toEqual([
             `[Lightning Bolt](https://scryfall.com/card/${BOLT_ID} "{R} · Instant")`,
         ]);
+    });
+
+    it("resolves a card the catalogue does not play yet, with no network", async () => {
+        const offline: ScryfallFetch = async (p) => {
+            throw new Error(`network touched: ${p}`);
+        };
+        const out = await cardLinks(
+            ["Oakhollow Village"],
+            loadCardLinkSources(),
+            offline
+        );
+        expect(out.unresolved).toEqual([]);
+        expect(out.links[0]).toMatch(
+            /^\[Oakhollow Village\]\(https:\/\/scryfall\.com\/card\/[0-9a-f-]{36} "Land"\)$/
+        );
+    });
+});
+
+/**
+ * The names the linker and the lint look for. A gap issue is ABOUT a card that
+ * is not playable yet, so a vocabulary of playable cards misses exactly the
+ * names those issues carry.
+ */
+describe("loadCardNames — every printed card, playable or not", () => {
+    const names = new Set(loadCardNames());
+
+    it("knows a card outside data/card-index.json and one inside it", () => {
+        expect(names).toContain("Chaos Orb");
+        expect(names).toContain("Lightning Bolt");
+    });
+
+    it("leaves out tokens, emblems and helper cards", () => {
+        expect(names).not.toContain("City's Blessing");
+        expect(names).not.toContain("The Ring");
+    });
+
+    it("leaves out a short name that a titled card owns", () => {
+        expect(names).not.toContain("Elesh Norn");
+        expect(names).toContain("Elesh Norn, Grand Cenobite");
+        expect(names).not.toContain("The Champion");
+    });
+
+    it("leaves out the format that shares a card's name (CR 810)", () => {
+        expect(names).not.toContain("Two-Headed Giant");
+    });
+});
+
+describe("offlineCardLink — the same link from the tree alone", () => {
+    const tree = loadCardLinkSources();
+
+    it("resolves the front half of a card stored whole", () => {
+        expect(offlineCardLink("Walk-In Closet", tree)).toContain(
+            `[Walk-In Closet](https://scryfall.com/card/${tree.ids.get("Walk-In Closet // Forgotten Cellar")} `
+        );
+    });
+
+    it("is null for a name the tree lacks — never a guessed URL", () => {
+        expect(offlineCardLink("Nonexistent Cardz", tree)).toBeNull();
     });
 });

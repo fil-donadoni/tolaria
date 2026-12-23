@@ -21,7 +21,7 @@
 // advisory and names the one-line fix. See the per-rule notes.
 
 import {
-    CARDS_HEADING,
+    isKeySection,
     HTML_COMMENT,
     fencedLines,
     machineLines,
@@ -278,7 +278,7 @@ const HUMAN_JUDGMENT =
 /** What the lint knows beyond the issue itself. Optional, so a caller that
  *  only wants the blocking rules (the planner) pays nothing for it. */
 export interface LintContext {
-    /** Every card name the catalogue knows (`data/card-index.json`) — the
+    /** Every card name, playable or not (`loadCardNames`) — the
      *  vocabulary of `unlinked-card-name`. Absent → that rule is not run. */
     cardNames?: readonly string[];
     /**
@@ -298,8 +298,8 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * The body minus what is not prose an author wrote a card name into: fenced
  * code (a log, a spec, a quoted template — `fencedLines` owns the fence rules)
- * the `## Cards` section, whose items are bare lockfile names BY CONTRACT
- * because `gaps:sync` reads them (issue #4086), and what a script owns —
+ * the `## Cards` and `## Unlocks` sections, whose items are bare names and keys
+ * BY CONTRACT because `gaps:sync` reads them (issue #4086, issue #4052), and what a script owns —
  * HTML comments and marker-delimited blocks (`machineLines`, issue #13719).
  */
 function cardNameProse(body: string): string {
@@ -307,19 +307,19 @@ function cardNameProse(body: string): string {
     const fenced = fencedLines(lines);
     const owned = machineLines(lines);
     const kept: string[] = [];
-    let inCards = false;
+    let inKeys = false;
     lines.forEach((line, i) => {
         if (fenced.has(i) || owned.has(i)) return;
         const trimmed = line.trim();
-        if (HEADING.test(trimmed)) inCards = CARDS_HEADING.test(trimmed);
-        if (!inCards) kept.push(line);
+        if (HEADING.test(trimmed)) inKeys = isKeySection(trimmed);
+        if (!inKeys) kept.push(line);
     });
     return kept.join("\n").replace(HTML_COMMENT, "").replace(MARKDOWN_LINK, "");
 }
 
 /**
- * The catalogue card names the body writes as bare text — outside a link,
- * outside a code fence, outside the `## Cards` declaration (issue #3666).
+ * The card names the body writes as bare text — outside a link,
+ * outside a code fence, outside the `## Cards` and `## Unlocks` declarations (issue #3666).
  * Inline code is NOT exempt: a card name in backticks is exactly the form the
  * convention replaces.
  *
@@ -339,23 +339,22 @@ export function unlinkedCardNames(
     // A possessive follows a name (`Lightning Bolt's`, `…’s`), so the
     // lookahead refuses only a word character or a hyphen; the lookbehind also
     // refuses an apostrophe, which would make the match the tail of a word.
-    const bare = (name: string) =>
+    const bare = (name: string, text = prose) =>
         /\s/.test(name.trim()) &&
-        prose.includes(name) &&
+        text.includes(name) &&
         [
-            ...prose.matchAll(
+            ...text.matchAll(
                 new RegExp(`(?<![\\w'’-])${escapeRegExp(name)}(?![\\w-])`, "g")
             ),
-        ].some((m) => !isEpithetTail(prose.slice(0, m.index)));
+        ].some((m) => !isEpithetTail(text.slice(0, m.index)));
     for (const name of cardNames) {
-        if (bare(name)) {
-            found.add(name);
-            continue;
-        }
+        if (bare(name)) found.add(name);
         // A double-faced or split card is indexed as `Front // Back`, and
-        // prose names its front face — the name `card:link` resolves too.
+        // prose names its front face — the name `card:link` resolves too. Read
+        // with the whole name taken out: a body can use both.
         const front = name.split(" // ")[0]!;
-        if (front !== name && bare(front)) found.add(front);
+        if (front !== name && bare(front, prose.replaceAll(name, "")))
+            found.add(front);
     }
     return [...found].sort();
 }

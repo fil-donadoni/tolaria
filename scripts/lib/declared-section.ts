@@ -20,6 +20,15 @@ const ANY_HEADING = /^#{1,6}\s+/;
  *  section (`declared-cards.ts`), and the queue lint's `unlinked-card-name` exempts it — its items
  *  are bare lockfile names BY CONTRACT (issue #3666). */
 export const CARDS_HEADING = /^#{1,6}\s+cards\s*$/i;
+/** The `## Unlocks` heading (issue #4052): its items are gap keys, and a
+ *  `hand-tail` key IS a card name. */
+export const UNLOCKS_HEADING = /^#{1,6}\s+unlocks\s*$/i;
+
+/** A heading whose items `gaps:sync` reads as keys: a card name there stays
+ *  bare, since a link in its place would match nothing. */
+export const isKeySection = (heading: string): boolean =>
+    CARDS_HEADING.test(heading) || UNLOCKS_HEADING.test(heading);
+
 const LIST_ITEM = /^[-*]\s+(.*)$/;
 /** "nothing declared", the shape `## Blocked by` already uses. */
 const DECLARES_NOTHING = /^none\.?$/i;

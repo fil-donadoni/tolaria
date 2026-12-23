@@ -3,10 +3,12 @@ import {
     CONFORM_MARKER,
     conformIssue,
     linkCardNames,
+    offlineCardLinker,
     readableTargetFiles,
     renderComment,
     type ConformIssue,
 } from "../lib/issue-conform";
+import { withCardLinks } from "../lib/gap-issues";
 import { declaresTargetFiles } from "../lib/queue-lint";
 
 const BOLT = '[Lightning Bolt](https://scryfall.com/card/b "{R} · Instant")';
@@ -203,5 +205,35 @@ describe("issue conformance (issue #13719)", () => {
         expect(owed).toContain(CONFORM_MARKER);
         expect(owed).toMatch(/add y/);
         expect(renderComment({ owed: [] })).toBeNull();
+    });
+});
+
+/**
+ * `gaps:sync` compares each gap issue's whole body with its own rendering and
+ * restores it on any difference. A body this job would still rewrite is
+ * therefore rewritten and restored forever.
+ */
+describe("gaps:sync and issue:conform agree on a gap issue's body", () => {
+    const link = offlineCardLinker(NAMES, (n) => LINKS.get(n) ?? null);
+    const bare = [
+        "Cards held (2): Lightning Bolt, Serra Angel",
+        "",
+        "## Unlocks",
+        "",
+        "- hand-tail: Serra Angel",
+    ].join("\n");
+    const [filing] = withCardLinks(
+        [{ kind: "hand-tail", key: "k", body: () => bare } as never],
+        link
+    );
+    const body = filing!.body(1);
+
+    it("renders the prose names linked, so conform has nothing to rewrite", () => {
+        expect(body).toContain(`${LINKS.get("Lightning Bolt")}, `);
+        expect(plan({ number: 1, body, labels: [] }).body).toBeNull();
+    });
+
+    it("leaves a `## Unlocks` key bare: `gaps:sync` reads it back", () => {
+        expect(body).toContain("- hand-tail: Serra Angel");
     });
 });
