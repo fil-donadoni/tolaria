@@ -7701,13 +7701,6 @@ export const OP_EXECUTORS: {
         if (!target) return;
         ctx.markAssignsNoCombatDamage(target);
     },
-    // CR 701.27 / 712 (issue #1210, ADR 0067) — transform a permanent. A thin
-    // declarative skin over the single SpellContext primitive `transform`,
-    // ONE execution path (ADR 0045). CR 712.8a — the SAME toggle flips
-    // either direction (front → back / back → front), so a card never needs
-    // two Ops. Skipped when the target is gone (CR 608.2b —
-    // `resolveObjectRef` returns undefined); the primitive itself also
-    // no-ops when the permanent's current face declares no `backFace`.
     // CR 709.5f — unlock: the controller chooses a LOCKED half and the
     // permanent gains that half's unlocked designation.
     unlockHalf(ctx, op) {
@@ -7736,6 +7729,13 @@ export const OP_EXECUTORS: {
         if (side === undefined) return;
         ctx.lockHalf(target, side);
     },
+    // CR 701.27 / 712 (issue #1210, ADR 0067) — transform a permanent. A thin
+    // declarative skin over the single SpellContext primitive `transform`,
+    // ONE execution path (ADR 0045). CR 712.8a — the SAME toggle flips
+    // either direction (front → back / back → front), so a card never needs
+    // two Ops. Skipped when the target is gone (CR 608.2b —
+    // `resolveObjectRef` returns undefined); the primitive itself also
+    // no-ops when the permanent's current face declares no `backFace`.
     transform(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
         // no-op (CR 608.2b): the object is gone or no longer legal.

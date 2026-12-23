@@ -4705,11 +4705,6 @@ export function applyTurnPermanentFaceUp(
     checkStateBasedActionsAfterSpecialAction(state, playerId);
 }
 
-/** CR 116.2k / 702.170a (issue #3219) — the `plot` special action: exile a
- *  card with plot from hand, paying its plot cost, during the caller's main
- *  phase with the stack empty; it becomes plotted (CR 702.170d). The whole
- *  transition is `applyPlot` (`gre/plot.ts`); this adds auth, the clone and
- *  the save. No stack item; priority stays with the caller (CR 116.3). */
 /** CR 709.5e / 116 — the unlock special action: pay the mana cost of a LOCKED
  *  half of a permanent split card the caller controls to give it that half's
  *  unlocked designation, during the caller's main phase with the stack empty.
@@ -4750,6 +4745,11 @@ export const unlockHalf = mutation({
     },
 });
 
+/** CR 116.2k / 702.170a (issue #3219) — the `plot` special action: exile a
+ *  card with plot from hand, paying its plot cost, during the caller's main
+ *  phase with the stack empty; it becomes plotted (CR 702.170d). The whole
+ *  transition is `applyPlot` (`gre/plot.ts`); this adds auth, the clone and
+ *  the save. No stack item; priority stays with the caller (CR 116.3). */
 export const plotCard = mutation({
     args: {
         gameId: v.id("games"),

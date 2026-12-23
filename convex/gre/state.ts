@@ -18135,12 +18135,6 @@ export function buildSpellContext(
             // untap-watching triggers (Tawnos's Coffin) fire (ADR 0028).
             untapPermanent(state, found.card);
         },
-        // CR 701.27 / 712 (issue #1210, ADR 0067) — transform: flip to the
-        // back face if currently showing front, or back to front if already
-        // transformed (CR 712.8a — the same primitive flips either
-        // direction). No-ops if the target left the battlefield (CR 608.2b)
-        // or its current face declares no `backFace` — see
-        // `transformPermanent` (`gre/transform.ts`) for the definition-swap.
         // CR 709.5c/5f/5g — the lock state of a permanent split card and the
         // two designation writes, over `gre/unlock.ts`'s in-place layer-1
         // swap. Each no-ops on a target that left the battlefield (CR 608.2b).
@@ -18171,6 +18165,12 @@ export function buildSpellContext(
             if (!found) return;
             lockHalfOf(state, found.card, side);
         },
+        // CR 701.27 / 712 (issue #1210, ADR 0067) — transform: flip to the
+        // back face if currently showing front, or back to front if already
+        // transformed (CR 712.8a — the same primitive flips either
+        // direction). No-ops if the target left the battlefield (CR 608.2b)
+        // or its current face declares no `backFace` — see
+        // `transformPermanent` (`gre/transform.ts`) for the definition-swap.
         transform(target: TargetSelection): void {
             if (target.type === "player")
                 throw new Error("Cannot transform a player");

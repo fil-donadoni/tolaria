@@ -36372,6 +36372,7 @@
         {"id":"601.2f","line":"it(\"the leg and the tax must come from DISTINCT permanents (CR 601.2f)\", () => {","sites":1,"status":"confirmed","ruleHash":"0e5bab9baa20723d"},
         {"id":"700.5","line":"// devotion (CR 700.5).","sites":1,"status":"confirmed","ruleHash":"00f77cacc6833063"},
         {"id":"702.47a","line":"// CR 702.47a — \"you pay [cost] as an additional cost\": {R} + {2}{R}{R}.","sites":1,"status":"confirmed","ruleHash":"d703dbff80d2fa25"},
+        {"id":"709.5f","line":"- **CR 709.5f/5g** are the `unlockHalf` and `lockHalf` Ops. Two candidate","sites":1,"status":"confirmed","ruleHash":"155372559fe3fd38"},
         {"id":"106.4","line":"// floats (CR 106.4).","sites":1,"status":"confirmed","ruleHash":"b5ee550a9743b0a4"},
         {"id":"613.1f","line":"* abilities (CR 613.1f) has none to enforce. A pure counter mutation, like","sites":1,"status":"confirmed","ruleHash":"5989d9ab6130f2aa"},
         {"id":"701.23a","line":"// CR 701.23a (issue #3808) — a CATEGORISED search (\"a land card of","sites":1,"status":"confirmed","ruleHash":"f420684504dbcbb4"},
