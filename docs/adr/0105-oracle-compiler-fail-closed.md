@@ -210,7 +210,11 @@ applied to a Compiled Definition exactly as to a hand-written one. A skip that
 is card-dependent (`$source` targeting, a zone or object the generator does not
 model, an amount announced at cast time) quarantines the card until the form
 that produced the clause has a golden fixture (ADR 0137) — which is computed,
-because the Grammar Rule that emitted the clause carries its fixtures. Measured
+because the Grammar Rule that emitted the clause carries its fixtures. A
+card-dependent skip raised on an `if` — an operand the single canned scenario
+cannot size, "if you control a <kind>" — is also cleared when the branch
+planner (`planSmokeBranches`) runs the script, one world per outcome, with no
+card-dependent skip left (issue #6747). Measured
 before the amendment: 711 of 823 quarantined cards were smoke skips, 395 of
 them the `$source` class.
 
