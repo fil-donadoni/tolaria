@@ -768,12 +768,6 @@ describe("$source subjects — the seeded ability source (issue #3831, CR 113.7)
             ["runtime-amount"],
         ],
         [
-            "a 0-toughness base (CR 704.5f)",
-            { ...animateSelf, power: 0, toughness: 0 },
-            MANLAND_HOST,
-            ["no-assertable-outcome"],
-        ],
-        [
             "a granted quoted static",
             { ...animateSelf, grantedStaticId: "host-template" },
             MANLAND_HOST,
@@ -783,6 +777,14 @@ describe("$source subjects — the seeded ability source (issue #3831, CR 113.7)
         const plan = planSmokeTest([op], host);
         if (plan.kind !== "skip") throw new Error("expected a skip");
         expect(plan.skips.map((s) => s.code)).toEqual(codes);
+    });
+
+    it("runs an animate with a 0-toughness base (CR 704.5f) instead of skipping it", () => {
+        const plan = planSmokeTest(
+            [{ ...animateSelf, power: 0, toughness: 0 }],
+            MANLAND_HOST
+        );
+        expect(plan.kind).toBe("run");
     });
 
     it("seeds the source TAPPED when the script untaps it, so the untap is observable", () => {
