@@ -4967,33 +4967,55 @@ function lowerSentenceBody(
             if (!player.ok) return player;
             const bind = walk.nextBind("picked");
             const { filter, phrase } = sentence;
-            const optional = sentence.route === "discard-then-draw";
+            const ifYouDo =
+                sentence.route === "discard-then-draw" ||
+                sentence.route === "exile-then-draw";
+            const optional = ifYouDo || sentence.optional === true;
             const discard: EffectOp = {
                 op: "discard",
                 player: player.value,
                 cards: { ref: bind },
             };
+            const exile: EffectOp = {
+                op: "moveZone",
+                cards: { ref: bind },
+                player: player.value,
+                from: "hand",
+                to: "exile",
+            };
+            // CR 601.2f + CR 305.1 — "its owner may play it" for as long as
+            // it stays exiled: the grantee is the hand's owner, and the tax
+            // rides on the exiled card, outliving this ability's source.
+            const ownerPlay: EffectOp[] =
+                sentence.ownerMayPlay === undefined
+                    ? []
+                    : [
+                          {
+                              op: "grantCastFromExile",
+                              card: { ref: bind },
+                              player: player.value,
+                              window: "while-exiled",
+                              includesLand: true,
+                              costIncrease: {
+                                  X: sentence.ownerMayPlay.costIncrease,
+                              },
+                          },
+                      ];
             const routed: EffectOp[] =
                 sentence.route === "discard"
                     ? [discard]
                     : sentence.route === "exile"
-                      ? [
-                            {
-                                op: "moveZone",
-                                cards: { ref: bind },
-                                player: player.value,
-                                from: "hand",
-                                to: "exile",
-                            },
-                        ]
-                      : // CR 608.2c — "If you do": no card chosen, no discard
-                        // and no draw.
+                      ? [exile, ...ownerPlay]
+                      : // CR 608.2c — "If you do": no card chosen, no
+                        // discard or exile and no draw.
                         [
                             {
                                 op: "if",
                                 predicate: { picksNonEmpty: { ref: bind } },
                                 then: [
-                                    discard,
+                                    sentence.route === "exile-then-draw"
+                                        ? exile
+                                        : discard,
                                     {
                                         op: "draw",
                                         player: player.value,
@@ -5002,8 +5024,13 @@ function lowerSentenceBody(
                                 ],
                             },
                         ];
+            const verb =
+                sentence.route === "exile" && optional ? "exile" : "choose";
             return lowered([
-                { op: "reveal", player: player.value, zone: "hand" },
+                // CR 400.2 — a looked-at hand is shown to the controller alone.
+                sentence.look === true
+                    ? { op: "lookHand", player: player.value }
+                    : { op: "reveal", player: player.value, zone: "hand" },
                 {
                     op: "choice",
                     kind: "choose-hand-card",
@@ -5012,7 +5039,7 @@ function lowerSentenceBody(
                     zone: "hand",
                     ...(Object.keys(filter).length === 0 ? {} : { filter }),
                     count: optional ? { min: 0, max: 1 } : 1,
-                    prompt: `${optional ? "You may choose" : "Choose"} ${phrase} from that player's hand.`,
+                    prompt: `${optional ? `You may ${verb}` : "Choose"} ${phrase} from that player's hand.`,
                     bind,
                 },
                 ...routed,

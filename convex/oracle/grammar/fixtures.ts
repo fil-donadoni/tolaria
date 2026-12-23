@@ -7239,6 +7239,178 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 400.2 + CR 608.2c — a looked-at hand's optional pick, exiled and
+    // replaced by a draw only if a card was chosen. The canned smoke scenario
+    // cannot stage the hand-to-exile move, so this fixture is the evidence.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "31c7453e-33b8-4eb6-abac-28cdb35fb993",
+            name: "Salt Vampire",
+            manaCost: "{1}{B}",
+            typeLine: "Creature — Vampire Shapeshifter",
+            oracleText:
+                "Lifelink\nWhen this creature enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Salt Vampire",
+            types: ["Creature"],
+            subtypes: ["Vampire", "Shapeshifter"],
+            manaCost: { X: 1, B: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Lifelink\nWhen this creature enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.",
+            staticAbilities: ["lifelink"],
+            triggerDescriptors: [
+                {
+                    id: "salt-vampire-trigger",
+                    oracleText:
+                        "When this creature enters, look at target opponent's hand. You may choose a nonland card from it. If you do, that player exiles that card, then draws a card.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "player",
+                        count: 1,
+                        controller: "opponent",
+                    },
+                    effects: [
+                        { op: "lookHand", player: { target: 0 } },
+                        {
+                            op: "choice",
+                            kind: "choose-hand-card",
+                            player: "controller",
+                            zoneOwnerId: { target: 0 },
+                            zone: "hand",
+                            filter: { excludeType: "Land" },
+                            count: { min: 0, max: 1 },
+                            prompt: "You may choose a nonland card from that player's hand.",
+                            bind: "$picked1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { picksNonEmpty: { ref: "$picked1" } },
+                            then: [
+                                {
+                                    op: "moveZone",
+                                    cards: { ref: "$picked1" },
+                                    player: { target: 0 },
+                                    from: "hand",
+                                    to: "exile",
+                                },
+                                { op: "draw", player: { target: 0 }, count: 1 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 400.2 + CR 601.2f — a looked-at hand's optional exile, the card left
+    // playable by its OWNER for as long as it stays exiled, taxed {2} (the
+    // Elite Spellbinder form). The canned smoke scenario cannot stage the
+    // hand-to-exile move, so this fixture is the evidence.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "746e494e-fdc4-415e-8a82-d35e11ebeccb",
+            name: "Zero, Incorporeal Sensate",
+            manaCost: "{1}{W/B}{W/B}",
+            typeLine: "Legendary Artifact Creature — Medusan Scientist",
+            oracleText:
+                "Lifelink\nWhen Zero enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            manaCost: {
+                X: 1,
+                hybrid: [
+                    ["W", "B"],
+                    ["W", "B"],
+                ],
+            },
+            name: "Zero, Incorporeal Sensate",
+            oracleText:
+                "Lifelink\nWhen Zero enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.",
+            power: 2,
+            staticAbilities: ["lifelink"],
+            subtypes: ["Medusan", "Scientist"],
+            supertypes: ["Legendary"],
+            toughness: 2,
+            triggerDescriptors: [
+                {
+                    effects: [
+                        {
+                            op: "lookHand",
+                            player: {
+                                target: 0,
+                            },
+                        },
+                        {
+                            bind: "$picked1",
+                            count: {
+                                max: 1,
+                                min: 0,
+                            },
+                            filter: {
+                                excludeType: "Land",
+                            },
+                            kind: "choose-hand-card",
+                            op: "choice",
+                            player: "controller",
+                            prompt: "You may exile a nonland card from that player's hand.",
+                            zone: "hand",
+                            zoneOwnerId: {
+                                target: 0,
+                            },
+                        },
+                        {
+                            cards: {
+                                ref: "$picked1",
+                            },
+                            from: "hand",
+                            op: "moveZone",
+                            player: {
+                                target: 0,
+                            },
+                            to: "exile",
+                        },
+                        {
+                            card: {
+                                ref: "$picked1",
+                            },
+                            costIncrease: {
+                                X: 2,
+                            },
+                            includesLand: true,
+                            op: "grantCastFromExile",
+                            player: {
+                                target: 0,
+                            },
+                            window: "while-exiled",
+                        },
+                    ],
+                    head: {
+                        kind: "entered",
+                        scope: "self",
+                    },
+                    id: "zero-incorporeal-sensate-trigger",
+                    oracleText:
+                        "When Zero enters, look at target opponent's hand. You may exile a nonland card from it. For as long as that card remains exiled, its owner may play it. A spell cast this way costs {2} more to cast.",
+                    targetRequirement: {
+                        controller: "opponent",
+                        count: 1,
+                        type: "player",
+                    },
+                },
+            ],
+            types: ["Artifact", "Creature"],
+        },
+    },
     // CR 607.2a + CR 608.2h — the PRINTED linked pair, read instead of moved:
     // the card pass (`linkExile.ts`, `captureLinkedExile`) binds the enters
     // trigger's one `exile` and hands that snapshot to the source
