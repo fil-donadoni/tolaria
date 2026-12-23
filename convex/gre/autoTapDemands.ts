@@ -297,7 +297,12 @@ function isActivatableNow(
     timing: AbilityDemandTiming
 ): boolean {
     // CR 113.6 — Cycling and its kin function only outside the battlefield.
-    if (ability.activateFromHand || ability.activateFromGraveyard) return false;
+    if (
+        ability.activateFromHand ||
+        ability.activateFromGraveyard ||
+        ability.activateFromExile
+    )
+        return false;
     // CR 602.1b — "Only your opponents may activate this ability".
     if (ability.activatableByOpponentsOnly) return false;
     if (ability.controllerTurnOnly === true && !timing.isControllersTurn)

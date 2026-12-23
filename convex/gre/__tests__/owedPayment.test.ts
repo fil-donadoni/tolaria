@@ -106,6 +106,7 @@ const FULL_ACTIVATION: Required<PendingActivation> = {
     cardInstanceId: "src",
     fromGraveyard: false,
     fromHand: false,
+    fromExile: false,
     abilityId: "a1",
     chosenModeIds: ["m"],
     modeTargetCounts: [0],

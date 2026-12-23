@@ -1705,6 +1705,18 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         }
         const record = node as Record<string, unknown>;
         if (typeof record.ref === "string") {
+            // The exile-bound activated-ability grant target is named by the
+            // Op's own `op-own-tests` skip (`analyseOp`); do not re-read it
+            // as a card-dependent runtime binding.
+            if (
+                op.op === "grantAbility" &&
+                key === "target" &&
+                op.grantedActivatedId !== undefined &&
+                op.duration === undefined &&
+                record.ref !== "$source" &&
+                record.ref !== "$each"
+            )
+                return;
             if (record.ref === "$source" || record.ref === "$each")
                 skipBecause(
                     req,
@@ -7306,6 +7318,26 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // A keyword grant on `$each` reaches here only outside a planned
             // sweep (`permanentBodyOutcome` reads the keyword back off every
             // member); that, and a spell-site `$source`, is not modelled.
+            //
+            // CR 611.2a — an INDEFINITE activated-ability grant to a card an
+            // earlier Op BOUND (`revealUntilMatch` into exile): the recipient
+            // is a card in exile named by a binding, a form no canned
+            // scenario seeds. The Op's exile-recipient leg is covered by its
+            // own test (`trk/__tests__/red.test.ts`).
+            if (
+                op.grantedActivatedId !== undefined &&
+                op.duration === undefined &&
+                "ref" in op.target &&
+                !isSourceRef(op.target) &&
+                op.target.ref !== "$each"
+            ) {
+                skipBecause(
+                    req,
+                    "op-own-tests",
+                    `Op "grantAbility" grants an activated ability to a card an earlier Op bound in exile — covered by the Op's exile-recipient tests`
+                );
+                return;
+            }
             if (!subjectModelled(req, op.target)) {
                 skipBecause(
                     req,

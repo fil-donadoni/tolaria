@@ -1,7 +1,7 @@
 import { usePlainPriorityWindow } from "~/hooks/usePlainPriorityWindow";
 import { holdsExileCastPermission } from "@convex/gre/castCost";
 import { cardHasLegalAction, exileActionSources } from "~/lib/card-actionable";
-import type { Player } from "~/types/game";
+import type { CardInstance, Player } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePileActions, NO_PILE_ACTIONS } from "~/hooks/usePileActionsContext";
 import { usePileBrowseMenu } from "~/hooks/usePileBrowseMenu";
@@ -15,6 +15,11 @@ import { useZoneTargetCaption } from "~/hooks/useZoneTargetCaption";
 import ExileIcon from "../icons/exile-icon";
 import ExileCastButton from "./exile-cast-button";
 import SuspendedBadge from "./suspended-badge";
+import GraveyardActivateButton from "./graveyard-activate-button";
+import {
+    buildTriggerStateView,
+    getExileStackAbilities,
+} from "~/lib/card-utils";
 
 export default function PlayerExile({
     player,
@@ -26,7 +31,18 @@ export default function PlayerExile({
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
 }) {
-    const { playerId, pendingChoices, allPlayers } = useGameContext();
+    const {
+        playerId,
+        pendingChoices,
+        allPlayers,
+        phase,
+        activePlayerId,
+        cannotActivateAbilitiesThisTurn,
+        continuousEffects,
+        emblems,
+        stackItems,
+        priorityPlayerId,
+    } = useGameContext();
     // Issue #9326 — position numbers while the stack targets this exile
     // (no exile-card target type exists yet: designed for, never empty-built).
     const targetCaption = useZoneTargetCaption(player, "exile");
@@ -120,6 +136,24 @@ export default function PlayerExile({
                   .map((card) => card.id)
           );
 
+    // CR 113.6b / 602.2 — the viewer's own exiled card carrying a GRANTED
+    // `activateFromExile` ability (Q, Stacking the Deck) offers an Activate
+    // button when that ability is currently legal; the view and the hand cost
+    // gate mirror the graveyard zone's.
+    const exileStateView = buildTriggerStateView(
+        allPlayers,
+        activePlayerId,
+        cannotActivateAbilitiesThisTurn,
+        undefined,
+        undefined,
+        continuousEffects,
+        emblems,
+        { stack: stackItems, priorityPlayerId }
+    );
+    const viewerHand = (
+        allPlayers.find((p) => p.id === playerId)?.hand ?? []
+    ).filter((c): c is CardInstance => c !== null);
+
     const pile = (
         <CardsPile
             captionFor={isExileChoice ? undefined : targetCaption}
@@ -158,8 +192,26 @@ export default function PlayerExile({
             renderCardAction={
                 isExileChoice
                     ? undefined
-                    : (card, onClose) =>
-                          holdsExileCastPermission(card, playerId) ? (
+                    : (card, onClose) => {
+                          const exileAbilities =
+                              player.id === playerId
+                                  ? getExileStackAbilities(
+                                        card,
+                                        phase,
+                                        exileStateView,
+                                        viewerHand
+                                    )
+                                  : [];
+                          if (exileAbilities.length > 0) {
+                              return (
+                                  <GraveyardActivateButton
+                                      cardInstanceId={card.id}
+                                      abilities={exileAbilities}
+                                      onCommitted={onClose}
+                                  />
+                              );
+                          }
+                          return holdsExileCastPermission(card, playerId) ? (
                               <ExileCastButton
                                   card={card}
                                   onCommitted={onClose}
@@ -168,7 +220,8 @@ export default function PlayerExile({
                               // CR 702.62b — a suspended card's clock, for
                               // both players.
                               <SuspendedBadge card={card} />
-                          )
+                          );
+                      }
             }
             // Portrait chip control only drives the normal browse —
             // never while a blocking exile pick owns the modal. Issue #2345
