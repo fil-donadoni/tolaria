@@ -1,6 +1,6 @@
 // CR 709.5e — the Bot reaches and wants the unlock special action
 // (`.claude/rules/gre-development.md` § Bot reachability). `enumerateMoves`
-// offers it (unlockHalf.test.ts); this pins that the search TAKES it when
+// offers it (unlockHalfMoves.bot.test.ts); this pins that the search TAKES it when
 // the mana would otherwise empty, and that its sandbox applies it.
 
 import { describe, expect, it } from "vitest";
