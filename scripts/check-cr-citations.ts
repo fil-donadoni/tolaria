@@ -102,8 +102,15 @@ import {
 } from "./lib/cr-ledger.ts";
 import { introducedFindings, type CrFindings } from "./lib/cr-diff-scope.ts";
 import { formatProseSweep, proseSweep } from "./lib/cr-prose-sweep.ts";
-import { loadRules } from "./lib/cr-rules.ts";
-import { citationLines, lineAt, MAY_CITE } from "./lib/cr-lines.ts";
+import {
+    JUDGEMENTS_PATH,
+    parseJudgements,
+    planMigration,
+    type Judgement,
+    type MigrationPlan,
+} from "./lib/cr-migration.ts";
+import { loadRules, rulesOf, type Rule } from "./lib/cr-rules.ts";
+import { citationLines, columnAt, lineAt, MAY_CITE } from "./lib/cr-lines.ts";
 
 // `import.meta.dir` is Bun-only; the regression guard imports this module under
 // vitest/node, where it is undefined.
@@ -203,7 +210,13 @@ export function scanCitations(
             const record = (id: string, offset: number) => {
                 const at = lineAt(logical, offset);
                 total++;
-                citations.push({ file, line: at.line, id, text: at.raw });
+                citations.push({
+                    file,
+                    line: at.line,
+                    column: columnAt(logical, offset),
+                    id,
+                    text: at.raw,
+                });
                 if (ids.has(id)) return;
                 const hits = bad.get(id) ?? [];
                 hits.push({ file, line: at.line });
@@ -466,6 +479,61 @@ export function licensedWidening(w: RepoWidening): Widening | null {
     return w.tokenizerChanged && !w.lost.length ? w.widening : null;
 }
 
+const CR_REL = "data/cr/comprehensive-rules.txt";
+
+/** The two CR documents a diff spans, or `null` when it changes none. */
+export function crChange(
+    base: BaseLedger,
+    root = ROOT
+): { oldRules: Rule[]; newRules: Rule[] } | null {
+    const at = `${base.mergeBase}:${CR_REL}`;
+    const shown = gitRunner(root)(["show", at]);
+    if (!shown.ok)
+        throw new Error(
+            `the merge-base CR could not be read — git show ${at} failed: ${shown.error}`
+        );
+    const now = readFileSync(join(root, CR_REL), "utf8");
+    if (shown.out === now) return null;
+    return { oldRules: rulesOf(shown.out), newRules: rulesOf(now) };
+}
+
+export function readJudgements(root = ROOT): Judgement[] {
+    return parseJudgements(readFileSync(join(root, JUDGEMENTS_PATH), "utf8"));
+}
+
+/**
+ * The migration this diff's CR change implies for the MERGE-BASE tree and its
+ * ledger (issue #14188), or `null` without a CR change. Derived from git's
+ * copies, never from what `cr:ledger migrate` wrote.
+ */
+export function repoMigration(
+    base: BaseLedger,
+    root = ROOT
+): MigrationPlan | null {
+    const change = crChange(base, root);
+    if (change === null) return null;
+    const sources = sourcesAt(root, base.mergeBase);
+    return planMigration({
+        ...change,
+        sources,
+        citations: scanCitations(sources, new Set()).citations,
+        ledger: base.ledger,
+        judgements: readJudgements(root),
+    });
+}
+
+/**
+ * The `baseline` set the only-shrinks check starts from: the base ledger's,
+ * renumbered when the diff changes the CR document and every changed rule is
+ * judged. An incomplete migration licenses nothing.
+ */
+function startingBaseline(base: BaseLedger, root: string): Map<string, number> {
+    const plan = repoMigration(base, root);
+    return baselineSites(
+        plan === null || plan.unjudged.length ? base.ledger : plan.ledger
+    );
+}
+
 /**
  * The citation ledger check (`lib/cr-ledger.ts`, ADR 0133) over the tracked
  * tree: every citation the existence scan saw, against the committed ledger,
@@ -483,7 +551,7 @@ export function ledgerReportForRepo(
         citations,
         ledger: parseLedger(readFileSync(join(root, LEDGER_PATH), "utf8")),
         rules: loadRules(join(root, "data/cr/comprehensive-rules.txt")),
-        baseBaseline: base === null ? null : baselineSites(base.ledger),
+        baseBaseline: base === null ? null : startingBaseline(base, root),
     };
     const report = ledgerReport({ ...input, widened: null });
     if (!report.grown.length || base === null) return report;
@@ -570,6 +638,7 @@ const SCANNER_PATHS = [
     "scripts/cr-616-1-subrule-citations.ts",
     "scripts/lib/cr-misattribution.ts",
     "scripts/lib/cr-ledger.ts",
+    "scripts/lib/cr-migration.ts",
 ];
 
 /** Every scan of the full run, over one tree. */

@@ -11,6 +11,9 @@
  *   bun run cr:ledger prune                 # drop entries no line in the tree makes any more
  *   bun run cr:ledger init                  # the one-off baseline; refuses if the ledger exists
  *   bun run cr:ledger widen                 # record what a tokenizer change uncovered, as baseline
+ *   bun run cr:ledger judge <id> carry|reconfirm [--to <id>] --reason "…"
+ *                                         # one reader's answer on one rule a CR sync reworded
+ *   bun run cr:ledger migrate [--plan]    # carry the tree and the ledger across a CR sync
  *
  * `confirm` takes exactly one `file:line` — there is no bulk form, no glob,
  * no `--all`. A confirmation asserts that a reader printed the cited rule and
@@ -38,6 +41,13 @@
  * touched, whatever its status. `cr:lint` re-derives the same set from the
  * same diff and accepts a grown `baseline` entry only if it is in it.
  *
+ * `migrate` (issue #14188) follows a `cr:sync`: it renumbers the citations of
+ * every rule that only moved and carries their entries. A cited rule whose
+ * text changed is listed as old/new and nothing is written until `judge` has
+ * recorded an answer for it — one rule per call, with a reason. It runs once,
+ * on a tree whose sources are the merge-base's: a second pass would read the
+ * new ids as old ones and shift them again.
+ *
  * Everything here is offline: the vendored CR, the tracked tree, git.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -45,10 +55,13 @@ import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     baseLedger,
+    crChange,
     knownRuleIds,
+    readJudgements,
     readSources,
     repoWidening,
     scanCitations,
+    SCANNED,
     scannedFiles,
     TOKENIZER_PATHS,
 } from "./check-cr-citations.ts";
@@ -67,6 +80,15 @@ import {
     type Citation,
     type Ledger,
 } from "./lib/cr-ledger.ts";
+import { gitRunner } from "./lib/base-artifact.ts";
+import {
+    JUDGEMENTS_PATH,
+    judgementHolds,
+    makeJudgement,
+    planMigration,
+    serializeJudgements,
+    type ByHand,
+} from "./lib/cr-migration.ts";
 import { loadRules } from "./lib/cr-rules.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -293,6 +315,130 @@ function cmdInit(): number {
     return 0;
 }
 
+/** The base ledger and the CR change to migrate across, or a refusal. */
+function migrationBase() {
+    const base = baseLedger(ROOT);
+    if (base === null)
+        throw new Error(
+            "refused: no base-branch ledger to migrate from — fetch the base branch first."
+        );
+    const change = crChange(base, ROOT);
+    if (change === null)
+        throw new Error(
+            "refused: the vendored CR is the merge-base's — `bun run cr:sync` first."
+        );
+    return { base, ...change };
+}
+
+const JUDGE_USAGE = `usage: bun run cr:ledger judge <id> carry|reconfirm [--to <id>] --reason "…"`;
+
+function cmdJudge(args: string[]): number {
+    const [id, verdict, ...flags] = args;
+    const options = new Map<string, string>();
+    for (let i = 0; i < flags.length; i += 2) {
+        const known = flags[i] === "--to" || flags[i] === "--reason";
+        if (!known || flags[i + 1] === undefined) {
+            console.error(JUDGE_USAGE);
+            return 2;
+        }
+        options.set(flags[i], flags[i + 1]);
+    }
+    if (!id || (verdict !== "carry" && verdict !== "reconfirm")) {
+        console.error(JUDGE_USAGE);
+        return 2;
+    }
+    const { oldRules, newRules } = migrationBase();
+    const judgement = makeJudgement({
+        id,
+        to: options.get("--to"),
+        verdict,
+        reason: options.get("--reason") ?? "",
+        oldRules,
+        newRules,
+    });
+    // An answer about another pair of documents says nothing about this one.
+    const others = readJudgements().filter(
+        (j) => j.id !== id && judgementHolds(j, oldRules, newRules)
+    );
+    writeFileSync(
+        join(ROOT, JUDGEMENTS_PATH),
+        serializeJudgements([...others, judgement])
+    );
+    console.log(
+        `judged CR ${id} → ${judgement.to ?? "no single rule"}: ${verdict} — ${judgement.reason}`
+    );
+    return 0;
+}
+
+/** Scanned sources (or the ledger) that no longer are the merge-base's. */
+function editedSinceBase(mergeBase: string): string[] {
+    const diff = gitRunner(ROOT)(["diff", "--name-only", mergeBase]);
+    if (!diff.ok) throw new Error(`git diff failed: ${diff.error}`);
+    return diff.out
+        .split("\n")
+        .filter((f) => f === LEDGER_PATH || SCANNED.test(f));
+}
+
+function printByHand(title: string, places: ByHand[]): void {
+    if (!places.length) return;
+    console.log(`\n${places.length} ${title}:`);
+    for (const p of places)
+        console.log(`  ${p.file}:${p.line}  CR ${p.id}  ${p.why}`);
+}
+
+function cmdMigrate(args: string[]): number {
+    const planOnly = args[0] === "--plan";
+    if (args.length > (planOnly ? 1 : 0)) return usage();
+    const { base, oldRules, newRules } = migrationBase();
+    const edited = editedSinceBase(base.mergeBase);
+    if (edited.length) {
+        console.error(
+            `refused: ${edited.length} scanned file(s) differ from the merge-base (${edited.slice(0, 5).join(", ")}${edited.length > 5 ? ", …" : ""}).\n` +
+                `A migration runs once, before any other edit: a second pass would shift the new ids again.\n` +
+                `To redo it on a moved base, restore those files from the merge-base first.`
+        );
+        return 1;
+    }
+    const sources = readSources(ROOT);
+    const plan = planMigration({
+        sources,
+        citations: scanCitations(sources, knownRuleIds()).citations,
+        ledger: base.ledger,
+        oldRules,
+        newRules,
+        judgements: readJudgements(),
+    });
+    const kept = plan.ledger.entries.length;
+    console.log(
+        `${plan.renumbered} citations renumbered in ${plan.rewritten.length} files; ` +
+            `${kept} of ${base.ledger.entries.length} ledger entries carried`
+    );
+    if (plan.unjudged.length) {
+        console.log(
+            `\n${plan.unjudged.length} cited rules changed text and are not judged — nothing was written:\n`
+        );
+        for (const u of plan.unjudged)
+            console.log(
+                `CR ${u.id} → ${u.to ?? "?"}  (${u.sites} sites)\n  old: ${u.old}\n  new: ${u.new ?? "(name it with --to)"}\n`
+            );
+        console.log(`Compare each pair, then: ${JUDGE_USAGE.slice(7)}`);
+        return 1;
+    }
+    if (!planOnly) {
+        for (const { file, text } of plan.rewritten)
+            writeFileSync(join(ROOT, file), text);
+        writeLedger(plan.ledger);
+    }
+    printByHand("citations left for a reader", plan.byHand);
+    printByHand("moved ids outside a citation, not rewritten", plan.mentions);
+    console.log(
+        planOnly
+            ? "\n--plan: nothing was written"
+            : "\nwritten; `bun run cr:ledger` lists what is left to confirm"
+    );
+    return 0;
+}
+
 function usage(): number {
     console.error(
         [
@@ -302,6 +448,9 @@ function usage(): number {
             "  bun run cr:ledger prune                  drop entries no line makes any more",
             "  bun run cr:ledger init                   one-off baseline (refuses if the ledger exists)",
             "  bun run cr:ledger widen                  record what this diff's tokenizer change uncovered, as baseline",
+            '  bun run cr:ledger judge <id> carry|reconfirm [--to <id>] --reason "…"',
+            "                                           answer for one rule a CR sync reworded",
+            "  bun run cr:ledger migrate [--plan]       carry citations and entries across a CR sync",
         ].join("\n")
     );
     return 2;
@@ -321,6 +470,10 @@ function main(): number {
             return cmdInit();
         case "widen":
             return cmdWiden();
+        case "judge":
+            return cmdJudge(rest);
+        case "migrate":
+            return cmdMigrate(rest);
         default:
             return usage();
     }
