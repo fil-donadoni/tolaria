@@ -3289,6 +3289,105 @@ const keepHandCandidates: ChoiceCandidateGenerator = (state, choice) => {
     return keepCandidates(state, choice, pool);
 };
 
+/** The permanents attached to `host` (Auras, Equipment, CR 301.5 / 303.4),
+ *  each side of `chooserId` apart. */
+function attachmentsOf(
+    state: GameState,
+    host: CardInstanceState,
+    chooserId: string
+): { mine: CardInstanceState[]; theirs: CardInstanceState[] } {
+    const all = state.players
+        .flatMap((p) => p.battlefield)
+        .filter((c) => c.attachedTo === host.id);
+    return {
+        mine: all.filter((c) => c.controllerId === chooserId),
+        theirs: all.filter((c) => c.controllerId !== chooserId),
+    };
+}
+
+/** The copies a `legend-keep` choice (CR 704.5j) offers, the one the chooser
+ *  most wants to keep first: the bigger body, then more counters (loyalty),
+ *  then its own attachments over the other side's, then the copy it can use
+ *  now (untapped, not summoning sick). Ties keep the battlefield order, so
+ *  the ranking is the same in every world. It orders the search's candidates
+ *  and it IS the live Brain's fallback (`bot-view.ts`), so the two cannot
+ *  name different copies. */
+export function legendKeepBestFirst(
+    state: GameState,
+    choice: PendingChoice
+): CardInstanceState[] {
+    const allow = new Set(choice.candidateIds ?? []);
+    const chooserId = choice.playerId;
+    const ranked = getPlayer(state, choice.zoneOwnerId ?? chooserId)
+        .battlefield.filter((c) => allow.has(c.id))
+        .map((card) => {
+            const attached = attachmentsOf(state, card, chooserId);
+            return {
+                card,
+                keys: [
+                    permanentWorth(state, card),
+                    Object.values(card.counters ?? {}).reduce(
+                        (sum, n) => sum + n,
+                        0
+                    ),
+                    attached.mine.length - attached.theirs.length,
+                    card.isTapped ? 0 : 1,
+                    card.isSummoningSick ? 0 : 1,
+                ],
+            };
+        });
+    ranked.sort((a, b) => {
+        const i = a.keys.findIndex((key, k) => key !== b.keys[k]);
+        return i < 0 ? 0 : b.keys[i] - a.keys[i];
+    });
+    return ranked.map((r) => r.card);
+}
+
+/** `legend-keep` (CR 704.5j, issue #14198) — which of the same-name legends
+ *  stays. With no generator the tree walk, the rollout and the settle all
+ *  stopped at the choice and scored the board with every copy alive, so a
+ *  redundant legend read as a free extra body and the Bot cast it.
+ *
+ *  A node rather than one forced answer: the copies can differ in what the
+ *  evaluation reads (tapped, counters, attachments, summoning sickness), and
+ *  a small untapped blocker can be worth more than a grown tapped copy. One
+ *  candidate per distinct copy, best first; copies nothing tells apart are one
+ *  answer. Everything in the key is public battlefield state, never an
+ *  instance id (property 2). */
+const legendKeepCandidates: ChoiceCandidateGenerator = (state, choice) => {
+    const chooserId = choice.playerId;
+    const names = (cards: CardInstanceState[]) => stableSetIdentity(cards);
+    const seen = new Set<string>();
+    const out: Omit<ChoiceCandidate, "prior">[] = [];
+    legendKeepBestFirst(state, choice).forEach((card) => {
+        const attached = attachmentsOf(state, card, chooserId);
+        const key = [
+            `legend-keep:${sidedPickIdentity(state, card, chooserId)}`,
+            card.isSummoningSick ? "sick" : "",
+            card.isToken ? "token" : "",
+            card.copiedFrom ? `was ${card.copiedFrom}` : "",
+            card.ownerId === chooserId ? "" : "borrowed",
+            attached.mine.length > 0 ? `with ${names(attached.mine)}` : "",
+            attached.theirs.length > 0 ? `under ${names(attached.theirs)}` : "",
+        ]
+            .filter((part) => part !== "")
+            .join(" · ");
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({
+            key,
+            move: {
+                kind: "resolution-choice",
+                stackItemId: choice.stackItemId,
+                step: choice.step,
+                choiceId: choice.choiceId,
+                cardInstanceIds: [card.id],
+            },
+        });
+    });
+    return out;
+};
+
 /** The applicability gate `choosePermanentsCandidates` declines on — ONE
  *  predicate for gate and generator, as `sacrificePermanentsIsSearchable`.
  *
@@ -3948,6 +4047,9 @@ export const CHOICE_CANDIDATE_GENERATORS: Partial<
     // settle stopped at Balance's first keep and never scored its sacrifices.
     "keep-permanents": keepPermanentsCandidates,
     "keep-hand": keepHandCandidates,
+    // CR 704.5j (issue #14198) — see `legendKeepCandidates`: without a
+    // generator every walk stopped with both copies of the legend alive.
+    "legend-keep": legendKeepCandidates,
     // CR 608.2 (issue #3545) — see `choosePermanentsCandidates`: the settle
     // could not get past a suspended "choose [up to] N permanents", and the
     // minimal-legal default answered every "up to N" with nothing.
