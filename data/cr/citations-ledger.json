@@ -7771,6 +7771,7 @@
         {"id":"601.3","line":"// CR 601.3 / 601.2b — the Bot's side of the exile cast route choice: a plotted","sites":1,"status":"confirmed","ruleHash":"1b10cf28c9acc52a"},
         {"id":"514.2","line":"describe(\"Berserk ({G} — trample + X/+0, delayed destroy if attacked, CR 117.1b / 611.2a / 603.7a / 514.2)\", () => {","sites":1,"status":"baseline"},
         {"id":"700.4","line":"\"the source deals combat damage to a player or dies (CR 510.1 + CR 700.4)\",","sites":1,"status":"confirmed","ruleHash":"053de209767946ac"},
+        {"id":"702.166a","line":"// CR 702.166a — bargain functions while the spell is on the stack: its","sites":1,"status":"confirmed","ruleHash":"7a28bd5449936b3c"},
         {"id":"305.1","line":"// `grantReaches` (a land is never cast, CR 305.1), and \"During your turn\"","sites":1,"status":"confirmed","ruleHash":"7b1530f942edf44a"},
         {"id":"406.3","line":"* sentinel (mirrors `CardInstanceState.faceDown`). In EXILE (CR 406.3) it","sites":1,"status":"baseline"},
         {"id":"202.2","line":"/** CR 105.2 / 202.2 — the card's actual printed COLOUR(s): the colours of its","sites":1,"status":"confirmed","ruleHash":"223ac4dfab3c4c25"},
