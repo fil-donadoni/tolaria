@@ -65,7 +65,8 @@ export const raffinesTower = defineCard(() =>
 // at 0. The printed 0/0 `makeVehicle` needs is only the placeholder the CDA
 // overrides (CR 604.3), crewed or not. "Up to two ... from a single
 // graveyard" is a 0..2 `card` target with `sameController`: one graveyard, one
-// owner (CR 108.4a).
+// owner (CR 108.4a). One `moveZone` per slot: a slot beyond the announced
+// count resolves to nothing (CR 608.2b), so "up to two" needs no set walk.
 //
 // hand-tail: Unlicensed Hearse's power and toughness are each equal to the number of cards exiled with it. (#11601)
 export const unlicensedHearse = defineCard(() =>
