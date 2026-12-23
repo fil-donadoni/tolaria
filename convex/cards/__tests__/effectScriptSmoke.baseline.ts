@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 475;
+export const UNGUARDED_SMOKE_SITES_CEILING = 474;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -219,7 +219,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Inevitable Betrayal (71725895-38cd-4017-bbf0-0b7dc9b5db60)",
     'Inevitable Betrayal (71725895-38cd-4017-bbf0-0b7dc9b5db60) ability "suspend-upkeep"',
     'Infinite Hourglass (f9a42152-32c0-47ff-aaac-8deaf01873ca) ability "infinite-hourglass-remove"',
-    "Innocent Blood (d26af8f6-df64-4027-880c-f2fae2d8103f)",
     "Inquisition of Kozilek (6a3ff5c3-0fdb-4d54-b4e5-ce7bad9953f0)",
     'Inti, Seneschal of the Sun (fa7a55aa-ae61-4933-b7a4-dcc55dac6fcd) ability "inti-attack-discard"',
     'Iron Man Armor (361c2f3b-f04e-446b-a683-9195e238daf0) ability "iron-man-armor-animate"',
