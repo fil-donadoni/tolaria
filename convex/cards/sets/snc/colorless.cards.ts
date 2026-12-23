@@ -105,17 +105,16 @@ export const unlicensedHearse = defineCard(() =>
                 useStack: true,
                 effects: [
                     {
-                        op: "forEach",
-                        select: { set: "targets", zone: "graveyard" },
-                        effects: [
-                            {
-                                op: "moveZone",
-                                target: { ref: "$each" },
-                                from: "graveyard",
-                                to: "exile",
-                                linkToSource: true,
-                            },
-                        ],
+                        op: "moveZone",
+                        target: { target: 0 },
+                        to: "exile",
+                        linkToSource: true,
+                    },
+                    {
+                        op: "moveZone",
+                        target: { target: 1 },
+                        to: "exile",
+                        linkToSource: true,
                     },
                 ],
             },
