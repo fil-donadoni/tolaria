@@ -1,4 +1,4 @@
-// The Bot's EXILE scan (CR 113.6 / 602.5b): an activated ability GRANTED to a
+// The Bot's EXILE scan (CR 113.6b / 602.2): an activated ability GRANTED to a
 // card in exile and opting in with `activateFromExile` (Q, Stacking the Deck)
 // is a move the Bot can see. `enumerateMoves` scans the battlefield, the
 // graveyard and the hand; without the exile loop the Bot is structurally blind
@@ -75,7 +75,7 @@ const exileActivations = (state: GameState) =>
         (m) => m.kind === "activate-ability" && m.cardInstanceId === "exiled"
     );
 
-describe("enumerateMoves — an ability granted to an exiled card (CR 113.6, CR 602.5b)", () => {
+describe("enumerateMoves — an ability granted to an exiled card (CR 113.6b, CR 602.2)", () => {
     it("offers the activation on the owner's turn with a card to exile", () => {
         expect(exileActivations(board({}))).toHaveLength(1);
     });

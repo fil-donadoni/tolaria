@@ -3669,7 +3669,7 @@ export type PendingActivation = {
      *  battlefield (Cycling's `activateFromHand` ability). Gates the
      *  deferred-commit source lookup to also search hands. */
     fromHand?: boolean;
-    /** CR 113.6 / 602.5b — the source is a card in its owner's EXILE zone, not
+    /** CR 113.6b / 602.2 — the source is a card in its owner's EXILE zone, not
      *  on the battlefield (a granted `activateFromExile` ability: Q, Stacking
      *  the Deck). Gates the deferred-commit source lookup to also search the
      *  activator's exile zone. */

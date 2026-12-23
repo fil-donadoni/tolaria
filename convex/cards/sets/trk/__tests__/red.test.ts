@@ -3,7 +3,7 @@
 //
 // Q, Stacking the Deck (issue #14022) is the tracer for an activated ability
 // GRANTED to a card in exile ("That nonland card gains '…'") and activated
-// from there (CR 113.6 / 602.5b), paid by exiling a card from hand (CR 701.13)
+// from there (CR 113.6b / 602.2), paid by exiling a card from hand (CR 701.13)
 // and ending in a cast of a COPY of the exiled card (CR 707.12). Driven
 // through the real trigger scan, the real activation entry points and the real
 // stack.
@@ -147,7 +147,7 @@ describe("Q, Stacking the Deck — the enters trigger (CR 611.2c, CR 701.13)", (
     });
 });
 
-describe("Q, Stacking the Deck — the granted ability, from exile (CR 113.6, CR 602.5b)", () => {
+describe("Q, Stacking the Deck — the granted ability, from exile (CR 113.6b, CR 602.2)", () => {
     it("exiles a card from hand as its cost, then offers a cast of a COPY; the exiled card stays (CR 707.12)", () => {
         const state = activationBoard({ exile: [granted("exiled-bears")] });
         activateAbilityOnState(state, {

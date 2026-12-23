@@ -19,7 +19,7 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
  *  Ghoul has exactly one). Calls `onCommitted` after dispatch so the host can
  *  close the reveal dialog.
  *
- *  The Exile zone's reveal dialog reuses it unchanged (CR 602.5b — an ability
+ *  The Exile zone's reveal dialog reuses it unchanged (CR 113.6b — an ability
  *  GRANTED to an exiled card, Q, Stacking the Deck): the mutation is the same
  *  and the server finds the source by zone, so the button is zone-agnostic. */
 export default function GraveyardActivateButton({

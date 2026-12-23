@@ -1051,7 +1051,7 @@ function findActivationSource(
  *     graveyard;
  *   - CR 113.6 / 702.29a — the activator's hand, only under `fromHand`
  *     (Cycling), for the same reason;
- *   - CR 113.6 / 602.5b — the activator's exile zone, only under `fromExile`.
+ *   - CR 113.6b / 602.2 — the activator's exile zone, only under `fromExile`.
  *
  *  Extracted (issue #2944) because two callers now need it BEFORE they spend
  *  anything: the commit path's mana-coverage check and `autoTapForPayment`'s
@@ -1086,7 +1086,7 @@ export function findPendingActivationSource(
         const found = player.hand.find((c) => c.id === pa.cardInstanceId);
         if (found) return found;
     }
-    // CR 113.6 / 602.5b — the activator's own exile zone, only under
+    // CR 113.6b / 602.2 — the activator's own exile zone, only under
     // `fromExile` (a granted `activateFromExile` ability).
     if (pa.fromExile) {
         const found = player.exile.find((c) => c.id === pa.cardInstanceId);
@@ -2547,7 +2547,7 @@ export function activateAbilityOnState(
             fromHand = true;
         }
     }
-    // CR 113.6 / 602.5b — an exile-source activated ability (a card granted
+    // CR 113.6b / 602.2 — an exile-source activated ability (a card granted
     // "Activate only if this card is exiled", Q, Stacking the Deck). Only the
     // activator's OWN exile zone is searched: an exiled card has no
     // controller, and the activator is the player who owns it.
@@ -2592,7 +2592,7 @@ export function activateAbilityOnState(
             throw new Error("You do not own this card");
         }
     } else if (fromExile) {
-        // CR 113.6 / 602.5b — the source is in exile: legal only for an
+        // CR 113.6b / 602.2 — the source is in exile: legal only for an
         // ability that opts in via `activateFromExile`, and only the card's
         // owner may activate it (an exiled card has no controller).
         if (!ability.activateFromExile) {

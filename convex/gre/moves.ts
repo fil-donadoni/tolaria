@@ -5844,7 +5844,7 @@ function enumerateAbilityMoves(
             // a {T} leg is unpayable there.
             if (ability.cost.tap) continue;
         } else if (fromExile) {
-            // CR 113.6 / 602.5b — the EXILE scan: an ability GRANTED to an
+            // CR 113.6b / 602.2 — the EXILE scan: an ability GRANTED to an
             // exiled card ("Activate only if this card is exiled", Q, Stacking
             // the Deck) functions only there. An exiled card is not a
             // permanent (CR 110.1), so a {T} leg is unpayable.
@@ -7730,7 +7730,7 @@ function enumerateMovesInScope(
             })
         );
     }
-    // CR 113.6 / 602.5b — EXILE-source activated abilities, granted to an
+    // CR 113.6b / 602.2 — EXILE-source activated abilities, granted to an
     // exiled card (Q, Stacking the Deck). Only the card's OWNER may activate
     // them (an exiled card has no controller), so only this player's exile
     // zone is scanned. Mirrors the graveyard and hand loops above; without it

@@ -3343,7 +3343,7 @@ export function getGraveyardStackAbilities(
         .map((a) => ({ id: a.id, oracleText: a.oracleText }));
 }
 
-/** CR 113.6 / 602.5b — activated abilities the viewer may announce on a card in
+/** CR 113.6b / 602.2 — activated abilities the viewer may announce on a card in
  *  their OWN exile zone: the abilities an effect GRANTED the exiled card (Q,
  *  Stacking the Deck's "That nonland card gains 'Exile a card from your hand:
  *  Create a copy of this card. You may cast the copy. Activate only during your

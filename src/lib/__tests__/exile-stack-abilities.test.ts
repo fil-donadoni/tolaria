@@ -1,5 +1,5 @@
 // getExileStackAbilities — the Activate affordance for an ability GRANTED to a
-// card in the viewer's own exile zone (CR 113.6 / 602.5b; Q, Stacking the
+// card in the viewer's own exile zone (CR 113.6b / 602.2; Q, Stacking the
 // Deck). The board never sees the GRE, so the button in the Exile reveal dialog
 // is driven by this client helper alone; it must agree with the server's
 // `activateAbility`: owner's turn only, and only with a hand card to exile.

@@ -136,7 +136,7 @@ export default function PlayerExile({
                   .map((card) => card.id)
           );
 
-    // CR 113.6 / 602.5b — the viewer's own exiled card carrying a GRANTED
+    // CR 113.6b / 602.2 — the viewer's own exiled card carrying a GRANTED
     // `activateFromExile` ability (Q, Stacking the Deck) offers an Activate
     // button when that ability is currently legal; the view and the hand cost
     // gate mirror the graveyard zone's.

@@ -2961,7 +2961,7 @@ export interface ActivatedAbility {
      *  stack. Usable any time its controller has priority (instant speed,
      *  CR 702.29b) unless narrowed by `activationPhaseRestriction`. */
     activateFromHand?: boolean;
-    /** "Activate only if this card is exiled" (CR 113.6 / 602.5b) — the
+    /** "Activate only if this card is exiled" (CR 113.6b / 602.2) — the
      *  exile twin of `activateFromHand`. An ability granted to a card sitting
      *  in exile (CR 611.2c: Q, Stacking the Deck's "That nonland card gains
      *  '…'") functions only while its source IS in exile: the engine locates
