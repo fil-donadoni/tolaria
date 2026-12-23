@@ -237,12 +237,7 @@ describe("planMigration", () => {
             },
         ]);
         expect(plan(text).rewritten[0].text).toContain(`"713.1a"`);
-        const exempt = plan(
-            `${CR} 713.1a`,
-            emptyLedger(),
-            [],
-            "docs/findings/x.md"
-        );
+        const exempt = plan(`${CR} 713.1a`, emptyLedger(), [], "scripts/cr.ts");
         expect(exempt.rewritten).toEqual([]);
         expect(exempt.byHand).toMatchObject([{ id: "713.1a" }]);
     });
