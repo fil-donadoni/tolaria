@@ -2397,28 +2397,29 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.21a + CR 101.4 — "Each player sacrifices a creature of their
-    // choice": every player picks in APNAP order inside a simultaneous
-    // `forEach`, then the picks are sacrificed together. Exhibits the two
-    // forms the smoke scenario cannot build — a `forEach` over the runtime
-    // player set and a `choice` acting on its `$each` — so this fixture is the
-    // evidence both are emitted as the hand-written Innocent Blood
-    // (sets/ody/black.cards.ts) writes them, the card the round-trip also compares.
+    // CR 701.21a + CR 101.4 — "Each player sacrifices four lands of their
+    // choice", beside a damage sweep: every player picks in APNAP order inside
+    // a simultaneous `forEach`, then the picks are sacrificed together. The
+    // smoke scenario answers each seat's pick alone, but not beside a sweep
+    // over the same battlefields, so the `choice` on `$each` stays a form this
+    // fixture is the evidence for. The smoke form names the filter.
     {
         rule: "effect clause",
         card: {
-            oracleId: "6791ec3c-c397-4087-8c8c-84d3797df415",
-            name: "Innocent Blood",
-            manaCost: "{B}",
+            oracleId: "0da68ca2-07fd-4359-95a9-fb2f815e6ed0",
+            name: "Wildfire",
+            manaCost: "{4}{R}{R}",
             typeLine: "Sorcery",
-            oracleText: "Each player sacrifices a creature of their choice.",
+            oracleText:
+                "Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature.",
             layout: "normal",
         },
         expected: {
-            name: "Innocent Blood",
+            name: "Wildfire",
             types: ["Sorcery"],
-            manaCost: { B: 1 },
-            oracleText: "Each player sacrifices a creature of their choice.",
+            manaCost: { X: 4, R: 2 },
+            oracleText:
+                "Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature.",
             effects: [
                 {
                     op: "forEach",
@@ -2430,20 +2431,105 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             kind: "sacrifice-permanents",
                             player: { ref: "$each" },
                             zone: "battlefield",
-                            filter: { type: "Creature" },
-                            count: 1,
-                            prompt: "Sacrifice a creature.",
+                            filter: { type: "Land" },
+                            count: 4,
+                            prompt: "Sacrifice four lands.",
                             bind: "$sacrifice1",
                         },
                         { op: "sacrifice", permanents: { ref: "$sacrifice1" } },
                     ],
                 },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { type: "Creature" },
+                    },
+                    effects: [
+                        { op: "dealDamage", amount: 4, to: { ref: "$each" } },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 701.21a + CR 101.4 + CR 603.4 — "When this creature enters, if it was
+    // kicked, each player sacrifices a creature of their choice": the same
+    // simultaneous `forEach` under the intervening-if's `if`. A pick nested in
+    // a branch is never answered by the smoke scenario, so the `choice` on
+    // `$each` stays a form this fixture is the evidence for.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "14c3692d-16a9-4ef0-98cd-60d15e4aa31f",
+            name: "Benalish Sleeper",
+            manaCost: "{1}{W}",
+            typeLine: "Creature — Phyrexian Human Soldier",
+            oracleText:
+                "Kicker {B} (You may pay an additional {B} as you cast this spell.)\nWhen this creature enters, if it was kicked, each player sacrifices a creature of their choice.",
+            power: "3",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Benalish Sleeper",
+            types: ["Creature"],
+            subtypes: ["Phyrexian", "Human", "Soldier"],
+            manaCost: { X: 1, W: 1 },
+            power: 3,
+            toughness: 1,
+            oracleText:
+                "Kicker {B} (You may pay an additional {B} as you cast this spell.)\nWhen this creature enters, if it was kicked, each player sacrifices a creature of their choice.",
+            triggerDescriptors: [
+                {
+                    id: "benalish-sleeper-trigger",
+                    oracleText:
+                        "When this creature enters, if it was kicked, each player sacrifices a creature of their choice.",
+                    head: { kind: "entered", scope: "self" },
+                    condition: { kind: "kicker-paid", kickerId: "kicker" },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { additionalCostPaid: "kicker" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "forEach",
+                                    select: { set: "players" },
+                                    simultaneous: true,
+                                    effects: [
+                                        {
+                                            op: "choice",
+                                            kind: "sacrifice-permanents",
+                                            player: { ref: "$each" },
+                                            zone: "battlefield",
+                                            filter: { type: "Creature" },
+                                            count: 1,
+                                            prompt: "Sacrifice a creature.",
+                                            bind: "$sacrifice1",
+                                        },
+                                        {
+                                            op: "sacrifice",
+                                            permanents: { ref: "$sacrifice1" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            kickers: [
+                { id: "kicker", description: "Kicker {B}", mana: { B: 1 } },
             ],
         },
     },
     // CR 701.21a + CR 101.4 + CR 105.2b — "Each player sacrifices a
     // multicolored permanent of their choice.": the same simultaneous `forEach`
-    // as Innocent Blood over a colour-COUNT filter (`colorCountAtLeast: 2`, not a
+    // as Wildfire's over a colour-COUNT filter (`colorCountAtLeast: 2`, not a
     // colour). The smoke form names the filter, so it is its own form.
     {
         rule: "effect clause",
@@ -2500,248 +2586,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             permanents: {
                                 ref: "$sacrifice1",
                             },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 701.21a + CR 101.4 — "Each player sacrifices a land of their choice.": the same simultaneous
-    // `forEach` as Innocent Blood over the land filter. The smoke form names the
-    // filter, so each filter is its own form and needs its own evidence.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "0fa0f562-e66f-4630-890a-9a4ae24fd6c0",
-            name: "Tremble",
-            manaCost: "{1}{R}",
-            typeLine: "Sorcery",
-            oracleText: "Each player sacrifices a land of their choice.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Tremble",
-            types: ["Sorcery"],
-            manaCost: {
-                X: 1,
-                R: 1,
-            },
-            oracleText: "Each player sacrifices a land of their choice.",
-            effects: [
-                {
-                    op: "forEach",
-                    select: {
-                        set: "players",
-                    },
-                    simultaneous: true,
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: {
-                                ref: "$each",
-                            },
-                            zone: "battlefield",
-                            filter: {
-                                type: "Land",
-                            },
-                            count: 1,
-                            prompt: "Sacrifice a land.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: {
-                                ref: "$sacrifice1",
-                            },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 701.21a + CR 101.4 — "Each player sacrifices an enchantment of their choice.": the same simultaneous
-    // `forEach` as Innocent Blood over the enchantment filter. The smoke form names the
-    // filter, so each filter is its own form and needs its own evidence.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "853cac98-34dc-471f-af87-1a94b0022b67",
-            name: "Simplify",
-            manaCost: "{G}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Each player sacrifices an enchantment of their choice.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Simplify",
-            types: ["Sorcery"],
-            manaCost: {
-                G: 1,
-            },
-            oracleText:
-                "Each player sacrifices an enchantment of their choice.",
-            effects: [
-                {
-                    op: "forEach",
-                    select: {
-                        set: "players",
-                    },
-                    simultaneous: true,
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: {
-                                ref: "$each",
-                            },
-                            zone: "battlefield",
-                            filter: {
-                                type: "Enchantment",
-                            },
-                            count: 1,
-                            prompt: "Sacrifice an enchantment.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: {
-                                ref: "$sacrifice1",
-                            },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 701.21a + CR 101.4 — "Each player sacrifices a permanent of their choice.": the same simultaneous
-    // `forEach` as Innocent Blood over the whole-permanent list. The smoke form names the
-    // filter, so each filter is its own form and needs its own evidence.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "eb107601-f4ff-4504-9e3f-3de63b0d9e6b",
-            name: "Crack the Earth",
-            manaCost: "{R}",
-            typeLine: "Sorcery — Arcane",
-            oracleText: "Each player sacrifices a permanent of their choice.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Crack the Earth",
-            types: ["Sorcery"],
-            subtypes: ["Arcane"],
-            manaCost: {
-                R: 1,
-            },
-            oracleText: "Each player sacrifices a permanent of their choice.",
-            effects: [
-                {
-                    op: "forEach",
-                    select: {
-                        set: "players",
-                    },
-                    simultaneous: true,
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: {
-                                ref: "$each",
-                            },
-                            zone: "battlefield",
-                            filter: {
-                                type: [
-                                    "Artifact",
-                                    "Battle",
-                                    "Creature",
-                                    "Enchantment",
-                                    "Land",
-                                    "Planeswalker",
-                                ],
-                            },
-                            count: 1,
-                            prompt: "Sacrifice a permanent.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: {
-                                ref: "$sacrifice1",
-                            },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 701.21a + CR 101.4 — "When this creature enters, each player sacrifices a creature or planeswalker of their choice.": the same simultaneous
-    // `forEach` as Innocent Blood over the creature-or-planeswalker union, at an enters head. The smoke form names the
-    // filter, so each filter is its own form and needs its own evidence.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "d5a33091-a348-4b13-8dbd-79ab0ad99afe",
-            name: "Demon's Disciple",
-            manaCost: "{2}{B}",
-            typeLine: "Creature — Human Cleric",
-            oracleText:
-                "When this creature enters, each player sacrifices a creature or planeswalker of their choice.",
-            layout: "normal",
-            power: "3",
-            toughness: "1",
-        },
-        expected: {
-            name: "Demon's Disciple",
-            types: ["Creature"],
-            subtypes: ["Human", "Cleric"],
-            manaCost: {
-                X: 2,
-                B: 1,
-            },
-            power: 3,
-            toughness: 1,
-            oracleText:
-                "When this creature enters, each player sacrifices a creature or planeswalker of their choice.",
-            triggerDescriptors: [
-                {
-                    id: "demon-s-disciple-trigger",
-                    oracleText:
-                        "When this creature enters, each player sacrifices a creature or planeswalker of their choice.",
-                    head: {
-                        kind: "entered",
-                        scope: "self",
-                    },
-                    effects: [
-                        {
-                            op: "forEach",
-                            select: {
-                                set: "players",
-                            },
-                            simultaneous: true,
-                            effects: [
-                                {
-                                    op: "choice",
-                                    kind: "sacrifice-permanents",
-                                    player: {
-                                        ref: "$each",
-                                    },
-                                    zone: "battlefield",
-                                    filter: {
-                                        type: ["Creature", "Planeswalker"],
-                                    },
-                                    count: 1,
-                                    prompt: "Sacrifice a creature or planeswalker.",
-                                    bind: "$sacrifice1",
-                                },
-                                {
-                                    op: "sacrifice",
-                                    permanents: {
-                                        ref: "$sacrifice1",
-                                    },
-                                },
-                            ],
                         },
                     ],
                 },

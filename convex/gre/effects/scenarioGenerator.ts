@@ -4934,6 +4934,14 @@ interface AskedPick {
  *  `Requirements.choicePermanents` by its binding. */
 interface ChoicePermanentPick {
     readonly choice: ChoiceOp;
+    /** The seat that picks, for one seat's pick of a players `forEach`
+     *  (`analyseEachPlayerPermanentPick`); absent, the choice's own player. */
+    readonly playerId?: string;
+    /** The skips the construct raises when no pick is modelled, raised in
+     *  place of the choice's and its action's own if the pick fails to
+     *  settle; held by the first seat of a players `forEach` only, the other
+     *  seats carry an empty list. */
+    readonly fallback?: readonly SmokeSkip[];
     /** How many permanents the canned answer picks. */
     readonly count: number;
     /** The card type the seeded candidates carry: the filter's, else the
@@ -4975,6 +4983,15 @@ function permanentPickType(
     filter: ChoiceOp["filter"]
 ): PermanentPickType | undefined {
     if (filter === undefined) return "Creature";
+    // "A nontoken creature": every seeded candidate is a card, so the clause
+    // admits them all and the rest of the filter decides.
+    if ((filter as { isToken?: unknown }).isToken === false) {
+        const { isToken: _nontoken, ...rest } = filter as Record<
+            string,
+            unknown
+        >;
+        return permanentPickType(rest as ChoiceOp["filter"]);
+    }
     // "Other nonland permanents": the filler creature passes, and the source
     // is never among the seeded candidates.
     if (
@@ -5157,6 +5174,12 @@ function settleChoicePermanents(req: Requirements): void {
         if (pick.actedBy !== undefined && !chooserBoardTouchedElsewhere(req))
             return;
         req.choicePermanents.delete(bind);
+        if (pick.fallback !== undefined) {
+            raised[pick.skipAt] = (raised[pick.skipAt] ?? []).concat(
+                pick.fallback
+            );
+            return;
+        }
         raised[pick.skipAt] = (raised[pick.skipAt] ?? []).concat([
             { ...CHOICE_SKIP, op: pick.choice },
         ]);
@@ -5751,6 +5774,93 @@ function analyseEachPlayerZonePick(op: ForEachOp, req: Requirements): boolean {
             movedBy: move,
             ...(shuffle === undefined ? {} : { shuffledBy: shuffle }),
             deferred: i === 0 ? fallback : [],
+        });
+    }
+    return true;
+}
+
+/**
+ * "Each player sacrifices a nontoken creature of their choice" (CR 701.21a;
+ * CR 101.4 — under `simultaneous`, every seat chooses in APNAP order, then the
+ * sacrifices happen at once): a players `forEach` whose body is one seat's
+ * permanent pick on `$each` (`permanentPickCount`'s shapes, kind
+ * `sacrifice-permanents` or `choose-permanents`) and the `sacrifice` of its
+ * picks. Each seat is a permanent pick of its own, keyed by
+ * `eachPlayerAnswerKey`: its battlefield is seeded with `count + 1`
+ * candidates, its pick answered, and its sacrifice read back, so a body that
+ * served one seat only mispredicts.
+ *
+ * Every other shape keeps the construct's own walk: a chooser or sacrificed
+ * binding other than the seat's own, a count or filter `permanentPickCount`
+ * refuses, a third Op, another pick in the script — and, at settlement
+ * (`settleChoicePermanents`), a board another part of the script touches,
+ * which raises the skips the construct would have raised.
+ */
+function analyseEachPlayerPermanentPick(
+    op: ForEachOp,
+    req: Requirements
+): boolean {
+    if (
+        !req.sweepsRun ||
+        req.choicePermanents.size > 0 ||
+        [...req.choiceDiscards.values()].some((pick) => pick.modelled)
+    )
+        return false;
+    if (
+        op.select.set !== "players" ||
+        !holdsOnlyKeys(op.select, ["set"]) ||
+        !holdsOnlyKeys(op, ["select", "effects", "simultaneous"])
+    )
+        return false;
+    const [choice, sacrifice, ...rest] = op.effects;
+    if (
+        rest.length > 0 ||
+        choice?.op !== "choice" ||
+        sacrifice?.op !== "sacrifice" ||
+        (choice.kind !== "sacrifice-permanents" &&
+            choice.kind !== "choose-permanents") ||
+        choice.zone !== "battlefield" ||
+        !isEachRef(choice.player) ||
+        !holdsOnlyKeys(choice, [
+            "kind",
+            "player",
+            "zone",
+            "filter",
+            "count",
+            "prompt",
+            "bind",
+        ]) ||
+        sacrifice.permanents === undefined ||
+        !("ref" in sacrifice.permanents) ||
+        sacrifice.permanents.ref !== choice.bind ||
+        !holdsOnlyKeys(sacrifice, ["permanents"])
+    )
+        return false;
+    const count = literalPickCount(choice.count);
+    const type = permanentPickType(choice.filter);
+    if (count === null || type === undefined) return false;
+    // The skips the construct raises when no pick is modelled, raised back at
+    // settlement if the pick fails. The probe walks with no sweep, so it
+    // cannot come back here.
+    const probe = emptyRequirements(req.host);
+    probe.sweepsRun = false;
+    probe.currentOp = req.currentOp;
+    analyseForEach(op, probe);
+    for (let i = 0; i < EACH_PLAYER_SEATS.length; i++) {
+        const playerId = EACH_PLAYER_SEATS[i]!;
+        req.choicePermanents.set(eachPlayerAnswerKey(choice.bind, playerId), {
+            choice,
+            playerId,
+            fallback: i === 0 ? probe.skips : [],
+            count,
+            type,
+            skipAt: req.skips.length,
+            actedBy: {
+                op: sacrifice,
+                outcome: "graveyard",
+                skip: { code: "choice-binding", reason: SACRIFICE_SKIP_REASON },
+                skipAt: req.skips.length,
+            },
         });
     }
     return true;
@@ -8431,7 +8541,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     // canned answer is the last `count` of them (`permanentPickCount`), so an
     // engine that ignored the answer and took the first permanent mispredicts.
     req.choicePermanents.forEach((pick, bind) => {
-        const pid = assertionPlayerId(pick.choice.player);
+        const pid = pick.playerId ?? assertionPlayerId(pick.choice.player);
         const board = spawnMatching(
             pick.type === "Creature"
                 ? FILLER_CARD_ID
@@ -8442,10 +8552,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             pid,
             "battlefield",
             pick.count + 1,
-            `gen-pick-${bind.replace(/^\$/, "")}`
+            `gen-pick-${pick.choice.bind.replace(/^\$/, "")}`
         );
         (pid === CASTER_ID ? p1Bf : p2Bf).push(...board);
-        choiceAnswers[pick.choice.bind] = {
+        choiceAnswers[bind] = {
             playerId: pid,
             candidateIds: board.map((card) => card.id),
             picks: board.slice(1).map((card) => card.id),
@@ -8471,7 +8581,8 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             [...req.choicePermanents.values()].some(
                 (pick) =>
                     pick.actedBy?.outcome === "graveyard" &&
-                    assertionPlayerId(pick.choice.player) === pid
+                    (pick.playerId ?? assertionPlayerId(pick.choice.player)) ===
+                        pid
             )
         )
             return { skip: [MOVE_ZONE_SKIP] };
@@ -9960,6 +10071,7 @@ function analyseForEach(op: ForEachOp, req: Requirements): void {
     if (analysePickAction(op, req)) return;
     if (planLinkedExile(op, req)) return;
     if (analyseEachPlayerZonePick(op, req)) return;
+    if (analyseEachPlayerPermanentPick(op, req)) return;
     const selector = sweepSelector(op.select);
     if (selector === null) {
         skipBecause(req, FOR_EACH_UNMODELLED.code, FOR_EACH_UNMODELLED.reason);
@@ -10571,6 +10683,37 @@ function pickSacrificeAssertion(
     return pickOutcomeAssertion("sacrifice", answer, "graveyard");
 }
 
+/** CR 701.21a — a players `forEach`'s pick and sacrifice
+ *  (`analyseEachPlayerPermanentPick`): every seat's chosen permanents are in
+ *  its graveyard and the ones it left unchosen stayed. Null for any other
+ *  `forEach`. */
+function eachPlayerPickSacrificeAssertion(
+    op: ForEachOp,
+    scenario: Scenario
+): Assertion | null {
+    const [choice, sacrifice] = op.effects;
+    if (choice?.op !== "choice" || sacrifice?.op !== "sacrifice") return null;
+    const parts: Assertion[] = [];
+    for (let i = 0; i < EACH_PLAYER_SEATS.length; i++) {
+        const answer =
+            scenario.choiceAnswers?.[
+                eachPlayerAnswerKey(choice.bind, EACH_PLAYER_SEATS[i]!)
+            ];
+        if (answer === undefined) return null;
+        parts.push(pickOutcomeAssertion("sacrifice", answer, "graveyard"));
+    }
+    return {
+        label: `each player's ${parts.map((part) => part.label).join("; ")}`,
+        check: (post) => {
+            const results = parts.map((part) => part.check(post));
+            return {
+                ok: results.every((result) => result.ok),
+                detail: results.map((result) => result.detail).join("; "),
+            };
+        },
+    };
+}
+
 /** The answered picks are in `outcome`'s zone of their chooser, and every
  *  candidate left unanswered is still on the chooser's battlefield. */
 function pickOutcomeAssertion(
@@ -11176,6 +11319,7 @@ const OP_ASSERTORS: AssertorTable = {
     forEach: (rawOp, scenario, pre) =>
         pickActionAssertion(rawOp as ForEachOp, scenario) ??
         eachPlayerZonePickAssertion(rawOp as ForEachOp, scenario) ??
+        eachPlayerPickSacrificeAssertion(rawOp as ForEachOp, scenario) ??
         sweepAssertion(rawOp, scenario, pre),
     // CR 603.7a — the queued delayed trigger: its timing, the announced
     // permanent it watches, and each capture's payload value (CR 608.2h — a
