@@ -5804,10 +5804,25 @@ function countZonePickReads(op: EffectOp, req: Requirements): void {
     });
 }
 
+/** Whether a count set reads a zone the pick takes cards from or puts them
+ *  in. A count of another zone — the lands on the battlefield a "more lands
+ *  than you" gate compares (CR 109.5) — is seeded where the search never
+ *  looks (CR 701.23a) and reads nothing the move changes. */
+function countSetTouchesPick(
+    spec: EffectCountSpec,
+    pick: ChoiceZonePick
+): boolean {
+    const to = pick.movedBy?.to;
+    const destination =
+        to === undefined || to.startsWith("library") ? "library" : to;
+    return spec.zone === pick.zone || spec.zone === destination;
+}
+
 /** Whether another part of the script seeds, fills or reads a zone the pick
  *  takes cards from or puts them in, so the seeded zones are no longer what
  *  the choice sees or the moved cards no longer the only change: a draw, a
- *  discard, a redirected graveyard, a count set, a sweep, another answered or
+ *  discard, a redirected graveyard, a count set over either zone
+ *  (`countSetTouchesPick`), a sweep, another answered or
  *  forced pick — save the permanent pick whose size caps this one, which
  *  takes its picks off the battlefield before the search and leaves the
  *  library alone — an exiled graveyard, a sacrificed source, a graveyard-card
@@ -5823,7 +5838,7 @@ function zonePickTouchedElsewhere(
         req.drawingPlayers.size > 0 ||
         req.discardingPlayers.size > 0 ||
         req.redirectedPlayers.size > 0 ||
-        req.countSets.length > 0 ||
+        req.countSets.some((spec) => countSetTouchesPick(spec, pick)) ||
         req.handCounts.length > 0 ||
         req.sweeps.length > 0 ||
         req.randomPicks.size > 0 ||
@@ -14557,6 +14572,158 @@ function flattenBranches(
     });
 }
 
+/** The kicker payments a branch world makes, as its label's prefix. */
+function kickedLabel(world: Readonly<Record<string, number>>): string {
+    return Object.keys(world).length
+        ? ` kicked ${Object.keys(world).join("+")}`
+        : "";
+}
+
+/**
+ * The run of an outcome whose taken branches hold no Op (CR 608.2c — "if an
+ * opponent controls more lands than you, …" does nothing when they do not).
+ * The branches NOT taken are planned as a script of their own, so the board
+ * holds what they would act on — the library cards a search would find, the
+ * creature a destroy would hit — and the predicates are re-read there: each
+ * must still decide the way this outcome assumes. The run then asserts the
+ * board is as it was built (`quietBoardAssertion`). Null when the untaken
+ * branches cannot be planned or their seeds flip a predicate: the outcome
+ * stays reported.
+ */
+function planQuietOutcome(
+    effects: readonly EffectOp[],
+    reached: readonly IfOp[],
+    decisions: ReadonlyMap<IfOp, boolean>,
+    plan: (untaken: EffectOp[]) => Plan,
+    holds: (predicate: EffectPredicate, scenario: Scenario) => boolean | null
+): (Plan & { kind: "run" }) | null {
+    const flipped = new Map(decisions);
+    for (let i = 0; i < reached.length; i++)
+        flipped.set(reached[i]!, !decisions.get(reached[i]!));
+    const untaken = flattenBranches(effects, flipped, []);
+    if (untaken.length === 0) return null;
+    const planned = plan(untaken);
+    if (planned.kind !== "run") return null;
+    for (let i = 0; i < reached.length; i++) {
+        const op = reached[i]!;
+        if (holds(op.predicate, planned.scenario) !== decisions.get(op))
+            return null;
+    }
+    return {
+        ...planned,
+        assertions: [quietBoardAssertion(planned.scenario.state)],
+    };
+}
+
+/** One seeded card's place and state, as the quiet run compares it. */
+function quietCardPrint(
+    card: CardInstanceState,
+    zone: string,
+    ownerId: string,
+    /** The card's place in a library (CR 401.2 — no player changes its
+     *  order); undefined in an unordered zone. */
+    position: number | undefined
+): string {
+    return JSON.stringify([
+        ownerId,
+        zone,
+        position ?? null,
+        card.controllerId,
+        card.isTapped,
+        card.counters ?? {},
+        card.damageMarked ?? 0,
+    ]);
+}
+
+const QUIET_ZONES = [
+    "library",
+    "hand",
+    "battlefield",
+    "graveyard",
+    "exile",
+] as const;
+
+/** A player's life, poison counters (CR 122.1f) and mana pool. */
+function quietPlayerPrint(player: GameState["players"][number]): string {
+    return JSON.stringify([
+        player.life,
+        player.poisonCounters ?? 0,
+        player.manaPool,
+    ]);
+}
+
+/** Every card the state holds, by id, with its print (`quietCardPrint`). */
+function quietBoardPrints(state: GameState): Map<string, string> {
+    const prints = new Map<string, string>();
+    for (let i = 0; i < state.players.length; i++) {
+        const player = state.players[i]!;
+        for (let z = 0; z < QUIET_ZONES.length; z++) {
+            const zone = QUIET_ZONES[z]!;
+            const cards = player[zone];
+            for (let c = 0; c < cards.length; c++)
+                prints.set(
+                    cards[c]!.id,
+                    quietCardPrint(
+                        cards[c]!,
+                        zone,
+                        player.id,
+                        zone === "library" ? c : undefined
+                    )
+                );
+        }
+    }
+    for (let i = 0; i < state.stack.length; i++)
+        prints.set(state.stack[i]!.id, "stack");
+    return prints;
+}
+
+/**
+ * The quiet outcome's one assertion: every card the scenario built is where
+ * it was — in a library, at its place — tapped or untapped, with its counters
+ * and damage; every life total, poison count and mana pool stands; and no
+ * token appeared (CR 111.1). A card the run itself adds — the
+ * resolved spell in its owner's graveyard, an ability's source — is no token
+ * and no seeded card, so it is not read.
+ */
+function quietBoardAssertion(built: GameState): Assertion {
+    const before = quietBoardPrints(built);
+    const lives = built.players.map(quietPlayerPrint);
+    return {
+        label: "if: the untaken branches change nothing",
+        check: (post) => {
+            const after = quietBoardPrints(post);
+            const moved: string[] = [];
+            before.forEach((print, id) => {
+                if (after.get(id) !== print) moved.push(id);
+            });
+            const tokens: string[] = [];
+            for (let i = 0; i < post.players.length; i++) {
+                const player = post.players[i]!;
+                for (let z = 0; z < QUIET_ZONES.length; z++) {
+                    const cards = player[QUIET_ZONES[z]!];
+                    for (let c = 0; c < cards.length; c++)
+                        if (
+                            cards[c]!.isToken === true &&
+                            !before.has(cards[c]!.id)
+                        )
+                            tokens.push(cards[c]!.id);
+                }
+            }
+            const life = post.players.map(quietPlayerPrint);
+            const ok =
+                moved.length === 0 &&
+                tokens.length === 0 &&
+                life.every((l, i) => l === lives[i]);
+            return ok
+                ? { ok }
+                : {
+                      ok,
+                      detail: `changed [${moved.join(",")}], new tokens [${tokens.join(",")}], players ${life.join(" ")} (was ${lives.join(" ")})`,
+                  };
+        },
+    };
+}
+
 function describePredicate(predicate: EffectPredicate): string {
     return "targetIsAnother" in predicate
         ? `targetIsAnother(${predicate.targetIsAnother.target})`
@@ -14683,8 +14850,50 @@ export function planSmokeBranches(
                 seenIfs.add(op);
             }
             if (flat.length === 0) {
-                // The taken branches hold no Op: nothing is declared to
-                // assert, so this outcome is reported, never counted covered.
+                // The taken branches hold no Op: the run asserts that the
+                // branches NOT taken did nothing, on a board seeded for them.
+                const quiet = planQuietOutcome(
+                    effects,
+                    reached,
+                    decisions,
+                    (untaken) =>
+                        planWith(
+                            untaken,
+                            host,
+                            world,
+                            slotZone,
+                            announcedTypes,
+                            announcedSpell,
+                            announcedController,
+                            seededCounts,
+                            pickSubtypes.size > 0
+                                ? { subtype: pickSubtype }
+                                : undefined
+                        ),
+                    (predicate, scenario) =>
+                        branchPredicateHolds(
+                            predicate,
+                            scenario,
+                            world,
+                            pickReads
+                        )
+                );
+                if (quiet !== null) {
+                    if (!run.has(key))
+                        run.set(key, {
+                            ...quiet,
+                            branch: `[${key}]${kickedLabel(world)}${seedings[seeding]!.label}`,
+                        });
+                    for (let k = 0; k < reached.length; k++) {
+                        const op = reached[k];
+                        const set = realised.get(op) ?? new Set<boolean>();
+                        set.add(decisions.get(op)!);
+                        realised.set(op, set);
+                    }
+                    break;
+                }
+                // Nothing the untaken branches would do can be seeded and
+                // seen not to happen: reported, never counted covered.
                 skips.set(key, [
                     {
                         code: "no-assertable-outcome",
@@ -14754,10 +14963,8 @@ export function planSmokeBranches(
             }
             if (reached.every((op) => next.get(op) === decisions.get(op))) {
                 if (!run.has(key)) {
-                    const kickLabel = Object.keys(world).length
-                        ? ` kicked ${Object.keys(world).join("+")}`
-                        : "";
-                    const worldLabel = kickLabel + seedings[seeding]!.label;
+                    const worldLabel =
+                        kickedLabel(world) + seedings[seeding]!.label;
                     run.set(key, {
                         ...plan,
                         branch: `[${key}]${worldLabel}`,
