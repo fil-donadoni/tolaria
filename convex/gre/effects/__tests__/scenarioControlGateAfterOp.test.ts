@@ -196,6 +196,19 @@ describe("a battlefield-count if the earlier Op can change stays a skip", () => 
         expect(plans.every((p) => p.kind === "skip")).toBe(true);
     });
 
+    it("destroying a target into the graveyard the count reads (CR 701.8a)", () => {
+        const destroy: EffectOp = { op: "destroy", target: { target: 0 } };
+        const graveyardCount = {
+            count: {
+                zone: "graveyard",
+                controller: "opponent",
+                filter: { type: "Creature" },
+            },
+        } as EffectValue;
+        const { plans } = planSmokeBranches(gated(destroy, graveyardCount));
+        expect(plans.every((p) => p.kind === "skip")).toBe(true);
+    });
+
     it("returning a permanent to the battlefield", () => {
         const reanimate: EffectOp = {
             op: "moveZone",
