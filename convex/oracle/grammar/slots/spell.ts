@@ -198,6 +198,13 @@ const CONTROLS_MAY_CHOOSE_TWO_HEAD =
 const PAWPRINT_BUDGET_HEAD =
     /^Choose up to (\S+) \{P\} worth of modes\. You may choose the same mode more than once\.$/;
 
+/**
+ * CR 207.2d — a flavor name heading a mode: a capitalised phrase with no mana
+ * symbol, then the em dash. A digit-led head ("• 2 — …") is a count, not a
+ * name, and stays refused.
+ */
+const NAMED_MODE_HEAD = /^[A-Z][^—{}]*? — (.+)$/;
+
 /** How a mode list prints its modes: bullets (CR 700.2) or pawprints (CR 700.2i). */
 type ModeMarker = "bullet" | "pawprint";
 
@@ -293,6 +300,13 @@ function readModeLines(
             pawprints = paw[1]!.length / "{P}".length;
             body = line.slice(paw[0].length);
         }
+        // CR 207.2d — a mode printed under a flavor name ("• Alter the Past —
+        // Exile target card …") reads as the mode behind it: the name is
+        // italic decoration with no rules meaning. The printed name stays in
+        // the mode's `text` (what the caster picks by); only the body is read.
+        const printed = body;
+        const named = body.match(NAMED_MODE_HEAD);
+        if (named !== null) body = named[1]!;
         const parsed = terminated(
             ".",
             listOf(
@@ -326,7 +340,7 @@ function readModeLines(
             // lowering puts the stop back for the mode's `oracleText` while the
             // picker `label` wants it off. `terminated` above has already
             // proven the stop is there.
-            text: body.slice(0, -1),
+            text: printed.slice(0, -1),
             effects: read.effects,
             ...(pawprints !== undefined ? { pawprints } : {}),
         });

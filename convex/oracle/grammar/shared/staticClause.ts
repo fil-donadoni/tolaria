@@ -608,6 +608,18 @@ export type StaticClauseIR =
           readonly kind: "as-enters-exile-from-graveyard";
           readonly filter: { readonly type: CardType };
       }
+    /**
+     * CR 707.2 / 614.1c — "You may have <self> enter as a copy of a creature
+     * card in a graveyard, except he's a <own subtypes> in addition to his
+     * other types and has <keyword>": an optional as-enters copy whose source
+     * is any graveyard's creature card, the except clause adding the
+     * permanent's own subtypes and one keyword as copiable values (CR 707.9b).
+     */
+    | {
+          readonly kind: "as-enters-graveyard-copy";
+          readonly additionalSubtypes: readonly string[];
+          readonly additionalKeyword: string;
+      }
     /** CR 702.18 / 115.1 — "You have shroud": the controller can't be the
      *  target of spells or abilities. */
     | { readonly kind: "player-shroud" }
@@ -4347,6 +4359,60 @@ const asEntersExileFromGraveyardRule: Rule<StaticClauseIR> = pattern(
             : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
 );
 
+// ── Frame: the as-enters copy of a graveyard card (CR 707.2) ───────────────
+
+/**
+ * "ChoH'a' — You may have Voq enter as a copy of a creature card in a
+ * graveyard, except he's a Klingon Spy in addition to his other types and has
+ * menace." CR 614.1c: "enter as a copy" is a replacement effect, so the copy
+ * source is chosen before the permanent exists, from every graveyard (CR
+ * 707.2). CR 707.9b: the except clause's subtypes and keyword become part of
+ * the copiable values. CR 207.2d: the leading flavor word has no rules meaning.
+ *
+ * Anchored on the whole sentence. The subtypes the clause adds must be the
+ * permanent's OWN printed subtypes — the clause keeps what the card is — so a
+ * subtype the type line does not print is refused rather than read against a
+ * table. "Any creature card", a name or P/T exception, "enter tapped", another
+ * pronoun or a second keyword differ from the anchored text and stay refused.
+ */
+const AS_ENTERS_GRAVEYARD_COPY =
+    /^(?:[A-Z][^—{}.,]* — )?You may have (.+) enter as a copy of a creature card in a graveyard, except he's an? ([A-Z][^,]*) in addition to his other types and has (\S+)$/;
+
+const asEntersGraveyardCopyRule: Rule<StaticClauseIR> = rule(
+    "as enters copy of a graveyard card",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(AS_ENTERS_GRAVEYARD_COPY);
+        if (match === null)
+            return fail("not an as-enters graveyard copy", span);
+        if (!isSelfPhrase(match[1]!))
+            return fail(
+                `"${match[1]}" is not this permanent (CR 109.2)`,
+                match[1]!
+            );
+        const subtypes = match[2]!.split(" ");
+        const own = (ctx as ParseContext).typeLine.subtypes;
+        if (
+            subtypes.length !== own.length ||
+            subtypes.some((s, i) => s !== own[i])
+        )
+            return fail(
+                "the except clause names subtypes the card does not print",
+                match[2]!
+            );
+        const keyword = keywordVocabulary().get(match[3]!);
+        if (keyword === undefined || keyword.status !== "implemented")
+            return fail(
+                `"${match[3]}" is not an implemented keyword (CR 702.1)`,
+                match[3]!
+            );
+        return ok({
+            kind: "as-enters-graveyard-copy" as const,
+            additionalSubtypes: subtypes,
+            additionalKeyword: keyword.ability,
+        });
+    }
+);
+
 // ── Frame: player shroud (CR 702.18) ────────────────────────────────────────
 
 /**
@@ -4594,6 +4660,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersDiscardRule,
         asEntersSacrificeRule,
         asEntersExileFromGraveyardRule,
+        asEntersGraveyardCopyRule,
         playerShroudRule,
         playersCantGainLifeRule,
         damageCantBePreventedRule,

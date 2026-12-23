@@ -249,10 +249,11 @@ export interface LoweredStatic {
 }
 
 /** The as-enters members that are a COST the entering permanent pays (or,
- *  for the graveyard exile, a pile it takes: CR 614.12a). */
+ *  for the graveyard exile, a pile it takes: CR 614.12a; for the copy, the
+ *  object it enters as: CR 614.1c). */
 export type AsEntersCost = Extract<
     AsEntersChoice,
-    { kind: "discard" | "sacrifice" | "exileFromGraveyard" }
+    { kind: "discard" | "sacrifice" | "exileFromGraveyard" | "copy" }
 >;
 
 export type LowerStaticResult =
@@ -1321,6 +1322,24 @@ export function lowerStaticClause(
                     asEntersCost: {
                         kind: "exileFromGraveyard",
                         filter: clause.filter,
+                    },
+                },
+            };
+        // CR 707.2 / 707.9b — the copy drawn from every graveyard, its except
+        // clause stamped as copiable values (the shape Echoing Deeps declares).
+        case "as-enters-graveyard-copy":
+            return {
+                ok: true,
+                lowered: {
+                    asEntersCost: {
+                        kind: "copy",
+                        fromGraveyard: { type: "Creature" },
+                        opts: {
+                            additionalSubtypes: [...clause.additionalSubtypes],
+                            additionalStaticAbilities: [
+                                clause.additionalKeyword,
+                            ],
+                        },
                     },
                 },
             };
