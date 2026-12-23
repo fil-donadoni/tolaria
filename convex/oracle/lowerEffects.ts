@@ -10433,8 +10433,9 @@ function lowerLookDistribute(
  * the window is still in the library — the one card left — goes to the
  * bottom. Picking the exiled card of the last two is picking the bottomed
  * one, so the two choices are the printed ones. CR 305.1 — "play": a land
- * exiled this way is playable too. A window with fewer cards splits what it
- * has (CR 609.3): the hand first, then the exile.
+ * exiled this way is playable too. A window of two fills the hand pick, then
+ * the exile pick, and bottoms nothing — the order the hand-written card
+ * resolved in; the printed order would bottom before it exiles.
  */
 function lowerWindowSplit(
     look: EffectValue,

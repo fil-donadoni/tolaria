@@ -13,8 +13,8 @@
 //     an exile of the top of a library (a form no fixture pins).
 //  3. BEHAVIOUR — the compiled script run through the real interpreter: the
 //     hand pick, the exile pick (playable, lands included), the last card on
-//     the very bottom under the untouched rest of the library, and a short
-//     library split as far as it goes (CR 609.3).
+//     the very bottom under the untouched rest of the library, and a library
+//     of two (the hand pick, then the exile pick, nothing bottomed).
 
 import { describe, expect, it } from "vitest";
 import {
