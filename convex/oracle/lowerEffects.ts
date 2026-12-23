@@ -5239,10 +5239,29 @@ function lowerSentenceBody(
                     sentence.battlefieldPick,
                     walk
                 );
-            if (sentence.pick === undefined)
-                return lowered([
-                    { op: "mill", player: player.value, count: count.value },
-                ]);
+            if (sentence.pick === undefined) {
+                const milled: EffectOp = {
+                    op: "mill",
+                    player: player.value,
+                    count: count.value,
+                };
+                if (
+                    sentence.then === undefined ||
+                    sentence.reflexive === undefined
+                )
+                    return lowered([milled]);
+                // CR 603.12 — "When you do": the reflexive ability follows
+                // the mill, announcing its own targets (CR 603.3d).
+                const reflexive = lowerReflexive(
+                    sentence.reflexive,
+                    sentence.then,
+                    sentence.reflexiveFollowers,
+                    walk,
+                    site
+                );
+                if (!reflexive.ok) return reflexive;
+                return lowered([milled, ...reflexive.value]);
+            }
             return lowerMillPick(
                 player.value,
                 count.value,
