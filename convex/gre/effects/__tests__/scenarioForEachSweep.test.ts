@@ -1207,6 +1207,19 @@ describe("a damage sweep whose amount counts the battlefield (CR 608.2h)", () =>
             [sweep(countDamage(EVERY_CREATURE), { type: "Creature" })],
         ],
         [
+            "the creatures you control, your members only",
+            [
+                sweep(
+                    countDamage({
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature" },
+                    }),
+                    { type: "Creature" }
+                ),
+            ],
+        ],
+        [
             "the Beasts on the battlefield, to each player as well",
             [
                 sweep(countDamage(EVERY_BEAST), {
