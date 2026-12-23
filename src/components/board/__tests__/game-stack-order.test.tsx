@@ -290,7 +290,7 @@ describe("GameStack viewport anchor (QA)", () => {
         // overlap every play-area-centered dialog (card placement, pickers).
         const { container } = renderStack([makeStackItem("only")]);
         const panel = container.firstElementChild as HTMLElement;
-        expect(panel.style.right).toBe("0.5rem");
+        expect(panel.style.right).toBe("0.75rem");
         expect(panel.style.right).not.toContain("--right-piles-w");
     });
 
