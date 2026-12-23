@@ -2068,6 +2068,126 @@
         "fa01d35f-1064-4a7c-9475-4504566df850": {
             "archetypes": ["control"],
             "reviewed": false
+        },
+        "c3ba1e0d-5e3d-4fa7-9b58-5b90944b43c5": {
+            "archetypes": ["control"],
+            "reviewed": false,
+            "rationale": "oracle: menace body whose end-step trigger strips two cards a turn"
+        },
+        "18c59776-e1f1-4197-a128-db1d603f56b7": {
+            "archetypes": ["combo"],
+            "reviewed": false,
+            "rationale": "oracle: a tutor, the find-the-missing-piece slot of a combo deck"
+        },
+        "be626968-2f2d-4126-b686-f1567f1ca0dc": {
+            "archetypes": ["control"],
+            "reviewed": false,
+            "rationale": "oracle: instant exile of an artifact or creature at the opponent's expense"
+        },
+        "2f09e451-0246-45a2-8bfd-07d3c65ddfe6": {
+            "archetypes": ["ramp"],
+            "reviewed": false,
+            "rationale": "oracle: an extra land drop each turn, mana development"
+        },
+        "3ba95ffa-990a-4013-98b7-5d8c0b34e9c4": {
+            "archetypes": ["ramp"],
+            "reviewed": false,
+            "rationale": "oracle: one-mana mana creature"
+        },
+        "9c334530-0880-46b5-a358-9603eee3cecf": {
+            "archetypes": ["storm"],
+            "reviewed": false,
+            "rationale": "oracle: cost reduction on noncreature spells"
+        },
+        "daa2a273-488f-4285-a069-ad159ad2d393": {
+            "archetypes": ["graveyard"],
+            "reviewed": false,
+            "rationale": "oracle: exiles from the graveyard to gain value"
+        },
+        "50b9575a-53d9-4df7-b86c-cda021107d3f": {
+            "archetypes": ["control"],
+            "reviewed": false,
+            "rationale": "oracle: one-mana instant bounce held up as interaction"
+        },
+        "34f7bad2-d28f-42d2-9246-fe3545ef49a7": {
+            "archetypes": ["artifacts"],
+            "reviewed": false,
+            "rationale": "oracle: zero-cost artifact"
+        },
+        "63cda4a0-0dff-4edb-ae67-a2b7e2971350": {
+            "archetypes": ["ramp", "combo"],
+            "reviewed": false,
+            "rationale": "oracle: doubles mana from nonland permanents, the ramp and mana-engine pairing"
+        },
+        "60d05210-c2b1-4248-a470-e0f8123d33f8": {
+            "archetypes": ["artifacts"],
+            "reviewed": false,
+            "rationale": "oracle: artifact creature that makes Myr artifact tokens"
+        },
+        "1f343724-6ecd-494f-8bfc-93676af4e173": {
+            "archetypes": ["graveyard"],
+            "reviewed": false,
+            "rationale": "oracle: a cheap self-mill spell feeding the graveyard"
+        },
+        "eef5a0ae-5907-42c9-a097-3f973737e392": {
+            "archetypes": ["aggro"],
+            "reviewed": false,
+            "rationale": "oracle: one-mana pump for a creature already attacking"
+        },
+        "20c4aae1-7665-4df7-bd51-a1d95bf8a17d": {
+            "archetypes": ["graveyard"],
+            "reviewed": false,
+            "rationale": "oracle: delve and a graveyard-fed counter payoff"
+        },
+        "feee9327-b937-46ba-a2aa-6c015ab6cdd5": {
+            "archetypes": ["ramp"],
+            "reviewed": false,
+            "rationale": "oracle: fetches two lands each enter or attack"
+        },
+        "72c130e2-1e17-4996-a5ae-231155d68261": {
+            "archetypes": ["ramp"],
+            "reviewed": false,
+            "rationale": "oracle: green two-drop mana-development creature"
+        },
+        "78faba81-01a3-489f-927e-1adaa8fe4436": {
+            "archetypes": ["control"],
+            "reviewed": false,
+            "rationale": "oracle: hand disruption on an efficient body"
+        },
+        "37eaf1f6-4bdc-4669-9a15-50b65e016ccf": {
+            "archetypes": ["aggro"],
+            "reviewed": false,
+            "rationale": "oracle: one-mana burn for two damage"
+        },
+        "5f6cbe6c-5cd8-4eec-82b7-25d5bf5641c0": {
+            "archetypes": ["aggro"],
+            "reviewed": false,
+            "rationale": "oracle: haste two-drop"
+        },
+        "2835c9aa-0904-44db-8da2-e8c4e04201aa": {
+            "archetypes": ["control"],
+            "reviewed": false,
+            "rationale": "oracle: counterspell or removal mode at instant speed"
+        },
+        "20bb8c55-4b0b-425f-8201-b54fa2fdde86": {
+            "archetypes": ["control"],
+            "reviewed": false,
+            "rationale": "oracle: draws extra cards and makes blockers"
+        },
+        "b15acc09-dd32-4e93-a788-7c0ae965a0c8": {
+            "archetypes": ["ramp"],
+            "reviewed": false,
+            "rationale": "oracle: earthbend X scales with mana spent"
+        },
+        "0b4d2344-d615-4982-b656-44419565121a": {
+            "archetypes": ["reanimator"],
+            "reviewed": false,
+            "rationale": "oracle: enters as a copy of a creature card in a graveyard"
+        },
+        "93f616fe-6906-4e5d-b9fe-b432cccdb0ec": {
+            "archetypes": ["control", "artifacts"],
+            "reviewed": false,
+            "rationale": "oracle: artifact creature with lifelink and a hand-exile trigger"
         }
     }
 }

@@ -16,11 +16,6 @@
             "priority": 1
         },
         {
-            "id": "vintage-cube-2026-12",
-            "kind": "name-list",
-            "source": "data/worklists/vintage-cube-next.txt"
-        },
-        {
             "id": "modern-metagame",
             "kind": "deck-list",
             "source": "data/modern-metagame-decks.json",
