@@ -660,13 +660,13 @@ describe("ControllerPod stop count", () => {
 // Issue #9835 widened the pod; the board's right gutter (#334) must reserve
 // its whole footprint or the viewer's back row slides under it.
 describe("ControllerPod footprint vs the board's right gutter", () => {
-    it("the pod's width is the constant the gutter reserves, plus its right-4 offset", () => {
+    it("the pod's width is the constant the gutter reserves, plus its right-3 offset", () => {
         const { container } = renderPod();
         const root = container.querySelector<HTMLElement>(
             "[data-controller-pod]"
         );
         expect(root?.style.width).toBe(`${CONTROLLER_POD_WIDTH}px`);
-        expect(root?.className.split(/\s+/)).toContain("right-4");
-        expect(RIGHT_GUTTER).toBe(CONTROLLER_POD_WIDTH + 16);
+        expect(root?.className.split(/\s+/)).toContain("right-3");
+        expect(RIGHT_GUTTER).toBe(CONTROLLER_POD_WIDTH + 12);
     });
 });
