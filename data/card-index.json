@@ -75721,6 +75721,14 @@
         "source": "compiled"
     },
     {
+        "name": "Parhelion II",
+        "scryfallId": "261ba80e-3aca-423e-a0b7-19c2d4b44dbf",
+        "oracleId": "24d22bcb-8a77-4c47-a508-6f4bc093c1d0",
+        "firstSet": "war",
+        "firstPrintId": "261ba80e-3aca-423e-a0b7-19c2d4b44dbf",
+        "firstPrintSet": "war"
+    },
+    {
         "name": "Parhelion Patrol",
         "scryfallId": "eef126f2-7e72-4338-8021-3ad95e4ab982",
         "oracleId": "d4891bfc-12b7-4412-be11-d02e6d014463",
