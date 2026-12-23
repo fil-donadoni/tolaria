@@ -29,7 +29,7 @@
  * used to grow it: delete-and-reinit shows up as a grown baseline in the very
  * PR that does it.
  *
- * `widen` (issue #3697) is the one licensed growth, and it is NOT a bulk
+ * `widen` is the one licensed growth, and it is NOT a bulk
  * `confirm`: everything it writes is `baseline`, i.e. explicitly unchecked.
  * It records the citations the CURRENT tokenizer sees on the MERGE-BASE tree
  * that the merge-base ledger lacks — citations that predate the branch and
@@ -41,7 +41,7 @@
  * touched, whatever its status. `cr:lint` re-derives the same set from the
  * same diff and accepts a grown `baseline` entry only if it is in it.
  *
- * `migrate` (issue #14188) follows a `cr:sync`: it renumbers the citations of
+ * `migrate` follows a `cr:sync`: it renumbers the citations of
  * every rule that only moved and carries their entries. A cited rule whose
  * text changed is listed as old/new and nothing is written until `judge` has
  * recorded an answer for it — one rule per call, with a reason. It runs once,
