@@ -155,7 +155,8 @@ page, with a text tooltip:
 
 Never build the URL by hand: **`bun run card:link "<Card Name>" […]`** prints
 one ready-to-paste link per name. It takes the Scryfall id from
-`data/card-index.json` and the tooltip from the committed Full Catalogue, and
+`data/card-index.json`, then from the committed Full Catalogue (cards not
+playable yet), the tooltip from the Full Catalogue, and
 asks the Scryfall API (exact name) only for what the tree lacks. On a name
 nothing resolves it exits non-zero and names the card — fail-closed, no
 guessed URL.
@@ -181,7 +182,7 @@ guessed URL.
   (`The Theorist, Jace Beleren`) is the tail of a longer card, not the
   shorter one: neither the lint nor the linker reads it as `Jace Beleren`.
 
-`bun run queue:lint` reports a bare multi-word catalogue name as the advisory
+`bun run queue:lint` reports a bare multi-word card name, playable or not, as the advisory
 `unlinked-card-name` (never blocking) and its fix line is the `card:link`
 command for exactly those names. Single-word names (Island, Fog, Shock …) are
 not checked — they collide with ordinary English.

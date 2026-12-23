@@ -9,7 +9,7 @@
 // What is mechanical is rewritten in place:
 //   - a plain `Target files:` line → the `## Target files` section the
 //     planner reads (docs/agents/triage-labels.md, issue #8937);
-//   - a bare catalogue card name → its Scryfall link (docs/agents/
+//   - a bare card name → its Scryfall link (docs/agents/
 //     issue-tracker.md § Card names are Scryfall links), from the links the
 //     caller resolved; a name with no resolved link stays bare.
 // What needs a human is owed, in ONE comment the script keeps up to date:
@@ -49,7 +49,7 @@ const HEALTH_LABEL = "health-red";
 export type ConformIssue = { number: number; body: string; labels: string[] };
 
 export type ConformContext = {
-    /** The catalogue's names (`data/card-index.json`). */
+    /** Every card name to look for (`loadCardNames`), playable or not. */
     cardNames: readonly string[];
     /** Name → ready Markdown link, for the names the caller resolved. */
     cardLinks: ReadonlyMap<string, string>;

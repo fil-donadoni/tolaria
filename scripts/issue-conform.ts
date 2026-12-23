@@ -21,7 +21,7 @@ import { join } from "node:path";
 import {
     fetchScryfallCard,
     formatCardLink,
-    loadCardIndexNames,
+    loadCardNames,
     loadCardLinkSources,
     resolveCard,
 } from "./lib/card-link";
@@ -53,7 +53,7 @@ if (!open && explicit.length === 0) {
     process.exit(2);
 }
 
-const cardNames = loadCardIndexNames();
+const cardNames = loadCardNames();
 const sources = loadCardLinkSources();
 const linkCache = new Map<string, string | null>();
 
