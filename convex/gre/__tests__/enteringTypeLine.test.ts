@@ -69,6 +69,23 @@ describe("entry gates read the ENTERING type line (CR 303.4g / 613.1d)", () => {
         expect(state.players[0].graveyard).toHaveLength(0);
     });
 
+    it("routes an ex-Aura through the non-Aura entry, so the effect's entry counters come with it", () => {
+        const state = hostlessBoard();
+        const item = pushSpell(state, unholyStrength().id, "p1");
+        const entered = buildSpellContext(state, item).returnToBattlefield(
+            "p1",
+            "aura-1",
+            "graveyard",
+            undefined,
+            { entersAs: AS_ENCHANTMENT, entryCounters: { "+1/+1": 1 } }
+        );
+        expect(entered).toBe(true);
+        const onField = state.players[0].battlefield.find(
+            (c) => c.id === "aura-1"
+        );
+        expect(onField?.counters?.["+1/+1"]).toBe(1);
+    });
+
     it("without the stamp the same return still meets CR 303.4g: the Aura stays in the graveyard", () => {
         const { state, entered } = returnAura();
         expect(entered).toBe(false);
