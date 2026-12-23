@@ -182,6 +182,12 @@ export interface GapFiling {
      */
     readonly adopts?: number;
     /**
+     * False when the gap reaches no unplayable card of the active Target: an
+     * issue already filed still reconciles, but none is ever created, nor
+     * re-homed into a new one (issue #14056, `scopeCreation`). Absent = true.
+     */
+    readonly mayCreate?: boolean;
+    /**
      * The set file a `hand-tail` card would be written in — what a
      * `{ set, colour }` Cluster Signature matches (ADR 0146). Absent for every
      * other kind, and for a card the Full Catalogue does not know.
@@ -265,8 +271,9 @@ export function gapReachIndex(
     for (const row of lock.cards) {
         for (const reason of row.quarantineReasons ?? []) {
             const cls = quarantineClass(reason);
-            if (cls.kind === "mechanic")
-                add(claimId("mechanic", cls.key), row.oracleId);
+            // `bot` reasons are reached off `botGap`, below.
+            if (cls.kind !== "bot")
+                add(claimId(cls.kind, cls.key), row.oracleId);
         }
         // `botGapOf`'s pair check (`gap-kinds.ts`), re-stated rather than
         // imported — that module imports this one: a key with no verdict, or
@@ -1010,7 +1017,9 @@ export function syncGaps(
     // named in `held`. Every gap already filed still reconciles, moves and
     // closes: only the NEW claim waits for the run that owns filing.
     const held = allFilings.filter(
-        (filing) => holdCreates.has(filing.kind) && wouldCreate(filing)
+        (filing) =>
+            (holdCreates.has(filing.kind) || filing.mayCreate === false) &&
+            wouldCreate(filing)
     );
     const heldIds = new Set(held.map((f) => claimId(f.kind, f.key)));
     filings = allFilings.filter(

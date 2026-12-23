@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 /**
  * The Coverage Invariant (issue #3868, wayfinder issue #3848, map #3846):
- * every card of every ENFORCED Target List is in exactly one coverage state,
- * and every state is a decision with an issue behind it. Red on:
+ * every card of the ENFORCED Target List is in exactly one coverage state,
+ * and every card that does not play has a decision with an issue behind it.
+ * Red on:
  *
  *   - an `unclaimed` card — a quarantine class with no `mechanic`/`scenario`
  *     claim, a gap at or above `handTailFloor` with no `grammar` claim, or a
@@ -13,7 +14,12 @@
  *   - a `hand-tail:` marker on a card whose residual gaps now include one at
  *     or above the floor — flip the marker to `compiler-gap:`.
  *
- * The hand tail is a state, not a sentence: those last two are what keep a
+ * Only an UNPLAYABLE card (neither `ready` nor hand-written) is asked for a
+ * claim — the scope `gaps:sync` creates issues by (issue #14056). So of the
+ * two marker reds, only the `ready` one reds; a hand-written card whose gap
+ * climbed to the floor is reported migrable and no more.
+ *
+ * The hand tail is a state, not a sentence: the `ready` red is what keeps a
  * marker honest after the grammar moves. A protocol card (closure body, Guard
  * C `incomparable`) is exempt from both — its exit is the report's
  * "compare behaviour by hand" line.

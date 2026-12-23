@@ -1060,6 +1060,9 @@ export function coverageState(
 export interface MigrableCard {
     readonly name: string;
     readonly why: string;
+    /** A `migrable` entry that is reported and never red: the card still
+     *  plays, and it migrates only if a rule covers it (issue #14056). */
+    readonly advisory?: true;
     /** On an `unclaimed` entry: the claim that settles it, when one does. */
     readonly missing?: MissingClaim;
 }
@@ -1147,21 +1150,28 @@ export function targetCoverage(
             outsideTail.push(card.name);
         if (inTail && !ctx.handWritten.has(card.oracleId))
             tailNotHandWritten.push(card.name);
-        if (missing !== undefined)
+        // Playable = `ready` or hand-written. No claim is owed for a playable
+        // card — the scope `gaps:sync` creates issues by (issue #14056).
+        const plays = state === "ready" || ctx.handWritten.has(card.oracleId);
+        if (missing !== undefined && !plays)
             unclaimed.push({
                 name: card.name,
                 why: missing,
                 ...(verdict.missing && { missing: verdict.missing }),
             });
         if (ctx.closure.has(card.oracleId)) closureCompiles.push(card.name);
-        if (state !== "ready" && !ctx.handWritten.has(card.oracleId))
-            unplayable.push(card.name);
+        if (!plays) unplayable.push(card.name);
         // A floorless Target has no Hand Tail to migrate: its hand-tail marker
         // is already an `unclaimed` red (issue #4519).
         const why = isFloorless(completion)
             ? undefined
             : migrableReason(row, ctx);
-        if (why !== undefined) migrable.push({ name: card.name, why });
+        if (why !== undefined)
+            migrable.push({
+                name: card.name,
+                why,
+                ...(row.state === "ready" ? {} : { advisory: true as const }),
+            });
     }
     return {
         id: target.row.id,
@@ -1194,10 +1204,12 @@ export function coverageReds(coverage: TargetCoverage): string[] {
         ...coverage.unclaimed.map(
             ({ name, why }) => `${coverage.id}: ${name} — unclaimed: ${why}`
         ),
-        ...coverage.migrable.map(
-            ({ name, why }) =>
-                `${coverage.id}: ${name} — hand-tail marker: ${why}`
-        ),
+        ...coverage.migrable
+            .filter((card) => card.advisory !== true)
+            .map(
+                ({ name, why }) =>
+                    `${coverage.id}: ${name} — hand-tail marker: ${why}`
+            ),
         ...coverage.tailNotHandWritten.map(
             (name) =>
                 `${coverage.id}: ${name} — in \`closedTail\` but not hand-written: drop it from the list`

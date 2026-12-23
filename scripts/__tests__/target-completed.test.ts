@@ -132,7 +132,7 @@ describe("targetCompleted — the three clauses of the v1 gate", () => {
         expect(completion.botPlay.green).toBe(true);
     });
 
-    it("clause 2 alone red: a playable card the Coverage Invariant leaves unclaimed", () => {
+    it("clause 2 asks no claim of a playable card (issue #14056)", () => {
         const completion = targetCompleted(
             coverage([...GREEN_IDS, "u"]),
             verdicts([
@@ -141,11 +141,17 @@ describe("targetCompleted — the three clauses of the v1 gate", () => {
                 played("Bare Hand-Written"),
             ])
         );
+        expect(completion.failing).toEqual([]);
+    });
+
+    it("clause 2 alone red: a hand-tail marker on a ready card", () => {
+        const completion = targetCompleted(
+            coverage(GREEN_IDS, { ...CTX, handTail: new Set(["r"]) }),
+            GREEN_BOT
+        );
         expect(completion.failing).toEqual(["coverage-invariant"]);
-        expect(completion.playable.green).toBe(true);
-        expect(completion.botPlay.green).toBe(true);
         expect(completion.coverageInvariant.reds).toEqual([
-            expect.stringMatching(/^t: Bare Hand-Written — unclaimed: /),
+            expect.stringMatching(/^t: Ready — hand-tail marker: /),
         ]);
     });
 

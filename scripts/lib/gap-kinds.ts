@@ -195,6 +195,45 @@ export function floorlessCardIds(
     return ids;
 }
 
+/**
+ * The cards an issue may be CREATED for (issue #14056): those of the enforced
+ * (active) Target that are not playable — neither `ready` nor hand-written.
+ * The same scope `check:targets` asks a claim for (`targetCoverage`), so the
+ * filer and the check never disagree.
+ */
+export function unplayableActiveIds(
+    registry: TargetRegistry,
+    ctx: ResolveContext,
+    handWritten: ReadonlySet<string>
+): Set<string> {
+    const ids = new Set<string>();
+    for (const row of registry.targets) {
+        if (row.enforced !== true) continue;
+        for (const id of owedCardIds(row, ctx))
+            if (
+                ctx.byOracleId.get(id)!.state !== "ready" &&
+                !handWritten.has(id)
+            )
+                ids.add(id);
+    }
+    return ids;
+}
+
+/** Mark each filing with whether it may become a NEW issue: only when its gap
+ *  reaches a card of `owed` ({@link unplayableActiveIds}). */
+export function scopeCreation(
+    filings: readonly GapFiling[],
+    reached: ReadonlyMap<string, ReadonlySet<string>>,
+    owed: ReadonlySet<string>
+): GapFiling[] {
+    return filings.map((filing) => ({
+        ...filing,
+        mayCreate: [
+            ...(reached.get(claimId(filing.kind, filing.key)) ?? []),
+        ].some((id) => owed.has(id)),
+    }));
+}
+
 /** Everything the five builders read, built once per run. */
 export interface KindInputs {
     readonly lock: Pick<Lockfile, "cards" | "fragments">;

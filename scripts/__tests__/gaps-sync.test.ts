@@ -50,6 +50,8 @@ import {
     inScopeBotGapKeys,
     orphanCardActions,
     prioritySlices,
+    unplayableActiveIds,
+    scopeCreation,
     unlockingRule,
     type Graduate,
     type KindInputs,
@@ -821,6 +823,66 @@ describe("the bot kind — one issue per Bot Gap key, scoped to the ranked Targe
 });
 
 // ── hand-tail ───────────────────────────────────────────────────────────
+
+describe("no issue for a playable card, or outside the active Target (issue #14056)", () => {
+    const lock = {
+        cards: [
+            quarantined("w-1", "Woodland Changeling", [CHANGELING]),
+            quarantined("x-1", "Onulet", [SMOKE]),
+            ...FILLER,
+        ],
+        fragments: [],
+    };
+    const reached = gapReachIndex(lock, new Map());
+    const filings = [
+        ...buildQuarantineFilings(inputs(lock), "mechanic"),
+        ...buildQuarantineFilings(inputs(lock), "scenario"),
+    ];
+
+    function created(owed: ReadonlySet<string>): string[] {
+        const tracker = new StubTracker();
+        syncGaps(scopeCreation(filings, reached, owed), tracker);
+        return tracker.created.map((c) => c.title.split(" ")[1]!);
+    }
+
+    it("creates nothing when no reached card is owed, and one issue per kind that reaches an owed card", () => {
+        expect(created(new Set())).toEqual([]);
+        expect(created(new Set(["w-1"]))).toEqual(["(mechanic):"]);
+        expect(created(new Set(["x-1"]))).toEqual(["(scenario):"]);
+    });
+
+    it("names the held gaps and leaves an already-filed one reconciling", () => {
+        const tracker = new StubTracker();
+        const [mechanic] = scopeCreation(filings, reached, new Set());
+        const result = syncGaps([mechanic!], tracker);
+        expect(result.held).toEqual([claimId(mechanic!.kind, mechanic!.key)]);
+        syncGaps([filings[0]!], tracker);
+        const filed = { ...mechanic!, currentIssue: 5000 };
+        expect(syncGaps([filed], tracker).actions).toHaveLength(1);
+    });
+
+    it("owes only the unplayable cards of an enforced Target", () => {
+        const cards: CardRow[] = [
+            { ...unparsed("a", "Ready", [], ["premodern"]), state: "ready" },
+            unparsed("b", "Written", ["x"], ["premodern"]),
+            unparsed("c", "Missing", ["x"], ["premodern"]),
+            unparsed("d", "Elsewhere", ["x"], ["vintage"]),
+        ];
+        const registry: TargetRegistry = {
+            ...REGISTRY,
+            targets: [
+                { ...REGISTRY.targets[0]!, enforced: true },
+                REGISTRY.targets[1]!,
+            ],
+        };
+        const ctx = resolveContext("/tmp/gaps-sync-no-such-root", {
+            cards,
+        });
+        expect([...unplayableActiveIds(registry, ctx, new Set(["b"]))]).toEqual(
+            ["c"]
+        );
+    });
+});
 
 describe("the hand-tail kind — one issue per CARD, gated by handTailFiling", () => {
     // The widespread gap refuses EXACTLY three cards — the floor itself, so a
