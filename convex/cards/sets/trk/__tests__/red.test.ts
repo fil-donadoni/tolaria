@@ -300,7 +300,7 @@ describe("Q, Stacking the Deck — the definition's Effect Scripts", () => {
             validateEffectScript({
                 id: "q",
                 name: "Q",
-                effects: trigger.effects,
+                effects: [...(trigger.effects ?? [])],
             })
         ).toEqual([]);
         const template = def.grantTemplates![0];
