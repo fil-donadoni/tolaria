@@ -20,7 +20,9 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
  *  popup from the `<html>` density, with a 24px (roomy) fallback. For
  *  a body that lays out its own scrolling regions and its own action dock
  *  (Sideboarding) instead of growing with its content. */
-type GameDialogSize = "default" | "wide" | "sheet";
+type GameDialogSize = "default" | "wide" | "fixed-wide" | "sheet";
+// `fixed-wide` (issue #13996): a width that never depends on the body (the
+// pause-menu Decklist, whose preview column is a fixed dock face).
 
 /** Header alignment. `start` (the default) is the v3 engraved-header language:
  *  title left, rule beneath, body left. `center` is for the terminal/waiting
@@ -87,6 +89,8 @@ const sizeClasses: Record<GameDialogSize, string> = {
     default:
         "w-max max-w-[min(28rem,calc(100vw-var(--right-piles-w,0px)-2rem))]",
     wide: "w-max max-w-[min(90vw,calc(100vw-var(--right-piles-w,0px)-2rem))]",
+    "fixed-wide":
+        "w-[min(64rem,calc(100vw-var(--right-piles-w,0px)-2rem))] max-w-none",
     sheet: "left-0! right-0! h-[calc(100dvh-2*var(--panel-pad,24px))] w-[calc(100vw-2*var(--panel-pad,24px))] max-h-none max-w-none",
 };
 

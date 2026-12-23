@@ -139,7 +139,7 @@ export default function PauseMenuDialog({
                 onOpenChange={handleOpenChange}
                 title="Decklist"
                 subtitle={ownDeck.name}
-                size="wide"
+                size="fixed-wide"
                 showCloseButton
                 dismissable
             >
