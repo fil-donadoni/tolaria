@@ -1,4 +1,4 @@
-// State designations modeled like emblems (issue #1199, #1305). A designation
+// State designations modeled like emblems (issue #1199). A designation
 // is a game-state status a player holds — the Monarch (CR 726) and the City's
 // Blessing (CR 702.131 Ascend) — rendered with a single canonical printed
 // MARKER-card art, exactly the way an emblem carries `EmblemDefinition.
@@ -8,11 +8,11 @@
 // This registry holds each designation's GLOBAL fallback marker art, keyed by
 // designation id — the direct analogue of the emblem registry
 // (`convex/cards/emblems.ts`). On TOP of it, a designation may be themed
-// per-source like a token (issue #1305): the card that grants it carries its
+// per-source like a token: the card that grants it carries its
 // own set-printing of the marker as a Token Print (Forth Eorlingas → the LTR
 // "The Monarch", Palace Jailer → the Conspiracy one). The engine stamps the
 // crowning card's Card ID as `StackItem.sourcePrintId` in
-// `buildMonarchDrawStackItem` (ADR 0140 §6, issue #4120) and the client's
+// `buildMonarchDrawStackItem` (ADR 0140 §6) and the client's
 // token-art resolver picks the Token Print. When no themed source exists (a
 // CR 726.2 combat-damage steal, or a card with no Token Print of that name),
 // the tile falls back to the global `imagePrintId` here.

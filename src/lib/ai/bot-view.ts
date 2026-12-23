@@ -1188,18 +1188,17 @@ function nameCardDefaultFor(
  *  registry and deliberately NOT the catalogue. Importing `getAllCards` here
  *  type-checked (tsconfig maps the same specifier to the barrel) and then broke
  *  the client bundle outright — `[MISSING_EXPORT] "getAllCards" is not exported
- *  by "convex/cards/client.ts"`, empty `#root`, every route down (#2530).
+ *  by "convex/cards/client.ts"`, empty `#root`, every route down.
  *
  *  On a game route the client holds only its game's Sets (issue #5615): a
  *  non-resident hand-written card resolves to nothing here and is skipped, so
  *  this rung's answer depends on which Sets are resident. It runs on the MAIN
  *  thread (the driver), never in the Brain worker — no in-tree decision names
  *  a card — and rung 2 answers almost every head before this one is reached.
- *  Accepted (PRD #5602).
  *
  *  The two sets agree where it matters. On both sides the registry enumerates
- *  the catalogue's lazy source in Definition Index order (issue #4856), the
- *  client's compiled half from the packed corpus it fetched (issue #4861), so
+ *  the catalogue's lazy source in Definition Index order, the
+ *  client's compiled half from the packed corpus it fetched, so
  *  this yields the same names in the same order. What it yields EXTRA (the face-down sentinel,
  *  runtime token definitions) is filtered out by `isLegalNamedCard` itself,
  *  whose `tryGetCardByName` reads the catalogue's name registry: a synthetic

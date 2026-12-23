@@ -654,7 +654,7 @@ Printed:
 > **601.6.** If a player is no longer allowed to cast a spell after completing
 > its proposal (see rules 601.2a–d), the casting of the spell is illegal and the
 > game returns to the moment before the casting of that spell was proposed (see
-> rule 733, "Handling Illegal Actions"). **It doesn't matter if a rule or effect
+> rule 734, "Handling Illegal Actions"). **It doesn't matter if a rule or effect
 > would make the casting of the spell illegal while determining and paying that
 > spell's costs (see rules 601.2f–h) or any time after the spell has been cast.**
 
@@ -1099,8 +1099,8 @@ Printed:
 
 > **205.3h** Enchantments have their own unique set of subtypes; these subtypes
 > are called enchantment types. The enchantment types are Aura (see rule 303.4),
-> Background, Cartouche, Case (see rule 719), Class (see rule 716), Curse, Plan,
-> Role (see rule 303.7), Room, Rune, Saga (see rule 714), Shard, and Shrine.
+> Background, Cartouche, Case (see rule 720), Class (see rule 717), Curse, Plan,
+> Role (see rule 303.7), Room, Rune, Saga (see rule 715), Shard, and Shrine.
 
 **Verdict: N/A — the engine keeps no enchantment-type registry that can drift.**
 

@@ -51,7 +51,7 @@ const LAND_STATICS: ReadonlyMap<string, BecomeGrantIR> = new Map([
 
 /**
  * A word of the new type line. CR 205.3m lists the creature types, and the
- * vendored list (ADR 0098) lags the newest sets ("Ferengi", "Officer"), so a
+ * vendored list (ADR 0098) lags the newest sets until the next `cr:sync`, so a
  * capitalised word that NO subtype table knows is read as a creature type —
  * here only, where the frame's position (what a creature source becomes,
  * before its base P/T) leaves it no other reading. A word another table owns

@@ -55,9 +55,9 @@ nothing:
 
 - **A land tutor cannot find Soporific Springs.** In a library the card is an
   instant card (712.6a), so "search your library for a land card" does not see
-  it; and **712.11b** — "If a player is instructed to put a modal double-faced
-  card onto the battlefield and its front face isn't a permanent card, the card
-  stays in its current zone" — stops the effect that tries anyway. Correct
+  it; and **712.11b** — "If a player is instructed to put a double-faced card
+  onto the battlefield with an instant or sorcery face up, that card stays in
+  its current zone" — stops the effect that tries anyway. Correct
   behaviour, no code.
 - **The card's name is its front face's name.** `convex/cubes/vintageCubeNames.ts`
   already records `"Sink into Stupor"`, not the Scryfall combined string, and
@@ -177,8 +177,8 @@ controller's turn, with an empty stack and a land drop left.
 
 ### 3. 712.11b is an engine rule and its subject exists on day one
 
-"If a player is instructed to put a modal double-faced card onto the battlefield
-and its front face isn't a permanent card, the card stays in its current zone."
+"If a player is instructed to put a double-faced card onto the battlefield with
+an instant or sorcery face up, that card stays in its current zone."
 Sink into Stupor's front face is an instant, so the clause has a live subject in
 the class this record admits and ships with it, at the put-onto-battlefield site.
 Deferring it is the "mechanic shipped in half" the GRE rules forbid.
