@@ -25822,6 +25822,16 @@
         "source": "compiled"
     },
     {
+        "name": "Deliver from Chaos",
+        "scryfallId": "be626968-2f2d-4126-b686-f1567f1ca0dc",
+        "oracleId": "edea104c-b563-4fae-9e74-82164a8e090b",
+        "firstSet": "trc",
+        "firstPrintId": "be626968-2f2d-4126-b686-f1567f1ca0dc",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Delusions of Mediocrity",
         "scryfallId": "899088b3-4cdf-47c0-8c52-3c9f55c086c4",
         "oracleId": "a1fb6dfc-1dab-4337-8311-b4ab2ef336c0",
