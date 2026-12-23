@@ -37247,7 +37247,6 @@
         {"id":"701.21a","line":"// CR 701.21a — a parked SacrificeSelection nests under the already-persisted","sites":1,"status":"baseline"},
         {"id":"700.5","line":"// CR 700.5 — a `{2/W}` pip is one white mana symbol.","sites":1,"status":"confirmed","ruleHash":"00f77cacc6833063"},
         {"id":"122.1","line":"// CR 122.1 — \"This Aura enters with a sleight counter on it.\" Seeds the","sites":1,"status":"baseline"},
-        {"id":"108.4a","line":"// owner (CR 108.4a). One `moveZone` per slot: a slot beyond the announced","sites":1,"status":"confirmed","ruleHash":"72ae6dd1922dba3e"},
         {"id":"122.1","line":"// CR 122.1 — every player counter the state holds (poison, energy,","sites":1,"status":"confirmed","ruleHash":"c21de304db67aa91"},
         {"id":"701.21","line":"{ card: \"Sacrifice\", vocabulary: \"keyword action sacrifice (CR 701.21)\" },","sites":1,"status":"baseline"},
         {"id":"601.2g","line":"describe(\"coverage owes hybrid pips (CR 202.1a / 601.2g)\", () => {","sites":1,"status":"baseline"},
