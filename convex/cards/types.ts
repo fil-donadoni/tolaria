@@ -21216,9 +21216,8 @@ export type EffectOp =
           op: "addSubtype";
           target: EffectObjectSelector;
           subtype: string;
-          /** CR 611.2a (Enter the Avatar State — "Until end of turn, target
-           *  creature you control becomes an Avatar in addition to its other
-           *  types"): the phase boundary at which the added subtype ends, a
+          /** CR 611.2a — "Until end of turn, target creature you control becomes
+           *  an Avatar in addition to its other types": the phase boundary at which the added subtype ends, a
            *  layer-4 Continuous Effects Registry entry (the `addCardType`
            *  shape). OMITTED is INDEFINITE, as before. Not valid beside
            *  `enchantRestriction` (an Aura grant is permanent). */

@@ -6054,11 +6054,10 @@ export const OP_EXECUTORS: {
     // CR 613.1d layer 4 (issue #1194) — add a subtype to a permanent
     // INDEFINITELY, in addition to its other types. A thin declarative skin
     // over `addSubtype`, ONE execution path (ADR 0045). Skipped when the
-    // target is gone (CR 608.2b — `resolveObjectRef` returns undefined).
-    // Indefinite unless `duration` is given (CR 611.2a); either way the
-    // resolving-ability effect doesn't depend on its source staying in play
-    // (CR 611.2c), unlike the aura-style `subtype-add` continuous static
-    // effect.
+    // target is gone (CR 608.2b — `resolveObjectRef` returns undefined). No
+    // duration — the resolving-ability effect doesn't depend on its source
+    // staying in play (CR 611.2c), unlike the aura-style `subtype-add`
+    // continuous static effect. An optional `duration` makes it a timed add.
     addSubtype(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
         // no-op (CR 608.2b): the object is gone or no longer legal.

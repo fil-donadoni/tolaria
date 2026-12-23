@@ -271,7 +271,7 @@ const enterTheAvatarState = getDefinition(
     "a8f3d2cb-d073-4df8-8769-49612628a377"
 );
 
-describe("Enter the Avatar State (CR 613.1d timed subtype add + CR 611.2 keyword grants)", () => {
+describe("Enter the Avatar State (timed subtype add + keyword grants)", () => {
     function board() {
         const bears = makeInstance(balduvianBears.id, { id: "bears" });
         const state = makeState({
@@ -303,7 +303,7 @@ describe("Enter the Avatar State (CR 613.1d timed subtype add + CR 611.2 keyword
         expect(slim.subtypes).toContain("Avatar");
     });
 
-    it("all of it wears off at cleanup (CR 514.2)", () => {
+    it("all of it wears off at cleanup", () => {
         const { state, bears } = board();
         state.phase = "CLEANUP";
         finalizeCleanup(state);

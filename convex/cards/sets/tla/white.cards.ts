@@ -214,10 +214,9 @@ export const appaSteadfastGuardian = defineCard(() => ({
 // types and gains flying, first strike, lifelink, and hexproof."
 //
 // One Effect Script, one target: the timed subtype add is `addSubtype` with a
-// `duration` (CR 613.1d layer 4, CR 611.2a — a registry entry that ends at
-// cleanup, the printed type line untouched meanwhile), and each keyword is a
-// duration-scoped `grantAbility` (CR 611.2, layer 6). All five share the one
-// announced target (CR 608.2b — if it is gone, the spell does nothing).
+// `duration` (a layer-4 registry entry that ends at cleanup, the printed type
+// line untouched meanwhile), and each keyword is a duration-scoped
+// `grantAbility`. All five share the one announced target.
 // hand-tail: Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof. (#11595)
 export const enterTheAvatarState = defineCard(() => ({
     id: "a8f3d2cb-d073-4df8-8769-49612628a377",
