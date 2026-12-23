@@ -916,7 +916,8 @@ describe('a search gated on a battlefield count — "if an opponent controls mor
      *  reveal them, put them into your hand, then shuffle". */
     function gatedSearch(
         left: Record<string, unknown> = lands("opponent"),
-        right: Record<string, unknown> = lands("controller")
+        right: Record<string, unknown> = lands("controller"),
+        to = "hand"
     ): EffectOp[] {
         const [choice, move] = pickThenMove(
             "library",
@@ -925,7 +926,7 @@ describe('a search gated on a battlefield count — "if an opponent controls mor
                 count: { min: 0, max: 3 },
                 bind: "$found",
             },
-            { cards: { ref: "$found" } }
+            { cards: { ref: "$found" }, to }
         );
         return [
             {
@@ -992,10 +993,9 @@ describe('a search gated on a battlefield count — "if an opponent controls mor
     });
 
     it("a count over the zone the picks go to keeps the choice's skip", () => {
-        const handSize = {
-            count: { zone: "hand", controller: "controller" },
-        };
-        const { plans } = planSmokeBranches(gatedSearch(handSize, 0));
+        const { plans } = planSmokeBranches(
+            gatedSearch(lands("opponent"), lands("controller"), "battlefield")
+        );
         expect(
             plans.some(
                 (p) => p.kind === "run" && p.branch?.startsWith("[0:true]")
