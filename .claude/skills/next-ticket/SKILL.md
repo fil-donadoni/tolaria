@@ -6,8 +6,8 @@ disable-model-invocation: true
 
 # /next-ticket — one context closes one issue
 
-One session, one issue, no orchestrator, no implement subagents (ADR 0110).
-A session owes (ADR 0191 §5): the test first and seen failing, a mutation
+One session, one issue, no orchestrator, no implement subagent (ADR 0110).
+A session owes (ADR 0191 §5): test first and seen failing, a mutation
 run on each new test, targeted tests and `tsc` green, a short PR, the wait
 for its gate. No UI walk, no receipt, no preset scenario.
 Each step below ends on a **Done when** line;
@@ -172,7 +172,7 @@ check:test-hygiene` (`scripts/lib/identity-test-allowlist.json`).
 <file>:<line>`.
 - Touching the Bot (`convex/gre/{search,evaluate,moves,applyMove,ai}`,
   `src/lib/ai/`, `convex/limited/botDrafter`) → `/bot-change` FIRST, find
-  your row in its Seams table.
+  your Seams row.
 - **Rebase first, verify after** (issue #6647): targeted tests green →
   commit → `bun run base:drift --rebase` BEFORE the §4 review or
   `oracle:compile`. Exit 0: current or rebased (a pushed branch: `git push
@@ -210,8 +210,8 @@ says no review.
 ## 5. Hand off — push, `ready-to-land`, the gate on your head
 
 The Mergify queue lands the PR in a batch (a PR it refuses, `.github/` or
-`.mergify.yml`, the owner merges: `owner-merge` emails them). Never run
-`land`, never wait for the batch.
+`.mergify.yml`, the owner merges: `owner-merge` emails them). Never
+run `land` or wait for the batch.
 
 - Commit, push, open the PR (base: the base branch). **A short PR**: what
   changed and why, in a few lines.
