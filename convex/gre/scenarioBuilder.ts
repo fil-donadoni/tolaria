@@ -2961,14 +2961,15 @@ function copiedDefinitionId(copyOf: string): string {
 /** The stand-in a token `copyOf` entry copies: the named definition, or its
  *  back face with the front recorded when the entry is `transformed`. */
 function tokenCopySource(
-    entry: ScenarioSpec["cards"][number] & { copyOf: string }
+    entry: ScenarioSpec["cards"][number],
+    copyOf: string
 ): CopySource & Pick<CardInstanceState, "transformed" | "transformedFrom"> {
-    const copiedId = copiedDefinitionId(entry.copyOf);
+    const copiedId = copiedDefinitionId(copyOf);
     if (!entry.transformed) return { card: { id: copiedId } } as CopySource;
     const backId = backFaceDefinitionIdOf(copiedId);
     if (!backId) {
         throw new Error(
-            `buildStateFromScenario: token "${entry.name}" copies "${entry.copyOf}", which has no nonmodal back face to show (CR 707.8a).`
+            `buildStateFromScenario: token "${entry.name}" copies "${copyOf}", which has no nonmodal back face to show (CR 707.8a).`
         );
     }
     return {
@@ -3013,7 +3014,7 @@ function placeScenarioTokens(
     // back face up and the token keeps the front face it can turn to.
     const copyOf = entry.copyOf
         ? {
-              source: tokenCopySource(entry),
+              source: tokenCopySource(entry, entry.copyOf),
               copyOpts: entry.copyExcept ?? {},
           }
         : undefined;
@@ -7022,10 +7023,10 @@ function entryIdentity(card: CardInstanceState): {
 
 /** `identity`, carrying `card`'s CR 707.9b "except" stamp when the identity
  *  places a copy — the clause the builder re-applies with `copyOf`. */
-function withCopyExcept(
-    identity: { name: string; copyOf?: string },
+function withCopyExcept<T extends { name: string; copyOf?: string }>(
+    identity: T,
     card: CardInstanceState
-): { name: string; copyOf?: string; copyExcept?: CopyExcept } {
+): T & { copyExcept?: CopyExcept } {
     return identity.copyOf && card.copyExcept
         ? {
               ...identity,
