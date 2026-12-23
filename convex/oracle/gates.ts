@@ -65,8 +65,13 @@ import type { TriggerHead } from "../cards/compiledTriggers";
 import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
+    announcedSlotController,
+    announcedSlotZone,
+    announcedSpellRequirement,
+    announcedTargetTypes,
     compiledTriggerSourceOnBattlefield,
     FILLER_CARD_DEFINITION,
+    planSmokeBranches,
     planSmokeTest,
     SMOKE_SKIP_CLASS,
     SPELL_HOST,
@@ -129,6 +134,9 @@ interface ScriptSite {
     /** The target requirement of the spell / mode / ability hosting the
      *  script — what an announced-slot Op's object actually is. */
     readonly targetRequirement?: TargetRequirement;
+    /** The host's later target groups (CR 601.2c), read with the first to
+     *  say where the announced slot's object is. */
+    readonly additionalTargetRequirements?: readonly TargetRequirement[];
     /** Who hosts the script, and — at an ability site — what its source IS and
      *  WHERE it is when the ability resolves (issue #3879).
      *
@@ -161,13 +169,18 @@ function collectScripts(
     const scripts: ScriptSite[] = [];
     const push = (
         effects: EffectOp[] | undefined,
-        target: { targetRequirement?: TargetRequirement },
+        target: {
+            targetRequirement?: TargetRequirement;
+            additionalTargetRequirements?: readonly TargetRequirement[];
+        },
         host: SmokeHost
     ): void => {
         if (effects)
             scripts.push({
                 effects,
                 targetRequirement: target.targetRequirement,
+                additionalTargetRequirements:
+                    target.additionalTargetRequirements,
                 host,
             });
     };
@@ -193,10 +206,7 @@ function collectScripts(
     for (const mode of definition.modes ?? []) {
         push(
             mode.effects,
-            {
-                targetRequirement:
-                    mode.targetRequirement ?? definition.targetRequirement,
-            },
+            mode.targetRequirement === undefined ? definition : mode,
             SPELL_HOST
         );
     }
@@ -315,10 +325,42 @@ export function smokeSkipForm(
     return parts.join(" | ");
 }
 
-/** The card-dependent skips of every script in a definition, with forms. */
+/** Whether the branch planner proves `site`'s script: every outcome it
+ *  builds a world for either runs or raises only an op-covered skip, and at
+ *  least one runs. A script with no `if` falls back to the single-scenario
+ *  plan, so this clears an `if` whose operands that plan cannot size — "if
+ *  you control a <kind>" (CR 608.2c: the count is read when its sentence is
+ *  performed, in the world the planner built).
+ *  Any other result leaves the single-scenario skips in force. */
+function branchPlannerProves(site: ScriptSite): boolean {
+    const req = site.targetRequirement;
+    const more = site.additionalTargetRequirements;
+    const { plans, skipped } = planSmokeBranches(
+        site.effects,
+        site.host,
+        announcedSlotZone(req, more),
+        announcedTargetTypes(req, more),
+        announcedSpellRequirement(req, more),
+        announcedSlotController(req, more)
+    );
+    if (!plans.some((plan) => plan.kind === "run")) return false;
+    const skips = [
+        ...skipped,
+        ...plans.flatMap((plan) => (plan.kind === "skip" ? plan.skips : [])),
+    ];
+    return skips.every(
+        (skip) => SMOKE_SKIP_CLASS[skip.code] !== "card-dependent"
+    );
+}
+
+/** The card-dependent skips of every script in a definition, with forms.
+ *  `consultBranches` lets the branch planner clear a script it proves (the
+ *  gate); a golden fixture's forms are read without it, so a fixture keeps
+ *  exhibiting every form its script holds whoever else that form covers. */
 function cardDependentSkips(
     definition: CompiledDefinition,
-    rebuiltTriggers: readonly RebuiltTrigger[]
+    rebuiltTriggers: readonly RebuiltTrigger[],
+    consultBranches = false
 ): { skip: SmokeSkip; form: string }[] {
     const found: { skip: SmokeSkip; form: string }[] = [];
     for (const site of collectScripts(definition, rebuiltTriggers)) {
@@ -337,6 +379,20 @@ function cardDependentSkips(
             continue;
         }
         if (plan.kind !== "skip") continue;
+        if (
+            !plan.skips.some(
+                (skip) => SMOKE_SKIP_CLASS[skip.code] === "card-dependent"
+            )
+        )
+            continue;
+        let proven = false;
+        try {
+            proven = consultBranches && branchPlannerProves(site);
+        } catch {
+            // A throw proves nothing: the single-scenario skips stand.
+            proven = false;
+        }
+        if (proven) continue;
         for (const skip of plan.skips) {
             if (SMOKE_SKIP_CLASS[skip.code] !== "card-dependent") continue;
             found.push({
@@ -666,7 +722,8 @@ export function runGates(input: GateInput): GateResult {
         const seen = new Set<string>();
         for (const { skip, form } of cardDependentSkips(
             definition,
-            rebuiltTriggers
+            rebuiltTriggers,
+            true
         )) {
             if (covered.has(form) || seen.has(skip.reason)) continue;
             seen.add(skip.reason);
