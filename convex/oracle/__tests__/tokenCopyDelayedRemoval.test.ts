@@ -126,17 +126,23 @@ describe("token copy then delayed removal — golden (CR 111.1, CR 603.7a)", () 
 });
 
 describe("token copy then delayed removal — refusal (CR 608.2h, CR 707.2)", () => {
+    // Constructed (no corpus card prints it): a copy of "this creature" need
+    // not be a creature — a type-changing effect is not copied (CR 707.2).
     it('"that creature" after a token copy names no creature', () => {
         const outcome = compileCard(
             oracleCard({
-                typeLine: "Sorcery",
+                typeLine: "Creature — Bear",
                 oracleText:
-                    "Create a token that's a copy of target permanent you control. Sacrifice that creature at the beginning of the next end step.",
-                power: undefined,
-                toughness: undefined,
+                    "{2}: Create a token that's a copy of this creature. Sacrifice that creature at the beginning of the next end step.",
+                power: "2",
+                toughness: "2",
             })
         );
         expect(outcome.state).toBe("unparsed");
+        if (outcome.state === "unparsed")
+            expect(outcome.gaps[0]!.reason).toContain(
+                '"that creature" names no creature an earlier sentence put onto the battlefield'
+            );
     });
 });
 
