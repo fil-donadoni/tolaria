@@ -96,9 +96,18 @@ else's, each in battlefield order. Their private ordering rule is gone.
   the re-run, after the order is settled. The DSL `draw` Op keeps that pay
   plan across its own suspension, so the resumed resolution does not ask the
   order again.
-- **Known gap.** A count applied before a terminal still yields one replaced
-  draw. CR 121.2 would split the resized draw into individual draws,
-  each of which the terminal could replace (issue #3669).
+- **A resized draw is individual draws** (CR 121.2, issue #3669). Once a
+  count has resized the draw, a terminal no longer replaces it whole. The
+  draw becomes that many individual draws, each an event contained within
+  the resized one (CR 616.1g). Each goes back through the seam with the
+  counts already applied excluded (CR 614.5), so a terminal, or a
+  replacement reading the turn's draw index (Leovold, CR 121.2b), is asked
+  about each draw. A count beside a terminal is therefore owed. The draw
+  step's probe draws the individual draws, so a pick one of them owes
+  suspends the step. Of a resized draw-step draw, only the first individual
+  draw is the turn-based one (CR 504.1). A pay choice inside an individual
+  draw is declined, not suspended (issue #14257). Aladdin's Lamp still
+  preempts the pick (issue #14256).
 
 ## Amendment II — the graveyard-bound and entry families join (2026-12-05, issue #3352)
 

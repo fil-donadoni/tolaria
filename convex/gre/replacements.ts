@@ -537,12 +537,11 @@ function drawTerminalsEquivalent(a: DrawCandidate, b: DrawCandidate): boolean {
  *  (`resolveDrawReplacements`) applies one per CR 616.1f round: a count
  *  outcome resizes the draw and the process repeats; the first TERMINAL
  *  outcome applied replaces the draw outright and ends it. So:
- *  - with a terminal among the choices, the draw ends as the first terminal
- *    applied says, a count applied before it resizing a draw the terminal
- *    then replaces whole — owed iff two terminals end it differently
- *    (`drawTerminalsEquivalent`). The engine does not split a resized draw
- *    into the individual draws CR 121.2 makes of it, each of which
- *    the terminal could then replace; tracked-by: #3669;
+ *  - with a terminal among the choices, owed when two terminals end it
+ *    differently (`drawTerminalsEquivalent`), or when a count beside it
+ *    resizes the draw: applied first, that count makes the draw individual
+ *    draws (CR 121.2), each of which the terminal is asked about again;
+ *    applied after it, there is no draw left to resize;
  *  - with counts alone, `+N` deltas commute with each other and factors
  *    with each other, but a delta beside a factor does not (`+1` then `x2`
  *    reads 4, `x2` then `+1` reads 3) — owed iff both kinds are present. */
@@ -567,7 +566,7 @@ export function isDrawReplacementChoiceOwed(
         if (firstTerminal === undefined) firstTerminal = c;
         else if (!drawTerminalsEquivalent(firstTerminal, c)) return true;
     }
-    if (firstTerminal !== undefined) return false;
+    if (firstTerminal !== undefined) return adds || multiplies;
     return adds && multiplies;
 }
 
@@ -1089,10 +1088,14 @@ function applicableDrawCandidates(
 
 /** How the draw replacements settled one draw (`resolveDrawReplacements`):
  *  the resized count, and the TERMINAL replacement that replaced the draw
- *  outright, if one did (its outcome then decides alone). */
+ *  outright, if one did (its outcome then decides alone). A count other than
+ *  1 with no terminal is that many individual draws (CR 121.2), each one an
+ *  event of its own the seam settles again, `applied` naming the count
+ *  replacements that already modified it (CR 614.5). */
 export type DrawReplacementResolution = {
     count: number;
     terminal?: { source: CardInstanceState; effect: DrawReplacementEffect };
+    applied?: readonly string[];
 };
 
 /** CR 616.1 — applies the draw replacements applicable to `event`, one per
@@ -1103,13 +1106,25 @@ export type DrawReplacementResolution = {
  *  `gre/replacementOrder.ts`) — a probe records the open round instead —
  *  and otherwise the conservative order picks. A `modify-count` adds its
  *  delta, a `multiply-count` multiplies (two compound, CR 614.5's own
- *  example), and the first terminal outcome applied ends the draw. */
+ *  example), and the first terminal outcome applied ends the draw. A terminal
+ *  picked once the count is no longer 1 does not apply to the resized event:
+ *  that event is `count` individual draws (CR 121.2), each an event
+ *  contained within it (CR 616.1g), and the caller sends each back through
+ *  the seam, where the terminal is re-evaluated (CR 616.1f). `applied` names the count replacements that already modified
+ *  the event this draw came from: they get no second opportunity
+ *  (CR 614.5). */
 export function resolveDrawReplacements(
     state: GameState,
-    event: DrawReplacementEvent
+    event: DrawReplacementEvent,
+    applied: readonly string[] = []
 ): DrawReplacementResolution {
     let remaining = applicableDrawCandidates(state, event, undefined);
+    if (applied.length > 0)
+        remaining = remaining.filter(
+            (c) => !applied.includes(replacementCandidateId(c))
+        );
     if (remaining.length === 0) return { count: 1 };
+    const appliedHere = applied.slice();
     const session = replacementChoiceSession(state);
     let eventKey: string | undefined;
     let round = 0;
@@ -1151,9 +1166,13 @@ export function resolveDrawReplacements(
             }
             round++;
         }
+        const outcome = pick.effect.outcome;
+        // CR 121.2 — a resized draw is individual draws; a terminal replaces
+        // each of them, never the resized event whole.
+        if (!isDrawCountOutcome(outcome) && count !== 1)
+            return { count, applied: appliedHere };
         // CR 614.5 — each effect gets one opportunity per event.
         remaining = remaining.filter((c) => c !== pick);
-        const outcome = pick.effect.outcome;
         if (outcome.kind === "modify-count") count += outcome.delta;
         else if (outcome.kind === "multiply-count") count *= outcome.factor;
         else
@@ -1161,8 +1180,9 @@ export function resolveDrawReplacements(
                 count,
                 terminal: { source: pick.source, effect: pick.effect },
             };
+        appliedHere.push(replacementCandidateId(pick));
     }
-    return { count };
+    return count === 1 ? { count } : { count, applied: appliedHere };
 }
 
 /** The open round of a draw event as a `replacement-order` request: the
