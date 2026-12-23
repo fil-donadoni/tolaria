@@ -40735,6 +40735,7 @@
         {"id":"608.2b","line":"// choice entirely (CR 608.2b), same as the old imperative clamp. The","sites":1,"status":"baseline"},
         {"id":"603.6c","line":"// CR 603.6c — a battlefield exit that ends in a graveyard, any permanent.","sites":1,"status":"confirmed","ruleHash":"30c133611949b7b4"},
         {"id":"208.1","line":"// CR 208.1 — the source's power, read as the effect resolves.","sites":1,"status":"confirmed","ruleHash":"6399174f480cbfa1"},
+        {"id":"508.1k","line":"// CR 508.1k — the attacking role is a sweep field (isAttacking);","sites":1,"status":"confirmed","ruleHash":"eb1b08a5d1a79510"},
         {"id":"603.3d","line":"// CR 603.3d — the land is a TARGET, announced as the ability goes on","sites":1,"status":"confirmed","ruleHash":"ebc2c87f28be3a1e"},
         {"id":"603.4","line":"// CR 603.4; issue #7218).","sites":1,"status":"confirmed","ruleHash":"1cf8dd0b467f3ede"},
         {"id":"614.12a","line":"// CR 614.12a — the token has NOT entered: it is on no battlefield.","sites":1,"status":"baseline"},
