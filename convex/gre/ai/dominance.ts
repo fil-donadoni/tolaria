@@ -1783,6 +1783,7 @@ function applyProbeChoice(
         case "summon-companion":
         case "turn-face-up":
         case "plot":
+        case "unlock-half":
         case "foretell":
         case "suspend":
         case "cast-spell":
@@ -2597,6 +2598,7 @@ function probeEligible(
         case "summon-companion":
         case "turn-face-up":
         case "plot":
+        case "unlock-half":
         case "foretell":
         case "suspend":
         case "activate-granted-ability":

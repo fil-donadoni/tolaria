@@ -122,6 +122,7 @@ function serverMutations(ctx: Parameters<typeof runMutation>[1]): {
         summonCompanion: reject,
         turnPermanentFaceUp: reject,
         plotCard: reject,
+        unlockHalf: reject,
         foretellCard: reject,
         suspendCard: reject,
         announceCast: reject,

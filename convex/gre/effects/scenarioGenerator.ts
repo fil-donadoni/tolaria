@@ -3603,6 +3603,17 @@ const SCENARIO_SKIPS = {
     // no same-resolution outcome it can assert generically. Explicit
     // skip — covered by the Op's own interpreter tests (per-Op
     // regime).
+    // CR 709.5f/5g — needs a permanent split card on the battlefield, and the
+    // canned generator seeds a plain permanent: the Op would find no half to
+    // choose and the run would assert nothing.
+    unlockHalf: {
+        code: "op-own-tests",
+        reason: `Op "unlockHalf" swaps a permanent split card's lock state — the canned permanent has no halves; covered by the Op's interpreter tests`,
+    },
+    lockHalf: {
+        code: "op-own-tests",
+        reason: `Op "lockHalf" swaps a permanent split card's lock state — the canned permanent has no halves; covered by the Op's interpreter tests`,
+    },
     transform: {
         code: "op-own-tests",
         reason: `Op "transform" swaps a permanent's printed characteristic set (front/back) — covered by the Op's interpreter tests`,

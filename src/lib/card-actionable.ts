@@ -55,6 +55,8 @@ export type CardActionSources = {
     canSummon?: boolean;
     /** Morph turn-face-up special action (`canTurnFaceUp`, CR 702.37e). */
     canTurnFaceUp?: boolean;
+    /** The unlock special action (`unlockableHalves`, CR 709.5e). */
+    canUnlockHalf?: boolean;
     /** Plot special action on a hand card (`canPlot`, CR 702.170a). */
     canPlot?: boolean;
     /** Foretell special action on a hand card (`canForetell`, CR 702.143a). */
@@ -81,6 +83,7 @@ export function cardHasLegalAction(
         legal.includes("play") ||
         sources.canSummon === true ||
         sources.canTurnFaceUp === true ||
+        sources.canUnlockHalf === true ||
         sources.canPlot === true ||
         sources.canForetell === true ||
         sources.canSuspend === true ||

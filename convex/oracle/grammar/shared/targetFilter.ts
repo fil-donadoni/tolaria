@@ -505,6 +505,12 @@ function singleType(word: string): CardType | undefined {
     return types !== undefined && types.length === 1 ? types[0] : undefined;
 }
 
+/** CR 205.3h — the enchantment types read as a bare NOUN ("target Room you
+ *  control"), implying the Enchantment card type. Only Room: CR 709.5j names
+ *  a door "a half of that permanent", and the door frames are the readers it
+ *  has fixtures for; every other enchantment type stays unread as a noun. */
+const NOUN_ENCHANTMENT_SUBTYPES: ReadonlySet<string> = new Set(["Room"]);
+
 /** The card types a set of bare subtype nouns implies (CR 205.3g / 205.3i / 205.3m). */
 function impliedTypes(
     subtypes: readonly string[] | undefined
@@ -522,6 +528,7 @@ function impliedTypes(
 /** The card type a bare subtype noun implies (CR 205.3g / 205.3i / 205.3m /
  *  205.3j). */
 function typeOfSubtype(token: string): CardType | null {
+    if (NOUN_ENCHANTMENT_SUBTYPES.has(token)) return "Enchantment";
     if (LAND_SUBTYPES.has(token)) return "Land";
     if (ARTIFACT_SUBTYPES.has(token)) return "Artifact";
     if (CREATURE_SUBTYPES.has(token)) return "Creature";
@@ -935,7 +942,7 @@ function readNoun(
         // `PermanentFilter` is not so it does not. Pushing it here instead
         // would state in the cost filter what the subtype already implies, and
         // the hand-written catalogue does not.
-        if (isPermanentSubtype(part)) {
+        if (isPermanentSubtype(part) || NOUN_ENCHANTMENT_SUBTYPES.has(part)) {
             subtypes.push(part);
             continue;
         }

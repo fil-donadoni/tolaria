@@ -207,6 +207,12 @@ const EXILE_SELF_VALUE = -5; // opposite of shuffleSelfIntoLibrary — forfeits 
 const TAP_UNTAP_VALUE = 20; // Icy Manipulator-style tempo swing
 const SKIP_UNTAP_VALUE = 18; // a one-shot "doesn't untap" lock — a delayed tap
 const TRANSFORM_VALUE = 30; // a self-directed flip, assumed net-beneficial
+// CR 709.5f — unlocking a door hands the permanent that half's rules text: the
+// same self-directed upgrade a transform is, priced like one.
+const UNLOCK_HALF_VALUE = 30;
+// CR 709.5g — locking a door strips that half's rules text, a partial
+// neutralize: half of what an unlock adds, like a soft removal on one door.
+const LOCK_HALF_VALUE = 15;
 // CR 712 / 400.7 (issue #2380) — an exile-and-return-transformed flip is a
 // strictly bigger deal than the in-place one: the ORI template's back faces are
 // planeswalkers, so the controller trades a small creature for a loyalty engine.
@@ -4092,6 +4098,18 @@ const skipDrawStepThisTurn: Valuer<"skipDrawStepThisTurn"> = (op) => {
     };
 };
 
+const unlockHalf: Valuer<"unlockHalf"> = (op) => ({
+    points: UNLOCK_HALF_VALUE,
+    tags: isAnnouncedTarget(op.target) ? ["pump", "targeted"] : ["pump"],
+});
+
+const lockHalf: Valuer<"lockHalf"> = (op) => ({
+    points: LOCK_HALF_VALUE,
+    tags: isAnnouncedTarget(op.target)
+        ? ["boardRemoval", "targeted"]
+        : ["boardRemoval"],
+});
+
 const transform: Valuer<"transform"> = (op) => ({
     points: TRANSFORM_VALUE,
     tags: isAnnouncedTarget(op.target) ? ["pump", "targeted"] : ["pump"],
@@ -4282,6 +4300,8 @@ export const OP_VALUERS: {
     addCardType,
     loseAllAbilities,
     loseAllAbilitiesWhileSourceRemains,
+    unlockHalf,
+    lockHalf,
     shuffleSelfIntoLibrary,
     returnSelfToHand,
     tapUntap,
@@ -4468,6 +4488,8 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // the graveyard: a card regained by the resolving side, like a draw.
     returnSelfToHand: "beneficial",
     gainLife: "beneficial",
+    // CR 709.5f — the permanent gains a door's rules text.
+    unlockHalf: "beneficial",
     addMana: "beneficial",
     addManaOfProducedType: "beneficial",
     createToken: "beneficial",
@@ -4701,6 +4723,8 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // a gift: unlike a P/T set (which can go either way) there is no "loses
     // all abilities" that helps its recipient.
     loseAllAbilities: "harmful",
+    // CR 709.5g — the permanent loses a door's rules text.
+    lockHalf: "harmful",
     // CR 613.1f layer 6, SOURCE-KEYED sibling of `loseAllAbilities` above
     // (issue #1562) — same "always an attack" reasoning: a temporary ability
     // strip still takes the permanent's whole printed function away from

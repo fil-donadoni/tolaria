@@ -34,6 +34,8 @@ import { projectFeedbackEvents } from "./gre/feedbackEvents";
 import { outsideGamePlaysRemaining, outsideGamePool } from "./gre/outsideGame";
 import { mayPayManaAutoTappable } from "./gre/mayPayAutoTap";
 import { canTurnFaceUp } from "./gre/morph";
+import { unlockableHalvesOf } from "./gre/unlock";
+import type { SplitHalfSide } from "./cards/splitCard";
 import { canPlot } from "./gre/plot";
 import { canForetell } from "./gre/foretell";
 import { canSuspend, isSuspendedCard } from "./gre/suspend";
@@ -464,6 +466,10 @@ export type SlimPhasedOutBundle = Omit<PhasedOutBundle, "cards"> & {
  *  the CR 708.2 vanilla 2/2, never the real card, even for the controller. */
 export type SlimBattlefieldCard = SlimCardInstance & {
     canTurnFaceUp?: boolean;
+    /** CR 709.5e — the locked halves of this permanent split card its
+     *  CONTROLLER may unlock right now (`unlockableHalvesOf`), on the
+     *  controller's own view only. Absent when there are none. */
+    unlockableHalves?: SplitHalfSide[];
     /** CR 602.2b / 601.2g (issue #10370) — the activated abilities on this
      *  permanent the VIEWER may activate but cannot fund the mana cost of right
      *  now (`activationManaProbe`). Absent when there are none. */
@@ -768,6 +774,17 @@ function projectBattlefieldCard(
         state !== undefined &&
         card.faceDown === true &&
         canTurnFaceUp(state, getPlayer(state, card.controllerId), card);
+    // CR 709.5e — the unlock affordance, derived server-side for the reason
+    // the turn-up one is: the board never runs the GRE. Controller-only, like
+    // every special action; a phased-out bundle (no `state`) offers none.
+    const unlockable =
+        state !== undefined && viewerId === card.controllerId && !card.faceDown
+            ? unlockableHalvesOf(
+                  state,
+                  getPlayer(state, card.controllerId),
+                  card
+              )
+            : [];
     // CR 508.1d (issue #1972) — the must-attack affordance. Public, like the
     // attack declaration it constrains; asked only while attackers are being
     // declared, for the active player's permanents.
@@ -783,6 +800,8 @@ function projectBattlefieldCard(
             : slim;
         if (unaffordable)
             out = { ...out, unaffordableAbilityIds: unaffordable };
+        if (unlockable.length > 0)
+            out = { ...out, unlockableHalves: unlockable };
         return turnUp && viewerId === card.controllerId
             ? { ...out, canTurnFaceUp: true }
             : out;

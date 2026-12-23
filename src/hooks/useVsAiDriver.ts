@@ -538,6 +538,7 @@ export function useVsAiDriver(
         turnPermanentFaceUp: useMutation(api.game.turnPermanentFaceUp),
         // CR 116.2k / 702.170a — the plot special action.
         plotCard: useMutation(api.game.plotCard),
+        unlockHalf: useMutation(api.game.unlockHalf),
         // CR 116.2h / 702.143a — the foretell special action.
         foretellCard: useMutation(api.game.foretellCard),
         suspendCard: useMutation(api.game.suspendCard),

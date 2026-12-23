@@ -8040,6 +8040,46 @@ function lowerFrameChain(
                     ops.push({ op: "airbend", target });
                 break;
             }
+            // CR 709.5f — unlock a locked half of the announced permanent.
+            case "unlockHalf": {
+                const target = objectSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                ops.push({ op: "unlockHalf", target: target.value });
+                break;
+            }
+            // CR 709.5f/5g — lock an unlocked half or unlock a locked one: the
+            // controller picks the action, then the half.
+            case "lockOrUnlockHalf": {
+                const target = objectSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                ops.push({
+                    op: "optionChoice",
+                    prompt: "Lock or unlock a door.",
+                    modes: [
+                        {
+                            id: "lock",
+                            label: "Lock a door",
+                            effects: [{ op: "lockHalf", target: target.value }],
+                        },
+                        {
+                            id: "unlock",
+                            label: "Unlock a door",
+                            effects: [
+                                { op: "unlockHalf", target: target.value },
+                            ],
+                        },
+                    ],
+                });
+                break;
+            }
             // CR 701.66a — the keyword action's whole composition on the land
             // it announces; the count is read with every slot allocated.
             case "earthbend": {

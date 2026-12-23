@@ -621,6 +621,8 @@ import {
     turnFaceUpPayment,
 } from "./gre/morph";
 import { applyPlot } from "./gre/plot";
+import { applyUnlockHalf } from "./gre/unlock";
+import type { SplitHalfSide } from "./cards/splitCard";
 import { applyForetell } from "./gre/foretell";
 import { applySuspend } from "./gre/suspend";
 import {
@@ -4708,6 +4710,46 @@ export function applyTurnPermanentFaceUp(
  *  phase with the stack empty; it becomes plotted (CR 702.170d). The whole
  *  transition is `applyPlot` (`gre/plot.ts`); this adds auth, the clone and
  *  the save. No stack item; priority stays with the caller (CR 116.3). */
+/** CR 709.5e / 116 — the unlock special action: pay the mana cost of a LOCKED
+ *  half of a permanent split card the caller controls to give it that half's
+ *  unlocked designation, during the caller's main phase with the stack empty.
+ *  The whole transition is `applyUnlockHalf` (`gre/unlock.ts`); this adds
+ *  auth, the clone and the save. No stack item; priority stays with the
+ *  caller (CR 116.3), so no player can respond to the unlock itself. */
+export function commitUnlockHalf(
+    state: GameState,
+    playerId: string,
+    cardInstanceId: string,
+    side: SplitHalfSide
+): void {
+    assertGameNotOver(state);
+    assertExpectedInput(state, { playerId, expect: "priority" });
+    assertNoPendingChoices(state);
+    applyUnlockHalf(state, playerId, cardInstanceId, side);
+}
+
+export const unlockHalf = mutation({
+    args: {
+        gameId: v.id("games"),
+        playerId: v.string(),
+        cardInstanceId: v.string(),
+        side: v.union(v.literal("left"), v.literal("right")),
+    },
+    handler: async (ctx, args) => {
+        // SECURITY (issue #1645 review): seat-addressed mutation — the
+        // caller must own the handle they name. See `assertCallerActsForSeat`.
+        await assertCallerActsForSeat(ctx, args.gameId, args.playerId);
+        const gameState = await getLatestGameState(ctx, args.gameId);
+        if (!gameState) throw new Error("Game not found");
+
+        const state = structuredClone(gameState.state) as GameState;
+        commitUnlockHalf(state, args.playerId, args.cardInstanceId, args.side);
+
+        const nextSeq = gameState.seq + 1;
+        await saveGameState(ctx, args.gameId, nextSeq, state, gameState);
+    },
+});
+
 export const plotCard = mutation({
     args: {
         gameId: v.id("games"),

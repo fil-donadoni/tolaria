@@ -169,6 +169,10 @@
     "if": "runs",
     "libraryLook": "runs",
     "lockDamage": "runs",
+    "lockHalf": {
+        "code": "op-own-tests",
+        "reason": "Op \"lockHalf\" swaps a permanent split card's lock state — the canned permanent has no halves; covered by the Op's interpreter tests"
+    },
     "lookDistribute": {
         "code": "suspends-for-input",
         "reason": "Op \"lookDistribute\" suspends for a look-distribute pick — covered by the Op's interpreter tests"
@@ -362,6 +366,10 @@
     "unattach": {
         "code": "card-paired-mechanism",
         "reason": "Op \"unattach\" only has an observable outcome after a prior attach — covered by hand-written interpreter/card tests"
+    },
+    "unlockHalf": {
+        "code": "op-own-tests",
+        "reason": "Op \"unlockHalf\" swaps a permanent split card's lock state — the canned permanent has no halves; covered by the Op's interpreter tests"
     },
     "vote": {
         "code": "suspends-for-input",

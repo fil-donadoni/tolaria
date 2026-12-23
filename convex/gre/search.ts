@@ -155,6 +155,7 @@ import {
 } from "./searchTapPlan";
 import { applyStandaloneManaInSearch } from "./ai/decisionCostMana";
 import { plotInSearch } from "./plot";
+import { unlockHalfInSearch } from "./unlock";
 import { foretellInSearch } from "./foretell";
 import { suspendInSearch } from "./suspend";
 import { castNeedsSorceryWindow } from "./rules";
@@ -1206,6 +1207,13 @@ export function applyMoveInSearch(
             // CR 116.2k / 702.170b — no stack item: resets the pass cycle and
             // keeps priority with the actor, like every special action.
             plotInSearch(state, player, move.cardInstanceId);
+            checkStateBasedActionsAfterSpecialAction(state, playerId);
+            SBA_SETTLED.add(state);
+            return;
+
+        case "unlock-half":
+            // CR 709.5e / 116 — no stack item, like plot.
+            unlockHalfInSearch(state, player, move.cardInstanceId, move.side);
             checkStateBasedActionsAfterSpecialAction(state, playerId);
             SBA_SETTLED.add(state);
             return;

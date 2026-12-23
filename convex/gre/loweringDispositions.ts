@@ -1308,6 +1308,7 @@ const CARD_STATE_WIRE_ONLY: Readonly<Record<CardWireOnlyKey, true>> = {
     unaffordableAbilityIds: true,
     mustAttack: true,
     canTurnFaceUp: true,
+    unlockableHalves: true,
     canPlot: true,
     canForetell: true,
     canSuspend: true,
