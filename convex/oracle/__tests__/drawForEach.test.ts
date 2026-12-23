@@ -115,6 +115,13 @@ describe("draw a card for each — refused neighbours (fail-closed)", () => {
             "Draw a card for each +1/+1 counter on it",
             "as a descriptor",
         ],
+        // No corpus draw prints it, but `countedSetRule` reads a hand: the
+        // draw's own guard keeps the set to permanents.
+        [
+            "a hand count",
+            "Draw a card for each card in your hand",
+            "only permanents you control",
+        ],
     ])("refuses %s", (_form, span, word) => {
         const outcome = sentenceRule.run(span, parseContext());
         expect(outcome.ok).toBe(false);
