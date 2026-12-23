@@ -45,7 +45,10 @@
  *  `spellMatchesCreaturePtFilter`, `spellWouldDestroyLandControlledBy`) moved
  *  here from `rules.ts`; `rules.ts` re-exports them for backward
  *  compatibility with existing callers/imports. */
-import { hasKeywordAbility as hasStaticKeyword } from "./hexproofQuality";
+import {
+    colorCount,
+    hasKeywordAbility as hasStaticKeyword,
+} from "./hexproofQuality";
 import { combatPartnerIds, findPermanent } from "./lookup";
 import type {
     CardType,
@@ -66,7 +69,6 @@ import {
     getEffectivePower,
     getEffectiveToughness,
 } from "./layers";
-import { colorCount } from "./hexproofQuality";
 import { hasSupertypeLive, type SupertypeView } from "./snow";
 import { totalKickerCount } from "./kicker";
 import {
