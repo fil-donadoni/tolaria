@@ -129,6 +129,10 @@ export interface DescriptorIR {
      *  turns it into `colorCountAtLeast: 2`. Read live (layer 5), so only the
      *  sites that read live colours admit it. */
     readonly multicolored?: true;
+    /** CR 105.2a — "monocolored": exactly one colour. The same COUNT at
+     *  another bound; only a `TargetRequirement` carries an upper one, so
+     *  every filter site refuses it. Never beside `multicolored`. */
+    readonly monocolored?: true;
     /** CR 111.1 — "nontoken": a permanent represented by a card, not a token.
      *  Not a characteristic (CR 109.3 lists none of it), so it sits beside
      *  the type and colour clauses rather than inside them; the permanent
@@ -303,6 +307,8 @@ export interface DescriptorState {
     excludeColors: Color[];
     /** See `DescriptorIR.multicolored`. */
     multicolored?: true;
+    /** See `DescriptorIR.monocolored`. */
+    monocolored?: true;
     /** See `DescriptorIR.nontoken`. */
     nontoken?: true;
     /** See `DescriptorIR.token`. */
@@ -399,10 +405,11 @@ function readAdjective(
         into.colorsDisjunctive = true;
         return null;
     }
-    // CR 105.2b — "multicolored" is a colour COUNT; see `DescriptorIR`.
-    if (lower === "multicolored") {
-        if (into.multicolored === true) return `"${token}" twice`;
-        into.multicolored = true;
+    // CR 105.2a-b — a colour COUNT, one per descriptor; see `DescriptorIR`.
+    if (lower === "multicolored" || lower === "monocolored") {
+        if (into.multicolored === true || into.monocolored === true)
+            return `"${token}" joins another colour count`;
+        into[lower] = true;
         return null;
     }
     const color = COLOR_WORDS.get(lower);
@@ -1308,6 +1315,7 @@ function finish(
         const decorated =
             state.colors.length > 0 ||
             state.multicolored === true ||
+            state.monocolored === true ||
             state.nontoken === true ||
             state.token === true ||
             state.subtypes.length > 0 ||
@@ -1346,10 +1354,11 @@ function finish(
     if (state.excludeColors.length > 0) out.excludeColors = state.excludeColors;
     // "multicolored white" would be an AND of a count and a colour that no
     // consumer has a fixture for; refused here, where both halves are known.
-    if (state.multicolored === true) {
+    if (state.multicolored === true || state.monocolored === true) {
         if (state.colors.length > 0 || state.excludeColors.length > 0)
             return fail("a colour count beside a colour adjective", span);
-        out.multicolored = true;
+        if (state.multicolored === true) out.multicolored = true;
+        if (state.monocolored === true) out.monocolored = true;
     }
     if (state.nontoken === true) out.nontoken = true;
     if (state.token === true) out.token = true;
@@ -1467,15 +1476,6 @@ export function targetRequirementFromDescriptor(
             "a chosen creature type is not expressible as a target requirement (CR 205.3m)",
             "chosenType"
         );
-    // CR 105.2b — `TargetRequirement` has no colour-count field (only
-    // `colorFilter`/`colorFilterAny`, which ask WHICH colour); copying the
-    // known fields would announce "target creature" for "target multicolored
-    // creature" and widen the legal targets.
-    if (descriptor.multicolored === true)
-        return fail(
-            "a colour count is not expressible as a target requirement (CR 105.2b)",
-            "multicolored"
-        );
     if (descriptor.anyTarget === true) return ok({ type: "any", count });
     if (descriptor.player !== undefined) {
         const requirement: Record<string, unknown> = {
@@ -1553,6 +1553,11 @@ export function targetRequirementFromDescriptor(
     }
     if (descriptor.excludeColors)
         requirement.excludeColors = [...descriptor.excludeColors];
+    // CR 105.2a-b — how many colours, not which.
+    if (descriptor.monocolored === true)
+        requirement.colorCountFilter = { min: 1, max: 1 };
+    if (descriptor.multicolored === true)
+        requirement.colorCountFilter = { min: 2 };
     if (descriptor.tapped) requirement.tappedFilter = descriptor.tapped;
     if (descriptor.combatRole)
         requirement.combatRoleFilter = [...descriptor.combatRole];

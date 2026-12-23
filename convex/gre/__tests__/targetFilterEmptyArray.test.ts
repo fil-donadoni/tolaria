@@ -44,6 +44,7 @@ const SHAPE: Record<FilterKey, "array" | "other"> = {
     excludeColors: "array",
     colorFilter: "other",
     colorFilterAny: "array",
+    colorCountFilter: "other",
     tappedFilter: "other",
     combatRoleFilter: "array",
     combatPartnerOf: "other",

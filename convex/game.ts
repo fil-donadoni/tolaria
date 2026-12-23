@@ -11284,7 +11284,7 @@ function assertNewTargetLegal(
         if (!wantsAny && !reqTypes.includes("player")) {
             throw new Error("Must target a permanent");
         }
-        if (pt.colorFilter || pt.colorFilterAny) {
+        if (pt.colorFilter || pt.colorFilterAny || pt.colorCountFilter) {
             throw new Error("Players have no color");
         }
         const found = state.players.find((p) => p.id === input.targetId);

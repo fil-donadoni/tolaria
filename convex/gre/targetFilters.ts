@@ -66,6 +66,7 @@ import {
     getEffectivePower,
     getEffectiveToughness,
 } from "./layers";
+import { colorCount } from "./hexproofQuality";
 import { hasSupertypeLive, type SupertypeView } from "./snow";
 import { totalKickerCount } from "./kicker";
 import {
@@ -988,6 +989,32 @@ const colorFilterAnyDescriptor = defineFilter<ReadonlyArray<Color>>({
     },
 });
 
+// CR 105.2a-c — colour-COUNT filter ("target monocolored permanent"): how many
+// of the five colours the object has, whatever its kind.
+function colorCountViolation(
+    object: CardInstanceState,
+    value: { min?: number; max?: number }
+): string | null {
+    const count = colorCount(STATIC_EFFECT_CTX.getColors(object));
+    if (value.min !== undefined && count < value.min)
+        return `Target must have at least ${value.min} color(s)`;
+    if (value.max !== undefined && count > value.max)
+        return `Target must have at most ${value.max} color(s)`;
+    return null;
+}
+
+const colorCountFilterDescriptor = defineFilter<{
+    min?: number;
+    max?: number;
+}>({
+    lower: (req) => req.colorCountFilter,
+    checks: {
+        permanent: colorCountViolation,
+        spell: colorCountViolation,
+        card: colorCountViolation,
+    },
+});
+
 // CR 701.26 — tap-state filter ("target tapped/untapped ~").
 const tappedFilterDescriptor = defineFilter<"tapped" | "untapped">({
     lower: (req) => req.tappedFilter,
@@ -1761,6 +1788,7 @@ export const PERMANENT_FILTER_KEYS = [
     "excludeColors",
     "colorFilter",
     "colorFilterAny",
+    "colorCountFilter",
     "tappedFilter",
     "combatRoleFilter",
     "combatPartnerOf",
@@ -1848,6 +1876,7 @@ export const REGISTRY = {
     excludeColors: excludeColorsDescriptor as FilterDescriptor<unknown>,
     colorFilter: colorFilterDescriptor as FilterDescriptor<unknown>,
     colorFilterAny: colorFilterAnyDescriptor as FilterDescriptor<unknown>,
+    colorCountFilter: colorCountFilterDescriptor as FilterDescriptor<unknown>,
     tappedFilter: tappedFilterDescriptor as FilterDescriptor<unknown>,
     combatRoleFilter: combatRoleFilterDescriptor as FilterDescriptor<unknown>,
     combatPartnerOf: combatPartnerOfDescriptor as FilterDescriptor<unknown>,
@@ -1921,6 +1950,7 @@ export type PermanentFilterValues = Partial<{
     excludeColors: Color[];
     colorFilter: Color;
     colorFilterAny: ReadonlyArray<Color>;
+    colorCountFilter: { min?: number; max?: number };
     tappedFilter: "tapped" | "untapped";
     combatRoleFilter: CombatRole | CombatRole[];
     combatPartnerOf: string;
@@ -2052,6 +2082,7 @@ export const SPELL_FILTER_KEYS = [
     "spellTargetsInstanceIds",
     "colorFilter",
     "colorFilterAny",
+    "colorCountFilter",
     "mvFilter",
     "mvAtMostControllerGraveyardSize",
     "spellTypeFilter",
@@ -2082,6 +2113,7 @@ export type SpellFilterValues = Partial<{
     spellTargetsInstanceIds: ReadonlyArray<string>;
     colorFilter: Color;
     colorFilterAny: ReadonlyArray<Color>;
+    colorCountFilter: { min?: number; max?: number };
     mvFilter: { min?: number; max?: number; equals?: number };
     mvAtMostControllerGraveyardSize: true;
     spellTypeFilter: CardType[];
@@ -2369,6 +2401,7 @@ export const CARD_FILTER_KEYS = [
     "typeOrSubtypeFilter",
     "excludeSubtypes",
     "colorFilterAny",
+    "colorCountFilter",
     "supertypeFilter",
     "excludeSupertypes",
     "sameController",
@@ -2390,6 +2423,7 @@ export type CardFilterValues = Partial<{
     typeOrSubtypeFilter: TypeOrSubtypeFilter;
     excludeSubtypes: string[];
     colorFilterAny: ReadonlyArray<Color>;
+    colorCountFilter: { min?: number; max?: number };
     supertypeFilter: string[];
     excludeSupertypes: string[];
     sameController: boolean;

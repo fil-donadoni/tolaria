@@ -73121,6 +73121,16 @@
         "source": "compiled"
     },
     {
+        "name": "Obscura Charm",
+        "scryfallId": "9961562d-cad9-40e5-afae-3ebce77a2260",
+        "oracleId": "884eaa3f-b6af-4f0e-b0e7-cd40666986ce",
+        "firstSet": "snc",
+        "firstPrintId": "9961562d-cad9-40e5-afae-3ebce77a2260",
+        "firstPrintSet": "snc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Obscura Initiate",
         "scryfallId": "67774a11-158b-437c-ac16-2d42fbb5c223",
         "oracleId": "bdc3a563-86e0-4457-b00b-85c03e62a930",
@@ -80359,6 +80369,16 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Psychotic Fury",
+        "scryfallId": "4f626c70-1ede-4b00-bd95-d6ee26371131",
+        "oracleId": "1bf982e9-5868-46bf-81e3-f29ada33d169",
+        "firstSet": "dis",
+        "firstPrintId": "4f626c70-1ede-4b00-bd95-d6ee26371131",
+        "firstPrintSet": "dis",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Psychotic Haze",
         "scryfallId": "8d3f6cd2-0138-40e7-a975-3f7c68db0d93",
         "oracleId": "4b6aa5e2-b539-46cd-804b-cd9e996a9456",
@@ -83598,6 +83618,16 @@
         "firstPrintId": "c9bafe19-3bd6-4da0-b3e5-e0b89262504c",
         "firstPrintSet": "tdm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Reborn Hope",
+        "scryfallId": "59038868-6278-4d8c-a107-35aa85b5648f",
+        "oracleId": "683d8deb-2ab4-4c65-9a23-f4e733f06ba2",
+        "firstSet": "arb",
+        "firstPrintId": "59038868-6278-4d8c-a107-35aa85b5648f",
+        "firstPrintSet": "arb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -104735,6 +104765,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sultai Charm",
+        "scryfallId": "993c9028-9b1b-4903-81b2-3cf4f37b7229",
+        "oracleId": "46ed38d1-e642-4cea-99ed-a9c17fd982b1",
+        "firstSet": "ktk",
+        "firstPrintId": "993c9028-9b1b-4903-81b2-3cf4f37b7229",
+        "firstPrintSet": "ktk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Sultai Devotee",
         "scryfallId": "c32487e9-f3ac-472e-b6ea-81bd9254770c",
         "oracleId": "ee7b3fc0-6128-4bf6-b3e7-7371e6f93c4b",
@@ -114777,6 +114817,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ultimate Price",
+        "scryfallId": "d2b4912a-83a2-4870-8fac-81fa79da2830",
+        "oracleId": "d740453b-d8f8-48d0-8c50-72a7cdb791b5",
+        "firstSet": "rtr",
+        "firstPrintId": "d2b4912a-83a2-4870-8fac-81fa79da2830",
+        "firstPrintSet": "rtr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ultimo, Civilization's End",
         "scryfallId": "d40e073a-ec98-4f8e-ae4b-6cfd0530bcdf",
         "oracleId": "43d79ee6-8ba1-4ec9-9bb2-907ed8401a2f",
@@ -116973,6 +117023,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vanishing Verse",
+        "scryfallId": "e12573fe-aee3-49db-93e2-d00972cbb3b1",
+        "oracleId": "5b8f0cdf-572d-4025-b930-79291f7c35be",
+        "firstSet": "stx",
+        "firstPrintId": "e12573fe-aee3-49db-93e2-d00972cbb3b1",
+        "firstPrintSet": "stx",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Vanishment",
         "scryfallId": "dece40c1-790c-4471-a790-1d356b345603",
         "oracleId": "a2ae1a1b-5c4f-46ed-90da-bd50ca914e7c",
@@ -119082,6 +119142,16 @@
         "firstPrintId": "a535790b-d416-4807-bca0-acf6b192101c",
         "firstPrintSet": "lrw",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Vivid Revival",
+        "scryfallId": "9e67fcfd-0e9e-4b88-8c65-2125fac10a3d",
+        "oracleId": "b5d856a3-0305-4c3b-b447-99570d6e8195",
+        "firstSet": "grn",
+        "firstPrintId": "9e67fcfd-0e9e-4b88-8c65-2125fac10a3d",
+        "firstPrintSet": "grn",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

@@ -4087,6 +4087,7 @@ export interface IntrinsicPermanentTargetFilters {
     excludeColors?: Color | Color[];
     colorFilter?: Color;
     colorFilterAny?: ReadonlyArray<Color>;
+    colorCountFilter?: { min?: number; max?: number };
     tappedFilter?: "tapped" | "untapped";
     combatRoleFilter?: CombatRole | CombatRole[];
     requireAbility?: string;
@@ -4148,6 +4149,7 @@ export function intrinsicPermanentTargetViolation(
         excludeColors: shorthandArray(f.excludeColors),
         colorFilter: f.colorFilter,
         colorFilterAny: shorthandArray(f.colorFilterAny),
+        colorCountFilter: f.colorCountFilter,
         tappedFilter: f.tappedFilter,
         combatRoleFilter:
             shorthandArray(f.combatRoleFilter) === undefined
@@ -4623,7 +4625,8 @@ export function getLegalTargets(
         }
     }
 
-    // Players have no color, so colorFilter / colorFilterAny excludes them.
+    // Players have no color, so colorFilter / colorFilterAny /
+    // colorCountFilter excludes them.
     // CR 109.3 / 102.1 / 506.2 — every PLAYER-kind filter (`controller` —
     // Word of Command's "target opponent" — and `playerAttackedThisTurn` —
     // Fire and Brimstone), routed through the SINGLE shared authority — the
@@ -4634,7 +4637,8 @@ export function getLegalTargets(
     if (
         (wantsAny || reqTypes.includes("player")) &&
         !colorFilter &&
-        !colorFilterAny
+        !colorFilterAny &&
+        !requirement.colorCountFilter
     ) {
         const playerValues = lowerPlayerFilters(requirement, chosenX);
         const playerFilterCtx: TargetFilterCtx = {
