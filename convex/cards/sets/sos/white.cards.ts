@@ -78,8 +78,11 @@ export const erode = defineCard(() => ({
         ctx.destroy(target);
         const foundId = found[0];
         if (foundId) {
-            ctx.putFromLibraryOntoBattlefield(controllerId, foundId);
-            ctx.tap({ type: "permanent", id: foundId });
+            // CR 110.5b — "onto the battlefield tapped" is part of the entry,
+            // so an "enter untapped" replacement (CR 614.1d) applies.
+            ctx.putFromLibraryOntoBattlefield(controllerId, foundId, {
+                authoredEntry: { entersTapped: true },
+            });
         }
         ctx.shuffleLibrary(controllerId);
     },
