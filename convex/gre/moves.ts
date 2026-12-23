@@ -7971,6 +7971,12 @@ export function onlyPassIsLegal(state: GameState, playerId: string): boolean {
             if (exileCastPermitted(state, card, player.id)) return false;
         }
     }
+    // CR 113.6b / 602.2 — an exile-source activated ability, granted to a card
+    // in this player's OWN exile (the owner activates it).
+    const ownExile = player.exile;
+    for (let i = 0; i < ownExile.length; i++) {
+        if (hasStackAbility(ownExile[i])) return false;
+    }
     // Library top: the positional play / cast permissions.
     const libraryTop = player.library[0];
     if (libraryTop) {

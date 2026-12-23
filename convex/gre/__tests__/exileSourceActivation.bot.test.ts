@@ -12,7 +12,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions } from "../../cards";
 import { qStackingTheDeck } from "../../cards/sets/trk/red.cards";
-import { enumerateMoves } from "../moves";
+import { enumerateMoves, onlyPassIsLegal } from "../moves";
 import type { GameState } from "../state";
 
 const q = qStackingTheDeck();
@@ -92,5 +92,15 @@ describe("enumerateMoves — an ability granted to an exiled card (CR 113.6b, CR
 
     it("offers nothing for an exiled card that was never granted the ability", () => {
         expect(exileActivations(board({ granted: false }))).toHaveLength(0);
+    });
+
+    it("`onlyPassIsLegal` never proves a forced pass past an exile-source ability", () => {
+        // An empty hand: nothing else the player could do, so the grant alone
+        // decides the answer (the probe is conservative — it need not prove
+        // the cost payable).
+        expect(onlyPassIsLegal(board({ hand: false }), "p1")).toBe(false);
+        expect(
+            onlyPassIsLegal(board({ hand: false, granted: false }), "p1")
+        ).toBe(true);
     });
 });
