@@ -701,12 +701,16 @@ export type TriggerCondition =
      * closed. `excludeType` counts only the spells without that card type
      * ("if you've cast a noncreature spell this turn"): the tally less its
      * entry in the per-type split, since a spell counts once under each of its
-     * types (CR 205.2b).
+     * types (CR 205.2b). `includeTypes` counts only the spells that are at
+     * least one of those types ("if you've cast three or more instant and
+     * sorcery spells this turn"): the per-type entries summed, which is exact
+     * only for types a spell cannot hold together (instant and sorcery).
      */
     | {
           readonly kind: "spells-cast-this-turn";
           readonly atLeast: number;
           readonly excludeType?: CardType;
+          readonly includeTypes?: readonly CardType[];
       }
     /**
      * CR 603.4 + CR 121.1 — "if you've drawn two or more cards this turn",
@@ -1892,6 +1896,14 @@ function conditionHolds(
         return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
     if (condition.kind === "spells-cast-this-turn") {
         const caster = state.players.find((p) => p.id === self.controllerId);
+        if (condition.includeTypes !== undefined)
+            return (
+                condition.includeTypes.reduce(
+                    (sum, type) =>
+                        sum + (caster?.spellTypesCastThisTurn?.[type] ?? 0),
+                    0
+                ) >= condition.atLeast
+            );
         const excluded =
             condition.excludeType === undefined
                 ? 0
