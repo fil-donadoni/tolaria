@@ -1,6 +1,6 @@
-// "Draw <N> card(s) for each <permanents you control>" (CR 121.1, CR 107.1):
-// a draw whose count is the cardinality of the controller's permanents a
-// descriptor names, counted as the effect resolves.
+// "Draw <N> card(s) for each <descriptor>" (CR 121.1, CR 107.1): a draw whose
+// count is the cardinality of the set a descriptor names (the controller's
+// permanents, or cards in their graveyard), counted as the effect resolves.
 //
 //  1. GOLDEN — a real corpus card compiled whole (Memnarch, the Warden).
 //  2. REFUSALS — the "for each" neighbours the corpus prints whose set the

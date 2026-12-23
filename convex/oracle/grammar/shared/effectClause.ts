@@ -11769,9 +11769,9 @@ function effectSentence(
         } satisfies EffectSentenceIR);
     }
     // CR 121.1 + CR 107.1 — "Draw a card for each artifact you control":
-    // N cards per member of the controller's permanents a descriptor names,
-    // counted once as the effect is applied (CR 608.2h). Only that set is
-    // read; a hand, a graveyard or an opponent's board stays refused.
+    // N cards per member of the set a descriptor names, counted once as the
+    // effect is applied (CR 608.2h). `lowerCountedSet` decides which sets
+    // lower (your permanents, your graveyard); a hand is refused here.
     const drawForEach = span.match(DRAW_FOR_EACH);
     if (drawForEach !== null) {
         const times = readNumberWord(drawForEach[1]!);
