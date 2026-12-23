@@ -7,8 +7,8 @@ import { makeVehicle } from "../../abilities/vehicle";
 // plain `createToken` Op with `entersAttacking` and NO `entersTapped`: the
 // printed text says "that are attacking", not "tapped and attacking" (CR 508.4 —
 // the tokens are put onto the battlefield attacking, never declared as
-// attackers, so attack triggers do not fire for them; vigilance keeps them
-// untapped). The attack-target choice is the shared as-enters funnel.
+// attackers, so attack triggers do not fire for them; they enter untapped
+// because the text does not say "tapped"). The attack-target choice is the shared as-enters funnel.
 // hand-tail: Whenever {self} attacks, create two 4/4 white Angel creature tokens with flying and vigilance that are attacking. (#11597)
 export const parhelionII = defineCard(() =>
     makeVehicle({
