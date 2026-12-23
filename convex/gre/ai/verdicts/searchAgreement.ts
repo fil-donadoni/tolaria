@@ -65,6 +65,10 @@ export type VerdictSearchRow = {
     /** Wall-clock milliseconds the searches took, every seed together: a
      *  cost reading, never an input to a pick. */
     searchMs?: number;
+    /** Per seed: the iterations the search ran, and the root visits the
+     *  Playbook's pull bought among them (0 when nothing pulled). */
+    iterations?: number[];
+    boughtVisits?: number[];
     /** What a Playbook handed to the run proposed here (ADR 0187). */
     playbook?: VerdictPlaybookReading;
 };
@@ -75,6 +79,9 @@ export type VerdictPlaybookReading = {
     /** The verdict candidate the proposal is, or `null`: nothing proposed,
      *  or a move that is none of the verdict's candidates. */
     proposed: number | null;
+    /** The proposal as the describer reads it, the verdict's candidate or
+     *  not; `null` with nothing proposed. */
+    proposal?: string | null;
     /** "Playbook alone": the proposal, taken as the pick, agrees with the
      *  verdict (`agreesWithVerdict`). `false` when nothing is proposed. */
     agrees: boolean;
@@ -137,6 +144,8 @@ export function searchVerdict(
     let searchMs = 0;
     const picks: string[] = [];
     const pickIndexes: number[] = [];
+    const iterations: number[] = [];
+    const boughtVisits: number[] = [];
     const seedList = budget.seeds;
     for (let i = 0; i < seedList.length; i++) {
         const seed = seedList[i];
@@ -163,7 +172,7 @@ export function searchVerdict(
             proposedMove = asked.move;
         }
         const started = performance.now();
-        const { move } = searchWithTrace(
+        const { move, trace } = searchWithTrace(
             state,
             botId,
             { iterations: budget.iterations },
@@ -174,6 +183,8 @@ export function searchVerdict(
             steer ? playbook : undefined
         );
         searchMs += performance.now() - started;
+        iterations.push(trace?.iterationsCompleted ?? 0);
+        boughtVisits.push(trace?.playbook?.boughtVisits ?? 0);
         picks.push(move ? describeMove(move, state) : "(no move)");
         const index = move ? candidateIndexOf(state, resolved.moves, move) : -1;
         pickIndexes.push(index);
@@ -193,6 +204,8 @@ export function searchVerdict(
         picks,
         pickIndexes,
         searchMs: Math.round(searchMs),
+        iterations,
+        boughtVisits,
         ...(reading ? { playbook: reading } : {}),
     };
 }
@@ -228,6 +241,7 @@ function askPlaybook(
         move,
         reading: {
             proposed: index >= 0 ? index : null,
+            proposal: move ? describeMove(move, state) : null,
             agrees: index >= 0 && agreesWithVerdict(verdict, index),
             nearestDistance: move ? (proposal?.nearestDistance ?? null) : null,
             support: move ? (proposal?.support.length ?? 0) : 0,
