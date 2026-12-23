@@ -966,6 +966,14 @@ export interface TargetRequirement {
      *  a legal target when this is set (a player isn't a colored source).
      *  Orthogonal to the single-color `colorFilter` — set one or the other. */
     colorFilterAny?: ReadonlyArray<Color>;
+    /** Inclusive bounds on HOW MANY of the five colors a legal target has:
+     *  "monocolored" is `{ min: 1, max: 1 }` (CR 105.2a — exactly one),
+     *  "multicolored" is `{ min: 2 }` (CR 105.2b — two or more). The target
+     *  twin of `EffectCardFilter.colorCountAtLeast`; `colorFilter` and
+     *  `colorFilterAny` ask WHICH color instead. Read off live colors, so a
+     *  colorless object counts zero (CR 105.2c) and so does a land. Honoured
+     *  for permanents, spells and graveyard cards; never a player. */
+    colorCountFilter?: { min?: number; max?: number };
     /** Restricts legal permanent targets to those whose `subtypes` include at
      *  least one of these (CR 205.3). Single string is a shorthand for one
      *  subtype. Used by spells like Volcanic Eruption ("X target Mountains")

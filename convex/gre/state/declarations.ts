@@ -4616,6 +4616,9 @@ export type PendingTarget = {
      *  TargetRequirement.colorFilterAny. Used by "a black or red source of your
      *  choice" (Greater Realm of Preservation). */
     colorFilterAny?: ReadonlyArray<string>;
+    /** If set, bounds how many colors a legal target has (CR 105.2a-c).
+     *  Propagated from TargetRequirement.colorCountFilter. */
+    colorCountFilter?: { min?: number; max?: number };
     /** If set, restricts legal permanent targets by subtype (CR 205.3).
      *  Propagated from TargetRequirement.subtypeFilter. Match if the
      *  permanent's subtypes include at least one of these. */

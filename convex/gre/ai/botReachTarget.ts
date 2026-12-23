@@ -239,6 +239,8 @@ function satisfiesCharacteristics(
         !req.colorFilterAny.some((c) => getCardColors(def).includes(c))
     )
         return false;
+    if (!withinRange(getCardColors(def).length, req.colorCountFilter))
+        return false;
     const subtypes = asList(req.subtypeFilter);
     if (
         subtypes.length > 0 &&
@@ -1131,6 +1133,7 @@ function narrows(req: TargetRequirement): boolean {
         req.powerOrToughnessFilter !== undefined ||
         req.colorFilter !== undefined ||
         req.colorFilterAny !== undefined ||
+        req.colorCountFilter !== undefined ||
         req.subtypeFilter !== undefined ||
         req.supertypeFilter !== undefined ||
         req.tappedFilter !== undefined ||

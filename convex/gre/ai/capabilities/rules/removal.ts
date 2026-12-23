@@ -145,7 +145,9 @@ function reachOfTarget(req: TargetRequirement): RemovalReach {
         types: asList(req.type),
         excluded: asList(req.excludeTypes),
         colored:
-            req.colorFilter !== undefined || req.colorFilterAny !== undefined,
+            req.colorFilter !== undefined ||
+            req.colorFilterAny !== undefined ||
+            (req.colorCountFilter?.min ?? 0) > 0,
     };
 }
 

@@ -947,6 +947,25 @@ describe("intrinsicPermanentTargetViolation — shared offered/accepted gate", (
         ).toBeNull();
     });
 
+    // CR 105.2a-c — how MANY colours, never which: a colourless permanent
+    // (a land) is neither monocolored nor multicolored.
+    it("colorCountFilter: monocolored is exactly one colour, multicolored two or more", () => {
+        const withCost = (id: string, manaCost: Record<string, number>) =>
+            makeCard({ types: ["Creature"], card: { id, manaCost } });
+        const colorless = withCost("cc-0", { X: 3 });
+        const mono = withCost("cc-1", { X: 1, G: 2 });
+        const gold = withCost("cc-2", { W: 1, B: 1 });
+        const legal = (filter: { min?: number; max?: number }) =>
+            [colorless, mono, gold].map(
+                (card) =>
+                    intrinsicPermanentTargetViolation(st, card, {
+                        colorCountFilter: filter,
+                    }) === null
+            );
+        expect(legal({ min: 1, max: 1 })).toEqual([false, true, false]);
+        expect(legal({ min: 2 })).toEqual([false, false, true]);
+    });
+
     // CR 303.4b host-relation filter (issue #1853 — Pyramids "destroy target
     // Aura attached to a land" could legally target ANY Aura, including one
     // on a creature, with no host-relation field to express the restriction).
@@ -1090,6 +1109,7 @@ describe("intrinsicPermanentTargetViolation — shared offered/accepted gate", (
             excludeColors: "B",
             colorFilter: "R",
             colorFilterAny: ["R", "G"],
+            colorCountFilter: { min: 1, max: 1 },
             tappedFilter: "tapped",
             combatRoleFilter: "attacking",
             requireAbility: "flying",
@@ -1109,6 +1129,7 @@ describe("intrinsicPermanentTargetViolation — shared offered/accepted gate", (
         expect(pt.excludeColors).toEqual(["B"]);
         expect(pt.colorFilter).toBe("R");
         expect(pt.colorFilterAny).toEqual(["R", "G"]);
+        expect(pt.colorCountFilter).toEqual({ min: 1, max: 1 });
         expect(pt.tappedFilter).toBe("tapped");
         expect(pt.combatRoleFilter).toBe("attacking");
         expect(pt.requireAbility).toBe("flying");
@@ -2301,6 +2322,22 @@ describe("checkSpellTargetFilters — shared offered/accepted gate (ADR 0068, is
         ).not.toBeNull();
     });
 
+    it("colorCountFilter: counts a spell's colours (CR 105.2a-c)", () => {
+        const mono = spellItem({ card: { id: "s1", manaCost: { B: 1 } } });
+        const gold = spellItem({
+            card: { id: "s2", manaCost: { B: 1, R: 1 } },
+        });
+        const colorless = spellItem({ card: { id: "s0", manaCost: { X: 2 } } });
+        expect(
+            [colorless, mono, gold].map(
+                (item) =>
+                    checkSpellTargetFilters(baseCtx, item, {
+                        colorCountFilter: { min: 2 },
+                    }) === null
+            )
+        ).toEqual([false, false, true]);
+    });
+
     it("mvFilter: rejects a spell outside the mana-value bound, accepts one matching it (CR 202.3, Spell Blast)", () => {
         // Mirrors the permanent-kind mvFilter test's convention above: the
         // fixture doesn't register a mana cost for these ids, so
@@ -2785,6 +2822,18 @@ describe("checkCardTargetFilters — shared offered/accepted gate (ADR 0068, iss
             ...overrides,
         });
 
+    it("colorCountFilter: counts a graveyard card's colours (CR 105.2a-c)", () => {
+        const legal = [{ X: 2 }, { G: 1 }, { G: 1, W: 1 }].map(
+            (manaCost, i) =>
+                checkCardTargetFilters(
+                    baseCtx,
+                    gyCard("p1", { card: { id: `gy-cc-${i}`, manaCost } }),
+                    { colorCountFilter: { min: 1, max: 1 } }
+                ) === null
+        );
+        expect(legal).toEqual([false, true, false]);
+    });
+
     describe("controller (CR 109.3 / 400.7 — Regrowth-style graveyard recursion)", () => {
         it("'you' accepts a card in the chooser's own graveyard, rejects an opponent's", () => {
             const mine = gyCard("p1");
@@ -3058,6 +3107,8 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
         excludeColors: { req: { excludeColors: "G" } },
         colorFilter: { req: { colorFilter: "U" } },
         colorFilterAny: { req: { colorFilterAny: ["U", "W"] } },
+        // SUBJECT is monocolored.
+        colorCountFilter: { req: { colorCountFilter: { min: 2 } } },
         tappedFilter: { req: { tappedFilter: "tapped" } },
         combatRoleFilter: { req: { combatRoleFilter: "attacking" } },
         // No combat at all — SUBJECT is nobody's combat partner.
