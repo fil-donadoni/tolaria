@@ -362,6 +362,39 @@ describe("create token — colorless artifact creature tokens (CR 105.2c, CR 205
             },
         ]);
     });
+    it("X colorless artifact tokens off the permanent an exile acted on (CR 105.2c, CR 205.2a, CR 608.2h): Deliver from Chaos", () => {
+        const text =
+            "Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value.";
+        expect(
+            compiled({
+                oracleId: "edea104c-b563-4fae-9e74-82164a8e090b",
+                name: "Deliver from Chaos",
+                manaCost: "{3}{W}{B}",
+                typeLine: "Instant",
+                oracleText: text,
+                layout: "normal",
+            }).effects
+        ).toEqual([
+            {
+                op: "exile",
+                target: { target: 0 },
+                bind: "$that1",
+            },
+            {
+                op: "createToken",
+                token: {
+                    name: "Borg",
+                    types: ["Artifact", "Creature"],
+                    subtypes: ["Borg"],
+                    power: 1,
+                    toughness: 1,
+                    colors: [],
+                },
+                controller: "controller",
+                count: { ref: "$that1.manaValue" },
+            },
+        ]);
+    });
 });
 
 describe("create token — refused neighbours (fail-closed)", () => {
@@ -420,9 +453,9 @@ describe("create token — refused neighbours (fail-closed)", () => {
         expect(outcome.reason).toContain(word);
     });
 
-    it("refuses an X-count colorless artifact token (no fixture pins it)", () => {
+    it("refuses an announced-X colorless artifact token (no fixture pins it)", () => {
         const outcome = sentenceRule.run(
-            "Create X 1/1 colorless Golem artifact creature tokens, where X is that creature's mana value",
+            "Create X 1/1 colorless Golem artifact creature tokens",
             parseContext()
         );
         expect(outcome.ok).toBe(false);
@@ -498,6 +531,19 @@ describe("create token — lowering invariants (CR 608.2h)", () => {
             )
         );
         expect(outcome.state).toBe("unparsed");
+    });
+
+    it('refuses "that permanent" off a card acted on in a graveyard (CR 110.1)', () => {
+        const outcome = compileCard(
+            sorcery(
+                "Test Card",
+                "{3}{W}{B}",
+                "Exile target artifact card from a graveyard. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value."
+            )
+        );
+        expect(outcome.state).toBe("unparsed");
+        if (outcome.state !== "unparsed") return;
+        expect(outcome.gaps[0]!.reason).toContain('"that permanent"');
     });
 
     it("refuses a noun that is not the type of the object acted on", () => {

@@ -2796,6 +2796,50 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
+    // CR 205.2a + CR 110.1 — the same X form on a colorless artifact token,
+    // read off "that permanent": the exile acted on one artifact or creature
+    // on the battlefield, and its `bind` snapshots that one object. The ref
+    // count after an `exile` is a form the canned smoke scenario cannot size.
+    {
+        rule: "create token",
+        card: {
+            oracleId: "edea104c-b563-4fae-9e74-82164a8e090b",
+            name: "Deliver from Chaos",
+            manaCost: "{3}{W}{B}",
+            typeLine: "Instant",
+            oracleText:
+                "Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Deliver from Chaos",
+            types: ["Instant"],
+            manaCost: { X: 3, W: 1, B: 1 },
+            oracleText:
+                "Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value.",
+            effects: [
+                {
+                    op: "exile",
+                    target: { target: 0 },
+                    bind: "$that1",
+                },
+                {
+                    op: "createToken",
+                    token: {
+                        name: "Borg",
+                        types: ["Artifact", "Creature"],
+                        subtypes: ["Borg"],
+                        power: 1,
+                        toughness: 1,
+                        colors: [],
+                    },
+                    controller: "controller",
+                    count: { ref: "$that1.manaValue" },
+                },
+            ],
+            targetRequirement: { type: ["Artifact", "Creature"], count: 1 },
+        },
+    },
     // CR 700.4 + CR 111.1 — "Create a 2/2 green Bear creature token for each
     // nontoken creature put into your graveyard from the battlefield this
     // turn": the count is the controller's per-turn tally, a runtime amount the
