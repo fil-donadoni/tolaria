@@ -54,6 +54,7 @@ import type { SpellCastTriggerArgs } from "./abilities/triggers/spellCastTrigger
 import type { StateTriggerArgs } from "./abilities/triggers/stateTrigger";
 import type { TappedTriggerArgs } from "./abilities/triggers/tappedTrigger";
 import type { TokenCreatedTriggerArgs } from "./abilities/triggers/tokenCreatedTrigger";
+import type { DoorUnlockedTriggerArgs } from "./abilities/triggers/doorUnlockedTrigger";
 import type { TransformsTriggerArgs } from "./abilities/triggers/transformsTrigger";
 import type { TurnedFaceUpTriggerArgs } from "./abilities/triggers/turnedFaceUpTrigger";
 import type { UnionTriggerArgs } from "./abilities/triggers/unionTrigger";
@@ -409,6 +410,11 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             effects: EFFECTS,
             oncePerEventBatch: { head: "oncePerEventBatch" },
         }
+    ),
+    "triggers/doorUnlockedTrigger.ts": row<DoorUnlockedTriggerArgs>(
+        "doorUnlockedTrigger",
+        ["door-unlocked"],
+        { ...COMMON_EFFECTS_ONLY, door: { head: "door" } }
     ),
     "triggers/drawTrigger.ts": row<DrawTriggerArgs>(
         "drawTrigger",

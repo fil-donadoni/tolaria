@@ -171,7 +171,12 @@ import {
     revertSplitIdentity,
 } from "./splitCast";
 import { revertModalBackCastIdentity } from "./modalBackCast";
-import { halfLockStateOf, lockHalfOf, unlockHalfOf } from "./unlock";
+import {
+    halfLockStateOf,
+    lockHalfOf,
+    queueUnlockDesignationEvents,
+    unlockHalfOf,
+} from "./unlock";
 import { SPLIT_HALF_SIDES, type SplitHalfSide } from "../cards/splitCard";
 import {
     isModalDoubleFaced,
@@ -5294,6 +5299,9 @@ function finalizeSpellResolution(
         // before every grant of the entry path: the entry fields are the
         // ones of the identity it enters with, never its stack twin's.
         revertSplitIdentity(item, "battlefield");
+        // CR 709.5h — that entry grant is a designation given "while entering
+        // the battlefield": the one unlock emitter, from no designation.
+        queueUnlockDesignationEvents(state, item, []);
         // Read off the definition the permanent PRESENTS, after any full text
         // above. Unknown ids (synthetic test fixtures) collapse to the vanilla
         // path — same tolerance `resolveTopOfStackInner` applies to its own

@@ -31,6 +31,15 @@ import { resolveTriggerOrder } from "../../../__tests__/setup.helper";
 import { projectPublicState } from "../../../../gameProjections";
 import type { CardInstanceState, GameState } from "../../../../gre/state";
 import { getDefinition } from "../../../index";
+import { preloadDefinitions } from "../../../registry";
+import { lockStateDefinitionId, type SplitHalfSide } from "../../../splitCard";
+import { getGraveyardPlayPermissions } from "../../../../gre/rules";
+import { applyUnlockHalf } from "../../../../gre/unlock";
+import { walkInClosetForgottenCellar } from "../green.cards";
+import { applyCastModeCharacteristics } from "../../../../gre/castMode";
+import { NO_BOARD_LAYER_VIEW } from "../../../../gre/layers";
+import { splitCastAltCostId } from "../../../../gre/splitCast";
+import type { StackItem } from "../../../../gre/state";
 
 const enduringVitality = getDefinition("9d76a30c-0431-4334-892a-9822dda9671a");
 const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
@@ -221,5 +230,111 @@ describe("Enduring Vitality — group activated-grant (CR 611.2a / 613.1f, issue
                 abilityId: "enduring-vitality-any-color",
             }),
         ]);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Walk-In Closet // Forgotten Cellar — a PERMANENT split card (CR 709.5). Each
+// door's text functions only while that door is unlocked; the right door's
+// "When you unlock this door" (CR 709.5h) is the `door-unlocked` head, fired
+// by the one designation-grant emitter (`gre/unlock.ts`).
+// ─────────────────────────────────────────────────────────────────────────
+
+describe("Walk-In Closet // Forgotten Cellar (CR 709.5, 709.5h)", () => {
+    preloadDefinitions([walkInClosetForgottenCellar()]);
+    const ROOM = walkInClosetForgottenCellar().id;
+    const FOREST = getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b").id;
+
+    /** p1 controls the Room presenting `unlocked` and five Forests; p1 is in
+     *  their precombat main phase with the stack empty. */
+    function closet(unlocked: SplitHalfSide[]): GameState {
+        return makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(lockStateDefinitionId(ROOM, unlocked), {
+                            id: "room",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                        }),
+                        ...[0, 1, 2, 3, 4].map((n) =>
+                            makeInstance(FOREST, {
+                                id: `forest-${n}`,
+                                controllerId: "p1",
+                                ownerId: "p1",
+                            })
+                        ),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+    }
+
+    const roomTriggers = (state: GameState) =>
+        state.stack.filter((item) => item.triggerSourceId === "room");
+
+    it("Walk-In Closet unlocked: p1 may play lands from their graveyard (ADR 0093)", () => {
+        const state = closet(["left"]);
+        const permissions = getGraveyardPlayPermissions(
+            state,
+            state.players[0]
+        );
+        expect(permissions).toEqual([
+            { actions: ["play-land"], sourceId: "room" },
+        ]);
+    });
+
+    it("Walk-In Closet LOCKED: its text is not the permanent's (CR 709.5)", () => {
+        const state = closet(["right"]);
+        expect(getGraveyardPlayPermissions(state, state.players[0])).toEqual(
+            []
+        );
+    });
+
+    it("unlocking Forgotten Cellar puts its trigger on the stack; it grants graveyard casting and arms the redirect", () => {
+        const state = closet(["left"]);
+        applyUnlockHalf(state, "p1", "room", "right");
+        processPendingActionTriggers(state);
+        expect(roomTriggers(state)).toHaveLength(1);
+        resolveTopOfStack(state);
+        expect(state.graveyardPlayPermissionThisTurn).toEqual([
+            expect.objectContaining({ playerId: "p1", actions: ["cast"] }),
+        ]);
+        expect(state.graveyardBoundRedirectThisTurn).toEqual([
+            expect.objectContaining({ ownerId: "p1" }),
+        ]);
+    });
+
+    it("casting Forgotten Cellar fires its own trigger as the Room enters with that door unlocked (CR 709.5d)", () => {
+        const state = makeState({
+            players: [makePlayer("p1"), makePlayer("p2")],
+        });
+        const item: StackItem = {
+            ...makeInstance(ROOM, {
+                id: "room",
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "stack",
+            }),
+            castById: "p1",
+            targets: [],
+        };
+        applyCastModeCharacteristics(
+            NO_BOARD_LAYER_VIEW,
+            item,
+            splitCastAltCostId(walkInClosetForgottenCellar(), "right")
+        );
+        state.stack.push(item);
+        resolveTopOfStack(state);
+        processPendingActionTriggers(state);
+        expect(roomTriggers(state)).toHaveLength(1);
+    });
+
+    it("unlocking Walk-In Closet does NOT fire Forgotten Cellar's trigger — 'this door' is the right one", () => {
+        const state = closet(["right"]);
+        applyUnlockHalf(state, "p1", "room", "left");
+        processPendingActionTriggers(state);
+        expect(roomTriggers(state)).toEqual([]);
     });
 });

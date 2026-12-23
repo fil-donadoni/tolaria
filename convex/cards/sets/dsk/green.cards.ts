@@ -3,6 +3,7 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004); canonical
 // name/cost/types/P-T are from Scryfall (id = DSK paper printing).
 
+import { defineSplitCard } from "../../splitCard";
 import { defineCard } from "../../types";
 
 // Enduring Vitality — {1}{G}{G} Enchantment Creature — Elk Glimmer, 3/3
@@ -102,3 +103,66 @@ export const enduringVitality = defineCard(() => ({
         },
     ],
 }));
+
+// Walk-In Closet // Forgotten Cellar — {2}{G} // {3}{G}{G}, Enchantment — Room
+// on both halves: a PERMANENT split card (CR 709.5), so each door's text
+// functions only while that door is unlocked, and the name, cost and type
+// line are `defineSplitCard`'s derivation (ADR 0123 §2).
+//
+// Walk-In Closet: "You may play lands from your graveyard." — the graveyard
+// play permission record (ADR 0093), the half's own, lent to the permanent
+// while the door is unlocked.
+//
+// Forgotten Cellar: CR 709.5h — "When you unlock this door" triggers when the
+// Room is given this door's unlocked designation, on entry with the door cast
+// or by the unlock special action or an unlock effect. The body is Yawgmoth's
+// Will's pair with the cast action alone: a turn-scoped grant to cast spells
+// from your graveyard (`grantGraveyardPlay`, `actions: ["cast"]`) and the
+// CR 614.1a "exile it instead" redirect for your graveyard this turn
+// (`armGraveyardRedirect`).
+// hand-tail: When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead. (#14181)
+export const walkInClosetForgottenCellar = defineCard(() =>
+    defineSplitCard({
+        id: "0adcd4e5-d542-4293-8774-ace2305ef820",
+        rarity: "mythic",
+        oracleText:
+            "You may play lands from your graveyard.\nWhen you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.",
+        halves: [
+            {
+                name: "Walk-In Closet",
+                manaCost: { X: 2, G: 1 },
+                types: ["Enchantment"],
+                subtypes: ["Room"],
+                oracleText: "You may play lands from your graveyard.",
+                graveyardPlayPermission: { actions: ["play-land"] },
+            },
+            {
+                name: "Forgotten Cellar",
+                manaCost: { X: 3, G: 2 },
+                types: ["Enchantment"],
+                subtypes: ["Room"],
+                oracleText:
+                    "When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.",
+                triggerDescriptors: [
+                    {
+                        id: "forgotten-cellar-unlock",
+                        oracleText:
+                            "When you unlock this door, you may cast spells from your graveyard this turn, and if a card would be put into your graveyard from anywhere this turn, exile it instead.",
+                        head: { kind: "door-unlocked" },
+                        effects: [
+                            {
+                                op: "grantGraveyardPlay",
+                                player: "controller",
+                                actions: ["cast"],
+                            },
+                            {
+                                op: "armGraveyardRedirect",
+                                player: "controller",
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    })
+);

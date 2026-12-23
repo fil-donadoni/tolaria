@@ -248,7 +248,7 @@ export function deriveSplitCombination<H extends SplitHalf>(
         // union over the halves, and no subtype is the card's.
         types: shared ? all.types : combineSplitTypes(halves),
         ...(shared && all.subtypes ? { subtypes: all.subtypes } : {}),
-        ...mergeBattlefieldFields<H>(halves),
+        ...mergeBattlefieldFields<H>(halves, SPLIT_HALF_SIDES),
         splitHalves: halves,
     };
 }
@@ -283,9 +283,11 @@ type HalfBattlefieldFields = Pick<
     | "compiledStaticEffects"
     | "triggerDescriptors"
     | "activatedAbilities"
+    | "graveyardPlayPermission"
 >;
 
-/** The list fields of {@link HalfBattlefieldFields}, in one place: the merge
+/** The list fields of {@link HalfBattlefieldFields} (every one but the
+ *  scalar `graveyardPlayPermission`), in one place: the merge
  *  below and the twin builder iterate it rather than naming each a second
  *  time. */
 const HALF_BATTLEFIELD_FIELDS = [
@@ -297,15 +299,53 @@ const HALF_BATTLEFIELD_FIELDS = [
 ] as const satisfies readonly (keyof HalfBattlefieldFields)[];
 
 function mergeBattlefieldFields<H extends SplitHalf>(
-    halves: readonly H[]
+    halves: readonly H[],
+    sides: readonly SplitHalfSide[]
 ): Pick<H, keyof HalfBattlefieldFields> {
     const out: Record<string, unknown[]> = {};
     for (let i = 0; i < HALF_BATTLEFIELD_FIELDS.length; i++) {
         const key = HALF_BATTLEFIELD_FIELDS[i];
-        const merged = halves.flatMap((h) => (h[key] ?? []) as unknown[]);
+        const merged = halves.flatMap((h, j) => {
+            const values = (h[key] ?? []) as unknown[];
+            return key === "triggerDescriptors"
+                ? values.map((d) => withDoor(d, sides[j]))
+                : values;
+        });
         if (merged.length > 0) out[key] = merged;
     }
-    return out as Pick<H, keyof HalfBattlefieldFields>;
+    // ADR 0093 — one permission record per definition: the unlocked half
+    // carrying one lends it. Two halves carrying one have no single record
+    // to merge into, and the compiler refuses that card before it gets here.
+    const permissions = halves.flatMap((h) =>
+        h.graveyardPlayPermission ? [h.graveyardPlayPermission] : []
+    );
+    if (permissions.length > 1)
+        throw new Error(
+            "split card: both halves carry a graveyardPlayPermission (ADR 0093 holds one)"
+        );
+    const result: Record<string, unknown> = out;
+    if (permissions.length === 1)
+        result.graveyardPlayPermission = permissions[0];
+    return result as Pick<H, keyof HalfBattlefieldFields>;
+}
+
+/** CR 709.5h — "this door" is the half the ability is printed on. A
+ *  `door-unlocked` head on a half's descriptor does not know which half that
+ *  is; the merge does, so it names it here, once, for every presented
+ *  definition (the printed card and each lock state alike). Any other
+ *  descriptor passes through unchanged. */
+function withDoor(
+    descriptor: unknown,
+    side: SplitHalfSide | undefined
+): unknown {
+    const head = (descriptor as { head?: { kind?: string; door?: string } })
+        .head;
+    if (head?.kind !== "door-unlocked" || side === undefined) return descriptor;
+    if (head.door !== undefined) return descriptor;
+    return {
+        ...(descriptor as object),
+        head: { ...head, door: side },
+    };
 }
 
 /** CR 709.5a — "each half of a split card with a shared type line shares the
@@ -371,7 +411,7 @@ export function deriveUnlockedCharacteristics(
         types: line.types,
         ...(line.subtypes.length > 0 ? { subtypes: line.subtypes } : {}),
         oracleText: chosen.map((h) => h.oracleText).join("\n"),
-        ...mergeBattlefieldFields(chosen),
+        ...mergeBattlefieldFields(chosen, sides),
     };
 }
 
