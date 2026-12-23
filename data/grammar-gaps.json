@@ -7461,6 +7461,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › Op \"lookDistribute\" reads a runtime \"look\" amount — the canned generator does not size it",
+            "issue": 14180
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › Op \"lookHand\" reads ref \"$event.damagedPlayer\" — depends on a runtime binding",
             "issue": 10956
         },
