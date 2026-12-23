@@ -96,6 +96,7 @@ import type {
     AmongPickSentenceIR,
 } from "./grammar/shared/fromAmong";
 import { SELF_MARKER } from "./normalize";
+import type { ImpulseWindowIR } from "./grammar/shared/impulsePlay";
 import type { PlayerRefIR } from "./grammar/shared/playerRef";
 import type { CountedSetIR } from "./grammar/shared/quantity";
 import type {
@@ -5934,7 +5935,7 @@ function lowerSentenceBody(
             return lowered(ops);
         }
         case "look-distribute":
-            return lowerLookDistribute(sentence, site);
+            return lowerLookDistribute(sentence, walk, site);
         case "reveal-top-to-hand": {
             // CR 701.20a + CR 400.7 — the routed form: "your library" is the
             // controller's, one card, the Op's default window.
@@ -10315,11 +10316,14 @@ function manaKey(mana: ManaCost): string {
  */
 function lowerLookDistribute(
     sentence: Extract<EffectSentenceIR, { kind: "look-distribute" }>,
+    walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp[]> {
     const look = lowerAmount(sentence.count, site);
     if (!look.ok) return look;
     const route = sentence.route;
+    if (route.kind === "split-hand-bottom-exile")
+        return lowerWindowSplit(look.value, route.play, walk);
     if (route.kind === "all-of-subtype")
         return lowered([
             {
@@ -10419,6 +10423,83 @@ function lowerLookDistribute(
         take: take.value,
     };
     return lowered([withLibraryRest(op, route.rest)]);
+}
+
+/**
+ * CR 401.4 + CR 608.2c — "Put one of them into your hand, put one of them on
+ * the bottom of your library, and exile one of them. You may play the exiled
+ * card this turn.": the looked-at window outlives the look (`libraryLook`
+ * binds it), the hand pick moves first, then the exile pick, then whatever of
+ * the window is still in the library — the one card left — goes to the
+ * bottom. Picking the exiled card of the last two is picking the bottomed
+ * one, so the two choices are the printed ones. CR 305.1 — "play": a land
+ * exiled this way is playable too. A window with fewer cards splits what it
+ * has (CR 609.3): the hand first, then the exile.
+ */
+function lowerWindowSplit(
+    look: EffectValue,
+    play: ImpulseWindowIR | undefined,
+    walk: SentenceWalk
+): Lowered<EffectOp[]> {
+    if (play === undefined)
+        return unlowerable(
+            '"exile one of them" is read only with "You may play the exiled card" behind it'
+        );
+    const window = walk.nextBind("window");
+    const hand = walk.nextBind("hand");
+    const exiled = walk.nextBind("exiled");
+    const pick = (prompt: string, bind: string): EffectOp => ({
+        op: "choice",
+        kind: "choose-library-card",
+        player: "controller",
+        zone: "library",
+        candidates: [{ ref: window }],
+        count: 1,
+        prompt,
+        bind,
+    });
+    return lowered([
+        {
+            op: "libraryLook",
+            action: "look",
+            player: "controller",
+            count: look,
+            bind: window,
+        },
+        pick("Put one of them into your hand.", hand),
+        {
+            op: "moveZone",
+            cards: { ref: hand },
+            player: "controller",
+            from: "library",
+            to: "hand",
+        },
+        pick(
+            "Exile one of them. The other goes on the bottom of your library.",
+            exiled
+        ),
+        {
+            op: "moveZone",
+            cards: { ref: exiled },
+            player: "controller",
+            from: "library",
+            to: "exile",
+        },
+        {
+            op: "grantCastFromExile",
+            card: { ref: exiled },
+            player: "controller",
+            window: play,
+            includesLand: true,
+        },
+        {
+            op: "moveZone",
+            cards: { ref: window },
+            player: "controller",
+            from: "library",
+            to: "library-bottom-random",
+        },
+    ]);
 }
 
 /**

@@ -25,8 +25,10 @@ export type ImpulseWindowIR =
     | "until-next-end-step";
 
 /** How many exiled cards the sentence names: "that card" / "it" name one,
- *  "those cards" / "them" name every card the exile moved (CR 608.2c). */
-export type ImpulseReferentIR = "one" | "several";
+ *  "those cards" / "them" name every card the exile moved (CR 608.2c).
+ *  "exiled-card" is "the exiled card": the one card a split of a library
+ *  window exiled, read only after that split. */
+export type ImpulseReferentIR = "one" | "several" | "exiled-card";
 
 export interface ImpulsePlayIR {
     readonly window: ImpulseWindowIR;
@@ -41,6 +43,8 @@ const WINDOWS: ReadonlyMap<string, ImpulseWindowIR> = new Map([
 
 /** "You may play that card <window>" — the window trails the clause. */
 const TRAILING = /^You may play (?:that card|it) (.+)$/;
+/** "You may play the exiled card <window>" — the card a window split exiled. */
+const TRAILING_EXILED = /^You may play the exiled card (.+)$/;
 /** "<Window>, you may play that card" — the window leads the clause. */
 const LEADING = /^(Until .+?|This turn), you may play (?:that card|it)$/;
 /** "Until the end of your next turn, you may play those cards" / "… play
@@ -66,6 +70,13 @@ export function readImpulsePlaySentence(
     const plural = LEADING_PLURAL.find(([form]) => form.test(span));
     if (plural !== undefined)
         return ok({ window: plural[1], referent: "several" });
+    const exiled = span.match(TRAILING_EXILED);
+    if (exiled !== null) {
+        const window = WINDOWS.get(exiled[1]!.toLowerCase());
+        if (window === undefined)
+            return fail(`"${exiled[1]}" is not an impulse-play window`, span);
+        return ok({ window, referent: "exiled-card" });
+    }
     const trailing = span.match(TRAILING);
     const leading = trailing === null ? span.match(LEADING) : null;
     if (trailing === null && leading === null) return null;
