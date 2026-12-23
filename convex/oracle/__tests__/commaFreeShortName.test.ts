@@ -165,9 +165,6 @@ describe("comma-free shortened name — refusals (CR 201.5c)", () => {
     );
 
     it.each([
-        // a title, then a name the text shortens to "<title> <surname>"
-        "Captain James T. Kirk",
-        "Dr. Beverly Crusher",
         // an article
         "The Everforger",
         // a connector the shapes do not read

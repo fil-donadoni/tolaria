@@ -118,6 +118,17 @@ const SHORT_NAME_WORDS: ReadonlySet<string> = new Set([
     "They",
 ]);
 
+/** The titles a legendary name opens with that its own text drops the given
+ *  name after ("Dr. McCoy" for Dr. Leonard "Bones" McCoy, "Captain Kirk" for
+ *  Captain James T. Kirk) — the ones the corpus prints in that shape. */
+const SHORTENED_TITLES: ReadonlySet<string> = new Set([
+    "Captain",
+    "Commander",
+    "Dr.",
+    "Ensign",
+    "Lieutenant",
+]);
+
 /** The lowercase words that open an epithet after a name ("the Untouchable",
  *  "of South Lane"). */
 const EPITHET_OPENERS: ReadonlySet<string> = new Set(["the", "of"]);
@@ -132,11 +143,14 @@ const EPITHET_OPENERS: ReadonlySet<string> = new Set(["the", "of"]);
  * - an epithet opened by `the` / `of`: the capitalised words before it
  *   ("Phage" for "Phage the Untouchable", "Rosie Cotton" for "Rosie Cotton
  *   of South Lane");
- * - a two-word name: its first word ("Niv-Mizzet" for "Niv-Mizzet Reborn").
+ * - a two-word name: its first word ("Niv-Mizzet" for "Niv-Mizzet Reborn");
+ * - a title, a given name, then a surname: the title and the surname
+ *   ("Dr. McCoy" for "Dr. Leonard "Bones" McCoy", "Captain Kirk" for
+ *   "Captain James T. Kirk").
  *
  * A comma-named non-legendary card is a title, not a name with an epithet
- * ("Elemental, My Dear" is not "Elemental"); any other shape ("Captain James
- * T. Kirk", "Ezio Auditore da Firenze") has no shortening the name proves.
+ * ("Elemental, My Dear" is not "Elemental"); any other shape ("Ezio Auditore
+ * da Firenze", "General Leo Cristophe") has no shortening the name proves.
  * A short name that is also a word the grammar reads is never one. The text
  * still has to agree: `substituteShortName` drops the shortening when any
  * occurrence reads as another object ("Sliver creatures", "Captain Kirk").
@@ -153,10 +167,18 @@ function shortNameSeam(name: string): string | null {
     if (comma >= 0) return comma > 0 ? name.slice(0, comma) : null;
     const words = name.split(" ");
     if (!words.every((w) => w.length > 0)) return null;
+    if (words.length >= 3 && SHORTENED_TITLES.has(words[0]!))
+        return titledShortName(words);
     const lead = words.findIndex((w) => !/^\p{Lu}/u.test(w));
     if (lead === -1) return words.length === 2 ? words[0]! : null;
     if (lead === 0 || !EPITHET_OPENERS.has(words[lead]!)) return null;
     return words.slice(0, lead).join(" ");
+}
+
+/** "<title> <surname>" when the surname is a capitalised word. */
+function titledShortName(words: readonly string[]): string | null {
+    const surname = words[words.length - 1]!;
+    return /^\p{Lu}/u.test(surname) ? `${words[0]} ${surname}` : null;
 }
 
 /**

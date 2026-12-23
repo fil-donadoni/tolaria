@@ -19556,6 +19556,16 @@
         "source": "compiled"
     },
     {
+        "name": "Commander Raffi Musiker",
+        "scryfallId": "7e60bd56-3da1-4211-b790-320471eef242",
+        "oracleId": "4f8a70cb-2487-4e6d-9a3f-c6c5313b8e82",
+        "firstSet": "trk",
+        "firstPrintId": "7e60bd56-3da1-4211-b790-320471eef242",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Commander's Authority",
         "scryfallId": "08ef4383-11e7-4426-a04a-058570f46e47",
         "oracleId": "57bc1106-81a0-4d91-94db-25e3a5f989cb",
@@ -28171,6 +28181,16 @@
         "firstPrintId": "b34ac5bd-2d2f-4c44-8f2d-aaa8fa18e81a",
         "firstPrintSet": "rav",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Dr. Leonard \"Bones\" McCoy",
+        "scryfallId": "d8593bf7-5248-4f4a-bf8b-9816d2f76c6b",
+        "oracleId": "0157faee-f307-43c0-b308-bbf36ce02e32",
+        "firstSet": "trk",
+        "firstPrintId": "d8593bf7-5248-4f4a-bf8b-9816d2f76c6b",
+        "firstPrintSet": "trk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -60492,6 +60512,16 @@
         "firstPrintId": "eb518bf0-17ad-4bbf-b922-42ee76ffcbea",
         "firstPrintSet": "lgn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Lieutenant Hikaru Sulu",
+        "scryfallId": "5c404561-b2e4-4f27-b1a9-486c05ed5870",
+        "oracleId": "565cfa73-8c6b-4296-bcb8-388de8c960ff",
+        "firstSet": "trc",
+        "firstPrintId": "5c404561-b2e4-4f27-b1a9-486c05ed5870",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
