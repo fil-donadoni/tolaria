@@ -14124,7 +14124,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.27a / 712.8e — "Transform this creature.": the `transform` Op
+    // CR 701.27a / 712.6d — "Transform this creature.": the `transform` Op
     // on `$source`, which the canned smoke scenario cannot stage (its
     // source has no back face to turn up). The card is a TRANSFORM layout
     // whose back face's colours (green-red, its colour indicator, CR 202.2e)
@@ -14193,7 +14193,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 701.27e + CR 608.2c — "When this creature transforms into {self}", on the
+    // CR 701.27f + CR 608.2c — "When this creature transforms into {self}", on the
     // back face it names, over an optional pick from the revealed hand. Exhibits
     // the ranged `choice` and the `if` that reads its binding, neither of which
     // the canned smoke scenario models.
@@ -14311,7 +14311,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 712.14a + CR 603.7a — "exile it at end of combat, then return it to the
+    // CR 712.11a + CR 603.7a — "exile it at end of combat, then return it to the
     // battlefield transformed under your control": a delayed trigger whose body
     // is `exileAndReturnTransformed` on the captured source. The canned smoke
     // scenario stages neither a runtime binding nor a back face to enter with.
@@ -14780,7 +14780,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 714.2b + CR 712.14a — a Saga's final chapter returning it transformed: `exileAndReturnTransformed` on
+    // CR 715.2b + CR 712.11a — a Saga's final chapter returning it transformed: `exileAndReturnTransformed` on
     // `$source`, which the canned smoke scenario does not stage for a chapter.
     {
         rule: "chapter",

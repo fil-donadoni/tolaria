@@ -243,7 +243,7 @@ function collectScripts(
             );
         }
     }
-    // CR 714.4 — a Saga is not sacrificed while a chapter ability it is the
+    // CR 715.4 — a Saga is not sacrificed while a chapter ability it is the
     // source of is on the stack, so the source is there at resolution.
     for (const chapter of definition.chapterAbilities ?? []) {
         push(
@@ -431,9 +431,9 @@ export function fixtureForms(
     for (const fixture of fixtures) {
         let rebuilt: RebuiltTrigger[];
         try {
-            // CR 712.8e — a transform back face's triggers are gated when that
+            // CR 712.6d — a transform back face's triggers are gated when that
             // face compiles, so its fixture clears the forms they exhibit too.
-            // CR 716.2a — a Class level's triggers likewise: each section is
+            // CR 717.2a — a Class level's triggers likewise: each section is
             // gated as it compiles, alone (`compile.ts`).
             rebuilt = [
                 ...(fixture.expected.triggerDescriptors ?? []),
@@ -451,7 +451,7 @@ export function fixtureForms(
             // throws (ADR 0105 § 3).
             continue;
         }
-        // CR 712.8e / 714.2 — a back face's chapters likewise, read as if they
+        // CR 712.6d / 715.2 — a back face's chapters likewise, read as if they
         // were the definition's own: `collectScripts` is face-blind.
         const expected = fixture.expected.backFace?.chapterAbilities
             ? {
@@ -464,7 +464,7 @@ export function fixtureForms(
             : fixture.expected;
         for (const { form } of cardDependentSkips(expected, rebuilt))
             forms.add(form);
-        // CR 715.2 — an inset spell (an Adventure, an Omen) is its own face,
+        // CR 716.2 — an inset spell (an Adventure, an Omen) is its own face,
         // compiled and gated as a card of its own (`compileInsetLayout`), so
         // a fixture clears the forms its inset spell's script exhibits too.
         const inset = fixture.expected.insetSpell;
@@ -512,7 +512,7 @@ export function expanderOps(definition: CompiledDefinition): string[] {
     // The keyword expanders below read the card's own keywords, never its
     // descriptors, which the gates rebuild themselves (`runGates`).
     const bare = definition as unknown as ExpandedCardDefinition;
-    // CR 716.2a — a class level bar is the activated ability that sets the
+    // CR 717.2a — a class level bar is the activated ability that sets the
     // level, whose `setLevel` no authored script carries.
     const barOps = collectOps(
         (bare.classLevelBars ?? []).map(
@@ -686,7 +686,7 @@ export function runGates(input: GateInput): GateResult {
                 ability.event
             )
         ),
-        // CR 714.2b — a chapter's body is an ability script like any other; the
+        // CR 715.2b — a chapter's body is an ability script like any other; the
         // trigger it becomes at the seam is what the validator reads.
         ...(definition.chapterAbilities ?? []).flatMap((chapter) => {
             const ability = buildChapterTrigger(chapter);

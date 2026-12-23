@@ -1,5 +1,5 @@
 // Issue #9541 — the search tree reads the Turn Control map for INTEREST
-// (`moverInterest`, ADR 0181 Amendment I). CR 723.5: "While controlling
+// (`moverInterest`, ADR 0181 Amendment I). CR 724.5: "While controlling
 // another player, a player makes all choices and decisions the controlled
 // player is allowed to make". A node whose seat the Bot controls is steered
 // for the Bot: its action prior ranks the controlled seat's moves by what
@@ -37,7 +37,7 @@ const controlledTurn = {
     note: "test fixture",
 } as unknown as BladeScenario;
 
-describe("the tree's action prior reads the mover's interest (issue #9541, CR 723.5)", () => {
+describe("the tree's action prior reads the mover's interest (issue #9541, CR 724.5)", () => {
     it("ranks the controlled seat's creature cast below passing when the Bot controls that seat", () => {
         const state = buildBladeState(controlledTurn);
         const bot = seatPlayerId(state, "me");

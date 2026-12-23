@@ -938,7 +938,7 @@ describe("gameStates serialize round-trip", () => {
         );
     });
 
-    it("preserves the Monarch draw trigger's designationId on the stack item (CR 725, #1305)", () => {
+    it("preserves the Monarch draw trigger's designationId on the stack item (CR 726, #1305)", () => {
         // The source-less inherent designation trigger keys its marker-card art
         // + name off `designationId`. It is a whitelisted StackItem field —
         // dropping it in the compactor made the client fall back to the empty
@@ -1584,7 +1584,7 @@ describe("gameStates serialize round-trip", () => {
         expect(expanded.exileHeld).toEqual(state.exileHeld);
     });
 
-    it("preserves the Monarch designation across the round trip (CR 720, issue #1199)", () => {
+    it("preserves the Monarch designation across the round trip (CR 726, issue #1199)", () => {
         const state = freshState();
         state.monarchId = "p1";
         state.monarchReturnWatch = [
@@ -2029,10 +2029,10 @@ describe("optional field round-trip smoke tests", () => {
         expect(empty.players[0].spellsCastThisGame).toBeUndefined();
     });
 
-    it("classLevel (CR 716.2b — a Class's level survives the DB)", () => {
-        // The level is a designation, not a counter (CR 716.4 / 711.7), so
+    it("classLevel (CR 717.2b — a Class's level survives the DB)", () => {
+        // The level is a designation, not a counter (CR 717.4 / 711.7), so
         // nothing else on the wire carries it: a lost field silently returns
-        // every Class to level 1 (CR 716.2d) with all of its bars re-armed.
+        // every Class to level 1 (CR 717.2d) with all of its bars re-armed.
         const state = freshState();
         state.players[0].battlefield.push(
             makeInstance(savannahLions().id, {
@@ -2045,7 +2045,7 @@ describe("optional field round-trip smoke tests", () => {
                 (c) => c.id === "levelled"
             )!.classLevel
         ).toBe(3);
-        // CR 716.2d — a permanent with no level stores none, rather than a
+        // CR 717.2d — a permanent with no level stores none, rather than a
         // written-out 1 that would grow every row in the table.
         state.players[0].battlefield[0].classLevel = undefined;
         expect(
@@ -2413,7 +2413,7 @@ describe("optional field round-trip smoke tests", () => {
         expect(roundTrip(state).extraTurns).toEqual(["p1", "p2"]);
     });
 
-    // CR 723.1 / 500.7 (ADR 0181) — a save between the effect's creation and
+    // CR 724.1 / 500.7 (ADR 0181) — a save between the effect's creation and
     // the controlled turn must not drop it, nor forget that it is active.
     it("turnControls", () => {
         const state = freshState();

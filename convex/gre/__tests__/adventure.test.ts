@@ -1,8 +1,8 @@
-// The ADVENTURE cast mode, end to end (CR 715, ADR 0120).
+// The ADVENTURE cast mode, end to end (CR 716, ADR 0120).
 //
 // The seam this file exists to prove is the CENSUS going PRE-commit. Every
 // other cast mode in `CAST_MODE_CENSUS` describes the object AFTER it reaches
-// the stack, and a stamp is enough for those. CR 715.3a does not work that way:
+// the stack, and a stamp is enough for those. CR 716.3a does not work that way:
 // "when casting an adventurer card as an Adventure, ONLY the alternative
 // characteristics are evaluated to see if it can be cast", and timing,
 // affordability and targeting all run BEFORE a stack item exists. A stamp
@@ -15,7 +15,7 @@
 // (`castSubjectDefinition` / `castAdjustedTargetRequirement`, the decision
 // `announceCast` makes) → the stack item (`applyCastModeCharacteristics`, what
 // all four commit sites call) → the WIRE (`projectPublicState`, which is all the
-// client ever sees) → resolution (CR 715.3d) → the cast from exile afterwards.
+// client ever sees) → resolution (CR 716.3d) → the cast from exile afterwards.
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards";
@@ -59,7 +59,7 @@ const HILL_GIANT = getCardByName("Hill Giant").id;
 const FOREST = getCardByName("Forest").id;
 
 /** p1 holds Brazen Borrower with `islands` Islands; p2 has a Hill Giant and a
- *  Forest. `active` decides whose turn it is — p2's turn is where CR 715.3a
+ *  Forest. `active` decides whose turn it is — p2's turn is where CR 716.3a
  *  bites, since neither half is castable at sorcery speed there. */
 function position(islands: number, active: "p1" | "p2" = "p1"): GameState {
     return makeState({
@@ -129,7 +129,7 @@ function pushAdventure(state: GameState, targetId: string): StackItem {
     return item;
 }
 
-describe("CR 715.3 — the Adventure is offered as a cast option", () => {
+describe("CR 716.3 — the Adventure is offered as a cast option", () => {
     it("appears in the cast-option list the gate, the picker and the Bot share", () => {
         const state = position(2);
         const options = castOptionAlternativeCosts(
@@ -155,7 +155,7 @@ describe("CR 715.3 — the Adventure is offered as a cast option", () => {
     });
 });
 
-describe("CR 715.3a — only the ALTERNATIVE characteristics decide legality", () => {
+describe("CR 716.3a — only the ALTERNATIVE characteristics decide legality", () => {
     it("makes the card castable at instant speed on the opponent's turn", () => {
         // Brazen Borrower is a Creature: at sorcery speed only. Petty Theft is
         // an Instant. "Cast" must be offered on p2's turn — and it is offered
@@ -224,7 +224,7 @@ describe("CR 715.3a — only the ALTERNATIVE characteristics decide legality", (
         const legal = getLegalTargets(
             state,
             subject.targetRequirement!,
-            // The SUBJECT view, not the printed card: CR 715.3a evaluates the
+            // The SUBJECT view, not the printed card: CR 716.3a evaluates the
             // Adventure's characteristics, and protection / ward read the
             // source's colours and types off exactly this object.
             targetingSourceFromCard(
@@ -245,7 +245,7 @@ describe("CR 715.3a — only the ALTERNATIVE characteristics decide legality", (
     });
 });
 
-describe("CR 715.3b — on the stack the spell has ONLY the alternative characteristics", () => {
+describe("CR 716.3b — on the stack the spell has ONLY the alternative characteristics", () => {
     it("swaps the stack item's identity to the twin and keeps the front id", () => {
         const state = position(2);
         const item = pushAdventure(state, "giant");
@@ -272,7 +272,7 @@ describe("CR 715.3b — on the stack the spell has ONLY the alternative characte
         const row = projected.stack[0];
         expect((row.card as { id: string }).id).toBe(`${BORROWER}#adventure`);
         expect(row.types).toEqual(["Instant"]);
-        // Public information (CR 715.3b), so the OPPONENT sees the same thing —
+        // Public information (CR 716.3b), so the OPPONENT sees the same thing —
         // unlike a face-down morph, whose real id the projection strips.
         const theirs = projectPublicState(state, 1, "p2");
         expect((theirs.stack[0].card as { id: string }).id).toBe(
@@ -289,7 +289,7 @@ describe("CR 715.3b — on the stack the spell has ONLY the alternative characte
     });
 });
 
-describe("CR 715.4 — off the stack, the card has its normal characteristics", () => {
+describe("CR 716.4 — off the stack, the card has its normal characteristics", () => {
     it("reverts identity, types and P/T", () => {
         const state = position(2);
         const item = pushAdventure(state, "giant");
@@ -311,7 +311,7 @@ describe("CR 715.4 — off the stack, the card has its normal characteristics", 
     });
 });
 
-describe("CR 715.3d — a RESOLVED Adventure is exiled, not put into the graveyard", () => {
+describe("CR 716.3d — a RESOLVED Adventure is exiled, not put into the graveyard", () => {
     it("bounces its target, exiles itself, and grants the cast from exile", () => {
         const state = position(2);
         pushAdventure(state, "giant");
@@ -329,7 +329,7 @@ describe("CR 715.3d — a RESOLVED Adventure is exiled, not put into the graveya
         const exiled = state.players[0].exile;
         expect(exiled).toHaveLength(1);
         expect(exiled[0].zone).toBe("exile");
-        // CR 715.4 — what sits in exile is the adventurer CARD, never the twin.
+        // CR 716.4 — what sits in exile is the adventurer CARD, never the twin.
         expect((exiled[0].card as { id: string }).id).toBe(BORROWER);
         expect(exiled[0].adventureOf).toBeUndefined();
         // "For as long as that card remains exiled, that player may play it" —
@@ -364,9 +364,9 @@ describe("CR 715.3d — a RESOLVED Adventure is exiled, not put into the graveya
     });
 
     it("sends a COUNTERED Adventure to the graveyard as the adventurer card", () => {
-        // The counter edge case, and the reason 715.3d lives at the resolution
+        // The counter edge case, and the reason 716.3d lives at the resolution
         // site rather than on the object: a countered spell never resolves, so
-        // it takes the ordinary path — and CR 715.4 puts the CREATURE half
+        // it takes the ordinary path — and CR 716.4 puts the CREATURE half
         // there, not the twin.
         const state = position(2);
         pushAdventure(state, "giant");
@@ -385,7 +385,7 @@ describe("CR 715.3d — a RESOLVED Adventure is exiled, not put into the graveya
     });
 });
 
-describe("CR 601.2f / 715.3a — the gate and the payment price the SAME object", () => {
+describe("CR 601.2f / 716.3a — the gate and the payment price the SAME object", () => {
     // PR #3302 review finding 1. Every cost-modifier collector on a cast path
     // must be handed the ANNOUNCED subject, and while `announceCast`'s payment
     // sites folded against the printed card they disagreed with the gate in
@@ -451,7 +451,7 @@ describe("CR 601.2f / 715.3a — the gate and the payment price the SAME object"
     });
 });
 
-describe("CR 715.4 — every stack DEPARTURE restores the adventurer card", () => {
+describe("CR 716.4 — every stack DEPARTURE restores the adventurer card", () => {
     // PR #3302 review finding 2. The revert lives at `resetStackTransientState`,
     // the one chokepoint every non-battlefield departure passes through, rather
     // than at the two sites that happened to be wired first. Left uncovered,
@@ -487,7 +487,7 @@ describe("CR 715.4 — every stack DEPARTURE restores the adventurer card", () =
         expect(inHand!.types).toEqual(["Creature"]);
         expect(inHand!.power).toBe(3);
         // …and it is castable as an Adventure again from there: nothing about
-        // being countered withdraws CR 715.3.
+        // being countered withdraws CR 716.3.
         expect(adventureCastOptionFor(inHand!)).toBeDefined();
     });
 
@@ -501,7 +501,7 @@ describe("CR 715.4 — every stack DEPARTURE restores the adventurer card", () =
     });
 });
 
-describe("CR 715.3d — the restriction is the PERMISSION's, not the card's", () => {
+describe("CR 716.3d — the restriction is the PERMISSION's, not the card's", () => {
     // PR #3302 review finding 3. `castFromExileNotAsAdventure` is cleared in
     // the same window as its six siblings. Left standing it is durable and
     // zone-independent: the card would refuse the Adventure from HAND for the

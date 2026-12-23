@@ -3,7 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 //
-// CR 712.8a puts a MODAL double-faced card here by its FRONT face: outside the
+// CR 712.6a puts a MODAL double-faced card here by its FRONT face: outside the
 // battlefield and the stack it has only that face's characteristics, so Sink
 // into Stupor is a `{1}{U}{U}` blue instant everywhere the colour split looks,
 // and its land back face never makes it a colourless card.
@@ -26,7 +26,7 @@ import { modalLandBackFace } from "../../abilities";
 //
 // The back face is the shock clause (CR 614.12) plus a mana ability, declared
 // through the shared `modalLandBackFace` factory and registered as the
-// `${id}#back` twin (`cards/modalDfc.ts`); CR 712.14b keeps the card in its
+// `${id}#back` twin (`cards/modalDfc.ts`); CR 712.11b keeps the card in its
 // zone if an effect ever tries to put it onto the battlefield, its front face
 // being an instant card.
 // compiler-gap: "Return target spell or nonland permanent an opponent controls to its owner's hand." (#2693)

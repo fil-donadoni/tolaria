@@ -42,7 +42,7 @@ const NON_LAND_SUBTYPE_ALLOWLIST: ReadonlySet<string> = new Set(
         // ENCHANTMENT subtype (CR 205.3h) riding along on the other card type,
         // and CR 305.7 must NOT strip it — a Blood-Moon'd Urza's Saga is still
         // a Saga (it merely loses its abilities, which is what closes both
-        // CR 714 gates — ADR 0078 §3).
+        // CR 715 gates — ADR 0078 §3).
         "c1e0f201-42cb-46a1-901a-65bb4fc18f6c:Saga",
     ]
 );

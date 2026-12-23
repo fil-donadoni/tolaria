@@ -1,14 +1,14 @@
-// Class level bars (CR 716.2a, issue #3234) on the CLIENT surface: the
+// Class level bars (CR 717.2a, issue #3234) on the CLIENT surface: the
 // zone-listing helper the UI actually renders from, driven over a REAL
 // `projectPublicState` projection rather than a hand-built view
 // (gre-development.md § Frontend wiring analysis / § Proof-of-failure).
 //
-// CR 716.2a admits exactly ONE bar at any moment — the one for level+1 — so an
+// CR 717.2a admits exactly ONE bar at any moment — the one for level+1 — so an
 // ungated menu would show every bar of a Class at once and only the server's
 // throw would say no. The driving field is `CardInstanceState.classLevel`,
 // which `slimCard` has to carry intact: it is deliberately NOT a counter
-// (CR 716.4 / 711.7), so nothing else on the wire stands in for it, and a
-// dropped field would read as CR 716.2d's default level 1 forever — the level-2
+// (CR 717.4 / 711.7), so nothing else on the wire stands in for it, and a
+// dropped field would read as CR 717.2d's default level 1 forever — the level-2
 // bar offered on a level-3 Class, the level-3 bar never offered at all.
 //
 // Lives on the `src/` side of the project boundary because a file in the convex
@@ -34,7 +34,7 @@ const STORMCHASERS_TALENT_ID = getDefinition(
     "a36e682d-b43d-4e08-bf5b-70d7e924dbe5"
 ).id;
 
-describe("Stormchaser's Talent — class level affordance over the wire (CR 716.2a)", () => {
+describe("Stormchaser's Talent — class level affordance over the wire (CR 717.2a)", () => {
     const board = (classLevel?: number) => {
         const talent = makeInstance(STORMCHASERS_TALENT_ID, {
             id: "talent",
@@ -65,19 +65,19 @@ describe("Stormchaser's Talent — class level affordance over the wire (CR 716.
         return getStackAbilities(slim, s.phase).map((a) => a.id);
     };
 
-    it("CR 716.2d — an unlevelled Class offers only the level-2 bar", () => {
+    it("CR 717.2d — an unlevelled Class offers only the level-2 bar", () => {
         expect(listed(board())).toEqual(["class-level-2"]);
     });
 
-    it("CR 716.2a — at level 2 the spent bar is gone and the level-3 bar is offered", () => {
+    it("CR 717.2a — at level 2 the spent bar is gone and the level-3 bar is offered", () => {
         expect(listed(board(2))).toEqual(["class-level-3"]);
     });
 
-    it("CR 716.2a — at the top level no bar is offered", () => {
+    it("CR 717.2a — at the top level no bar is offered", () => {
         expect(listed(board(3))).toEqual([]);
     });
 
-    it("CR 716.2a / 307.5 — no bar is offered outside a main phase", () => {
+    it("CR 717.2a / 307.5 — no bar is offered outside a main phase", () => {
         const state = board();
         state.phase = "DECLARE_BLOCKERS";
         expect(listed(state)).toEqual([]);

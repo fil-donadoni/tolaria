@@ -3,15 +3,15 @@ import { getClassLevelDisplay } from "~/lib/class-levels";
 import type { CardInstance } from "~/types/game";
 import { Badge } from "@/components/ui/badge";
 
-/** Class level indicator (CR 716) for a Class enchantment on the battlefield:
+/** Class level indicator (CR 717) for a Class enchantment on the battlefield:
  *  the level it is at now and, while there is one left, the cost printed on the
  *  next level's bar.
  *
  *  Both halves are load-bearing. The level alone does not say what the player
- *  can DO — CR 716.2a admits exactly one bar at any moment, the one for
+ *  can DO — CR 717.2a admits exactly one bar at any moment, the one for
  *  level+1, so without its cost beside it the only way to learn the price is to
  *  open the ability menu. And the level itself has nowhere else to appear: it
- *  is deliberately NOT a counter (CR 716.4 / 711.7), so `CounterBadges` cannot
+ *  is deliberately NOT a counter (CR 717.4 / 711.7), so `CounterBadges` cannot
  *  show it the way it shows a Saga's lore counters.
  *
  *  Placement (QA): bottom-left, the `NotedManaBadge` corner. They cannot

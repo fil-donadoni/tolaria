@@ -1,9 +1,9 @@
-// PREPARATION (CR 722): the `prepared` designation, the exiled copy of the
+// PREPARATION (CR 723): the `prepared` designation, the exiled copy of the
 // prepare spell, and its cast — through the engine's own entry points.
 //
 // Skycoach Conductor // All Aboard is the subject: "This creature enters
-// prepared" gives the designation (CR 722.3a), the exiled copy is the twin
-// `${id}#prepare` (CR 722.3c), and casting it is an ordinary cast from exile
+// prepared" gives the designation (CR 723.3a), the exiled copy is the twin
+// `${id}#prepare` (CR 723.3c), and casting it is an ordinary cast from exile
 // that unprepares the Conductor at CR 601.2i.
 
 import { describe, expect, it } from "vitest";
@@ -154,8 +154,8 @@ function preparedBoard(): GameState {
     return state;
 }
 
-describe("CR 722.3a — the prepared designation", () => {
-    it("a preparation card enters prepared and its controller creates the copy in exile (CR 722.3c)", () => {
+describe("CR 723.3a — the prepared designation", () => {
+    it("a preparation card enters prepared and its controller creates the copy in exile (CR 723.3c)", () => {
         const state = preparedBoard();
         const conductor = conductorOf(state)!;
         expect(conductor.prepared).toBe(true);
@@ -165,13 +165,13 @@ describe("CR 722.3a — the prepared designation", () => {
         expect(copies[0].zone).toBe("exile");
         expect(copies[0].ownerId).toBe("p1");
         expect(copies[0].castableFromExileBy).toBe("p1");
-        // CR 722.3c — "those characteristics become the copy's NORMAL
+        // CR 723.3c — "those characteristics become the copy's NORMAL
         // characteristics": an Instant, not a 2/3 Bird Pilot.
         expect(copies[0].types).toEqual(["Instant"]);
         expect(copies[0].power).toBeUndefined();
     });
 
-    it("the parent never offers the prepare spell as a cast option (CR 722.3)", () => {
+    it("the parent never offers the prepare spell as a cast option (CR 723.3)", () => {
         const state = board();
         const moves = enumerateMoves(state, "p1").filter(
             (m): m is CastMove =>
@@ -200,7 +200,7 @@ describe("CR 722.3a — the prepared designation", () => {
         expect(copiesIn(state)).toHaveLength(1);
     });
 
-    it("becoming unprepared removes the copy (CR 722.3b / 722.3c)", () => {
+    it("becoming unprepared removes the copy (CR 723.3b / 723.3c)", () => {
         const state = preparedBoard();
         unprepare(state, conductorOf(state)!);
         expect(conductorOf(state)!.prepared).toBeUndefined();
@@ -208,7 +208,7 @@ describe("CR 722.3a — the prepared designation", () => {
     });
 });
 
-describe("CR 722.3c — the exiled copy's lifetime", () => {
+describe("CR 723.3c — the exiled copy's lifetime", () => {
     it("the permanent leaving the battlefield removes the copy", () => {
         const state = preparedBoard();
         removePermanentTo(state, conductorOf(state)!.id, "hand");
@@ -281,7 +281,7 @@ describe("CR 722.3c — the exiled copy's lifetime", () => {
     });
 });
 
-describe("CR 722.3c / 601.2i — casting the copy", () => {
+describe("CR 723.3c / 601.2i — casting the copy", () => {
     it("the copy is castable by its controller at instant speed, and only by them", () => {
         const state = preparedBoard();
         const [copy] = copiesIn(state);
@@ -327,7 +327,7 @@ describe("CR 722.3c / 601.2i — casting the copy", () => {
         ).toBeUndefined();
     });
 
-    it("a copy of the prepare spell is a prepare spell (CR 722.3d — the twin id rides the copy)", () => {
+    it("a copy of the prepare spell is a prepare spell (CR 723.3d — the twin id rides the copy)", () => {
         const state = preparedBoard();
         const [copy] = copiesIn(state);
         expect(hasPrepareSpell(copy)).toBe(false);
@@ -335,7 +335,7 @@ describe("CR 722.3c / 601.2i — casting the copy", () => {
     });
 });
 
-describe("CR 722.5 — the prepare spell's name", () => {
+describe("CR 723.5 — the prepare spell's name", () => {
     it("a name choice may name the prepare spell", () => {
         expect(chooseableNamesOf(getCardByName("Skycoach Conductor"))).toEqual([
             "Skycoach Conductor",

@@ -15,7 +15,7 @@
 // the stack (CR 605.3b): its cost board takes the mana it added back out of
 // the pool, keeping what it paid. When the two boards read the same vector,
 // the activation's change is its cost alone: the vector cannot see what the
-// ability did. A `repeat-loop` (CR 732.2a) has no single cost to separate and
+// ability did. A `repeat-loop` (CR 733.2a) has no single cost to separate and
 // reads `null`.
 //
 // SUSPENDED. When the settled probe still holds the stack object the

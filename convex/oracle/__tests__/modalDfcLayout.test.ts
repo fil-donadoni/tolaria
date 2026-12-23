@@ -1,10 +1,10 @@
-// The compiler's MODAL DOUBLE-FACED layout (CR 712.3 / 712.11b / 712.12,
+// The compiler's MODAL DOUBLE-FACED layout (CR 712.3 / 712.8b / 712.9,
 // ADR 0122 §5).
 //
 // `layout: "modal_dfc"` is two classes, and the Scryfall string cannot tell
 // them apart. Measured against the vendored corpus, 100 cards carry it: 60
-// with a LAND back face, reached by CR 712.12's land play, and 40 with a spell
-// or nonland permanent back face, reached by CR 712.11b's second cast option
+// with a LAND back face, reached by CR 712.9's land play, and 40 with a spell
+// or nonland permanent back face, reached by CR 712.8b's second cast option
 // (issue #7200). Both are admitted; what either face compiled to is still
 // bounded by what a `CardBackFace` can carry.
 //
@@ -46,7 +46,7 @@ const reasonsOf = (card: OracleCard): string => {
         : `(${outcome.state})`;
 };
 
-describe("CR 712.12 — a LAND-backed modal double-faced card is ADMITTED", () => {
+describe("CR 712.9 — a LAND-backed modal double-faced card is ADMITTED", () => {
     const card = modalCard([
         {
             name: "Quiet Scholar",
@@ -63,7 +63,7 @@ describe("CR 712.12 — a LAND-backed modal double-faced card is ADMITTED", () =
         const outcome = compileCard(card);
         expect(outcome.state).not.toBe("unparsed");
         if (outcome.state === "unparsed") return;
-        // CR 712.8a — the card's own characteristics ARE the front face's,
+        // CR 712.6a — the card's own characteristics ARE the front face's,
         // with nothing derived and nothing combined.
         expect(outcome.definition.name).toBe("Quiet Scholar");
         expect(outcome.definition.types).toEqual(["Creature"]);
@@ -137,7 +137,7 @@ describe("CR 614.1d — a tapped-land modal back face is ADMITTED (issue #9467)"
     });
 });
 
-describe("CR 712.11b — a NONLAND-backed modal double-faced card is ADMITTED (issue #7200)", () => {
+describe("CR 712.8b — a NONLAND-backed modal double-faced card is ADMITTED (issue #7200)", () => {
     const QUIET_SCHOLAR: OracleFace = {
         name: "Quiet Scholar",
         manaCost: "{1}{W}",
@@ -217,7 +217,7 @@ describe("the modal layout gate", () => {
     });
 });
 
-describe("CR 712.8f — a back face the record cannot carry is REFUSED, never truncated", () => {
+describe("CR 712.6e — a back face the record cannot carry is REFUSED, never truncated", () => {
     it("refuses a land face whose text compiled to something a CardBackFace has no field for", () => {
         const reasons = reasonsOf(
             modalCard([

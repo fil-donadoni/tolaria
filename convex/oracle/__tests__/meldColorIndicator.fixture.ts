@@ -1,6 +1,6 @@
 // A real meld pair whose combined back face has a colour indicator (CR
 // 202.2e): The Mightstone and Weakstone + Urza, Lord Protector, melding into
-// Urza, Planeswalker (CR 712.4a). The rows are the pinned corpus's (gitignored),
+// Urza, Planeswalker (CR 713.1a). The rows are the pinned corpus's (gitignored),
 // minus its pool fields; `MIGHTSTONE_COMPILED` is exactly what the compiler
 // emits for the front card once `withMeldPairs` has paired them.
 //

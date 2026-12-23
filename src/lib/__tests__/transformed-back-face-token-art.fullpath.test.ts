@@ -1,4 +1,4 @@
-// CR 712.8e — a token made by a transformed back face shows its edition's
+// CR 712.6d — a token made by a transformed back face shows its edition's
 // Token Print. Full path: the engine flips Ajani, Nacatl Pariah through its
 // real dies trigger, the planeswalker's 0 is activated through the game.ts
 // entry point, the board goes through `projectPublicState`, and the client
@@ -55,7 +55,7 @@ function flippedAjani(): GameState {
     return state;
 }
 
-describe("a transformed back face's token art (CR 712.8e)", () => {
+describe("a transformed back face's token art (CR 712.6d)", () => {
     it("the Cat Warrior made by Ajani, Nacatl Avenger's 0 resolves to its Token Print", () => {
         const state = flippedAjani();
         const ajani = state.players[0].battlefield.find(

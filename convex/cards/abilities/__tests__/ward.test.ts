@@ -490,7 +490,7 @@ describe("expandWard — the keyword string is the declaration (ADR 0054)", () =
         ]);
     });
 
-    it("a back face's ward reaches the trigger through its token decode (CR 712.8e)", () => {
+    it("a back face's ward reaches the trigger through its token decode (CR 712.6d)", () => {
         const spec = backFaceAsTokenSpec({
             name: "Warded Back Face",
             types: ["Creature"],

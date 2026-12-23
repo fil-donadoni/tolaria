@@ -75,7 +75,7 @@ const DESIGNATION_MARKER_NAMES: ReadonlySet<string> = new Set(
 );
 
 /** The `all_parts` entries of one printing that are Token Prints: every
- *  `"token"` part, plus the state-designation markers (The Monarch, CR 725) —
+ *  `"token"` part, plus the state-designation markers (The Monarch, CR 726) —
  *  token-layout cards Scryfall tags `combo_piece`, kept so a card that GRANTS
  *  the designation carries its set-themed marker art, keyed by the granting
  *  printing exactly like its tokens (issue #1305). Names mirror

@@ -7,7 +7,7 @@ import { useGameContext } from "~/hooks/useGameContext";
 import { Button } from "~/components/ui/button";
 import { Panel } from "~/components/ui/panel";
 
-/** CR 732.2b — the other player's answer to a proposed shortcut, presented
+/** CR 733.2b — the other player's answer to a proposed shortcut, presented
  *  once: accept it, or "shorten it by naming a place where they will make a
  *  game choice that's different than what's been proposed". Deviating asks
  *  for the repetition (1..N, N from the server's certificate on the choice);

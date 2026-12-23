@@ -1,4 +1,4 @@
-// "if you're the monarch" — the intervening-if of the monarch cycle (CR 725.1,
+// "if you're the monarch" — the intervening-if of the monarch cycle (CR 726.1,
 // CR 603.4; issue #7218).
 //
 //  1. GRAMMAR — `conditionRule` reads the designation held by "you".
@@ -40,7 +40,7 @@ const THRONE_WARDEN: OracleCard = {
     layout: "normal",
 };
 
-describe("you-are-monarch condition (CR 725.1, CR 603.4)", () => {
+describe("you-are-monarch condition (CR 726.1, CR 603.4)", () => {
     it("reads 'if you're the monarch' as the controller's designation", () => {
         const parsed = read("if you're the monarch");
         expect(parsed.ok && parsed.value).toEqual({ kind: "you-are-monarch" });
@@ -58,7 +58,7 @@ describe("you-are-monarch condition (CR 725.1, CR 603.4)", () => {
     });
 });
 
-describe("golden fixture (CR 725.1, CR 603.4)", () => {
+describe("golden fixture (CR 726.1, CR 603.4)", () => {
     it("Throne Warden — an end-step counter gated on the monarch", () => {
         const outcome = compileCard(THRONE_WARDEN);
         expect(outcome.state).toBe("ready");
@@ -91,7 +91,7 @@ describe("golden fixture (CR 725.1, CR 603.4)", () => {
     });
 });
 
-describe("the compiled gate reads the monarch designation (CR 725.1)", () => {
+describe("the compiled gate reads the monarch designation (CR 726.1)", () => {
     const descriptor: TriggerDescriptor = {
         id: "probe-you-are-monarch",
         oracleText: "probe",
@@ -124,7 +124,7 @@ describe("the compiled gate reads the monarch designation (CR 725.1)", () => {
     it("opens for the controller, shuts for an opponent or no monarch", () => {
         expect(gateWith("p1")).toBe(true);
         expect(gateWith("p2")).toBe(false);
-        // CR 725.1 — no monarch until an effect makes one.
+        // CR 726.1 — no monarch until an effect makes one.
         expect(gateWith(undefined)).toBe(false);
     });
 });

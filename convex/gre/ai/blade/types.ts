@@ -522,7 +522,7 @@ export type BeyondBudgetCause =
      *  LOOP (ADR 0102): activate → trigger → resolve → activate → … ×20 is
      *  ~40 plies of identical moves before the evaluation sees lethal, and no
      *  budget a browser Worker gets walks it — what collapses the loop to one
-     *  ply is the CR 732 shortcut Move (PRD #2687), not more iterations. Such
+     *  ply is the CR 733 shortcut Move (PRD #2687), not more iterations. Such
      *  an entry may omit `passesAt`; see `BeyondBudget.passesAt`. */
     | "horizon"
     /** The refutation depends on a card the determinizer only occasionally

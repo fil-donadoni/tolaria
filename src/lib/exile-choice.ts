@@ -13,7 +13,7 @@ export function isExileChoiceActive(
     viewerId: string
 ): boolean {
     if (!choice) return false;
-    // CR 712.21b — `meld-arrange` picks which of a split melded permanent's
+    // CR 713.8b — `meld-arrange` picks which of a split melded permanent's
     // two exiled cards was exiled last, from the same pile.
     if (choice.kind !== "choose-exile-card" && choice.kind !== "meld-arrange")
         return false;

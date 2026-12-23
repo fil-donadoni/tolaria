@@ -9,7 +9,7 @@
 //
 //  - CR 117.3c / 117.4 — `singleShotAutoPass`: the caster's pass the drain
 //    (`drainAutoPasses`) takes when the response window comes back to them.
-//  - CR 732.1a — `autoPassPlayers` / `queuedEndTurn` (Pass Turn, standing or
+//  - CR 733.1a — `autoPassPlayers` / `queuedEndTurn` (Pass Turn, standing or
 //    waiting for the seat's next priority) and `passUntilAction` /
 //    `queuedPassUntilAction` (the same, stopping on a new opponent object),
 //    the shortcuts the drain takes passes by.

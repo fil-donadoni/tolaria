@@ -1,4 +1,4 @@
-// CR 712.8a / 712.8f / 712.12 (issue #4767) — a scenario spec can place a
+// CR 712.6a / 712.6e / 712.9 (issue #4767) — a scenario spec can place a
 // MODAL double-faced card with its BACK face up.
 //
 // The live engine plays a modal back face by stamping the parent instance
@@ -38,7 +38,7 @@ const SINK_INTO_STUPOR = "5358b87a-1a29-426d-b165-40c97da2c14d";
 const BACK_ID = modalBackFaceDefinitionId(SINK_INTO_STUPOR);
 
 /** The permanent the LIVE engine produces when p1 plays Sink into Stupor as
- *  Soporific Springs (CR 712.12), paying 3 life so it enters untapped. */
+ *  Soporific Springs (CR 712.9), paying 3 life so it enters untapped. */
 function livePlayedBackFace(): GameState {
     const card = makeInstance(SINK_INTO_STUPOR, {
         controllerId: "p1",
@@ -85,7 +85,7 @@ function place(name: string, zone?: "hand" | "battlefield"): GameState {
     return buildStateFromScenario(makeState(), spec);
 }
 
-describe("scenario spec — a modal double-faced card back face up (issue #4767, CR 712.8f)", () => {
+describe("scenario spec — a modal double-faced card back face up (issue #4767, CR 712.6e)", () => {
     it("a Blade position naming the back face builds the SAME permanent the live land play produces, and it taps for mana", () => {
         const state = buildPositionFromSpec({
             cards: [{ name: "Soporific Springs", owner: "me" }],
@@ -137,14 +137,14 @@ describe("scenario spec — a modal double-faced card back face up (issue #4767,
         expect(hand[0]?.types).toEqual(["Instant"]);
     });
 
-    it("places the FRONT face when the back face is named outside the battlefield (CR 712.8a)", () => {
+    it("places the FRONT face when the back face is named outside the battlefield (CR 712.6a)", () => {
         const card = place("Soporific Springs", "hand").players[0].hand[0];
         expect((card!.card as { id: string }).id).toBe(SINK_INTO_STUPOR);
         expect(card?.types).toEqual(["Instant"]);
         expect(card?.transformed).toBeUndefined();
     });
 
-    it("seeds basic lands for the face actually placed (CR 712.8a / 202.2)", () => {
+    it("seeds basic lands for the face actually placed (CR 712.6a / 202.2)", () => {
         const state = buildStateFromScenario(makeState(), {
             cards: [{ name: "Soporific Springs", owner: "me", zone: "hand" }],
             landCount: 1,
@@ -157,8 +157,8 @@ describe("scenario spec — a modal double-faced card back face up (issue #4767,
         );
     });
 
-    it("still refuses an Adventure's inset spell with the CR 715.4 message", () => {
-        expect(() => place("Stomp")).toThrow(/Adventure.*CR 715\.4/);
+    it("still refuses an Adventure's inset spell with the CR 716.4 message", () => {
+        expect(() => place("Stomp")).toThrow(/Adventure.*CR 716\.4/);
         expect(() => place("Soporific Springs")).not.toThrow();
     });
 
@@ -180,7 +180,7 @@ describe("scenario spec — a modal double-faced card back face up (issue #4767,
         ).toBe(true);
     });
 
-    it("refuses a back face as a stack spell — no live cast path produces one (CR 712.8f)", () => {
+    it("refuses a back face as a stack spell — no live cast path produces one (CR 712.6e)", () => {
         expect(() =>
             buildStateFromScenario(makeState(), {
                 cards: [],
@@ -195,7 +195,7 @@ describe("scenario spec — a modal double-faced card back face up (issue #4767,
         ).toThrow(/modal back face/);
     });
 
-    it("a name choice accepts either face but not the combined name (CR 712.19)", () => {
+    it("a name choice accepts either face but not the combined name (CR 712.16)", () => {
         const head = {
             kind: "name-card",
             playerId: "p1",

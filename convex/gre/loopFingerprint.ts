@@ -1,5 +1,5 @@
 /**
- * The state-shape fingerprint behind loop recognition (CR 732.1b: "a set of
+ * The state-shape fingerprint behind loop recognition (CR 733.1b: "a set of
  * actions could be repeated indefinitely (thus creating a 'loop')").
  *
  * The question it answers is "is this the SAME game state as that one, apart
@@ -62,7 +62,7 @@ export const LOOP_COUNTER_AXIS_KIND = "+1/+1";
  *  an exclusion can never make two states differ — only hide a difference
  *  the certificate's delta already accounts for. */
 export type LoopShapeExclusions = {
-    /** The seat whose own actions the loop is — never a CR 732.3 fragmented
+    /** The seat whose own actions the loop is — never a CR 733.3 fragmented
      *  loop of several players' actions. */
     proposerId: string;
     /** The measured axes (`LoopAxis`) whose fields are left out. */
@@ -234,7 +234,7 @@ export const GAME_STATE_SHAPE_RULES: {
     phase: HASH,
     rngSeed: HASH,
     // Hashed on purpose: a loop that consumes randomness is not a predictable
-    // sequence (CR 732.2a — "the predictable results of the sequence").
+    // sequence (CR 733.2a — "the predictable results of the sequence").
     rngCounter: HASH,
     madnessCastWindow: HASH,
     reboundCastWindow: HASH,

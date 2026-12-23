@@ -2849,7 +2849,7 @@ export function getManaTapOptionsDetailed(
             // CR 702.177a — an exhaust mana ability already activated is not a
             // mana source, read off the instance like the counter leg below.
             if (!exhaustGateOpen(ability, card)) continue;
-            // CR 721.2a — a station striation's mana ability below its charge.
+            // CR 722.2a — a station striation's mana ability below its charge.
             if (!stationChargeGateOpen(ability, card)) continue;
             // CR 602.1 / 118.3 (issue #3455) — an unpayable FILTERED give-up
             // leg (sacrifice or return-to-hand, `permanentGiveUpCostLegs`) is
@@ -3961,7 +3961,7 @@ export function getActivatedManaAbility(
                 functionsOnBattlefield(a) &&
                 // CR 702.177a — an exhausted ability is skipped the same way.
                 exhaustGateOpen(a, card) &&
-                // CR 721.2a — likewise a station striation not reached.
+                // CR 722.2a — likewise a station striation not reached.
                 stationChargeGateOpen(a, card) &&
                 (state === undefined ||
                     maxSpeedGateOpen(a, card, state.players))

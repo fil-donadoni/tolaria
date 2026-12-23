@@ -10,7 +10,7 @@
 //
 // `bun run cr 510.1e`:
 //   an illegal total assignment "returns to the moment before that player
-//   began to assign combat damage" (CR 733). The mutation throwing before any
+//   began to assign combat damage" (CR 734). The mutation throwing before any
 //   state is touched is that rewind's effect without needing rewind
 //   machinery — no state was written yet to undo.
 //

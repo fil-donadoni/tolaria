@@ -1,5 +1,5 @@
 // bro — Urza, Planeswalker: the combined back face of the meld pair The
-// Mightstone and Weakstone + Urza, Lord Protector (CR 712.4a). Declared here
+// Mightstone and Weakstone + Urza, Lord Protector (CR 713.1a). Declared here
 // because BOTH halves declare it and CR 701.42b reads the two declarations
 // against each other; each half registers it as its own `#meld` twin (ADR 0161).
 //

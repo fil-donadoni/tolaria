@@ -2248,7 +2248,7 @@ const nameLockCandidates: ChoiceCandidateGenerator = (state, choice) => {
         : [];
 };
 
-/** CR 732.2b — the answer to a shortcut proposal: accept every repetition,
+/** CR 733.2b — the answer to a shortcut proposal: accept every repetition,
  *  or name the FIRST one as where this seat acts differently. Accept is
  *  always offered. The deviation is offered only when the responder has a
  *  play at that point — a non-pass Move at its first priority inside
@@ -4074,7 +4074,7 @@ export const CHOICE_CANDIDATE_GENERATORS: Partial<
     // (`handSoughtNameCandidates`, CR 701.9). Every other name window declines
     // (`CHOICE_GENERATOR_APPLIES`) and keeps `forcedChoiceAnswer`.
     "name-card": nameCardCandidates,
-    // CR 732.2b — see `shortcutResponseCandidates`: without a generator the
+    // CR 733.2b — see `shortcutResponseCandidates`: without a generator the
     // non-proposing Bot had no answer and the game waited on it.
     "shortcut-response": shortcutResponseCandidates,
 };

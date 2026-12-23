@@ -82,7 +82,7 @@ export const VERDICT_POSITION_SPECTATOR = "verdict-position-spectator";
 
 /** Build the position (spec + setup steps) and project it as the deciding
  *  seat SAW it — its hand face up, the other seat's hidden — but for a
- *  spectator who acts for nobody: the seat is an information seat (CR 723.4,
+ *  spectator who acts for nobody: the seat is an information seat (CR 724.4,
  *  the same mechanism that lets a controller see a controlled player's hand),
  *  never the viewer. */
 export function verdictPositionView(

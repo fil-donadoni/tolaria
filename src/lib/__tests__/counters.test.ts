@@ -92,11 +92,11 @@ describe("getCounterDisplays hides internal bookkeeping counters", () => {
     });
 });
 
-// CR 714.3 (ADR 0078, issue #1879) — lore counters need no dedicated UI work:
+// CR 715.3 (ADR 0078, issue #1879) — lore counters need no dedicated UI work:
 // `getCounterDisplays` is generic over counter type. This asserts that through
 // the real function rather than by inspection, so a future special-case list
 // that forgets `lore` fails here instead of on a live board.
-describe("lore counters render generically (CR 714.3)", () => {
+describe("lore counters render generically (CR 715.3)", () => {
     it("renders a lore counter as a neutral named badge", () => {
         const [c] = getCounterDisplays(makeCard({ lore: 2 }));
         expect(c).toEqual({

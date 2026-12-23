@@ -396,7 +396,7 @@ export type PublicPlayer = Omit<
      *  turn"), every card of their outside-the-game pool (`outsideGamePool`:
      *  the holder, then an unspent companion) with its `legalActions`, so the
      *  board can offer Cast / Play. Set on the requester's own player only,
-     *  never through a borrowed view (CR 723.4); the opponent sees nothing. */
+     *  never through a borrowed view (CR 724.4); the opponent sees nothing. */
     outsideGamePlayable?: SlimHandCard[];
     graveyard: SlimGraveyardCard[];
     exile: SlimExileCard[];
@@ -667,7 +667,7 @@ function projectLibrary(
      *  projected top card so a new affordance field never needs a new
      *  positional parameter here. */
     topAffordance?: Omit<SlimLibraryCard, keyof SlimCardInstance>,
-    /** CR 723.4 (ADR 0181) — every seat whose knowledge this viewer reads:
+    /** CR 724.4 (ADR 0181) — every seat whose knowledge this viewer reads:
      *  the viewer, plus the seats sharing information with them under Turn
      *  Control. A position known to any of them crosses the wire. */
     knowers: readonly string[] = [viewerId]
@@ -750,7 +750,7 @@ function projectBattlefieldCard(
      *  (CR 702.26b: not on the battlefield, so no continuous effect applies and
      *  there is nothing to derive). */
     characteristics?: WireCharacteristics,
-    /** CR 723.4 (ADR 0181) — the seats whose face-down permanents this viewer
+    /** CR 724.4 (ADR 0181) — the seats whose face-down permanents this viewer
      *  may look at: their own, plus a player's they control. */
     knowers: readonly string[] = [viewerId],
     /** Issue #10370 — `unaffordableAbilityIds` for this viewer, computed by
@@ -857,7 +857,7 @@ function projectBattlefieldCard(
 function projectStackItem(
     item: StackItem,
     viewerId: string,
-    /** CR 723.4 (ADR 0181) — see `projectBattlefieldCard`. */
+    /** CR 724.4 (ADR 0181) — see `projectBattlefieldCard`. */
     knowers: readonly string[] = [viewerId]
 ): SlimStackItem {
     if (!item.faceDown) return slimCard(item);
@@ -961,7 +961,7 @@ function projectExileCard(
             choice: ExileCastRouteChoice | undefined;
             ridesGrant: boolean;
         };
-        /** CR 723.4 (ADR 0181) — see `projectBattlefieldCard`. */
+        /** CR 724.4 (ADR 0181) — see `projectBattlefieldCard`. */
         knowers?: readonly string[];
     }
 ): SlimExileCard {
@@ -996,7 +996,7 @@ function projectExileCard(
                     out = { ...out, castManaCostReplaced: true };
                 }
             }
-            // CR 715.3d — "it can't be cast as an Adventure THIS WAY" rides the
+            // CR 716.3d — "it can't be cast as an Adventure THIS WAY" rides the
             // grant: under another permission the client's picker offers it.
             if (route && !route.ridesGrant) {
                 out = { ...out };
@@ -1598,7 +1598,7 @@ function computeChoiceExposure(
             // follows `zoneOwnerId`, so the exposed pile is the LIBRARY
             // owner's, projected into the CHOOSER's view.
             head.kind === "choose-library-card" ||
-            // meld-arrange (CR 712.21a, ADR 0161) — the owner arranges the
+            // meld-arrange (CR 713.8a, ADR 0161) — the owner arranges the
             // two cards of a melded permanent they just put into their
             // library; they saw both cards go, and only those two are shown.
             head.kind === "meld-arrange") &&
@@ -1814,7 +1814,7 @@ export function projectPublicState(
     seq: number,
     viewerId: string,
     allActions: boolean = false,
-    /** CR 723.4 (ADR 0181) — the seats whose hidden GAME information the
+    /** CR 724.4 (ADR 0181) — the seats whose hidden GAME information the
      *  requester sees besides the viewer seat's: while one player controls
      *  another, "information about an object in the game [that] would be
      *  visible to the player being controlled" is visible to both — the hand,
@@ -1824,7 +1824,7 @@ export function projectPublicState(
     informationSeats: readonly string[] = [],
     /** The seat of the player actually asking. Differs from `viewerId` in one
      *  case: a controller viewing the seat they control (`computeViewerSeat`).
-     *  CR 723.4 — "information about cards outside the game [that] would be
+     *  CR 724.4 — "information about cards outside the game [that] would be
      *  visible to the player being controlled … is visible only to that
      *  player, not the controller": the outside-the-game holder and a Wish
      *  pick's candidates are gated on THIS id, never on a borrowed
@@ -1837,7 +1837,7 @@ export function projectPublicState(
     // search-library / reorder-library / draw-look-keep / reveal-hand
     // choice, expose the looked-at zone face-up so the UI can render its picker
     // pile.
-    // CR 723.4 — what an information seat's player would see is visible to
+    // CR 724.4 — what an information seat's player would see is visible to
     // the requester too, so a chooser among the information seats exposes
     // its looked-at cards here as the viewer's own would. Information about
     // cards OUTSIDE the game stays the chooser's alone: that exposure is
@@ -2016,7 +2016,7 @@ export function projectPublicState(
             librarySearch,
             libraryPeek,
             revealedHand,
-            // CR 723.4 — never through a borrowed view: a controller answers
+            // CR 724.4 — never through a borrowed view: a controller answers
             // the controlled player's Wish without seeing what it could fetch.
             outsideGamePeek: projectOutsideGamePeek(
                 player,
@@ -2026,7 +2026,7 @@ export function projectPublicState(
             // CR 400.11a — a player knows their own sideboard: the holder
             // crosses the wire to its OWNER only (the Bot's search needs it
             // to value a Wish at all), never to anyone else — the player
-            // asking, not the seat they view (CR 723.4).
+            // asking, not the seat they view (CR 724.4).
             outsideGame:
                 player.id === requesterId && player.outsideGame?.length
                     ? player.outsideGame.map(slimCard)
@@ -2203,7 +2203,7 @@ export function projectPublicState(
         return {
             ...common,
             hand: player.hand.map((card): SlimHandCard | null =>
-                // CR 723.4 — a controlled player's hand is visible to the
+                // CR 724.4 — a controlled player's hand is visible to the
                 // player controlling them, and theirs stays visible to them
                 // while they view the controlled seat.
                 informationSeats.includes(player.id) ||

@@ -46,7 +46,7 @@
 // (Fable of the Mirror-Breaker), is reported unread. A trigger on ANY
 // player's attack punishes it (Total War).
 //
-// A Vehicle (CR 301.7b) or a Spacecraft (CR 721.2b) is read as a creature:
+// A Vehicle (CR 301.7b) or a Spacecraft (CR 722.2b) is read as a creature:
 // crewed or stationed, it attacks with its printed power and keywords. Haste
 // a script grants the card itself (unearth) is a point of its score, never a
 // grant to others. Never a creature with defender, which cannot attack
@@ -523,7 +523,7 @@ function headlessTokenAttacks(def: ExpandedCardDefinition): UnreadShape[] {
 
 /** Whether the card attacks with a body of its own: a creature, a Vehicle,
  *  which becomes one when crewed (CR 301.7b) and attacks with its printed
- *  power and keywords, or a Spacecraft, one once stationed (CR 721.2b): never
+ *  power and keywords, or a Spacecraft, one once stationed (CR 722.2b): never
  *  read by the clauses of a card that is no creature, which take no mana
  *  value bar. */
 function attacksAsCreature(def: ExpandedCardDefinition): boolean {

@@ -288,7 +288,7 @@ export default function GreHandCard({
     } = useHandCardCommit(card);
 
     // The drag / swipe gesture commits the card's ONE primary action. A card
-    // offering two (CR 712.12 — a modal card's cast and its land play) has no
+    // offering two (CR 712.9 — a modal card's cast and its land play) has no
     // "the" action for a gesture to mean, so `commitEnabled` below turns the
     // gesture off for it and the menu, which lists both, is the only way in.
     // Guessing one would silently spend a land drop on a player who dragged
@@ -379,7 +379,7 @@ export default function GreHandCard({
               ]
             : []),
     ];
-    // CR 712.12 / 712.11c (ADR 0122 §2) — a card in hand can offer MORE THAN
+    // CR 712.9 / 712.8c (ADR 0122 §2) — a card in hand can offer MORE THAN
     // ONE primary action. A modal double-faced card offers a cast of its front
     // face and a play of its land back face, and the two windows are
     // independent: Sink into Stupor is castable whenever an instant is,
@@ -444,7 +444,7 @@ export default function GreHandCard({
     // it, exactly as a Cycling-only card's click cycles.
     const specialOnlyClick =
         !useMenu && specialActions.length === 1 && primaryActions.length === 1;
-    // CR 712.12 — the drag/swipe and tap-stage gestures commit "the" primary
+    // CR 712.9 — the drag/swipe and tap-stage gestures commit "the" primary
     // action, so they are armed only while there IS one. A modal double-faced
     // card offering both a cast and a land play routes through the menu, which
     // names each face; see `commit` above.

@@ -152,7 +152,7 @@ decisions still cannot see the opponent's hand. Code: `opponentOptionView` in
 `convex/gre/search.ts`.
 
 <a id="controlled-seat-pick"></a>**Controlled-seat pick** — the move the Bot
-makes for a player whose turn it controls (Turn Control, CR 723; ADR 0181).
+makes for a player whose turn it controls (Turn Control, CR 724; ADR 0181).
 Not a tree search: the controlled seat's legal moves, each read one ply ahead
 by the rollout policy in the BOT's interest — the policy maps a mover to its
 Acting Player, so a seat the Bot controls is played against itself (its

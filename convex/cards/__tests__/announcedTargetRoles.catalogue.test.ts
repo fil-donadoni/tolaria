@@ -19,7 +19,7 @@
 // their picks in. That is also the whole reach of the bug: the count-widening
 // kicked announcement (CR 702.33g) is always a card's sole group.
 //
-// It DOES walk the cast SUBJECTS (CR 715.3a/b, ADR 0120 §4): an Adventure or
+// It DOES walk the cast SUBJECTS (CR 716.3a/b, ADR 0120 §4): an Adventure or
 // split half announces its own requirement out of its own script, and a sweep
 // that only read the printed card would be blind to exactly the pairing the
 // engine had wrong before this issue's review round.
@@ -57,7 +57,7 @@ function sitesOf(card: ExpandedCardDefinition): Site[] {
             effects: card.effects,
         },
     ];
-    // CR 715.3a (ADR 0120 §4) — a cast whose SUBJECT is a different
+    // CR 716.3a (ADR 0120 §4) — a cast whose SUBJECT is a different
     // definition (an Adventure half, a split half) announces THAT
     // definition's requirement out of THAT definition's script. Those ids are
     // synthesized per mechanic rather than declared in `alternativeCosts`,

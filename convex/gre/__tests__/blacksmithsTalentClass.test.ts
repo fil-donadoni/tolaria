@@ -1,4 +1,4 @@
-// Blacksmith's Talent (CR 716.2a): level 3 grants double strike and haste to
+// Blacksmith's Talent (CR 717.2a): level 3 grants double strike and haste to
 // equipped creatures its controller controls, during that controller's turn
 // only (CR 301.5a "equipped creature", CR 613.1f layer 6). The
 // level-1 Sword token's "Equipped creature gets +1/+1" is a layer-7c buff on
@@ -75,7 +75,7 @@ function board(level: number, activePlayerId: "p1" | "p2"): GameState {
 const abilities = (state: GameState, id: string): string[] =>
     state.players[0].battlefield.find((c) => c.id === id)!.staticAbilities;
 
-describe("Blacksmith's Talent level 3 (CR 716.2a, CR 301.5a, CR 613.1f)", () => {
+describe("Blacksmith's Talent level 3 (CR 717.2a, CR 301.5a, CR 613.1f)", () => {
     it("grants double strike and haste to the equipped creature on its controller's turn", () => {
         withDefs(() => {
             const state = board(3, "p1");
@@ -131,7 +131,7 @@ describe("Sword token static (CR 613.4c)", () => {
     });
 });
 
-describe("Blacksmith's Talent level 2 trigger (CR 603.3d, CR 716.2a)", () => {
+describe("Blacksmith's Talent level 2 trigger (CR 603.3d, CR 717.2a)", () => {
     it("carries both target groups, the creature one optional, on a beginning-of-combat phase trigger", () => {
         withDefs(() => {
             const def = getDefinition(blacksmithsTalent().id);

@@ -1,4 +1,4 @@
-// Synthetic station cards (CR 702.184 / 721, issue #10528), shared by the GRE
+// Synthetic station cards (CR 702.184 / 722, issue #10528), shared by the GRE
 // and client wire tests. No station card ships in the catalogue yet (the Tron
 // cards are issues #10552, #10554, #10561), so these are the definitions the
 // mechanic's permanent tests run against.

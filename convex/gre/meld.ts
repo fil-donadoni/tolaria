@@ -1,4 +1,4 @@
-// CR 701.42 / 712.4 / 712.21 (ADR 0161) — the engine half of meld: one
+// CR 701.42 / 713.1 / 713.8 (ADR 0161) — the engine half of meld: one
 // melded permanent represented by two cards.
 //
 // A melded permanent is ONE `CardInstanceState`: it keeps the instance id of
@@ -10,10 +10,10 @@
 // "One card becomes two" happens in exactly two places:
 //   - leaving the battlefield (`splitMeldedPermanent`, called by the single
 //     departure funnel `removePermanentTo`): one permanent leaves, two cards
-//     arrive (CR 712.21), both stamped with `meldGroupId`;
+//     arrive (CR 713.8), both stamped with `meldGroupId`;
 //   - acting on what an effect found afterwards (`expandMeldGroup`): an
 //     effect that finds the new object finds both cards and the same action
-//     is taken on each (CR 712.21c). The finding stays ONE reference
+//     is taken on each (CR 713.8c). The finding stays ONE reference
 //     (`resolveObjectRef` keeps its single-selection signature), so an Op that
 //     asks a question asks it once (the Mimic Vat example).
 
@@ -35,7 +35,7 @@ const CARD_ZONES: readonly CardZone[] = [
 ];
 
 /** The printed (front-face) copiable values of `def` — what a card shows in
- *  every zone but a melded permanent (CR 712.8a). */
+ *  every zone but a melded permanent (CR 713.5a / 713.5b). */
 function frontValues(def: CardDefinition) {
     return {
         types: def.types.slice(),
@@ -46,19 +46,19 @@ function frontValues(def: CardDefinition) {
     };
 }
 
-/** CR 712.21 — split a melded permanent leaving the battlefield for
+/** CR 713.8 — split a melded permanent leaving the battlefield for
  *  `toZone` back into its two cards. `creature` (the departing object, which
  *  keeps the meld-ability half's instance id) becomes that half again in
  *  place; the OTHER card is returned as a fresh instance for the caller to
- *  put into ITS owner's `toZone` (CR 712.21a — "its owner's graveyard",
+ *  put into ITS owner's `toZone` (CR 713.8a — "its owner's graveyard",
  *  per card). Both carry `meldGroupId` = the departed permanent's id, the
- *  CR 712.21c handle. `undefined` (and `creature` untouched) for an ordinary
+ *  CR 713.8c handle. `undefined` (and `creature` untouched) for an ordinary
  *  permanent.
  *
  *  Runs AFTER the departure's LKI snapshot, so leave triggers see the one
- *  melded object (CR 712.21's Chittering Host: "whenever a creature dies"
+ *  melded object (CR 713.8's Chittering Host: "whenever a creature dies"
  *  triggers once). The destination is the one ALREADY rewritten by any
- *  replacement, which is CR 712.21d: one replacement applied to one card
+ *  replacement, which is CR 713.8d: one replacement applied to one card
  *  affects both. */
 export function splitMeldedPermanent(
     state: LayerStateView,
@@ -95,7 +95,7 @@ export function splitMeldedPermanent(
     };
 }
 
-/** CR 701.42a / 712.14c — turn two EXILED cards into one melded permanent
+/** CR 701.42a / 713.6 — turn two EXILED cards into one melded permanent
  *  presenting `holder`'s meld twin, ready to be put onto the battlefield by
  *  the caller's entry funnel. `holder` keeps its instance id; `partner`'s
  *  waits in `meldedFrom`. Returns `false` (both cards untouched, where they
@@ -153,9 +153,9 @@ function findCardInZones(
     return undefined;
 }
 
-/** CR 712.21c — the OTHER cards of `cardId`'s meld group still sitting
+/** CR 713.8c — the OTHER cards of `cardId`'s meld group still sitting
  *  together in the zone the split put them in (any owner's zone of that
- *  name: the two cards may have different owners, CR 712.21a). Empty for a
+ *  name: the two cards may have different owners, CR 713.8a). Empty for a
  *  card that is in no group, or whose partner has since moved on (a new
  *  object, CR 400.7). */
 export function meldGroupPartners(
@@ -170,7 +170,7 @@ export function meldGroupPartners(
     );
 }
 
-/** CR 712.21c — "If an effect can find the new object that a melded
+/** CR 713.8c — "If an effect can find the new object that a melded
  *  permanent becomes as it leaves the battlefield, it finds both cards. If
  *  that effect causes actions to be taken upon those cards, the same actions
  *  are taken upon each of them."
@@ -209,7 +209,7 @@ export function leaveMeldGroup(card: CardInstanceState): void {
     delete card.meldGroupId;
 }
 
-/** CR 712.21a / 712.21b — queue the arrangement of a split melded
+/** CR 713.8a / 713.8b — queue the arrangement of a split melded
  *  permanent's two cards when they landed TOGETHER in one player's
  *  graveyard, library or exile (two owners means two zones, each with one
  *  card: nothing to arrange). The graveyard and library are arranged by
@@ -285,7 +285,7 @@ export function raiseMeldArrangement(state: GameState): boolean {
     return false;
 }
 
-/** CR 712.21a / 712.21b — commit the head `meld-arrange` choice: `topId`
+/** CR 713.8a / 713.8b — commit the head `meld-arrange` choice: `topId`
  *  goes directly above its partner (the end of the zone array is its top, and
  *  in exile the later timestamp). Pops the choice and its queue entry. */
 export function applyMeldArrangement(state: GameState, topId: string): void {

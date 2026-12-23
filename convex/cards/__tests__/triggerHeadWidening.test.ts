@@ -1063,7 +1063,7 @@ const CASES: readonly Case[] = [
         ],
     },
     {
-        name: "counter-added: the placement crosses a listed count (CR 714.2b)",
+        name: "counter-added: the placement crosses a listed count (CR 715.2b)",
         head: {
             kind: "counter-added",
             scope: "self",

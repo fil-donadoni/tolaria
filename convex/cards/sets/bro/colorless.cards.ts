@@ -52,7 +52,7 @@ export const haywireMite = defineCard(() => ({
 }));
 
 // The Mightstone and Weakstone — {5} Legendary Artifact — Powerstone, the half
-// of the Urza meld pair that carries no meld ability (CR 712.4a).
+// of the Urza meld pair that carries no meld ability (CR 713.1a).
 export const theMightstoneAndWeakstone = defineCard(() => ({
     id: "02aea379-b444-46a3-82f4-3038f698d4f4",
     name: "The Mightstone and Weakstone",
@@ -113,7 +113,7 @@ export const theMightstoneAndWeakstone = defineCard(() => ({
 }));
 
 // Phyrexian Dragon Engine — {3} Artifact Creature — Phyrexian Dragon, 2/2, the
-// half of the Mishra meld pair that carries no meld ability (CR 712.4a).
+// half of the Mishra meld pair that carries no meld ability (CR 713.1a).
 // "Double strike. When this creature enters from your graveyard, you may discard
 // your hand. If you do, draw three cards. Unearth {3}{R}{R}"
 // The trigger fires on the `PERMANENT_ENTERED.enteredFromGraveyard`

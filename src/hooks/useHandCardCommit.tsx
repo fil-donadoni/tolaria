@@ -294,7 +294,7 @@ export function useHandCardCommit(
                     gameId,
                     playerId,
                     cardInstanceId: cardInstance.id,
-                    // CR 712.12 (ADR 0122 §2) — the face chosen before the
+                    // CR 712.9 (ADR 0122 §2) — the face chosen before the
                     // card is put onto the battlefield. Omitted for the front
                     // face so an ordinary land play sends exactly the argument
                     // set it always did; the server re-derives the legal face

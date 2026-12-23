@@ -325,7 +325,7 @@ describe("counter-gated materialized statics must declare dependsOnCounters (CR 
         const stray: string[] = [];
 
         for (const card of getAllCards()) {
-            // CR 721.2a — a striation's static is in force only "as long as
+            // CR 722.2a — a striation's static is in force only "as long as
             // this permanent has N or more charge counters on it": the gate
             // `expandStationThresholds` wraps it in reads the source's charge
             // counters by construction, behind a helper this source scan

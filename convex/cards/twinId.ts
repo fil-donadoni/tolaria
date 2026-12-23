@@ -5,7 +5,7 @@
 // half is a real object with its own characteristics while it is on the stack,
 // and CR says the printed card is still ONE card everywhere else.
 //
-//   * CR 715.2 / 722.2 — the inset spell (Adventure, prepare), ADR 0120,
+//   * CR 716.2 / 723.2 — the inset spell (Adventure, prepare), ADR 0120,
 //     `${parentId}#adventure` / `${parentId}#prepare`;
 //   * CR 709.3b — a split card's chosen half ("while on the stack, only the
 //     characteristics of the half being cast exist"), ADR 0121,
@@ -31,13 +31,13 @@ export function twinDefinitionId(parentId: string, suffix: string): string {
 }
 
 /** `true` when `cardId` names a HALF rather than a printed card — an inset
- *  spell's twin (CR 715.2) or a split card's half (CR 709.3b) alike. */
+ *  spell's twin (CR 716.2) or a split card's half (CR 709.3b) alike. */
 export function isTwinDefinitionId(cardId: string): boolean {
     return cardId.includes(TWIN_ID_SEPARATOR);
 }
 
 /** The id of the printed card a twin id belongs to — the identity the object
- *  reverts to the moment it stops being on the stack as that half (CR 715.4 /
+ *  reverts to the moment it stops being on the stack as that half (CR 716.4 /
  *  CR 709.4). `undefined` for an ordinary card id. */
 export function parentIdOfTwin(cardId: string): string | undefined {
     const at = cardId.indexOf(TWIN_ID_SEPARATOR);

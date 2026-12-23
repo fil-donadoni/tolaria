@@ -1,11 +1,11 @@
 // Issue #9541 — `createsTurnControl`, the guard that keeps the standing-spend
 // hold out of an activation that buys another player's next turn.
 //
-// CR 723.1: "Some cards allow a player to control another player during that
+// CR 724.1: "Some cards allow a player to control another player during that
 // player's next turn." The effect is pending until that turn begins, and
 // `evaluate` reads no pending `turnControls` entry, so the hold rule's one-ply
 // probe cannot see what the activation buys: the predicate tells the rule to
-// stand aside. CR 723.9: control of yourself changes nothing, so it does not
+// stand aside. CR 724.9: control of yourself changes nothing, so it does not
 // count.
 
 import { describe, expect, it } from "vitest";
@@ -56,7 +56,7 @@ function setup() {
     return { state, bot, opp, moves, activationAt };
 }
 
-describe("createsTurnControl (issue #9541, CR 723.1)", () => {
+describe("createsTurnControl (issue #9541, CR 724.1)", () => {
     it("is true for an activation that gives the Bot control of the opponent's next turn", () => {
         const { state, bot, opp, activationAt } = setup();
         expect(
@@ -69,7 +69,7 @@ describe("createsTurnControl (issue #9541, CR 723.1)", () => {
         ).toBe(true);
     });
 
-    it("is false when the Bot targets itself (CR 723.9)", () => {
+    it("is false when the Bot targets itself (CR 724.9)", () => {
         const { state, bot, activationAt } = setup();
         expect(
             createsTurnControl(

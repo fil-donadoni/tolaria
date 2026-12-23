@@ -800,7 +800,7 @@ const GENERATORS: Readonly<
             objects(w, { id: "permanentId", ctrl: "controllerId" }),
             values("side", ["left", "right"]),
         ]),
-    // CR 716.2a — a Class gained a level (level / previousLevel transition).
+    // CR 717.2a — a Class gained a level (level / previousLevel transition).
     LEVEL_GAINED: (w) =>
         grid(
             w,

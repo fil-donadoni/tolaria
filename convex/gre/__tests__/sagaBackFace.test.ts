@@ -1,4 +1,4 @@
-// A Saga on the BACK face of a nonmodal double-faced card (CR 712.8e, CR 714,
+// A Saga on the BACK face of a nonmodal double-faced card (CR 712.6d, CR 715,
 // issue #8338). The Elesh Norn // The Argent Etchings shape: exile the front
 // face, return it transformed, and it enters as a Saga.
 //
@@ -114,7 +114,7 @@ const stackedChapter = (state: GameState, chapters: number[]) =>
         (i) => i.triggeredAbilityId === chapterAbilityId(chapters)
     );
 
-describe("a permanent entering with a Saga back face up (CR 712.14a, CR 714.3a)", () => {
+describe("a permanent entering with a Saga back face up (CR 712.11a, CR 715.3a)", () => {
     it("enters with its lore counter and fires chapter I", () => {
         const { state, saga } = enterTransformed();
         expect(saga.transformed).toBe(true);
@@ -128,7 +128,7 @@ describe("a permanent entering with a Saga back face up (CR 712.14a, CR 714.3a)"
         expect(state.players[0].hand.length).toBe(handBefore + 1);
     });
 
-    it("advances at precombat main and fires the next chapter (CR 714.3c, CR 714.2b)", () => {
+    it("advances at precombat main and fires the next chapter (CR 715.3c, CR 715.2b)", () => {
         const { state, saga } = enterTransformed({
             phase: "DRAW",
             priorityPlayerId: "p1",
@@ -141,8 +141,8 @@ describe("a permanent entering with a Saga back face up (CR 712.14a, CR 714.3a)"
     });
 });
 
-describe("the CR 714.4 sacrifice applies to a back-face Saga", () => {
-    it("reads the final chapter off the face, waits for it, then sacrifices (CR 714.2d, CR 712.8a)", () => {
+describe("the CR 715.4 sacrifice applies to a back-face Saga", () => {
+    it("reads the final chapter off the face, waits for it, then sacrifices (CR 715.2d, CR 712.6a)", () => {
         const { state, saga } = enterTransformed({
             phase: "DRAW",
             priorityPlayerId: "p1",
@@ -158,7 +158,7 @@ describe("the CR 714.4 sacrifice applies to a back-face Saga", () => {
         resolveTopOfStack(state);
         checkStateBasedActions(state);
         expect(state.players[0].battlefield).not.toContain(saga);
-        // CR 712.8a — it lands as its front face.
+        // CR 712.6a — it lands as its front face.
         const buried = state.players[0].graveyard.find(
             (c) => c.id === saga.id
         )!;
@@ -167,8 +167,8 @@ describe("the CR 714.4 sacrifice applies to a back-face Saga", () => {
     });
 });
 
-describe("transforming in place is not entering (CR 701.27, CR 714.3a)", () => {
-    it("gets no entry counter, then advances at precombat main (CR 714.3c)", () => {
+describe("transforming in place is not entering (CR 701.27, CR 715.3a)", () => {
+    it("gets no entry counter, then advances at precombat main (CR 715.3c)", () => {
         const { state, front } = boardWithFront({
             phase: "DRAW",
             priorityPlayerId: "p1",
@@ -184,7 +184,7 @@ describe("transforming in place is not entering (CR 701.27, CR 714.3a)", () => {
     });
 });
 
-describe("the face's id carries its chapters (CR 712.8e, ADR 0067)", () => {
+describe("the face's id carries its chapters (CR 712.6d, ADR 0067)", () => {
     // A client (or a cold isolate) holds nothing but the wire id: no printed
     // card, no registration. A fresh face so no earlier test registered this id.
     it("a cold decode is a whole Saga: triggers, entry lore counter, final chapter", () => {
@@ -201,7 +201,7 @@ describe("the face's id carries its chapters (CR 712.8e, ADR 0067)", () => {
         ]);
     });
 
-    it("two faces differing only in a chapter's script get two ids (CR 714.2)", () => {
+    it("two faces differing only in a chapter's script get two ids (CR 715.2)", () => {
         const other: ExpandedCardBackFace = {
             ...BACK_FACE,
             chapterAbilities: [
@@ -227,7 +227,7 @@ describe("the face's id carries its chapters (CR 712.8e, ADR 0067)", () => {
         expect(id.split("|")).toHaveLength(16);
     });
 
-    it("projects the Saga with its lore counter, identically to both viewers (CR 712.6)", () => {
+    it("projects the Saga with its lore counter, identically to both viewers (CR 712.4)", () => {
         const { state, saga } = enterTransformed();
         for (const viewerId of ["p1", "p2"]) {
             const slim = projectPublicState(

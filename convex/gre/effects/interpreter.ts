@@ -2062,7 +2062,7 @@ function matchesCardFilter(
     card: {
         name?: string;
         types: readonly string[];
-        // CR 709.3a / 712.11c / 715.3a — the types of each spell the card can
+        // CR 709.3a / 712.8c / 716.3a — the types of each spell the card can
         // be cast as, for `castFaceType`. Absent on a shape with no such
         // slot: fails CLOSED below.
         faceTypes?: readonly (readonly string[])[];
@@ -2112,7 +2112,7 @@ function matchesCardFilter(
                 : resolveNameRef(ctx, filter.name.ref);
         if (wanted === undefined || card.name !== wanted) return false;
     }
-    // CR 709.3a / 712.11c / 715.3a — "an instant or sorcery spell" is asked of
+    // CR 709.3a / 712.8c / 716.3a — "an instant or sorcery spell" is asked of
     // each spell the card can be cast as, not of its printed type line.
     const castFaceTypes = asFilterArray(filter.castFaceType);
     if (
@@ -2785,7 +2785,7 @@ function resolveObjectRef(
     ref: EffectObjectSelector
 ): TargetSelection | undefined {
     if ("target" in ref) return ctx.targets[ref.target];
-    // CR 712.21c (ADR 0161) — a meld-group partner `withMeldGroup` is acting
+    // CR 713.8c (ADR 0161) — a meld-group partner `withMeldGroup` is acting
     // on, in whatever zone the split put it.
     const meldPartner = MELD_PARTNER_SELECTIONS.get(ctx)?.get(ref.ref);
     if (meldPartner) return meldPartner;
@@ -4463,7 +4463,7 @@ export const OP_EXECUTORS: {
         }
         ctx.takeExtraTurn(playerId);
     },
-    // CR 723.1 (issue #8446) — the controller gains control of `player`
+    // CR 724.1 (issue #8446) — the controller gains control of `player`
     // during that player's next turn. Skipped when the player cannot be
     // resolved (CR 608.2b).
     controlNextTurn(ctx, op) {
@@ -5029,7 +5029,7 @@ export const OP_EXECUTORS: {
     // cast it for {2} rather than its mana cost while it stays exiled. A card
     // already in exile before the move is a target that left (CR 608.2b), not
     // one this exiled; a token or a copy leaves no card to grant (CR 111.7, CR
-    // 707.10a). A melded permanent is two cards exiled this way (CR 712.21e).
+    // 707.10a). A melded permanent is two cards exiled this way (CR 713.8e).
     airbend(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
         // no-op (CR 608.2b): the object is gone or no longer legal.
@@ -5904,7 +5904,7 @@ export const OP_EXECUTORS: {
             if (removed > 0) ctx.addCounter(onto, kind, removed);
         }
     },
-    // CR 716.2a (issue #3234) — "this Class's level becomes N". A thin
+    // CR 717.2a (issue #3234) — "this Class's level becomes N". A thin
     // declarative skin over `SpellContext.setLevel`, ONE execution path
     // (ADR 0045). Skipped when the target is gone (CR 608.2b —
     // `resolveObjectRef` returns undefined); the primitive itself refuses a
@@ -5940,10 +5940,10 @@ export const OP_EXECUTORS: {
         if (!target) return;
         ctx.becomeSaddled(target);
     },
-    // CR 722.3a (issue #3689) — "<this permanent> becomes prepared". A thin
+    // CR 723.3a (issue #3689) — "<this permanent> becomes prepared". A thin
     // adapter over `SpellContext.becomePrepared`, the seam "enters prepared"
-    // uses: CR 722.3a's refusals (no prepare spell, already prepared) are a
-    // silent no-op there, and the CR 722.3c exiled copy is made in the same
+    // uses: CR 723.3a's refusals (no prepare spell, already prepared) are a
+    // silent no-op there, and the CR 723.3c exiled copy is made in the same
     // act. Skipped when the permanent is gone (CR 608.2b).
     becomePrepared(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
@@ -7731,7 +7731,7 @@ export const OP_EXECUTORS: {
     },
     // CR 701.27 / 712 (issue #1210, ADR 0067) — transform a permanent. A thin
     // declarative skin over the single SpellContext primitive `transform`,
-    // ONE execution path (ADR 0045). CR 712.8a — the SAME toggle flips
+    // ONE execution path (ADR 0045). CR 712.6a — the SAME toggle flips
     // either direction (front → back / back → front), so a card never needs
     // two Ops. Skipped when the target is gone (CR 608.2b —
     // `resolveObjectRef` returns undefined); the primitive itself also
@@ -7747,7 +7747,7 @@ export const OP_EXECUTORS: {
     // flip-walker template). A thin declarative skin over the single
     // SpellContext primitive `exileAndReturnTransformed`, ONE execution path
     // (ADR 0045). The SIBLING of `transform` above — that one flips a
-    // permanent in place (same object, CR 712.8a), this one makes a NEW object
+    // permanent in place (same object, CR 712.6a), this one makes a NEW object
     // via two real zone changes (CR 400.7). Skipped when the target is gone
     // (CR 608.2b — `resolveObjectRef` returns undefined).
     exileAndReturnTransformed(ctx, op) {
@@ -7766,7 +7766,7 @@ export const OP_EXECUTORS: {
                 : resolvePlayerRef(ctx, op.controller);
         ctx.exileAndReturnTransformed(target, controllerId);
     },
-    // CR 701.42a / 712.4a (issue #3341, ADR 0161) — "If you both own and control
+    // CR 701.42a / 713.1a (issue #3341, ADR 0161) — "If you both own and control
     // <this> and <partner>, exile them, then meld them". The condition is read
     // on resolution: false, or no counterpart, exiles nothing. A token copy
     // passes it (a token has an owner), which is how CR 701.42c's exile-and-stay
@@ -8252,7 +8252,7 @@ export const OP_EXECUTORS: {
         if (ownerId === undefined) return;
         ctx.createEmblem(op.emblem, ownerId);
     },
-    // CR 720.2 (issue #1199) — crown a player the monarch. A thin declarative
+    // CR 726.1 (issue #1199) — crown a player the monarch. A thin declarative
     // skin over the single SpellContext primitive `becomeMonarch`, ONE
     // execution path (ADR 0045). Skipped when the player ref cannot be
     // resolved (CR 608.2b).
@@ -9790,7 +9790,7 @@ export const OP_EXECUTORS: {
     },
 };
 
-/** CR 712.21c (ADR 0161) — the Ops that ACT on an object an Effect Script
+/** CR 713.8c (ADR 0161) — the Ops that ACT on an object an Effect Script
  *  found through a reference (`resolveObjectRef`), each with how a split
  *  melded permanent's second card reaches it:
  *
@@ -9817,7 +9817,7 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     moveZone: "expands",
     exile: "expands",
     // Copying reads the copiable values of ONE object (CR 707.2); it takes no
-    // action upon the cards, so CR 712.21c's "same actions … upon each" has
+    // action upon the cards, so CR 713.8c's "same actions … upon each" has
     // nothing to repeat.
     becomeCopy: COPIES_ONE_OBJECT,
     createTokenCopy: COPIES_ONE_OBJECT,
@@ -9826,7 +9826,7 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     delayedTrigger:
         "captures the reference only; the delayed body's own Ops act and expand",
     airbend:
-        "exiles the object through the move that takes both cards, then grants each itself (CR 712.21e)",
+        "exiles the object through the move that takes both cards, then grants each itself (CR 713.8e)",
     addCardType: BATTLEFIELD_ONLY,
     addSubtype: BATTLEFIELD_ONLY,
     animate: BATTLEFIELD_ONLY,
@@ -9870,7 +9870,7 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     // selector): a battlefield permanent, where a melded permanent is ONE
     // object (CR 701.42a), and the single graveyard card the player chose —
     // never a reference an earlier effect found, so there is no second card
-    // for CR 712.21c to reach.
+    // for CR 713.8c to reach.
     sacrificeAndReturn:
         "acts on two announced target slots only, never on an object an earlier effect found",
     setBasePT: BATTLEFIELD_ONLY,
@@ -9886,12 +9886,12 @@ export const MELD_GROUP_DISPOSITION: Readonly<
 };
 
 /** Wraps an object-acting executor so it acts on every card of the meld
- *  group its reference finds (CR 712.21c): the group is read BEFORE the
+ *  group its reference finds (CR 713.8c): the group is read BEFORE the
  *  first action (which moves the found card, making the next lookup
  *  stale), then the SAME Op runs once more per partner card through a
  *  scratch binding — "the same actions are taken upon each of them". The
  *  finding stays ONE reference and the Op's own `bind` captures the first
- *  card only, so nothing asks its question twice (CR 712.21c's Mimic Vat
+ *  card only, so nothing asks its question twice (CR 713.8c's Mimic Vat
  *  example: one choice, both cards). A target slot never expands: a
  *  target is chosen, never "found" as the new object. An action that
  *  suspends for a choice is not repeated. */
@@ -11535,9 +11535,9 @@ function runCastDuringResolution(
         sourceZone
     );
 
-    // CR 709.3 / 712.11b / 715.3 — the faces this cast can announce. An
+    // CR 709.3 / 712.8b / 716.3 — the faces this cast can announce. An
     // alternative cost (a card's own miracle, CR 702.94a) is an ability of the
-    // printed card, which no other face has (CR 712.11c), so it offers none.
+    // printed card, which no other face has (CR 712.8c), so it offers none.
     // CR 406.3b — "if that spell's mana value is N or less" is a quality of
     // the RESULTING spell: each face answers it alone, the printed one below.
     const manaValueBelow =
@@ -11555,7 +11555,7 @@ function runCastDuringResolution(
                   spellTypes: op.spellTypes,
               })
             : [];
-    // CR 709.3a / 712.11c / 715.3a — a permission naming spell types asks the
+    // CR 709.3a / 712.8c / 716.3a — a permission naming spell types asks the
     // printed face too, by its own types; one naming a mana value, by its own.
     const printedCastable = ctx.getChosenCardCastable(
         playerId,
@@ -11708,7 +11708,7 @@ function runCastDuringResolution(
         return;
     }
 
-    // CR 709.3 / 712.11b / 715.3 — the face announced in the offer, or asked
+    // CR 709.3 / 712.8b / 716.3 — the face announced in the offer, or asked
     // now for a hidden card's accepted offer and for an accept row whose printed
     // cast is not legal.
     let faceId = announcedInOffer ? decision : undefined;
@@ -11853,7 +11853,7 @@ function runCastAnyNumber(
         });
         if (pick === undefined) return "suspend";
         if (!remaining.includes(pick)) return undefined; // stop
-        // CR 709.3 / 712.11b / 715.3 — the rows above name cards; which face of
+        // CR 709.3 / 712.8b / 716.3 — the rows above name cards; which face of
         // the picked one is cast is its own announcement.
         const face = ctx.requestCastFace({
             chooserId: playerId,
@@ -11905,7 +11905,7 @@ function castPickedCard(
     free: boolean | undefined,
     idSuffix: string,
     alternativeCost?: ManaCost,
-    /** CR 709.3 / 712.11b / 715.3 — the announced face; every question below
+    /** CR 709.3 / 712.8b / 716.3 — the announced face; every question below
      *  is asked of that subject alone. Omitted = the printed cast. */
     faceId?: string,
     /** CR 614.1a — the Op's "exile it instead" rider. */

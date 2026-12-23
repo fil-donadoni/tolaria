@@ -422,7 +422,7 @@ export const SCENARIO_JSON_SCHEMA = {
             description:
                 "Who took the game's first turn, the seat on the play. Omit unless the description says who is on the play or on the draw.",
         },
-        // CR 723.1 (issue #8446) — "your opponent controls your turn" is a
+        // CR 724.1 (issue #8446) — "your opponent controls your turn" is a
         // board a description can ask for, and the only way to get it.
         turnControl: {
             type: "object",
@@ -496,7 +496,7 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // effect (Channel), the same way.
     grantedAbilities:
         "a player-granted ability is left behind by a resolved effect — captured, never generated",
-    // CR 114.2 / 725.1 / 702.131c — an emblem, the monarch and the city's
+    // CR 114.2 / 726.1 / 702.131c — an emblem, the monarch and the city's
     // blessing are each left behind by a resolved effect (a planeswalker's
     // ability, a monarch card, ten permanents and Ascend), and the watch names
     // the card a Palace Jailer exiled: captured, never generated.
@@ -527,7 +527,7 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "a player restriction is left behind by a resolved effect — captured, never generated",
     maxHandSizeOverride:
         "a player-scoped hand size override is left behind by a resolved effect — captured, never generated",
-    // CR 117.3c / 732.1a / 614.1a / 603.3b — how a seat asked the engine to
+    // CR 117.3c / 733.1a / 614.1a / 603.3b — how a seat asked the engine to
     // act for it: a client's auto-pass intents, preferences and orderings,
     // which no card on the board implies.
     singleShotAutoPass:

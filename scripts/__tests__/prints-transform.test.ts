@@ -160,7 +160,7 @@ describe("buildCardPrintRow — token link + fallback", () => {
         ]);
     });
 
-    // CR 725 — the Monarch is a token-layout card Scryfall tags `combo_piece`.
+    // CR 726 — the Monarch is a token-layout card Scryfall tags `combo_piece`.
     // A card that grants it carries its set-themed marker like a token does
     // (issue #1305), so the name-gated designation markers are kept.
     it("keeps a state-designation marker (The Monarch) tagged combo_piece", () => {

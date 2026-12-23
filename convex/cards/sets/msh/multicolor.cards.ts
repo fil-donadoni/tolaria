@@ -12,7 +12,7 @@ const JENNIFER_WALTERS_ID = "61237530-ad49-469c-a952-67c92315708e";
 // Jennifer Walters // The Sensational She-Hulk — {1}{W} Legendary Creature —
 // Human Advisor Hero, 2/3 // {3}{G}{W}{W} Legendary Creature — Gamma Hero, 6/6.
 // A MODAL double-faced card (CR 712.3): the back face is CAST for its own cost
-// (CR 712.11b, issue #7200), and the front also carries a printed "Transform"
+// (CR 712.8b, issue #7200), and the front also carries a printed "Transform"
 // ability, which the engine turns over through the same registered twin
 // (`gre/transform.ts`).
 //

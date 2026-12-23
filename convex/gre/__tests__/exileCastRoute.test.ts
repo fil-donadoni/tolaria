@@ -361,7 +361,7 @@ describe("Warp keeps its permission beside a grant (CR 702.185a)", () => {
     });
 });
 
-describe("the Adventure rider binds its own grant only (CR 715.3d)", () => {
+describe("the Adventure rider binds its own grant only (CR 716.3d)", () => {
     function borrowerUnderRider(): GameState {
         const state = board(BORROWER, ISLAND, 4);
         const card = subject(state);

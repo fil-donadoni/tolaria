@@ -62,7 +62,7 @@ export function instanceName(state: GameState, id: string): string {
     return c ? cardName(c) : id;
 }
 
-/** CR 712.12 — the name a `play-land` Move puts onto the battlefield: the
+/** CR 712.9 — the name a `play-land` Move puts onto the battlefield: the
  *  chosen FACE's, which for every land that is not modal is the card's own. */
 function playLandMoveName(
     state: GameState,
@@ -415,7 +415,7 @@ export function describeMove(
                       .map((t) => targetLabel(state, t, nameOf))
                       .join(", ")}`;
         case "play-land":
-            // CR 712.12 — a modal land play names the FACE that enters, not
+            // CR 712.9 — a modal land play names the FACE that enters, not
             // the card in hand: "play Sink into Stupor" and "play Soporific
             // Springs" are two different lines, and a trace that printed the
             // same string for both would make the `land // land` pair
@@ -509,7 +509,7 @@ export function describeMove(
                 : `mana from ${source}`;
         }
         case "repeat-loop": {
-            // CR 732.2a — the loop named by its opening activation's source.
+            // CR 733.2a — the loop named by its opening activation's source.
             const opening = move.steps[0];
             const source =
                 opening?.kind === "activate-ability"
@@ -518,7 +518,7 @@ export function describeMove(
             return `repeat loop ×${move.repetitions}${source}`;
         }
         case "shortcut-response":
-            // CR 732.2b — accept, or the repetition where this seat acts.
+            // CR 733.2b — accept, or the repetition where this seat acts.
             return move.deviateAt === undefined
                 ? "accept shortcut"
                 : `shortcut: act at repetition ${move.deviateAt}`;

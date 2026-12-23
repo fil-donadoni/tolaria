@@ -19,7 +19,7 @@ import { defineCard } from "../../types";
 //     types" modifies the copiable subtypes: `additionalSubtypes`.
 //   - Declining (or controlling no other creature) leaves the printed 0/0,
 //     which dies to SBA (CR 704.5f).
-//   - CR 712.12 — a modal DFC: the back is a land that is only ever played
+//   - CR 712.9 — a modal DFC: the back is a land that is only ever played
 //     (`kind: "modal"`, no manaCost), entering tapped.
 //
 // hand-tail: You may have this creature enter as a copy of a creature you control, except it's a Shapeshifter Rogue in addition to its other types. (#10508)

@@ -1,5 +1,5 @@
 /**
- * Issue #9541: the Bot seeks a Turn Control (CR 723.1, ADR 0181). The two
+ * Issue #9541: the Bot seeks a Turn Control (CR 724.1, ADR 0181). The two
  * Mindslaver twins (take / keep) are the blade suite's entries; this
  * file runs them alone, one case per seed, so a proof-of-failure finishes in
  * seconds rather than a blade shard.

@@ -993,7 +993,7 @@ const KEYWORD_COUNTER_ARTIFACT: CardDefinition = {
  *  spell-resolution / play-a-land sites run the trigger scan before returning,
  *  which DRAINS it. On those sites an empty queue proves nothing, so the
  *  announcement is asserted where it is observable instead — through its
- *  consequence, the Saga's chapter I trigger (CR 714.2b), in both directions. */
+ *  consequence, the Saga's chapter I trigger (CR 715.2b), in both directions. */
 const counterAddedEventsFor = (state: GameState, instanceId: string) =>
     (state.pendingEvents ?? []).filter(
         (e) => e.type === "COUNTER_ADDED" && e.instanceId === instanceId
@@ -1185,10 +1185,10 @@ describe("ability-loss suppresses entry counters (CR 614.1c + 613.1f, issue #188
         });
     });
 
-    describe("a SAGA entering under ability-loss (CR 714.3a + 613.1f)", () => {
-        // 714.3a ("this Saga enters with a lore counter on it") is an ability,
+    describe("a SAGA entering under ability-loss (CR 715.3a + 613.1f)", () => {
+        // 715.3a ("this Saga enters with a lore counter on it") is an ability,
         // so a Saga entering while Humility is already out gets ZERO lore
-        // counters — and, per the 2026 CR 714.3c / 714.4 gates (both already
+        // counters — and, per the 2026 CR 715.3c / 715.4 gates (both already
         // conditioned on having one or more chapter abilities), then persists
         // INERT: never advanced, never sacrificed.
         function castHistoryOfBenalia(battlefield: CardInstanceState[]) {
@@ -1211,7 +1211,7 @@ describe("ability-loss suppresses entry counters (CR 614.1c + 613.1f, issue #188
             ).toEqual([]);
         });
 
-        it("stays on the battlefield, inert (CR 714.4 does not sacrifice it)", () => {
+        it("stays on the battlefield, inert (CR 715.4 does not sacrifice it)", () => {
             const { state, saga } = castHistoryOfBenalia([humilityInstance()]);
             expect(checkSagaSacrificeSBA(state)).toBe(false);
             checkStateBasedActions(state);

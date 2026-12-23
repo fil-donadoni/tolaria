@@ -3,7 +3,7 @@
 ## Status
 
 accepted (2026-10-31; PRD #3227's five design calls, issue #3341; amends [ADR 0041][adr-0041]'s
-out-of-scope clause for the meld layout, the last double-faced layout in that
+out-of-scope clause for the meld layout, the last two-faced layout in that
 bucket; extends [ADR 0120][adr-0120]'s twin-definition mechanism and
 [ADR 0122][adr-0122]'s `CardBackFace.kind`). PRD #3227 and issue #3341 call
 this record "ADR 0123"; that number went to the Room record, so meld takes the
@@ -15,27 +15,27 @@ the Urza pair. The Mechanics Registry's Meld row is `implemented`.
 
 ## Context
 
-`bun run cr 701.42` / `bun run cr 712`:
+`bun run cr 701.42` / `bun run cr 713`:
 
 - **701.42a** — "To meld the two cards in a meld pair, put them onto the
   battlefield with their back faces up and combined. The resulting permanent
   is a single object represented by two cards."
 - **701.42b / 701.42c** — only two cards of the same pair meld; tokens never
   do; objects that can't be melded "stay in their current zone".
-- **712.4b / 712.4c** — the back faces exist only to give the melded permanent
+- **713.1b / 713.1c** — the back faces exist only to give the melded permanent
   its characteristics; meld cards "cannot be transformed … Any instructions to
   do so are ignored."
-- **712.8g** — the melded permanent has only the combined back face's
+- **713.5c** — the melded permanent has only the combined back face's
   characteristics; its mana value is the SUM of its front faces'; a copy of it
   has mana value 0.
-- **712.21, 712.21a–e** — one permanent leaves, two cards arrive (each to its
+- **713.8, 713.8a–e** — one permanent leaves, two cards arrive (each to its
   owner's zone); the owner arranges them in a graveyard or library, the
   exiling player orders them in exile; an effect that finds the new object
   finds both cards and acts on each; one replacement applied to one card
   affects both; one object moved, two cards moved.
 
 The engine's invariant is one card = one `CardInstanceState`. CR 701.42a asks
-for one object represented by two cards, and 712.21e makes the difference
+for one object represented by two cards, and 713.8e makes the difference
 observable.
 
 ## Decision
@@ -67,7 +67,7 @@ declaration rather than through a special case.
 Each half's combined back face is registered as a twin under
 `${parentId}#meld` at the ADR 0120 §2 seam (`preloadDefinitions`). It is
 outside `allCards`, so deck legality, the Limited pool, `check:index` and
-`getAllCardNames` never see a third card (CR 712.4b). The twin carries no mana
+`getAllCardNames` never see a third card (CR 713.1b). The twin carries no mana
 cost. Its art is the FRONT image of `backFace.imagePrintId`, because Scryfall
 publishes the combined face as a card of its own.
 
@@ -78,7 +78,7 @@ have fallen into the token bucket.
 
 Rejected: a central pair table (ADR 0102 forbids per-card registries).
 
-### 3. CR 712.4c and 712.8g are definition facts, read where they already are
+### 3. CR 713.1c and 713.5c are definition facts, read where they already are
 
 - `transformPermanent`, `stampBackFaceForEntry` and `backFaceDefinitionIdOf`
   refuse a meld card. A "return it transformed" puts it back front face up.
@@ -98,20 +98,20 @@ single battlefield-departure funnel):
 - It runs after the LKI snapshots, so the leave events describe ONE object
   (Chittering Host's "whenever a creature dies" triggers once).
 - It runs on the destination that replacements have already rewritten. That is
-  CR 712.21d: one replacement moves both cards.
+  CR 713.8d: one replacement moves both cards.
 - The leading card becomes itself again in place. The other card is
-  materialised with its own id and print pin into ITS owner's zone (712.21a).
+  materialised with its own id and print pin into ITS owner's zone (713.8a).
 - Both cards carry `meldGroupId`.
-- The library and exile card events count two cards (712.21e).
+- The library and exile card events count two cards (713.8e).
 
 **Acting** (`expandMeldGroup` via `withMeldGroup`, `gre/effects/
 interpreter.ts`): `resolveObjectRef` keeps its single-selection signature, so
-FINDING is one reference and a question is asked once (CR 712.21c's Mimic Vat
+FINDING is one reference and a question is asked once (CR 713.8c's Mimic Vat
 example). An object-acting Op whose reference found a card of a group acts
 once more per partner, through a scratch binding. A target slot never
 expands: a target is chosen, never "found" as the new object. Flickerwisp's
 delayed return therefore returns both cards, each as its own permanent, front
-face up (CR 712.14).
+face up (CR 713.5b).
 
 The rule is enforced mechanically. `MELD_GROUP_DISPOSITION` adjudicates every
 executor whose source calls `resolveObjectRef(`, as `"expands"` or with a
@@ -120,7 +120,7 @@ a new object-acting Op reds until it is adjudicated.
 
 The partner is handed to the executor as a RESOLVED selection, so it is
 acted on in whatever zone it lies — a graveyard card found off the departure
-event (CR 712.21c's False Demise example) as much as an exiled one. A
+event (CR 713.8c's False Demise example) as much as an exiled one. A
 `forEach` member (`$each`) never expands: the sweep finds each card as its own
 member. The census reads executor source, so a primitive with its OWN return
 leg is invisible to it: `exileWithAttachments` (the "until this leaves"
@@ -135,7 +135,7 @@ compiles green and drops the second card.
 When both cards land in one player's graveyard, library or exile, the
 arrangement is queued (`GameState.pendingMeldArrangements`). The owner
 arranges a graveyard or library; the player who exiled the permanent orders an
-exile (712.21b, the exception to 613.7m). The SBA sweep raises the
+exile (713.8b, the exception to 613.7m). The SBA sweep raises the
 arrangement at its settle point as a `meld-arrange` zone pick: of two cards,
 choosing the top one is the whole order. This is the `legend-keep` shape:
 stackless, committed by `finalizeMeldArrangement`, which re-runs the sweep.
@@ -192,7 +192,7 @@ the first pays for an ability.
 
 ## Consequences
 
-- Noted, not built: CR 712.21's "whenever a card is put into a graveyard from
+- Noted, not built: CR 713.8's "whenever a card is put into a graveyard from
   anywhere" triggering TWICE. The engine has no per-card event for a
   battlefield-to-graveyard move (those triggers read `CREATURE_DIED`), so a
   melded CREATURE would trigger them once. Unreachable for the Urza pair (a
@@ -201,10 +201,10 @@ the first pays for an ability.
 
 - `meld.test.ts` remains the capability test, run with a test-only pair
   registered through the real seam; `meldOp.test.ts` runs the shipped pair.
-- CR 712.19 (a player may choose the combined back face's name) shipped
+- CR 713.9 (a player may choose the combined back face's name) shipped
   beside this ADR in issue #7640: the name-choice DOMAIN
   (`chooseableDomainNamesOf`) widens while the object-name predicate
-  (`chooseableNamesOf`) does not, because CR 712.4b denies a meld card in hand
+  (`chooseableNamesOf`) does not, because CR 713.1b denies a meld card in hand
   the back face's name. `CARD_BACK_FACE_KINDS.meld.contributesChooseableName`
   is `true`.
 - Flip cards are now the last inhabitant of ADR 0041's out-of-scope layout

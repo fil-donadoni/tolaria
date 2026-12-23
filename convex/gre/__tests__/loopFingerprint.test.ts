@@ -1,4 +1,4 @@
-// Drift guard for the loop-shape fingerprint (CR 732.1b). The fingerprint is a
+// Drift guard for the loop-shape fingerprint (CR 733.1b). The fingerprint is a
 // DENYLIST: every `GameState` field is hashed unless `GAME_STATE_SHAPE_RULES`
 // says why a loop may ignore it. `tsc` already reds a key missing from that
 // total record; this test reds one smuggled past the type, by checking the
@@ -21,7 +21,7 @@ const BASE_KEYS = [
     "rngCounter",
 ];
 
-describe("loop-shape fingerprint drift guard (CR 732.1b)", () => {
+describe("loop-shape fingerprint drift guard (CR 733.1b)", () => {
     it("every GameState key serialize.ts knows is classified by GAME_STATE_SHAPE_RULES, and nothing else is", () => {
         const universe = new Set<string>([
             ...BASE_KEYS,

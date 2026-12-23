@@ -6,14 +6,14 @@ import {
 import type { ManaCost } from "@convex/cards/types";
 import type { CardInstance } from "~/types/game";
 
-/** What the board has to show for a Class permanent (CR 716): the level it is
+/** What the board has to show for a Class permanent (CR 717): the level it is
  *  at now, and — while there is one left — the next level and the cost printed
- *  on its bar. Without the second half the affordance is invisible: CR 716.2a
+ *  on its bar. Without the second half the affordance is invisible: CR 717.2a
  *  admits exactly ONE bar at any moment (the one for level+1), so a player who
  *  cannot see which that is, and what it costs, cannot tell the Class is doing
  *  anything at all. */
 export interface ClassLevelDisplay {
-    /** The Class's current level (CR 716.2d — 1 when it has none). */
+    /** The Class's current level (CR 717.2d — 1 when it has none). */
     level: number;
     /** The next level, or `null` when the Class is at its highest bar. */
     nextLevel: number | null;
@@ -47,10 +47,10 @@ function costSymbols(cost: ManaCost): string[] {
     return symbols;
 }
 
-/** CR 716 — the Class level line for a battlefield permanent, or `null` when
+/** CR 717 — the Class level line for a battlefield permanent, or `null` when
  *  the permanent is not a Class.
  *
- *  Keyed on the SUBTYPE, not on the presence of a level: CR 716.2d says a Class
+ *  Keyed on the SUBTYPE, not on the presence of a level: CR 717.2d says a Class
  *  that has never been levelled IS level 1, and that is exactly the state whose
  *  affordance most needs showing. It reads the definition's own
  *  `classLevelBars[]` — the printed bars, which survive `expandClassLevelBars`
@@ -59,9 +59,9 @@ function costSymbols(cost: ManaCost): string[] {
 export function getClassLevelDisplay(
     card: CardInstance
 ): ClassLevelDisplay | null {
-    // CR 716.2b — "a Class retains its level even if it stops being a Class", so
+    // CR 717.2b — "a Class retains its level even if it stops being a Class", so
     // a permanent that HAS a level keeps its badge through a type-changing
-    // effect. The subtype is the other admission: CR 716.2d makes an unlevelled
+    // effect. The subtype is the other admission: CR 717.2d makes an unlevelled
     // Class level 1, and that is exactly the state whose affordance most needs
     // showing.
     const isClass = card.subtypes?.includes(CLASS_SUBTYPE) === true;

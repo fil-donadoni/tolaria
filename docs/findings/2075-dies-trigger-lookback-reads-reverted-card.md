@@ -16,7 +16,7 @@ and simply never puts that trigger on the stack.
 whose id is in `recentlyDead` onto the `sources` list, then reads
 `(permanent.card as { id?: string }).id` at `:396` to look the abilities up. But
 `removePermanentTo` (`convex/gre/state.ts`) runs `revertCopy`, `revertTransform`
-and `turnFaceUp` on the way out — CR 707.2 / 712.8a / 708.9 all require that — so
+and `turnFaceUp` on the way out — CR 707.2 / 712.6a / 708.9 all require that — so
 by the time the scan runs, `card.id` is the printed front-face id. The same
 applies to the `recentlyLeft` zone scan a few lines below (`:371-393`).
 

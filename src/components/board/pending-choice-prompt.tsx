@@ -354,7 +354,7 @@ export default function PendingChoicePrompt({
     // "Order randomly". The opponent falls through to "Waiting for X".
     if (choice.kind === "graveyard-order" && isChooser) return null;
 
-    // CR 732.2b — the shortcut response owns its own accept-or-deviate panel;
+    // CR 733.2b — the shortcut response owns its own accept-or-deviate panel;
     // the proposer falls through to the generic "Waiting for X" banner.
     if (choice.kind === "shortcut-response" && isChooser) {
         return (

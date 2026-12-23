@@ -37,7 +37,7 @@ const mount = () =>
 
 beforeEach(() => respond.mockClear());
 
-describe("shortcut response prompt (CR 732.2b)", () => {
+describe("shortcut response prompt (CR 733.2b)", () => {
     it("shows the certified count and accepts with no deviation", () => {
         mount();
         expect(

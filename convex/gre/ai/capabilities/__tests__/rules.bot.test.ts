@@ -271,7 +271,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             // A token it makes discards a card as its cost.
             "Voldaren Epicure",
             // Its other face does it: a split half, an inset spell, a back
-            // face (CR 709.1, 715.1, 712.1).
+            // face (CR 709.1, 716.1, 712.1).
             "Fast // Furious",
             "Vastlands Scavenger",
             "Conqueror's Galleon",
@@ -981,7 +981,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Captain of the Mists",
             "Coral Trickster",
             "Teferi, Hero of Dominaria",
-            // A Saga chapter fires once (CR 714.2b).
+            // A Saga chapter fires once (CR 715.2b).
             "Summon: G.F. Ifrit",
             // A filter that costs the mana it adds; a land a filter land is
             // (it nets the one mana of a land drop).
@@ -1386,7 +1386,7 @@ const CASES: Record<string, { tags: string[]; not: string[] }> = {
             "Kroxa and Kunoros",
             // Haste a script grants the card itself (unearth, CR 702.84a) is
             // a point of its score, not a grant to others; a Spacecraft is
-            // read as the creature it becomes (CR 721.2b), above the bar.
+            // read as the creature it becomes (CR 722.2b), above the bar.
             "Kederekt Leviathan",
             "Specimen Freighter",
             "Battlesong Berserker",

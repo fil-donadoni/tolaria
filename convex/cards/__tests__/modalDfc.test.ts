@@ -1,4 +1,4 @@
-// CR 712.3 / 712.8f — the modal back-face TWIN builder (ADR 0122 §1).
+// CR 712.3 / 712.6e — the modal back-face TWIN builder (ADR 0122 §1).
 //
 // The twin is where a modal face becomes a real `CardDefinition`, and every
 // field it forgets is lost silently: the face simply does not have the ability,
@@ -14,7 +14,7 @@ import type { CardDefinition } from "../types";
 
 const SINK_INTO_STUPOR = "5358b87a-1a29-426d-b165-40c97da2c14d";
 
-describe("modalBackTwinDefinition (CR 712.8f)", () => {
+describe("modalBackTwinDefinition (CR 712.6e)", () => {
     it("rebuilds the face's CR 611 static effects from its keys", () => {
         // `staticEffectKeys` is a KEY list, not a closure list, because the
         // nonmodal sibling rides a content-derived id (`gre/transform.ts`).

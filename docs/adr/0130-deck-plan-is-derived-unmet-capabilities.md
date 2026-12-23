@@ -163,5 +163,5 @@ Psychatog). And all 285 profiles are LLM-seeded and unreviewed.
 - The Capability vocabulary will grow, and growth is the moment to ask whether
   a new row is really an Archetype or a Combo Edge.
 - What this does not do: find combos. A two-card loop is still ADR 0102's CR
-  732 shortcut. A Plan tells the search where value is; it does not walk forty
+  733 shortcut. A Plan tells the search where value is; it does not walk forty
   plies for it.

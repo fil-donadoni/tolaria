@@ -16,7 +16,7 @@ import { JACE_TELEPATH_UNBOUND_EMBLEM_ID } from "../../emblems";
 // under his owner's control."
 //
 // The flip clause is the new `exileAndReturnTransformed` Op — emphatically NOT
-// the shipped `transform` Op, which flips a permanent IN PLACE (CR 712.8a) and
+// the shipped `transform` Op, which flips a permanent IN PLACE (CR 712.6a) and
 // therefore preserves the object's identity. Here the permanent really leaves
 // the battlefield and really comes back, so CR 400.7 applies and what returns
 // is a NEW object: its counters are gone, its Auras and Equipment have fallen

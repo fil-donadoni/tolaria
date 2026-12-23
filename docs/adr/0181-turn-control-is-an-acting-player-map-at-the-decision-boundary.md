@@ -10,32 +10,32 @@ and the Acting Player it introduced for one cast is widened to a turn.
 
 Emrakul, the Promised End — a four-of in a `modern-metagame` archetype — reads
 "you gain control of target opponent during that player's next turn. After that
-turn, that player takes an extra turn." CR 723 (printed with `bun run cr 723`)
+turn, that player takes an extra turn." CR 724 (printed with `bun run cr 724`)
 is the rule:
 
-- **723.1** the effect applies to the next turn the affected player _actually
-  takes_ (723.1b: a skipped turn does not consume it) and lasts the entire
-  turn, until the beginning of the next one. **723.1a** effects on the same
+- **724.1** the effect applies to the next turn the affected player _actually
+  takes_ (724.1b: a skipped turn does not consume it) and lasts the entire
+  turn, until the beginning of the next one. **724.1a** effects on the same
   player overwrite each other; the last one created works.
-- **723.3** only control of the _player_ changes: objects keep their
+- **724.3** only control of the _player_ changes: objects keep their
   controllers, the controlled player is still the active player.
-- **723.4** game information visible to the controlled player is visible to
+- **724.4** game information visible to the controlled player is visible to
   both players (the hand, face-down permanents); information about cards
   outside the game stays the controlled player's alone.
-- **723.5** the controller makes every choice and decision the controlled
-  player is allowed or told to make; **723.5a** paying only with the
-  controlled player's resources; **723.5b** never a decision the rules or an
+- **724.5** the controller makes every choice and decision the controlled
+  player is allowed or told to make; **724.5a** paying only with the
+  controlled player's resources; **724.5b** never a decision the rules or an
   object did not call for.
-- **723.6** the controller cannot make the controlled player concede; that
-  player may still concede. **723.8** the controller keeps making their own
-  decisions. **723.9** a player may be given control of themselves.
+- **724.6** the controller cannot make the controlled player concede; that
+  player may still concede. **724.8** the controller keeps making their own
+  decisions. **724.9** a player may be given control of themselves.
 
 Three facts about the engine decide the shape.
 
 1. **The rules engine already answers every question in seat terms.** A cast,
    a priority pass, a block and a Pending Choice all take the seat the rules
    name (`players[].id`), read that seat's zones and mana, and are gated by
-   the Expected Input (ADR 0047), which names that seat. CR 723.3 and 723.5a
+   the Expected Input (ADR 0047), which names that seat. CR 724.3 and 724.5a
    say that is exactly what must NOT change.
 2. **Who is allowed to submit for a seat lives outside the engine.** Every
    gameplay mutation takes a client-supplied `playerId` and opens with a
@@ -63,8 +63,8 @@ controlled seat:
 
 ```ts
 type TurnControl = {
-    controlledId: string; // the affected player (CR 723.1)
-    controllerId: string; // who decides for them (CR 723.5)
+    controlledId: string; // the affected player (CR 724.1)
+    controllerId: string; // who decides for them (CR 724.5)
     active?: true; // absent = waiting for that player's next turn
 };
 ```
@@ -72,12 +72,12 @@ type TurnControl = {
 `advanceTurn` (`phases.ts`, the one turn boundary) owns the lifecycle:
 
 - on entry — the beginning of the next turn — every ACTIVE entry ends
-  (CR 723.1);
+  (CR 724.1);
 - once a player actually takes the turn (after the CR 614.10 skip recursion,
-  so a skipped turn consumes nothing, CR 723.1b), that player's pending entry
+  so a skipped turn consumes nothing, CR 724.1b), that player's pending entry
   becomes active.
 
-Creation overwrites a pending entry for the same seat (CR 723.1a). It never
+Creation overwrites a pending entry for the same seat (CR 724.1a). It never
 touches an ACTIVE one: an effect created during a controlled turn names that
 player's _next_ turn, which is a different turn.
 
@@ -86,11 +86,11 @@ player's _next_ turn, which is a different turn.
 `convex/gre/turnControl.ts`, pure:
 
 - `actingPlayerFor(state, seatId)` — the controller while an entry for the
-  seat is active, else the seat itself (CR 723.9 falls out: self-control is
+  seat is active, else the seat itself (CR 724.9 falls out: self-control is
   the identity).
 - `seatsActedBy(state, playerId)` — the inverse: the player's own seat unless
   another player controls it, plus every seat they actively control
-  (CR 723.8).
+  (CR 724.8).
 - `actedSeatFor(state, playerId)` — the owed seat that player must answer for
   right now, or null.
 
@@ -101,13 +101,13 @@ Nothing in the rules calls them. They are read at five boundaries:
 | **Owed players** (`computeOwedPlayerIds`)                            | maps each owed seat to its Acting Player. `gameTicks.owedPlayerIds`, the vs-AI driver, the Bot server deadline and the Match Clock all follow: they wake, time and charge the player who is actually deciding.                                          |
 | **Authority** (`assertCallerActsForSeat`, `convex/seatAuthority.ts`) | a caller may submit as seat S iff they own S's Acting Player. One rule: it lets the controller name the controlled seat, refuses the controlled user their own, and leaves Solo Mode untouched (the user owns both). Read off `gameTicks.turnControls`. |
 | **Viewer** (`computeViewerSeat`, `convex/soloViewer.ts`)             | a player's view follows the owed seat when they act for it; server projection and client board share the selector, as they already do in Solo Mode.                                                                                                     |
-| **Projection** (`projectPublicState`)                                | hidden information of a seat is shown to its Acting Player too (CR 723.4): hand, face-down identity, known library cards. Outside-the-game cards are not.                                                                                               |
-| **Phase Stops** (`gre/autoPass.ts`)                                  | a controlled seat's windows are skipped by the Acting Player's preferences, never by the controlled user's: an auto-pass is a decision (CR 723.5).                                                                                                      |
+| **Projection** (`projectPublicState`)                                | hidden information of a seat is shown to its Acting Player too (CR 724.4): hand, face-down identity, known library cards. Outside-the-game cards are not.                                                                                               |
+| **Phase Stops** (`gre/autoPass.ts`)                                  | a controlled seat's windows are skipped by the Acting Player's preferences, never by the controlled user's: an auto-pass is a decision (CR 724.5).                                                                                                      |
 
 The Expected Input keeps naming the seat, and so does the gate. Concede and
-forfeit keep the plain ownership check (CR 723.6): the controller cannot name
+forfeit keep the plain ownership check (CR 724.6): the controller cannot name
 the controlled seat there, and the controlled user still can. Phase Stop
-preferences stay each user's own (CR 723.5b).
+preferences stay each user's own (CR 724.5b).
 
 ### Creating it
 
@@ -132,7 +132,7 @@ after the specified turn").
   `controlledSeatPick` (`convex/gre/search.ts`): the controlled
   seat's legal moves, each scored one ply ahead from the BOT's side, the best
   for the Bot taken. The liveness ladder and the server's forced advance act
-  on the same seat; the terminal concede stays the Bot's own (CR 723.6).
+  on the same seat; the terminal concede stays the Bot's own (CR 724.6).
 
 The ISMCTS tree reads the map for INTEREST, and only for interest
 (Amendment I). The rollout policy maps a mover to its Acting Player
@@ -162,7 +162,7 @@ is played inside the rollout horizon in the Bot's interest.
   of a turn.
 - **Make the Expected Input name the Acting Player.** Rejected: the gate
   compares it with the seat a mutation executes as, and that seat must stay
-  the controlled one (CR 723.5a). Two ids on every variant, for a fact that is
+  the controlled one (CR 724.5a). Two ids on every variant, for a fact that is
   a function of the state.
 - **Read Turn Control from the fat state in the authority check.** Rejected on
   cost: the check runs before the state load on every gameplay action; the
@@ -176,7 +176,7 @@ is played inside the rollout horizon in the Bot's interest.
 ## Consequences
 
 - A second player-control card is data: the Op, and for a limited duration
-  (CR 723.2, Opposition Agent) a second way to end an entry.
+  (CR 724.2, Opposition Agent) a second way to end an entry.
 - A new surface asking "who answers for this seat?" must read the map; one
   asking "whose object, whose mana, whose turn?" must not. The two questions
   were one before this record.
@@ -191,7 +191,7 @@ is played inside the rollout horizon in the Bot's interest.
   — the board's lock for the human, `actedSeatFor` for the Bot driver — and
   by nothing else. Authority protects a player from ANOTHER user.
 - A controller answers the controlled player's outside-the-game pick (a Wish)
-  without seeing the candidates (CR 723.4): the projection gates those on the
+  without seeing the candidates (CR 724.4): the projection gates those on the
   player asking, never on the seat they view.
 
 ## Amendment I (2026-11-30, issue #9541): the tree reads the interest; the Bot seeks a Turn Control

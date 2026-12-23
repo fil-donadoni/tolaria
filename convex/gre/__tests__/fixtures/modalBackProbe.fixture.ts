@@ -1,5 +1,5 @@
 // Shared fixture: test-only MODAL double-faced cards whose back face is CAST
-// (CR 712.11b, issue #7200).
+// (CR 712.8b, issue #7200).
 //
 // Issue #7200 ships the cast path and no card — Jennifer Walters and the rest
 // of the nonland-backed class are hand-written in their own Hand Tail issues,
@@ -10,9 +10,9 @@
 //
 // Two probes, one per way a cast back face leaves the stack:
 //   * a CREATURE back face resolves onto the battlefield and stays back face
-//     up (CR 712.8f);
+//     up (CR 712.6e);
 //   * an INSTANT back face resolves into the graveyard, where it has only its
-//     front face's characteristics again (CR 712.8a).
+//     front face's characteristics again (CR 712.6a).
 // Each back face costs something the front does not, so a suite can tell from
 // the mana alone which face was paid for.
 import { registerTokenDefinition } from "../../../cards";
@@ -75,7 +75,7 @@ for (const probe of [modalCreatureBackProbe, modalInstantBackProbe]) {
     registerTokenDefinition(modalBackTwinDefinition(probe)!);
 }
 
-/** CR 712.11c (issue #7398) — the instant-back probe with one FRONT-face
+/** CR 712.8c (issue #7398) — the instant-back probe with one FRONT-face
  *  ability that licenses a cast from outside the hand: flashback, escape,
  *  retrace, the intrinsic "you may cast this card from your graveyard",
  *  madness, foretell. The back face is the same {R} instant on every one, and

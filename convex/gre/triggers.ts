@@ -89,7 +89,7 @@ export function buildDelayedTriggerStackItem(
         // def (its id is the constant INLINE_DELAYED_TRIGGER_ID), so carry it
         // onto the stack item for the client to render the ability tile.
         ...(t.oracleText ? { delayedOracleText: t.oracleText } : {}),
-        // CR 701.27f (issue #3249) — carry the creation moment and the
+        // CR 701.27g (issue #3249) — carry the creation moment and the
         // creating permanent, so a transform instruction in the body can tell
         // whether its own source has transformed since.
         ...delayedOriginOf(t),
@@ -115,7 +115,7 @@ function delayedOriginOf(
     };
 }
 
-/** CR 725.2 (issue #1199) — the monarch's inherent end-step draw is a real
+/** CR 726.2 (issue #1199) — the monarch's inherent end-step draw is a real
  *  TRIGGERED ABILITY that USES THE STACK ("At the beginning of the monarch's
  *  end step, that player draws a card"), NOT an immediate turn-based action:
  *  both players receive priority and may respond before it resolves, and — per
@@ -139,7 +139,7 @@ export function buildMonarchDrawStackItem(
     // LTR "The Monarch", Palace Jailer → the Conspiracy one), the way a
     // token's art matches its producer. The engine only stamps the crowning
     // card's Card ID as the opaque `sourcePrintId` — the client picks the
-    // Token Print. No themed source (a CR 725.2 combat-damage steal) → none,
+    // Token Print. No themed source (a CR 726.2 combat-damage steal) → none,
     // and the designation's global marker shows.
     return {
         id: allocInstanceId(state),
@@ -217,7 +217,7 @@ function entersAsSelf(self: CardInstanceState, events: GameEvent[]): boolean {
  *  Exported for the scenario REBUILD (issue #3516): a declared `trigger` entry
  *  is put on the stack through this same primitive, never a hand-built item,
  *  so the CR 113.7a id pairing, the CR 603.3c/d stale-spread strips and the
- *  CR 701.27f transform stamp are the engine's own rather than a literal that
+ *  CR 701.27g transform stamp are the engine's own rather than a literal that
  *  drifts from it. */
 export function buildTriggerItem(
     state: GameState,
@@ -271,7 +271,7 @@ export function buildTriggerItem(
         // permanent-domain id is still stripped so it cannot ride the item.)
         ...({ chosenModeId: undefined } as object),
         chosenModeIds: undefined,
-        // CR 701.27f (issue #3537) — the moment this ability is put onto the
+        // CR 701.27g (issue #3537) — the moment this ability is put onto the
         // stack, as its source and that source's transform count.
         stackTransformStamp: stackTransformStamp(self),
         // CR 610.3b — the crown-change epoch at the moment this ability
@@ -1267,7 +1267,7 @@ export function collectTriggers(
         }
     }
 
-    // CR 720.2 (Forth Eorlingas!, issue #1199) — repeating combat-damage-to-
+    // CR 603.7b (Forth Eorlingas!, issue #1199) — repeating combat-damage-to-
     // player delayed triggers: a `timing:
     // "this-turn-creature-deals-combat-damage-to-player"` instance fires AT
     // MOST ONCE per `collectTriggers` batch (the "one or more creatures … one

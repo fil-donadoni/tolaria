@@ -1,5 +1,5 @@
 // The face a cast made DURING RESOLUTION announces (CR 608.2g): a split half
-// (CR 709.3), an Adventure (CR 715.3) or a modal back face (CR 712.11b), priced,
+// (CR 709.3), an Adventure (CR 716.3) or a modal back face (CR 712.8b), priced,
 // targeted and stamped as that subject. Every case runs the real Op or the real
 // card through `resolveTopOfStack` and reads the offer back off
 // `projectPublicState`, because that is the only thing the client sees.
@@ -185,7 +185,7 @@ describe("split card cast during resolution (CR 709.3 / 608.2g)", () => {
     });
 });
 
-describe("Adventure card cast during resolution (CR 715.3 / 608.2g)", () => {
+describe("Adventure card cast during resolution (CR 716.3 / 608.2g)", () => {
     it("offers the card and the Adventure, naming the printed row once there is a choice", () => {
         const state = resolveOffer(BONECRUSHER.id, lands("Mountain", 3));
         expect(offeredIds(state)).toEqual(["cast", STOMP, "decline"]);
@@ -195,7 +195,7 @@ describe("Adventure card cast during resolution (CR 715.3 / 608.2g)", () => {
         expect(options[1].label).toContain("Stomp");
     });
 
-    it("casts it as an Adventure at the Adventure's price and target (CR 715.3a / 715.3b)", () => {
+    it("casts it as an Adventure at the Adventure's price and target (CR 716.3a / 716.3b)", () => {
         const state = resolveOffer(BONECRUSHER.id, lands("Mountain", 3));
         submit(state, STOMP);
         expect(state.pendingChoices![0].kind).toBe("choose-damage-target");
@@ -215,7 +215,7 @@ describe("Adventure card cast during resolution (CR 715.3 / 608.2g)", () => {
         expect(tappedCount(state)).toBe(3);
     });
 
-    it("this effect may cast a card its own Adventure exiled as an Adventure again (CR 715.3d)", () => {
+    it("this effect may cast a card its own Adventure exiled as an Adventure again (CR 716.3d)", () => {
         const script = registerScript("test-cdr-face-hand", [
             {
                 op: "choice",
@@ -249,7 +249,7 @@ describe("Adventure card cast during resolution (CR 715.3 / 608.2g)", () => {
     });
 });
 
-describe("modal double-faced card cast during resolution (CR 712.11b / 712.11c)", () => {
+describe("modal double-faced card cast during resolution (CR 712.8b / 712.8c)", () => {
     it("the effect's generic permission reaches the back face, priced as that face", () => {
         const state = resolveOffer(
             modalInstantBackProbe.id,
@@ -474,7 +474,7 @@ describe('"any number" loop (CR 608.2g) announces a face per card', () => {
     });
 });
 
-describe("Word of Command (ADR 0037, CR 709.3 / 715.3) — a controlled cast announces too", () => {
+describe("Word of Command (ADR 0037, CR 709.3 / 716.3) — a controlled cast announces too", () => {
     function worded(handCardName: string, p2Lands: CardInstanceState[]) {
         const state = makeState({
             players: [

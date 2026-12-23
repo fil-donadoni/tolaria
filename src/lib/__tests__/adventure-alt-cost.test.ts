@@ -1,4 +1,4 @@
-// Frontend wiring (SURFACE) test for the Adventure cast option (CR 715.3,
+// Frontend wiring (SURFACE) test for the Adventure cast option (CR 716.3,
 // ADR 0120). Same shape as its siblings `morph-alt-cost.test.ts` and
 // `bestow-alt-cost.test.ts`.
 //
@@ -80,13 +80,13 @@ const adventureRow = (
 ): { id: string; description: string } | undefined =>
     offered.find((a) => a.id.startsWith(ADVENTURE_CAST_ALT_COST_PREFIX));
 
-describe("affordableAltCostsForCard — the Adventure cast option (CR 715.3)", () => {
+describe("affordableAltCostsForCard — the Adventure cast option (CR 716.3)", () => {
     it("offers the Adventure through the projected view", () => {
         expect(adventureRow(offeredAltCosts(2))).toBeDefined();
     });
 
     it("labels the row with the HALF being cast, not the card", () => {
-        // CR 715.3 — "the player chooses whether they play the card normally or
+        // CR 716.3 — "the player chooses whether they play the card normally or
         // as an Adventure." A row that named Brazen Borrower would describe the
         // choice the player is NOT making.
         const row = adventureRow(offeredAltCosts(2))!;

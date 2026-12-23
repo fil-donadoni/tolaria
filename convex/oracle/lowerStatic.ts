@@ -134,7 +134,7 @@ export interface LoweredStatic {
         | { readonly behold: BeholdCost };
     /** CR 614.1d — "enters tapped unless you control …" (`entersTappedUnlessControls`). */
     readonly entersTappedUnlessControls?: CompiledControlsCondition;
-    /** CR 722.3a — "This creature enters prepared." */
+    /** CR 723.3a — "This creature enters prepared." */
     readonly entersPrepared?: true;
     /** CR 113.6g — "This spell can't be countered." */
     readonly cantBeCountered?: true;

@@ -237,7 +237,7 @@ export default defineSchema({
         // and the game deadlocks waiting for input that never arrives.
         //
         // The players who must ANSWER (ADR 0181, `computeOwedActingPlayerIds`):
-        // under Turn Control (CR 723.5) the controller is named for the
+        // under Turn Control (CR 724.5) the controller is named for the
         // controlled seat's windows, the controlled player for none.
         owedPlayerIds: v.optional(v.array(v.string())),
         gameOver: v.optional(v.boolean()),
@@ -253,7 +253,7 @@ export default defineSchema({
         // `botLiveness.checkDeadline` is scheduled for this vs-AI game. A save
         // never schedules while it stands; only the check clears or moves it.
         botDeadlineAt: v.optional(v.number()),
-        // The ACTIVE Turn Controls of the position (CR 723, ADR 0181;
+        // The ACTIVE Turn Controls of the position (CR 724, ADR 0181;
         // `activeTurnControls`, `convex/gre/turnControl.ts`): present only
         // while a player's turn is being controlled. Mirrored HERE because
         // the seat-authority check (`convex/seatAuthority.ts`) runs before

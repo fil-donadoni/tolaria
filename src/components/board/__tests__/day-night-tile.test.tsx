@@ -1,4 +1,4 @@
-// The day/night designation UI (CR 731.1). `dayNight` is provided
+// The day/night designation UI (CR 732.1). `dayNight` is provided
 // via GameContext, the shape board.tsx hands down; the projection that carries
 // it onto the wire is asserted in `convex/gre/__tests__/dayNight.test.ts`.
 import { describe, it, expect, beforeEach } from "vitest";
@@ -33,7 +33,7 @@ function renderTile(dayNight?: "day" | "night") {
 
 beforeEach(() => cleanup());
 
-describe("DayNightTile (CR 731.1)", () => {
+describe("DayNightTile (CR 732.1)", () => {
     it.each([
         ["day", DAY_DESIGNATION, "/front/"],
         ["night", NIGHT_DESIGNATION, "/back/"],

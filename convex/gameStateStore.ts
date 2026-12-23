@@ -642,7 +642,7 @@ async function saveGameTick(
         .withIndex("by_gameId", (q) => q.eq("gameId", gameId))
         .first();
     // ADR 0181 — the players who must ANSWER, not the seats the rules name:
-    // under Turn Control (CR 723.5) the driver, the Bot deadline and the
+    // under Turn Control (CR 724.5) the driver, the Bot deadline and the
     // clock below wake, time and charge the controller.
     const owedPlayerIds = computeOwedActingPlayerIds(state);
     const previousClock =
@@ -726,7 +726,7 @@ function awaitedPlayerId(
 ): string | null {
     if (owedPlayerIds.length === 1) return owedPlayerIds[0];
     const seatId = state.expectedInput?.playerId;
-    // CR 723.5 (ADR 0181) — the clock charges whoever is deciding.
+    // CR 724.5 (ADR 0181) — the clock charges whoever is deciding.
     return seatId ? actingPlayerFor(state, seatId) : null;
 }
 

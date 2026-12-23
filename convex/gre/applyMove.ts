@@ -270,7 +270,7 @@ export function autoFinalizeLandEntryChoices(
             head.cost,
             accept,
             head.landSourceZone,
-            // CR 712.12 — the chosen face, as on the real submit path.
+            // CR 712.9 — the chosen face, as on the real submit path.
             head.landEntryFace,
             // CR 614.1c (issue #2672) — the land's as-enters answers.
             head.landEntryAnswers
@@ -2230,7 +2230,7 @@ export function applyMoveForSearch(
             // under Icetill Explorer, the top library land under Courser of
             // Kruphix) resolves here too. Hard-coding `applyPlayLand` made this
             // path throw `Card <id> not found in hand` for exactly those moves.
-            // CR 712.12 — the chosen face rides the Move (ADR 0122 §2);
+            // CR 712.9 — the chosen face rides the Move (ADR 0122 §2);
             // absent is `"front"`, which is every land that is not modal.
             applyPlayLandFromAnyZone(
                 next,
@@ -2464,14 +2464,14 @@ export function applyMoveForSearch(
         }
 
         case "repeat-loop":
-            // CR 732.2a–c — the proposal accepted: every repetition through
+            // CR 733.2a–c — the proposal accepted: every repetition through
             // the real stack, as a spell here is read resolved.
             takeRepeatLoopAccepted(next, playerId, move.steps);
             checkStateBasedActions(next);
             return next;
 
         case "shortcut-response":
-            // CR 732.2b — the answer, through the `respondToShortcut` core.
+            // CR 733.2b — the answer, through the `respondToShortcut` core.
             respondToShortcutOnState(next, playerId, move.deviateAt);
             checkStateBasedActions(next);
             return next;

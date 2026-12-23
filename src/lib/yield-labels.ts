@@ -20,7 +20,7 @@ import {
  *  `parseYieldKey`, beside its minting, and every name is resolved through the
  *  same card / designation / emblem registries the stack row reads. */
 export type YieldKeyLabel = {
-    /** The source's name: the card, the designation (CR 725) or the emblem
+    /** The source's name: the card, the designation (CR 726) or the emblem
      *  (CR 114). */
     source: string;
     /** `cast` for a spell, else the ability's flavour. */
@@ -86,7 +86,7 @@ export function yieldKeyLabel(key: YieldKey): YieldKeyLabel {
     const parts = parseYieldKey(key);
     if (!parts)
         return { source: UNKNOWN_SOURCE, kind: "ability", detail: null };
-    // CR 725 — a designation's end-step draw is an inline delayed trigger in
+    // CR 726 — a designation's end-step draw is an inline delayed trigger in
     // the engine, but to the player it is the Monarch's triggered ability; the
     // stack row labels it the same way.
     const kind =

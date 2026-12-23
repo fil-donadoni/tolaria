@@ -4,12 +4,12 @@ import type { CardInstance } from "~/types/game";
 import { isCreature } from "~/lib/card-utils";
 import { Badge } from "@/components/ui/badge";
 
-/** CR 722.3a — persistent "this permanent is PREPARED" marker.
+/** CR 723.3a — persistent "this permanent is PREPARED" marker.
  *
  *  Prepared is "a designation that acts as a marker which rules and effects
  *  can identify", and it is what makes the permanent's prepare spell castable:
  *  while it holds, its controller has a copy of that spell in exile they may
- *  cast (CR 722.3c). Casting it removes the marker, so the board must show
+ *  cast (CR 723.3c). Casting it removes the marker, so the board must show
  *  which permanents still have one before a player spends it, or before an
  *  opponent removes the permanent to take the copy away.
  *

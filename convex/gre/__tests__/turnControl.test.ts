@@ -1,4 +1,4 @@
-// Turn Control (CR 723, ADR 0181) — the state, its lifecycle at the turn
+// Turn Control (CR 724, ADR 0181) — the state, its lifecycle at the turn
 // boundary, and the Acting Player map every decision boundary reads.
 //
 // The rules never read `turnControls`: these tests pin BOTH halves — that the
@@ -34,8 +34,8 @@ function crossTurn(state: GameState): void {
     advancePhase(state);
 }
 
-describe("Turn Control lifecycle (CR 723.1)", () => {
-    it("waits for the controlled player's next turn, lasts that entire turn, and ends at the beginning of the next (CR 723.1)", () => {
+describe("Turn Control lifecycle (CR 724.1)", () => {
+    it("waits for the controlled player's next turn, lasts that entire turn, and ends at the beginning of the next (CR 724.1)", () => {
         const state = makeState({ activePlayerId: "p1" });
         createTurnControl(state, "p1", "p2");
         // Pending during the controller's own turn: p2 still decides.
@@ -56,7 +56,7 @@ describe("Turn Control lifecycle (CR 723.1)", () => {
         expect(state.turnControls).toBeUndefined();
     });
 
-    it("an effect created during the affected player's own turn applies to their NEXT turn, not the one in progress (CR 723.1)", () => {
+    it("an effect created during the affected player's own turn applies to their NEXT turn, not the one in progress (CR 724.1)", () => {
         const state = makeState({
             activePlayerId: "p2",
             priorityPlayerId: "p2",
@@ -70,7 +70,7 @@ describe("Turn Control lifecycle (CR 723.1)", () => {
         expect(actingPlayerFor(state, "p2")).toBe("p1");
     });
 
-    it("a skipped turn does not consume the effect — it waits for the turn actually taken (CR 723.1b)", () => {
+    it("a skipped turn does not consume the effect — it waits for the turn actually taken (CR 724.1b)", () => {
         const state = makeState({ activePlayerId: "p1" });
         createTurnControl(state, "p1", "p2");
         state.players[1].skipNextTurn = 1;
@@ -87,7 +87,7 @@ describe("Turn Control lifecycle (CR 723.1)", () => {
         expect(actingPlayerFor(state, "p2")).toBe("p1");
     });
 
-    it("effects on the same player overwrite each other — the last one created works (CR 723.1a)", () => {
+    it("effects on the same player overwrite each other — the last one created works (CR 724.1a)", () => {
         const state = makeState({ activePlayerId: "p1" });
         createTurnControl(state, "p1", "p2");
         createTurnControl(state, "p2", "p2");
@@ -95,7 +95,7 @@ describe("Turn Control lifecycle (CR 723.1)", () => {
             { controlledId: "p2", controllerId: "p2" },
         ]);
         crossTurn(state);
-        // CR 723.9 — control of themselves: they decide as normal.
+        // CR 724.9 — control of themselves: they decide as normal.
         expect(actingPlayerFor(state, "p2")).toBe("p2");
         expect(isControlledByAnother(state, "p2")).toBe(false);
     });
@@ -115,7 +115,7 @@ describe("Turn Control lifecycle (CR 723.1)", () => {
     });
 });
 
-describe("the Acting Player map (CR 723.5, 723.8)", () => {
+describe("the Acting Player map (CR 724.5, 724.8)", () => {
     function controlledTurn(): GameState {
         const state = makeState({ activePlayerId: "p1" });
         createTurnControl(state, "p1", "p2");
@@ -127,13 +127,13 @@ describe("the Acting Player map (CR 723.5, 723.8)", () => {
         return state;
     }
 
-    it("the controller answers for both seats, the controlled player for none (CR 723.8)", () => {
+    it("the controller answers for both seats, the controlled player for none (CR 724.8)", () => {
         const state = controlledTurn();
         expect(seatsActedBy(state, "p1")).toEqual(["p1", "p2"]);
         expect(seatsActedBy(state, "p2")).toEqual([]);
     });
 
-    it("only control of the player changes: the controlled player is still active and still the seat the rules name (CR 723.3)", () => {
+    it("only control of the player changes: the controlled player is still active and still the seat the rules name (CR 724.3)", () => {
         const state = controlledTurn();
         expect(state.activePlayerId).toBe("p2");
         expect(computeExpectedInput(state)).toEqual({
@@ -150,7 +150,7 @@ describe("the Acting Player map (CR 723.5, 723.8)", () => {
         ).toThrow(/another player/);
     });
 
-    it("the player owed to ANSWER is the controller, acting as the controlled seat (CR 723.5)", () => {
+    it("the player owed to ANSWER is the controller, acting as the controlled seat (CR 724.5)", () => {
         const state = controlledTurn();
         expect(computeOwedActingPlayerIds(state)).toEqual(["p1"]);
         expect(actedSeatFor(state, "p1")).toBe("p2");
@@ -172,7 +172,7 @@ describe("the Acting Player map (CR 723.5, 723.8)", () => {
         expect(actedSeatFor(state, "p2")).toBeNull();
     });
 
-    it("a controlled seat's Phase Stops are the controller's, never the controlled player's own (CR 723.5)", () => {
+    it("a controlled seat's Phase Stops are the controller's, never the controlled player's own (CR 724.5)", () => {
         const state = controlledTurn();
         state.phase = "UPKEEP";
         // p2 asked to skip their own upkeep; p1 asked to stop in theirs.
@@ -226,7 +226,7 @@ describe("an extra turn after a player's next turn (CR 500.7)", () => {
         expect(state.activePlayerId).toBe("p2");
     });
 
-    it("the extra turn after a controlled turn is NOT controlled (CR 723.1)", () => {
+    it("the extra turn after a controlled turn is NOT controlled (CR 724.1)", () => {
         const state = makeState({ activePlayerId: "p1" });
         createTurnControl(state, "p1", "p2");
         scheduleExtraTurn(state, "p2", "p2");

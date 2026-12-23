@@ -111,7 +111,7 @@ function loneAttackerPower(state: GameState, move: Move): number {
  *     slots enumerate seat by seat: in enumeration order alone a ply wider
  *     than `cap` keeps the removal aimed at the first seat and drops the one
  *     aimed at the second. Read off `misdirectedTargetCount` for the mover's
- *     Acting Player (CR 723.5): on a controlled turn the controller's
+ *     Acting Player (CR 724.5): on a controlled turn the controller's
  *     interest decides, never the controlled seat's. Off by default (the
  *     `rollout-probe-target-sign` variant); the production cut is ADR 0184's.
  *  4. Enumeration order.

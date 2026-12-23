@@ -111,7 +111,7 @@ export type ZonePickKind =
     // random order. A phase-level choice (stackItemId === "") raised by the
     // draw step's replacement, committed by `finalizeDrawLookKeep`.
     | "draw-look-keep"
-    // CR 712.21a / 712.21b (ADR 0161): a melded permanent left the battlefield
+    // CR 713.8a / 713.8b (ADR 0161): a melded permanent left the battlefield
     // and its two cards landed together in one player's graveyard, library
     // or exile. The owner (graveyard, library) or the exiling player (exile)
     // arranges them: of two cards, choosing the TOP one is the whole order.
@@ -586,14 +586,14 @@ export type MiracleRevealChoiceKind = "miracle-reveal";
  *  `submitNameCard`: the submission is a scalar, not a list of ids. */
 export type NumberChoiceKind = "number-pick";
 
-/** CR 732.2b — the shortcut response: the one prompt the other player gets
- *  when the player with priority proposes a loop (CR 732.2a). Not raised by a
+/** CR 733.2b — the shortcut response: the one prompt the other player gets
+ *  when the player with priority proposes a loop (CR 733.2a). Not raised by a
  *  resolving object: the proposal rides on the choice (`PendingChoice.shortcut`)
  *  and the answer — accept, or the repetition at which they will deviate — is
  *  submitted through its own `respondToShortcut` mutation. */
 export type ShortcutResponseChoiceKind = "shortcut-response";
 
-/** One of the PROPOSER's game choices in a proposed shortcut (CR 732.2a).
+/** One of the PROPOSER's game choices in a proposed shortcut (CR 733.2a).
  *  Passes are not steps: accepting the proposal is agreeing to pass, so the
  *  engine passes for whichever player holds priority between two steps while
  *  the stack is non-empty (`gre/shortcut.ts`). Ids name objects that persist
@@ -620,8 +620,8 @@ export type ShortcutStep =
           }[];
       };
 
-/** A shortcut proposal (CR 732.2a), carried on the `shortcut-response`
- *  choice. Public by CR 732.2a — the proposal is made out loud. */
+/** A shortcut proposal (CR 733.2a), carried on the `shortcut-response`
+ *  choice. Public by CR 733.2a — the proposal is made out loud. */
 export type ShortcutProposal = {
     proposerId: string;
     /** The proposer's choices for ONE repetition. */
@@ -633,7 +633,7 @@ export type ShortcutProposal = {
     loopKind: "lethal" | "advantage";
 };
 
-/** The shortcut on offer to its proposer before they propose it (CR 732.2a):
+/** The shortcut on offer to its proposer before they propose it (CR 733.2a):
  *  the proposal `proposeShortcut` would queue from the position saved at
  *  `seq`, certified by the same `certifyShortcut`. Advisory, read by the
  *  proposer's board only: it is stale once the game's `seq` moves past it,

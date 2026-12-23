@@ -264,11 +264,11 @@ const classSectionStatics = (
         ...(bar.compiledStaticEffects ?? []),
     ]);
 
-/** CR 721.2a/b (issue #10528) — the kinds `expandStationThresholds` injects
+/** CR 722.2a/b (issue #10528) — the kinds `expandStationThresholds` injects
  *  for a striation's P/T box and keywords, at the same post-index seam. */
 const STATION_INJECTED_KINDS = ["type-add", "pt-set", "keyword-grant"] as const;
 
-/** CR 721.2a — a station striation's printed statics, plus the kinds the
+/** CR 722.2a — a station striation's printed statics, plus the kinds the
  *  expander will inject for its P/T box and keywords; none exist on the raw
  *  entry this index reads. */
 const stationSectionDeclaresKind = (
@@ -291,7 +291,7 @@ const declaresStaticKind = (
 ): boolean =>
     (def.staticEffects ?? []).some((e) => kinds.has(e.kind)) ||
     (def.compiledStaticEffects ?? []).some((d) => kinds.has(d.kind)) ||
-    // CR 716.2a — a Class section's statics reach `staticEffects` only at the
+    // CR 717.2a — a Class section's statics reach `staticEffects` only at the
     // `expandClassLevelBars` seam, after this index reads the raw entry.
     classSectionStatics(def).some((e) => kinds.has(e.kind)) ||
     stationSectionDeclaresKind(def, kinds) ||
@@ -575,7 +575,7 @@ export function preloadDefinitions(
         const def = defs[i];
         setRegistryEntry(def.id, def);
         const twinIds: string[] = [];
-        // CR 715.2 / 722.2 (ADR 0120 §2) — THE seam where an inset spell's
+        // CR 716.2 / 723.2 (ADR 0120 §2) — THE seam where an inset spell's
         // TWIN definition enters the registry. Here, and not in
         // `setRegistryEntry`, for two reasons: this is the one BATCH funnel
         // every hydration path already goes through (the server catalogue's
@@ -588,7 +588,7 @@ export function preloadDefinitions(
         // The twin is registered under `${parent.id}#${kind}` and NOWHERE
         // else: it never reaches `catalogue.ts`'s `allCards`, which is built
         // from set-module exports, so deck legality, the Limited pool,
-        // `check:index` and `getAllCardNames` cannot see it (CR 715.2c — one
+        // `check:index` and `getAllCardNames` cannot see it (CR 716.2c — one
         // card is one card).
         const twin = insetSpellTwinDefinition(def);
         if (twin) {
@@ -618,11 +618,11 @@ export function preloadDefinitions(
             setRegistryEntry(fused.id, fused);
             twinIds.push(fused.id);
         }
-        // CR 712.8f (ADR 0122 §1) — the same seam for a MODAL double-faced
+        // CR 712.6e (ADR 0122 §1) — the same seam for a MODAL double-faced
         // card's back face: "while a modal double-faced permanent is on the
         // battlefield, it has only the characteristics of the face that's
         // up", so that face is a real definition under `${parent.id}#back`,
-        // registered here and NOWHERE else. CR 712.8a — outside the
+        // registered here and NOWHERE else. CR 712.6a — outside the
         // battlefield and the stack the card has only its FRONT face's
         // characteristics, which is the flat definition every enumerator
         // already holds, so `allCards` keeps seeing exactly one Sink into
@@ -633,7 +633,7 @@ export function preloadDefinitions(
             setRegistryEntry(modalBack.id, modalBack);
             twinIds.push(modalBack.id);
         }
-        // CR 712.4b / 712.8g (ADR 0161) — the same seam for a MELD card's
+        // CR 713.1b / 713.5c (ADR 0161) — the same seam for a MELD card's
         // combined back face: it determines characteristics only as a
         // melded permanent, so it is a real definition under
         // `${parent.id}#meld`, registered here and NOWHERE else — the pair
@@ -727,7 +727,7 @@ export const expandDefinition = (
     // ADR 0054 — chained keyword expansions. Each is a no-op unless its keyword
     // string is present, so order is irrelevant. Exalted/Prowess
     // inject triggered abilities from a bare `staticAbilities` string.
-    // ADR 0078 — `chapterAbilities[]` (CR 714) desugars here too: the same
+    // ADR 0078 — `chapterAbilities[]` (CR 715) desugars here too: the same
     // no-op-unless-declared shape, injecting the entry lore counter and the
     // chapter triggers. Hideaway N (CR 702.75) injects its ETB
     // "look at the top N, exile one face down" trigger the same way, and
@@ -774,8 +774,8 @@ export const expandDefinition = (
                                             expandHideaway(
                                                 expandKeywordTriggers(
                                                     expandFadingVanishing(
-                                                        // CR 716.2 (issue #3234) — the Class level bars (and
-                                                        // CR 721.2 station striations, issue #10528) sit
+                                                        // CR 717.2 (issue #3234) — the Class level bars (and
+                                                        // CR 722.2 station striations, issue #10528) sit
                                                         // beside `expandChapterAbilities`: both desugar a
                                                         // printed TEXT BOX SECTION declared as data, and
                                                         // both must run before any expander that reads the
@@ -1250,7 +1250,7 @@ export function tokenDefinitionId(spec: TokenSpec): string {
     // creating effect specifies (the Gingerbrute token's {1}), JSON-encoded like
     // `activatedAbilities`. Appended only when present, holding the 17th slot
     // empty, so every other token id stays byte-identical.
-    // 19th segment (index 18, CR 714.2) — a Saga back face's chapter
+    // 19th segment (index 18, CR 715.2) — a Saga back face's chapter
     // abilities, JSON like `activatedAbilities`. Appended only when present,
     // holding the 17th and 18th slots empty, so every other id stays
     // byte-identical.
@@ -1441,7 +1441,7 @@ export function isFaceDownSentinelId(cardId: string | undefined): boolean {
     return cardId === FACE_DOWN_CARD_ID || cardId === FACE_DOWN_WARD_CARD_ID;
 }
 
-/** CR 712.8e — the back face a registry row presents. The registry holds a
+/** CR 712.6d — the back face a registry row presents. The registry holds a
  *  compiled row raw, its back face's triggers still descriptors, so the face
  *  (its closures, and the id its content derives) is read off the expansion;
  *  `expandDefinition` is memoised, so these are the card's own objects. */
@@ -1450,7 +1450,7 @@ const expandedBackFaceOf = (
 ): ExpandedCardBackFace | undefined =>
     def.backFace && expandDefinition(def).backFace;
 
-/** CR 712.8e (issue #3249) — the triggered abilities, closures intact, of the
+/** CR 712.6d (issue #3249) — the triggered abilities, closures intact, of the
  *  PRINTED nonmodal back face whose content-derived id is `cardId`, or
  *  undefined when no printed card declares that face. A transformed
  *  permanent presents its back face through the token codec, and a cold
@@ -1707,7 +1707,7 @@ function maybeSynthesizeToken(cardId: string): ExpandedCardDefinition | null {
             ? (JSON.parse(decodeURIComponent(manaCostRaw)) as ManaCost)
             : undefined
     );
-    // CR 714.2 (issue #8338) — a Saga back face's chapters (see
+    // CR 715.2 (issue #8338) — a Saga back face's chapters (see
     // `tokenDefinitionId`). `expandDefinition` desugars them on this definition
     // as on any Saga, so a cold decode needs no printed card to recover them.
     const chaptersRaw = parts[18];
@@ -1920,9 +1920,9 @@ function isNonmodalBackFaceDefinitionId(cardId: string): boolean {
  *  Differs from it in the two nonmodal double-faced cases, where the engine's
  *  synthetic back-face definition carries a one-pip-per-colour rendering
  *  artefact instead of a cost:
- *    - CR 712.8e: a transformed NONMODAL double-faced permanent has its mana
+ *    - CR 712.6d: a transformed NONMODAL double-faced permanent has its mana
  *      value calculated from the mana cost of its FRONT face
- *      (`transformedFrom`). A modal back face keeps its own cost (CR 712.8f).
+ *      (`transformedFrom`). A modal back face keeps its own cost (CR 712.6e).
  *    - CR 202.3b: a permanent copying the back face of a nonmodal
  *      double-faced card has mana value 0 (no mana cost, CR 202.3a).
  *  `manaCostOverride` still outranks both (CR 707.2 "except it has no mana
@@ -1942,12 +1942,12 @@ export function getPermanentManaValueCost(instance: {
     if (instance.copiedFrom !== undefined) {
         const id = (instance.card as { id?: string }).id;
         if (id && isNonmodalBackFaceDefinitionId(id)) return {};
-        // CR 712.8g — "If a permanent is copying a melded permanent, the
+        // CR 713.5c — "If a permanent is copying a melded permanent, the
         // mana value of the copy is 0" needs no branch: the meld twin it
         // copies carries no mana cost (`meldResultTwinDefinition`), and the
         // summed cost below is read off `meldedFrom`, which no copy takes.
     } else if (instance.meldedFrom !== undefined) {
-        // CR 712.8g — a melded permanent's mana value is the SUM of its
+        // CR 713.5c — a melded permanent's mana value is the SUM of its
         // front faces' mana values.
         return meldedManaValueCost(
             instance.meldedFrom.map(

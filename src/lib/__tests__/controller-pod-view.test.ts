@@ -236,7 +236,7 @@ describe("request detail and answers (issue #11647)", () => {
     });
 });
 
-describe("go — a certified shortcut (CR 732.2a)", () => {
+describe("go — a certified shortcut (CR 733.2a)", () => {
     it("Repeat ×N is a side button; Pass stays the call to action", () => {
         const v = view({
             actions: [

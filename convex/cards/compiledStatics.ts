@@ -1552,7 +1552,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
     }
 }
 
-/** CR 716.2a — a Class section's descriptors, rebuilt in place on their bar so
+/** CR 717.2a — a Class section's descriptors, rebuilt in place on their bar so
  *  `expandClassLevelBars`, which runs after this seam, gates them. The compiler
  *  admits only a gateable kind into a section (`isGateableStaticEffect`,
  *  `oracle/compile.ts`), which is what this cast states. */
@@ -1576,7 +1576,7 @@ function expandBarStatics(base: CardDefinition): CardDefinition {
     };
 }
 
-/** CR 721.2a (issue #10528) — a station striation's descriptors, rebuilt in
+/** CR 722.2a (issue #10528) — a station striation's descriptors, rebuilt in
  *  place on their threshold so `expandStationThresholds`, which runs after this
  *  seam, gates them. Gateable kinds only, as for a Class section. */
 function expandStationStatics(base: CardDefinition): CardDefinition {

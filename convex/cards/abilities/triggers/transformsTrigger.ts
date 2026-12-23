@@ -1,5 +1,5 @@
 // `transformsTrigger` — factory for `PERMANENT_TRANSFORMED` triggered abilities:
-// "when this creature transforms into {self}". CR 701.27e — the ability triggers
+// "when this creature transforms into {self}". CR 701.27f — the ability triggers
 // if the object transforms and has the named characteristic immediately after.
 // The engine queues ONE `PERMANENT_TRANSFORMED` once the flip is done
 // (`SpellContext.transform`, gre/state.ts), so triggers are collected from the
@@ -40,7 +40,7 @@ export interface TransformsTriggerArgs {
 }
 
 /** Builds a `TriggeredAbility` listening for `PERMANENT_TRANSFORMED`
- *  (CR 701.27e) on the source itself. */
+ *  (CR 701.27f) on the source itself. */
 export function transformsTrigger(
     args: TransformsTriggerArgs
 ): TriggeredAbility {

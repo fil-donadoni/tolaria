@@ -1,7 +1,7 @@
-// `becomePrepared` (issue #3689) — CR 722.3a "this creature becomes prepared",
+// `becomePrepared` (issue #3689) — CR 723.3a "this creature becomes prepared",
 // the Op's permanent test. It gives the designation through the SAME seam
-// "enters prepared" uses (`becomePrepared`, `gre/prepare.ts`), so CR 722.3a's
-// two refusals and CR 722.3c's exiled copy come from one place.
+// "enters prepared" uses (`becomePrepared`, `gre/prepare.ts`), so CR 723.3a's
+// two refusals and CR 723.3c's exiled copy come from one place.
 //
 //  1. The Op on an announced slot: gains (one copy in exile), refuses twice
 //     (already prepared; no prepare spell), skips a gone target (CR 608.2b),
@@ -93,8 +93,8 @@ const copiesOf = (state: GameState, permanentId: string) =>
 const onBattlefield = (state: GameState, id: string) =>
     state.players.flatMap((p) => p.battlefield).find((c) => c.id === id);
 
-describe("Effect Script Op: becomePrepared (CR 722.3a, issue #3689)", () => {
-    it("CR 722.3a/c — prepares a permanent with a prepare spell: the designation and ONE exiled copy its controller may cast; both cross the wire", () => {
+describe("Effect Script Op: becomePrepared (CR 723.3a, issue #3689)", () => {
+    it("CR 723.3a/c — prepares a permanent with a prepare spell: the designation and ONE exiled copy its controller may cast; both cross the wire", () => {
         withScript(PREPARE_TARGET, (id) => {
             const state = board([permanent(TRUCE, "truce", "p1")]);
             pushSpell(state, id, "p1", [{ type: "permanent", id: "truce" }]);
@@ -118,7 +118,7 @@ describe("Effect Script Op: becomePrepared (CR 722.3a, issue #3689)", () => {
         });
     });
 
-    it("CR 722.3a — a silent no-op on a permanent that is already prepared: no second copy", () => {
+    it("CR 723.3a — a silent no-op on a permanent that is already prepared: no second copy", () => {
         withScript(PREPARE_TARGET, (id) => {
             const state = board([permanent(TRUCE, "truce", "p1")]);
             pushSpell(state, id, "p1", [{ type: "permanent", id: "truce" }]);
@@ -133,7 +133,7 @@ describe("Effect Script Op: becomePrepared (CR 722.3a, issue #3689)", () => {
         });
     });
 
-    it("CR 722.3a — a silent no-op on a permanent without a prepare spell: no designation, no copy", () => {
+    it("CR 723.3a — a silent no-op on a permanent without a prepare spell: no designation, no copy", () => {
         withScript(PREPARE_TARGET, (id) => {
             const state = board([], [permanent(BEARS, "bears", "p2")]);
             pushSpell(state, id, "p1", [{ type: "permanent", id: "bears" }]);

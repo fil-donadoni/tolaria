@@ -2220,7 +2220,7 @@ export function assertActivationTimingLegal(
             "Activate only if this creature attacked this turn"
         );
     }
-    // CR 716.2a (issue #3234) — the class level gates: a level bar activates
+    // CR 717.2a (issue #3234) — the class level gates: a level bar activates
     // only at level N-1, and an ability printed in the level-N section only
     // exists at level N or greater. Shared predicate with the Bot enumerator
     // and the UI affordance (`classLevelActivationViolation`), so none of the

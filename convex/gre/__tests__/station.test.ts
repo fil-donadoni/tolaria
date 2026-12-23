@@ -1,4 +1,4 @@
-// Station (CR 702.184) and station cards (CR 721) — issue #10528.
+// Station (CR 702.184) and station cards (CR 722) — issue #10528.
 //
 // Full path: the station keyword ability announced and paid through the REAL
 // game.ts entry points (`activateAbilityOnState`, `selectActivationCostOnState`),
@@ -160,7 +160,7 @@ describe("Station — the keyword ability (CR 702.184a)", () => {
         expect(ship(state).counters?.[CHARGE_COUNTER]).toBe(3);
     });
 
-    it("is had at every charge, below and above every symbol (CR 721.4)", () => {
+    it("is had at every charge, below and above every symbol (CR 722.4)", () => {
         const state = stationBoard(SPACECRAFT_ID, { charge: 9 });
         station(state, "bear");
         resolveAndReturnPriority(state);
@@ -168,14 +168,14 @@ describe("Station — the keyword ability (CR 702.184a)", () => {
     });
 });
 
-describe("Station symbols (CR 721.2)", () => {
-    it("below N+ the striation's abilities and P/T box do not apply (CR 721.2a/b)", () => {
+describe("Station symbols (CR 722.2)", () => {
+    it("below N+ the striation's abilities and P/T box do not apply (CR 722.2a/b)", () => {
         const state = stationBoard(SPACECRAFT_ID, { charge: 4 });
         expect(isCreature(ship(state))).toBe(false);
         expect(ship(state).staticAbilities.includes("flying")).toBe(false);
     });
 
-    it("at N+ it is an artifact creature with the box's base P/T and the striation's keywords (CR 721.2b)", () => {
+    it("at N+ it is an artifact creature with the box's base P/T and the striation's keywords (CR 722.2b)", () => {
         const state = stationBoard(SPACECRAFT_ID);
         station(state, "ox");
         resolveAndReturnPriority(state);
@@ -192,7 +192,7 @@ describe("Station symbols (CR 721.2)", () => {
         expect(s.staticAbilities.includes("trample")).toBe(true);
     });
 
-    it("a station card has no power or toughness outside the battlefield (CR 721.2c)", () => {
+    it("a station card has no power or toughness outside the battlefield (CR 722.2c)", () => {
         const def = tryGetDefinition(SPACECRAFT_ID)!;
         expect(def.power).toBeUndefined();
         expect(def.toughness).toBeUndefined();
@@ -213,7 +213,7 @@ describe("Station symbols (CR 721.2)", () => {
         expect(inHand?.toughness).toBeUndefined();
     });
 
-    it("a striation's activated ability exists only at N+ (CR 721.2a)", () => {
+    it("a striation's activated ability exists only at N+ (CR 722.2a)", () => {
         const def = tryGetDefinition(SPACECRAFT_ID)!;
         const draw = def.activatedAbilities!.find(
             (a) => a.id === "test-station-draw"
@@ -235,14 +235,14 @@ describe("Station symbols (CR 721.2)", () => {
         );
     });
 
-    it("a striation's static applies only at N+ (CR 721.2a)", () => {
+    it("a striation's static applies only at N+ (CR 722.2a)", () => {
         const low = stationBoard(PLANET_ID, { charge: 2 });
         expect(getEffectivePower(low, perm(low, "bear")!)).toBe(2);
         const high = stationBoard(PLANET_ID, { charge: 3 });
         expect(getEffectivePower(high, perm(high, "bear")!)).toBe(3);
     });
 
-    it("a striation's triggered ability triggers only at N+ (CR 721.2a, 603.2)", () => {
+    it("a striation's triggered ability triggers only at N+ (CR 722.2a, 603.2)", () => {
         const state = stationBoard(PLANET_ID);
         const life = state.players[0].life;
         // 2 charge: below 3+, the trigger is not an ability the planet has.
@@ -258,7 +258,7 @@ describe("Station symbols (CR 721.2)", () => {
         expect(state.players[0].life).toBe(life + 1);
     });
 
-    it("refuses a malformed symbol set (CR 721.2)", () => {
+    it("refuses a malformed symbol set (CR 722.2)", () => {
         expect(stationThresholdsViolation([])).toMatch(/at least one/);
         expect(
             stationThresholdsViolation([{ charge: 5 }, { charge: 3 }])

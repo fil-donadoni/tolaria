@@ -1,4 +1,4 @@
-// CR 733.1 / 601.2 / 602.2 — reversing a mana payment that never committed.
+// CR 734.1 / 601.2 / 602.2 — reversing a mana payment that never committed.
 // A cast or activation announced but not yet put on the stack is rolled back
 // (cancelled, or abandoned by passing priority): every mana-ability tap it made
 // is undone, cost legs included. Moved out of `convex/game.ts` (issue

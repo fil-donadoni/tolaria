@@ -1,10 +1,10 @@
-// Turn Control on the client (CR 723, ADR 0181).
+// Turn Control on the client (CR 724, ADR 0181).
 //
 // A controller's board needs nothing special: it follows the controlled seat
 // (`computeViewerSeat`, shared with the server projection) and acts as it,
 // exactly as a solo board follows the owed seat. The CONTROLLED player's board
 // is the other case: it stays on their own seat, and every decision the state
-// says is "theirs" is in fact answered by someone else (CR 723.5). Rather than
+// says is "theirs" is in fact answered by someone else (CR 724.5). Rather than
 // teach each affordance that, `lockedSeatView` restates the state the way that
 // player experiences it — the input is owed by the controller — so the board's
 // own "is this mine?" reads come out false.
@@ -57,7 +57,7 @@ const withoutActions = <C extends WithActions>(card: C): C =>
  *  state owes to a seat is owed to that seat's Acting Player, and the local
  *  seat's own cards carry no action. A no-op when `seatId` is not controlled
  *  by another player. Display facts — the active player, whose permanents and
- *  whose turn — are untouched (CR 723.3). */
+ *  whose turn — are untouched (CR 724.3). */
 export function lockedSeatView<S extends AnsweredState>(
     state: S,
     seatId: string
@@ -170,7 +170,7 @@ export type ViewerSeatState = TurnControlView &
 
 /** The seat the board of the player who joined as `playerId` views and acts
  *  as: the owed seat in Solo Mode (`soloFollow` — one user, both seats), the
- *  seat they control while it owes input (CR 723.5), else their own. The ONE
+ *  seat they control while it owes input (CR 724.5), else their own. The ONE
  *  place the board picks it, so it cannot drift from `getPublicState`, which
  *  runs the same two selectors on the same fields. */
 export function boardViewerSeat(

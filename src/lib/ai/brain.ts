@@ -477,7 +477,7 @@ export type BotAction =
     | { kind: "random-reveal-ack" }
     | { kind: "madness-decline" }
     | { kind: "rebound-decline" }
-    /** CR 732.2b — accept a shortcut proposal: the fallback when the search
+    /** CR 733.2b — accept a shortcut proposal: the fallback when the search
      *  surfaces no answer for the `shortcut-response` node. */
     | { kind: "shortcut-accept" }
     | { kind: "declare-attackers" }
@@ -1314,7 +1314,7 @@ export function chooseResolution(choice: OwedChoice): string[] {
         case "choose-aura-host":
             return candidates.slice(0, min).map((c) => c.id);
 
-        // Split melded permanent (CR 712.21a/b): which of its two cards goes
+        // Split melded permanent (CR 713.8a/b): which of its two cards goes
         // on top of the graveyard / library, or counts as exiled last.
         // Minimal-legal default (ADR 0016) — the first card in scan order.
         // Neither order changes material; it only matters to a "top card of
@@ -1428,7 +1428,7 @@ export function chooseResolution(choice: OwedChoice): string[] {
         // nomination answers with a SCALAR through its own
         // `submitNumberChoice` mutation, never with instance ids, and it too is
         // an in-tree search node with a nominate-nothing fallback.
-        // `shortcut-response` (CR 732.2b) is answered through its own
+        // `shortcut-response` (CR 733.2b) is answered through its own
         // `respondToShortcut` mutation with accept or a repetition number.
         case "may-pay":
         case "land-entry-tapped":
@@ -1724,7 +1724,7 @@ export function chooseOwedChoiceAction(choice: OwedChoice): BotAction {
             return { kind: "replacement-order", optionId: first.id };
     }
     if (choice.kind === "shortcut-response") {
-        // CR 732.2b — the FALLBACK, reached only when the search produced
+        // CR 733.2b — the FALLBACK, reached only when the search produced
         // nothing: accept. Always legal (the proposal was certified), and it
         // never stalls — the server takes every repetition through the stack.
         return { kind: "shortcut-accept" };

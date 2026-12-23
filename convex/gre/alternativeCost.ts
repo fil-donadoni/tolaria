@@ -244,7 +244,7 @@ export function sacrificeCandidateReads(
 
 /** {@link handCardMatchesFilter} for a definition already in hand — the door
  *  a name choice uses for a definition no registry id resolves (a meld pair's
- *  combined back face, CR 712.19, issue #7640). */
+ *  combined back face, CR 713.9, issue #7640). */
 export function definitionMatchesFilter(
     def: CardDefinition,
     filter: EffectCardFilter,
@@ -299,7 +299,7 @@ export function definitionMatchesFilter(
     // CR 205.3m (issue #6618) — `sharesCreatureTypeWith` names an object this
     // `SpellContext`-free matcher cannot read: refused, same reason as above.
     if (filter.sharesCreatureTypeWith !== undefined) return false;
-    // CR 709.3a / 712.11c / 715.3a — `castFaceType` needs the card's cast faces,
+    // CR 709.3a / 712.8c / 716.3a — `castFaceType` needs the card's cast faces,
     // which this definition-level matcher does not enumerate: refused rather
     // than skipped (skipping is this matcher's fail-OPEN shape).
     if (filter.castFaceType !== undefined) return false;
@@ -806,7 +806,7 @@ export function getAlternativeCost(
     if (def?.morph && altCostId === MORPH_CAST_ALT_COST_ID) {
         return morphCastAlternativeCost(def);
     }
-    // CR 715.3 — the Adventure cast option, likewise SYNTHESIZED rather than
+    // CR 716.3 — the Adventure cast option, likewise SYNTHESIZED rather than
     // declared: the cost is the inset half's own printed cost, read off the
     // registered twin (`gre/adventure.ts`), so no card can state it apart from
     // the half it casts.
@@ -821,7 +821,7 @@ export function getAlternativeCost(
     if (splitSide) {
         return splitCastAlternativeCost(def, splitSide);
     }
-    // CR 712.11b — a modal back face's cast option, SYNTHESIZED in the same
+    // CR 712.8b — a modal back face's cast option, SYNTHESIZED in the same
     // way off the registered twin (`gre/modalBackCast.ts`).
     if (isModalBackCastId(def, altCostId)) {
         return modalBackCastAlternativeCost(def);
@@ -853,7 +853,7 @@ export function affordableAlternativeCosts(
     const def = cardId ? tryGetDefinition(cardId) : undefined;
     if (!def) return [];
     const morphCast = morphCastAlternativeCost(def);
-    // CR 715.3 / 715.3d — instance-aware: the option is withdrawn on a card
+    // CR 716.3 / 716.3d — instance-aware: the option is withdrawn on a card
     // exiled by its OWN Adventure (`adventureCastOptionFor`).
     const adventureCast = adventureCastOptionFor(card, {
         state,
@@ -866,9 +866,9 @@ export function affordableAlternativeCosts(
     const splitCasts = splitCastOptionsFor(card);
     const variants = [
         ...splitCasts,
-        // CR 712.11b — the back face of a modal double-faced card, BESIDE the
+        // CR 712.8b — the back face of a modal double-faced card, BESIDE the
         // printed (front-face) cast rather than instead of it — outside the
-        // hand only where the licence reaches that face (CR 712.11c).
+        // hand only where the licence reaches that face (CR 712.8c).
         ...modalBackCastOptionsFor(
             card,
             modalBackCastLicensed(state, player, card, card.zone, player.id)
@@ -920,7 +920,7 @@ export function affordableAlternativeCosts(
         // picker's. Offered from ANY zone the card could be cast from, per CR
         // 702.37a ("functions in any zone from which you could play the card").
         ...(morphCast ? [morphCast] : []),
-        // CR 715.3 — "as a player plays an adventurer card, the player chooses
+        // CR 716.3 — "as a player plays an adventurer card, the player chooses
         // whether they play the card normally or as an Adventure." That choice
         // is announced on the CR 601.2b channel every other row here uses, so
         // it is one more cast option rather than a second casting path
@@ -929,7 +929,7 @@ export function affordableAlternativeCosts(
         // affordability of a MANA leg is the "cast" legality gate's job
         // (`gre/rules.ts`).
         //
-        // CR 722.3 is why this reads the KIND rather than the field's presence
+        // CR 723.3 is why this reads the KIND rather than the field's presence
         // — a preparation card "can never be cast" with its inset
         // characteristics, and `adventureCastAlternativeCost` answers only for
         // `kind: "adventure"`.

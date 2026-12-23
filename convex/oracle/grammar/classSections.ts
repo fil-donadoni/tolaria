@@ -1,11 +1,11 @@
 /**
  * Class SECTIONS — the line group a `class`-layout card is split into before
- * any line is routed (CR 716.2).
+ * any line is routed (CR 717.2).
  *
- * CR 716.2: "Any abilities printed within the same text box section as the
+ * CR 717.2: "Any abilities printed within the same text box section as the
  * class level bar are part of its static ability." So a bar is not a line: it
  * owns every ability line printed under it, up to the next bar, whereas the
- * lines above the first bar are the card's level-1 abilities (CR 716.3). No
+ * lines above the first bar are the card's level-1 abilities (CR 717.3). No
  * verb frame can say that, because the meaning of "Whenever you cast a spell,
  * …" under a bar is carried by the bar above it, not by the line.
  *
@@ -18,7 +18,7 @@
 import { readManaCost } from "../manaCost";
 import type { ClassLevelBarDefinition } from "../../cards/types";
 
-/** CR 716.2a — "[Cost]: Level N", the whole line. */
+/** CR 717.2a — "[Cost]: Level N", the whole line. */
 const CLASS_LEVEL_BAR_LINE = /^((?:\{[^{}]+\})+): Level (\d+)$/;
 
 /** One bar with the lines printed under it. */
@@ -32,7 +32,7 @@ export interface ClassSection {
 export type ClassSectionsResult =
     | {
           readonly ok: true;
-          /** CR 716.3 — the top section: every line above the first bar. */
+          /** CR 717.3 — the top section: every line above the first bar. */
           readonly top: readonly string[];
           readonly sections: readonly ClassSection[];
       }

@@ -390,7 +390,7 @@ export const PREMODERN_BANLIST_SEED: readonly BanlistEntry[] = [
  * Old School BANLIST SEED (issue #1141) — mirrors `OLD_SCHOOL_RESTRICTED` /
  * `OLD_SCHOOL_BANNED` by name (same rationale as the Premodern seed above),
  * plus the two ante/dexterity-ban names those constants document but don't
- * yet carry an id for (Falling Star, Shahrazad — ADR 0010 / CR 712).
+ * yet carry an id for (Falling Star, Shahrazad — ADR 0010).
  */
 export const OLD_SCHOOL_BANLIST_SEED: readonly BanlistEntry[] = [
     { cardName: "Ancestral Recall", status: "restricted" },
@@ -911,7 +911,7 @@ export const OLD_SCHOOL_RESTRICTED: ReadonlySet<string> = new Set([
 /**
  * Old School BANNED list — the Swedish (n00bcon) dexterity ban of Chaos Orb and
  * Falling Star, plus the ante/Shahrazad cards. Every entry is unimplementable
- * (manual-dexterity, CR 712; ante & subgames, ADR 0010), so this is a
+ * (manual dexterity, ante and subgames: ADR 0010), so this is a
  * DOCUMENTATION GUARD: it carries the id of the Chaos Orb stub (currently
  * commented out in sets/lea.ts) so that, the moment that stub is uncommented,
  * the card is rejected from Old School rather than silently becoming legal.
@@ -1033,7 +1033,7 @@ function oldSchoolValidate(
 // the cards PLAY on our modern engine: these lists are pure DECK-CONSTRUCTION
 // policy and carry none of EC's 1993 rules errata (old mana costs, interrupt
 // timing, manual dexterity). Unimplemented or out-of-scope cards (Chaos Orb —
-// dexterity, CR 712; ante cards — ADR 0010) simply never appear here, so each
+// dexterity; ante cards — ADR 0010) simply never appear here, so each
 // list is implicitly EC∩pool and a card added later tightens decks retroactively
 // via derivation (no migration). The per-card rarity caps are DERIVED from each
 // card's `rarity` field, not a list.

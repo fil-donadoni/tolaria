@@ -71,14 +71,14 @@ function modeMarkersOf(card: CardInstanceState) {
         impended: card.impended === true,
         evoked: card.evoked === true,
         overloaded: card.overloaded === true,
-        // CR 715.3b — the Adventure's mark IS the retained front id
+        // CR 716.3b — the Adventure's mark IS the retained front id
         // (`adventureOf`), not a boolean beside it; the identity swap it
         // records is what the type/subtype/P-T fields below then show.
         adventure: card.adventureOf !== undefined,
         // CR 709.3b — the split half's mark is likewise the retained PARENT
         // id (`splitHalfOf`), never a boolean beside it.
         splitHalf: card.splitHalfOf !== undefined,
-        // CR 712.8f — a modal back face's mark is the transform marker the
+        // CR 712.6e — a modal back face's mark is the transform marker the
         // land play writes too (`stampModalBackFace`); the face itself is the
         // card id below.
         modalBack: card.transformed === true,
@@ -286,7 +286,7 @@ const MODE_FIXTURES: Record<CastMode, ModeFixture> = {
             expect(m.overloaded).toBe(true);
         },
     },
-    // CR 715.3b — "while on the stack as an Adventure, the spell has ONLY its
+    // CR 716.3b — "while on the stack as an Adventure, the spell has ONLY its
     // alternative characteristics." The only row whose stamp is an IDENTITY
     // swap: the object on the stack becomes the registered twin, so the
     // 3/1 Faerie Rogue is gone and an Instant — Adventure is there instead.
@@ -305,7 +305,7 @@ const MODE_FIXTURES: Record<CastMode, ModeFixture> = {
             );
             expect(m.types).toEqual(["Instant"]);
             expect(m.subtypes).toEqual(["Adventure"]);
-            // CR 715.3b — an Instant has no power or toughness. Leaving the
+            // CR 716.3b — an Instant has no power or toughness. Leaving the
             // printed 3/1 on would have the search valuing a body the
             // Adventure line does not produce.
             expect(m.power).toBeUndefined();
@@ -372,7 +372,7 @@ const MODE_FIXTURES: Record<CastMode, ModeFixture> = {
             expect(m.toughness).toBeUndefined();
         },
     },
-    // CR 712.11b / 712.8f (issue #7200) — the BACK face of a modal
+    // CR 712.8b / 712.6e (issue #7200) — the BACK face of a modal
     // double-faced card. A permanent back face: the greedy sandbox resolves it
     // onto the battlefield, where it STAYS back face up, so the two executors
     // are compared for equality like every other permanent mode. The front is
@@ -432,7 +432,7 @@ function subjectAfter(state: GameState): CardInstanceState {
         ...state.stack,
         ...state.players.flatMap((p) => p.battlefield),
         ...state.players.flatMap((p) => p.graveyard),
-        // CR 715.3d — a resolved Adventure is EXILED instead of being put into
+        // CR 716.3d — a resolved Adventure is EXILED instead of being put into
         // its owner's graveyard, so the greedy sandbox leaves its subject here.
         ...state.players.flatMap((p) => p.exile),
     ];
@@ -461,7 +461,7 @@ function altCostIdFor(def: CardDefinition, mode: CastMode): string {
             return def.evoke?.id ?? "";
         case "overload":
             return def.overload?.id ?? "";
-        // CR 715.3 — synthesized like morph's, but per-card (the id carries the
+        // CR 716.3 — synthesized like morph's, but per-card (the id carries the
         // parent's own id, since it is the twin's identity the stamp needs).
         case "adventure":
             return adventureCastAltCostId(def);
@@ -474,7 +474,7 @@ function altCostIdFor(def: CardDefinition, mode: CastMode): string {
         // CR 702.102a — the fused cast, synthesized per card like a half's.
         case "split-fused":
             return splitCastAltCostId(def, "fused");
-        // CR 712.11b — synthesized per card, like the split half's.
+        // CR 712.8b — synthesized per card, like the split half's.
         case "modal-back":
             return modalBackCastAltCostId(def);
     }

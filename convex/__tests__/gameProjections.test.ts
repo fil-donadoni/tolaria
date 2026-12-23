@@ -546,7 +546,7 @@ describe("reorder/peek/reveal exposure (issue #262, CR 401.4)", () => {
         }
     );
 
-    // CR 723.4 — what the player whose information the requester holds would
+    // CR 724.4 — what the player whose information the requester holds would
     // see is visible to the requester too: a chooser among the information
     // seats exposes the looked-at hand exactly as a chooser-viewer does. The
     // Verdict review's read-only board (a spectator holding the deciding

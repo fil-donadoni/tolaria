@@ -96,7 +96,7 @@ export const CLASS_OF_MOVE_KIND: Record<Move["kind"], DecisionClass> = {
     "unlock-half": "protocol",
     foretell: "protocol",
     suspend: "protocol",
-    // CR 732.2a — a loop opens on an activation; the proposal is that
+    // CR 733.2a — a loop opens on an activation; the proposal is that
     // activation, repeated.
     "repeat-loop": "activate",
     "shortcut-response": "protocol",

@@ -1,4 +1,4 @@
-// The `repeat-loop` Move (CR 732.2a) and the Bot's 732.2b answer, on the real
+// The `repeat-loop` Move (CR 733.2a) and the Bot's 733.2b answer, on the real
 // Twin/Exarch board: the enumerator offers the loop only where the detector
 // certifies it, both appliers take every repetition through the real stack,
 // and the non-proposing seat answers its `shortcut-response` choice as a
@@ -25,7 +25,7 @@ const OPP = "p2";
 type RepeatLoop = Extract<Move, { kind: "repeat-loop" }>;
 
 /** The Twin board with a Lightning Bolt and a Mountain for the other seat:
- *  a play to make inside the loop (CR 732.2b). */
+ *  a play to make inside the loop (CR 733.2b). */
 function twinBoardWithBolt(): GameState {
     return buildPositionFromSpec(
         {
@@ -60,7 +60,7 @@ function repeatLoops(state: GameState, seat: string): RepeatLoop[] {
     );
 }
 
-describe("repeat-loop Move enumeration (CR 732.2a)", () => {
+describe("repeat-loop Move enumeration (CR 733.2a)", () => {
     it("offers ONE certified loop on Twin + Exarch: the repetition's own steps, N from the certificate", () => {
         const state = twinBoard();
         const before = structuredClone(state);
@@ -82,7 +82,7 @@ describe("repeat-loop Move enumeration (CR 732.2a)", () => {
         expect(moves.some((m) => m.kind === "repeat-loop")).toBe(false);
     });
 
-    it("negative control — a free activation legal again after it resolves, gaining nothing (CR 732.1b), is never a repeat", () => {
+    it("negative control — a free activation legal again after it resolves, gaining nothing (CR 733.1b), is never a repeat", () => {
         // Urza's Avenger: "{0}: this creature gets -1/-1 and gains your
         // choice of …" — repeatable, but each repetition shrinks it.
         const state = buildPositionFromSpec(
@@ -139,7 +139,7 @@ describe("repeat-loop application", () => {
         expect(state.priorityPlayerId).toBe(ME);
     });
 
-    it("search: a responder holding a play keeps the 732.2b choice as a node — accept, or act at repetition 1", () => {
+    it("search: a responder holding a play keeps the 733.2b choice as a node — accept, or act at repetition 1", () => {
         const state = twinBoardWithBolt();
         const [loop] = repeatLoops(state, ME);
         applyMoveInSearch(state, ME, loop);
@@ -154,7 +154,7 @@ describe("repeat-loop application", () => {
         ]);
         const deviate = structuredClone(state);
         applyMoveInSearch(deviate, OPP, answers[1]);
-        // CR 732.2b — the responder holds priority inside repetition 1.
+        // CR 733.2b — the responder holds priority inside repetition 1.
         expect(deviate.priorityPlayerId).toBe(OPP);
         expect(deviate.stack.length).toBeGreaterThan(0);
         applyMoveInSearch(state, OPP, answers[0]);
@@ -172,7 +172,7 @@ describe("repeat-loop application", () => {
     });
 });
 
-describe("the non-proposer answers the 732.2b choice (CR 732.2b)", () => {
+describe("the non-proposer answers the 733.2b choice (CR 733.2b)", () => {
     function proposedAgainstBot(): GameState {
         const state = twinBoard();
         const hostId = onBattlefield(state, "Deceiver Exarch").id;

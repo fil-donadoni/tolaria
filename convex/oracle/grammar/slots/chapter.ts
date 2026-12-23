@@ -1,9 +1,9 @@
 /**
- * Slot: a Saga's chapter lines (CR 714.2).
+ * Slot: a Saga's chapter lines (CR 715.2).
  *
- * CR 714.2b — "{rN}—[Effect]" is a triggered ability, but the head is a symbol
+ * CR 715.2b — "{rN}—[Effect]" is a triggered ability, but the head is a symbol
  * rather than a sentence, so no trigger head can read it and the effect prints
- * at sentence casing like an activated ability's. CR 714.2c — "{rN1}, {rN2}—"
+ * at sentence casing like an activated ability's. CR 715.2c — "{rN1}, {rN2}—"
  * is one line with several numerals, and lowers to ONE ability that fires on
  * each of them.
  *
@@ -26,7 +26,7 @@ export const CHAPTER_SLOT = "chapter";
 
 const SAGA_SUBTYPE = "Saga";
 
-/** CR 714.2a — a chapter symbol's numeral, as far as any printed Saga counts. */
+/** CR 715.2a — a chapter symbol's numeral, as far as any printed Saga counts. */
 const CHAPTER_NUMERALS: Readonly<Record<string, number>> = {
     I: 1,
     II: 2,
@@ -36,7 +36,7 @@ const CHAPTER_NUMERALS: Readonly<Record<string, number>> = {
     VI: 6,
 };
 
-/** CR 714.2b / 714.2c — the numerals, then the em dash, then the effect. */
+/** CR 715.2b / 715.2c — the numerals, then the em dash, then the effect. */
 const CHAPTER_LINE = /^([IVX]+(?:, [IVX]+)*) — (.+)$/;
 
 /**

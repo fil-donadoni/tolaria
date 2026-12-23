@@ -741,7 +741,7 @@ export type ScenarioTurnStructure = Omit<
  *  - `monstrous` — CR 701.37b: the monstrous designation.
  *  - `saddled` — CR 702.171b: the saddled designation, which ends with the
  *    turn.
- *  - `classLevel` — CR 716.2b: the level a permanent reached.
+ *  - `classLevel` — CR 717.2b: the level a permanent reached.
  *  - `regenerationShields` — CR 701.19a: regeneration shields standing on
  *    it this turn; `cantBeRegeneratedThisTurn` — CR 701.19c;
  *    `damageLockThisTurn` — CR 615.12 / 614.9: damage dealt to it can't be
@@ -958,7 +958,7 @@ export const scenarioCardOverlaysValidator = v.object({
  *    `spec.turnsTaken`), whether it lets a land be PLAYED (CR 305.1), and its
  *    cost terms: waived or replaced (CR 118.9), raised (CR 601.2f), payable
  *    with any colour or type (CR 609.4b), standing only under a board
- *    condition (CR 611.2b). `castFromExileNotAsAdventure` is CR 715.3d's "not
+ *    condition (CR 611.2b). `castFromExileNotAsAdventure` is CR 716.3d's "not
  *    as an Adventure this way".
  *  - `plottedOnTurn` / `foretold` + `foretoldOnTurn` + `grantedForetellCost` /
  *    `warpExiledOnTurn` — CR 702.170d / 702.143a, 702.143d / 702.185a, the
@@ -1016,7 +1016,7 @@ export const scenarioCastPermissionValidator = v.object({
  *  - `host` — the exiled permanent; its owner is the seat of the exile zone
  *    it sits in, the zone it returns from under its owner's control.
  *  - `attached` — the Auras exiled with it, in attachment order (CR 303.4).
- *  - `meldPartners` — the other card of a melded host (CR 712.21c).
+ *  - `meldPartners` — the other card of a melded host (CR 713.8c).
  *  - `counters` — the counters noted on it as it was exiled (CR 122);
  *    omitted means none were noted.
  *  - `returnTapped` — it returns tapped.
@@ -1069,12 +1069,12 @@ export const scenarioCardValidator = v.object({
     // battlefield order), revealing nothing the board does not show. A
     // reference equal to a handle binds that permanent before any name lookup.
     handle: v.optional(v.string()),
-    // CR 712.8e — BATTLEFIELD, a nonmodal double-faced card: placed with its
+    // CR 712.6d — BATTLEFIELD, a nonmodal double-faced card: placed with its
     // BACK face up (a Saga returned transformed, a flipped werewolf). The
     // entry names the FRONT face; the builder re-stamps the back face through
     // the engine's own transform stamp. A nonmodal back face has no name of
     // its own to place (its definition is synthesized), which is why this is
-    // a knob and not a name, unlike a modal back face (CR 712.8f). With
+    // a knob and not a name, unlike a modal back face (CR 712.6e). With
     // `copyOf`, `copyOf` names the copied FRONT face and the copy is the
     // object turned back face up (CR 707.8).
     transformed: v.optional(v.boolean()),
@@ -1113,7 +1113,7 @@ export const scenarioCardValidator = v.object({
     // flag, for the same reason as `warped` above.
     reboundExiled: v.optional(v.boolean()),
     madnessExiled: v.optional(v.boolean()),
-    // CR 715.3d — EXILE: an Adventured Card. Its Adventure resolved, so its
+    // CR 716.3d — EXILE: an Adventured Card. Its Adventure resolved, so its
     // owner may play it for as long as it remains exiled, but not as an
     // Adventure under that permission. Lowered to the open-ended grant plus
     // `CardInstanceState.castFromExileNotAsAdventure`; `castableFromExile`'s
@@ -1224,11 +1224,11 @@ export const scenarioCardValidator = v.object({
     // CR 601.3 — the permissions to cast or play it from where it is; see
     // `scenarioCastPermissionValidator`.
     castPermission: v.optional(scenarioCastPermissionValidator),
-    // CR 722.3a / 722.3b — BATTLEFIELD: whether the permanent is prepared,
+    // CR 723.3a / 723.3b — BATTLEFIELD: whether the permanent is prepared,
     // stated only where it is not what the card enters as: `true` on one an
     // effect made prepared, `false` on one that "enters prepared" and has
     // become unprepared since. Omitted stages what the card says. Its exiled
-    // copy (CR 722.3c) follows from it and is never an entry of its own.
+    // copy (CR 723.3c) follows from it and is never an entry of its own.
     prepared: v.optional(v.boolean()),
     // Issue #12471 — the continuous-effect overlays left on the permanent;
     // see `scenarioCardOverlaysValidator`.
@@ -1381,7 +1381,7 @@ export const scenarioEmblemValidator = v.object({
     emblem: v.string(),
 });
 
-/** CR 725.3 / 610.3 — one "until an opponent becomes the monarch" watch
+/** CR 726.3 / 610.3 — one "until an opponent becomes the monarch" watch
  *  (Palace Jailer, `GameState.monarchReturnWatch`): the source whose
  *  exile-and-return record the next crowning of an opponent of `controller`
  *  releases, as a zone reference resolved on the finished board, so it names
@@ -1477,7 +1477,7 @@ export const scenarioPlayerRestrictionFields = {
     ),
 };
 
-/** CR 732.1a — one Pass Until Action intent (`PassUntilActionIntent`), the
+/** CR 733.1a — one Pass Until Action intent (`PassUntilActionIntent`), the
  *  seat named by seat and its baseline — the stack objects the press said it
  *  was fine with — as indices into `spec.stack`, bottom first, since a
  *  rebuild reassigns the ids the engine keys them by. */
@@ -1511,12 +1511,12 @@ export const scenarioClientAutomationFields = {
     // CR 117.3c / 117.4 — the caster whose pass the engine takes when the
     // response window comes back to them.
     singleShotAutoPass: v.optional(seatValidator),
-    // CR 732.1a — the seats passing for the rest of the turn (Pass Turn),
+    // CR 733.1a — the seats passing for the rest of the turn (Pass Turn),
     // in the engine's order.
     autoPassPlayers: v.optional(v.array(seatValidator)),
-    // CR 732.1a — the seats whose Pass Turn waits for their next priority.
+    // CR 733.1a — the seats whose Pass Turn waits for their next priority.
     queuedEndTurn: v.optional(v.array(seatValidator)),
-    // CR 732.1a — the armed and the queued Pass Until Action intents, the
+    // CR 733.1a — the armed and the queued Pass Until Action intents, the
     // shape `scenarioPassUntilActionValidator` documents.
     passUntilAction: v.optional(v.array(scenarioPassUntilActionValidator)),
     queuedPassUntilAction: v.optional(
@@ -1667,7 +1667,7 @@ export const scenarioDelayedPayloadValueValidator = v.union(
  * every player a seat, because the rebuild reassigns every id:
  *
  *  - `id` — the engine's `delayed-N` handle, kept verbatim: N is the creation
- *    moment a fired body compares a transform against (CR 701.27f), and the
+ *    moment a fired body compares a transform against (CR 701.27g), and the
  *    handle is how a prevention shield reports to its watch.
  *  - `card` — the definition that owns the trigger, by name.
  *  - `triggerId`, `timing`, `oracleText`, `effects`, `scheduledOnTurn`,
@@ -2829,7 +2829,7 @@ export const scenarioSpecValidator = v.object({
     // CR 103.1 — the starting player (the seat on the play); see the type's
     // own note.
     startingPlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
-    // CR 723.1 (issue #8446) — an ACTIVE Turn Control: `controller` makes
+    // CR 724.1 (issue #8446) — an ACTIVE Turn Control: `controller` makes
     // every decision of `controlled` for the turn in progress.
     turnControl: v.optional(
         v.object({
@@ -3099,13 +3099,13 @@ export const scenarioSpecValidator = v.object({
     // were created, the shape `scenarioEmblemValidator` documents. Omitted
     // means none.
     emblems: v.optional(v.array(scenarioEmblemValidator)),
-    // CR 725.1 — the seat that is the monarch. Omitted means no monarch.
+    // CR 726.1 — the seat that is the monarch. Omitted means no monarch.
     monarch: v.optional(v.union(v.literal("me"), v.literal("opp"))),
-    // CR 725.3 / 610.3b — how many times the crown has changed hands this
+    // CR 726.3 / 610.3b — how many times the crown has changed hands this
     // game, the count an "until an opponent becomes the monarch" exile
     // measures its event against. Omitted means 0.
     monarchCrownings: v.optional(v.number()),
-    // CR 725.3 / 610.3 — the "until an opponent becomes the monarch" watches
+    // CR 726.3 / 610.3 — the "until an opponent becomes the monarch" watches
     // in force (Palace Jailer), the shape
     // `scenarioMonarchReturnWatchValidator` documents. Omitted means none.
     monarchReturnWatch: v.optional(
@@ -3114,7 +3114,7 @@ export const scenarioSpecValidator = v.object({
     ...scenarioPlayerRestrictionFields,
     ...scenarioClientAutomationFields,
     ...scenarioCastPermissionFields,
-    // CR 731.1 — the game's day/night designation. Omitted means neither.
+    // CR 732.1 — the game's day/night designation. Omitted means neither.
     dayNight: v.optional(v.union(v.literal("day"), v.literal("night"))),
     // CR 702.131c — the seats that have the city's blessing. Omitted means
     // neither.
@@ -3246,7 +3246,7 @@ export type ScenarioCard = {
     /** CR 708.6 — with `faceDown`, battlefield: the reference other entries
      *  point at this face-down permanent by. See the validator's own note. */
     handle?: string;
-    /** CR 712.8e — battlefield, a nonmodal DFC placed back face up. See the
+    /** CR 712.6d — battlefield, a nonmodal DFC placed back face up. See the
      *  validator's own note. */
     transformed?: boolean;
     /** CR 709.5c — battlefield, a Room: the doors it holds unlocked. See the
@@ -3264,7 +3264,7 @@ export type ScenarioCard = {
      *  Rebound / Madness cast-trigger. See the validator's own note. */
     reboundExiled?: boolean;
     madnessExiled?: boolean;
-    /** CR 715.3d — exile: an Adventured Card. See the validator's own note. */
+    /** CR 716.3d — exile: an Adventured Card. See the validator's own note. */
     adventured?: boolean;
     counters?: Record<string, number>;
     /** CR 602.5 (issue #3448) — per-turn activation tallies already spent,
@@ -3329,7 +3329,7 @@ export type ScenarioCard = {
     /** CR 601.3 — the permissions to cast or play it from where it is. See
      *  `scenarioCastPermissionValidator`. */
     castPermission?: ScenarioCastPermission;
-    /** CR 722.3a / 722.3b — battlefield: prepared or not, where that is not
+    /** CR 723.3a / 723.3b — battlefield: prepared or not, where that is not
      *  what the card enters as. See the validator's own note. */
     prepared?: boolean;
     /** Issue #12471 — the continuous-effect overlays left on the permanent.
@@ -3387,7 +3387,7 @@ export type ScenarioGrantedAbility = {
     grantedAtTurn?: number;
 };
 
-/** CR 732.1a — see `scenarioPassUntilActionValidator`. */
+/** CR 733.1a — see `scenarioPassUntilActionValidator`. */
 export type ScenarioPassUntilAction = {
     player: "me" | "opp";
     ignoredStack: number[];
@@ -3399,7 +3399,7 @@ export type ScenarioEmblem = {
     emblem: string;
 };
 
-/** CR 725.3 / 610.3 — see `scenarioMonarchReturnWatchValidator`. */
+/** CR 726.3 / 610.3 — see `scenarioMonarchReturnWatchValidator`. */
 export type ScenarioMonarchReturnWatch = {
     source: ScenarioZoneObjectRef;
     controller: "me" | "opp";
@@ -4401,8 +4401,8 @@ export type ScenarioCardOverlaysValidatorLock = [
  *    resolution. A `spell` entry declares it under the same name, the lowering
  *    carries it, the rebuild stamps it back.
  *  - `characteristic` — the mode rewrites the item's characteristics
- *    (CR 702.103b bestow, 702.37c morph, 715.3b adventure, 709.3b split half,
- *    712.8f modal back face). Not a field: each is its own lowering question,
+ *    (CR 702.103b bestow, 702.37c morph, 716.3b adventure, 709.3b split half,
+ *    712.6e modal back face). Not a field: each is its own lowering question,
  *    and until one is answered its residue still refuses the stack.
  */
 const CAST_MODE_MARKER_LOWERING = {
@@ -4674,9 +4674,9 @@ export type ScenarioSpec = {
      *  unknown — the builder CLEARS the base game's own, and a reader falls
      *  back to inferring it from the turn counts. */
     startingPlayer?: "me" | "opp";
-    /** CR 723.1 (issue #8446, ADR 0181) — an ACTIVE Turn Control: for the turn
+    /** CR 724.1 (issue #8446, ADR 0181) — an ACTIVE Turn Control: for the turn
      *  in progress, `controller` makes every choice and decision of
-     *  `controlled` (CR 723.5). Coherence is the author's, as for `phase`:
+     *  `controlled` (CR 724.5). Coherence is the author's, as for `phase`:
      *  the rules make a control active only during the controlled seat's own
      *  turn, so pair it with `activePlayer`. Omitted means none — the builder
      *  CLEARS any control the base state carried. */
@@ -4773,14 +4773,14 @@ export type ScenarioSpec = {
     /** CR 114.2 — the emblems in each seat's command zone, in creation
      *  order. See `scenarioEmblemValidator`. */
     emblems?: ScenarioEmblem[];
-    /** CR 725.1 — the seat that is the monarch; omitted means no monarch. */
+    /** CR 726.1 — the seat that is the monarch; omitted means no monarch. */
     monarch?: "me" | "opp";
-    /** CR 725.3 / 610.3b — the crown-change count; omitted means 0. */
+    /** CR 726.3 / 610.3b — the crown-change count; omitted means 0. */
     monarchCrownings?: number;
-    /** CR 725.3 / 610.3 — the "until an opponent becomes the monarch"
+    /** CR 726.3 / 610.3 — the "until an opponent becomes the monarch"
      *  watches. See `scenarioMonarchReturnWatchValidator`. */
     monarchReturnWatch?: ScenarioMonarchReturnWatch[];
-    /** CR 731.1 — day or night; omitted means neither. */
+    /** CR 732.1 — day or night; omitted means neither. */
     dayNight?: "day" | "night";
     /** CR 702.131c — the seats that have the city's blessing. */
     cityBlessing?: { me?: boolean; opp?: boolean };
@@ -4807,14 +4807,14 @@ export type ScenarioSpec = {
     /** CR 117.3c / 117.4 — the caster whose pass the engine takes when the
      *  response window returns. See `scenarioClientAutomationFields`. */
     singleShotAutoPass?: "me" | "opp";
-    /** CR 732.1a — the seats passing for the rest of the turn, in order. */
+    /** CR 733.1a — the seats passing for the rest of the turn, in order. */
     autoPassPlayers?: ("me" | "opp")[];
-    /** CR 732.1a — the seats whose Pass Turn waits for their next priority. */
+    /** CR 733.1a — the seats whose Pass Turn waits for their next priority. */
     queuedEndTurn?: ("me" | "opp")[];
-    /** CR 732.1a — the armed Pass Until Action intents. See
+    /** CR 733.1a — the armed Pass Until Action intents. See
      *  `scenarioPassUntilActionValidator`. */
     passUntilAction?: ScenarioPassUntilAction[];
-    /** CR 732.1a — the queued Pass Until Action intents. */
+    /** CR 733.1a — the queued Pass Until Action intents. */
     queuedPassUntilAction?: ScenarioPassUntilAction[];
     /** CR 614.1a — each seat's "may … instead" opt-outs. */
     playerPreferences?: { me?: PlayerPreferences; opp?: PlayerPreferences };
@@ -8536,10 +8536,10 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         });
         if (emblems.length > 0) spec.emblems = emblems;
     }
-    // CR 725.1 / 725.3 — the monarch's seat, the crown-change count and the
+    // CR 726.1 / 726.3 — the monarch's seat, the crown-change count and the
     // watches, each entry kept or dropped whole.
     set(spec, "monarch", pickSeat(raw.monarch));
-    // CR 731.1 — the day/night designation.
+    // CR 732.1 — the day/night designation.
     if (raw.dayNight === "day" || raw.dayNight === "night")
         spec.dayNight = raw.dayNight;
     set(spec, "monarchCrownings", pickNumber(raw.monarchCrownings));

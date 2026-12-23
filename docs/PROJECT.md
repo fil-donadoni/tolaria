@@ -869,7 +869,7 @@ drafta, senza un passaggio di modalità.
 Sceglie di girare **client-side**, cosa che sorprende ma è coerente: la ricerca è
 CPU-intensiva e il timeout mutation Convex è di 1-2 secondi. Non ne deriva alcuna
 autorità — il bot gioca **attraverso le stesse mutation** dell'umano, e il server
-rivalida ogni mossa (CR 720).
+rivalida ogni mossa (ADR 0074).
 
 Pipeline:
 

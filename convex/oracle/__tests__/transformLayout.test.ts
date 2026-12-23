@@ -1,4 +1,4 @@
-// The compiler's TRANSFORM layout (CR 712.8a / 712.8c / 712.8e, issue #7217)
+// The compiler's TRANSFORM layout (CR 712.6a / 712.6b / 712.6d, issue #7217)
 // and the "Transform this creature." clause it needs (CR 701.27a).
 //
 // Four layers:
@@ -81,7 +81,7 @@ const reasonsOf = (card: OracleCard): string[] => {
         : [`(${outcome.state})`];
 };
 
-describe("CR 712.8a / 712.8e — a transform card compiles to its front face with a nonmodal backFace", () => {
+describe("CR 712.6a / 712.6d — a transform card compiles to its front face with a nonmodal backFace", () => {
     it("golden: Bonded Herdbeast — a back face coloured differently from its front (CR 202.2e)", () => {
         const outcome = compileCard(HERDBEAST.card);
         expect(outcome.state).toBe("ready");

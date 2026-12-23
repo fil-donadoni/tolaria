@@ -3,7 +3,7 @@ import { MONARCH_DESIGNATION } from "@convex/cards/designations";
 import { useGameContext } from "~/hooks/useGameContext";
 import BoardDesignation from "./board-designation";
 
-/** The Monarch designation (CR 725, issue #1199) rendered as a marker-card
+/** The Monarch designation (CR 726, issue #1199) rendered as a marker-card
  *  tile beside the library/graveyard/exile/emblem piles (`board-piles.tsx`) —
  *  the emblem-style treatment that replaces the old inline crown badge on the
  *  nameplate (#1305). Reads `monarchId` from the shared {@link useGameContext}

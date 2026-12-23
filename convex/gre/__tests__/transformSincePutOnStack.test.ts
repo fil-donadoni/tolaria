@@ -1,5 +1,5 @@
 /**
- * CR 701.27f (issue #3537) — "If an activated or triggered ability of a
+ * CR 701.27g (issue #3537) — "If an activated or triggered ability of a
  * permanent that isn't a delayed triggered ability of that permanent tries to
  * transform it, the permanent does so only if it hasn't transformed or
  * converted since the ability was put onto the stack."
@@ -154,7 +154,7 @@ function activateSelfTransform(
     });
 }
 
-describe("CR 701.27f — a non-delayed ability of a permanent transforms it only if it hasn't transformed since the ability was put onto the stack", () => {
+describe("CR 701.27g — a non-delayed ability of a permanent transforms it only if it hasn't transformed since the ability was put onto the stack", () => {
     it("activated twice before resolving: the first resolution transforms it, the second is ignored", () => {
         const state = board();
         activateSelfTransform(state);

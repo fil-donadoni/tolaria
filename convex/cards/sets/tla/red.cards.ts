@@ -53,11 +53,11 @@ import { colorChoiceModes } from "../../abilities/chooseColor";
 //         somewhere an `optionChoice` cannot be raised.
 //
 //   III — "Exile this Saga, then return it to the battlefield transformed
-//         under your control." — `exileAndReturnTransformed` (CR 712.14a)
+//         under your control." — `exileAndReturnTransformed` (CR 712.11a)
 //         with `controller: "controller"`, byte-identical to Fable of the
 //         Mirror-Breaker's own chapter III (neo/red.cards.ts).
 //
-// CR 714.4's sacrifice SBA never fires here, for the reason Fable's note
+// CR 715.4's sacrifice SBA never fires here, for the reason Fable's note
 // spells out: chapter III is on the stack when the lore count reaches the
 // final chapter, and by the time it has left the Saga is a NEW object (CR
 // 400.7) showing a back face with no chapter abilities.
@@ -158,7 +158,7 @@ export const theLegendOfRoku = defineCard(() => ({
                     op: "exileAndReturnTransformed",
                     target: { ref: "$source" },
                     // "under YOUR control" — the chapter ability's controller,
-                    // not the card's owner (CR 712.14a fixes only that it
+                    // not the card's owner (CR 712.11a fixes only that it
                     // enters with its back face up).
                     controller: "controller",
                 },

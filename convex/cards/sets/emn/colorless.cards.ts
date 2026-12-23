@@ -11,7 +11,7 @@ import { hanweirWrithingTownshipFace } from "./hanweirWrithingTownshipFace.cards
 // If you both own and control this land and a creature named Hanweir Garrison,
 // exile them, then meld them into Hanweir, the Writhing Township."
 //
-// The half of the meld pair that carries the meld ability (CR 712.4a). "If you
+// The half of the meld pair that carries the meld ability (CR 713.1a). "If you
 // both own and control" is read on resolution by the `meld` Op, never at
 // activation; the Op refuses a token or a non-pair card (CR 701.42b). The melded permanent's attack trigger lives on the
 // combined back face (`hanweirWrithingTownshipFace`), where the grammar's
@@ -78,7 +78,7 @@ export const hanweirBattlements = defineCard(() => ({
 // the same count delirium reads. The cast trigger is CR 601.2i (`scope: "self"`
 // goes on the stack above Emrakul, so control and the extra turn are granted
 // even if the spell is later countered); its target is chosen as it goes on the
-// stack (CR 603.3d). Control is CR 723.1 (`controlNextTurn`), and the extra turn
+// stack (CR 603.3d). Control is CR 724.1 (`controlNextTurn`), and the extra turn
 // is queued behind that turn (`extraTurn` `after: "their-next-turn"`).
 // hand-tail: This spell costs {1} less to cast for each card type among cards in your graveyard. (#8616)
 export const emrakulThePromisedEnd = defineCard(() => ({

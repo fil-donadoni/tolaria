@@ -82,7 +82,7 @@ const ignobleExalted = keyOf(
 const farreliteDelayed = keyOf(
     engineItem(FARRELITE.id, { delayedTriggerId: "farrelite-priest-sacrifice" })
 );
-// CR 725 — the Monarch's end-step draw: card-less, keyed on its designation
+// CR 726 — the Monarch's end-step draw: card-less, keyed on its designation
 // (`buildMonarchDrawStackItem`).
 const monarchKey = keyOf(
     engineItem(BOLT.id, {
@@ -161,7 +161,7 @@ describe("Yield labels — every source kind, never a raw key (issue #3629)", ()
         expect(yieldKeyLabel(farreliteDelayed).detail).toBeTruthy();
     });
 
-    it("labels a CR 725 designation trigger by the designation's name", () => {
+    it("labels a CR 726 designation trigger by the designation's name", () => {
         expect(yieldKeyLabel(monarchKey)).toMatchObject({
             source: "The Monarch",
             kind: "triggered ability",

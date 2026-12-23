@@ -16,7 +16,7 @@ import { defineCard, PERMANENT_TYPES } from "../../types";
 //     `simultaneous`, handed whole to the batch return from exile. The cards
 //     enter under their owner's (= the controller's) control.
 //   - Station (CR 702.184a) and "9+ | Creatures you control get +3/+3."
-//     (CR 721.2a) — `stationThresholds`, no P/T box (CR 721.2c).
+//     (CR 722.2a) — `stationThresholds`, no P/T box (CR 722.2c).
 // hand-tail: When {self} enters and at the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield. (#10552)
 export const deepSpace9 = defineCard(() => ({
     id: "76b039c5-e0a1-410a-954b-52f304e31f7f", // TRK 263

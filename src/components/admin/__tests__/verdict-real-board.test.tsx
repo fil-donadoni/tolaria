@@ -196,7 +196,7 @@ describe("VerdictRealBoard (issue #11452)", () => {
         }
     );
 
-    it("draws face up the other seat's hand cards the deciding seat is looking at (CR 723.4)", async () => {
+    it("draws face up the other seat's hand cards the deciding seat is looking at (CR 724.4)", async () => {
         // The Verdict v1-1415080f…: a Deep-Cavern Bat trigger at its choice
         // step — the deciding seat looks at the other's hand to pick a card.
         const spec = {

@@ -1,5 +1,5 @@
 // A TURN CONTROL SCRIPT — an Effect Script that gives a player control of
-// another player's next turn (CR 723.1, the `controlNextTurn` Op, ADR 0181).
+// another player's next turn (CR 724.1, the `controlNextTurn` Op, ADR 0181).
 //
 // What the controlled turn realises is played out inside that turn. The search
 // can credit it only when the turn begins before the rollout horizon (ADR 0015,
@@ -10,7 +10,7 @@ import type { EffectOp } from "../../cards/types";
 import { childOpArrays } from "./effectOpChildren";
 
 /** Whether `effects` holds a `controlNextTurn` Op at any nesting depth
- *  (CR 723.1). Op-keyed, never a card list (ADR 0102). */
+ *  (CR 724.1). Op-keyed, never a card list (ADR 0102). */
 export function scriptControlsNextTurn(effects: readonly EffectOp[]): boolean {
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];

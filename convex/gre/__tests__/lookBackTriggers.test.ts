@@ -9,7 +9,7 @@
 //
 // The single battlefield-departure funnel reverts three identity swaps on the
 // way out, each correct in itself — CR 707.2 (a copy effect lasts only while
-// the object is on the battlefield), CR 712.8a (off the battlefield a
+// the object is on the battlefield), CR 712.6a (off the battlefield a
 // double-faced card has only its front face's characteristics) and CR 708.9
 // (a face-down permanent is revealed as it moves) — and the trigger collector
 // then re-found the object in its destination zone and read the PRINTED card.
@@ -255,8 +255,8 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
         });
     });
 
-    it("fires NO front-face leave trigger for a permanent that died TRANSFORMED (CR 712.8a)", () => {
-        // CR 712.8a puts the front face back on the card the moment it leaves
+    it("fires NO front-face leave trigger for a permanent that died TRANSFORMED (CR 712.6a)", () => {
+        // CR 712.6a puts the front face back on the card the moment it leaves
         // the battlefield, so the destination-zone read saw a front face the
         // permanent had not presented since it transformed.
         const flipper: ExpandedCardDefinition = {
@@ -445,7 +445,7 @@ describe("CR 603.10 look-back — a departed permanent's leave triggers", () => 
         expect(JSON.stringify(inGraveyard)).toBe(before);
     });
 
-    it("resolves a MODAL back face's own leave trigger from the twin (CR 712.8f)", () => {
+    it("resolves a MODAL back face's own leave trigger from the twin (CR 712.6e)", () => {
         // The modal leg of `backFaceDefinitionIdOf` — the only one that can
         // ever carry a back-face trigger. A NONMODAL back face is registered
         // through the token codec and `CardBackFace` declares no

@@ -524,7 +524,7 @@ export function untapStep(state: GameState): void {
     // it re-enters with `restrictionCursor` still 0).
     if (!state.pendingUntapStep && !stepSkipped) {
         phasingTurnBasedAction(state, state.activePlayerId);
-        // CR 502.2 / 731.2 — second, the day/night check, before anything untaps.
+        // CR 502.2 / 732.2 — second, the day/night check, before anything untaps.
         dayNightUntapCheck(state);
         // CR 502.3 / 502.4 (issue #5509) — "during your next untap step, as
         // you untap your permanents, return it to its owner's hand": part of
@@ -540,7 +540,7 @@ export function untapStep(state: GameState): void {
         // mark waits for the first untap step that is not skipped.
         returnMarkedPermanentsToHand(state, state.activePlayerId);
     }
-    // CR 731.2 — read by that check only; a skipped step reads it never.
+    // CR 732.2 — read by that check only; a skipped step reads it never.
     state.previousTurnActiveSpells = undefined;
 
     // Data-driven dispatcher loop. `state.pendingUntapStep.restrictionCursor`
@@ -915,7 +915,7 @@ export function untapStep(state: GameState): void {
         e.type === "PERMANENT_UNTAPPED" ||
         e.type === "PERMANENT_LEFT" ||
         e.type === "CARDS_EXILED" ||
-        // CR 502.2 / 701.27e — a permanent turned by the day/night check.
+        // CR 502.2 / 701.27f — a permanent turned by the day/night check.
         e.type === "PERMANENT_TRANSFORMED";
     const untapEvents = pending.filter(isUntapStepEvent);
     if (untapEvents.length > 0) {
@@ -1742,17 +1742,17 @@ export function applyAllCombatDamage(
             const lifeLost = infected
                 ? 0
                 : reduceLifeFromDamage(state, finalTarget.id, reduced);
-            // CR 720.3 (issue #1199) — a creature dealing combat damage to the
+            // CR 726.2 (issue #1199) — a creature dealing combat damage to the
             // monarch steals the designation for its controller. `becomeMonarch`
-            // is idempotent ("unless that player is already the monarch"), so
+            // is idempotent (the current monarch keeps the crown), so
             // this is a no-op when the source's own controller IS the monarch
             // (they damaged themselves — not achievable through normal combat
             // — or the damaged player wasn't the monarch at all, guarded by the
             // `state.monarchId === finalTarget.id` check). DIVERGENCE: modeled
             // as an immediate hook here rather than a separate responantable
-            // triggered ability (the real CR 720.3 wording); out of scope — no
+            // triggered ability (the real CR 726.2 wording); out of scope — no
             // card in the current pool interacts with intercepting this
-            // specific window, and it mirrors the sibling CR 720.4 end-step
+            // specific window, and it mirrors the sibling CR 726.2 end-step
             // draw hook's simplification tier below.
             if (state.monarchId === finalTarget.id) {
                 becomeMonarch(state, source.controllerId);
@@ -2685,13 +2685,13 @@ function performPhaseEntry(state: GameState): void {
             break;
         }
         case "PRECOMBAT_MAIN":
-            // CR 714.3c (ADR 0078) — "As a player's precombat main phase
+            // CR 715.3c (ADR 0078) — "As a player's precombat main phase
             // begins, that player puts a lore counter on each Saga they
             // control with one or more chapter abilities. This turn-based
             // action doesn't use the stack." Precombat main ONLY, active
             // player ONLY, and gated on having at least one EFFECTIVE chapter
             // ability — a Saga under Blood Moon / Humility stops advancing
-            // (and, by the matching gate on the CR 714.4 SBA, is not
+            // (and, by the matching gate on the CR 715.4 SBA, is not
             // sacrificed either). Runs before the delayed-trigger fire below
             // so the chapter triggers it raises reach the stack in the same
             // batch, exactly as the DRAW case handles its turn-based draw.
@@ -2733,7 +2733,7 @@ function performPhaseEntry(state: GameState): void {
             // step of that player's next turn": gated to that player's turn
             // and to a turn after the one the trigger was created on.
             fireDelayedTriggers(state, "player-next-turn-end-step");
-            // CR 725.2 (issue #1199) — "At the beginning of the monarch's end
+            // CR 726.2 (issue #1199) — "At the beginning of the monarch's end
             // step, that player draws a card". This is one of the two inherent
             // monarch triggered abilities (no source, controlled by the game /
             // the current monarch, CR 113.8) and it USES THE STACK: both
@@ -2742,7 +2742,7 @@ function performPhaseEntry(state: GameState): void {
             // a no-op). Pushed as a source-less inline-body triggered ability
             // pinned to the monarch; it resolves through the unified draw seam
             // (draw replacements still apply). Mirrors `fireDelayedTriggers`'
-            // priority hand-off. (The sibling CR 725.2 combat-damage steal
+            // priority hand-off. (The sibling CR 726.2 combat-damage steal
             // remains an immediate hook in `applyOneCombatDamage`.)
             if (state.monarchId && state.monarchId === state.activePlayerId) {
                 state.stack.push(
@@ -3174,7 +3174,7 @@ function revokeExilePlayGrant(card: CardInstanceState): void {
     // issue #1156 — the free-cast waiver (Dauthi Voidwalker) rides
     // the same turn-scoped window; expires together.
     delete card.castFromExileWithoutPayingManaCost;
-    // CR 715.3d — the SEVENTH sibling, cleared in the SAME permission
+    // CR 716.3d — the SEVENTH sibling, cleared in the SAME permission
     // window as the six above. Left standing it is durable and
     // zone-independent: a card exiled by its own Adventure, cast from
     // exile and later bounced would refuse the Adventure from HAND for
@@ -4126,7 +4126,7 @@ function advanceTurn(state: GameState): void {
     // through here and records its own.
     recordTurnLife(state);
     state.turn += 1;
-    // CR 723.1 / 500.7 — the turn that just ended takes its Turn Control with
+    // CR 724.1 / 500.7 — the turn that just ended takes its Turn Control with
     // it and releases the extra turns scheduled directly after it, BEFORE the
     // next active player is picked below (ADR 0181).
     endTurnScopedControl(state);
@@ -4137,7 +4137,7 @@ function advanceTurn(state: GameState): void {
     const outgoing = getPlayer(state, state.activePlayerId);
     outgoing.qualifyingActionLastTurn = outgoing.qualifyingActionThisTurn;
     outgoing.qualifyingActionThisTurn = undefined;
-    // CR 731.2 — what the next untap step reads as "the previous turn", before
+    // CR 732.2 — what the next untap step reads as "the previous turn", before
     // the per-turn tallies reset below.
     const spellsCastByOutgoing = outgoing.spellsCastThisTurn ?? 0;
     state.previousTurnActiveSpells = spellsCastByOutgoing;
@@ -4160,7 +4160,7 @@ function advanceTurn(state: GameState): void {
         if (candidate.skipNextTurn <= 0) candidate.skipNextTurn = undefined;
         advanceTurn(state);
         // CR 614.10 — a skipped turn never happened, so it is not the previous
-        // turn CR 731.2 asks about.
+        // turn CR 732.2 asks about.
         state.previousTurnActiveSpells = spellsCastByOutgoing;
         return;
     }
@@ -4169,7 +4169,7 @@ function advanceTurn(state: GameState): void {
     // taking another of their turns.
     const newActive = getPlayer(state, state.activePlayerId);
     newActive.turnsTaken = (newActive.turnsTaken ?? 0) + 1;
-    // CR 723.1 / 723.1b — past the skip check above, so this is a turn the
+    // CR 724.1 / 724.1b — past the skip check above, so this is a turn the
     // player actually takes: a pending Turn Control on them starts here.
     beginTurnScopedControl(state, newActive.id);
     state.autoPassPlayers = undefined;

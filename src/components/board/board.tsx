@@ -258,7 +258,7 @@ export default function Board({
         setLastResident(liveState);
     }
     const residentState = residence.ready ? liveState : lastResident;
-    // CR 723.5 (ADR 0181) — outside Solo Mode (one user owns both seats), a
+    // CR 724.5 (ADR 0181) — outside Solo Mode (one user owns both seats), a
     // player whose turn is controlled by another watches their own board:
     // `lockedSeatView` restates who each input is owed by, so every "is this
     // mine?" read below comes out false for them.
@@ -304,7 +304,7 @@ export default function Board({
     // to the human's own seat (ADR 0000).
     //
     // ADR 0181 — the same follow applies outside Solo Mode to a player who
-    // controls another's turn (CR 723.5): `computeViewerSeat` puts them on the
+    // controls another's turn (CR 724.5): `computeViewerSeat` puts them on the
     // controlled seat while it owes input. MUST stay the selector
     // `getPublicState` uses, for the reason `computeSoloViewerId` must.
     const viewerId = state

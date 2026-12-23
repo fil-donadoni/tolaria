@@ -1,9 +1,9 @@
 {
-    "effectiveDate": "2026-09-25",
-    "fileName": "MagicCompRules 20260925.txt",
-    "txtUrl": "https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.txt",
-    "pdfUrl": "https://media.wizards.com/2026/downloads/MagicCompRules%2020260925.pdf",
+    "effectiveDate": "2026-11-06",
+    "fileName": "MagicCompRules 20261106.txt",
+    "txtUrl": "https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt",
+    "pdfUrl": "https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.pdf",
     "indexUrl": "https://magic.wizards.com/en/rules",
-    "sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca",
-    "vendoredAt": "2026-10-30"
+    "sha256": "eabcc73a695b6a453aa4b3cde409108e4c68483afc3b65e8c836aa3906159231",
+    "vendoredAt": "2026-12-23"
 }

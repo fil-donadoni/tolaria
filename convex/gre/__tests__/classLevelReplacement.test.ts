@@ -1,4 +1,4 @@
-// CR 716.2a / 614.1a — a replacement effect printed in a Class's level-3
+// CR 717.2a / 614.1a — a replacement effect printed in a Class's level-3
 // section applies only while the Class is level 3 or greater. The level must
 // reach the `appliesTo` predicate through the replacement view
 // (`buildPermanentView`), or every Class reads as level 1.
@@ -41,7 +41,7 @@ function damageAt(
     return out?.amount;
 }
 
-describe("Class level-3 damage replacement (CR 716.2a, CR 614.1a)", () => {
+describe("Class level-3 damage replacement (CR 717.2a, CR 614.1a)", () => {
     it("adds 2 to noncombat damage to an opponent at level 3", () => {
         expect(damageAt(3)).toBe(5);
     });

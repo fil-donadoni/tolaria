@@ -227,11 +227,11 @@ function keywordTriggerSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
 }
 
 /** The sites of the faces a card has beside its front: a split half (CR 709.1)
- *  and an Adventure's inset spell (CR 715.1) are cast from hand, a preparation
- *  card's is cast while its permanent is in play (CR 722.3a), a back face
+ *  and an Adventure's inset spell (CR 716.1) are cast from hand, a preparation
+ *  card's is cast while its permanent is in play (CR 723.3a), a back face
  *  (CR 712.1) is the card turned over — its spell, when it can be cast, from
  *  hand. A meld face needs another card beside it, so it is not this card's
- *  (CR 712.4a). What a face pays to be cast is not read, and whether an ability of a
+ *  (CR 713.1a). What a face pays to be cast is not read, and whether an ability of a
  *  back face acts again is not either. */
 function faceSitesOf(def: ExpandedCardDefinition): ScriptedSite[] {
     const sites: ScriptedSite[] = [];

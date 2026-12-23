@@ -3,7 +3,7 @@
 // (CR 500.8), "You skip your next turn" (CR 614.10) and "you skip your draw
 // step this turn" (CR 504.1) — four Verb Frames, one Op each (`extraTurn`,
 // `extraCombat`, `skipNextTurn`, `skipDrawStepThisTurn`) — and "You control
-// target player during that player's next turn" (CR 723.1, issue #8446), a
+// target player during that player's next turn" (CR 724.1, issue #8446), a
 // fifth (`controlNextTurn`).
 //
 //  1. GOLDENS — a real corpus card per accepted form, compiled whole and
@@ -314,7 +314,7 @@ describe("turn-structure frames — golden fixtures (CR 500.7, CR 500.8, CR 614.
     });
 });
 
-describe("player-control frame — golden fixtures (CR 723.1)", () => {
+describe("player-control frame — golden fixtures (CR 724.1)", () => {
     it("announced player's next turn — activated slot (Mindslaver)", () => {
         const outcome = compileCard(
             oracleCard({
@@ -459,7 +459,7 @@ describe("turn-structure frames — refused neighbours (fail-closed)", () => {
         ).toBe("unparsed");
     });
 
-    it("player control for another duration (CR 723.2)", () => {
+    it("player control for another duration (CR 724.2)", () => {
         expect(
             state(
                 "Test Spell",

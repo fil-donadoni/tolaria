@@ -350,7 +350,7 @@ export type StaticClauseIR =
           readonly kind: "enters-tapped-unless-controls";
           readonly condition: ConditionIR | YouControlAtMostIR;
       }
-    /** CR 722.3a — "<self> enters prepared": the designation, given as the
+    /** CR 723.3a — "<self> enters prepared": the designation, given as the
      *  permanent enters (the `enters-tapped` shape). */
     | { readonly kind: "enters-prepared" }
     /**
@@ -2225,7 +2225,7 @@ const entersTappedIfControlsMore: Rule<StaticClauseIR> = rule(
 );
 
 /**
- * CR 722.3a — "<self> enters prepared": "some spells and abilities … state
+ * CR 723.3a — "<self> enters prepared": "some spells and abilities … state
  * that a permanent enters prepared". Self only — a subject naming other
  * permanents is a different clause, refused.
  */

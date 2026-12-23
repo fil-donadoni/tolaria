@@ -530,10 +530,10 @@ export function isPlayableLibraryTopLand(
 ): boolean {
     if (!canPlayLandsFromTopOfLibrary(state, player)) return false;
     const top = player.library[0];
-    // CR 712.12 — a FACE test, not a card test, for the same reason the
+    // CR 712.9 — a FACE test, not a card test, for the same reason the
     // graveyard permission and `getLegalActions`' own land branch use it: a
     // modal double-faced card on top of the library is its front face
-    // (CR 712.8a) and may still be played as its land face.
+    // (CR 712.6a) and may still be played as its land face.
     return (
         top !== undefined &&
         top.id === cardInstanceId &&
@@ -635,7 +635,7 @@ export function libraryTopCastGrant(
     // CR 601.2b — a morph announcement can never ride a grant that replaces
     // the mana cost ({@link libraryTopAnnouncementLicensed}), so where a keeping
     // grant also covers it the choice is forced: absent picks the grant that
-    // can license it. The printed cast, a face choice (CR 709.3 / 712.11b —
+    // can license it. The printed cast, a face choice (CR 709.3 / 712.8b —
     // naming the half or the face is no second method) and the Adventure
     // (`ridesManaCostReplacement`, issue #7570) default to the life.
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
@@ -700,7 +700,7 @@ export function libraryTopReplacementDeclinable(
  *  non-hand set ({@link nonHandCastAnnouncements} — the printed cast and a
  *  modal card's back face, or a split card's two halves) plus the two casts whose SUBJECT differs from the
  *  card in its zone, and so may be covered by a filtered permission the
- *  printed card is not: the Adventure (CR 715.3a — "only the alternative
+ *  printed card is not: the Adventure (CR 716.3a — "only the alternative
  *  characteristics are evaluated") and the face-down morph cast (CR 702.37c —
  *  "you can use a morph ability to cast a card from any zone from which you
  *  could normally cast it"). CR 601.3e's own two examples: Melek casts Chop
@@ -708,7 +708,7 @@ export function libraryTopReplacementDeclinable(
  *  face down.
  *
  *  Library-only on purpose: widening the Adventure to the OTHER non-hand zones
- *  is CR 715.3's question for each of their permissions, not this one's. */
+ *  is CR 716.3's question for each of their permissions, not this one's. */
 function libraryTopCastAnnouncements(
     card: CardInstanceState
 ): (string | undefined)[] {
@@ -716,14 +716,14 @@ function libraryTopCastAnnouncements(
     const adventure = adventureCastOptionFor(card);
     const morph = morphCastAlternativeCost(def ?? undefined);
     return [
-        // CR 712.11c — a library-top permission names the card, not a face.
+        // CR 712.8c — a library-top permission names the card, not a face.
         ...nonHandCastAnnouncements(card, true),
         ...(adventure ? [adventure.id] : []),
         ...(morph ? [morph.id] : []),
     ];
 }
 
-/** CR 715.3a / 702.37c (issue #7526) — the mana an Adventure or face-down
+/** CR 716.3a / 702.37c (issue #7526) — the mana an Adventure or face-down
  *  morph announcement pays off the top of the library under a permission that
  *  keeps the mana cost: the option's own cost (the inset spell's printed cost,
  *  the rule's {3}). `undefined` for the printed cast and a split half, which
@@ -750,7 +750,7 @@ function libraryTopOptionManaCost(
  *  single spell": a morph cast "follows the rules for paying alternative
  *  costs" (CR 702.37c) and never rides on Bolas's Citadel's life payment. A
  *  face choice is exempt — a split half (CR 709.3) or a modal card's back face
- *  (CR 712.11b): choosing it is how the spell is named at all, not a price. So
+ *  (CR 712.8b): choosing it is how the spell is named at all, not a price. So
  *  is the Adventure, whose ruling says it is no alternative cost
  *  ({@link ridesManaCostReplacement}, issue #7570).
  *
@@ -1071,7 +1071,7 @@ export function castNeedsSorceryWindow(
      *  the parameter defaults to the hand and only the non-hand branches of
      *  `getLegalActions` pass their own. */
     castFromZone: CastFromZone = "hand",
-    /** CR 715.3a (ADR 0120 §3) — the cast option being announced. "When casting
+    /** CR 716.3a (ADR 0120 §3) — the cast option being announced. "When casting
      *  an adventurer card as an Adventure, only the ALTERNATIVE characteristics
      *  are evaluated to see if it can be cast", so an Instant printed on a
      *  creature card is castable at instant speed. Routed through the cast-mode
@@ -1095,7 +1095,7 @@ export function castNeedsSorceryWindow(
     ) {
         return true;
     }
-    // CR 715.3b — the object whose TYPES and keywords decide instant speed is
+    // CR 716.3b — the object whose TYPES and keywords decide instant speed is
     // the announced subject, not necessarily the printed card. Identity for
     // every cast this engine had before Adventure.
     const subject = castSubjectView(card, alternativeCostId);
@@ -1269,7 +1269,7 @@ export function castPermissionRequiredFor(
      *  every caller that knows its zone (`announceCast`, the Bot's
      *  enumerator); the default keeps a hand cast reading unchanged. */
     castFromZone: CastFromZone = "hand",
-    /** CR 709.3a / 715.3a — the announced cast option. "Only the chosen half
+    /** CR 709.3a / 716.3a — the announced cast option. "Only the chosen half
      *  is evaluated to see if it can be cast", so whether a permission is the
      *  only licence for it is asked of the announced SUBJECT, exactly as the
      *  timing gate asks (`castNeedsSorceryWindow`). Absent = the printed card,
@@ -1300,16 +1300,16 @@ export function castPermissionRequiredFor(
  *  (`offersPrintedCast`, CR 709.3: "a player chooses which half of a split
  *  card they are casting BEFORE putting it onto the stack"). Every other card
  *  offers `undefined`, the printed cast — and, when `modalBackLicensed`, a
- *  modal double-faced card's back face beside it (CR 712.11b): whether the
- *  licence reaches that face is CR 712.11c's question, answered by
+ *  modal double-faced card's back face beside it (CR 712.8b): whether the
+ *  licence reaches that face is CR 712.8c's question, answered by
  *  `modalBackCastLicensed` (`castCost.ts`). So each non-hand branch below
  *  runs its existing conjunction once per entry and pushes "cast" when ANY of
  *  them passes.
  *
  *  Deliberately NOT `independentCastOptionsFor`: an ADVENTURE card still has a
- *  printed cast outside the hand (CR 715.3 leaves the choice at play time, and
+ *  printed cast outside the hand (CR 716.3 leaves the choice at play time, and
  *  it is the printed cast every non-hand branch already prices), so widening
- *  the Adventure to these zones is CR 715.3's question and not this one's. */
+ *  the Adventure to these zones is CR 716.3's question and not this one's. */
 function nonHandCastAnnouncements(
     card: CardInstanceState,
     modalBackLicensed: boolean
@@ -1367,7 +1367,7 @@ function anyCastAnnouncementLegal(
         costOpts?: { extraMana?: ManaCost; extraReductionGeneric?: number };
         /** The announcements to walk. Omitted = {@link nonHandCastAnnouncements}
          *  for `timingZone`, its back face as far as `modalBackCastLicensed`
-         *  lets the licence reach it (CR 712.11c) — none in the madness window,
+         *  lets the licence reach it (CR 712.8c) — none in the madness window,
          *  which names no zone: madness is a front-face ability. The library
          *  top passes its wider set (CR 601.3e, issue #7526). */
         announcements?: (string | undefined)[];
@@ -1589,7 +1589,7 @@ export function getLegalActions(
     // "Play" is for lands only — requires sorcery timing (main phase, empty stack, active player)
     // and the player must not have already used their per-turn land drops (CR 305.2).
     //
-    // CR 712.12 (ADR 0122 §2) — "a land" is a question about a FACE, not about
+    // CR 712.9 (ADR 0122 §2) — "a land" is a question about a FACE, not about
     // the card: a modal double-faced card whose back face is a land may be
     // played as that land, and Sink into Stupor's own type line says Instant.
     // So the type test is `landPlayFaces(card).length > 0` — the same
@@ -2279,7 +2279,7 @@ export function getLegalActions(
                 // still apply on top of that empty cost at the real payment
                 // site. Otherwise the cast pays "its mana cost", which CR
                 // 709.3a makes the announced HALF's — or, for an Adventure
-                // (CR 715.3a) or a morph cast (CR 702.37c — "pay {3} rather
+                // (CR 716.3a) or a morph cast (CR 702.37c — "pay {3} rather
                 // than pay its mana cost"), the option's own cost.
                 cost: (subject, altCostId) =>
                     replacesManaCost(altCostId, decline)
@@ -2339,7 +2339,7 @@ export function getLegalActions(
         const cardDef =
             tryGetDefinition((card.card as { id?: string }).id ?? "") ??
             undefined;
-        // CR 715.3 / 709.3 — the INDEPENDENT cast options: the ones that are a
+        // CR 716.3 / 709.3 — the INDEPENDENT cast options: the ones that are a
         // different SPELL rather than a different price for the printed one,
         // so each is judged entirely against its own half (`castSubjectView`)
         // and none of them lends legality to another. An Instant printed on a
@@ -2385,7 +2385,7 @@ export function getLegalActions(
                     caster,
                     castSubjectView(card, alt.id)
                 ) &&
-                // CR 601.3a / 709.3b / 715.3b — the prohibition scan reads
+                // CR 601.3a / 709.3b / 716.3b — the prohibition scan reads
                 // the announced SUBJECT, not the card. A cast restriction
                 // keyed on a NAME (Meddling Mage) or on a card TYPE (Brand of
                 // Ill Omen) is a statement about the SPELL, and the spell an
@@ -2447,7 +2447,7 @@ export function getLegalActions(
                     : {}),
             }) ||
                 castOptionAlternativeCosts(state, caster, card)
-                    // CR 715.3a (ADR 0120 §4) — an option whose SUBJECT is not
+                    // CR 716.3a (ADR 0120 §4) — an option whose SUBJECT is not
                     // this card is not an alternative price for THIS spell; it
                     // is a different spell, with its own timing and its own
                     // targets, and it gets its own conjunction above. Without
@@ -2474,7 +2474,7 @@ export function getLegalActions(
                             caster,
                             // CR 702.37c / 707.2 (issue #2970 review) — a MORPH
                             // variant is cast as "a 2/2 creature with no text, no
-                            // name, no subtypes, and no mana cost", and CR 715.3a
+                            // name, no subtypes, and no mana cost", and CR 716.3a
                             // says the same of an ADVENTURE, so the modifiers
                             // folded below (and any characteristic-keyed mana
                             // restriction the solver reads) must be judged
@@ -2531,7 +2531,7 @@ export function getLegalActions(
             hasPayableAdditionalCost(caster, card);
         if (
             (printedCastLegal || independentCastLegal) &&
-            // CR 601.3a / CR 715.2c — the whole-card gates, shared by both
+            // CR 601.3a / CR 716.2c — the whole-card gates, shared by both
             // options: a phase restriction and an additional cost are stated
             // about the CARD, and one card is one card. `printedCastLegal`
             // already carries them; re-asserting them here is what keeps the

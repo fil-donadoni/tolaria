@@ -2874,12 +2874,12 @@ export interface ActivatedAbility {
      *  (`src/lib/card-utils.ts`) and as a bot-move gate by
      *  `enumerateAbilityMoves` / `hasFlexibleActivation`. */
     requiresAttackedThisTurn?: boolean;
-    /** CR 716.2a (issue #3234) — this ability IS a class level bar, and the
+    /** CR 717.2a (issue #3234) — this ability IS a class level bar, and the
      *  value is the level N it grants: "[Cost]: This Class's level becomes N.
      *  Activate only if this Class is level N-1 and only as a sorcery." The
      *  activation gate this field stands for is the `level N-1` half (the
      *  sorcery-speed half is the already-shipped `sorcerySpeedOnly`), and it is
-     *  what makes CR 716.2a's "levels are gained one at a time, upward only"
+     *  what makes CR 717.2a's "levels are gained one at a time, upward only"
      *  a rule rather than a convention: at level 1 only the level-2 bar is
      *  legal, so there is no way to skip a level.
      *
@@ -2891,13 +2891,13 @@ export interface ActivatedAbility {
      *  `expandClassLevelBars` (`cards/abilities/classLevels.ts`); a card never
      *  writes it by hand. */
     classLevelBar?: number;
-    /** CR 716.2a (issue #3234) — this ability is printed in the level-N text
+    /** CR 717.2a (issue #3234) — this ability is printed in the level-N text
      *  box SECTION of a Class card, so the Class "has" it only "as long as this
      *  Class is level N or greater". The twin of `classLevelBar` for the
      *  abilities a bar grants rather than the bar itself, and declarative for
      *  exactly the same reason. Built by `expandClassLevelBars`. */
     functionsAtClassLevel?: number;
-    /** CR 721.2a (issue #10528) — this ability is printed in the striation of
+    /** CR 722.2a (issue #10528) — this ability is printed in the striation of
      *  a station symbol `{N+}`, so the permanent "has" it only "as long as
      *  [it] has N or more charge counters on it". The station twin of
      *  `functionsAtClassLevel`, declarative for the same reason (a
@@ -3704,13 +3704,13 @@ export type CardImageFace = "front" | "back";
  *  front-face synthesis (`registerTokenDefinition`) — so every existing
  *  def-derived reader (layers, combat, activated-ability discovery) sees the
  *  new face automatically once the instance's `card.card.id` is swapped.
- *  Transform is always PUBLIC information (CR 712.6) — no per-viewer
+ *  Transform is always PUBLIC information (CR 712.4) — no per-viewer
  *  hiding, unlike `faceDown`. A NONMODAL face is reached only by transform
- *  on the battlefield; a MODAL face is also CAST (CR 712.11b, issue #7200 —
+ *  on the battlefield; a MODAL face is also CAST (CR 712.8b, issue #7200 —
  *  `gre/modalBackCast.ts`), which is what its `manaCost` / `effects` /
  *  `targetRequirement` below carry. */
 export interface CardBackFace {
-    /** CR 712.1 — WHICH KIND of double-faced card this face belongs to, and
+    /** CR 712.1 / 713.1 — WHICH KIND of card this back face belongs to, and
      *  therefore which DOOR turns it up. Absent means `"nonmodal"`, which is
      *  what every card carrying this field meant before the modal kind
      *  existed — so the 401 corpus transform cards are untouched (ADR 0122
@@ -3719,8 +3719,8 @@ export interface CardBackFace {
      *  The kind is not a fact about the DATA on the face; both kinds print a
      *  whole characteristic set. It is a fact about how the face is reached:
      *  a nonmodal face is turned up by transform / convert (CR 712.2) or by
-     *  an effect that casts the card transformed (CR 712.11a), a modal face
-     *  by the player's own choice at CR 712.11b (cast) or CR 712.12 (the land
+     *  an effect that casts the card transformed (CR 712.8a), a modal face
+     *  by the player's own choice at CR 712.8b (cast) or CR 712.9 (the land
      *  play). That difference decides the REGISTRATION — see
      *  `CARD_BACK_FACE_KINDS` (`cards/modalDfc.ts`), a
      *  `Record<CardBackFaceKind, …>` so a third kind cannot be added to the
@@ -3728,14 +3728,14 @@ export interface CardBackFace {
     kind?: CardBackFaceKind;
     /** Display name of the back face. */
     name: string;
-    /** CR 712.11b / 712.8f — the back face's OWN mana cost, paid when the
+    /** CR 712.8b / 712.6e — the back face's OWN mana cost, paid when the
      *  face is cast and read for its mana value while it is up on the stack or
      *  the battlefield. MODAL faces only: a nonmodal back face's mana value
-     *  is calculated from its front face's mana cost (CR 712.8e), and its
+     *  is calculated from its front face's mana cost (CR 712.6d), and its
      *  token codec would drop one. Absent on a land back face, which is
      *  played, never cast. */
     manaCost?: ManaCost;
-    /** CR 712.11b — the Effect Script (ADR 0045) a modal INSTANT or SORCERY
+    /** CR 712.8b — the Effect Script (ADR 0045) a modal INSTANT or SORCERY
      *  back face runs when it resolves. MODAL faces only, for the same codec
      *  reason as `manaCost`. */
     effects?: EffectOp[];
@@ -3792,7 +3792,7 @@ export interface CardBackFace {
     /** Activated abilities the back face has (e.g. a transform-back ability
      *  on a card that flips both directions). */
     activatedAbilities?: ActivatedAbility[];
-    /** Triggered abilities the back face has (CR 712.8e — a transformed
+    /** Triggered abilities the back face has (CR 712.6d — a transformed
      *  permanent has only its back face's characteristics, abilities
      *  included), as the JSON form {@link CardDefinition.triggerDescriptors}
      *  takes. `expandCompiledTriggers` rebuilds it into
@@ -3800,7 +3800,7 @@ export interface CardBackFace {
      *  on the card that declares the face, so everything downstream reads one
      *  field. */
     triggerDescriptors?: TriggerDescriptor[];
-    /** CR 714.2 / 712.8e (issue #8338) — the chapter abilities of a Saga back
+    /** CR 715.2 / 712.6d (issue #8338) — the chapter abilities of a Saga back
      *  face, declared as data exactly as on a front face
      *  ({@link CardDefinition.chapterAbilities}). NONMODAL faces only. They ride
      *  the face's content-derived id (`TokenSpec.chapterAbilities`), so the
@@ -3809,7 +3809,7 @@ export interface CardBackFace {
     chapterAbilities?: ChapterAbilityDefinition[];
     /** Printed Oracle text of the back face (display/reference only). */
     oracleText?: string;
-    /** CR 614.12 / 712.12 — the back face's own land-entry pay-choice ("As
+    /** CR 614.12 / 712.9 — the back face's own land-entry pay-choice ("As
      *  this land enters, you may pay 3 life. If you don't, it enters tapped"
      *  — the shock clause every land-backed modal card in the corpus carries).
      *
@@ -3823,7 +3823,7 @@ export interface CardBackFace {
      *  machinery (`gre/playLand.ts`) reads it exactly as it does for a
      *  printed shock land. */
     entersTappedUnlessPay?: MayPayCost;
-    /** CR 614.1d / 712.12 (issue #9467) — the back face's plain "This land
+    /** CR 614.1d / 712.9 (issue #9467) — the back face's plain "This land
      *  enters tapped." (Valakut Awakening // Valakut Stoneforge). MODAL faces
      *  only, for the reason {@link entersTappedUnlessPay} is: the twin carries
      *  it onto a real `CardDefinition.entersTapped`, which `shouldEnterTapped`
@@ -3840,38 +3840,38 @@ export interface ExpandedCardBackFace extends CardBackFace {
     triggeredAbilities?: TriggeredAbility[];
 }
 
-/** CR 712.1 — "there are three kinds of double-faced cards: nonmodal
- *  double-faced cards …, modal double-faced cards, and meld cards." Each, as
- *  {@link CardBackFace.kind}.
+/** CR 712.1 — "there are two kinds of double-faced cards": nonmodal and modal.
+ *  A meld card is not one (CR 713.1), but it prints a back face too, so it is
+ *  the third {@link CardBackFace.kind}.
  *
- *  A `"meld"` face (CR 712.4) is the pair's COMBINED back face, declared on
+ *  A `"meld"` face (CR 713.1) is the pair's COMBINED back face, declared on
  *  both front cards (PRD #3227): it determines characteristics only as a
- *  melded permanent (CR 712.4b) and is never turned up by transform
- *  (CR 712.4c). Issue #7581 admits it as compiler output only — the Oracle
+ *  melded permanent (CR 713.1b) and is never turned up by transform
+ *  (CR 713.1c). Issue #7581 admits it as compiler output only — the Oracle
  *  compiler lowers the meld layout into it, and every such card is
  *  quarantined while the Meld row of the Mechanics Registry is `planned`. The
  *  melded permanent itself is issue #3341. */
 export type CardBackFaceKind = "nonmodal" | "modal" | "meld";
 
-/** CR 715 / 722 — the KIND of an {@link InsetSpell}, and the whole of what
+/** CR 716 / 723 — the KIND of an {@link InsetSpell}, and the whole of what
  *  distinguishes the two rules that share the inset frame.
  *
- *  CR 722 repeats CR 715 clause for clause (722.2 ≡ 715.2, 722.2a ≡ 715.2a,
- *  722.2c ≡ 715.2c, 722.5 ≡ 715.5) and differs on exactly one bit: CR 715.3
- *  lets a player CHOOSE to cast the card as an Adventure, while CR 722.3 says
+ *  CR 723 repeats CR 716 clause for clause (723.2 ≡ 716.2, 723.2a ≡ 716.2a,
+ *  723.2c ≡ 716.2c, 723.5 ≡ 716.5) and differs on exactly one bit: CR 716.3
+ *  lets a player CHOOSE to cast the card as an Adventure, while CR 723.3 says
  *  a preparation card "can never be cast" with its inset characteristics —
- *  the half becomes an exiled COPY instead (CR 722.3c). That single bit is
+ *  the half becomes an exiled COPY instead (CR 723.3c). That single bit is
  *  what {@link INSET_SPELL_KINDS} keys, so the surface that decides whether
  *  the parent offers a cast option cannot be written without answering it for
  *  every kind (ADR 0120 §1). */
 export type InsetSpellKind = "adventure" | "prepare";
 
-/** CR 715.2 / 722.2 — "the text that appears in the inset frame on the left
+/** CR 716.2 / 723.2 — "the text that appears in the inset frame on the left
  *  defines alternative characteristics that the object may have while it's a
  *  spell."
  *
  *  Declared ONCE on the parent {@link CardDefinition}, never as a second
- *  `CardDefinition` in the catalogue: CR 715.2c is explicit that "each
+ *  `CardDefinition` in the catalogue: CR 716.2c is explicit that "each
  *  adventurer card is only one card", so one catalogue row, one card-index
  *  lockfile row, one Guard C anchor, and nothing owed by deck legality, the
  *  Limited pool or `check:index` (ADR 0120 §1).
@@ -3879,18 +3879,18 @@ export type InsetSpellKind = "adventure" | "prepare";
  *  What the ENGINE reads is not this record but the twin `CardDefinition`
  *  built from it at import time and registered under `${parentId}#${kind}`
  *  (`cards/insetSpell.ts`) — resolvable by `tryGetDefinition` everywhere,
- *  invisible to every enumerator. CR 715.4 then falls out rather than being
+ *  invisible to every enumerator. CR 716.4 then falls out rather than being
  *  implemented: the twin is the object's identity only while the item is on
  *  the stack as an Adventure, and in every other zone the card resolves to
  *  its normal characteristics because nothing ever swapped its id. */
 export interface InsetSpell {
     kind: InsetSpellKind;
-    /** CR 715.5 — the alternative NAME, which a "choose a card name" effect
+    /** CR 716.5 — the alternative NAME, which a "choose a card name" effect
      *  may be given instead of the parent's. */
     name: string;
     manaCost?: ManaCost;
     types: CardType[];
-    /** CR 715.2 — includes the "Adventure" subtype the inset frame prints. */
+    /** CR 716.2 — includes the "Adventure" subtype the inset frame prints. */
     subtypes?: string[];
     oracleText: string;
     effects?: EffectOp[];
@@ -4099,7 +4099,7 @@ export interface TokenSpec {
      *  that creates them specifies otherwise" (the Gingerbrute token's {1}).
      *  Omitted = no mana cost, mana value 0 (CR 202.3a). */
     manaCost?: ManaCost;
-    /** CR 714.2 / 712.8e (issue #8338) — the chapter abilities of a Saga BACK
+    /** CR 715.2 / 712.6d (issue #8338) — the chapter abilities of a Saga BACK
      *  face, reached only through `backFaceAsTokenSpec`. Plain data, so unlike
      *  `triggeredAbilities` nothing is lost in the id: the decoded definition
      *  desugars at `expandChapterAbilities` like any Saga. */
@@ -5565,12 +5565,12 @@ export interface SpellContext {
      *  adds one counter "of each kind that permanent already has", and the
      *  kinds are free-form strings no caller can list in advance. */
     getCounterKinds: (permanentId: string) => string[];
-    /** CR 716.2a — sets `target`'s LEVEL to `level` ("this Class's level becomes
+    /** CR 717.2a — sets `target`'s LEVEL to `level` ("this Class's level becomes
      *  N") and emits the `LEVEL_GAINED` event "When this Class becomes level N"
      *  triggers listen for. No-op if the target has left the battlefield
      *  (CR 608.2b) or if `level` is not strictly greater than its current level
-     *  (CR 716.2d — absent is 1): a level is gained, never lost, so a re-set
-     *  must not re-arm a "becomes level N" trigger. NOT a counter (CR 716.4 /
+     *  (CR 717.2d — absent is 1): a level is gained, never lost, so a re-set
+     *  must not re-arm a "becomes level N" trigger. NOT a counter (CR 717.4 /
      *  711.7) — it writes `CardInstanceState.classLevel`, which no
      *  counter-reading effect can see. */
     setLevel: (target: TargetSelection, level: number) => void;
@@ -5585,11 +5585,11 @@ export interface SpellContext {
      *  legal no-op on an already-saddled permanent; skipped when the target
      *  has left the battlefield (CR 609.3). */
     becomeSaddled: (target: TargetSelection) => void;
-    /** CR 722.3a — `target` "becomes prepared": it gains the prepared
-     *  designation and its controller creates the CR 722.3c exiled copy of its
+    /** CR 723.3a — `target` "becomes prepared": it gains the prepared
+     *  designation and its controller creates the CR 723.3c exiled copy of its
      *  prepare spell, through `becomePrepared` (`gre/prepare.ts`), the seam
      *  "enters prepared" uses. No-op when the permanent has no prepare spell,
-     *  is already prepared (CR 722.3a), or has left the battlefield
+     *  is already prepared (CR 723.3a), or has left the battlefield
      *  (CR 608.2b). */
     becomePrepared: (target: TargetSelection) => void;
     /** Re-writes a permanent's stored modal choice (`chosenModeId`, CR 700.2c)
@@ -6059,7 +6059,7 @@ export interface SpellContext {
     untap: (target: TargetSelection) => void;
     /** Transforms a permanent (CR 701.27 / 712, issue #1210, ADR 0067) — flips
      *  it to its back face if currently showing front, or back to front if
-     *  already transformed (CR 712.8a — the SAME primitive flips either
+     *  already transformed (CR 712.6a — the SAME primitive flips either
      *  direction). A thin entry point over the pure `transformPermanent`
      *  mutator (`gre/transform.ts`), mirroring how `tap`/`untap` wrap
      *  `tapPermanent`/`untapPermanent`. No-ops if the target left the
@@ -6094,7 +6094,7 @@ export interface SpellContext {
      *  the battlefield transformed under his owner's control").
      *
      *  The SIBLING of {@link SpellContext.transform}, never a mode of it: that
-     *  one flips a permanent in place (CR 712.8a) and the object's identity is
+     *  one flips a permanent in place (CR 712.6a) and the object's identity is
      *  preserved, this one performs two real zone changes, so what comes back
      *  is a NEW object (CR 400.7) — counters are gone, Auras/Equipment have
      *  fallen off, "enters the battlefield" triggers fire again, existing
@@ -6120,7 +6120,7 @@ export interface SpellContext {
         target: TargetSelection,
         controllerId?: string
     ) => void;
-    /** CR 701.42a / 712.4a (ADR 0161) — exile `holderId` and `partnerId`,
+    /** CR 701.42a / 713.1a (ADR 0161) — exile `holderId` and `partnerId`,
      *  then meld them into one permanent under the resolving controller when
      *  they form a meld pair (CR 701.42b); otherwise they stay in exile
      *  (CR 701.42c). */
@@ -6358,16 +6358,16 @@ export interface SpellContext {
      *  No-op if `sourceId` holds nothing. Called from the source's "leaves the
      *  battlefield or becomes untapped" triggers. */
     returnExiledForSource: (sourceId: string) => void;
-    /** CR 720.2 (issue #1199) — crowns `playerId` the monarch. Idempotent (a
+    /** CR 726.1 (issue #1199) — crowns `playerId` the monarch. Idempotent (a
      *  player who is already the monarch becoming the monarch again is a
      *  no-op) and self-reassigning (crowning someone new automatically
-     *  displaces whoever held the designation — CR 720.2 — no separate "stop
-     *  being monarch" call). Also the CR 720 release trigger for any Palace
+     *  displaces whoever held the designation — CR 726.3 — no separate "stop
+     *  being monarch" call). Also the CR 726.3 release trigger for any Palace
      *  Jailer-style watch armed by `exileUntilMonarchChanges` against a
      *  DIFFERENT controller than the newly-crowned player ("an opponent
      *  becomes the monarch"). */
     becomeMonarch: (playerId: string) => void;
-    /** CR 720 (Palace Jailer, issue #1199) — exiles `targetId` (host-only,
+    /** CR 610.3 (Palace Jailer, issue #1199) — exiles `targetId` (host-only,
      *  CR 701.13, the O-Ring precedent: its Auras fall to the orphan-aura SBA
      *  and Equipment detaches) and arms a watch that returns it the moment an
      *  OPPONENT of the resolving ability's controller next becomes the
@@ -7023,10 +7023,10 @@ export interface SpellContext {
         afterNextTurnOf: string
     ) => void;
     /** The resolving object's controller gains control of `playerId` during
-     *  that player's next turn (CR 723.1, ADR 0181). Player-controlling
-     *  effects on the same player overwrite each other (CR 723.1a). Only who
+     *  that player's next turn (CR 724.1, ADR 0181). Player-controlling
+     *  effects on the same player overwrite each other (CR 724.1a). Only who
      *  DECIDES changes — objects, resources and the active player do not
-     *  (CR 723.3, 723.5a). */
+     *  (CR 724.3, 724.5a). */
     controlPlayerNextTurn: (playerId: string) => void;
     /** Queues one ADDITIONAL combat phase for the turn in progress (CR 500.8
      *  — "Some effects can add phases to a turn"). LIFO with any other queued
@@ -8984,7 +8984,7 @@ export interface SpellContext {
         id: string;
         name: string;
         types: CardType[];
-        /** CR 709.3a / 712.11c / 715.3a — the types of each spell the card can
+        /** CR 709.3a / 712.8c / 716.3a — the types of each spell the card can
          *  be cast as (`EffectCardFilter.castFaceType`). */
         faceTypes?: CardType[][];
         subtypes: string[];
@@ -9048,7 +9048,7 @@ export interface SpellContext {
     /** CR 400.7 — owner of the exile zone currently holding `id`, or undefined
      *  when the card isn't in any exile. Mirrors `getGraveyardCardOwner`. */
     getExileCardOwner: (id: string) => string | undefined;
-    /** CR 712.21c (ADR 0161) — the OTHER card of the meld group `id` belongs
+    /** CR 713.8c (ADR 0161) — the OTHER card of the meld group `id` belongs
      *  to, still lying beside it in a non-battlefield zone: the second card
      *  an effect that found the departed melded permanent finds. Empty for a
      *  card in no group. Read by `withMeldGroup` (`gre/effects/
@@ -9232,7 +9232,7 @@ export interface SpellContext {
              *  apply (CR 601.2f) and payment is the same auto-tap. Ignored
              *  when `free` is set. */
             alternativeCost?: ManaCost;
-            /** CR 709.3 / 712.11b / 715.3 — the face this cast announces, an
+            /** CR 709.3 / 712.8b / 716.3 — the face this cast announces, an
              *  id from `getCastFaceOptions`: it is priced, targeted and stamped
              *  as that subject. Omitted = the printed cast, refused for a split
              *  card (it has none). */
@@ -9323,11 +9323,11 @@ export interface SpellContext {
         playerId: string,
         cardInstanceId: string,
         sourceZone: "hand" | "graveyard" | "exile",
-        /** CR 709.3a / 712.11c / 715.3a — ask of this announced face alone.
+        /** CR 709.3a / 712.8c / 716.3a — ask of this announced face alone.
          *  Omitted = the printed cast, which a split card does not have. */
         alternativeCostId?: string,
         /** The spell types the permission names: a face whose own types share
-         *  none is no cast to offer (CR 709.3a / 712.11c / 715.3a). */
+         *  none is no cast to offer (CR 709.3a / 712.8c / 716.3a). */
         spellTypes?: CardType[],
         /** CR 406.3b — the mana value the resulting spell may not exceed,
          *  read off the face's real definition even for a face-down card
@@ -9346,7 +9346,7 @@ export interface SpellContext {
         sourceZone: "hand" | "graveyard" | "exile",
         opts?: { free?: boolean; alternativeCost?: ManaCost }
     ) => "cost" | "target" | undefined;
-    /** CR 709.3a / 712.11c / 715.3a — the card types of the spell `faceId`
+    /** CR 709.3a / 712.8c / 716.3a — the card types of the spell `faceId`
      *  names (omitted = the printed cast), for a rider scoped to the spell
      *  actually cast. */
     getCastFaceTypes: (
@@ -9355,11 +9355,11 @@ export interface SpellContext {
         sourceZone: "hand" | "graveyard" | "exile",
         faceId?: string
     ) => CardType[];
-    /** CR 709.3 / 712.11b / 715.3 — the faces of the chosen card a cast during
+    /** CR 709.3 / 712.8b / 716.3 — the faces of the chosen card a cast during
      *  resolution (CR 608.2g) can announce: its Adventure, split halves or modal
      *  back face, as `{ id, label }` rows where `id` is the
      *  `alternativeCostId` the getters here take. The resolving effect's
-     *  permission is generic, so it reaches every face (CR 712.11c); one the
+     *  permission is generic, so it reaches every face (CR 712.8c); one the
      *  caster cannot legally cast (prohibition, no legal target, no payment —
      *  unless `free`) is withheld. Empty for a card that is one spell. */
     getCastFaceOptions: (
@@ -9371,12 +9371,12 @@ export interface SpellContext {
             /** CR 702.85a — withhold a face whose resulting spell's mana value
              *  is not below this. */
             manaValueBelow?: number;
-            /** CR 709.3a / 712.11c / 715.3a — withhold a face whose own types
+            /** CR 709.3a / 712.8c / 716.3a — withhold a face whose own types
              *  share none of these (the permission names spell types). */
             spellTypes?: CardType[];
         }
     ) => { id: string; label: string }[];
-    /** CR 709.3 / 712.11b / 715.3 — ask `chooserId` which face `casterId` casts,
+    /** CR 709.3 / 712.8b / 716.3 — ask `chooserId` which face `casterId` casts,
      *  among the printed cast and {@link getCastFaceOptions}. A lone answer is
      *  taken with no prompt. `undefined` = suspended, the caller returns;
      *  `cast: false` = nothing here can be cast. */
@@ -9639,7 +9639,7 @@ export type DelayedTriggerTiming =
      *  blocking" path yet (the other two CR 509.3d cases), so no shipped card
      *  can reach them. */
     | "becomes-blocked-by"
-    /** CR 720.2 (Forth Eorlingas!, issue #1199) — a REPEATING, this-turn-
+    /** CR 603.7b (Forth Eorlingas!, issue #1199) — a REPEATING, this-turn-
      *  bounded, combat-damage watch: "Whenever one or more creatures you
      *  control deal combat damage to one or more players this turn, you
      *  become the monarch." Mirrors `this-turn-creature-blocks`'s shape
@@ -9651,7 +9651,7 @@ export type DelayedTriggerTiming =
      *  firing this ability more than once (official ruling: "this ability
      *  still triggers only once" for simultaneous damage). A LATER, separate
      *  damage step (an extra combat) fires it again — becoming monarch is
-     *  idempotent (CR 720.2) so a redundant firing is harmless. Rejects
+     *  idempotent (CR 726.3) so a redundant firing is harmless. Rejects
      *  `targetPlayer` / `watch` like `this-turn-creature-blocks`. */
     | "this-turn-creature-deals-combat-damage-to-player"
     /** CR 603.7a / 509.1h — an INSTANCE-scoped, this-turn-bounded
@@ -9738,7 +9738,7 @@ export type DelayedTriggerTiming =
      *  watched creature leaves the battlefield (CR 400.7 — its return is a
      *  new object). Rejects `targetPlayer`. */
     | "this-turn-watched-creature-deals-combat-damage"
-    /** CR 508.3a / 603.7b / 725 (issue #7202) — an INSTANCE-scoped, REPEATING,
+    /** CR 508.3a / 603.7b / 726 (issue #7202) — an INSTANCE-scoped, REPEATING,
      *  this-turn-bounded attack watch: "Whenever that creature attacks the
      *  monarch this turn, …" (Okoye, Mighty and Adored). Names ONE watched
      *  instance (`watch` required) and fires once per declaration that has it
@@ -9746,7 +9746,7 @@ export type DelayedTriggerTiming =
      *  (`watchedCreatureAttacksMonarch`, `gre/attackWatch.ts`): a creature
      *  attacking that player's planeswalker or battle does not attack the
      *  monarch, one put onto the battlefield attacking does not trigger it
-     *  (CR 508.3a), and with no monarch it never fires (CR 725.1). Stays queued
+     *  (CR 508.3a), and with no monarch it never fires (CR 726.1). Stays queued
      *  after firing, so an extra combat fires it again (CR 603.7b); purged at
      *  CLEANUP (CR 514.2) and dropped when the creature leaves the battlefield
      *  (CR 400.7). The body reads the creature through a `capture`, not `$event`,
@@ -10001,10 +10001,10 @@ export interface PermanentView {
      *  -1/-0) contributes at stat-read time. Other types are inert to layers
      *  and read by card-specific abilities only. */
     counters?: Readonly<Record<string, number>>;
-    /** CR 716.2b (issue #3234) — this permanent's LEVEL, the designation a
-     *  class level bar sets. Absent means level 1 (CR 716.2d); read it through
+    /** CR 717.2b (issue #3234) — this permanent's LEVEL, the designation a
+     *  class level bar sets. Absent means level 1 (CR 717.2d); read it through
      *  `classLevelOf` (`cards/abilities/classLevels.ts`), never by hand.
-     *  Explicitly NOT a counter (CR 716.4 / 711.7): it must stay invisible to
+     *  Explicitly NOT a counter (CR 717.4 / 711.7): it must stay invisible to
      *  every counter-removal and counter-doubling effect, so it rides its own
      *  field rather than `counters`. Mirrors
      *  `CardInstanceState.classLevel`. */
@@ -10445,7 +10445,7 @@ export interface StaticEffectContext {
     getName: (card: PermanentView) => string;
     /** CR 709.4a — "an object has the chosen name if ONE of its names is the
      *  chosen name." True when `name` is any of `card`'s names: its printed
-     *  one, an inset spell's alternative name (CR 715.5), or either half of a
+     *  one, an inset spell's alternative name (CR 716.5), or either half of a
      *  split card. A restriction comparing `getName(card) === chosen` is
      *  correct only for a one-name object — read this instead. */
     hasChosenName: (card: PermanentView, name: string) => boolean;
@@ -14108,11 +14108,11 @@ export interface PermanentTurnedFaceUpEvent {
     controllerId: string;
 }
 
-/** CR 701.27a / 701.27e — a permanent on the battlefield turned over to its
+/** CR 701.27a / 701.27f — a permanent on the battlefield turned over to its
  *  other face, in either direction, queued once the flip is done so the face
  *  now up is the one whose abilities are collected. Only a flip that happened
- *  emits it: an instruction CR 701.27c, 701.27d or 701.27f ignores moved
- *  nothing. A permanent that ENTERS transformed never transformed (CR 712.14a),
+ *  emits it: an instruction CR 701.27d, 701.27e or 701.27g ignores moved
+ *  nothing. A permanent that ENTERS transformed never transformed (CR 712.11a),
  *  and CR 701.27b keeps a turn-up apart from a transform. */
 export interface PermanentTransformedEvent {
     type: "PERMANENT_TRANSFORMED";
@@ -14672,7 +14672,7 @@ export interface CounterAddedEvent {
     /** CR 122.6 / 122.6a — the player who PUT the counters on: the controller
      *  of the spell or ability that did (the activating player, for a cost),
      *  the permanent's controller for counters it enters with, the active
-     *  player for a Saga's lore counter (CR 714.3c). Absent when no player is
+     *  player for a Saga's lore counter (CR 715.3c). Absent when no player is
      *  recorded (CR 120.3d wither/infect -1/-1 counters), so a "whenever YOU
      *  put" head never fires on it. */
     placedBy?: string;
@@ -14690,23 +14690,23 @@ export interface CounterAddedEvent {
     subtypes: ReadonlyArray<string>;
 }
 
-/** Class-level event (CR 716.2a, issue #3234) — emitted whenever a permanent's
+/** Class-level event (CR 717.2a, issue #3234) — emitted whenever a permanent's
  *  LEVEL changes, which today means a class level bar's activated ability
  *  resolving ("this Class's level becomes N"). Drives "When this Class becomes
  *  level N, …" triggers.
  *
  *  Deliberately NOT a `COUNTER_ADDED` event with a `"level"` counter type:
- *  CR 716.4 and CR 711.7 both say class levels and level counters do not
+ *  CR 717.4 and CR 711.7 both say class levels and level counters do not
  *  interact, so a Class must be invisible to every counter-reading trigger,
  *  counter-removal effect and counter-doubler in the pool. `previousLevel` is
  *  carried alongside `level` so a trigger can discriminate the TRANSITION
- *  (CR 716.2a's levels are gained one at a time and only upward, so the pair is
+ *  (CR 717.2a's levels are gained one at a time and only upward, so the pair is
  *  always `N-1 → N` today; a future effect that sets a level outright would
  *  still read correctly here rather than silently re-firing every bar it
  *  skipped). `types`/`subtypes` snapshot the permanent's characteristics at
  *  emit time, mirroring `CounterAddedEvent`'s last-known-info style, so a
  *  scope+filter trigger factory can gate on them with no battlefield re-scan —
- *  CR 716.2b's "a Class retains its level even if it stops being a Class" means
+ *  CR 717.2b's "a Class retains its level even if it stops being a Class" means
  *  the emitting permanent is not guaranteed to still BE a Class. */
 export interface LevelGainedEvent {
     type: "LEVEL_GAINED";
@@ -14714,10 +14714,10 @@ export interface LevelGainedEvent {
     instanceId: string;
     /** Controller of that permanent at the moment the level changed. */
     controllerId: string;
-    /** The permanent's level after the change (CR 716.2a — always >= 2 today:
-     *  level 1 is the default every permanent already has, CR 716.2d). */
+    /** The permanent's level after the change (CR 717.2a — always >= 2 today:
+     *  level 1 is the default every permanent already has, CR 717.2d). */
     level: number;
-    /** The permanent's level before the change (CR 716.2d — 1 when it had
+    /** The permanent's level before the change (CR 717.2d — 1 when it had
      *  none). Always strictly less than `level`; a no-op re-set never emits. */
     previousLevel: number;
     /** Card types of the permanent, snapshotted at emit time. */
@@ -15296,7 +15296,7 @@ export interface TriggerStateView {
         }>;
     }>;
     activePlayerId?: string;
-    /** CR 725.1 — the player who holds the monarch designation, absent while
+    /** CR 726.1 — the player who holds the monarch designation, absent while
      *  there is no monarch. Exposed so a CR 603.4 intervening-if can answer
      *  "if you're the monarch" at BOTH trigger-check time and resolution.
      *  Mirrors `GameState.monarchId`, which the engine passes here unchanged.
@@ -15373,9 +15373,9 @@ export interface TriggerStateView {
     turnScopedTriggerGrants?: ReadonlyArray<string>;
 }
 
-/** CR 714.2 — one Oracle chapter line on a Saga, declared as data (ADR 0078).
+/** CR 715.2 — one Oracle chapter line on a Saga, declared as data (ADR 0078).
  *
- *  `chapters: [1, 2]` is CR 714.2c's "I, II —": ONE entry, therefore ONE
+ *  `chapters: [1, 2]` is CR 715.2c's "I, II —": ONE entry, therefore ONE
  *  synthesized `TriggeredAbility` and one Oracle line on the stack / in the
  *  inspector — the same "one Oracle line = one TriggeredAbility" standard the
  *  multi-event trigger convention enforces (two abilities would render the
@@ -15383,16 +15383,16 @@ export interface TriggerStateView {
  *
  *  DIVERGENCE, deliberate and bounded: because it is one ability, a placement
  *  that crosses SEVERAL of its chapters at once (0 → 2 lore counters in a
- *  single event) fires it ONCE, where CR 714.2c's expansion into two separate
+ *  single event) fires it ONCE, where CR 715.2c's expansion into two separate
  *  triggered abilities would fire it twice. Lore counters arrive one at a time
- *  on every path the engine has (the CR 714.3a entry counter, the CR 714.3c
+ *  on every path the engine has (the CR 715.3a entry counter, the CR 715.3c
  *  turn-based action, proliferate), so the multi-crossing case is unreachable
  *  in normal play; a Saga with SINGLE-chapter entries is unaffected and fires
  *  once per crossed chapter, which the expander's per-entry ability shape
  *  gives for free. Out of scope for the Saga framework slice — reopening it
  *  means a per-ability trigger multiplicity hook in `collectTriggers`. */
 export interface ChapterAbilityDefinition {
-    /** Chapter number(s) this line is introduced by (CR 714.2b/714.2c).
+    /** Chapter number(s) this line is introduced by (CR 715.2b/715.2c).
      *  `[1]` for "I —", `[1, 2]` for "I, II —". */
     chapters: number[];
     /** Oracle text of the chapter line, shown on the stack (CR 603.3a). */
@@ -15400,12 +15400,12 @@ export interface ChapterAbilityDefinition {
     /** The chapter's effect as an Effect Script (ADR 0045). */
     effects: EffectOp[];
     /** CR 603.3d — the target the chapter ability announces as it goes on the
-     *  stack (CR 714.2b: a chapter ability is a triggered ability). Forwarded
+     *  stack (CR 715.2b: a chapter ability is a triggered ability). Forwarded
      *  verbatim to the synthesized trigger's `targetRequirement`. */
     targetRequirement?: TargetRequirement;
 }
 
-/** A `StaticEffect` a class level bar can level-gate (CR 716.2a): every layer
+/** A `StaticEffect` a class level bar can level-gate (CR 717.2a): every layer
  *  kind whose activeness is decided by an `applies` predicate, and a cost
  *  modifier, whose `appliesTo*` predicates receive the permanent carrying it.
  *  Either is where "as long as this Class is level N or greater" belongs. A kind
@@ -15415,33 +15415,33 @@ export type GateableStaticEffect =
     | Extract<StaticEffect, { applies: (...args: never[]) => boolean }>
     | StaticCostModifier;
 
-/** One class level bar of a Class card (CR 716.2), declared as data: the
+/** One class level bar of a Class card (CR 717.2), declared as data: the
  *  activation cost, the level it grants, and the abilities printed in its own
  *  text box section. Desugared by `expandClassLevelBars`
  *  (`convex/cards/abilities/classLevels.ts`). */
 export interface ClassLevelBarDefinition {
-    /** N — the level this bar's activated ability sets (CR 716.2a). Bars are
+    /** N — the level this bar's activated ability sets (CR 717.2a). Bars are
      *  consecutive from 2: a Class on the battlefield is already level 1
-     *  (CR 716.2d), so no bar exists for it. */
+     *  (CR 717.2d), so no bar exists for it. */
     level: number;
-    /** The bar's activation cost (CR 716.2 — "a class level bar includes the
+    /** The bar's activation cost (CR 717.2 — "a class level bar includes the
      *  activation cost of its activated ability"). */
     cost: ManaCost;
     /** The cost as printed on the bar, e.g. `"{3}{U}"`. */
     costLabel: string;
     /** Static effects printed in this section — live at level N or greater
-     *  (CR 716.2a). */
+     *  (CR 717.2a). */
     staticEffects?: GateableStaticEffect[];
     /** Activated abilities printed in this section — activatable only at level
-     *  N or greater (CR 716.2a). */
+     *  N or greater (CR 717.2a). */
     activatedAbilities?: ActivatedAbility[];
     /** {@link CardDefinition.extraLandDrops} printed in this section, read at
-     *  level N or greater by `extraLandDropsOf` (CR 716.2a). It stays on the bar
+     *  level N or greater by `extraLandDropsOf` (CR 717.2a). It stays on the bar
      *  and is never lifted onto the definition, so a reader that does not know
      *  about levels finds nothing rather than a static live below its level. */
     extraLandDrops?: number;
     /** {@link CardDefinition.looksAtLibraryTop} printed in this section, read at
-     *  level N or greater by `looksAtLibraryTopOf` (CR 716.2a); on the bar for
+     *  level N or greater by `looksAtLibraryTopOf` (CR 717.2a); on the bar for
      *  the same reason as `extraLandDrops` above. */
     looksAtLibraryTop?: "controller";
     /** The compiler's JSON form of `staticEffects` above, for the reason
@@ -15449,7 +15449,7 @@ export interface ClassLevelBarDefinition {
      *  `expandCompiledStatics`, before `expandClassLevelBars` gates it. */
     compiledStaticEffects?: CompiledStaticEffect[];
     /** Triggered abilities printed in this section — they function, and so can
-     *  trigger, only at level N or greater (CR 716.2a). Rebuilt into
+     *  trigger, only at level N or greater (CR 717.2a). Rebuilt into
      *  {@link ExpandedClassLevelBar.triggeredAbilities} by
      *  `expandCompiledTriggers` at the same seam. */
     triggerDescriptors?: TriggerDescriptor[];
@@ -15462,29 +15462,29 @@ export interface ExpandedClassLevelBar extends ClassLevelBarDefinition {
     triggeredAbilities?: TriggeredAbility[];
 }
 
-/** One station symbol of a station card (CR 721.2) with the abilities printed
+/** One station symbol of a station card (CR 722.2) with the abilities printed
  *  in its striation, declared as data. Desugared by `expandStationThresholds`
  *  (`convex/cards/abilities/station.ts`). */
 export interface StationThresholdDefinition {
     /** N in `{N+}` — the fewest charge counters at which the striation's
-     *  abilities apply (CR 721.2a). */
+     *  abilities apply (CR 722.2a). */
     charge: number;
-    /** CR 721.2b — the P/T box printed in this striation: "is a creature with
+    /** CR 722.2b — the P/T box printed in this striation: "is a creature with
      *  base power and toughness [P/T] in addition to its other types". At most
      *  one striation of a card carries it. */
     creature?: { power: number; toughness: number };
     /** Keyword abilities printed in the striation ("Flying, vigilance"). */
     keywords?: string[];
-    /** Static effects printed in the striation (CR 721.2a). */
+    /** Static effects printed in the striation (CR 722.2a). */
     staticEffects?: GateableStaticEffect[];
     /** Activated abilities printed in the striation, activatable only at N or
-     *  more charge counters (CR 721.2a, 602.1). */
+     *  more charge counters (CR 722.2a, 602.1). */
     activatedAbilities?: ActivatedAbility[];
     /** The compiler's JSON form of `staticEffects`, rebuilt by
      *  `expandCompiledStatics` before `expandStationThresholds` gates it. */
     compiledStaticEffects?: CompiledStaticEffect[];
     /** Triggered abilities printed in the striation — they exist, and so can
-     *  trigger, only at N or more charge counters (CR 721.2a, 603.2). Rebuilt
+     *  trigger, only at N or more charge counters (CR 722.2a, 603.2). Rebuilt
      *  into {@link ExpandedStationThreshold.triggeredAbilities} by
      *  `expandCompiledTriggers` at the same seam. */
     triggerDescriptors?: TriggerDescriptor[];
@@ -15909,19 +15909,19 @@ export interface TriggeredAbility {
      *  draw-step "draw two, then pay-or-topdeck each" is the first consumer.
      *  Steps receive only `ctx`; read the trigger scope via `ctx.controller`. */
     resolveSteps?: ((ctx: SpellContext) => void)[];
-    /** CR 714.2 — the chapter number(s) this ability is introduced by on a
+    /** CR 715.2 — the chapter number(s) this ability is introduced by on a
      *  Saga ("I —", "I, II —"). Set ONLY by the `chapterAbilities` expander
      *  (`convex/cards/abilities/sagas.ts`); never hand-written on a card.
      *
      *  Load-bearing twice over, which is why the tag lives on the ability
-     *  rather than being re-derived: `finalChapter` (CR 714.2d) takes the max
-     *  over the EFFECTIVE chapter-tagged abilities, and the CR 714.4 sacrifice
+     *  rather than being re-derived: `finalChapter` (CR 715.2d) takes the max
+     *  over the EFFECTIVE chapter-tagged abilities, and the CR 715.4 sacrifice
      *  SBA uses it to tell "a chapter ability of this Saga is on the stack"
      *  from "any trigger sourced from this Saga" (a granted trigger must not
      *  defer the sacrifice). Because the tag travels on the ability object, it
      *  survives copy, grant and ability-loss suppression for free. */
     chapterNumbers?: number[];
-    /** CR 716.2a (issue #3234) — this trigger is printed in the level-N text
+    /** CR 717.2a (issue #3234) — this trigger is printed in the level-N text
      *  box section of a Class card, so the Class has it only at level N or
      *  greater. The gate itself is folded into `matches` by
      *  `expandClassLevelBars` (`cards/abilities/classLevels.ts`) — `matches` is
@@ -16695,7 +16695,7 @@ export interface ReplacementApplyContext {
      *  Two limits, neither reachable by a shipped caller (review, issue
      *  #3814): a card that parks on "as it enters" choices (CR 614.12a) enters
      *  later WITHOUT `counters`, and a modal DFC whose front face is not a
-     *  permanent stays in hand (CR 712.14b) while a caller returning
+     *  permanent stays in hand (CR 712.11b) while a caller returning
      *  `consumed` still reports the discard. A second caller of either shape
      *  threads the counters through the park / declines on `false` first. */
     putHandCardOntoBattlefield: (
@@ -17387,7 +17387,7 @@ export interface EffectCountSpec {
  *  present (an unlikely but not-forbidden combination). */
 export interface EffectCardFilter {
     type?: CardType | CardType[];
-    /** CR 709.3a / 712.11c / 715.3a — the card can be cast as a SPELL of (any)
+    /** CR 709.3a / 712.8c / 716.3a — the card can be cast as a SPELL of (any)
      *  one of these types: asked of each face it can be cast as (the printed
      *  card, an Adventure, a split half, a modal back face), never of the
      *  printed type line alone ("an instant or sorcery spell" reaches a
@@ -19394,22 +19394,22 @@ export type EffectOp =
           player: EffectPlayerRef;
           after?: "their-next-turn";
       }
-    /** CR 723.1 (issue #8446, ADR 0181) — the resolving object's controller
+    /** CR 724.1 (issue #8446, ADR 0181) — the resolving object's controller
      *  gains control of `player` during that player's next turn ("You control
      *  target player during that player's next turn"). Fronts
      *  `SpellContext.controlPlayerNextTurn`, which records a pending
      *  `TurnControl` on `state.turnControls`; `advanceTurn` (phases.ts)
-     *  activates it on the next turn that player actually takes (CR 723.1b)
-     *  and ends it at the beginning of the turn after (CR 723.1). A second
-     *  effect on the same player overwrites the first (CR 723.1a). `player`
-     *  may resolve to the controller themselves (CR 723.9). Skipped when the
+     *  activates it on the next turn that player actually takes (CR 724.1b)
+     *  and ends it at the beginning of the turn after (CR 724.1). A second
+     *  effect on the same player overwrites the first (CR 724.1a). `player`
+     *  may resolve to the controller themselves (CR 724.9). Skipped when the
      *  player cannot be resolved (CR 608.2b).
      *
      *  What it deliberately does NOT do: change any object's controller, the
-     *  active player or whose resources pay (CR 723.3, 723.5a) — the rules
+     *  active player or whose resources pay (CR 724.3, 724.5a) — the rules
      *  keep reading the controlled seat and only `gre/turnControl.ts`'s map
-     *  says who answers for it; control for a limited duration (CR 723.2);
-     *  restrict or force the controlled player's actions (CR 723.7). */
+     *  says who answers for it; control for a limited duration (CR 724.2);
+     *  restrict or force the controlled player's actions (CR 724.7). */
     | { op: "controlNextTurn"; player: EffectPlayerRef }
     /** CR 500.8 (issue #2886) — add one ADDITIONAL combat phase to the turn in
      *  progress ("After this phase, there is an additional combat phase").
@@ -20062,7 +20062,7 @@ export type EffectOp =
            *  returned to a hand or library still goes there. Not valid with
            *  `anyNumber` (validator-enforced). */
           exilesOnResolve?: boolean;
-          /** CR 709.3a / 712.11c / 715.3a — the permission names spell types
+          /** CR 709.3a / 712.8c / 716.3a — the permission names spell types
            *  ("an artifact, instant, or sorcery spell"): asked of each face the
            *  card can be cast as, so an Adventure instant on a creature card is
            *  offered as the Adventure alone, and a qualifying printed face never
@@ -21004,17 +21004,17 @@ export type EffectOp =
           source: EffectObjectSelector | EffectDepartedObjectSelector;
           onto: EffectObjectSelector;
       }
-    /** CR 716.2a (issue #3234) — set a permanent's LEVEL: "this Class's level
+    /** CR 717.2a (issue #3234) — set a permanent's LEVEL: "this Class's level
      *  becomes N". A thin declarative skin over the SpellContext primitive
      *  `setLevel`, one execution path (ADR 0045). `target` names the permanent:
      *  an announced target slot, the resolving source (`$source` — the only
-     *  shape a class level bar uses, since CR 716.2a's ability is printed on
+     *  shape a class level bar uses, since CR 717.2a's ability is printed on
      *  the Class it levels), or the current member of a `forEach` set
-     *  (`{ ref: "$each" }`). `level` is a literal: CR 716.2 prints the number
+     *  (`{ ref: "$each" }`). `level` is a literal: CR 717.2 prints the number
      *  on the bar itself, so there is nothing to compute.
      *
      *  Deliberately NOT the `counters` Op with a `"level"` counter type —
-     *  CR 716.4 and CR 711.7 both state that class levels and level counters do
+     *  CR 717.4 and CR 711.7 both state that class levels and level counters do
      *  not interact, so the level rides its own `CardInstanceState.classLevel`
      *  field and is invisible to every counter-removal / counter-doubling
      *  effect in the pool. That separation is the whole reason this Op exists
@@ -21024,7 +21024,7 @@ export type EffectOp =
      *
      *  Monotonic by rule, not by clamp: the ONLY producer today is a class
      *  level bar, whose `classLevelBar` gate already restricts activation to
-     *  "this Class is level N-1" (CR 716.2a). The primitive still refuses a
+     *  "this Class is level N-1" (CR 717.2a). The primitive still refuses a
      *  level that is not strictly greater than the current one, so a
      *  hypothetical second producer cannot silently walk a Class backwards and
      *  re-arm its "becomes level N" triggers. Skipped when the referenced
@@ -21073,21 +21073,21 @@ export type EffectOp =
           op: "becomeSaddled";
           target: EffectObjectSelector;
       }
-    /** CR 722.3a (issue #3689) — "<this permanent> becomes prepared". A thin
+    /** CR 723.3a (issue #3689) — "<this permanent> becomes prepared". A thin
      *  declarative skin over the SpellContext primitive `becomePrepared`, one
      *  execution path (ADR 0045), routed through `becomePrepared`
      *  (`gre/prepare.ts`) — the SAME seam "enters prepared"
-     *  (`CardDefinition.entersPrepared`) uses, so CR 722.3a's two refusals and
-     *  CR 722.3c's exiled copy of the prepare spell come from one place.
+     *  (`CardDefinition.entersPrepared`) uses, so CR 723.3a's two refusals and
+     *  CR 723.3c's exiled copy of the prepare spell come from one place.
      *  `target` names the permanent: the resolving source (`$source` — every
      *  printed "this creature becomes prepared"), an announced slot or a
      *  `forEach` `$each`.
      *
-     *  Silent no-op, never an error, when CR 722.3a refuses: "a permanent
+     *  Silent no-op, never an error, when CR 723.3a refuses: "a permanent
      *  can't gain this designation unless it has a prepare spell" and "can't
      *  gain this designation if the permanent already has it" — so no second
      *  copy is ever made. Skipped when the permanent is gone (CR 608.2b). It
-     *  does NOT unprepare (CR 722.3b), which only casting the copy does today
+     *  does NOT unprepare (CR 723.3b), which only casting the copy does today
      *  (CR 601.2i). */
     | {
           op: "becomePrepared";
@@ -22954,7 +22954,7 @@ export type EffectOp =
     /** CR 701.27 / 712 (issue #1210, ADR 0067) — transform a permanent
      *  between its front and back printed characteristic sets. A thin
      *  declarative skin over the single SpellContext primitive `transform`,
-     *  one execution path (ADR 0045). CR 712.8a — the SAME toggle flips
+     *  one execution path (ADR 0045). CR 712.6a — the SAME toggle flips
      *  EITHER direction: front → back if the permanent is currently showing
      *  its front, back → front if it's already transformed — so a card never
      *  needs two different Ops for "transform" vs "transform back". `target`
@@ -22984,7 +22984,7 @@ export type EffectOp =
      *
      *  DISTINCT from `transform` above, and deliberately not a flag on it: the
      *  two model different OBJECT IDENTITIES. `transform` flips a permanent
-     *  that never leaves the battlefield (CR 712.8a) — same object, counters
+     *  that never leaves the battlefield (CR 712.6a) — same object, counters
      *  and attachments and summoning-sickness clock all preserved. This Op
      *  performs two real zone changes, so what returns is a NEW object (CR
      *  400.7): counters are gone, Auras/Equipment have fallen off, "enters the
@@ -23013,14 +23013,14 @@ export type EffectOp =
           target: EffectObjectSelector;
           controller?: EffectPlayerRef;
       }
-    /** CR 701.42a / 712.4a (issue #3341, ADR 0161) — "If you both own and
+    /** CR 701.42a / 713.1a (issue #3341, ADR 0161) — "If you both own and
      *  control <this> and <partner>, exile them, then meld them into <face>."
      *  A thin skin over the single primitive `SpellContext.meldPermanents`,
      *  one execution path (ADR 0045). ONE atomic Op, never `exile` + a meld:
      *  the `exile` valuer scores exiling a permanent as removal, which would
      *  invert the sign on the player's own two permanents (PRD #3227 call 4).
      *
-     *  The source of the resolving ability is always the holder (CR 712.4a: the
+     *  The source of the resolving ability is always the holder (CR 713.1a: the
      *  ability lives on one card of the pair and exiles "that object and its
      *  counterpart"), so it is no field. `partner` describes the counterpart
      *  ("an artifact named The Mightstone and Weakstone").
@@ -23221,13 +23221,13 @@ export type EffectOp =
      *  card def. `controller` (default "controller") is the emblem's owner
      *  (CR 114.3). Typically the body of a planeswalker's ultimate. */
     | { op: "emblem"; emblem: string; controller?: EffectPlayerRef }
-    /** CR 720.2 (issue #1199) — crowns a player the monarch. A thin
+    /** CR 726.1 (issue #1199) — crowns a player the monarch. A thin
      *  declarative skin over the single SpellContext primitive
      *  `becomeMonarch`, one execution path (ADR 0045): `controller` names who
      *  is crowned — the resolving controller (`"controller"`, the default and
      *  vast majority — Forth Eorlingas!, Palace Jailer's own ETB) or an
      *  announced target-slot / relative player. Idempotent (a player already
-     *  the monarch becoming the monarch again is a no-op, CR 720.2/720.3) and
+     *  the monarch becoming the monarch again is a no-op, CR 726.3) and
      *  self-reassigning (crowning someone new displaces whoever held it — a
      *  single scalar, no explicit "stop being monarch" Op). Skipped when the
      *  player ref cannot be resolved (CR 608.2b). */
@@ -25802,11 +25802,11 @@ export interface CardDefinition {
     resolveSteps?: ((ctx: SpellContext) => void)[];
     /** Permanent enters the battlefield tapped (e.g. Nevinyrral's Disk). */
     entersTapped?: boolean;
-    /** CR 722.3a — "This creature enters prepared." The permanent gains the
+    /** CR 723.3a — "This creature enters prepared." The permanent gains the
      *  `prepared` designation as it enters, which in turn makes its
-     *  controller create the CR 722.3c exiled copy of its prepare spell
+     *  controller create the CR 723.3c exiled copy of its prepare spell
      *  (`gre/prepare.ts`). Meaningful only beside an `insetSpell` of kind
-     *  `"prepare"`: CR 722.3a — "a permanent can't gain this designation
+     *  `"prepare"`: CR 723.3a — "a permanent can't gain this designation
      *  unless it has a prepare spell". Applied at every battlefield-entry
      *  site through `applyEntersPrepared`, the `entersTapped` shape. */
     entersPrepared?: boolean;
@@ -25918,35 +25918,35 @@ export interface CardDefinition {
          *  (#2492) — see {@link AsEntersChoice}. */
         asEnters?: AsEntersChoice[];
     };
-    /** CR 714.2 — a Saga's chapter abilities, declared as data (ADR 0078).
+    /** CR 715.2 — a Saga's chapter abilities, declared as data (ADR 0078).
      *  The `getDefinition` seam (`expandChapterAbilities`,
      *  `convex/cards/abilities/sagas.ts`) desugars each entry into a
      *  `counterAddedTrigger`-built `TriggeredAbility` tagged with its
-     *  `chapterNumbers`, and injects the CR 714.3a `entersWith` lore counter.
+     *  `chapterNumbers`, and injects the CR 715.3a `entersWith` lore counter.
      *  The card never hand-writes the "was less than N and became at least N"
      *  condition, and never declares a `finalChapter` — that is derived from
-     *  the EFFECTIVE abilities (CR 714.2d, `convex/gre/sagas.ts`). */
+     *  the EFFECTIVE abilities (CR 715.2d, `convex/gre/sagas.ts`). */
     chapterAbilities?: ChapterAbilityDefinition[];
-    /** CR 716.2 (issue #3234) — a Class card's class level bars, declared as
+    /** CR 717.2 (issue #3234) — a Class card's class level bars, declared as
      *  data. The `getDefinition` seam (`expandClassLevelBars`,
      *  `convex/cards/abilities/classLevels.ts`) desugars each bar into the
-     *  activated ability it represents (CR 716.2a's "[Cost]: This Class's level
+     *  activated ability it represents (CR 717.2a's "[Cost]: This Class's level
      *  becomes N", behind the declarative `classLevelBar` gate) and level-gates
-     *  every ability printed in that bar's text box section (CR 716.2a's "as
+     *  every ability printed in that bar's text box section (CR 717.2a's "as
      *  long as this Class is level N or greater, it has [abilities]"). The
-     *  card never hand-writes either half. CR 716.3's top-section abilities are
+     *  card never hand-writes either half. CR 717.3's top-section abilities are
      *  declared on the definition normally and this field never touches
      *  them. */
     classLevelBars?: ClassLevelBarDefinition[];
-    /** CR 702.184 / 721 (issue #10528) — a station card's station symbols,
+    /** CR 702.184 / 722 (issue #10528) — a station card's station symbols,
      *  declared as data, in printed order. Its presence makes the card a
      *  station card (CR 702.184b): the `getDefinition` seam
      *  (`expandStationThresholds`, `convex/cards/abilities/station.ts`) adds
      *  the station keyword ability (CR 702.184a, which the card has at all
-     *  times, CR 721.4) and charge-gates every ability printed in each
-     *  symbol's striation (CR 721.2a), plus the creature type and base P/T of
-     *  the striation that holds the P/T box (CR 721.2b). A station card
-     *  declares no top-level `power`/`toughness` (CR 721.2c). */
+     *  times, CR 722.4) and charge-gates every ability printed in each
+     *  symbol's striation (CR 722.2a), plus the creature type and base P/T of
+     *  the striation that holds the P/T box (CR 722.2b). A station card
+     *  declares no top-level `power`/`toughness` (CR 722.2c). */
     stationThresholds?: StationThresholdDefinition[];
     staticAbilities?: string[];
     /** Continuous static effects (CR 611). Applied at stat-read time by the layer system. */
@@ -25969,21 +25969,21 @@ export interface CardDefinition {
      *  action (CR 701.27) is the only way to flip. Distinct from
      *  `faceDown`/`faceDownOf` (CR 707.4 morph — a hidden identity that
      *  turns up to its OWN characteristics): transform swaps between two
-     *  DISTINCT, always-PUBLIC (CR 712.6) printed characteristic sets, so
+     *  DISTINCT, always-PUBLIC (CR 712.4) printed characteristic sets, so
      *  there is no per-viewer hiding at the projection boundary (unlike
      *  `faceDown`). A nonmodal face transforms in place (ADR 0067); a
-     *  `kind: "modal"` face is also played (CR 712.12) or CAST (CR 712.11b,
+     *  `kind: "modal"` face is also played (CR 712.9) or CAST (CR 712.8b,
      *  issue #7200) as the chosen face. */
     backFace?: CardBackFace;
-    /** CR 715.2 / 722.2 — the INSET SPELL printed in the smaller frame inside
-     *  this card's text box: an Adventure (CR 715) or a prepare spell
-     *  (CR 722). One optional field for both, not `adventure?` beside a later
+    /** CR 716.2 / 723.2 — the INSET SPELL printed in the smaller frame inside
+     *  this card's text box: an Adventure (CR 716) or a prepare spell
+     *  (CR 723). One optional field for both, not `adventure?` beside a later
      *  `prepare?`: the two rules share the declaration, the copiable-values
-     *  rule (715.2b), the "has an X" predicate (715.2a) and the name-choice
-     *  rule (715.5), and differ only in how the half becomes castable — which
+     *  rule (716.2b), the "has an X" predicate (716.2a) and the name-choice
+     *  rule (716.5), and differ only in how the half becomes castable — which
      *  is what {@link InsetSpellKind} carries (ADR 0120 §1).
      *
-     *  CR 715.2c — one card is one card. This is NOT a second catalogue entry;
+     *  CR 716.2c — one card is one card. This is NOT a second catalogue entry;
      *  the engine-visible half is the twin definition
      *  `${id}#${insetSpell.kind}` that `cards/insetSpell.ts` builds and
      *  `preloadDefinitions` registers, which no enumerator ever yields. */
@@ -27049,7 +27049,7 @@ export interface CardDefinition {
     /** CR 614.17 "can't" effect: while a permanent with this declaration is on the
      *  battlefield, a card of one of `types` that would be put onto the
      *  battlefield from one of `zones` can't enter — it stays in that zone
-     *  (the CR 712.14b "stays in its current zone" answer, not a redirect).
+     *  (the CR 712.11b "stays in its current zone" answer, not a redirect).
      *  Read live off the battlefield, so it lifts the instant the source
      *  leaves play or loses its abilities. Consulted at the shared non-cast
      *  entry chokepoint (`putOntoBattlefieldFromEffect` family in `state.ts`:

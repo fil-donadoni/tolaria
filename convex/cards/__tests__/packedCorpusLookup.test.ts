@@ -118,7 +118,7 @@ describe("derived faces of packed rows (issues #4165, #4168)", () => {
     it("a face resolved before its parent equals the face minted from a resident parent", () => {
         // The packed rows' bytes are proven by the generator's decode-equality
         // guard; what it cannot see is the lazy DERIVATION of a split half,
-        // adventure spell or modal back face (CR 709.3b / 715.2 / 712.8f)
+        // adventure spell or modal back face (CR 709.3b / 716.2 / 712.6e)
         // from a packed parent. Faces are asked of `packed` FIRST, so each
         // resolves through a parent that is not yet resident.
         for (const id of compiledIds) parentFirst.getDefinition(id);

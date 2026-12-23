@@ -76,7 +76,7 @@ import { stampModalBackFace } from "./transform";
 import { applyEntersPrepared } from "./prepare";
 import { beholdLegText } from "./behold";
 
-/** CR 712.12 — the entry replacement the CHOSEN FACE declares ("as this land
+/** CR 712.9 — the entry replacement the CHOSEN FACE declares ("as this land
  *  enters, you may pay 3 life…"), or `undefined` when that face declares none.
  *
  *  One helper for all four origins because the question each of them asks is
@@ -103,7 +103,7 @@ function landEntryCostForFace(
  *  takes the plain entry, whose `shouldEnterTapped` then answers "untapped".
  *  The replacement is asked about the face being PLAYED, read off its
  *  definition, because the instance in hand still wears its front face until
- *  `stampChosenFace` runs past the window (CR 712.8a). */
+ *  `stampChosenFace` runs past the window (CR 712.6a). */
 function landEntryCostOwed(
     state: GameState,
     player: PlayerState,
@@ -127,7 +127,7 @@ function landEntryCostOwed(
     return shouldEnterUntapped(state, entering) ? undefined : cost;
 }
 
-/** CR 712.12 / 614.12 — the NAME the land-entry prompt gives the land, for
+/** CR 712.9 / 614.12 — the NAME the land-entry prompt gives the land, for
  *  the face being played.
  *
  *  Resolved from the definition registry, never from the instance payload:
@@ -147,7 +147,7 @@ function landPromptName(
     );
 }
 
-/** CR 712.12 — put `card` into the face its controller chose, immediately
+/** CR 712.9 — put `card` into the face its controller chose, immediately
  *  before the zone move that ends in `settleEnteredLand`.
  *
  *  A no-op for `"front"`, which is every land that is not modal. For `"back"`
@@ -159,7 +159,7 @@ function landPromptName(
  *
  *  Called between the face choice and the move, inside one synchronous
  *  transition: nothing ever observes a card in a hidden zone wearing its back
- *  face, so CR 712.8a stays true at every point a projection could run. */
+ *  face, so CR 712.6a stays true at every point a projection could run. */
 function stampChosenFace(
     state: GameState,
     card: CardInstanceState,
@@ -214,7 +214,7 @@ export function applyPlayLand(
     state: GameState,
     player: PlayerState,
     cardInstanceId: string,
-    /** CR 712.12 — the face chosen before the card is put onto the
+    /** CR 712.9 — the face chosen before the card is put onto the
      *  battlefield. Defaults to `"front"`, the only face an ordinary land
      *  has. */
     face: PlayLandFace = "front",
@@ -266,7 +266,7 @@ export function applyPlayLand(
         return null;
     }
 
-    // CR 712.12 — the face is chosen BEFORE the card is put onto the
+    // CR 712.9 — the face is chosen BEFORE the card is put onto the
     // battlefield, so the stamp precedes every read of it, `shouldEnterTapped`
     // included (a Kismet-style replacement asks about the LAND that is
     // entering, not about the instant printed on the front).
@@ -355,7 +355,7 @@ export function applyPlayLandFromExile(
     state: GameState,
     player: PlayerState,
     cardInstanceId: string,
-    /** CR 712.12 — see {@link applyPlayLand}. */
+    /** CR 712.9 — see {@link applyPlayLand}. */
     face: PlayLandFace = "front",
     /** CR 614.12a — see {@link applyPlayLand}. */
     asEntersAnswers?: StagedEntryAnswers
@@ -422,7 +422,7 @@ export function applyPlayLandFromExile(
         return null;
     }
 
-    // CR 712.12 — the chosen face is stamped before anything reads it.
+    // CR 712.9 — the chosen face is stamped before anything reads it.
     stampChosenFace(state, exileCard, face);
     // CR 614.1c — tapped-on-entry is decided from the PRE-move board.
     const willEnterTapped = shouldEnterTapped(state, exileCard);
@@ -532,7 +532,7 @@ export function applyPlayLandFromGraveyard(
     state: GameState,
     player: PlayerState,
     cardInstanceId: string,
-    /** CR 712.12 — see {@link applyPlayLand}. */
+    /** CR 712.9 — see {@link applyPlayLand}. */
     face: PlayLandFace = "front",
     /** CR 614.12a — see {@link applyPlayLand}. */
     asEntersAnswers?: StagedEntryAnswers
@@ -577,7 +577,7 @@ export function applyPlayLandFromGraveyard(
         return null;
     }
 
-    // CR 712.12 — the chosen face is stamped before anything reads it.
+    // CR 712.9 — the chosen face is stamped before anything reads it.
     stampChosenFace(state, graveyardCard, face);
     // CR 614.1c — tapped-on-entry is decided from the PRE-move board, exactly
     // like the hand and exile play paths.
@@ -625,7 +625,7 @@ export function applyPlayLandFromLibraryTop(
     state: GameState,
     player: PlayerState,
     cardInstanceId: string,
-    /** CR 712.12 — see {@link applyPlayLand}. */
+    /** CR 712.9 — see {@link applyPlayLand}. */
     face: PlayLandFace = "front",
     /** CR 614.12a — see {@link applyPlayLand}. */
     asEntersAnswers?: StagedEntryAnswers
@@ -658,7 +658,7 @@ export function applyPlayLandFromLibraryTop(
         return null;
     }
 
-    // CR 712.12 — the chosen face is stamped before anything reads it.
+    // CR 712.9 — the chosen face is stamped before anything reads it.
     stampChosenFace(state, top, face);
     // CR 614.1c — tapped-on-entry is decided from the PRE-move board, exactly
     // like the hand, exile and graveyard play paths.
@@ -747,7 +747,7 @@ export function applyPlayLandFromAnyZone(
     state: GameState,
     player: PlayerState,
     cardInstanceId: string,
-    /** CR 712.12 — see {@link applyPlayLand}. */
+    /** CR 712.9 — see {@link applyPlayLand}. */
     face: PlayLandFace = "front"
 ): CardInstanceState | null {
     switch (resolvePlayLandSourceZone(state, player, cardInstanceId)) {
@@ -935,7 +935,7 @@ function settleEnteredLand(
     // marks this as a PLAYED land (vs. one put onto the battlefield by an
     // effect) so "whenever you play a land" triggers (Fastbond, City of
     // Traitors) fire here but NOT on a fetch/tutor/reanimation entry.
-    // CR 722.3a — "enters prepared", at every entry site.
+    // CR 723.3a — "enters prepared", at every entry site.
     applyEntersPrepared(state, card);
     // Issue #1239 — "if you do, it gains '…'": granted as the
     // land enters, before the ETB scan.
@@ -1125,7 +1125,7 @@ export function enqueueLandEntryChoice(
     cost: MayPayCost,
     landName: string | undefined,
     sourceZone: LandEntrySourceZone,
-    /** CR 712.12 — the face this play chose, carried across the choice window
+    /** CR 712.9 — the face this play chose, carried across the choice window
      *  so `finalizeLandEntry` puts the same face onto the battlefield the
      *  player named. Defaults to `"front"` (every land that is not modal). */
     face: PlayLandFace = "front",
@@ -1271,7 +1271,7 @@ export function finalizeLandEntry(
     cost: MayPayCost,
     accept: boolean,
     sourceZone?: LandEntrySourceZone,
-    /** CR 712.12 — the choice's own `PendingChoice.landEntryFace`, read off
+    /** CR 712.9 — the choice's own `PendingChoice.landEntryFace`, read off
      *  the pending choice by the caller beside `landSourceZone`. Absent means
      *  `"front"`. */
     face: PlayLandFace = "front",
@@ -1315,7 +1315,7 @@ export function finalizeLandEntry(
         // drop). Kismet-style forced-tapped is read from the PRE-move board.
         // A shock land declares no own `entersTapped(Unless)`, so
         // `shouldEnterTapped` returns only the battlefield-scanned replacement.
-        // CR 712.12 — the face was chosen before the entry began and the
+        // CR 712.9 — the face was chosen before the entry began and the
         // choice window sits inside that entry, so the stamp lands here, on
         // the far side of the window and still before the zone move. Same
         // ordering as the unsuspended paths: `shouldEnterTapped` below asks
@@ -1375,7 +1375,7 @@ export function finalizeLandEntry(
     const forcedTapped = shouldEnterTapped(state, card);
     card.isTapped =
         forcedTapped || (!accept && !shouldEnterUntapped(state, card));
-    // CR 722.3a — "enters prepared", at every entry site.
+    // CR 723.3a — "enters prepared", at every entry site.
     applyEntersPrepared(state, card);
     emitPermanentEntered(state, card);
     processPendingActionTriggers(state);

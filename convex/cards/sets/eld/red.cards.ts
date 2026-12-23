@@ -93,9 +93,9 @@ export const robberOfTheRich = defineCard(() => ({
 }));
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Slice 2 of ADR 0120 — the second adventurer card (issue #3303, CR 715).
+// Slice 2 of ADR 0120 — the second adventurer card (issue #3303, CR 716).
 //
-// Bonecrusher Giant // Stomp is one card (CR 715.2c), exactly as Brazen
+// Bonecrusher Giant // Stomp is one card (CR 716.2c), exactly as Brazen
 // Borrower // Petty Theft is: one catalogue row, one anchor, the inset half
 // declared on `insetSpell` and the engine-visible Adventure object built as the
 // TWIN definition under `${id}#adventure` by `cards/insetSpell.ts`.
@@ -169,8 +169,8 @@ export const bonecrusherGiant = defineCard(() => ({
             ],
         },
     ],
-    // CR 715.2 — the inset frame. `kind: "adventure"` is what makes the parent
-    // offer the cast option at all (CR 715.3).
+    // CR 716.2 — the inset frame. `kind: "adventure"` is what makes the parent
+    // offer the cast option at all (CR 716.3).
     insetSpell: {
         kind: "adventure",
         name: "Stomp",

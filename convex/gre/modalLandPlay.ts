@@ -1,4 +1,4 @@
-// CR 712.12 — WHICH FACE a `play-land` action puts onto the battlefield.
+// CR 712.9 — WHICH FACE a `play-land` action puts onto the battlefield.
 //
 // "A player playing a modal double-faced card or a copy of a modal
 // double-faced card as a land chooses one of its faces that's a land before
@@ -6,7 +6,7 @@
 // up."
 //
 // So the face is a CHOICE made before the object exists — the exact mirror of
-// CR 712.11c on the cast side ("only the face that will be face up on the
+// CR 712.8c on the cast side ("only the face that will be face up on the
 // stack is evaluated to determine if it can be cast"), and the reason the
 // `play-land` Move carries one. For the ten `land // land` pathways in the
 // corpus it is a choice with two answers; for the fifty `spell // land` cards
@@ -33,8 +33,8 @@ import type { CardInstanceState } from "./state/declarations";
 export { PLAY_LAND_FACES, type PlayLandFace };
 
 /** The definition id an instance's `face` names — the parent's own id for the
- *  front face (CR 712.8a: the card in hand IS its front face), the registered
- *  twin's for the back (CR 712.8f). `undefined` when the instance carries no
+ *  front face (CR 712.6a: the card in hand IS its front face), the registered
+ *  twin's for the back (CR 712.6e). `undefined` when the instance carries no
  *  resolvable definition (a synthesized fixture card). */
 export function playLandFaceDefinitionId(
     card: CardInstanceState,
@@ -55,7 +55,7 @@ export function playLandFaceDefinition(
     return id ? (tryGetDefinition(id) ?? undefined) : undefined;
 }
 
-/** CR 712.12 — every face of `card` that IS a land, in printed order, i.e.
+/** CR 712.9 — every face of `card` that IS a land, in printed order, i.e.
  *  every face this card may be played as. Empty for a nonland card with no
  *  land face, which is what makes this the whole "may this be played?" type
  *  test at every offering surface.
@@ -64,7 +64,7 @@ export function playLandFaceDefinition(
  *  definition's, deliberately and unchanged from the code this replaced: a
  *  continuous effect that turns a nonland permanent card in hand into a land
  *  card, or strips the type off one, is a layer-4 answer the instance already
- *  carries. The BACK face is asked of the printed face: CR 712.8a leaves it
+ *  carries. The BACK face is asked of the printed face: CR 712.6a leaves it
  *  outside the game everywhere the question is asked, so no continuous effect
  *  has ever applied to it. */
 export function landPlayFaces(card: CardInstanceState): PlayLandFace[] {

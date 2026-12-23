@@ -213,7 +213,7 @@ export function delayedTriggerTemplateOpValue(
  *  Discounting here would penalise AUTHORING FORM rather than semantics.
  *  `{ undecidable }` is overwhelmingly not "an uncertain condition" but an
  *  event DISCRIMINATOR living in `condition:` only because `scope`/`filter`
- *  can't express it: saga chapter dispatch (CR 714.2b guarantees each chapter
+ *  can't express it: saga chapter dispatch (CR 715.2b guarantees each chapter
  *  fires exactly once), Skullclamp's `wasAttachedToLeaver`, the nth-spell /
  *  nth-draw counters on Cori-Steel Cutter / Ledger Shredder / Faerie
  *  Mastermind, The One Ring's "if you cast it". A semantically identical

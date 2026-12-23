@@ -1,4 +1,4 @@
-// Shared positions for the non-hand modal back-face cast suites (CR 712.11c,
+// Shared positions for the non-hand modal back-face cast suites (CR 712.8c,
 // issue #7398): the engine suite (`modalBackFaceNonHandCast.test.ts`) and the
 // Bot suite (`modalBackFaceNonHandCast.bot.test.ts`) run in different vitest
 // projects and must drive the SAME boards.
@@ -100,7 +100,7 @@ export type Licence = {
     place: (state: GameState, card: CardInstanceState) => void;
 };
 
-/** CR 712.11c — the generic permissions: each reaches the back face. */
+/** CR 712.8c — the generic permissions: each reaches the back face. */
 export const GENERIC: Licence[] = [
     {
         name: "a per-card graveyard grant (Malcolm)",
@@ -137,7 +137,7 @@ export const GENERIC: Licence[] = [
     },
 ];
 
-/** CR 712.11c — the front face's own abilities: none reaches the back face. */
+/** CR 712.8c — the front face's own abilities: none reaches the back face. */
 export const FRONT_FACE: (Licence & { ability: ModalFrontAbility })[] = [
     { ability: "flashback", place: inGraveyard() },
     { ability: "escape", place: inGraveyard() },

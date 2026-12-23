@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-07-29). Design record for the Saga framework (CR 714) and its first two
+Accepted (2026-07-29). Design record for the Saga framework (CR 715) and its first two
 consumers, History of Benalia (dom) and Urza's Saga (mh2). Builds directly on
 ADR 0054 (implicit keyword expansion at the `getDefinition` seam;
 `COUNTER_REMOVED` as a first-class trigger event) and reuses the
@@ -13,14 +13,14 @@ code was written.
 ## Context
 
 Nothing about Sagas exists in the engine: `grep -i saga` over `convex/` returns
-nothing, there is no CR 714 reference anywhere, and no card in the catalogue
+nothing, there is no CR 715 reference anywhere, and no card in the catalogue
 carries the `Saga` subtype. What _does_ exist is almost all of the machinery a
 Saga needs, built for other reasons:
 
 - `CardInstanceState.counters` is a free-form `Record<string, number>`, so
   `lore` is an ordinary counter with no schema change.
 - `COUNTER_ADDED` carries `added` and `total` (`cards/types.ts:6442`), which is
-  exactly the before/after pair CR 714.2b's chapter condition needs.
+  exactly the before/after pair CR 715.2b's chapter condition needs.
 - `counterAddedTrigger` (`cards/abilities/triggers/counterAddedTrigger.ts`) is
   the declarative factory over that event, shipped and unused.
 - ADR 0054 established the memoized `getDefinition` wrapper as the place a
@@ -32,10 +32,10 @@ Saga needs, built for other reasons:
 
 Three facts made the design non-obvious enough to record.
 
-**1. CR 714 was rewritten between the 2025-02-07 and 2026-06-19 rules, and the
+**1. CR 715 was rewritten between the 2025-02-07 and 2026-06-19 rules, and the
 rewrite inverts the interaction everyone remembers.** Both the turn-based lore
-counter (714.3c) and the sacrifice SBA (714.4) now apply only to _"a Saga
-permanent **with one or more chapter abilities**"_, and 714.3a became an
+counter (715.3c) and the sacrifice SBA (715.4) now apply only to _"a Saga
+permanent **with one or more chapter abilities**"_, and 715.3a became an
 intrinsic ability generating a replacement effect rather than an as-enters
 action. The old rules had no such gate, so a Saga stripped of its abilities had
 a final chapter of 0, trivially satisfied `lore >= 0`, and was sacrificed
@@ -53,7 +53,7 @@ United.
 **3. Tolaria places triggers on the stack BEFORE the SBA sweep**, the reverse of
 CR 117.5. `resolveTopOfStack` (`gre/state.ts:3814`) is resolve →
 `processPendingActionTriggers`, and every caller runs `checkStateBasedActions`
-afterwards. CR 714.4 says "has triggered but not yet left the stack" — not "is
+afterwards. CR 715.4 says "has triggered but not yet left the stack" — not "is
 on the stack" — precisely because under 117.5 ordering there is a window where
 the final chapter has triggered and is not yet stacked. Tolaria's inversion
 closes that window structurally.
@@ -75,25 +75,25 @@ Rejected: **a `staticAbilities: ["saga"]` keyword string parsed like `fading N`*
 a chapter carries an _effect body_, not a scalar, so there is nothing to parse
 out of a string.
 
-`chapters: [1, 2]` expresses CR 714.2c ("I, II —") natively as one ability, in
+`chapters: [1, 2]` expresses CR 715.2c ("I, II —") natively as one ability, in
 line with the multi-event `TriggeredAbility` standard that already forbids
 emitting near-duplicate abilities for one Oracle line.
 
 ### 2. `finalChapter` is derived from EFFECTIVE abilities, never from printed text
 
 `finalChapter(card)` reads `effectiveTriggeredAbilities(card)`, filters the
-chapter-tagged entries and takes the max (CR 714.2d). Deriving it means an
+chapter-tagged entries and takes the max (CR 715.2d). Deriving it means an
 author cannot write `finalChapter: 3` on a two-chapter card, and chapter-ness
 travels with the ability through copy, grant and suppression for free.
 
-The tag is load-bearing twice over: it is also how the CR 714.4 SBA recognises
+The tag is load-bearing twice over: it is also how the CR 715.4 SBA recognises
 _a chapter ability of this Saga_ on the stack, as against any other trigger
 sourced from it (a granted trigger via `triggeredGrantTemplates` must not defer
 the sacrifice).
 
-### 3. Both CR 714 gates are "has at least one effective chapter ability"
+### 3. Both CR 715 gates are "has at least one effective chapter ability"
 
-The turn-based lore counter (714.3c) and the sacrifice SBA (714.4) each test
+The turn-based lore counter (715.3c) and the sacrifice SBA (715.4) each test
 that the Saga has ≥ 1 effective chapter ability before doing anything. The
 degenerate `finalChapter === 0` branch is therefore unreachable in both.
 
@@ -105,7 +105,7 @@ is the opposite of the widely-remembered pre-2026 behaviour.
 
 ### 4. Saga identity is the `Saga` subtype, not "has chapter abilities"
 
-`card.subtypes.includes("Saga")`. CR 714.2d explicitly contemplates a Saga with
+`card.subtypes.includes("Saga")`. CR 715.2d explicitly contemplates a Saga with
 no chapter abilities, so the two cannot be the same test. Note that
 `Enchantment Land — Urza's Saga` is **two** subtypes, `["Urza's", "Saga"]` —
 "Urza's" is a land type (CR 205.3i) and "Saga" an enchantment type (CR 205.3h).
@@ -113,7 +113,7 @@ Authoring it as the single string `"Urza's Saga"` produces a card that is not a
 Saga at all: no lore counters, no chapters, no sacrifice, and every server-side
 test still green.
 
-### 5. The CR 714.4 SBA scans the stack only, and depends on the trigger-before-SBA ordering
+### 5. The CR 715.4 SBA scans the stack only, and depends on the trigger-before-SBA ordering
 
 No `pendingChapterTrigger` marker on the instance. A marker would be a second
 source of truth for "is a chapter ability in flight", needing correct clearing
@@ -185,14 +185,14 @@ counters must fire chapters 1..N) and the enters-with-zero case.
 
 - **Read Ahead** (CR 702.155) stays `status: "planned"` in the Mechanics
   Registry, where it already is.
-- **Saga creatures** (CR 714.1a, new in the 2026 rules) are out of scope. The
+- **Saga creatures** (CR 715.1a, new in the 2026 rules) are out of scope. The
   next consumer is known and already in the pool: Fable of the Mirror-Breaker is
   in `vintageCubeNames.ts`, and permanent-level transform shipped in ADR 0067.
 - **`entersWith` suppression under ability-loss.** _(Resolved by issue #1882 —
   the gate now lives at `applyEntersWithCounters` and covers every entry site;
   the divergence marker in `cards/abilities/sagas.ts` is gone. The paragraph
   below is kept as the record of why it was deferred out of the Saga slice.)_
-  714.3a is now an intrinsic
+  715.3a is now an intrinsic
   ability, so a Saga entering while Blood Moon or Humility is already out should
   enter with _zero_ lore counters; `entersWith` is read from the definition with
   no suppression gate. Shipped ungated with a tracked divergence marker. The

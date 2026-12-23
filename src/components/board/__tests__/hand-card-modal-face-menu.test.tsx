@@ -1,11 +1,11 @@
-// Frontend wiring for a MODAL double-faced card in hand (CR 712.12,
+// Frontend wiring for a MODAL double-faced card in hand (CR 712.9,
 // ADR 0122 §2).
 //
 // The trap this closes is structural, not cosmetic. Before this slice a hand
 // card had at most ONE primary action and `commit()` said so out loud: "land
 // plays take precedence over cast for the same instance; only one of the two
 // is legal for a hand card in practice." A modal card breaks that assumption —
-// CR 712.11c evaluates the cast against the front face and CR 712.12 the land
+// CR 712.8c evaluates the cast against the front face and CR 712.9 the land
 // play against the back, so both windows can be open at once — and the menu
 // that lists them refused to render at all for a card with no hand ability.
 // The result would have been a card the server says is both castable and
@@ -174,10 +174,10 @@ beforeEach(() => {
     Element.prototype.releasePointerCapture = vi.fn();
 });
 
-describe("a modal double-faced card in hand offers BOTH plays (CR 712.12)", () => {
+describe("a modal double-faced card in hand offers BOTH plays (CR 712.9)", () => {
     it("the projection says the card is castable AND playable at once", () => {
         const p = projected();
-        // CR 712.11c / 712.12 — independent legality windows, both open in a
+        // CR 712.8c / 712.9 — independent legality windows, both open in a
         // main phase with an empty stack and a land drop left. Every earlier
         // hand card had at most one of these.
         expect(p.card.legalActions).toContain("cast");
@@ -191,7 +191,7 @@ describe("a modal double-faced card in hand offers BOTH plays (CR 712.12)", () =
         const items = within(document.body).getAllByRole("menuitem");
         const labels = items.map((i) => i.textContent);
         expect(labels).toContain("Cast");
-        // CR 712.12 — the land row names the FACE that enters. "Play land"
+        // CR 712.9 — the land row names the FACE that enters. "Play land"
         // would read identically for both halves of a `land // land` pathway,
         // which is the case the field exists for.
         expect(labels).toContain("Play Soporific Springs");

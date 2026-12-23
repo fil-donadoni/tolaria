@@ -52,7 +52,7 @@ function mutate(card: OracleCard, oracleText: string): OracleCard {
  *  `[label, perturbed]` pairs.
  *
  *  For a single-faced card that is one variant: the transform applied to its
- *  Oracle text. For a MULTI-FACED card (an inset-spell layout, CR 715; a
+ *  Oracle text. For a MULTI-FACED card (an inset-spell layout, CR 716; a
  *  split card, CR 709) it is one variant PER FACE, because the compiler reads
  *  `card_faces` and never the top-level text — perturbing only `oracleText`
  *  there is a no-op, so the whole class silently stopped being tested at all

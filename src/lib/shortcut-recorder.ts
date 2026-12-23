@@ -3,7 +3,7 @@ import type { ShortcutStep } from "@convex/gre/types";
 
 /**
  * The iteration the player has just taken by hand, as their client saw it —
- * the `steps` the server certifies into a shortcut offer (CR 732.2a,
+ * the `steps` the server certifies into a shortcut offer (CR 733.2a,
  * `getShortcutOffer`). A VIEW-side note, never trusted: the server replays
  * whatever it is sent and refuses what is not a loop, so a step this recorder
  * misses only means no "repeat ×N" is offered.

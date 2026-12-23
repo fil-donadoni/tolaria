@@ -1,11 +1,11 @@
 /**
- * CR 712.4 / 712.4a (issue #7581) — resolve the meld PAIRS of a corpus.
+ * CR 713.1 / 713.1a (issue #7581) — resolve the meld PAIRS of a corpus.
  *
  * Every other multi-faced layout reaches the compiler as ONE row carrying its
  * faces in `card_faces`. Meld does not: Scryfall reports the two front cards
  * and the combined back face as THREE separate rows, all `layout: "meld"`, and
  * nothing in a single row says which role it plays. The pair is stated in the
- * rules text instead — CR 712.4a puts the meld ability on exactly one card of
+ * rules text instead — CR 713.1a puts the meld ability on exactly one card of
  * the pair, and that ability names both the counterpart ("… and a creature
  * named Hanweir Garrison …") and the combined back face ("… meld them into
  * Hanweir, the Writhing Township").

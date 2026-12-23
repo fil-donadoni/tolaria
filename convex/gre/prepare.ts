@@ -1,18 +1,18 @@
-// CR 722 — PREPARATION: the `prepared` designation, the exiled copy of the
+// CR 723 — PREPARATION: the `prepared` designation, the exiled copy of the
 // prepare spell, and its cast (ADR 0120 § Consequences).
 //
 // ADR 0120 already built the half: a preparation card's inset frame is a
 // registered TWIN definition (`${parentId}#prepare`, `cards/insetSpell.ts`),
-// and CR 722.3 — "preparation cards can't be cast using the alternative
+// and CR 723.3 — "preparation cards can't be cast using the alternative
 // characteristics found within their inset frames" — is the `prepare` row of
 // `INSET_SPELL_KINDS` saying the parent never offers it. What this module adds
 // is how the twin becomes castable instead:
 //
-//   * CR 722.3a — a permanent with a prepare spell may gain the PREPARED
+//   * CR 723.3a — a permanent with a prepare spell may gain the PREPARED
 //     designation (`CardInstanceState.prepared`), never twice and never
 //     without a prepare spell. "Enters prepared" gives it as it enters
 //     (`applyEntersPrepared`, called at the battlefield-entry sites).
-//   * CR 722.3c — as it gains the designation (or phases in prepared) its
+//   * CR 723.3c — as it gains the designation (or phases in prepared) its
 //     controller creates in exile a copy whose NORMAL characteristics are the
 //     prepare spell's: an instance whose `card.id` IS the twin id. No cast
 //     mode, no identity swap and no revert — the object never had any other
@@ -28,7 +28,7 @@
 //     choke point `emitSpellCastEvent`). The spell is a copy of a card, so it
 //     is marked `isCopy`: off the stack it ceases to exist (CR 704.5e) by the
 //     paths every spell copy already takes.
-//   * CR 722.3d — "if a prepare spell is copied, the copy is also a prepare
+//   * CR 723.3d — "if a prepare spell is copied, the copy is also a prepare
 //     spell" falls out of the twin id: a copied stack item carries the same
 //     `card.id`, so nothing here reimplements it.
 
@@ -43,8 +43,8 @@ import type {
 } from "./state/declarations";
 
 /** The definition behind the object's current characteristics — what CR
- *  722.2a's "has a prepare spell" is asked of. A copy of a preparation card
- *  presents the copied card's id (CR 722.2b: the alternative characteristics
+ *  723.2a's "has a prepare spell" is asked of. A copy of a preparation card
+ *  presents the copied card's id (CR 723.2b: the alternative characteristics
  *  are copiable), a face-down permanent the sentinel, which has none. */
 function presentedDefinition(
     card: Pick<CardInstanceState, "card">
@@ -53,7 +53,7 @@ function presentedDefinition(
     return id ? (tryGetDefinition(id) ?? undefined) : undefined;
 }
 
-/** CR 722.2a — "a card, spell, or permanent that has a prepare spell" is "an
+/** CR 723.2a — "a card, spell, or permanent that has a prepare spell" is "an
  *  object for which these alternative characteristics exist, even if the
  *  object currently doesn't use them". */
 export function hasPrepareSpell(
@@ -62,10 +62,10 @@ export function hasPrepareSpell(
     return presentedDefinition(card)?.insetSpell?.kind === "prepare";
 }
 
-/** CR 722.3a — `permanent` becomes prepared. Returns `false`, changing
+/** CR 723.3a — `permanent` becomes prepared. Returns `false`, changing
  *  nothing, when it cannot: "a permanent can't gain this designation unless it
  *  has a prepare spell. Additionally, a permanent can't gain this designation
- *  if the permanent already has it." Gaining it creates the CR 722.3c copy in
+ *  if the permanent already has it." Gaining it creates the CR 723.3c copy in
  *  the same act, so an already-prepared permanent never makes a second one. */
 export function becomePrepared(
     state: GameState,
@@ -84,7 +84,7 @@ export function becomePrepared(
     return true;
 }
 
-/** CR 722.3a — "this creature enters prepared": applied at each
+/** CR 723.3a — "this creature enters prepared": applied at each
  *  battlefield-entry site once the permanent is on the battlefield under its
  *  controller, the `entersTapped` shape. A no-op for a card that does not
  *  declare it. */
@@ -96,7 +96,7 @@ export function applyEntersPrepared(
     becomePrepared(state, permanent);
 }
 
-/** CR 722.3c — "its controller creates a copy of that object in exile, except
+/** CR 723.3c — "its controller creates a copy of that object in exile, except
  *  that copy has only the characteristics of that permanent's prepare spell
  *  … Those characteristics become the copy's normal characteristics."
  *
@@ -126,7 +126,7 @@ function createPreparedCopy(
         ownerId: controllerId,
         zone: "exile",
         isTapped: false,
-        // CR 722.3c — "the prepared permanent's controller may cast the copy".
+        // CR 723.3c — "the prepared permanent's controller may cast the copy".
         // Kept pointed at the CURRENT controller by `checkPreparedCopySBA`.
         castableFromExileBy: controllerId,
         preparedCopyOf: permanent.id,
@@ -138,7 +138,7 @@ function createPreparedCopy(
     });
 }
 
-/** CR 702.26 / 722.3c — "as a permanent with a prepare spell … phases in
+/** CR 702.26 / 723.3c — "as a permanent with a prepare spell … phases in
  *  prepared, its controller creates a copy". Phasing out removed the old copy
  *  (the permanent was no longer on the battlefield, `checkPreparedCopySBA`);
  *  phasing in keeps the designation, which is not lost by phasing, and makes a
@@ -174,9 +174,9 @@ function removePreparedCopies(state: GameState, permanentId: string): void {
     }
 }
 
-/** CR 722.3b — "a rule or effect may cause a permanent to become
+/** CR 723.3b — "a rule or effect may cause a permanent to become
  *  'unprepared.' This removes the prepared designation from that permanent."
- *  The exiled copy goes with it: CR 722.3c keeps it in exile only "for as long
+ *  The exiled copy goes with it: CR 723.3c keeps it in exile only "for as long
  *  as the prepared permanent … has the prepared designation". */
 export function unprepare(
     state: GameState,
@@ -187,7 +187,7 @@ export function unprepare(
     removePreparedCopies(state, permanent.id);
 }
 
-/** CR 722.3c + 601.2i — the exiled copy has just become cast: "that permanent
+/** CR 723.3c + 601.2i — the exiled copy has just become cast: "that permanent
  *  loses the prepared designation at the time the spell becomes cast". Called
  *  from `emitSpellCastEvent`, the one choke point every cast (announced,
  *  searched or made during a resolution) goes through, so no cast path can
@@ -209,7 +209,7 @@ export function onPreparedCopyCast(state: GameState, item: StackItem): void {
     if (permanent) unprepare(state, permanent);
 }
 
-/** CR 704.5e + 722.3c — "if a copy of a card is in any zone other than the
+/** CR 704.5e + 723.3c — "if a copy of a card is in any zone other than the
  *  stack or the battlefield, it ceases to exist", except an exiled prepare
  *  copy, which "remains in exile for as long as the prepared permanent remains
  *  on the battlefield and has the prepared designation. This is an exception

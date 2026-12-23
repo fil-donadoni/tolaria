@@ -1,4 +1,4 @@
-// The `class` layout (CR 716.2, issue #8046): a level bar is a SECTION, not a
+// The `class` layout (CR 717.2, issue #8046): a level bar is a SECTION, not a
 // line, and a compiled Class reports the `setLevel` its bars run.
 //
 //  1. GOLDEN — Stormchaser's Talent's real Oracle row, the whole definition.
@@ -75,7 +75,7 @@ function refusals(lines: readonly string[]): string[] {
     return outcome.gaps.map((g) => g.reason);
 }
 
-describe("Class layout — golden (CR 716.2a / 716.3)", () => {
+describe("Class layout — golden (CR 717.2a / 717.3)", () => {
     it("Stormchaser's Talent: the top section is the card, each bar owns its lines", () => {
         const outcome = compileCard(stormchaser());
         if (outcome.state !== "ready")
@@ -155,7 +155,7 @@ describe("Class layout — golden (CR 716.2a / 716.3)", () => {
         );
     });
 
-    it("CR 716.2a — opsUsed counts the setLevel no authored script carries", () => {
+    it("CR 717.2a — opsUsed counts the setLevel no authored script carries", () => {
         const outcome = compileCard(stormchaser());
         if (outcome.state === "unparsed") throw new Error("unparsed");
         expect(outcome.opsUsed).toEqual([
@@ -171,23 +171,23 @@ describe("Class layout — refusals (the card, never a truncation)", () => {
     const bar2 = "{2}{U}: Level 2";
     const anthem = "Creatures you control get +1/+1.";
 
-    it("CR 716.2a — a non-consecutive bar sequence", () => {
+    it("CR 717.2a — a non-consecutive bar sequence", () => {
         expect(
             refusals([ETB_LINE, bar2, anthem, "{4}{U}: Level 4", anthem])
         ).toEqual([
-            "class level bars are consecutive from level 2 (CR 716.2a) — expected level 3, got 4",
+            "class level bars are consecutive from level 2 (CR 717.2a) — expected level 3, got 4",
         ]);
     });
 
-    it("CR 716.2a — a first bar above level 2", () => {
+    it("CR 717.2a — a first bar above level 2", () => {
         expect(refusals([ETB_LINE, "{2}{U}: Level 3", anthem])).toEqual([
-            "class level bars are consecutive from level 2 (CR 716.2a) — expected level 2, got 3",
+            "class level bars are consecutive from level 2 (CR 717.2a) — expected level 2, got 3",
         ]);
     });
 
-    it("CR 716.1 — a Class with no bar", () => {
+    it("CR 717.1 — a Class with no bar", () => {
         expect(refusals([ETB_LINE])).toEqual([
-            "a Class card has at least one class level bar (CR 716.1)",
+            "a Class card has at least one class level bar (CR 717.1)",
         ]);
     });
 
@@ -219,13 +219,13 @@ describe("Class layout — refusals (the card, never a truncation)", () => {
         expect(outcome.gaps.map((g) => g.line)).toContain(neighbour);
     });
 
-    it("CR 716.2 — a bar over an empty section", () => {
+    it("CR 717.2 — a bar over an empty section", () => {
         expect(refusals([ETB_LINE, bar2])).toEqual([
             "class level 2 section holds no ability",
         ]);
     });
 
-    it("CR 716.2a — a 'becomes level' trigger printed under another bar", () => {
+    it("CR 717.2a — a 'becomes level' trigger printed under another bar", () => {
         expect(
             refusals([
                 ETB_LINE,
@@ -235,7 +235,7 @@ describe("Class layout — refusals (the card, never a truncation)", () => {
         ).toEqual(['class level 2 section prints a "becomes level 3" trigger']);
     });
 
-    it("CR 716.3 — a 'becomes level' trigger in the top section", () => {
+    it("CR 717.3 — a 'becomes level' trigger in the top section", () => {
         expect(
             refusals([
                 "When this Class becomes level 2, draw two cards.",
@@ -247,7 +247,7 @@ describe("Class layout — refusals (the card, never a truncation)", () => {
         ]);
     });
 
-    it("CR 716.2a — a section line with no level gate to ride (a definition field)", () => {
+    it("CR 717.2a — a section line with no level gate to ride (a definition field)", () => {
         expect(
             refusals([
                 ETB_LINE,
@@ -259,7 +259,7 @@ describe("Class layout — refusals (the card, never a truncation)", () => {
         ]);
     });
 
-    it("CR 716.2a — a section static whose kind has no predicate to gate", () => {
+    it("CR 717.2a — a section static whose kind has no predicate to gate", () => {
         expect(
             refusals([ETB_LINE, bar2, "Artifacts and lands enter tapped."])
         ).toEqual([
@@ -293,7 +293,7 @@ describe("Whenever you cast an instant or sorcery spell (CR 205.2a)", () => {
     });
 });
 
-describe("a compiled Class in the engine (CR 716.2a)", () => {
+describe("a compiled Class in the engine (CR 717.2a)", () => {
     const ID = "test-8046-compiled-class";
 
     function withCompiled<T>(

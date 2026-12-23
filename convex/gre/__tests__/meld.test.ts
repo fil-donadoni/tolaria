@@ -1,4 +1,4 @@
-// CR 701.42 / 712.4 / 712.8g / 712.21 (ADR 0161) — the melded permanent.
+// CR 701.42 / 713.1 / 713.5c / 713.8 (ADR 0161) — the melded permanent.
 //
 // CAPABILITY test for an engine feature no shipped card exposes yet: the
 // `meld` Op and the Urza pair land in the next slice (the Mechanics Registry
@@ -134,7 +134,7 @@ function everyCard(state: GameState): CardInstanceState[] {
     ]);
 }
 
-describe("meld (CR 701.42a / 712.4a / 712.14c) — two cards, ONE permanent", () => {
+describe("meld (CR 701.42a / 713.1a / 713.6) — two cards, ONE permanent", () => {
     it("puts both onto the battlefield as a single melded permanent presenting the combined back face", () => {
         const state = board();
         const melded = meld(state);
@@ -218,7 +218,7 @@ describe("meld (CR 701.42a / 712.4a / 712.14c) — two cards, ONE permanent", ()
     });
 });
 
-describe("melded permanent's mana value (CR 712.8g)", () => {
+describe("melded permanent's mana value (CR 713.5c)", () => {
     it("is the SUM of its front faces' mana values (3 + 5 = 8)", () => {
         const state = board();
         const melded = meld(state)!;
@@ -239,7 +239,7 @@ describe("melded permanent's mana value (CR 712.8g)", () => {
     });
 });
 
-describe("meld cards are never transformed (CR 712.4c)", () => {
+describe("meld cards are never transformed (CR 713.1c)", () => {
     it("ignores a transform instruction aimed at a meld card", () => {
         const state = board();
         const holder = state.players[0].battlefield[0];
@@ -255,8 +255,8 @@ describe("meld cards are never transformed (CR 712.4c)", () => {
     });
 });
 
-describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
-    it("one permanent leaves, two cards arrive — each in ITS owner's graveyard (CR 712.21a)", () => {
+describe("a melded permanent leaving the battlefield (CR 713.8)", () => {
+    it("one permanent leaves, two cards arrive — each in ITS owner's graveyard (CR 713.8a)", () => {
         const state = board("p2");
         meld(state);
         state.pendingEvents = [];
@@ -269,7 +269,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         expect(p2Yard.map((c) => [c.id, cardIdOf(c)])).toEqual([
             ["partner", PARTNER_ID],
         ]);
-        // Each card shows its own front face again (CR 712.8a).
+        // Each card shows its own front face again (CR 713.5a).
         expect(p1Yard[0].types).toEqual(["Creature"]);
         expect(p2Yard[0].types).toEqual(["Artifact"]);
         expect(p1Yard[0].meldedFrom).toBeUndefined();
@@ -283,7 +283,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         expect(state.pendingMeldArrangements).toBeUndefined();
     });
 
-    it("CR 712.21a — the owner arranges two cards landing in their graveyard", () => {
+    it("CR 713.8a — the owner arranges two cards landing in their graveyard", () => {
         const state = board("p1");
         meld(state);
         removePermanentTo(state, "holder", "graveyard");
@@ -312,7 +312,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         expect(state.pendingMeldArrangements).toBeUndefined();
     });
 
-    it("CR 712.21b — the EXILING player orders two exiled cards, even when they own neither", () => {
+    it("CR 713.8b — the EXILING player orders two exiled cards, even when they own neither", () => {
         const state = board("p1");
         meld(state);
         // p2's spell exiles p1's melded permanent through the real primitive.
@@ -325,7 +325,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         expect(head?.zoneOwnerId).toBe("p1");
     });
 
-    it("CR 712.21a — the owner does not reveal the order: only they see the arranged pair", () => {
+    it("CR 713.8a — the owner does not reveal the order: only they see the arranged pair", () => {
         const state = board("p1");
         meld(state);
         state.players[0].library = [
@@ -358,7 +358,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         expect(known("p2")).toEqual([]);
     });
 
-    it("CR 712.21a — a LIBRARY's top is its first card: the chosen card is drawn first", () => {
+    it("CR 713.8a — a LIBRARY's top is its first card: the chosen card is drawn first", () => {
         const state = board("p1");
         meld(state);
         state.players[0].library = [makeInstance(BEARS_ID, { id: "old" })];
@@ -390,7 +390,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         ]);
     });
 
-    it("CR 712.21d — a replacement on the departure moves BOTH cards", () => {
+    it("CR 713.8d — a replacement on the departure moves BOTH cards", () => {
         const state = board("p2");
         const melded = meld(state)!;
         melded.exileOnLeave = true;
@@ -402,7 +402,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         expect(state.players.flatMap((p) => p.graveyard)).toHaveLength(0);
     });
 
-    it("CR 712.21e — exiled from the battlefield it is two CARDS exiled", () => {
+    it("CR 713.8e — exiled from the battlefield it is two CARDS exiled", () => {
         const state = board("p2");
         meld(state);
         state.pendingEvents = [];
@@ -418,7 +418,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
         ).toEqual(["holder", "partner"]);
     });
 
-    it("CR 712.21e — tucked into the library it is two CARDS put there", () => {
+    it("CR 713.8e — tucked into the library it is two CARDS put there", () => {
         const state = board("p1");
         meld(state);
         state.pendingEvents = [];
@@ -432,7 +432,7 @@ describe("a melded permanent leaving the battlefield (CR 712.21)", () => {
     });
 });
 
-describe("airbending a melded permanent (CR 701.65a, CR 712.21e)", () => {
+describe("airbending a melded permanent (CR 701.65a, CR 713.8e)", () => {
     it("exiles two cards, each castable for {2} by its own owner", () => {
         const state = board("p2");
         const melded = meld(state)!;
@@ -472,7 +472,7 @@ describe("airbending a melded permanent (CR 701.65a, CR 712.21e)", () => {
     });
 });
 
-describe("an effect that finds the departed melded permanent finds BOTH cards (CR 712.21c)", () => {
+describe("an effect that finds the departed melded permanent finds BOTH cards (CR 713.8c)", () => {
     it('a "return that card" off the departure event returns both cards from their graveyards (the False Demise example)', () => {
         const state = board("p2");
         meld(state);
@@ -523,7 +523,7 @@ describe("an effect that finds the departed melded permanent finds BOTH cards (C
         ]);
     });
 
-    it("Flickerwisp returns both cards at the next end step, each front face up as its own permanent (CR 712.14)", () => {
+    it("Flickerwisp returns both cards at the next end step, each front face up as its own permanent (CR 713.5b)", () => {
         const state = board("p2");
         meld(state);
         const flickerwisp = getDefinition(FLICKERWISP_ID);

@@ -1,4 +1,4 @@
-// "When this creature transforms into {self}" (CR 701.27e, issue #8164).
+// "When this creature transforms into {self}" (CR 701.27f, issue #8164).
 //
 //   - The event: `SpellContext.transform` queues one `PERMANENT_TRANSFORMED`
 //     for a real flip, and none for an instruction that moved nothing.
@@ -119,7 +119,7 @@ function flip(state: GameState, abilityId = "flip"): void {
 
 const life = (state: GameState) => state.players[0].life;
 
-describe("PERMANENT_TRANSFORMED — which instructions emit it (CR 701.27e)", () => {
+describe("PERMANENT_TRANSFORMED — which instructions emit it (CR 701.27f)", () => {
     it("a real flip puts the new face's trigger on the stack, sourced from the permanent", () => {
         const state = board(TWO_FACED);
         flip(state);
@@ -132,7 +132,7 @@ describe("PERMANENT_TRANSFORMED — which instructions emit it (CR 701.27e)", ()
         });
     });
 
-    it("CR 701.27c: a permanent with no other face transforms into nothing and emits nothing", () => {
+    it("CR 701.27d: a permanent with no other face transforms into nothing and emits nothing", () => {
         const state = board(ONE_FACED);
         flip(state);
         expect(state.stack).toHaveLength(0);
@@ -147,7 +147,7 @@ describe("PERMANENT_TRANSFORMED — which instructions emit it (CR 701.27e)", ()
     });
 });
 
-describe("'into {self}' reads the face now up (CR 701.27e)", () => {
+describe("'into {self}' reads the face now up (CR 701.27f)", () => {
     it("front → back fires only the back face's ability", () => {
         const state = board(TWO_FACED);
         const before = life(state);

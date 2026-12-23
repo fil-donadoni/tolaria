@@ -299,7 +299,7 @@ describe("effectivePermanentView supplies the battlefield mana value", () => {
     });
 });
 
-describe("permanentManaValue of a double-faced permanent (CR 712.8e / 202.3b)", () => {
+describe("permanentManaValue of a double-faced permanent (CR 712.6d / 202.3b)", () => {
     const NONMODAL_FRONT_ID = "test-6396-nonmodal-front";
     registerTokenDefinition({
         id: NONMODAL_FRONT_ID,
@@ -387,7 +387,7 @@ describe("permanentManaValue of a double-faced permanent (CR 712.8e / 202.3b)", 
         expect(permanentManaValue(aberration!)).toBe(5);
     });
 
-    it("keeps a MODAL back face's own cost (CR 712.8f)", () => {
+    it("keeps a MODAL back face's own cost (CR 712.6e)", () => {
         const state = board({ battlefield: [modalFront.id] });
         const [card] = getPlayer(state, "p1").battlefield;
         transformPermanent(state, card!);

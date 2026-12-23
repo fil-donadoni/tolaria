@@ -2198,7 +2198,7 @@ export function tapSourceIntoPayment(
         producing &&
         (!maxSpeedGateOpen(producing, card, state.players) ||
             !exhaustGateOpen(producing, card) ||
-            // CR 721.2a — nor one printed in a station striation not reached.
+            // CR 722.2a — nor one printed in a station striation not reached.
             !stationChargeGateOpen(producing, card))
     ) {
         throw new Error("Card does not produce mana");
@@ -3018,9 +3018,9 @@ export const getPublicState = query({
         // queries as its own seat (ADR 0000) — so it uses the requested playerId.
         //
         // ADR 0181 — outside Solo Mode the same follow applies to ONE case: a
-        // player who controls another's turn (CR 723.5) views the controlled
+        // player who controls another's turn (CR 724.5) views the controlled
         // seat while it owes input, and sees both seats' hidden information
-        // (CR 723.4). `computeViewerSeat` is shared with the board too.
+        // (CR 724.4). `computeViewerSeat` is shared with the board too.
         const soloFollow = solo === true && vsAi !== true;
         const viewerCtx = {
             activePlayerId: state.activePlayerId,
@@ -3046,7 +3046,7 @@ export const getPublicState = query({
             soloFollow
                 ? []
                 : informationSeatsFor(state, args.playerId, viewerId),
-            // CR 723.4 — outside-the-game cards follow the player ASKING.
+            // CR 724.4 — outside-the-game cards follow the player ASKING.
             soloFollow ? viewerId : args.playerId
         );
     },
@@ -4430,7 +4430,7 @@ export const playCard = mutation({
         gameId: v.id("games"),
         playerId: v.string(),
         cardInstanceId: v.string(),
-        /** CR 712.12 (ADR 0122 §2) — "a player playing a modal double-faced
+        /** CR 712.9 (ADR 0122 §2) — "a player playing a modal double-faced
          *  card … as a land chooses one of its faces that's a land before
          *  putting it onto the battlefield." Optional, absent meaning
          *  `"front"`: every land in the catalogue is played as its only face,
@@ -4471,7 +4471,7 @@ export const playCard = mutation({
         // always named this mutation as one of its three callers — it was not
         // one, and the divergence was a rules bug: the local finders filtered
         // candidates on `card.types.includes("Land")`, which for a MODAL
-        // double-faced card is its FRONT face (CR 712.8a) and can be an
+        // double-faced card is its FRONT face (CR 712.6a) and can be an
         // instant. `getLegalActions` and `enumerateMoves` both offered the
         // play; this mutation then threw "Card not in hand" on it (PR #3412
         // review). One resolver, one answer.
@@ -4503,11 +4503,11 @@ export const playCard = mutation({
         if (!args.skipValidation) {
             assertLegalAction(state, player, playSource, "play");
         }
-        // CR 712.12 — the face is the caller's choice, so it is the caller's
+        // CR 712.9 — the face is the caller's choice, so it is the caller's
         // to get wrong: re-derive the legal set server-side and refuse
         // anything else. `assertLegalAction` above asked only whether the CARD
         // may be played; this asks whether the named FACE is one that's a
-        // land, which is the whole of what 712.12 lets the player choose. A
+        // land, which is the whole of what 712.9 lets the player choose. A
         // client naming `"back"` on a Forest would otherwise stamp an
         // unresolvable twin id onto the permanent.
         if (!isPlayableLandFace(playSource, face)) {
@@ -4861,7 +4861,7 @@ export { payLoyaltyCost };
  *  `foldKickerGatedTargets`) is always a card's
  *  sole group.
  *
- *  `subjectDef` is the cast SUBJECT (CR 715.3a/b, ADR 0120 §4), the same
+ *  `subjectDef` is the cast SUBJECT (CR 716.3a/b, ADR 0120 §4), the same
  *  definition `castAdjustedTargetRequirement` reads the requirement from —
  *  never the printed card, or an Adventure half's requirement would be paired
  *  with the adventurer's script. `announcedRoleScript` owns that pairing so
@@ -5769,7 +5769,7 @@ export function finalizeTargetSelection(
     // `applyBestowCharacteristics` rewrites the resulting stack item into the
     // Aura enchantment CR 702.103b says it becomes.
     const isBestowCost = isBestowAlternativeCost(cardDef, chosenAltCost);
-    // CR 715.3 (ADR 0120) — the chosen alt cost IS the card's ADVENTURE cast.
+    // CR 716.3 (ADR 0120) — the chosen alt cost IS the card's ADVENTURE cast.
     // Like `bestowed` this is not a marker for a later trigger: the object put
     // on the stack becomes the inset half (`castAsAdventure` below), and a
     // targeted Adventure — Petty Theft is one — is announced through
@@ -5783,7 +5783,7 @@ export function finalizeTargetSelection(
     // Like the Adventure above this is not a marker for a later trigger: the
     // object put on the stack becomes that half (`castAsSplitHalf` below).
     const splitCastSide = isSplitCastId(cardDef, chosenAltCost?.id);
-    // CR 712.11b (issue #7200) — the BACK face of a modal double-faced card
+    // CR 712.8b (issue #7200) — the BACK face of a modal double-faced card
     // was announced; the stack item becomes that face (`castAsModalBack`).
     const isModalBackCast = isModalBackCastId(cardDef, chosenAltCost?.id);
     // CR 601.2 / 307.1 / 117.1a / 601.3a (issue #2473) — the ANNOUNCEMENT-time
@@ -5857,7 +5857,7 @@ export function finalizeTargetSelection(
         cardDef.flashSurcharge,
         flashSurchargePaid
     );
-    // CR 601.2f / 715.3a — the modifiers that apply are the ones keyed on the
+    // CR 601.2f / 716.3a — the modifiers that apply are the ones keyed on the
     // characteristics of the object BEING CAST, which for an announced cast
     // mode is not the printed card: a morph cast is a colourless nameless 2/2
     // (CR 702.37c) and an Adventure is its inset half. `castSubjectView` is the
@@ -6232,13 +6232,13 @@ export function finalizeTargetSelection(
             // characteristic change; same shape and same reason as
             // `evoked`/`dashed` above.
             ...(isBestowCost ? { bestowed: true } : {}),
-            // CR 715.3b — a parked Adventure cast carries the choice here so
+            // CR 716.3b — a parked Adventure cast carries the choice here so
             // the deferred commit still puts the INSET HALF on the stack; same
             // shape and same reason as `bestowed`/`morphed` above.
             ...(isAdventureCast ? { castAsAdventure: true } : {}),
             // CR 709.3b — the same, for a parked SPLIT-half cast.
             ...(splitCastSide ? { castAsSplitHalf: splitCastSide } : {}),
-            // CR 712.11b — the same, for a parked modal back-face cast.
+            // CR 712.8b — the same, for a parked modal back-face cast.
             ...(isModalBackCast ? { castAsModalBack: true } : {}),
             // CR 601.2 (issue #2473) — carry the announcement-time timing
             // snapshot one more hop, to the deferred commit.
@@ -6392,7 +6392,7 @@ export function finalizeTargetSelection(
             // characteristic change; same shape and same reason as
             // `evoked`/`dashed` above.
             ...(isBestowCost ? { bestowed: true } : {}),
-            // CR 715.3b — a targeted Adventure whose mana isn't covered yet
+            // CR 716.3b — a targeted Adventure whose mana isn't covered yet
             // parks here (Petty Theft's {1}{U} tapped one land at a time); the
             // flag rides to `tryAutoCommitPendingCast`, which performs the
             // identity swap there.
@@ -6400,7 +6400,7 @@ export function finalizeTargetSelection(
             // CR 709.3b — the same, for a targeted split half whose mana is
             // not covered yet (Deliver's {2}{U} tapped one land at a time).
             ...(splitCastSide ? { castAsSplitHalf: splitCastSide } : {}),
-            // CR 712.11b — the same, for a parked modal back-face cast.
+            // CR 712.8b — the same, for a parked modal back-face cast.
             ...(isModalBackCast ? { castAsModalBack: true } : {}),
             // CR 601.2 (issue #2473) — the announcement-time timing snapshot
             // rides through the payment park exactly like `dashed` above; it
@@ -6975,7 +6975,7 @@ export const announceCast = mutation({
             args.alternativeCostId,
             declineManaCostReplacement
         );
-        // CR 709.3 / 712.11b — a FACE CHOICE (a split half, a modal card's
+        // CR 709.3 / 712.8b — a FACE CHOICE (a split half, a modal card's
         // back face) is the one announcement that rides this channel without
         // being an alternative cost: "a player chooses which half of a split
         // card they are casting", "which face they are casting", and the
@@ -7008,7 +7008,7 @@ export const announceCast = mutation({
         // (CR 709.3a — Stand costs 1 life off a Bolas's Citadel and Deliver
         // costs 3), and `getLegalActions` reports a card-level "cast" as soon
         // as ONE half is payable: which half was announced is known only here,
-        // exactly like the CR 715.3a timing gate below. Without this the
+        // exactly like the CR 716.3a timing gate below. Without this the
         // caster could announce the half they cannot afford and drive their
         // own life total negative — the gate's per-half verdict was being
         // discarded. Costs a non-split library-top cast nothing: its amount is
@@ -7064,10 +7064,10 @@ export const announceCast = mutation({
             cardDef,
             chosenAltCost
         );
-        // CR 715.3 (ADR 0120) — the chosen alt cost IS this card's ADVENTURE
+        // CR 716.3 (ADR 0120) — the chosen alt cost IS this card's ADVENTURE
         // cast. Like bestow and morph it is not a plain marker: the object put
         // on the stack becomes the inset half (`castAsAdventure` at each commit
-        // below), and CR 715.3a makes the half — not the printed card — the
+        // below), and CR 716.3a makes the half — not the printed card — the
         // subject of every legality question this mutation still has to ask.
         const isAdventureCast = isAdventureCastAlternativeCost(
             cardDef,
@@ -7086,13 +7086,13 @@ export const announceCast = mutation({
                 "A split card with fuse is cast fused only from your hand (CR 702.102a)"
             );
         }
-        // CR 712.11b (issue #7200) — the BACK face of a modal double-faced
+        // CR 712.8b (issue #7200) — the BACK face of a modal double-faced
         // card was announced; same channel, same reason as the split half.
         const isModalBackCast = isModalBackCastId(
             cardDef,
             args.alternativeCostId
         );
-        // CR 712.11c — "only the face that will be face up on the stack is
+        // CR 712.8c — "only the face that will be face up on the stack is
         // evaluated to determine if it can be cast." Outside the hand a
         // generic permission (Yawgmoth's Will, an impulse exile, Bolas's
         // Citadel) reaches the back face; an ability of the FRONT face
@@ -7110,7 +7110,7 @@ export const announceCast = mutation({
             )
         ) {
             throw new Error(
-                "This permission can't cast a modal double-faced card's back face (CR 712.11c)"
+                "This permission can't cast a modal double-faced card's back face (CR 712.8c)"
             );
         }
         // CR 709.3 — "a player chooses which half of a split card they are
@@ -7127,7 +7127,7 @@ export const announceCast = mutation({
                 "A split card is cast one half at a time (CR 709.3)"
             );
         }
-        // CR 715.3d — "it can't be cast as an Adventure this way." The card
+        // CR 716.3d — "it can't be cast as an Adventure this way." The card
         // exiled by its own Adventure carries the restriction on the PERMISSION
         // (`castFromExileNotAsAdventure`), and `getAlternativeCost` above
         // resolved the option off the DEFINITION, which cannot see it. Rejected
@@ -7142,10 +7142,10 @@ export const announceCast = mutation({
             }) === undefined
         ) {
             throw new Error(
-                "This card can't be cast as an Adventure this way (CR 715.3d)"
+                "This card can't be cast as an Adventure this way (CR 716.3d)"
             );
         }
-        // CR 715.3a — "when casting an adventurer card as an Adventure, ONLY
+        // CR 716.3a — "when casting an adventurer card as an Adventure, ONLY
         // the alternative characteristics are evaluated to see if it can be
         // cast." Everything below that reads a characteristic of "the spell
         // being cast" reads THIS, not `cardDef`: the target requirement, and
@@ -7153,7 +7153,7 @@ export const announceCast = mutation({
         // Identity for every card with no inset spell, so nothing else moves.
         const castSubjectDef =
             castSubjectDefinition(cardDef, args.alternativeCostId) ?? cardDef;
-        // CR 715.3a — `assertLegalAction` above asked only whether the CARD is
+        // CR 716.3a — `assertLegalAction` above asked only whether the CARD is
         // castable at all, and for an adventurer card that is true whenever
         // EITHER half is (`getLegalActions`, `gre/rules.ts`). Which half was
         // announced is known only here, so the per-option timing gate lives
@@ -7179,10 +7179,10 @@ export const announceCast = mutation({
             )
         ) {
             throw new Error(
-                `${castSubjectDef.name} can't be cast right now (CR 715.3a)`
+                `${castSubjectDef.name} can't be cast right now (CR 716.3a)`
             );
         }
-        // CR 601.3a / 709.3b / 715.3b — and the same for a cast PROHIBITION,
+        // CR 601.3a / 709.3b / 716.3b — and the same for a cast PROHIBITION,
         // for the same reason: `assertLegalAction` asked whether the CARD is
         // castable, which is true whenever ANY half is, and a name- or
         // type-keyed restriction is a statement about the SPELL. Without this
@@ -7659,7 +7659,7 @@ export const announceCast = mutation({
                   : castAnnouncedTargetGroups(
                         [
                             chosenMode?.targetRequirement ??
-                                // CR 715.3a / 715.3b — the SUBJECT, not the printed
+                                // CR 716.3a / 716.3b — the SUBJECT, not the printed
                                 // card: an Adventure spell "has only its
                                 // alternative characteristics", and its target
                                 // requirement is one of them. Identity for every
@@ -8277,7 +8277,7 @@ export const announceCast = mutation({
                     // already covered. The flag rides to
                     // `tryAutoCommitPendingCast`, which stamps the stack item.
                     ...(isOverloadCost ? { overloaded: true } : {}),
-                    // CR 715.3b — an Adventure with no targets (none shipped
+                    // CR 716.3b — an Adventure with no targets (none shipped
                     // yet; Petty Theft targets) parks here on its mana exactly
                     // as morph does. Stamped for the same fail-closed reason
                     // `bestowed` is stamped on a branch it cannot reach: a
@@ -8288,7 +8288,7 @@ export const announceCast = mutation({
                     ...(splitCastSide
                         ? { castAsSplitHalf: splitCastSide }
                         : {}),
-                    // CR 712.11b — the same, for a modal back face.
+                    // CR 712.8b — the same, for a modal back face.
                     ...(isModalBackCast ? { castAsModalBack: true } : {}),
                     // CR 601.2 (issue #2473) — the announcement-time timing
                     // snapshot rides to the deferred commit.
@@ -13672,7 +13672,7 @@ const shortcutStepValidator = v.union(
     })
 );
 
-/** CR 732.2a — the shortcut on offer to `playerId`: the iteration they took
+/** CR 733.2a — the shortcut on offer to `playerId`: the iteration they took
  *  by hand (the steps their client recorded) certified from the saved
  *  position, or `null` when it is not a certified loop from here. The board
  *  renders "repeat ×N" from it and drops it once the game's `seq` passes the
@@ -13706,7 +13706,7 @@ export const getShortcutOffer = query({
     },
 });
 
-/** CR 732.2a — the player with priority proposes a loop: the steps of ONE
+/** CR 733.2a — the player with priority proposes a loop: the steps of ONE
  *  repetition. The server replays it on a clone, certifies the loop and
  *  derives the repetition count itself — there is no count argument, so a
  *  client cannot choose how far the game advances. The other player receives
@@ -13744,7 +13744,7 @@ export const proposeShortcut = mutation({
     },
 });
 
-/** CR 732.2b / 732.2c — the other player answers a shortcut proposal: accept
+/** CR 733.2b / 733.2c — the other player answers a shortcut proposal: accept
  *  (`deviateAt` absent) takes every repetition through the real stack;
  *  `deviateAt: k` takes k − 1 and hands the responder priority in repetition
  *  k, where they will act differently. One call, whatever the count. */
@@ -16062,7 +16062,7 @@ export const debugSetupScenario = mutation({
                 /** CR 708.6 — with `faceDown`: the reference `attachedTo`
                  *  and the combat lists name this face-down permanent by. */
                 handle: v.optional(v.string()),
-                /** CR 712.8e — place this nonmodal double-faced card with its
+                /** CR 712.6d — place this nonmodal double-faced card with its
                  *  BACK face up (named by its front face). Battlefield only. */
                 transformed: v.optional(v.boolean()),
                 /** CR 709.5c — a Room's unlocked doors (`[]` for neither).
@@ -16107,7 +16107,7 @@ export const debugSetupScenario = mutation({
                 warped: v.optional(v.boolean()),
                 reboundExiled: v.optional(v.boolean()),
                 madnessExiled: v.optional(v.boolean()),
-                /** CR 715.3d — an Adventured Card; see
+                /** CR 716.3d — an Adventured Card; see
                  *  `scenarioCardValidator`. Exile zone only. */
                 adventured: v.optional(v.boolean()),
                 /** Pre-seed counters (CR 122) on a battlefield permanent —
@@ -16210,7 +16210,7 @@ export const debugSetupScenario = mutation({
                 // CR 601.3 — the permissions to cast or play it from where it
                 // is; see `scenarioCastPermissionValidator`.
                 castPermission: v.optional(scenarioCastPermissionValidator),
-                // CR 722.3a / 722.3b — prepared or not, where that is not
+                // CR 723.3a / 723.3b — prepared or not, where that is not
                 // what the card enters as; see `scenarioCardValidator`.
                 prepared: v.optional(v.boolean()),
                 // Issue #12471 — the continuous-effect overlays left on the
@@ -16492,7 +16492,7 @@ export const debugSetupScenario = mutation({
         passCount: v.optional(v.number()),
         /** CR 103.1 — the starting player; see `scenarioSpecValidator`. */
         startingPlayer: v.optional(v.union(v.literal("me"), v.literal("opp"))),
-        /** CR 723.1 (issue #8446) — an ACTIVE Turn Control: `controller`
+        /** CR 724.1 (issue #8446) — an ACTIVE Turn Control: `controller`
          *  decides for `controlled` during the turn in progress. */
         turnControl: v.optional(
             v.object({
@@ -16581,11 +16581,11 @@ export const debugSetupScenario = mutation({
         /** CR 114.2 — the emblems in each seat's command zone; see
          *  `scenarioEmblemValidator`. */
         emblems: v.optional(v.array(scenarioEmblemValidator)),
-        /** CR 725.1 — the seat that is the monarch. */
+        /** CR 726.1 — the seat that is the monarch. */
         monarch: v.optional(v.union(v.literal("me"), v.literal("opp"))),
-        /** CR 725.3 / 610.3b — the crown-change count. */
+        /** CR 726.3 / 610.3b — the crown-change count. */
         monarchCrownings: v.optional(v.number()),
-        /** CR 725.3 / 610.3 — the "until an opponent becomes the monarch"
+        /** CR 726.3 / 610.3 — the "until an opponent becomes the monarch"
          *  watches; see `scenarioMonarchReturnWatchValidator`. */
         monarchReturnWatch: v.optional(
             v.array(scenarioMonarchReturnWatchValidator)
@@ -16596,7 +16596,7 @@ export const debugSetupScenario = mutation({
         ...scenarioPlayerRestrictionFields,
         ...scenarioClientAutomationFields,
         ...scenarioCastPermissionFields,
-        /** CR 731.1 — the game's day/night designation. */
+        /** CR 732.1 — the game's day/night designation. */
         dayNight: v.optional(v.union(v.literal("day"), v.literal("night"))),
         /** CR 702.131c — the seats that have the city's blessing. */
         cityBlessing: v.optional(

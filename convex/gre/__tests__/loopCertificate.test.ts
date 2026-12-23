@@ -1,4 +1,4 @@
-// Loop certificate (CR 732.1b / 732.2a): the gate, the kind, and N.
+// Loop certificate (CR 733.1b / 733.2a): the gate, the kind, and N.
 //
 // Anchor/current pairs are built by hand here so each axis can be moved in
 // isolation; the real-iteration counterpart (Splinter Twin + Deceiver Exarch
@@ -108,7 +108,7 @@ function run(
     return { cert: detectLoop(observe(anchor, current, extra), meter), meter };
 }
 
-describe("loop certificate — kinds and N (CR 732.2a)", () => {
+describe("loop certificate — kinds and N (CR 733.2a)", () => {
     it("a token loop certifies `advantage` with N = the declared cap, carrying the sequence and the delta", () => {
         const { cert } = run(anchorState(), (s) => {
             addToken(s, "token-1");
@@ -262,7 +262,7 @@ describe("loop certificate — the proposer survives every repetition's low poin
 });
 
 describe("loop certificate — what does NOT certify", () => {
-    it("CR 732.3 — a fragmented loop (the opponent acts, not only passes) does not certify, before any fingerprint work", () => {
+    it("CR 733.3 — a fragmented loop (the opponent acts, not only passes) does not certify, before any fingerprint work", () => {
         const meter = newLoopProbeMeter();
         const opponentActs: LoopStep<string> = {
             actorId: "p2",
@@ -289,7 +289,7 @@ describe("loop certificate — what does NOT certify", () => {
         expect(opensOnOpponent.cert).toBeNull();
     });
 
-    it("CR 732.1b — a repeatable action that gains nothing does not certify, and pays no probe", () => {
+    it("CR 733.1b — a repeatable action that gains nothing does not certify, and pays no probe", () => {
         const meter = newLoopProbeMeter();
         // Same shape, nothing gained (tap then untap: a {0} toggle).
         const same = run(anchorState(), () => {}, {}, meter);

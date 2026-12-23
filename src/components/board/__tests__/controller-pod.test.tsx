@@ -607,7 +607,7 @@ describe("ControllerPod status band (issue #11645)", () => {
         expect(calls.map((c) => c.ref)).toEqual(["cancelAutoPass"]);
     });
 
-    it("names the player who controls this seat's turn (CR 723)", () => {
+    it("names the player who controls this seat's turn (CR 724)", () => {
         renderPod({
             ...NO_PRIORITY,
             turnControl: { kind: "controlled", byId: "opp" },

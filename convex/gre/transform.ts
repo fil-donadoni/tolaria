@@ -5,7 +5,7 @@
  * A double-faced permanent has two DISTINCT printed characteristic sets —
  * front and back — unlike a face-down morph permanent (CR 707.4,
  * `faceDown.ts`), which hides a single REAL identity behind a generic 2/2.
- * Transform information is always PUBLIC (CR 712.6): both players know
+ * Transform information is always PUBLIC (CR 712.4): both players know
  * both faces, so (unlike `faceDown`) there is no per-viewer hiding at the
  * projection boundary (`gameProjections.ts`) — `slimCard`'s default
  * pass-through already ships `transformed`/`transformedFrom` identically to
@@ -26,7 +26,7 @@
  * (layers, combat, activated-ability discovery, SBA creature-ness checks)
  * observes the new face automatically — no new "effective card" seam needed.
  * The FRONT face's own definition id is retained in `transformedFrom` so a
- * later flip restores it (CR 712.8a — transform is a toggle: the SAME
+ * later flip restores it (CR 712.6a — transform is a toggle: the SAME
  * primitive flips either direction).
  *
  * The back-face definition is registered through the SAME
@@ -71,7 +71,7 @@ function nonmodalBackFaceDefinitionId(backFace: ExpandedCardBackFace): string {
     return tokenDefinitionId(backFaceAsTokenSpec(backFace));
 }
 
-/** CR 712.2 / 712.8f — the definition id `frontId` presents while TRANSFORMED,
+/** CR 712.2 / 712.6e — the definition id `frontId` presents while TRANSFORMED,
  *  or `undefined` when that card has no back face. PURE: unlike
  *  `registerBackFaceDefinition` it registers nothing, so asking the question is
  *  free of side effects.
@@ -84,7 +84,7 @@ export function backFaceDefinitionIdOf(frontId: string): string | undefined {
     const frontDef = tryGetDefinition(frontId);
     const backFace = frontDef?.backFace;
     if (!backFace) return undefined;
-    // CR 712.4c — a meld card is never transformed, so it never presents a
+    // CR 713.1c — a meld card is never transformed, so it never presents a
     // back face by transforming; its combined back face is reached only by
     // melding (`cards/meld.ts`).
     if (isMeldCard(frontDef ?? undefined)) return undefined;
@@ -145,13 +145,13 @@ function registerBackFaceDefinition(backFace: ExpandedCardBackFace): string {
         ...(spec.activatedAbilities
             ? { activatedAbilities: spec.activatedAbilities.slice() }
             : {}),
-        // CR 712.8e (issue #3249) — the back face's own triggered abilities,
+        // CR 712.6d (issue #3249) — the back face's own triggered abilities,
         // closures intact (this registration runs in the process that holds
         // the printed card).
         ...(spec.triggeredAbilities
             ? { triggeredAbilities: spec.triggeredAbilities.slice() }
             : {}),
-        // CR 714.2 / 714.3a (issue #8338) — a Saga back face's chapters, off
+        // CR 715.2 / 715.3a (issue #8338) — a Saga back face's chapters, off
         // `spec` like the rest: `expandChapterAbilities` derives the triggers
         // and the entry lore counter from this definition at `getDefinition`.
         ...(spec.chapterAbilities
@@ -180,7 +180,7 @@ function registerBackFaceDefinition(backFace: ExpandedCardBackFace): string {
  *
  *  Deliberately NOT a call into `transformPermanent`, and not a flag on it:
  *  the two model DIFFERENT object identities. `transformPermanent` flips a
- *  permanent that never left the battlefield (CR 712.8a) — the SAME object
+ *  permanent that never left the battlefield (CR 712.6a) — the SAME object
  *  keeps its counters, attachments, summoning-sickness clock and every
  *  "leaves the battlefield" reference to it. This one runs on a card sitting
  *  in EXILE, between a real zone change out of the battlefield and a real
@@ -213,8 +213,8 @@ export function stampBackFaceForEntry(
     const frontDef = tryGetDefinition(frontId);
     const backFace = frontDef?.backFace;
     if (!backFace) return false; // CR 712 — nothing to transform into.
-    // CR 712.4c — "meld cards cannot be transformed … Any instructions to do
-    // so are ignored": the card enters front face up (CR 712.14).
+    // CR 713.1c — "meld cards cannot be transformed … Any instructions to do
+    // so are ignored": the card enters front face up (CR 713.5b).
     if (isMeldCard(frontDef ?? undefined)) return false;
     const backId = registerBackFaceDefinition(backFace);
     card.transformedFrom = frontId;
@@ -232,7 +232,7 @@ export function stampBackFaceForEntry(
     return true;
 }
 
-/** CR 712.12 / 712.11b / 712.8f — stamps the MODAL back-face identity onto a
+/** CR 712.9 / 712.8b / 712.6e — stamps the MODAL back-face identity onto a
  *  card that is about to enter the battlefield as that face, because its
  *  controller chose it as the land they are playing (ADR 0122 §2), or onto
  *  the stack item of a spell CAST as that face (issue #7200,
@@ -251,12 +251,12 @@ export function stampBackFaceForEntry(
  *  `transformedFrom` are what the battlefield-departure funnel
  *  (`removePermanentTo` → {@link revertTransform}) reads, so a Soporific
  *  Springs that dies, is bounced or is exiled leaves as Sink into Stupor with
- *  no new code at all — which is exactly CR 712.8a ("while a double-faced card
+ *  no new code at all — which is exactly CR 712.6a ("while a double-faced card
  *  is … in a zone other than the battlefield or stack, it has only the
  *  characteristics of its front face").
  *
  *  `card` must NOT yet be on the battlefield: the land play
- *  (`gre/playLand.ts`) stamps between the CR 712.12 face choice and the zone
+ *  (`gre/playLand.ts`) stamps between the CR 712.9 face choice and the zone
  *  move, and the cast stamps the freshly-built stack item, each inside one
  *  synchronous transition, so nothing ever observes a card in hand wearing its
  *  back face. Returns false, leaving `card` untouched, when
@@ -288,7 +288,7 @@ export function stampModalBackFace(
     return true;
 }
 
-/** Reverts a permanent showing its BACK face to its FRONT face (CR 712.8a —
+/** Reverts a permanent showing its BACK face to its FRONT face (CR 712.6a —
  *  while a double-faced card is outside the game or in a zone other than the
  *  battlefield or the stack, it has only the characteristics of its FRONT
  *  face).
@@ -350,7 +350,7 @@ export function revertTransform(
  *  transformed card carries. Only markers are written — the token entered that
  *  way, so nothing transformed and no trigger fires. A source presenting a
  *  back face it did not reach by transforming (a Clone copying one) has no
- *  `transformedFrom` and lends no front face (CR 712.9). */
+ *  `transformedFrom` and lends no front face (CR 712.7). */
 export function adoptCopiedFrontFace(
     token: CardInstanceState,
     source: Pick<CardInstanceState, "transformed" | "transformedFrom">
@@ -363,13 +363,13 @@ export function adoptCopiedFrontFace(
     token.transformed = true;
 }
 
-/** CR 712.9 / 701.27a — whether the permanent is REPRESENTED by a double-faced
+/** CR 712.7 / 701.27a — whether the permanent is REPRESENTED by a double-faced
  *  card or token, asked of the card underneath rather than of the face it
  *  presents: a Clone presenting a copied daybound creature is single-faced. A
  *  token created as a copy keeps no `copiedFrom`, so it answers for the faces
  *  it copied, which are its own (CR 707.8a) — a token copied from a permanent
  *  showing its BACK face answers through `transformedFrom`
- *  ({@link adoptCopiedFrontFace}). A meld card counts as neither (CR 712.4c). */
+ *  ({@link adoptCopiedFrontFace}). A meld card counts as neither (CR 713.1c). */
 export function isDoubleFacedPermanent(card: CardInstanceState): boolean {
     const ids = card.copiedFrom
         ? [card.copiedFrom]
@@ -382,7 +382,7 @@ export function isDoubleFacedPermanent(card: CardInstanceState): boolean {
 
 /** Transforms `card` in place (CR 701.27 / 712): flips it to its back face
  *  if currently showing front, or back to front if already transformed (CR
- *  712.8a — the SAME primitive flips either direction). No-op when the
+ *  712.6a — the SAME primitive flips either direction). No-op when the
  *  permanent's CURRENT face declares no `backFace` to flip to (front → back)
  *  or when `transformedFrom` is missing/unregistered (back → front,
  *  shouldn't happen in practice — `transformedFrom` is only ever set by this
@@ -400,16 +400,16 @@ export function transformPermanent(
         const frontDef = tryGetDefinition(frontId);
         const backFace = frontDef?.backFace;
         if (!backFace) return; // CR 712 — nothing to transform into.
-        // CR 712.4c — "meld cards cannot be transformed or converted. Any
+        // CR 713.1c — "meld cards cannot be transformed or converted. Any
         // instructions to do so are ignored."
         if (isMeldCard(frontDef ?? undefined)) return;
-        // CR 712.10 — "if a spell or ability instructs a player to transform a
+        // CR 701.27e — "if a spell or ability instructs a player to transform a
         // permanent, and the face that permanent would transform into is an
-        // instant or sorcery card face … nothing happens." No printed NONMODAL
+        // instant or sorcery face, nothing happens." No printed NONMODAL
         // back face is one, so this leg is latent for the 401 transform cards;
         // it is stated because the modal kind makes the mirror leg below live.
         if (!isPermanentTypeLine(backFace.types)) return;
-        // CR 712.3 / 712.8f (ADR 0122 §1) — a MODAL back face is already a
+        // CR 712.3 / 712.6e (ADR 0122 §1) — a MODAL back face is already a
         // registered twin, so transform points at THAT definition rather than
         // minting a second one through the token codec. One face, one
         // definition: a codec-synthesized copy would carry neither the face's
@@ -435,25 +435,25 @@ export function transformPermanent(
         });
         card.transformed = true;
     } else {
-        // CR 712.10 — the live leg of the same clause, and the reason it is
+        // CR 701.27e — the live leg of the same clause, and the reason it is
         // stated at all: a MODAL permanent showing its land back face reverts
         // to its FRONT face, which for Sink into Stupor is an INSTANT card
         // face. "Nothing happens" — without this, an effect that transforms
         // target permanent would leave an Instant sitting on the battlefield
-        // (ADR 0122). CR 712.8a's departure revert is a different question and
+        // (ADR 0122). CR 712.6a's departure revert is a different question and
         // is not gated by this: a card LEAVING the battlefield has no face up
         // at all, and `revertTransform`'s own caller there is
         // `removePermanentTo`.
         const frontId = card.transformedFrom;
         const frontDef = frontId ? tryGetDefinition(frontId) : undefined;
         if (frontDef && !isPermanentTypeLine(frontDef.types)) return;
-        // Back → front is exactly the CR 712.8a restore, so it IS that
+        // Back → front is exactly the CR 712.6a restore, so it IS that
         // function — one front-face rebuild, not two that can drift apart.
         revertTransform(state, card);
     }
 }
 
-/** CR 701.27f (issue #3537) — the put-onto-the-stack stamp of an activated or
+/** CR 701.27g (issue #3537) — the put-onto-the-stack stamp of an activated or
  *  triggered ability of `source`: that permanent, and how many times it had
  *  transformed at that moment. `transformedSincePutOnStack` (gre/state.ts)
  *  compares it with the permanent's live `transformCount` at resolution. */

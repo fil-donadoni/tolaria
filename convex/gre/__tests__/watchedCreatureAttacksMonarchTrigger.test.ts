@@ -1,4 +1,4 @@
-// CR 508.3a / 603.7b / 725 (issue #7202) — the instance-scoped repeating
+// CR 508.3a / 603.7b / 726 (issue #7202) — the instance-scoped repeating
 // `this-turn-watched-creature-attacks-monarch` delayed trigger, driven through
 // the real declaration choke point (`emitAttackersDeclaredEvents`) from an
 // Effect Script shaped like Okoye, Mighty and Adored's beginning-of-combat body.
@@ -150,7 +150,7 @@ describe("attacks-the-monarch instance watch (CR 508.3a / 603.7b, issue #7202)",
         });
     });
 
-    it("CR 725.1 — does not fire in a game with no monarch", () => {
+    it("CR 726.1 — does not fire in a game with no monarch", () => {
         withWatch(() => {
             const state = armedBoard();
             expect(state.monarchId).toBeUndefined();

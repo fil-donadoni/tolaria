@@ -101,11 +101,11 @@ export const bezaTheBoundingSpring = defineCard(() => ({
     ],
 }));
 
-// Builder's Talent — {1}{W} Enchantment — Class (CR 716). Level 1 (top
-// section, CR 716.3): the ETB 0/4 Wall. Level 2 bar: a "one or more" entry
+// Builder's Talent — {1}{W} Enchantment — Class (CR 717). Level 1 (top
+// section, CR 717.3): the ETB 0/4 Wall. Level 2 bar: a "one or more" entry
 // trigger (CR 603.2c — `oncePerEventBatch`) over noncreature, nonland
 // permanents you control, with a real announced creature target. Level 3 bar:
-// "when this Class becomes level 3" (CR 716.2a) returns a noncreature,
+// "when this Class becomes level 3" (CR 717.2a) returns a noncreature,
 // nonland permanent card from your graveyard — a positive type list plus
 // `excludeTypes`, since the graveyard branch's own `type` is a plain OR test
 // that would admit an artifact creature or an artifact land.

@@ -329,7 +329,7 @@ export function makeDualLand(args: {
     };
 }
 
-/** CR 712.3 / 712.12 — the LAND back face of a modal double-faced card, as the
+/** CR 712.3 / 712.9 — the LAND back face of a modal double-faced card, as the
  *  `CardBackFace` a `kind: "modal"` twin is registered from (ADR 0122 §1).
  *
  *  Every land-backed modal card printed so far shares one shape: a typeless
@@ -346,7 +346,7 @@ export function makeDualLand(args: {
  *  twin is a definition in its own right and an id colliding with the front
  *  face's would make two abilities indistinguishable in a trace. */
 export function modalLandBackFace(args: {
-    /** The back face's printed name — the land's, not the card's (CR 712.8a
+    /** The back face's printed name — the land's, not the card's (CR 712.6a
      *  gives the CARD the front face's name). */
     name: string;
     /** The colour the land taps for. */

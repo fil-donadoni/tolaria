@@ -2,9 +2,9 @@
 // [abilities]" applied to the abilities printed in one section of a card's
 // text box. Shared by the two section-shaped layouts the engine reads:
 //
-//   - Class cards (CR 716.2a): "As long as this Class is level N or greater,
+//   - Class cards (CR 717.2a): "As long as this Class is level N or greater,
 //     it has [abilities]" (`classLevels.ts`);
-//   - station cards (CR 721.2a): "As long as this permanent has N or more
+//   - station cards (CR 722.2a): "As long as this permanent has N or more
 //     charge counters on it, it has [abilities]" (`station.ts`).
 //
 // Each gate reads the SOURCE (the permanent carrying the section), never the

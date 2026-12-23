@@ -735,11 +735,11 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         text: "Once you control three or more artifacts, Sagas, and/or legendary permanents, you have an enduring story for the rest of the game.",
     },
     "chapter-ability": {
-        source: "714.2b",
+        source: "715.2b",
         text: "When lore counters bring this Saga up to this chapter’s number, this chapter’s ability triggers.",
     },
     "class-level-bar": {
-        source: "716.2a",
+        source: "717.2a",
         text: "Pay this level’s cost, only as a sorcery and only while this Class is at the level before it, to raise it to this level and give it this level’s abilities.",
     },
     unblockable: {
