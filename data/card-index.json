@@ -16810,6 +16810,16 @@
         "firstPrintSet": "ons"
     },
     {
+        "name": "Chain Reaction",
+        "scryfallId": "614b9df9-c959-4bdb-91c0-75ae60b724e4",
+        "oracleId": "086b2564-9114-4ba2-94fd-b490f98f38a7",
+        "firstSet": "wwk",
+        "firstPrintId": "614b9df9-c959-4bdb-91c0-75ae60b724e4",
+        "firstPrintSet": "wwk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Chain to Memory",
         "scryfallId": "fa0e1a22-8f27-4c5b-a65c-c35abd2ff05b",
         "oracleId": "a3805bb3-544c-4142-a6df-c60fa38d625a",
@@ -41288,6 +41298,16 @@
         "firstSet": "zen",
         "firstPrintId": "71db3698-a45c-4eaf-87e6-30502c0c10f4",
         "firstPrintSet": "zen",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Gates Ablaze",
+        "scryfallId": "2b574b44-01e1-4197-99bd-57e54aebc5ff",
+        "oracleId": "3b97bf8e-d5c4-4eae-a453-73456e0461a1",
+        "firstSet": "rna",
+        "firstPrintId": "2b574b44-01e1-4197-99bd-57e54aebc5ff",
+        "firstPrintSet": "rna",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -110434,6 +110454,16 @@
         "firstPrintId": "f88a9bc4-1b15-4a91-9376-730d2f5b3336",
         "firstPrintSet": "war",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Thunder of Hooves",
+        "scryfallId": "9e4f796a-6831-4d83-824d-88fd2148b4c1",
+        "oracleId": "4b505a4c-ccc3-4461-bbc4-ad5d39f9b879",
+        "firstSet": "ons",
+        "firstPrintId": "9e4f796a-6831-4d83-824d-88fd2148b4c1",
+        "firstPrintSet": "ons",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
