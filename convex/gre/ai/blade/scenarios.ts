@@ -29669,10 +29669,12 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8271 — 6/4 to 3/3.",
     },
     {
-        // MUST. Issue #12000 — at 4 life, a tapped 11/11 that any artifact
+        // MUST. Issue #12000 — at 8 life, a tapped 11/11 that any artifact
         // entering makes unblockable for the turn, and an opponent holding
         // the artifact makers to do it before combat. Elking it is the only
-        // line that survives. Reduced from the Verdict `v1-93cf5f1f8e91…`,
+        // line that survives the swing. 8 life, not the Verdict's 4: at 4 the
+        // thopters' chip damage kills the elk line too, and on a jittered
+        // vector its lead fell inside the tie window (issue #14095). Reduced from the Verdict `v1-93cf5f1f8e91…`,
         // since retired (its spec lacks the monarch, issue #13839); this
         // entry stands on its own board.
         label: "lethal next turn: Oko elks the attacker an artifact makes unblockable",
@@ -29682,7 +29684,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             turn: 12,
             activePlayer: "me",
             priority: "me",
-            life: { me: 4, opp: 19 },
+            life: { me: 8, opp: 19 },
             landsPlayed: { me: 1 },
             cards: [
                 // Three REAL cards where the Verdict held three unknown ones:
@@ -29746,7 +29748,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #12000 — the pre-block reading of `lethalUnblockedDelta` counts an attacker no untapped creature may block (CR 509.1b), so the rollout's greedy opponent takes the unblockable swing it used to decline, and `pass` stops reading as survivable. Red before the fix on 4 of these 5 seeds (7 of 10 on seeds 0xb1ade, 1–9: `material-tiebreak` onto +2 Food, Sylvan Safekeeper or `pass`); green on 10 of 10 after, every pick by `mean-reward`.",
+        note: "Issue #12000 — the pre-block reading of `lethalUnblockedDelta` counts an attacker no untapped creature may block (CR 509.1b), so the rollout's greedy opponent takes the unblockable swing it used to decline, and `pass` stops reading as survivable. Red with the fix broken on 2 of these 5 seeds (`material-tiebreak` onto `pass` or +2 Food). At 8 life the elk leads the root by more than the tie window on every audit vector.",
     },
     {
         label: "loyalty: Oko never elks its own Craw Wurm",
