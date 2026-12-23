@@ -11785,7 +11785,7 @@ function effectSentence(
         const set = countedSetRule.run(`for each ${drawForEach[3]!}`, ctx);
         if (!set.ok) return set;
         if (set.value.kind !== "permanents")
-            return fail("a draw counts only permanents you control", span);
+            return fail("a draw does not count the cards in a hand", span);
         return ok({
             kind: "draw" as const,
             player: { kind: "you" as const },

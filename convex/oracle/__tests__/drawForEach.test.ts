@@ -120,7 +120,7 @@ describe("draw a card for each — refused neighbours (fail-closed)", () => {
         [
             "a hand count",
             "Draw a card for each card in your hand",
-            "only permanents you control",
+            "cards in a hand",
         ],
     ])("refuses %s", (_form, span, word) => {
         const outcome = sentenceRule.run(span, parseContext());
