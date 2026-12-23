@@ -2188,6 +2188,76 @@
             "archetypes": ["control", "artifacts"],
             "reviewed": false,
             "rationale": "oracle: artifact creature with lifelink and a hand-exile trigger"
+        },
+        "026e7167-d665-43d0-a51e-8df2d68cdb5e": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "0f9668ba-d26d-4484-b4b8-6fb91fbfb617": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "2744ac83-a79f-4042-8720-688b5adda382": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "291b9b6b-54bf-4e71-98f1-cb9301ea0727": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "60e53d61-fcc3-4def-8206-052b46f62deb": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "6266506f-fabf-4b53-8f93-6e2115a3e5a4": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "83f510b7-4cbd-4883-9c26-c8824bc668ac": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "95f2f5af-d405-4534-8683-5a9001f997b4": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "a0d824ea-75d2-4de5-923b-813bba44e80b": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "b513dd60-8573-467b-9c6a-855a0ba86fca": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "d8593bf7-5248-4f4a-bf8b-9816d2f76c6b": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "db61361b-bd12-453e-abc2-bbe09b66e3d9": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "dcbe34db-0065-4960-92b8-3ea1d336e803": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
+        },
+        "f231caf8-56c0-4719-a90d-5e5efbee3148": {
+            "archetypes": [],
+            "reviewed": false,
+            "rationale": "oracle: no archetype clause covers the card"
         }
     }
 }
