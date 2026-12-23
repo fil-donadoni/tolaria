@@ -9881,6 +9881,8 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     skipNextUntap: BATTLEFIELD_ONLY,
     tapUntap: BATTLEFIELD_ONLY,
     transform: BATTLEFIELD_ONLY,
+    unlockHalf: BATTLEFIELD_ONLY,
+    lockHalf: BATTLEFIELD_ONLY,
 };
 
 /** Wraps an object-acting executor so it acts on every card of the meld
