@@ -2628,6 +2628,16 @@
         "rarity": "rare"
     },
     {
+        "name": "Amanda Grayson, Logic's Link",
+        "scryfallId": "a07593d8-957d-4a85-9672-f3fabf576fd5",
+        "oracleId": "13d4a70f-c48c-4739-8f3e-5f0302c5484c",
+        "firstSet": "trc",
+        "firstPrintId": "a07593d8-957d-4a85-9672-f3fabf576fd5",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Amaranthine Wall",
         "scryfallId": "73b49065-0a46-4813-a721-71d718e73d18",
         "oracleId": "3c9fcda6-3ebc-4f9d-9f73-2bb4252d9420",
@@ -5821,6 +5831,16 @@
         "firstPrintId": "12bf6443-c941-418a-a766-05bba088a117",
         "firstPrintSet": "dis",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Assembly Specialist",
+        "scryfallId": "a4d339a5-198c-49bd-845e-2632476746e0",
+        "oracleId": "deb26a1b-2b83-4da2-a2e5-31c17a57eb1e",
+        "firstSet": "trk",
+        "firstPrintId": "a4d339a5-198c-49bd-845e-2632476746e0",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -16816,6 +16836,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cha'DIch Investigator",
+        "scryfallId": "8888dc53-c16f-4894-8d0b-f86a33c41cf1",
+        "oracleId": "cfdef803-6f7a-4055-8d51-8e8c60953928",
+        "firstSet": "trk",
+        "firstPrintId": "8888dc53-c16f-4894-8d0b-f86a33c41cf1",
+        "firstPrintSet": "trk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Chain Lightning",
         "scryfallId": "b5883762-ca0a-4932-8d2a-41a45796a5f8",
         "oracleId": "8785f42f-87b9-4a0a-89ce-ea423649ba9c",
@@ -22848,6 +22878,16 @@
         "rarity": "rare"
     },
     {
+        "name": "Curzon Dax, Bound by Blood",
+        "scryfallId": "cb369f4f-e20a-479d-8e35-8466b05375f7",
+        "oracleId": "035bee4c-6f79-4123-9b6c-feba190052e8",
+        "firstSet": "trc",
+        "firstPrintId": "cb369f4f-e20a-479d-8e35-8466b05375f7",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Custodian of the Trove",
         "scryfallId": "eb14f061-9506-40fb-b10d-4bada38ca0f7",
         "oracleId": "0d060d19-9c8b-4831-a9be-aa2c98b6858a",
@@ -22997,6 +23037,16 @@
         "firstPrintId": "b6c10302-f0b3-4076-ae5c-a8c8c09a7d41",
         "firstPrintSet": "som",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "D-7 Battle Cruiser",
+        "scryfallId": "6c22998d-7bd7-433d-95b8-50f2fd8b7b7f",
+        "oracleId": "5e696f9a-425c-470a-870e-10d2ba3bb27d",
+        "firstSet": "trk",
+        "firstPrintId": "6c22998d-7bd7-433d-95b8-50f2fd8b7b7f",
+        "firstPrintSet": "trk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -43842,6 +43892,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gnarling Targ",
+        "scryfallId": "88d3aa36-0eb2-4b53-8384-9d8f309c4911",
+        "oracleId": "1fc59e37-0dc0-4e24-af71-6bab4a2b56ca",
+        "firstSet": "trc",
+        "firstPrintId": "88d3aa36-0eb2-4b53-8384-9d8f309c4911",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Gnashing of Teeth",
         "scryfallId": "5d485d70-c7b9-40a4-9089-5e7f1c2b9213",
         "oracleId": "188a3f61-3f7c-450d-8ee7-e12ad13b86c6",
@@ -53232,6 +53292,16 @@
         "firstPrintSet": "iko"
     },
     {
+        "name": "Indelicate Healer",
+        "scryfallId": "39da1e17-d5d1-4252-bdd7-42e6541e6ab6",
+        "oracleId": "9d18253d-a38e-48a4-80bf-aa8fe5283584",
+        "firstSet": "trc",
+        "firstPrintId": "39da1e17-d5d1-4252-bdd7-42e6541e6ab6",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Independent Troops",
         "scryfallId": "ff7a4769-7a64-4016-8db0-b56c6b98aff3",
         "oracleId": "b9a8adf0-60f1-491c-8bbf-0b341fd23fab",
@@ -59320,6 +59390,16 @@
         "source": "compiled"
     },
     {
+        "name": "L'Rell, Fierce Visionary",
+        "scryfallId": "7b06bbb9-7c6d-4889-b55a-1de77c27fd18",
+        "oracleId": "ea684e78-483c-4b89-b184-b2aeede83cc7",
+        "firstSet": "trk",
+        "firstPrintId": "7b06bbb9-7c6d-4889-b55a-1de77c27fd18",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Laboratory Brute",
         "scryfallId": "325f228e-46ff-43e2-bc1d-c2d2df443c51",
         "oracleId": "dc92bbee-a445-4927-932b-15985bb93f19",
@@ -63086,6 +63166,16 @@
         "firstPrintId": "a79649c4-559e-4306-a102-5fd8750629c7",
         "firstPrintSet": "ecl",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "M'Ress, Crew Coordinator",
+        "scryfallId": "870e5f5c-502e-42d8-92cb-827ea09a83f4",
+        "oracleId": "a33f6ec8-5992-43a1-a16c-d8e83c4017fa",
+        "firstSet": "trc",
+        "firstPrintId": "870e5f5c-502e-42d8-92cb-827ea09a83f4",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -77068,6 +77158,16 @@
         "firstPrintId": "fa755966-0b96-4747-ba1f-26182d265335",
         "firstPrintSet": "msc",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Photosynthetic Physician",
+        "scryfallId": "88b87ddb-fbf8-4e6e-9895-1b30ae5ad63a",
+        "oracleId": "08787942-456f-4c71-a821-1c90b5639ca1",
+        "firstSet": "trk",
+        "firstPrintId": "88b87ddb-fbf8-4e6e-9895-1b30ae5ad63a",
+        "firstPrintSet": "trk",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -108407,6 +108507,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tenacious Drone",
+        "scryfallId": "206ae042-09af-4fc1-8441-69cecdd087de",
+        "oracleId": "af6351a9-ac01-4fed-9ea9-a352d21a8312",
+        "firstSet": "trk",
+        "firstPrintId": "206ae042-09af-4fc1-8441-69cecdd087de",
+        "firstPrintSet": "trk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Tenacious Tomeseeker",
         "scryfallId": "c40be735-0780-459b-8dd2-a298575beaab",
         "oracleId": "b07bf08b-d9ec-429f-be6d-a7afa27c60c4",
@@ -109260,6 +109370,16 @@
         "firstPrintId": "19d469f1-2219-4466-9f8a-769ee43e28db",
         "firstPrintSet": "one",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "The Duras Sisters",
+        "scryfallId": "7eb112eb-2abf-4ba3-b9bd-b45ffa80f7eb",
+        "oracleId": "03973bad-1b3c-4488-a23e-232b192c95cc",
+        "firstSet": "trk",
+        "firstPrintId": "7eb112eb-2abf-4ba3-b9bd-b45ffa80f7eb",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -114625,6 +114745,16 @@
         "source": "compiled"
     },
     {
+        "name": "Type-03 Borg Vessel",
+        "scryfallId": "c91ec9e3-abd5-4c23-b342-0c6a12cc970a",
+        "oracleId": "ff2ab17e-185b-4782-a4e2-e8ace40ef1bb",
+        "firstSet": "trc",
+        "firstPrintId": "c91ec9e3-abd5-4c23-b342-0c6a12cc970a",
+        "firstPrintSet": "trc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Type-2 Phaser",
         "scryfallId": "c704af22-7c42-45c7-b3a4-b414c4dd8e05",
         "oracleId": "9d4d3682-e904-412d-b8ae-734962865dfb",
@@ -114713,6 +114843,16 @@
         "source": "compiled"
     },
     {
+        "name": "U.S.S. Cerritos, Following Up",
+        "scryfallId": "76bf7521-5024-4fdc-9ea1-5e10f2647efb",
+        "oracleId": "472eac8f-2b82-4fa9-a40c-af11ec40f19e",
+        "firstSet": "trk",
+        "firstPrintId": "76bf7521-5024-4fdc-9ea1-5e10f2647efb",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "U.S.S. Defiant, Tough Little Ship",
         "scryfallId": "e92acccf-d5a6-4559-8acd-d24492b0649e",
         "oracleId": "87b8fef3-f40e-44a9-afd5-31d3917b1d59",
@@ -114720,6 +114860,16 @@
         "firstPrintId": "e92acccf-d5a6-4559-8acd-d24492b0649e",
         "firstPrintSet": "trc",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "U.S.S. Enterprise-A, Free Spirit",
+        "scryfallId": "99429015-6e5d-4ecf-aaf7-eba181bcffc7",
+        "oracleId": "5e2958fd-ede6-4563-babc-4924d3e95754",
+        "firstSet": "trk",
+        "firstPrintId": "99429015-6e5d-4ecf-aaf7-eba181bcffc7",
+        "firstPrintSet": "trk",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
