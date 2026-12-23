@@ -29,7 +29,7 @@ import ManageYieldsButton from "./manage-yields-button";
 
 /** Desktop rows' scroll cap (issue #6970): the panel grows upward from the
  *  pod's top, so its list may not exceed the room above it. `14.5rem` is
- *  {@link ABOVE_CONTROLLER_POD_EXPR}'s fixed part (8rem + 0.5rem) plus the
+ *  {@link ABOVE_CONTROLLER_POD_EXPR}'s fixed part (8rem + 0.75rem) plus the
  *  header and padding. A literal so Tailwind sees it. */
 const DESKTOP_ROWS_MAX_H =
     "max-h-[min(70vh,calc(100dvh-var(--controller-pod-h,0px)-14.5rem))]";
@@ -114,7 +114,7 @@ type GameStackProps = {
      *  narrower (`w-72`, matching `narrow`'s width) and anchored BESIDE the
      *  control strip via {@link BESIDE_CONTROLLER_STRIP} — the strip's own
      *  MEASURED width (`--controller-strip-w`) — instead of the desktop's
-     *  fixed `right: 0.5rem`, so the panel slides clear of the strip
+     *  fixed `right: 0.75rem`, so the panel slides clear of the strip
      *  automatically and never hard-codes its neighbour's size. */
     landscape?: boolean;
     /** Round-2 review finding 6 (issue #2589) — how much FURTHER left the
@@ -239,7 +239,7 @@ export default function GameStack({
                 data-testid="game-stack-collapsed"
                 className="pointer-events-none absolute z-stack"
                 style={{
-                    right: "0.5rem",
+                    right: "0.75rem",
                     ...(desktop
                         ? { bottom: `calc${ABOVE_CONTROLLER_POD_EXPR}` }
                         : { top: "50%" }),
@@ -290,7 +290,7 @@ export default function GameStack({
             // shape (never edge-pinned, so no `pointer-events-none` trick is
             // needed either) but anchors its RIGHT edge beside the control
             // strip via `BESIDE_CONTROLLER_STRIP` instead of the desktop's
-            // fixed `right: 0.5rem` inline style below — see the class list
+            // fixed `right: 0.75rem` inline style below — see the class list
             // for why that means omitting the inline `right` for this
             // branch, not adding a second one.
             className={`absolute ${
@@ -316,7 +316,7 @@ export default function GameStack({
                         ? `calc(${CONTROLLER_STRIP_CLEARANCE_EXPR} + ${landscapePileClearancePx}px)`
                         : landscape
                           ? undefined
-                          : "0.5rem",
+                          : "0.75rem",
                 // Desktop (issue #6970): anchored ABOVE the controller pod, not
                 // centred — the centred panel covered the pod's Pass CTA on a
                 // short viewport (1180x820). Growing upward from the pod's

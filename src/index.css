@@ -24,7 +24,7 @@
 
     /* Card preview dock (#332): vertical safe-area reserved at the bottom of the
        viewport so the hover preview never overlaps the controller pod
-       (`fixed bottom-32 right-4`, pod ~150px tall → ~300px). The dock spans from
+       (`fixed bottom-32 right-3`, pod ~150px tall → ~300px). The dock spans from
        a small top inset down to this band and centers the card within it. */
     --preview-bottom-safe: 300px;
 }

@@ -69,7 +69,7 @@ export default function ControllerPod({
             // Width from the ONE constant the board's right gutter reserves
             // (issue #9835), so no permanent hides under the pod (#334).
             style={{ width: CONTROLLER_POD_WIDTH }}
-            className={`fixed bottom-32 right-4 z-hud flex flex-col ${V4_PLATE} shadow-2xl`}
+            className={`fixed bottom-32 right-3 z-hud flex flex-col ${V4_PLATE} shadow-2xl`}
         >
             {!isManual && <ControllerPodBand view={view} />}
             <ControllerPodPhaseLine
