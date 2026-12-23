@@ -178,6 +178,7 @@ import {
 import { landPlayFaces } from "./modalLandPlay";
 import type { FaceDownProducer } from "./faceDown";
 import {
+    adoptCopiedFrontFace,
     revertTransform,
     stampBackFaceForEntry,
     transformPermanent,
@@ -25182,7 +25183,15 @@ export function createTokenPermanents(
      *  entry there is no placeholder to announce — `finishTokenEntry` emits the
      *  real thing, in the one place every other token announces from. */
     opts?: {
-        copyOf?: { source: CopySource; copyOpts?: CopyOptions };
+        /** A live source also lends its front face (CR 707.8a); a
+         *  last-known-information source carries none. */
+        copyOf?: {
+            source: CopySource &
+                Partial<
+                    Pick<CardInstanceState, "transformed" | "transformedFrom">
+                >;
+            copyOpts?: CopyOptions;
+        };
         /** A debug/preset board PLACING tokens that already exist (issue #3230
          *  review, `scenarioBuilder.placeScenarioTokens`) rather than an effect
          *  CREATING them. Skips both CR 614 count replacements — the
@@ -25390,6 +25399,9 @@ export function createTokenPermanents(
             // effect's own CR 707.9 "except" clause, and unlike `copiedFrom`
             // it names nothing about the placeholder — it is what a later
             // TIMED copy effect on this token reverts to (`applyTimedCopy`).
+            // CR 707.8a — a copy of a back-face-up double-faced permanent is
+            // double-faced and enters back face up: it keeps the front face.
+            adoptCopiedFrontFace(token, opts.copyOf.source);
         }
         // CR 702.145b / 707.8a — a token copy of a daybound creature is itself
         // double-faced. A PLACED token already shows the face its board says.

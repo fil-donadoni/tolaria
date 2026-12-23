@@ -342,14 +342,34 @@ export function revertTransform(
     return true;
 }
 
+/** CR 707.8a — a token created as a copy of a double-faced permanent with its
+ *  back face up "enters the battlefield with its back face up" and has both
+ *  faces. `applyCopy` has already given `token` the back face's copiable
+ *  values (with the copy effect's "except" clause); this records the front
+ *  face it turns to, through the same `transformed` / `transformedFrom` pair a
+ *  transformed card carries. Only markers are written — the token entered that
+ *  way, so nothing transformed and no trigger fires. A source presenting a
+ *  back face it did not reach by transforming (a Clone copying one) has no
+ *  `transformedFrom` and lends no front face (CR 712.9). */
+export function adoptCopiedFrontFace(
+    token: CardInstanceState,
+    source: Pick<CardInstanceState, "transformed" | "transformedFrom">
+): void {
+    const frontId = source.transformed ? source.transformedFrom : undefined;
+    if (!frontId) return;
+    if (backFaceDefinitionIdOf(frontId) !== (token.card as { id?: string }).id)
+        return;
+    token.transformedFrom = frontId;
+    token.transformed = true;
+}
+
 /** CR 712.9 / 701.27a — whether the permanent is REPRESENTED by a double-faced
  *  card or token, asked of the card underneath rather than of the face it
  *  presents: a Clone presenting a copied daybound creature is single-faced. A
  *  token created as a copy keeps no `copiedFrom`, so it answers for the faces
- *  it copied, which are its own (CR 707.8a). DEVIATION: a token copied from a
- *  permanent already showing its BACK face keeps only that face's definition
- *  and answers `false` (docs/findings/14007-token-copy-of-a-back-face.md). A
- *  meld card counts as neither (CR 712.4c). */
+ *  it copied, which are its own (CR 707.8a) — a token copied from a permanent
+ *  showing its BACK face answers through `transformedFrom`
+ *  ({@link adoptCopiedFrontFace}). A meld card counts as neither (CR 712.4c). */
 export function isDoubleFacedPermanent(card: CardInstanceState): boolean {
     const ids = card.copiedFrom
         ? [card.copiedFrom]
