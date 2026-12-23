@@ -1916,6 +1916,16 @@
         "source": "compiled"
     },
     {
+        "name": "Akki Underminer",
+        "scryfallId": "efdd1e22-d68d-4858-b253-80071d26d50e",
+        "oracleId": "8358f65a-7572-430d-b4f0-4fba7a372bd9",
+        "firstSet": "chk",
+        "firstPrintId": "efdd1e22-d68d-4858-b253-80071d26d50e",
+        "firstPrintSet": "chk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Akoum Boulderfoot",
         "scryfallId": "88e8f7b6-1214-447b-8665-ff3c85845564",
         "oracleId": "c16367eb-1c0a-4197-8e2f-2d74e4381024",
@@ -6318,6 +6328,16 @@
         "source": "compiled"
     },
     {
+        "name": "Automated Warfare System",
+        "scryfallId": "3deae89b-b207-487b-9e82-1fa7fcd7854b",
+        "oracleId": "b28b4fe9-1a35-48c1-8818-f6f786b04e3e",
+        "firstSet": "trk",
+        "firstPrintId": "3deae89b-b207-487b-9e82-1fa7fcd7854b",
+        "firstPrintSet": "trk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Automatic Librarian",
         "scryfallId": "6c3d7ece-0f57-4213-a0ab-a9d7c1536ebb",
         "oracleId": "eb570331-35da-44b8-b711-ccf7444d8e39",
@@ -9261,6 +9281,16 @@
         "firstPrintId": "cc9fb7b6-d20c-4c08-9dae-4ccc9138b662",
         "firstPrintSet": "tmp",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Benthic Criminologists",
+        "scryfallId": "283b6b5a-acdf-4255-a294-0964d9c62686",
+        "oracleId": "5539d78c-1acc-46dd-ba6d-cc0cdad6ff44",
+        "firstSet": "mkm",
+        "firstPrintId": "283b6b5a-acdf-4255-a294-0964d9c62686",
+        "firstPrintSet": "mkm",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -14485,6 +14515,16 @@
         "firstPrintId": "7c375190-f81b-4ab1-a1b6-fe432796821f",
         "firstPrintSet": "tmt",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Buzzard-Wasp Colony",
+        "scryfallId": "42d83229-0555-4361-8964-4b525c825843",
+        "oracleId": "29fd050c-dd1d-4e1b-b3cc-f7d8d18e4dcb",
+        "firstSet": "tla",
+        "firstPrintId": "42d83229-0555-4361-8964-4b525c825843",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -41534,6 +41574,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Gearbane Orangutan",
+        "scryfallId": "6900a344-a155-4ee1-a3ac-d6c28e024270",
+        "oracleId": "1f3e7420-86aa-4847-bc2d-21f6bae470c8",
+        "firstSet": "mkm",
+        "firstPrintId": "6900a344-a155-4ee1-a3ac-d6c28e024270",
+        "firstPrintSet": "mkm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Gearsmith Guardian",
         "scryfallId": "1d532b01-8bf7-4a27-a438-db03bcd00694",
         "oracleId": "0c0f7092-3fe6-4a6e-8b4e-803810b43e50",
@@ -46365,6 +46415,16 @@
         "firstPrintId": "eef8ad11-4ffa-4878-9354-737be6f9e90c",
         "firstPrintSet": "rav",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Greater Harvester",
+        "scryfallId": "c0b9c148-5f31-405e-9215-a12bafcac99a",
+        "oracleId": "1e8f17ab-4616-44de-adfd-010882cfcd42",
+        "firstSet": "dst",
+        "firstPrintId": "c0b9c148-5f31-405e-9215-a12bafcac99a",
+        "firstPrintSet": "dst",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -59247,6 +59307,16 @@
         "firstPrintId": "9099eacf-1898-493c-ae87-d5ff4a3646a2",
         "firstPrintSet": "mir",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Kuldotha Flamefiend",
+        "scryfallId": "189fea03-24db-4574-bbc2-4d3bc9e629a5",
+        "oracleId": "e93089b1-e790-402b-a994-69a7e422e4f2",
+        "firstSet": "mbs",
+        "firstPrintId": "189fea03-24db-4574-bbc2-4d3bc9e629a5",
+        "firstPrintSet": "mbs",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -101573,6 +101643,16 @@
         "source": "compiled"
     },
     {
+        "name": "Springbloom Druid",
+        "scryfallId": "6161d2ed-7cff-4c90-9e74-1d179a6c1498",
+        "oracleId": "788a4896-3414-40bf-b391-d2efea2fb5f9",
+        "firstSet": "mh1",
+        "firstPrintId": "6161d2ed-7cff-4c90-9e74-1d179a6c1498",
+        "firstPrintSet": "mh1",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Springheart Nantuko",
         "scryfallId": "54a3ea87-005e-4985-b2a5-21711d0b71c0",
         "oracleId": "8a3ad2ef-8bcb-40c0-85de-f03328c2b644",
@@ -106153,6 +106233,16 @@
         "firstSet": "all",
         "firstPrintId": "21961b79-637a-4aa5-89b5-4e6e9f60d4d1",
         "firstPrintSet": "all",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Swarm Culler",
+        "scryfallId": "2a8f583c-88b6-4797-b93e-3086845fc326",
+        "oracleId": "a6c28bde-10d9-471b-acd0-32a1c6195805",
+        "firstSet": "eoe",
+        "firstPrintId": "2a8f583c-88b6-4797-b93e-3086845fc326",
+        "firstPrintSet": "eoe",
         "rarity": "common",
         "source": "compiled"
     },

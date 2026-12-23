@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 478;
+export const UNGUARDED_SMOKE_SITES_CEILING = 475;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -36,8 +36,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Arc Lightning (0c81ade7-0074-4447-ba2c-b16fa0f09ccb)",
     'Arc Mage (62982dab-4c27-45b3-9740-38fec3df7226) ability "arc-mage-bolt"',
     'Arcades Sabboth (2c1dbc62-ceb5-4540-ae38-901e5deafc75) ability "arcades-sabboth-upkeep"',
-    'Archon of Cruelty (1be9d9a4-d7ee-4854-abc2-85cabf993ec9) ability "archon-of-cruelty-attacks"',
-    'Archon of Cruelty (1be9d9a4-d7ee-4854-abc2-85cabf993ec9) ability "archon-of-cruelty-enters"',
     'Armageddon Clock (44a31889-6a8d-450c-a73d-381a7ff28bf9) ability "armageddon-clock-remove-doom"',
     "Artifact Mutation (d5eef49c-a80f-4622-ba77-999f9151c841)",
     'Artist\'s Talent (8b9e51d9-189b-4dd6-87cb-628ea6373e81) ability "artists-talent-loot"',
@@ -131,7 +129,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Draco (212e3edb-62f1-4680-884f-70323547f8ad) ability "draco-upkeep"',
     'Dragon Arch (eec581b8-e509-420c-b142-afaa6dd06cc8) ability "dragon-arch-put"',
     'Dread Wight (65d332e2-4b2d-4131-84f7-862cb138c477) ability "dread-wight-remove-paralyzation"',
-    "Dredge (68bfa3d5-0f0b-4684-9567-f1478da01df7)",
     'Drought (97736696-3de3-416d-94cf-4fac792f23f0) ability "drought-upkeep"',
     "Duress (ca367f49-0f4a-4b7f-8104-851893fbcd8a)",
     "Dwarven Song (29a50f72-9524-4440-9380-9d3e0b693351)",
