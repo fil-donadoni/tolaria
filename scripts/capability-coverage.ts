@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
-// `bun run capability:coverage` — Capability coverage on the ranked Target
+// `bun run capability:coverage` — Capability coverage on the Target
 // decks (ADR 0192, Decision 9): every requirement no card of a deck provides,
 // each with its cause (`scripts/lib/capability-coverage.ts` says what a
 // requirement and a cause are). Prints a markdown report for a research
 // note; gates nothing.
 //
-//   bun run capability:coverage                      # every deck Target ranked 1–2
+//   bun run capability:coverage                      # every deck Target
 //   bun run capability:coverage -- --max-priority 3  # a ranked set or format is skipped
 //   bun run capability:coverage -- --target modern-metagame
 import { readFileSync } from "node:fs";

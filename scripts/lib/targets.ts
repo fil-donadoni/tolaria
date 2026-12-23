@@ -1117,7 +1117,7 @@ export function migrableReason(
         .filter((key) => (ctx.leverage.get(key) ?? 0) >= ctx.floor);
     if (above.length === 0) return undefined;
     const key = above[0]!;
-    return `gap at the floor — \`${key}\` unlocks ${ctx.leverage.get(key)} corpus cards (floor ${ctx.floor}); flip the marker to compiler-gap:`;
+    return `gap at the floor — \`${key}\` unlocks ${ctx.leverage.get(key)} corpus cards (floor ${ctx.floor}); it migrates if a rule written for other cards covers it`;
 }
 
 export function targetCoverage(

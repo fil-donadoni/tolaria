@@ -253,7 +253,8 @@ export interface KindInputs {
      * enforced Target's below-floor card as `unclaimed` the moment nobody has
      * claimed it, and a red with no filer behind it is a standing block
      * (review of PR #3978). So the set is priority ∪ enforced — the cards
-     * something either ranks or holds to the invariant.
+     * something either ranks or holds to the invariant. Which of its filings
+     * may become a NEW issue is narrower ({@link scopeCreation}, issue #14056).
      */
     readonly ranked: ReadonlySet<string>;
     /** `claimId(kind, key)` → the issue already filed for it. */
@@ -515,7 +516,8 @@ export function buildQuarantineFilings(
  * `gapOf(fragment).key` and its claim lives in `claims`, not `ops`.
  *
  * Scoped to enforced Targets, like hand-tail: a ranked-only Target owes no
- * claim, and its own gaps enter the day it is enforced.
+ * claim, and its own gaps enter the day it is enforced. A new issue is
+ * created only for an unplayable card ({@link scopeCreation}, issue #14056).
  */
 export function buildFragmentGapFilings(inputs: KindInputs): GapFiling[] {
     const held = new Map<string, Set<string>>();

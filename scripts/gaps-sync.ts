@@ -12,6 +12,9 @@
  *   hand-tail  a ranked Target card whose residual gaps ALL sit below the floor
  *   migration  graduates, clustered by the rule that unlocked them
  *
+ * An issue is CREATED only when its gap reaches a card of the active Target
+ * that is neither `ready` nor hand-written (issue #14056, `scopeCreation`).
+ *
  * Each issue's number is written back — into its `ops` row for `grammar`, into
  * a `claims` row for every other kind. A second run against unchanged inputs
  * writes nothing; see `lib/gap-issues.ts`'s header for the idempotency
