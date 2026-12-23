@@ -6407,10 +6407,11 @@ const ANIMATE_OWN_TESTS_REASON = `Op "animate" changes a permanent's basic kind 
  * the source form, what the run could not predict is card-dependent:
  * - a base P/T that is not a declared literal pair: a runtime value is a
  *   CR 608.2h snapshot, and an omitted pair leaves a land 0/0;
- * - a base toughness below 1: the animated land dies to CR 704.5f before the
- *   check reads it;
  * - a granted quoted static (`grantedStaticId`): its template lives on the
  *   host definition, which the seeded source does not carry.
+ *
+ * A base toughness below 1 is run, not skipped (CR 704.5f): the sweep
+ * resolves no state-based actions, so the check reads the effective P/T.
  */
 function analyseAnimate(
     op: Extract<EffectOp, { op: "animate" }>,
@@ -6425,14 +6426,6 @@ function analyseAnimate(
             req,
             "runtime-amount",
             `Op "animate" sets a base P/T on $source that is not a declared literal pair — the canned generator does not predict it`
-        );
-        return;
-    }
-    if (op.toughness < 1) {
-        skipBecause(
-            req,
-            "no-assertable-outcome",
-            `Op "animate" makes $source a creature with toughness ${op.toughness} — it dies to the state-based check before the outcome reads (CR 704.5f)`
         );
         return;
     }
