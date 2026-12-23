@@ -6,9 +6,9 @@
 import { defineCard } from "../../types";
 
 // Spectacular Spider-Man — {1}{W} Legendary Creature — Spider Human Hero, 3/2
-// (SPM, Pioneer Abzan Greasefang, issue #11600). "Flash / {1}: This creature
-// gains flying until end of turn. / {1}, Sacrifice this creature: Creatures
-// you control gain hexproof and indestructible until end of turn."
+// (SPM, Pioneer Abzan Greasefang, issue #11600). "Flash / {1}: Spectacular
+// Spider-Man gains flying until end of turn. / {1}, Sacrifice Spectacular
+// Spider-Man: Creatures you control gain hexproof and indestructible until end of turn."
 //
 // Authored DSL-first (ADR 0045) out of shipped Ops. Flash is a
 // `staticAbilities` keyword (CR 702.8a). The first activation is a
