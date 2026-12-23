@@ -6,7 +6,7 @@
 // The view is built with `buildTriggerStateView`, as the UI does.
 
 import { describe, expect, it } from "vitest";
-import { preloadDefinitions } from "@convex/cards";
+import { getCardByName, preloadDefinitions } from "@convex/cards";
 import { qStackingTheDeck } from "@convex/cards/sets/trk/red.cards";
 import { buildTriggerStateView, getExileStackAbilities } from "../card-utils";
 import type { CardInstance } from "~/types/game";
@@ -76,6 +76,29 @@ describe("getExileStackAbilities (CR 113.6 — a granted exile ability)", () => 
         expect(
             getExileStackAbilities(
                 card("plain"),
+                "PRECOMBAT_MAIN",
+                view("p1"),
+                [handCard]
+            )
+        ).toHaveLength(0);
+    });
+
+    it("an ability granted to the exiled card that does not function in exile stays off the menu", () => {
+        // Squirrel Nest's granted "{T}: Create a Squirrel" works on a
+        // battlefield permanent only (no `activateFromExile`).
+        const nest = getCardByName("Squirrel Nest");
+        const withBattlefieldGrant = card("exiled", {
+            grantedActivatedAbilities: [
+                {
+                    sourceCardId: nest.id,
+                    abilityId: "squirrel-nest-make-squirrel",
+                    seq: 1,
+                },
+            ],
+        });
+        expect(
+            getExileStackAbilities(
+                withBattlefieldGrant,
                 "PRECOMBAT_MAIN",
                 view("p1"),
                 [handCard]
