@@ -3,10 +3,11 @@
 // the position after each recorded candidate computed under one catalogue
 // version.
 //
-// THE VECTORS are read off the board `candidateFeatures` reads an Eval Pair
-// off — the candidate's settled 1-ply probe (`candidateSettledState`) — for
-// the deciding seat, with the deck knowledge the Verdict records, so a
-// Playbook entry and an Eval Pair are one board read two ways. The
+// THE VECTORS are read as `candidateFeatures` reads an Eval Pair — off the
+// candidate's settled 1-ply probe (`candidateSettledState`) — for the
+// deciding seat, with the deck knowledge the Verdict records. When that holds
+// the seat's own list, its library is the live Bot's and not the filler an
+// Eval Pair's board keeps (`./rebuiltLibrary`, issue #13934). The
 // candidates are the RECORDED ones, resolved on the rebuilt position
 // (`resolveVerdictMoves`), in the Verdict's order: entry index i is
 // Verdict candidate i.
@@ -36,6 +37,7 @@ import {
     mulliganSpotOf,
     mulliganVectors,
 } from "./mulligan";
+import { withRebuiltLibraries } from "./rebuiltLibrary";
 import type { Verdict } from "../verdicts/types";
 import type { Move } from "../../moves";
 import type { GameState } from "../../state";
@@ -108,7 +110,8 @@ export function playbookVectorsOf(
     };
 }
 
-/** A recorded decision rebuilt: its position, the deciding seat, its
+/** A recorded decision rebuilt: its position (the libraries as the live Bot
+ *  reads them, `withRebuiltLibraries`), the deciding seat, its
  *  candidates resolved in order, and the Generated Vector read of any board
  *  for that seat with the Verdict's deck knowledge. Throws when the position
  *  no longer rebuilds or a candidate no longer resolves. */
@@ -132,16 +135,17 @@ export function rebuiltPlaybookDecision(
         createdAt: "",
         source: "authored",
     };
-    const state = buildVerdictState(asVerdict);
-    const seatId = seatPlayerId(state, verdict.seat);
+    const built = buildVerdictState(asVerdict);
+    const seatId = seatPlayerId(built, verdict.seat);
+    const deckKnowledge = bladeDeckKnowledge(
+        built,
+        scenarioOfVerdict(asVerdict)
+    );
+    const state = withRebuiltLibraries(built, verdict, seatId, deckKnowledge);
     const resolved = resolveVerdictMoves(asVerdict, state, seatId);
     if ("error" in resolved) {
         throw new Error(`playbook vectors of ${verdict.id}: ${resolved.error}`);
     }
-    const deckKnowledge = bladeDeckKnowledge(
-        state,
-        scenarioOfVerdict(asVerdict)
-    );
     const read = (board: GameState): NamedVector =>
         sortedNamedEntries(
             generatedVector(board, seatId, undefined, deckKnowledge)

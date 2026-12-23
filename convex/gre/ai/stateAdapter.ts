@@ -142,7 +142,7 @@ function rebuildHand(
 }
 
 /** Build `count` opaque library instances for a player (no decklist known). */
-function makeLibraryPlaceholders(
+export function makeLibraryPlaceholders(
     playerId: string,
     count: number
 ): CardInstanceState[] {
@@ -184,6 +184,25 @@ function removeOne(multiset: Map<string, number>, cardId: string): void {
     else multiset.set(cardId, n - 1);
 }
 
+/** The zones a seat's library is reconstructed against: every pile its own
+ *  cards can be seen in, as the wire or a `GameState` holds them. A `null`
+ *  or a placeholder in `hand` is a card whose identity is hidden. */
+export type SeatZones = {
+    id: string;
+    hand: readonly (NamedCard | null)[];
+    battlefield: readonly NamedCard[];
+    graveyard: readonly NamedCard[];
+    exile: readonly NamedCard[];
+};
+
+type NamedCard = { card: { id?: unknown } };
+
+/** `CardInstanceState.card` is an open record: its id, or `""`, which no
+ *  decklist holds. */
+function cardIdOf(c: NamedCard): string {
+    return String(c.card.id ?? "");
+}
+
 /** Reconstruct a player's library from its real decklist (issue #1509): the
  *  deck multiset minus every card the bot can already see it holds elsewhere
  *  (hand, battlefield, graveyard, exile, and its own cards on the stack). The
@@ -213,14 +232,16 @@ function removeOne(multiset: Map<string, number>, cardId: string): void {
  *  together from the unseen remainder every ISMCTS iteration instead of
  *  committing to one arbitrary split here. `library.count` is preserved either
  *  way, so the deck-out SBA (CR 704.5b) is unaffected. The symptom this
- *  replaces was silent — nothing threw, and the count always reconciled. */
-function makeRealLibrary(
-    state: PublicGameState,
-    player: PublicPlayer,
-    deckCardIds: string[]
+ *  replaces was silent — nothing threw, and the count always reconciled.
+ *
+ *  Exported because a Playbook entry's rebuilt position owes its deciding
+ *  seat this same library (`playbook/rebuiltLibrary.ts`, issue #13934). */
+export function makeRealLibrary(
+    stack: readonly (NamedCard & { ownerId: string })[],
+    player: SeatZones,
+    count: number,
+    deckCardIds: readonly string[]
 ): CardInstanceState[] {
-    const count = player.library.count;
-
     // Deck as a card-id multiset.
     const remaining = new Map<string, number>();
     for (let j = 0; j < deckCardIds.length; j++) {
@@ -233,28 +254,29 @@ function makeRealLibrary(
     const cList = player.hand;
     for (let j = 0; j < cList.length; j++) {
         const c = cList[j];
-        if (c) removeOne(remaining, c.card.id);
-        else hiddenHandCards++;
+        if (c && c.card.id !== PLACEHOLDER_CARD_ID) {
+            removeOne(remaining, cardIdOf(c));
+        } else hiddenHandCards++;
     }
     const cList2 = player.battlefield;
     for (let j = 0; j < cList2.length; j++) {
         const c = cList2[j];
-        removeOne(remaining, c.card.id);
+        removeOne(remaining, cardIdOf(c));
     }
     const cList3 = player.graveyard;
     for (let j = 0; j < cList3.length; j++) {
         const c = cList3[j];
-        removeOne(remaining, c.card.id);
+        removeOne(remaining, cardIdOf(c));
     }
     const cList4 = player.exile;
     for (let j = 0; j < cList4.length; j++) {
         const c = cList4[j];
-        removeOne(remaining, c.card.id);
+        removeOne(remaining, cardIdOf(c));
     }
-    const itemList = state.stack;
+    const itemList = stack;
     for (let j = 0; j < itemList.length; j++) {
         const item = itemList[j];
-        if (item.ownerId === player.id) removeOne(remaining, item.card.id);
+        if (item.ownerId === player.id) removeOne(remaining, cardIdOf(item));
     }
 
     // The remainder is the library content. Emit real instances up to `count`,
@@ -372,6 +394,16 @@ function overlayKnownLibraryCards(
     const known = (wireKnown ?? [])
         .filter((e) => !peekIndices.has(e.index))
         .concat(peek);
+    return overlayKnownCards(library, known, viewerId);
+}
+
+/** The swap itself: each `known` card put at its index of `library`, by the
+ *  rules above. */
+export function overlayKnownCards(
+    library: CardInstanceState[],
+    known: readonly KnownLibraryCard[],
+    viewerId?: string
+): CardInstanceState[] {
     if (known.length === 0) return library;
     const out = library.slice();
     // Slots already resolved to a known card — never raided for a donor, or an
@@ -476,7 +508,12 @@ export function projectedToGameState(
                     (() => {
                         const cardIds = knowledgeFor(deckKnowledge, p.id);
                         return cardIds
-                            ? makeRealLibrary(state, p, cardIds)
+                            ? makeRealLibrary(
+                                  state.stack,
+                                  p,
+                                  p.library.count,
+                                  cardIds
+                              )
                             : makeLibraryPlaceholders(p.id, p.library.count);
                     })(),
                     p,
