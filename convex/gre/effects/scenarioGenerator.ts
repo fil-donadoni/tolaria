@@ -14619,11 +14619,15 @@ function planQuietOutcome(
 function quietCardPrint(
     card: CardInstanceState,
     zone: string,
-    ownerId: string
+    ownerId: string,
+    /** The card's place in a library (CR 401.2 — no player changes its
+     *  order); undefined in an unordered zone. */
+    position: number | undefined
 ): string {
     return JSON.stringify([
         ownerId,
         zone,
+        position ?? null,
         card.controllerId,
         card.isTapped,
         card.counters ?? {},
@@ -14639,6 +14643,15 @@ const QUIET_ZONES = [
     "exile",
 ] as const;
 
+/** A player's life, poison counters (CR 122.1f) and mana pool. */
+function quietPlayerPrint(player: GameState["players"][number]): string {
+    return JSON.stringify([
+        player.life,
+        player.poisonCounters ?? 0,
+        player.manaPool,
+    ]);
+}
+
 /** Every card the state holds, by id, with its print (`quietCardPrint`). */
 function quietBoardPrints(state: GameState): Map<string, string> {
     const prints = new Map<string, string>();
@@ -14650,7 +14663,12 @@ function quietBoardPrints(state: GameState): Map<string, string> {
             for (let c = 0; c < cards.length; c++)
                 prints.set(
                     cards[c]!.id,
-                    quietCardPrint(cards[c]!, zone, player.id)
+                    quietCardPrint(
+                        cards[c]!,
+                        zone,
+                        player.id,
+                        zone === "library" ? c : undefined
+                    )
                 );
         }
     }
@@ -14661,14 +14679,15 @@ function quietBoardPrints(state: GameState): Map<string, string> {
 
 /**
  * The quiet outcome's one assertion: every card the scenario built is where
- * it was, tapped or untapped, with its counters and damage; every life total
- * stands; and no token appeared (CR 111.1). A card the run itself adds — the
+ * it was — in a library, at its place — tapped or untapped, with its counters
+ * and damage; every life total, poison count and mana pool stands; and no
+ * token appeared (CR 111.1). A card the run itself adds — the
  * resolved spell in its owner's graveyard, an ability's source — is no token
  * and no seeded card, so it is not read.
  */
 function quietBoardAssertion(built: GameState): Assertion {
     const before = quietBoardPrints(built);
-    const lives = built.players.map((p) => p.life);
+    const lives = built.players.map(quietPlayerPrint);
     return {
         label: "if: the untaken branches change nothing",
         check: (post) => {
@@ -14690,7 +14709,7 @@ function quietBoardAssertion(built: GameState): Assertion {
                             tokens.push(cards[c]!.id);
                 }
             }
-            const life = post.players.map((p) => p.life);
+            const life = post.players.map(quietPlayerPrint);
             const ok =
                 moved.length === 0 &&
                 tokens.length === 0 &&
@@ -14699,7 +14718,7 @@ function quietBoardAssertion(built: GameState): Assertion {
                 ? { ok }
                 : {
                       ok,
-                      detail: `changed [${moved.join(",")}], new tokens [${tokens.join(",")}], life ${life.join("/")} (was ${lives.join("/")})`,
+                      detail: `changed [${moved.join(",")}], new tokens [${tokens.join(",")}], players ${life.join(" ")} (was ${lives.join(" ")})`,
                   };
         },
     };
