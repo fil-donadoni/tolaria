@@ -150,7 +150,11 @@ import {
     type AmongPickSentenceIR,
     type CategoryAxis,
 } from "./fromAmong";
-import { readImpulsePlaySentence, type ImpulsePlayIR } from "./impulsePlay";
+import {
+    readImpulsePlaySentence,
+    type ImpulsePlayIR,
+    type ImpulseWindowIR,
+} from "./impulsePlay";
 import {
     EXILED_CARD_TO_HAND,
     readExiledCardOffer,
@@ -2691,6 +2695,19 @@ export type LibraryRouteIR =
       }
     | {
           /**
+           * CR 701.20e + CR 608.2c — "Put one of them into your hand, put one of
+           * them on the bottom of your library, and exile one of them.": a
+           * looked-at window of three split one card to each destination, in
+           * the printed order. `play` is the "You may play the exiled card
+           * this turn." sentence behind it, folded on by `assembleSentences`
+           * (CR 305.1 — "play": a land is playable too); "the exiled card"
+           * means nothing alone.
+           */
+          readonly kind: "split-hand-bottom-exile";
+          readonly play?: ImpulseWindowIR;
+      }
+    | {
+          /**
            * A categorized pick of the revealed window (`revealAndCategorize`),
            * then the rest — one keep per category of `axis` (see
            * `CategoryAxis`): CR 205.2a "For each card type, you may put a card
@@ -5131,6 +5148,23 @@ export function assembleSentences(
             // CR 608.2c — "that card" is the card the exile before it moved;
             // after anything else it names no card this grammar can bind.
             const previous = effects[effects.length - 1];
+            // "the exiled card" is the one a window split exiled, and only it.
+            if (sentence.play.referent === "exiled-card") {
+                if (
+                    previous?.kind !== "look-distribute" ||
+                    previous.route.kind !== "split-hand-bottom-exile" ||
+                    previous.route.play !== undefined
+                )
+                    return {
+                        ok: false,
+                        reason: '"you may play the exiled card" follows no split of a library window',
+                    };
+                effects[effects.length - 1] = {
+                    ...previous,
+                    route: { ...previous.route, play: sentence.play.window },
+                };
+                continue;
+            }
             const last =
                 previous !== undefined && previous.kind === undefined
                     ? previous.frames[previous.frames.length - 1]
@@ -5975,6 +6009,14 @@ function foldLibraryRoute(
         return '"revealed this way" follows a look, not a reveal (CR 701.20a)';
     if (route.kind === "take" && window.reveal)
         return "a pick from a revealed window is not in this grammar";
+    // CR 701.20e — "one of them" three times splits a private look of exactly
+    // three cards; a reveal or another width is a form no fixture pins.
+    if (route.kind === "split-hand-bottom-exile") {
+        if (window.reveal)
+            return "a split of a revealed window is not in this grammar";
+        if (window.count.kind !== "fixed" || window.count.value !== 3)
+            return '"one of them" to each of three places splits a window of three cards';
+    }
     // CR 701.20a — a revealed window's cards are all shown, so its pick is a
     // plain "put"; a look's pick shows the one card taken ("reveal it"). The
     // crossed pairs — a second reveal, and a private pick no fixture pins —
@@ -8264,6 +8306,10 @@ const ROUTE_CHOSEN =
 const ROUTE_REST_ALONE =
     /^Put the rest (on the bottom of your library in any order|on the bottom of your library in a random order|into your graveyard)$/;
 
+/** CR 701.20e — the three-card window split one card per destination. */
+const ROUTE_SPLIT_HAND_BOTTOM_EXILE =
+    /^Put one of them into your hand, put one of them on the bottom of your library, and exile one of them$/;
+
 /** The two-card window's routing: "Put one of them into your hand and the other on the bottom of your library". */
 const ROUTE_TAKE_OTHER =
     /^Put one of them into your hand and the other on the bottom of your library$/;
@@ -10522,6 +10568,11 @@ function libraryHalf(span: string, ctx: unknown) {
             route: { kind: "all-of-subtype" as const, subtype: all[1]! },
         } satisfies SentenceIR);
     }
+    if (ROUTE_SPLIT_HAND_BOTTOM_EXILE.test(span))
+        return ok({
+            role: "library-route" as const,
+            route: { kind: "split-hand-bottom-exile" as const },
+        } satisfies SentenceIR);
     if (ROUTE_TAKE_OTHER.test(span))
         return ok({
             role: "library-route" as const,
