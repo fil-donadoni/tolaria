@@ -848,10 +848,10 @@ const ACTED_ON_PERMANENT_TYPES: ReadonlySet<string> = new Set(PERMANENT_TYPES);
  * battlefield (the requirement's own type is the plain "card").
  */
 function namesArtifactSubtypeCard(requirement: TargetRequirement): boolean {
-    const subtypes = requirement.subtypeFilter;
+    const filter = requirement.subtypeFilter;
+    if (requirement.type !== "card" || filter === undefined) return false;
+    const subtypes = typeof filter === "string" ? [filter] : filter;
     return (
-        requirement.type === "card" &&
-        subtypes !== undefined &&
         subtypes.length > 0 &&
         subtypes.every((subtype) => ARTIFACT_SUBTYPES.has(subtype))
     );
