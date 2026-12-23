@@ -366,6 +366,12 @@ const ZONES_AND_IDENTITIES: ScenarioSpec = {
         { name: "Savannah Lions", owner: "me", copyOf: GIANT },
         { name: "Jace Beleren", owner: "me", loyaltyActivations: 1 },
         { name: "Exalted Angel", owner: "me", faceDown: true },
+        // CR 709.5c — a Room's lock state rides its presented id.
+        {
+            name: "Walk-In Closet // Forgotten Cellar",
+            owner: "me",
+            unlockedDoors: ["right"],
+        },
         { name: "Blood Moon", owner: "me" },
         { name: "Arboria", owner: "me" },
         { name: "The Rack", owner: "me" },

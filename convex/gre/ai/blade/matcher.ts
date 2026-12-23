@@ -11,6 +11,7 @@
  */
 
 import { getCardByName, tryGetDefinition } from "../../../cards";
+import { lockStateOfDefinitionId } from "../../../cards/splitCard";
 import type { GameState, CardInstanceState } from "../../state";
 import type { Move } from "../../moves";
 import { outsideGamePool } from "../../outsideGame";
@@ -80,9 +81,13 @@ export function instanceIdsForName(
         // must find Emeritus of Ideation's copy as it finds the real card
         // (issue #8954). Name-equality is read off the registry, never off
         // the instance, so a face-down sentinel still resolves to nothing.
+        // A Room presents a lock-state id whose name is its unlocked doors'
+        // alone (CR 709.5c, ADR 0123 §1): it is named by its parent.
         if (
             id === def.id ||
-            (id !== undefined && tryGetDefinition(id)?.name === def.name)
+            (id !== undefined &&
+                (tryGetDefinition(id)?.name === def.name ||
+                    lockStateOfDefinitionId(id)?.parentId === def.id))
         ) {
             ids.add(inst.id);
         }
