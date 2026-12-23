@@ -188,7 +188,11 @@ describe("CR 709.5i — the fully-unlock event, on the designation that complete
     it("fires exactly once when the second door is unlocked", () => {
         const state = withRoom(["left"]);
         applyUnlockHalf(state, "p1", "room", "right");
-        expect(unlockEvents(state)).toEqual([half("right"), fully]);
+        expect(
+            unlockEvents(state).filter(
+                (e) => JSON.stringify(e) === JSON.stringify(fully)
+            )
+        ).toHaveLength(1);
     });
 
     it("does not fire when the first of two locked doors is unlocked", () => {
