@@ -1,5 +1,5 @@
 {
-  "cardsRead": 12969,
+  "cardsRead": 12971,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2195,"unread":57},
     {"rule":"in-graveyard.land.enabler","fires":1115,"unread":57},
@@ -42,8 +42,8 @@
     {"rule":"spells-cast.enabler","fires":62,"unread":0},
     {"rule":"spells-cast.payoff","fires":142,"unread":0},
     {"rule":"artifact-count.enabler","fires":1478,"unread":0},
-    {"rule":"artifact-count.payoff","fires":40,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":2701,"unread":0},
+    {"rule":"artifact-count.payoff","fires":41,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":2703,"unread":0},
     {"rule":"cheap-spell.payoff","fires":201,"unread":0},
     {"rule":"go-wide.enabler","fires":649,"unread":32},
     {"rule":"go-wide.payoff","fires":350,"unread":0},
@@ -6001,6 +6001,7 @@
     {"id":"5cfcf83f-089c-4e35-855e-b61b98bb1cd8","name":"Mabel's Mettle","enabler":["cheap-spell"],"payoff":[]},
     {"id":"d9cd7bc3-73ba-4364-84b2-9954648cd8a9","name":"Macabre Waltz","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","discard","cheap-spell"],"payoff":["in-graveyard.creature"]},
     {"id":"8451ab3f-5d61-4f35-ab70-5a5060caf53d","name":"Macetail Hystrodon","enabler":["in-graveyard.any","in-graveyard.creature","discard"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
+    {"id":"49e815b3-373c-4b2e-beb5-c894a52ffdea","name":"Machinate","enabler":["cheap-spell"],"payoff":["artifact-count"]},
     {"id":"802e663e-9529-46da-8af4-eb9ca07971b1","name":"Machinesmith Automaton","enabler":["artifact-count","aggro"],"payoff":[]},
     {"id":"39b1655b-ab0a-40d9-8d4d-55d13310ede1","name":"Mad Auntie","enabler":["aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"172383d9-9135-4daa-a647-9d76435d3158","name":"Mad Prophet","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","discard"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
@@ -8760,6 +8761,7 @@
     {"id":"cc494af5-4da4-43f5-a193-426ef84d80a7","name":"Seismic Assault","enabler":["in-graveyard.any","in-graveyard.land","discard","removal.creature","direct-damage"],"payoff":[]},
     {"id":"9524432a-3186-4c7b-a780-28bdbe36053f","name":"Seismic Mage","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","discard","removal.land"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"],"hate":["ramp"]},
     {"id":"9b952e4e-c1ed-4455-90d5-46b56478e6b0","name":"Seismic Rupture","enabler":["cheap-spell","removal.creature","mass-removal"],"payoff":[],"hate":["go-wide","aggro"]},
+    {"id":"a7b93c2a-c478-4734-8aca-03f3e9c11b20","name":"Seismic Sense","enabler":["cheap-spell"],"payoff":[]},
     {"id":"20365082-6102-4e3b-8791-c9b66846270d","name":"Seismic Shudder","enabler":["cheap-spell","removal.creature","mass-removal"],"payoff":[],"hate":["go-wide","aggro"]},
     {"id":"b9caddbe-1329-4ac2-9071-6fc5059d4dec","name":"Seismic Spike","enabler":["cheap-spell","removal.land"],"payoff":["ramp"],"hate":["ramp"]},
     {"id":"6526a501-9402-44c1-8e3c-ce01b4ed5b87","name":"Seismic Strike","enabler":["cheap-spell","removal.creature"],"payoff":[]},
