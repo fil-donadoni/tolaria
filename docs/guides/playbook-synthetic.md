@@ -377,6 +377,60 @@ bun run playbook:synthetic paired-report --run $RUN   # again, with the owner's 
   with a Wilson interval, and the wall-clock per decision in each arm. The
   measurement's own second search is not counted in either arm.
 
+### The Playbook Policy over the whole field
+
+Written by issue #13712. With `--policy <dir>` the `with` arm proposes with
+the exported [Playbook Policy](playbook-repo.md#the-policy) pair in `<dir>`
+(the `unserved-` measurement pair when there is no served one) under
+`playbook-policy-weight-1`, in place of the likeness reading; `--store` is the
+store the pair was fitted on, or the worker refuses. With `--focus all` every
+deck of the population takes the focus seat in turn, against a deck of its own
+pool; no Deck Primer is named, so the judge reads the Guidelines and the
+Archetype Primers.
+
+```bash
+RUN=~/playbook-runs/policy-games-1
+caffeinate -dims bun run playbook:synthetic paired --run $RUN --focus all \
+    --store <store>/entries.jsonl --policy <export dir> \
+    --games 72 --game-timeout 5400 --seed 13712
+bun run playbook:synthetic paired-report --run $RUN --also <run>,<run>
+```
+
+- **One reading per run.** The run keeps its focus, store and Policy in
+  `paired-inputs.json`; a re-run resumes, and other inputs are refused.
+- **Only some Decision Classes.** `--classes pass,land-drop` keeps the
+  proposal only where the proposed move is in one of those classes: the
+  class of the right move is not known at the root, and the search's own
+  pick would cost a second search. A dropped proposal counts under
+  "nothing" in the report. The verdict search reads the same list from
+  `BLADE_VERDICT_SEARCH_PLAYBOOK_CLASSES`.
+- **Several seeds.** One run per Policy fit, each with its own `--seed`;
+  `--also` reads them together into `report-pooled.md`.
+- **The paired win rate** is the mean of (win with − win without) over the
+  pairs decided in both arms, with its 95% interval. The report also names
+  what class each moved pick was and became, and every deck with 150
+  decisions or more.
+- **A moved pick is not always the proposal.** The report's class is that of
+  the move played; the pull changes the whole search, so the pick can move to
+  a class the Policy never proposed. Read `proposedClass` in the games' rows
+  before booking a class's reading to the Policy
+  (`docs/research/playbook-policy-in-the-bot.md`).
+- **`--game-timeout 5400`**: the `with` arm searches most decisions twice, so
+  a tight limit would kill its long games and not the other arm's.
+- **Exam agreement of the Bot with the Policy** is `verdicts:pick-agreement`
+  under the variant:
+
+  ```bash
+  BLADE_VERDICT_SEARCH_PLAYBOOK=<store>/entries.jsonl \
+    BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY=<export dir> \
+    BLADE_VARIANT=playbook-policy-weight-1 \
+    BLADE_VERDICT_SEARCH_SHARD=0/4 BLADE_VERDICT_SEARCH_OUT=<rows>.json \
+    bun run verdicts:pick-agreement
+  ```
+
+  `BLADE_VERDICT_SEARCH_SHARD=<i>/<n>` reads the i-th of n parts, so several
+  processes share the hours; add the rows up before reading a number.
+
 ## The exam for the Playbook Policy
 
 The Playbook Policy experiment (PRD issue #12502) fits a model on the store's

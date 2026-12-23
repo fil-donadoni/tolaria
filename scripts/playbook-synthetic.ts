@@ -55,6 +55,7 @@ import {
     holeKindWeights,
     judgeRows,
     ownerSample,
+    planFieldGames,
     planFocusedGames,
     planGames,
     planTopUp,
@@ -73,7 +74,10 @@ import {
 } from "./lib/playbook-synthetic";
 import { type SeatedDeck } from "./lib/playbook-synthetic-decks";
 import { syntheticPopulation } from "./lib/playbook-synthetic-population";
-import { parsePlaybookSyntheticArgs } from "./lib/playbook-synthetic-args";
+import {
+    FIELD_FOCUS,
+    parsePlaybookSyntheticArgs,
+} from "./lib/playbook-synthetic-args";
 import {
     cardFactsByName,
     formatStalledCounts,
@@ -447,6 +451,9 @@ function planOpeningHands(
 /** The paired games' directory (issue #12396). */
 const PAIRED_DIR = "paired";
 
+/** What the `with` arm of the run reads: one reading per run. */
+const PAIRED_INPUTS_FILE = "paired-inputs.json";
+
 /** Every line `paired` wrote: the games of both arms, and the with arm's
  *  moved positions. */
 function readPaired(run: string): {
@@ -480,33 +487,66 @@ async function runPaired(
     args: ReturnType<typeof parsePlaybookSyntheticArgs>
 ): Promise<void> {
     const store = resolve(args.store as string);
-    const calibration = resolve(
-        args.calibration ?? store.replace(/\.jsonl$/, ".calibration.json")
-    );
-    const primer = resolve(args.primer as string);
+    const policy = args.policy === undefined ? undefined : resolve(args.policy);
+    const calibration =
+        policy === undefined
+            ? resolve(
+                  args.calibration ??
+                      store.replace(/\.jsonl$/, ".calibration.json")
+              )
+            : undefined;
+    const primer = args.primer === undefined ? undefined : resolve(args.primer);
     for (const [flag, file] of [
         ["--store", store],
         ["--calibration", calibration],
+        ["--policy", policy],
         ["--primer", primer],
     ]) {
-        if (!existsSync(file)) throw new Error(`${flag} ${file}: no such file`);
+        if (file !== undefined && !existsSync(file))
+            throw new Error(`${flag} ${file}: no such file`);
     }
     const { decks, left } = syntheticPopulation(root);
-    const focus = focusDeck(decks, left, args.focus) as SeatedDeck;
-    const games = planFocusedGames(focus, decks, {
+    const plan = {
         games: args.games,
         seed: args.seed,
         iterations: args.iterations,
-    });
+    };
+    const field = args.focus === FIELD_FOCUS;
+    const focus = field
+        ? null
+        : (focusDeck(decks, left, args.focus) as SeatedDeck);
+    const games = focus
+        ? planFocusedGames(focus, decks, plan).map((game) => ({
+              focus: focus.id,
+              game,
+          }))
+        : planFieldGames(decks, plan);
     const dir = join(run, PAIRED_DIR);
     mkdirSync(dir, { recursive: true });
+    // A finished game is kept by a re-run, so the run holds one reading: the
+    // same store under another Policy is another run.
+    const inputs = JSON.stringify({
+        focus: args.focus,
+        store,
+        policy,
+        calibration,
+        // Left out of the text when unset, as in runs before the flag.
+        classes: args.classes,
+    });
+    const inputsFile = join(run, PAIRED_INPUTS_FILE);
+    if (existsSync(inputsFile) && readFileSync(inputsFile, "utf8") !== inputs) {
+        throw new Error(
+            `${inputsFile} names another reading's inputs — use a fresh --run for another focus, store or Policy`
+        );
+    }
+    writeFileSync(inputsFile, inputs);
     const workers = Math.max(1, Math.min(args.workers, games.length * 2));
     console.log(
-        `playbook:synthetic paired — ${focus.id} against its ${focus.pool} pool, mirror included: ${games.length} games × 2 arms at ${args.iterations} iterations, seed ${args.seed}, ${workers} workers, ${args.gameTimeout} CPU seconds a game; store ${store} → ${run}`
+        `playbook:synthetic paired — ${focus ? `${focus.id} against its ${focus.pool} pool` : `${decks.length} decks taking the focus seat in turn, each against its pool`}, mirror included: ${games.length} games × 2 arms at ${args.iterations} iterations, seed ${args.seed}, ${workers} workers, ${args.gameTimeout} CPU seconds a game; store ${store}${policy ? `, Policy ${policy}` : ""}${args.classes ? `, proposals only in ${args.classes}` : ""} → ${run}`
     );
     let failed = 0;
     let finished = 0;
-    const jobs = games.flatMap((game, k) =>
+    const jobs = games.flatMap(({ focus: focusId, game }, k) =>
         (["without", "with"] as const).map((arm) => async () => {
             const stem = join(dir, `game-${String(k).padStart(5, "0")}.${arm}`);
             const out = `${stem}.jsonl`;
@@ -532,7 +572,7 @@ async function runPaired(
                             arm,
                             side,
                             reason: "exam-side",
-                            focus: focus.id,
+                            focus: focusId,
                             decisions: [],
                         },
                     }) + "\n"
@@ -544,9 +584,15 @@ async function runPaired(
                 ["bun", WORKER, `${stem}.json`, out],
                 {
                     PLAYBOOK_PAIRED_ARM: arm,
-                    PLAYBOOK_PAIRED_FOCUS: focus.id,
+                    PLAYBOOK_PAIRED_FOCUS: focusId,
                     PLAYBOOK_PAIRED_STORE: store,
-                    PLAYBOOK_PAIRED_CALIBRATION: calibration,
+                    ...(policy ? { PLAYBOOK_PAIRED_POLICY: policy } : {}),
+                    ...(args.classes
+                        ? { PLAYBOOK_PAIRED_CLASSES: args.classes }
+                        : {}),
+                    ...(calibration
+                        ? { PLAYBOOK_PAIRED_CALIBRATION: calibration }
+                        : {}),
                 },
                 `${stem}.log`,
                 args.gameTimeout * 1000
@@ -574,10 +620,15 @@ async function runPaired(
         positions.map((position) => JSON.stringify({ position })).join("\n") +
             (positions.length > 0 ? "\n" : "")
     );
-    writeFileSync(
-        join(run, GUIDANCE_MAP_FILE),
-        JSON.stringify(mulliganGuidanceMap(positions, primer), null, 2) + "\n"
-    );
+    // A field round has no one deck's Primer: no map, and the judge reads the
+    // Guidelines and the Archetype Primers.
+    if (primer !== undefined) {
+        writeFileSync(
+            join(run, GUIDANCE_MAP_FILE),
+            JSON.stringify(mulliganGuidanceMap(positions, primer), null, 2) +
+                "\n"
+        );
+    }
     const moved = movedDecisions(lines).length;
     console.log(
         `  ${lines.length} game-arms written (${lines.filter((l) => isTimeout(l)).length} timed out, ${lines.filter((l) => l.side === "exam").length} exam-side); ${moved} moved decisions, ${positions.length} lowered → ${join(run, "selection.jsonl")}`
@@ -595,11 +646,42 @@ function pairedReport(
     run: string,
     args: ReturnType<typeof parsePlaybookSyntheticArgs>
 ): void {
-    const { lines } = readPaired(run);
+    const runs = [run, ...args.also.map((r) => resolve(r))];
+    const lines = runs.flatMap((r) => {
+        const read = readPaired(r).lines;
+        if (read.length === 0) throw new Error(`${r}: no paired games`);
+        return read;
+    });
+    // Runs are pooled over fits and seeds, never over what the arm read: two
+    // class lists or two stores are two measurements.
+    const read = runs.map((r) => {
+        const file = join(r, PAIRED_INPUTS_FILE);
+        if (!existsSync(file)) return "";
+        const { store, classes } = JSON.parse(readFileSync(file, "utf8")) as {
+            store?: string;
+            classes?: string;
+        };
+        return `store ${store ?? "-"}, classes ${classes ?? "all"}`;
+    });
+    if (new Set(read).size > 1) {
+        throw new Error(
+            `--also: the runs did not read the same inputs — ${[...new Set(read)].join(" / ")}`
+        );
+    }
+    // A game is known by its id: the same one in two runs would be paired
+    // across Policies and counted once.
+    const arms = lines.map((l) => `${l.gameId} ${l.arm}`);
+    if (new Set(arms).size !== arms.length) {
+        throw new Error(
+            "--also: two runs hold the same game — give each run its own --seed"
+        );
+    }
     const moved = movedDecisions(lines);
-    const judgedFile = join(run, "judged.jsonl");
     const answers = new Map(
-        (existsSync(judgedFile) ? readJsonLines<JudgedRow>(judgedFile) : [])
+        runs
+            .map((r) => join(r, "judged.jsonl"))
+            .filter((f) => existsSync(f))
+            .flatMap((f) => readJsonLines<JudgedRow>(f))
             .filter((r) => !r.error)
             .map((r) => [r.position.positionId, r.answer.verdictIndexes])
     );
@@ -639,8 +721,12 @@ function pairedReport(
             };
         });
     const report = formatPairedReport({ lines, judged });
-    writeFileSync(join(run, "report.md"), report + "\n");
+    writeFileSync(
+        join(run, args.also.length > 0 ? "report-pooled.md" : "report.md"),
+        report + "\n"
+    );
     console.log(report);
+    if (args.also.length > 0) return;
     const renderedFile = join(run, "rendered.jsonl");
     if (!existsSync(renderedFile)) {
         console.log(

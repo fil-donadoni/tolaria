@@ -83,6 +83,8 @@ const VARIANT = resolveBladeVariant(VARIANT_NAME);
 //   BLADE_VARIANT=playbook-policy-weight-1|2|4
 // — a `playbook-policy-*` variant refuses to run without one, since the
 // likeness reading would then steer under a Policy arm's name.
+// BLADE_PLAYBOOK_CLASSES=<class>[,…] (issue #13712) keeps only the proposals
+// whose move is in those Decision Classes.
 if (
     VARIANT_NAME?.startsWith("playbook-policy-") &&
     !(process.env.BLADE_PLAYBOOK && process.env.BLADE_PLAYBOOK_POLICY)
@@ -94,7 +96,8 @@ if (
 const { playbook: PLAYBOOK, line: PLAYBOOK_LINE } = await playbookOfEnv(
     process.env.BLADE_PLAYBOOK,
     process.env.BLADE_PLAYBOOK_CALIBRATION,
-    process.env.BLADE_PLAYBOOK_POLICY
+    process.env.BLADE_PLAYBOOK_POLICY,
+    process.env.BLADE_PLAYBOOK_CLASSES
 );
 // Optional MUST-SIDE leg (issue #12050, ADR 0187 Amendment III point 5):
 //   BLADE_MUST_SIDE=held-out|store BLADE_PLAYBOOK=… bun run test:blade

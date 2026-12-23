@@ -26,7 +26,14 @@
 //     0187: an in-memory Playbook over those entries — the files the service
 //     loads — asked on every verdict and read beside the picks; it steers
 //     the search only under a variant that weighs it, e.g.
-//     `playbook-root-weight-1`).
+//     `playbook-root-weight-1`), BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY=<dir>
+//     (issue #13712: the Playbook proposes with the exported Policy pair in
+//     <dir>, read under `playbook-policy-weight-*`),
+//     BLADE_VERDICT_SEARCH_PLAYBOOK_CLASSES=<class>[,…] (issue #13712: only
+//     the proposals whose move is in those Decision Classes),
+//     BLADE_VERDICT_SEARCH_SHARD=<i>/<n> (held-out only: the i-th of n parts,
+//     0-based, so n processes read the side between them; each part writes its
+//     own BLADE_VERDICT_SEARCH_OUT and the rows are added up by the reader).
 //
 // It lives HERE, as a blade `*.spec.ts`, for the reason `verdict-report.spec.ts`
 // gives: the blade module drags `lib.dom` into any script that imports it.
@@ -197,14 +204,39 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
         };
         const { playbook, line } = await playbookOfEnv(
             ENV.BLADE_VERDICT_SEARCH_PLAYBOOK,
-            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION,
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY,
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_CLASSES
         );
+        // A Policy variant with no Policy would report the Brain, or the
+        // likeness reading, under the Policy's name.
+        if (
+            variantName?.startsWith("playbook-policy-") &&
+            !(playbook && ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY)
+        ) {
+            throw new Error(
+                `BLADE_VARIANT=${variantName} reads the Playbook Policy: name the store (BLADE_VERDICT_SEARCH_PLAYBOOK) and the Policy's directory (BLADE_VERDICT_SEARCH_PLAYBOOK_POLICY)`
+            );
+        }
         const playbookLine = playbook
             ? `${line}; variant ${variantName ?? "none"}`
             : "";
         if (playbookLine) console.log(playbookLine);
         const { verdicts } = await committedVerdictCorpus(BLADE_SCENARIOS);
         const heldOut = ENV.BLADE_VERDICT_SEARCH_SIDE === "held-out";
+        const shardText = ENV.BLADE_VERDICT_SEARCH_SHARD;
+        const [index, of] = (shardText ?? "0/1").split("/").map(Number);
+        if (
+            !Number.isInteger(index) ||
+            !Number.isInteger(of) ||
+            index < 0 ||
+            index >= of ||
+            (shardText !== undefined && !heldOut)
+        ) {
+            throw new Error(
+                `BLADE_VERDICT_SEARCH_SHARD "${shardText}" is not <i>/<n> with 0 <= i < n on the held-out side`
+            );
+        }
         const selected = verdicts.filter((v) => !label || v.id.includes(label));
         const log = (row: ReturnType<typeof searchVerdict>) => {
             console.log(
@@ -219,12 +251,13 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
                   verdicts,
                   testPositionKeysOf(BLADE_SCENARIOS),
                   (v) => budgetOf(v.id),
-                  (v, budget) => log(searchVerdict(v, budget, playbook))
+                  (v, budget) => log(searchVerdict(v, budget, playbook)),
+                  { index, of }
               )
             : selected.map((verdict) =>
                   log(searchVerdict(verdict, budgetOf(verdict.id), playbook))
               );
-        const budgetLine = `registry entries at their own budget and seeds, locked verdicts at ${iterations} iterations × ${DEFAULT_SEEDS.length} seeds`;
+        const budgetLine = `registry entries at their own budget and seeds, locked verdicts at ${iterations} iterations × ${DEFAULT_SEEDS.length} seeds${of > 1 ? `; SHARD ${index}/${of} ONLY, not the whole held-out side` : ""}`;
         const agreement = heldOut
             ? formatHeldOutPickAgreement(
                   rows,

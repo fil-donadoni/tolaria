@@ -80,6 +80,33 @@ export function wilson(k: number, n: number): [number, number] {
     return [(100 * (c - h)) / d, (100 * (c + h)) / d];
 }
 
+/** The paired win rate (issue #13712): over the pairs decided in both arms,
+ *  the mean of (win with − win without) in points, and its 95% interval
+ *  (±1.96 standard errors of the pairs' differences). `null` interval under
+ *  two pairs. */
+export function pairedDifference(
+    pairs: readonly { with: "win" | "loss"; without: "win" | "loss" }[]
+): { n: number; points: number; interval: [number, number] | null } {
+    const diffs = pairs.map(
+        (p) => (p.with === "win" ? 1 : 0) - (p.without === "win" ? 1 : 0)
+    );
+    const n = diffs.length;
+    const m = mean(diffs);
+    if (n < 2) return { n, points: 100 * m, interval: null };
+    const variance = diffs.reduce((s, d) => s + (d - m) ** 2, 0) / (n - 1);
+    const half = 1.96 * Math.sqrt(variance / n);
+    return {
+        n,
+        points: 100 * m,
+        interval: [100 * (m - half), 100 * (m + half)],
+    };
+}
+
+/** A deck's row is indicative under this many decisions (issue #13712). */
+export const DECK_DECISIONS_READ = 150;
+
+const signed = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(1)}`;
+
 const pct = (k: number, n: number) =>
     n === 0 ? "—" : `${((100 * k) / n).toFixed(1)}%`;
 const frac = (k: number, n: number) => `${k}/${n} (${pct(k, n)})`;
@@ -283,6 +310,24 @@ export function formatPairedReport(input: {
         ),
         ""
     );
+    if (moved.length > 0) {
+        const pairs = new Map<string, number>();
+        for (const d of moved) {
+            const key = `${d.playbook?.ownClass ?? "—"} → ${d.decisionClass}`;
+            pairs.set(key, (pairs.get(key) ?? 0) + 1);
+        }
+        out.push(
+            "What a moved pick was and became (the Bot's own class → the class played):",
+            "",
+            ...table(
+                ["from → to", "moved"],
+                [...pairs.entries()]
+                    .sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1))
+                    .map(([k, n]) => [k, String(n)])
+            ),
+            ""
+        );
+    }
     const cuts = distanceBands(proposed.map((d) => d.playbook?.distance ?? 0));
     if (proposed.length > 0) {
         out.push(
@@ -407,6 +452,73 @@ export function formatPairedReport(input: {
         `Pairs whose result differs: ${flippedUp} won only with the Playbook, ${flippedDown} only without.`,
         ""
     );
+    const resultsOf = (g: (typeof decidedPairs)[number]) => ({
+        with: g.with.result as "win" | "loss",
+        without: g.without.result as "win" | "loss",
+    });
+    const diff = pairedDifference(decidedPairs.map(resultsOf));
+    out.push(
+        `Paired win rate, with − without: ${signed(diff.points)} points${diff.interval ? ` (95% interval ${signed(diff.interval[0])} to ${signed(diff.interval[1])})` : ""} over ${diff.n} pairs.`,
+        ""
+    );
+
+    // Per focus deck, a field round only.
+    const decks = [...new Set(withArm.map((g) => g.focus))].sort();
+    if (decks.length > 1) {
+        const rows = decks.map((deck) => {
+            const ds = withArm
+                .filter((g) => g.focus === deck)
+                .flatMap((g) => g.decisions);
+            return {
+                deck,
+                decisions: ds.length,
+                moved: ds.filter((d) => d.playbook?.moved).length,
+                pairs: decidedPairs
+                    .filter((g) => g.with.focus === deck)
+                    .map(resultsOf),
+            };
+        });
+        const read = rows.filter((r) => r.decisions >= DECK_DECISIONS_READ);
+        const rest = rows.filter((r) => r.decisions < DECK_DECISIONS_READ);
+        const line = (name: string, rs: typeof rows) => {
+            const pairs = rs.flatMap((r) => r.pairs);
+            const total = rs.reduce((s, r) => s + r.decisions, 0);
+            const won = (arm: "with" | "without") =>
+                pairs.filter((p) => p[arm] === "win").length;
+            return [
+                name,
+                String(total),
+                frac(
+                    rs.reduce((s, r) => s + r.moved, 0),
+                    total
+                ),
+                String(pairs.length),
+                `${won("with")}/${pairs.length}`,
+                `${won("without")}/${pairs.length}`,
+            ];
+        };
+        out.push(
+            `## Per deck (${DECK_DECISIONS_READ} decisions or more)`,
+            "",
+            ...table(
+                [
+                    "focus deck",
+                    "decisions",
+                    "moved",
+                    "pairs",
+                    "won with",
+                    "won without",
+                ],
+                [
+                    ...read.map((r) => line(r.deck, [r])),
+                    ...(rest.length > 0
+                        ? [line(`the other ${rest.length} decks`, rest)]
+                        : []),
+                ]
+            ),
+            ""
+        );
+    }
 
     // Wall-clock.
     const msWith = withArm.flatMap((g) => g.decisions.map((d) => d.ms));
