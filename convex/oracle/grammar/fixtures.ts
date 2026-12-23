@@ -50,6 +50,8 @@ const SEASON_OF_THE_BURROW_TEXT =
 const GORYOS_VENGEANCE_TEXT =
     "Return target legendary creature card from your graveyard to the battlefield. That creature gains haste. Exile it at the beginning of the next end step.\nSplice onto Arcane {2}{B} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
 
+const GREASEFANG_TEXT =
+    "At the beginning of combat on your turn, return target Vehicle card from your graveyard to the battlefield. It gains haste. Return it to its owner's hand at the beginning of your next end step.";
 const THROUGH_THE_BREACH_TEXT =
     "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
 
@@ -17797,6 +17799,82 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 cost: { mana: { X: 2, R: 2 } },
                 description: "Splice onto Arcane {2}{R}{R}",
             },
+        },
+    },
+    // CR 400.7j + CR 611.2a + CR 603.7a — "return target Vehicle card from your
+    // graveyard to the battlefield. It gains haste. Return it to its owner's
+    // hand at the beginning of your next end step." (issue #11596): the printed
+    // "It" names the returned card of any type (a Vehicle is no creature), the
+    // move binds it, the grant is indefinite and the delayed return captures
+    // it; "your next end step" is the next end step behind a head firing on
+    // the controller's own turn before it. Exhibits the bound-move form the
+    // canned smoke scenario cannot stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "0129ffe2-389f-4e05-8a04-96461bac39a5",
+            name: "Greasefang, Okiba Boss",
+            manaCost: "{1}{W}{B}",
+            typeLine: "Legendary Creature — Rat Pilot",
+            oracleText: GREASEFANG_TEXT,
+            power: "4",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Greasefang, Okiba Boss",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Rat", "Pilot"],
+            manaCost: { X: 1, W: 1, B: 1 },
+            power: 4,
+            toughness: 3,
+            oracleText: GREASEFANG_TEXT,
+            triggerDescriptors: [
+                {
+                    id: "greasefang-okiba-boss-trigger",
+                    oracleText: GREASEFANG_TEXT,
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    targetRequirement: {
+                        type: "card",
+                        count: 1,
+                        subtypeFilter: ["Vehicle"],
+                        zone: "graveyard",
+                        controller: "you",
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "battlefield",
+                            bind: "$that1",
+                        },
+                        {
+                            op: "grantAbility",
+                            target: { ref: "$that1" },
+                            ability: "haste",
+                        },
+                        {
+                            op: "delayedTrigger",
+                            timing: "next-end-step",
+                            oracleText:
+                                "Return it to its owner's hand at the beginning of your next end step.",
+                            capture: { $c: { ref: "$that1" } },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$c" },
+                                    to: "hand",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
         },
     },
     // CR 107.3 — "Look at twice X cards from the top of your
