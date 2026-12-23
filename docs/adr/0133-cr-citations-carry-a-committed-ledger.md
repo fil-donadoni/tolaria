@@ -2,6 +2,9 @@
 
 **Amended by ADR 0165 (2026-11-08, issue #8726):** §7 (shared files spread by order).
 
+**Amended 2026-12-23 (issue #14188, owner ruling on issue #14141):** a CR sync
+is carried across per rule, not per line (last section).
+
 **Status:** Accepted (2026-09-15, issue #3674). Amends ADR 0098. Amended
 2026-09-16 (issue #3697): the baseline shrinks by default and grows only
 through a recorded tokenizer widening — §4, §5 and the Amendment below.
@@ -209,3 +212,40 @@ the locks that matter, and both are semantic. What the licence does NOT
 follow is a scope change outside that file — un-exempting a file in
 `EXEMPT` uncovers its citations with no tokenizer change, and they are
 confirmed one line at a time.
+
+## Amendment — a CR sync is judged per rule (2026-12-23, issue #14188)
+
+§3 reopens every confirmed citation of a rule a `cr:sync` rewrites, and §5
+answers one line per call. The 2026-11-06 document inserts section 713, so
+most of chapter 7 moves down one. Measured on `f52a6caaee`: 4,069 confirmed
+sites reopen, 1,752 of them citing a rule whose text did not change, the rest
+citing a few dozen rules that did, often by one cross-reference. Rereading
+each line answers the wrong question: what changed is the rule, once.
+
+`cr:ledger migrate` runs after a `cr:sync`, in the same diff, and carries the
+tree and the ledger together:
+
+- **Identical text moves on its own.** A rule whose printed text is the same
+  under its new id, cross-references translated through the same map, says what
+  it said when the line was read. Its citations are renumbered and keep their
+  status, `confirmed` with the new hash.
+- **Changed text needs a judgement.** `cr:ledger judge <id> carry|reconfirm
+  --reason "…"` records one reader's comparison of the old and new text of ONE
+  rule in `data/cr/migration.json`. `carry` says the change cannot touch what
+  a citing line claims and keeps the confirmations; `reconfirm` reopens each
+  line. It is bound to the hashes of both texts, so it expires with either.
+  `migrate` writes nothing while one cited rule is unjudged.
+- **What it cannot read is left to a reader**, unrecorded and therefore red: a
+  rule no single rule replaces, and an elided range (`722.3a–c`) whose members
+  do not all move together.
+- **It runs once**, on sources identical to the merge-base's. A second pass
+  would read new ids as old ones and shift them again. On a moved base the
+  sources are restored and the command is run again; the judgements stand.
+- **The gate trusts no output of the command.** When the diff changes the CR
+  document, `cr:lint` derives the same plan from the merge-base tree and uses
+  its renumbered `baseline` set for the only-shrinks check (§4). An unjudged
+  rule leaves the merge-base's own set, so a renumbered `baseline` entry reds.
+
+The price: a wrong `carry` is wrong for every citation of that rule at once.
+The committed reason is what makes it findable. This is not a bulk `confirm`:
+nothing that was `baseline`, unrecorded or already drifted becomes `confirmed`.

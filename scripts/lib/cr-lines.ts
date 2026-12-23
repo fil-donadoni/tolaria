@@ -165,3 +165,13 @@ export function lineAt(logical: LogicalLine, offset: number): LogicalPart {
     }
     return at;
 }
+
+/** Where the character at `offset` of a logical line sits in `lineAt`'s raw line. */
+export function columnAt(logical: LogicalLine, offset: number): number {
+    const part = lineAt(logical, offset);
+    const marker =
+        part === logical.parts[0]
+            ? 0
+            : (part.raw.match(CONTINUATION_MARKER)?.[0].length ?? 0);
+    return offset - part.offset + marker;
+}

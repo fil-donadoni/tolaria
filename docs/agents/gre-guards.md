@@ -300,7 +300,11 @@ the tree; an edited line, an already-recorded citation and a `confirmed` entry
 turned back are never in it), and a
 stale entry. The report prints the rule under the line and names the one
 command that records a check, `bun run cr:ledger confirm <file>:<line>` — one
-line per call, no bulk form. `cr-cite-ok` does NOT exempt a line from the
+line per call, no bulk form. After a `cr:sync`, `bun run cr:ledger migrate`
+(before any other edit) renumbers the citations of every rule that only moved
+and carries their entries; a cited rule whose text changed is listed old/new
+and answered once with `cr:ledger judge <id> carry|reconfirm --reason "…"`
+(`data/cr/migration.json`, ADR 0133 § Amendment, issue #14188). `cr-cite-ok` does NOT exempt a line from the
 ledger (ADR 0133 §6: the ledger asks whether the line was read, not whether
 it is wrong); the exempt files are listed one by one. The tokenizer is the
 existence scan's own (`scanCitations`), the hashed text is what

@@ -60,7 +60,9 @@
  *     new key the merge-base tree does not make, so it is never in the set;
  *     a citation the merge-base ledger already recorded is never in it
  *     either, whatever its status — a widening cannot re-baseline, and
- *     cannot turn a `confirmed` entry back;
+ *     cannot turn a `confirmed` entry back. When the diff changes the CR
+ *     document itself, the base set is first renumbered through the migration
+ *     plan (`cr-migration.ts`), so a moved `baseline` entry is not a new one;
  *   - `stale`      — an entry matching no line in the tree, or recording more
  *     sites than the tree has. The recording command prunes these on every
  *     write, so a committed ledger that carries one was edited by something
@@ -118,11 +120,13 @@ export const EXEMPT = [
     "scripts/lib/cr-ledger.ts",
     "scripts/lib/cr-rules.ts",
     "scripts/lib/cr-lines.ts",
+    "scripts/lib/cr-migration.ts",
     "scripts/lib/cr-misattribution.ts",
     "scripts/lib/cr-audit.ts",
     "scripts/__tests__/cr-audit.test.ts",
     "scripts/__tests__/cr-citations.test.ts",
     "scripts/__tests__/cr-citation-ledger.test.ts",
+    "scripts/__tests__/cr-migration.test.ts",
     "scripts/__tests__/cr-keyword-citations.test.ts",
     "scripts/__tests__/cr-118-4-life-payment.test.ts",
     "scripts/__tests__/cr-616-1-subrule-citations.test.ts",
@@ -142,7 +146,14 @@ export type LedgerEntry = {
 export type Ledger = { generator: string; entries: LedgerEntry[] };
 
 /** One citation the existence scan saw: where, which id, the raw line. */
-export type Citation = { file: string; line: number; id: string; text: string };
+export type Citation = {
+    file: string;
+    line: number;
+    /** 0-based offset of the id in `text`. */
+    column: number;
+    id: string;
+    text: string;
+};
 
 export type Site = { file: string; line: number };
 

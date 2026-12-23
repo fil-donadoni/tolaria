@@ -507,6 +507,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         why: "prose a person wrote: the corpus's credit and usage terms",
     },
     {
+        pattern: "data/cr/migration.json",
+        kind: "human-input",
+        why: "each row is a reader's judgement on a reworded rule (`cr:ledger judge` records it, ADR 0133)",
+    },
+    {
         pattern: "data/oracle-retirements.json",
         kind: "human-input",
         why: "each retirement is a decision (`oracle:retire` records it); a conflict is a judgement call",
