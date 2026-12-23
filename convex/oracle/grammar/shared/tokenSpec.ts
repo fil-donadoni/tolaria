@@ -273,10 +273,8 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
         if (x !== null) {
             const token = readToken(x[1]!, x[2]!, x[3]!, undefined);
             if (typeof token === "string") return fail(token, span);
-            // No corpus card prints an X-count artifact token in this shape,
-            // so no fixture pins it: refused, not read by leakage.
-            if (token.artifact)
-                return fail('"artifact" is not read on an X-count token', span);
+            // CR 205.2a — an artifact token reads here too (Deliver from
+            // Chaos's "X 1/1 colorless Borg artifact creature tokens").
             return ok({
                 count: { kind: "mana-value-of-that" as const, noun: x[4]! },
                 token,
@@ -291,8 +289,8 @@ export const createTokenRule: Rule<CreateTokenIR> = rule<CreateTokenIR>(
                 announced[4]
             );
             if (typeof token === "string") return fail(token, span);
-            // As the where-X form: no corpus card prints an X-count
-            // artifact token, so none is read.
+            // No corpus card prints an announced-X artifact token, so no
+            // fixture pins it: refused, not read by leakage.
             if (token.artifact)
                 return fail('"artifact" is not read on an X-count token', span);
             return ok({ count: { kind: "announced-x" as const }, token });

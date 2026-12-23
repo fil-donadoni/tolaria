@@ -10277,7 +10277,7 @@ function lowerCreateToken(
             `"that ${count.noun}" names no object acted on before it (CR 608.2h)`
         );
     const type = actedOn.requirement.type;
-    if (typeof type !== "string" || type.toLowerCase() !== count.noun)
+    if (!namesActedOnObject(count.noun, actedOn.requirement))
         return unlowerable(
             `"that ${count.noun}" is not the ${JSON.stringify(type)} acted on before it`
         );
@@ -10285,6 +10285,33 @@ function lowerCreateToken(
     actedOn.op.bind = bind;
     op.count = { ref: `${bind}.manaValue` };
     return lowered([op]);
+}
+
+/**
+ * Whether "that <noun>" names the one object the sentence before acted on.
+ * A type word must BE the announced type. "That permanent" is the umbrella
+ * noun (CR 110.1): it names one object on the battlefield whose every
+ * announced type is a permanent type (Deliver from Chaos's "target artifact
+ * or creature"), because `bind` snapshots exactly one object.
+ */
+function namesActedOnObject(
+    noun: string,
+    requirement: TargetRequirement
+): boolean {
+    if (
+        typeof requirement.type === "string" &&
+        requirement.type.toLowerCase() === noun
+    )
+        return true;
+    if (noun !== "permanent") return false;
+    const types = announcedTypes(requirement);
+    return (
+        types.length > 0 &&
+        types.every((one) => ACTED_ON_PERMANENT_TYPES.has(one)) &&
+        (requirement.zone === undefined ||
+            requirement.zone === "battlefield") &&
+        requirement.count === 1
+    );
 }
 
 /**
