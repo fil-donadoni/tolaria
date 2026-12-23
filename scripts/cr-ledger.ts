@@ -85,6 +85,7 @@ import {
     JUDGEMENTS_PATH,
     judgementHolds,
     makeJudgement,
+    movedMentions,
     planMigration,
     serializeJudgements,
     type ByHand,
@@ -400,14 +401,14 @@ function cmdMigrate(args: string[]): number {
         return 1;
     }
     const sources = readSources(ROOT);
-    const plan = planMigration({
+    const tree = {
         sources,
         citations: scanCitations(sources, knownRuleIds()).citations,
-        ledger: base.ledger,
         oldRules,
         newRules,
         judgements: readJudgements(),
-    });
+    };
+    const plan = planMigration({ ...tree, ledger: base.ledger });
     const kept = plan.ledger.entries.length;
     console.log(
         `${plan.renumbered} citations renumbered in ${plan.rewritten.length} files; ` +
@@ -430,7 +431,10 @@ function cmdMigrate(args: string[]): number {
         writeLedger(plan.ledger);
     }
     printByHand("citations left for a reader", plan.byHand);
-    printByHand("moved ids outside a citation, not rewritten", plan.mentions);
+    printByHand(
+        "moved ids outside a citation, not rewritten",
+        movedMentions(tree)
+    );
     console.log(
         planOnly
             ? "\n--plan: nothing was written"

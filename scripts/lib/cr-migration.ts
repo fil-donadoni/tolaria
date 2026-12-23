@@ -327,8 +327,6 @@ export type MigrationPlan = {
     ledger: Ledger;
     renumbered: number;
     byHand: ByHand[];
-    /** Moved ids on lines the scan does not read as citations. */
-    mentions: ByHand[];
 };
 
 type Outcome = "confirmed" | "baseline" | "open";
@@ -349,7 +347,6 @@ export function planMigration(input: {
 }): MigrationPlan {
     const { oldRules, newRules } = input;
     const oldIds = new Set(oldRules.map((r) => r.id));
-    const newIds = new Set(newRules.map((r) => r.id));
     const { map, fate, guess } = ruleFates(input);
     const owned = input.citations.filter((c) => !isExempt(c.file));
 
@@ -384,9 +381,6 @@ export function planMigration(input: {
     };
 
     const byHand: ByHand[] = [];
-    const placed = new Set<string>();
-    const place = (c: { file: string; line: number }, column: number) =>
-        `${c.file}\0${c.line}\0${column}`;
     /** `file\0line` → the replacements on that physical line. */
     const edits = new Map<
         string,
@@ -394,7 +388,6 @@ export function planMigration(input: {
     >();
     const kept: { c: Citation; to: string; fate: Fate }[] = [];
     for (const c of input.citations) {
-        placed.add(place(c, c.column));
         const f = fate(c.id);
         const hand = (why: string) =>
             byHand.push({ file: c.file, line: c.line, id: c.id, why });
@@ -453,35 +446,12 @@ export function planMigration(input: {
                 .join("\n"),
         }));
 
-    const mentions: ByHand[] = [];
-    for (const { file, text } of input.sources) {
-        text.split("\n").forEach((raw, i) => {
-            for (const m of raw.matchAll(/(?<![\w.])\d{3}\.\d+[a-z]{0,2}\b/g)) {
-                const [id] = m;
-                if (
-                    !oldIds.has(id) ||
-                    placed.has(place({ file, line: i + 1 }, m.index))
-                )
-                    continue;
-                const to = newIdOf(id);
-                if (to === id || (to === null && newIds.has(id))) continue;
-                mentions.push({
-                    file,
-                    line: i + 1,
-                    id,
-                    why: `now ${to ?? "no single rule"}`,
-                });
-            }
-        });
-    }
-
     return {
         unjudged: [...unjudged.values()].sort((a, b) => b.sites - a.sites),
         rewritten,
         ledger: carryLedger(input.ledger, kept, rewrite, oldRules, newRules),
         renumbered: [...edits.values()].reduce((n, e) => n + e.length, 0),
         byHand,
-        mentions,
     };
 }
 
@@ -543,4 +513,45 @@ function carryLedger(
         ...ledger,
         entries: [...next.values()].filter((e): e is LedgerEntry => e !== null),
     };
+}
+
+/**
+ * Moved ids the scan does not read as citations (`rule: "722.3a"`, a bare id
+ * on a line with no prefix). No ledger covers them and some are not rules at
+ * all, so they are only listed. Beside the plan, not in it: `cr:lint` derives
+ * the plan and has no use for this walk of every source.
+ */
+export function movedMentions(input: {
+    sources: Source[];
+    citations: Citation[];
+    oldRules: Rule[];
+    newRules: Rule[];
+    judgements: Judgement[];
+}): ByHand[] {
+    const { map, fate } = ruleFates(input);
+    const newIds = new Set(input.newRules.map((r) => r.id));
+    const moved = new Map<string, string>();
+    for (const { id } of input.oldRules) {
+        const to = map.get(id) ?? fate(id)?.to ?? null;
+        if (to === null ? !newIds.has(id) : to !== id)
+            moved.set(id, to ?? "no single rule");
+    }
+    const place = (file: string, line: number, column: number) =>
+        `${file}\0${line}\0${column}`;
+    const cited = new Set(
+        input.citations.map((c) => place(c.file, c.line, c.column))
+    );
+    const mentions: ByHand[] = [];
+    for (const { file, text } of input.sources) {
+        for (const m of text.matchAll(/\b\d{3}\.\d+[a-z]{0,2}\b/g)) {
+            const to = moved.get(m[0]);
+            if (to === undefined || /[\w.]/.test(text[m.index - 1] ?? ""))
+                continue;
+            const before = text.slice(0, m.index).split("\n");
+            const line = before.length;
+            if (cited.has(place(file, line, before[line - 1].length))) continue;
+            mentions.push({ file, line, id: m[0], why: `now ${to}` });
+        }
+    }
+    return mentions;
 }

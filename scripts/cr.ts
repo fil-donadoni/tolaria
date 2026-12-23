@@ -214,6 +214,7 @@ async function cmdSync(): Promise<number> {
         [
             `CR updated ${vendored.effectiveDate} → ${latest.effectiveDate}.`,
             `Diff the two documents and re-verify every mechanic the changes touch.`,
+            `Then carry the citations: \`bun run cr:ledger migrate\`, before any other edit.`,
         ].join("\n")
     );
     return 0;

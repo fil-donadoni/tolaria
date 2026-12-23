@@ -11,6 +11,7 @@ import {
 import {
     judgementHolds,
     makeJudgement,
+    movedMentions,
     parseJudgements,
     planMigration,
     ruleMap,
@@ -202,6 +203,12 @@ describe("planMigration", () => {
         expect(split.byHand).toMatchObject([{ line: 1, id: "713.2" }]);
     });
 
+    it("does not move a slash list whose shorthand names another section", () => {
+        const { rewritten, byHand } = plan(`// ${CR} 714/713`);
+        expect(rewritten).toEqual([]);
+        expect(byHand).toMatchObject([{ id: "714" }]);
+    });
+
     it("leaves a dropped rule's line to a reader", () => {
         const text = `// ${CR} 713.3`;
         expect(plan(text).unjudged).toMatchObject([{ id: "713.3", to: null }]);
@@ -214,9 +221,22 @@ describe("planMigration", () => {
     });
 
     it("reports, and does not touch, moved ids it does not own", () => {
-        const mention = plan(`const rule = "713.1a";`, emptyLedger());
-        expect(mention.rewritten).toEqual([]);
-        expect(mention.mentions).toMatchObject([{ line: 1, id: "713.1a" }]);
+        const text = `// ${CR} 713.1a\nconst rule = "713.1a", kept = "100.1";`;
+        const mentions = movedMentions({
+            ...scan(text),
+            oldRules: OLD,
+            newRules: NEW,
+            judgements: [],
+        });
+        expect(mentions).toEqual([
+            {
+                file: "convex/a.ts",
+                line: 2,
+                id: "713.1a",
+                why: "now 714.1a",
+            },
+        ]);
+        expect(plan(text).rewritten[0].text).toContain(`"713.1a"`);
         const exempt = plan(
             `${CR} 713.1a`,
             emptyLedger(),
