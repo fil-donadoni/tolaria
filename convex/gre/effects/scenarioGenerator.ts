@@ -4956,7 +4956,9 @@ type PermanentPickType = (typeof PERMANENT_PICK_TYPES)[number];
 
 /** The card type a permanent pick's filter admits candidates of: an
  *  unfiltered pick's is the filler's (a creature), a `{ type }` filter naming
- *  one permanent type its own. Undefined for any other filter. */
+ *  one permanent type its own, and a `{ type }` list ("an artifact or
+ *  creature" — the interpreter admits a card of ANY listed type) the first
+ *  listed one a candidate can be built as. Undefined for any other filter. */
 function permanentPickType(
     filter: ChoiceOp["filter"]
 ): PermanentPickType | undefined {
@@ -4972,7 +4974,10 @@ function permanentPickType(
         return "Creature";
     if (!holdsOnlyKeys(filter, ["type"])) return undefined;
     const type = (filter as { type?: unknown }).type;
-    return PERMANENT_PICK_TYPES.find((candidate) => candidate === type);
+    const listed: readonly unknown[] = Array.isArray(type) ? type : [type];
+    return listed.find((t): t is PermanentPickType =>
+        PERMANENT_PICK_TYPES.some((candidate) => candidate === t)
+    );
 }
 
 /** How many permanents the canned answer picks out of a pick's count, or
@@ -14199,26 +14204,54 @@ function operandsReadAsBuilt(
     );
 }
 
-/** CR 608.2h — the bindings a top-level `sacrifice` of a `choice`'s picks
- *  gives the permanent it sacrificed, each with the choice's own binding: what
- *  the canned answer to that choice decides. */
+/** CR 608.2h — the bindings a `sacrifice` of a `choice`'s picks gives the
+ *  permanent it sacrificed, each with the choice's own binding: what the
+ *  canned answer to that choice decides. Read at the top level and through
+ *  `if` bodies (`reachableIfs`' reach): a "you may" branch the run answers
+ *  flattens to the same top-level sequence. */
 function sacrificedPickBindings(
     effects: readonly EffectOp[]
 ): ReadonlyMap<string, string> {
     const chosen = new Set<string>();
     const found = new Map<string, string>();
-    for (let i = 0; i < effects.length; i++) {
-        const op = effects[i]!;
-        if (op.op === "choice") chosen.add(op.bind);
-        if (
-            op.op === "sacrifice" &&
-            op.bind !== undefined &&
-            op.permanents !== undefined &&
-            chosen.has(op.permanents.ref)
-        )
-            found.set(op.bind, op.permanents.ref);
-    }
+    const walk = (ops: readonly EffectOp[]): void => {
+        for (let i = 0; i < ops.length; i++) {
+            const op = ops[i]!;
+            if (op.op === "choice") chosen.add(op.bind);
+            if (
+                op.op === "sacrifice" &&
+                op.bind !== undefined &&
+                op.permanents !== undefined &&
+                chosen.has(op.permanents.ref)
+            )
+                found.set(op.bind, op.permanents.ref);
+            if (op.op === "if") {
+                walk(op.then);
+                walk(op.else ?? []);
+            }
+        }
+    };
+    walk(effects);
     return found;
+}
+
+/** "Sacrifice a creature. If you do, <body>" (CR 608.2c): the choice binding
+ *  an `if` asks of a sacrificed pick when it asks only whether the sacrifice
+ *  took anything — `boundMatchesFilter` with an empty filter; undefined for
+ *  any other predicate. */
+function sacrificedAnyRead(
+    predicate: EffectPredicate,
+    sacrificed: ReadonlyMap<string, string>
+): { readonly pick: string } | undefined {
+    if (
+        !("boundMatchesFilter" in predicate) ||
+        !holdsOnlyKeys(predicate, ["boundMatchesFilter", "filter"]) ||
+        !holdsOnlyKeys(predicate.boundMatchesFilter, ["ref"]) ||
+        Object.keys(predicate.filter).length !== 0
+    )
+        return undefined;
+    const pick = sacrificed.get(predicate.boundMatchesFilter.ref);
+    return pick === undefined ? undefined : { pick };
 }
 
 /** "If you sacrifice an Island this way": the choice binding and the one
@@ -14332,6 +14365,8 @@ function isBranchPredicate(
 ): boolean {
     if ("targetIsAnother" in predicate) return true;
     if (askedPickRead(predicate, reads) !== undefined) return true;
+    if (sacrificedAnyRead(predicate, reads.sacrificed) !== undefined)
+        return true;
     const read = bindingRead(predicate);
     if (read !== undefined) return answered.has(read.binding);
     if ("left" in predicate && "right" in predicate)
@@ -14528,6 +14563,19 @@ function branchPredicateHolds(
             answer.playerId
         ).battlefield.find((card) => card.id === answer.picks[0]);
         return picked?.subtypes.includes(asked.subtype) ?? null;
+    }
+    const took = sacrificedAnyRead(predicate, reads.sacrificed);
+    if (took !== undefined) {
+        // CR 701.21a — the canned pick is a permanent its chooser controls,
+        // so the sacrifice takes it: the predicate holds when the pick is on
+        // the board the run was built with.
+        const answer = scenario.choiceAnswers?.[took.pick];
+        if (answer === undefined) return null;
+        const onBoard = findPlayer(
+            scenario.state,
+            answer.playerId
+        ).battlefield.some((card) => card.id === answer.picks[0]);
+        return onBoard ? true : null;
     }
     // CR 608.2d — "if you do": the canned controller's answer to the costless
     // `mayPay` that bound it; a binding the scenario did not answer is
@@ -14803,13 +14851,19 @@ export function planSmokeBranches(
 
     const pickSubtypes = new Set<string>();
     let asksMilledPick = false;
+    let asksSacrificedPick = false;
     for (let i = 0; i < ifs.length; i++) {
         const predicate = ifs[i]!.predicate;
         const asked = askedPickRead(predicate, pickReads);
         if (asked !== undefined) pickSubtypes.add(asked.subtype);
+        if (sacrificedAnyRead(predicate, pickReads.sacrificed) !== undefined)
+            asksSacrificedPick = true;
         if (movedMilledSubtypeRead(predicate, pickReads.movedMilled))
             asksMilledPick = true;
     }
+    // A predicate asking anything of a sacrificed pick lets the plan take the
+    // `sacrifice`'s `bind` (`analysePickSacrifice`).
+    const asksPick = pickSubtypes.size > 0 || asksSacrificedPick;
     const worldList = branchWorlds(kickerIdsRead(ifs), seedings, [
         ...pickSubtypes,
     ]);
@@ -14859,9 +14913,7 @@ export function planSmokeBranches(
                             announcedSpell,
                             announcedController,
                             seededCounts,
-                            pickSubtypes.size > 0
-                                ? { subtype: pickSubtype }
-                                : undefined
+                            asksPick ? { subtype: pickSubtype } : undefined
                         ),
                     (predicate, scenario) =>
                         branchPredicateHolds(
@@ -14904,7 +14956,7 @@ export function planSmokeBranches(
                 announcedSpell,
                 announcedController,
                 seededCounts,
-                pickSubtypes.size > 0 ? { subtype: pickSubtype } : undefined
+                asksPick ? { subtype: pickSubtype } : undefined
             );
             if (plan.kind === "skip") {
                 // Every reason the branch plan skipped, each still naming its
