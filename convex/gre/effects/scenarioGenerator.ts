@@ -1334,6 +1334,11 @@ interface Requirements {
      *  the refs a chosen-source prevention shield may read as its `source`
      *  without a card-dependent skip (`isChosenSourceShieldSource`). */
     pickSourceBindings: Set<string>;
+    /** The bindings of the script's `moveZone`s of `$source`
+     *  (`analyseMoveZone`): an "if you do" gate over one asks only whether the
+     *  move happened, which the move's own analysis already decides
+     *  (`isSourceMoveGate`). */
+    sourceMoveBindings: Set<string>;
     /** The script's `mill` Ops, whose `bindAll` bindings are the refs a
      *  land-inclusive graveyard play grant may name as its `card` without a
      *  card-dependent skip (`isMilledCardGrant`). */
@@ -1422,6 +1427,26 @@ function isChosenSourceShieldSource(
         (op.mode === "next-from-source" ||
             op.mode === "all-from-chosen-source") &&
         req.pickSourceBindings.has(op.source.ref)
+    );
+}
+
+/** CR 608.2c — "you may exile it. If you do, <body>": an `else`-less `if`
+ *  whose predicate asks only whether the binding of a PRECEDING `moveZone` of
+ *  `$source` holds anything (`boundMatchesFilter` with an empty filter). Its
+ *  truth is the move's outcome: where the canned run models the move the
+ *  branch planner replaces the gate by its body
+ *  (`flattenNestedSacrificeGates`), and where it does not the move raises its
+ *  own skip. So the ref is not a runtime binding of its own. A binding from
+ *  any other Op, a filter or an `else` stays walked, fail-closed. */
+function isSourceMoveGate(op: EffectOp, req: Requirements): boolean {
+    if (op.op !== "if" || op.else !== undefined) return false;
+    const p = op.predicate;
+    return (
+        "boundMatchesFilter" in p &&
+        holdsOnlyKeys(p, ["boundMatchesFilter", "filter"]) &&
+        holdsOnlyKeys(p.boundMatchesFilter, ["ref"]) &&
+        Object.keys(p.filter).length === 0 &&
+        req.sourceMoveBindings.has(p.boundMatchesFilter.ref)
     );
 }
 
@@ -1750,6 +1775,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         // `$source` there is not a subject the canned scenario must seed.
         if (op.op === "delayedTrigger" && key === "capture") continue;
         if (isChosenSourceShieldSource(op, key, req)) continue;
+        if (key === "predicate" && isSourceMoveGate(op, req)) continue;
         if (isMilledCardGrant(op, key, req)) continue;
         if (key === "candidates" && isMilledPickChoice(op, req)) continue;
         if (key === "cards" && isMilledPickMove(op, req)) continue;
@@ -4430,6 +4456,14 @@ function analyseSelectAtRandom(op: SelectAtRandomOp, req: Requirements): void {
  *  out of the zone the host's requirement names (`isModelledSlotMove`). Every
  *  other form keeps the Op's skip. */
 function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
+    if (
+        "target" in op &&
+        typeof op.target === "object" &&
+        "ref" in op.target &&
+        isSourceRef(op.target) &&
+        op.bind !== undefined
+    )
+        req.sourceMoveBindings.add(op.bind);
     if (analyseZonePickMove(op, req)) return;
     if (isMilledPickMove(op, req)) {
         skipBecause(
@@ -4504,7 +4538,7 @@ const SOURCE_MOVE_SHAPES: Record<
     },
     graveyard: {
         keys: ["target", "to", "from", "tapped"],
-        to: new Set(["hand", "battlefield"]),
+        to: new Set(["hand", "battlefield", "exile"]),
     },
     hand: {
         keys: ["target", "to", "from", "tapped"],
@@ -13165,7 +13199,7 @@ function soleSourceSacrifice(effects: readonly EffectOp[]): SacrificeOp | null {
  */
 function flattenSacrificeGates(
     effects: readonly EffectOp[],
-    sacrifice: SacrificeOp
+    sacrifice: SacrificeOp | SourceMoveOp
 ): readonly EffectOp[] {
     const bind = sacrifice.bind;
     if (bind === undefined) return effects;
@@ -13186,10 +13220,48 @@ function flattenSacrificeGates(
     });
 }
 
+type SourceMoveOp = MoveZoneOp & { readonly bind: string };
+
+/** The `moveZone` of `$source` that binds what it moved, among `effects`
+ *  (one level), when there is exactly one: "you may exile it. If you do,
+ *  <body>" (CR 608.2c). Null otherwise. */
+function soleBoundSourceMove(
+    effects: readonly EffectOp[]
+): SourceMoveOp | null {
+    const found = effects.filter(
+        (op): op is SourceMoveOp =>
+            op.op === "moveZone" &&
+            "target" in op &&
+            typeof op.target === "object" &&
+            "ref" in op.target &&
+            isSourceRef(op.target) &&
+            op.bind !== undefined
+    );
+    return found.length === 1 ? found[0]! : null;
+}
+
+/** The `$source` move with its binding dropped, once a gate over it is
+ *  replaced by its body: the analysed copy then names no binding, and
+ *  `analyseSourceMove` models the move. Any OTHER read of the binding stays in
+ *  the analysed script and raises its own skip (a ref no seed answers), so the
+ *  plan never runs on a binding it dropped. */
+function dropGatedMoveBinding(
+    ops: readonly EffectOp[],
+    move: SourceMoveOp
+): readonly EffectOp[] {
+    const { bind: _bind, ...unbound } = move;
+    return ops.map((op) => (op === move ? (unbound as EffectOp) : op));
+}
+
 /**
  * "You may sacrifice this permanent. If you do, <body>" — the gate of
  * {@link flattenSacrificeGates}, found in whichever `if` branch holds the
- * source sacrifice rather than only at the top level. The branch planner
+ * source sacrifice rather than only at the top level. "When this creature
+ * dies, you may exile it. If you do, <body>" is the same gate over a
+ * `moveZone` of `$source` (`soleBoundSourceMove`): the canned run seeds the
+ * card where the move finds it, so the move happens and the gate holds; the
+ * move's binding is then dropped from the analysed copy
+ * (`dropGatedMoveBinding`), so `analyseSourceMove` models it. The branch planner
  * reads every reachable `if`, and a gate over the sacrifice's binding is not
  * a predicate it can decide, so the script would fall back to a skip; with
  * the gate replaced by its body, the enclosing branch (a costless "you may")
@@ -13204,8 +13276,12 @@ function flattenNestedSacrificeGates(
         return effects;
     const walk = (ops: readonly EffectOp[]): readonly EffectOp[] => {
         const sacrifice = soleSourceSacrifice(ops);
-        const here =
-            sacrifice === null ? ops : flattenSacrificeGates(ops, sacrifice);
+        const moved = sacrifice === null ? soleBoundSourceMove(ops) : null;
+        const consumed = sacrifice ?? moved;
+        let here =
+            consumed === null ? ops : flattenSacrificeGates(ops, consumed);
+        if (moved !== null && here !== ops)
+            here = dropGatedMoveBinding(here, moved);
         let changed = here !== ops;
         const out = here.map((op) => {
             if (op.op !== "if") return op;
@@ -13685,6 +13761,7 @@ function emptyRequirements(
         zonePicks: new Map(),
         exiledGraveyards: new Set(),
         pickSourceBindings: new Set(),
+        sourceMoveBindings: new Set(),
         milledOps: [],
         milledPickBindings: new Set(),
         pendingMills: new Map(),
