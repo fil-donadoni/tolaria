@@ -6,7 +6,8 @@
  * counterspell whose requirement narrows the spell — "artifact or enchantment"
  * (`spellTypeFilter`), "noncreature" (`spellExcludeTypeFilter`), "activated or
  * triggered ability" (`spellStackKind`), "that targets a land you control"
- * (`spellTargetsPermanentFilter`) — found no legal target, the engine refused
+ * (`spellTargetsPermanentFilter`), "with mana value 1 or less" (`mvFilter`),
+ * "white or black" (`colorFilterAny`) — found no legal target, the engine refused
  * a HUMAN the cast too, and the verdict read `position-unmodelled`: a limit of
  * the harness, never a fact about the Bot. The stack learns the shape instead,
  * the way `targetPose` does for a permanent target.
@@ -17,7 +18,9 @@
  */
 
 import { tryGetCardByName } from "../../cards/catalogue";
-import { hasInstantSpeed } from "../constants";
+import { getCardColors } from "../../cards/colors";
+import { hasInstantSpeed, manaValue } from "../constants";
+import { matchesMvFilter, resolveMvFilter } from "../targetFilters";
 import { expandedTriggeredAbilities } from "./botReachTriggers";
 import type {
     CardDefinition,
@@ -29,8 +32,9 @@ import type { ScenarioCard, ScenarioStackItem } from "../../debugScenarioSpec";
 /** The spell every position stacks by default, and the first choice for a
  *  requirement it already satisfies. */
 const BASE_SPELL = "Grizzly Bears";
-/** Stacked spells tried in order for a requirement on the spell's card types:
- *  a creature, a noncreature enchantment, an artifact creature. The
+/** Stacked spells tried in order for a requirement on the spell's own
+ *  characteristics (card types, mana value, colour): a creature, a noncreature
+ *  enchantment, an artifact creature, a one-mana instant, a blue creature. The
  *  enchantment is one a player counters: an anthem over the opponent's
  *  creatures. A defensive one (+0/+2 to untapped creatures) is worth less
  *  than the counter held, and the Bot rightly holds it once its rollout no
@@ -40,6 +44,7 @@ const SPELL_CANDIDATES = [
     "Glorious Anthem",
     "Ornithopter",
     "Lightning Bolt",
+    "Air Elemental",
 ] as const;
 /** The spell a counter that COMPENSATES the countered spell's controller is
  *  posed against ("Its controller creates a 2/2 blue Bird creature token with
@@ -121,14 +126,24 @@ function givesAnotherPlayerAToken(node: unknown): boolean {
     );
 }
 
-/** Does the named spell's card type line satisfy the requirement's filters? */
+/** Do the named spell's card types, mana value (CR 202.3) and colours
+ *  (CR 202.2) satisfy the requirement's filters? */
 function spellFits(name: string, req: TargetRequirement): boolean {
-    const types = tryGetCardByName(name)?.types ?? [];
+    const def = tryGetCardByName(name);
+    if (!def) return false;
     const wanted = asArray<CardType>(req.spellTypeFilter);
     const excluded = asArray<CardType>(req.spellExcludeTypeFilter);
+    const colors = getCardColors(def);
+    const anyColor = asArray(req.colorFilterAny);
+    const mv = manaValue(def.manaCost);
     return (
-        (wanted.length === 0 || wanted.some((t) => types.includes(t))) &&
-        !excluded.some((t) => types.includes(t))
+        (wanted.length === 0 || wanted.some((t) => def.types.includes(t))) &&
+        !excluded.some((t) => def.types.includes(t)) &&
+        (req.colorFilter === undefined || colors.includes(req.colorFilter)) &&
+        (anyColor.length === 0 || anyColor.some((c) => colors.includes(c))) &&
+        // The holder announces X (CR 601.2b), so a bound of X is read as the
+        // stacked spell's own mana value.
+        matchesMvFilter(resolveMvFilter(req.mvFilter, mv), mv)
     );
 }
 

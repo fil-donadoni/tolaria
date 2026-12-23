@@ -6,6 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
+import { getCardColors } from "../../../cards/colors";
+import { manaValue } from "../../constants";
 import { playBotReach } from "../botReach";
 import { stackPose } from "../botReachStack";
 
@@ -93,6 +95,38 @@ describe("stackPose", () => {
         ]);
     });
 
+    // CR 202.3 — "target spell with mana value 1 or less" / "mana value 2".
+    it.each([
+        ["Minor Misstep", 0, 1],
+        ["Spell Snare", 2, 2],
+    ])(
+        "stacks a spell whose mana value %s can name (CR 202.3)",
+        (name, min, max) => {
+            const pose = stackPose(getCardByName(name)!, "Island");
+            const mv = manaValue(getCardByName(pose!.stack[0]!.name)!.manaCost);
+            expect(mv).toBeGreaterThanOrEqual(min);
+            expect(mv).toBeLessThanOrEqual(max);
+        }
+    );
+
+    // CR 202.2 — "target white or black spell" / "target blue spell".
+    it.each([
+        ["Precise Redaction", ["W", "B"]],
+        ["Gainsay", ["U"]],
+    ])("stacks a spell of a colour %s can name (CR 202.2)", (name, wanted) => {
+        const pose = stackPose(getCardByName(name)!, "Island");
+        const colors = getCardColors(
+            getCardByName(pose!.stack[0]!.name)!
+        ) as string[];
+        expect(colors.some((c) => wanted.includes(c))).toBe(true);
+    });
+
+    // CR 202.3e — the holder announces X, so a bound of X narrows nothing.
+    it("keeps the plain creature spell for 'mana value X'", () => {
+        const pose = stackPose(getCardByName("Spell Blast")!, "Island");
+        expect(pose?.stack[0]).toMatchObject({ name: "Grizzly Bears" });
+    });
+
     it("poses nothing for a card with no spell target", () => {
         expect(stackPose(getCardByName("Lightning Bolt")!, "Mountain")).toBe(
             undefined
@@ -101,14 +135,18 @@ describe("stackPose", () => {
 });
 
 describe("playBotReach on narrowed counterspells", () => {
-    it.each(["Annul", "Force of Negation", "Spell Pierce"])(
-        "%s is posed and played",
-        (name) => {
-            expect(playBotReach(getCardByName(name)!)).toEqual({
-                outcome: "played",
-            });
-        }
-    );
+    it.each([
+        "Annul",
+        "Force of Negation",
+        "Spell Pierce",
+        "Minor Misstep",
+        "Precise Redaction",
+        "Gainsay",
+    ])("%s is posed and played", (name) => {
+        expect(playBotReach(getCardByName(name)!)).toEqual({
+            outcome: "played",
+        });
+    });
 
     // CR 113.1c — an ability on the stack is an object a counter can target.
     // The posed one destroys the holder's creature, so a player counters it.
