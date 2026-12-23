@@ -14022,17 +14022,33 @@ function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
         return [...op.then, ...(op.else ?? [])].some((inner) =>
             opMayChangeOperand(inner, operand)
         );
+    if (op.op === "forEach")
+        return op.effects.some((inner) => opMayChangeOperand(inner, operand));
     if (typeof operand === "number") return false;
+    // CR 613.4c — a pump modifies power and toughness only: it moves no card
+    // and changes no life total.
+    if (op.op === "pump") return false;
     if ("lifeTotal" in operand)
         return op.op !== "createToken" && op.op !== "draw";
     if (!("count" in operand)) return true;
     const { zone, filter } = operand.count;
+    // A single announced object moved off the battlefield or out of a
+    // graveyard: whether the count reads it is a fact of the built scenario,
+    // checked there by `targetedMovesSpareCounts`.
+    if (targetedMove(op) !== undefined) return false;
     switch (op.op) {
         case "gainLife":
         case "loseLife":
         case "choice":
             // CR 608.2d — a choice made on resolution; any move is its own Op.
             return false;
+        // CR 704.3 — a creature dealt lethal damage leaves only when
+        // state-based actions are next checked, after the resolution.
+        case "dealDamage":
+            return false;
+        // CR 701.9a — hand to graveyard.
+        case "discard":
+            return zone !== "battlefield";
         // CR 701.17a — library to graveyard.
         case "mill":
             return zone === "graveyard";
@@ -14055,6 +14071,104 @@ function opMayChangeOperand(op: EffectOp, operand: EffectValue): boolean {
         default:
             return true;
     }
+}
+
+/** One announced object an Op moves, and the zone it goes to: a `destroy`
+ *  (CR 701.8a — to its owner's graveyard),
+ *  an `exile` (CR 701.13a — to the exile zone),
+ *  or a `moveZone` of a target to any zone but the battlefield. Undefined for
+ *  any other shape. */
+function targetedMove(
+    op: EffectOp
+): { readonly slot: number; readonly to: string } | undefined {
+    if (op.op !== "destroy" && op.op !== "exile" && op.op !== "moveZone")
+        return undefined;
+    if (!("target" in op) || op.target === undefined) return undefined;
+    const selector = op.target as unknown;
+    if (
+        selector === null ||
+        typeof selector !== "object" ||
+        !holdsOnlyKeys(selector as Record<string, unknown>, ["target"]) ||
+        typeof (selector as { target?: unknown }).target !== "number"
+    )
+        return undefined;
+    const slot = (selector as { target: number }).target;
+    if (op.op === "destroy") return { slot, to: "graveyard" };
+    if (op.op === "exile") return { slot, to: "exile" };
+    if (op.op !== "moveZone" || !("to" in op) || op.to === "battlefield")
+        return undefined;
+    return { slot, to: op.to.startsWith("library") ? "library" : op.to };
+}
+
+/** The targeted moves `ops` perform, nested `if` branches and `forEach`
+ *  bodies included — the Ops `opMayChangeOperand` waved through on the
+ *  promise that the built scenario is checked. */
+function targetedMovesIn(
+    ops: readonly EffectOp[]
+): { readonly slot: number; readonly to: string }[] {
+    return ops.flatMap((op) => {
+        if (op.op === "if")
+            return targetedMovesIn([...op.then, ...(op.else ?? [])]);
+        if (op.op === "forEach") return targetedMovesIn(op.effects);
+        const move = targetedMove(op);
+        return move === undefined ? [] : [move];
+    });
+}
+
+/** Whether no targeted move run before a reached `if` takes an object out of,
+ *  or puts one into, a zone count that `if` reads (CR 608.2c — the count is
+ *  read when its sentence is performed). Read off the built scenario: the
+ *  announced object's zone, its controller or owner, and its kind. An object
+ *  the scenario does not seat where it can be found fails closed. */
+function targetedMovesSpareCounts(
+    effects: readonly EffectOp[],
+    reached: readonly IfOp[],
+    scenario: Scenario
+): boolean {
+    const players = scenario.state.players;
+    const locate = (id: string) => {
+        for (let i = 0; i < players.length; i++) {
+            const p = players[i]!;
+            const zones = [p.battlefield, p.graveyard, p.hand] as const;
+            for (let z = 0; z < zones.length; z++) {
+                const card = zones[z]!.find((c) => c.id === id);
+                if (card !== undefined) return card;
+            }
+        }
+        return undefined;
+    };
+    for (let i = 0; i < reached.length; i++) {
+        const target = reached[i]!;
+        const index = effects.indexOf(target);
+        if (index < 0) continue;
+        const moves = targetedMovesIn(effects.slice(0, index));
+        if (moves.length === 0) continue;
+        const counts = seedableOperandsRead([target]).flatMap((v) =>
+            typeof v !== "number" && "count" in v ? [v.count] : []
+        );
+        for (let j = 0; j < moves.length; j++) {
+            const { slot, to } = moves[j]!;
+            const id =
+                scenario.targetPermanentIds[slot] ??
+                scenario.targetGraveyardCardIds?.[slot];
+            const card = id === undefined ? undefined : locate(id);
+            if (card === undefined) return false;
+            for (let k = 0; k < counts.length; k++) {
+                const spec = counts[k]!;
+                const seat =
+                    spec.controller === "controller" ? CASTER_ID : OPPONENT_ID;
+                if (kindMatchesCountFilter(card, spec.filter) === false)
+                    continue;
+                const holder =
+                    card.zone === "battlefield"
+                        ? card.controllerId
+                        : card.ownerId;
+                if (card.zone === spec.zone && holder === seat) return false;
+                if (to === spec.zone && card.ownerId === seat) return false;
+            }
+        }
+    }
+    return true;
 }
 
 /** Whether every seedable operand `target` reads is still what the scenario
@@ -14600,6 +14714,15 @@ export function planSmokeBranches(
                             reason: `branch [${key}] — ${skip.reason}`,
                         }))
                     );
+                break;
+            }
+            if (!targetedMovesSpareCounts(effects, reached, plan.scenario)) {
+                skips.set(key, [
+                    {
+                        code: "runtime-branch",
+                        reason: `branch [${key}] — an earlier Op moves an announced object a predicate's count reads`,
+                    },
+                ]);
                 break;
             }
             // The decisions were guessed off the operand scenario; the final
