@@ -84,11 +84,8 @@ export function crewAbility(args: {
     /** Vehicle card name — namespaces the generated ability id. */
     name: string;
     n: number;
-    /** Absent for a Vehicle whose P/T is a characteristic-defining ability
-     *  (CR 604.3): the animation then sets no base P/T, so the CDA keeps
-     *  defining it (CR 613.4a). */
-    power?: number;
-    toughness?: number;
+    power: number;
+    toughness: number;
 }): ActivatedAbility {
     return {
         id: `${slugify(args.name)}-crew`,
@@ -116,10 +113,8 @@ export function crewAbility(args: {
             {
                 op: "animate",
                 target: { ref: "$source" },
-                ...(args.power !== undefined ? { power: args.power } : {}),
-                ...(args.toughness !== undefined
-                    ? { toughness: args.toughness }
-                    : {}),
+                power: args.power,
+                toughness: args.toughness,
                 duration: { phase: "end-of-turn" },
             },
         ],
@@ -221,10 +216,6 @@ export interface VehicleSpec {
      *  but declared here and used verbatim by the crew animation). */
     power: number;
     toughness: number;
-    /** `true` when a `pt-cda` static effect defines the P/T (printed `*`):
-     *  `power`/`toughness` stay the 0 placeholders the definition needs, and the
-     *  crew animation sets no base P/T over the CDA. */
-    ptIsCda?: boolean;
     /** N in "Crew N" (CR 702.122a). */
     crew: number;
     supertypes?: CardSupertype[];
@@ -275,9 +266,8 @@ export function makeVehicle(spec: VehicleSpec): CardDefinition {
             crewAbility({
                 name: spec.name,
                 n: spec.crew,
-                ...(spec.ptIsCda
-                    ? {}
-                    : { power: spec.power, toughness: spec.toughness }),
+                power: spec.power,
+                toughness: spec.toughness,
             }),
         ]),
         ...(spec.aiValue !== undefined ? { aiValue: spec.aiValue } : {}),
