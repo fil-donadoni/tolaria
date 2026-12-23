@@ -19,10 +19,16 @@
 // server-only runtime code, same pattern as `src/types/game.ts`.
 import type {
     DensityPreference,
+    EffectsPreference,
     MotionPreference,
     PreviewPreference,
 } from "@convex/userSettings";
-export type { DensityPreference, MotionPreference, PreviewPreference };
+export type {
+    DensityPreference,
+    EffectsPreference,
+    MotionPreference,
+    PreviewPreference,
+};
 
 export const DENSITY_PREFERENCE_OPTIONS: readonly {
     value: DensityPreference;
@@ -61,7 +67,23 @@ export const MOTION_PREFERENCE_OPTIONS: readonly {
         label: "Reduced",
         description: "Always collapse animation, regardless of the OS.",
     },
+    {
+        value: "fast",
+        label: "Fast",
+        description: "Halve the duration of interface transitions and glows.",
+    },
 ];
+
+export const EFFECTS_PREFERENCE_OPTIONS: readonly {
+    value: EffectsPreference;
+    label: string;
+}[] = [
+    { value: "on", label: "On" },
+    { value: "off", label: "Off" },
+];
+
+/** Decorative layers stay, exactly as before the preference existed. */
+export const DEFAULT_EFFECTS_PREFERENCE: EffectsPreference = "on";
 
 export const PREVIEW_PREFERENCE_OPTIONS: readonly {
     value: PreviewPreference;
@@ -102,8 +124,10 @@ export const DEFAULT_AUTO_ORDER_PROMPTS = false;
 export function applyDocumentPreferences(
     root: Pick<HTMLElement, "dataset">,
     density: DensityPreference,
-    motion: MotionPreference
+    motion: MotionPreference,
+    effects: EffectsPreference = DEFAULT_EFFECTS_PREFERENCE
 ): void {
     root.dataset.density = density;
     root.dataset.motion = motion;
+    root.dataset.effects = effects;
 }

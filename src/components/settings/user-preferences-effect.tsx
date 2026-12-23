@@ -4,11 +4,13 @@ import { applyDocumentPreferences } from "~/lib/user-preferences";
 import { setPreviewPreferenceDefault } from "~/lib/preview-preference-store";
 import { setHotkeyOverrides } from "~/lib/hotkeys";
 import { setMotionPreference } from "~/lib/motion-allowed";
+import { setEffectsPreference } from "~/lib/effects-allowed";
 
 /**
  * Renders nothing. Publishes the signed-in user's Settings (issue #2595) to
  * the two mechanisms their consumers read:
- *  - density/motion onto `<html>` as `[data-density]`/`[data-motion]` — the
+ *  - density/motion/effects onto `<html>` as `[data-density]`/`[data-motion]`/
+ *    `[data-effects]` (issue #7428) — the
  *    CSS layer `src/index.css` reads (`applyDocumentPreferences`).
  *  - the motion preference into `~/lib/motion-allowed`, which
  *    `useMotionAllowed` (issue #11672) combines with the OS setting — the
@@ -29,13 +31,19 @@ import { setMotionPreference } from "~/lib/motion-allowed";
  * writes into.
  */
 export default function UserPreferencesEffect() {
-    const { density, motion, previewPreference, hotkeys } =
+    const { density, motion, effects, previewPreference, hotkeys } =
         useUserPreferences();
 
     useEffect(() => {
-        applyDocumentPreferences(document.documentElement, density, motion);
+        applyDocumentPreferences(
+            document.documentElement,
+            density,
+            motion,
+            effects
+        );
         setMotionPreference(motion);
-    }, [density, motion]);
+        setEffectsPreference(effects);
+    }, [density, motion, effects]);
 
     useEffect(() => {
         setPreviewPreferenceDefault(previewPreference);

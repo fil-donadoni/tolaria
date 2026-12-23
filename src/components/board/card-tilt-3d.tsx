@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { CARD_TILT } from "~/lib/board-motion";
 import { cardTiltFrame } from "~/lib/card-tilt-frame";
+import { useEffectsAllowed } from "~/hooks/useEffectsAllowed";
 
 /** Engages the tilt: perspective on the root (what projects the inner
  *  element's `rotateX`/`rotateY`/`translateZ`) + a compositor hint on the inner
@@ -99,7 +100,10 @@ export default function CardTilt3D({
     visualRotationDeg = 0,
 }: CardTilt3DProps) {
     const reduceMotion = useReducedMotion();
-    const inert = reduceMotion || suppressTilt;
+    // Tilt + glare are decoration: Settings → Effects Off renders them inert
+    // (issue #7428).
+    const effectsAllowed = useEffectsAllowed();
+    const inert = reduceMotion || suppressTilt || !effectsAllowed;
     const rootRef = useRef<HTMLDivElement>(null);
     const innerRef = useRef<HTMLDivElement>(null);
     const glareRef = useRef<HTMLDivElement>(null);

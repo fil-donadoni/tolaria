@@ -1966,7 +1966,16 @@ export default defineSchema({
                 v.literal("roomy")
             )
         ),
-        motion: v.optional(v.union(v.literal("system"), v.literal("reduced"))),
+        motion: v.optional(
+            v.union(
+                v.literal("system"),
+                v.literal("reduced"),
+                v.literal("fast")
+            )
+        ),
+        // Decorative layers (card tilt, arrival glow) on/off (issue #7428).
+        // Absent = "on"; never gates a state-bearing animation.
+        effects: v.optional(v.union(v.literal("on"), v.literal("off"))),
         // Oracle/Printed default for `CardPreviewBody` (issue #2595). Manual
         // Game forces `"printed"` and hides the toggle regardless of this
         // value — unrelated to the user's general preference.
