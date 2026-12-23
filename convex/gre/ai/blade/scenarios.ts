@@ -15926,6 +15926,43 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #4781, position B of the damage-sweep pair: the mirror of A. Every body the damage kills is the Bot's and the opponent's Craw Wurm survives it, so the net worth is below zero and the card in hand is floored at nothing — casting it only clears the Bot's own board.",
     },
     {
+        label: "damage sweep: holds Earthquake when every creature it hits is the Bot's and the opponent's are all flyers",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Earthquake", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                {
+                    name: "Llanowar Elves",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 5 },
+                {
+                    name: "Serra Angel",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 6,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { mustNot: [{ kind: "cast-spell", card: "Earthquake" }] },
+        note: "Issue #13678. A sweep whose filter, not its amount, spares the opponent: every creature without flying is the Bot's, both of the opponent's are flyers, and the player damage is the same on both sides at equal life. The Bot's bodies are 1/1s, so any X of at least 1 kills only the Bot's own board and the cast is never right; holding, or any other line, is. Green when written: no Bot change.",
+    },
+    {
         label: "bounce sweep: casts Hibernation when the opponent's green board outweighs its mana",
         classification: {
             kind: "conditional",
