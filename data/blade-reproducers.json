@@ -5228,6 +5228,73 @@
             }
         ]
     },
+    "legend rule: casts the second copy to replace the tapped one as a blocker at two life": {
+        "cards": [
+            {
+                "name": "Isamaru, Hound of Konda",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Isamaru, Hound of Konda",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 2,
+            "opp": 20
+        }
+    },
+    "legend rule: casts the second copy whose enters trigger destroys an artifact creature": {
+        "cards": [
+            {
+                "name": "Loran of the Third Path",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Loran of the Third Path",
+                "owner": "me",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Juggernaut",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 20
+        }
+    },
     "lethal next turn: Oko elks the attacker an artifact makes unblockable": {
         "phase": "PRECOMBAT_MAIN",
         "turn": 12,
