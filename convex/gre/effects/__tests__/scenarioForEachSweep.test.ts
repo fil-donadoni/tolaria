@@ -1162,3 +1162,106 @@ describe("a linked graveyard exile put back after the board is sacrificed (CR 60
         expect(skipReasons([RETURN])).toContain(UNMODELLED);
     });
 });
+
+// CR 608.2h — "deals X damage to each creature, where X is the number of …":
+// the amount is a battlefield count, read as the sweep resolves. The count's
+// bank is seeded beside the sweep's seats, and a member the count also admits
+// (Chain Reaction counts the creatures it damages) is counted with it.
+describe("a damage sweep whose amount counts the battlefield (CR 608.2h)", () => {
+    const countDamage = (count: object): object => ({
+        op: "dealDamage",
+        amount: { count },
+        to: { ref: "$each" },
+    });
+    const CONTROLLER_GATES = {
+        zone: "battlefield",
+        controller: "controller",
+        filter: { subtype: "Gate" },
+    };
+    const EVERY_BEAST = {
+        zone: "battlefield",
+        acrossAllPlayers: true,
+        filter: { subtype: "Beast" },
+    };
+    const EVERY_CREATURE = {
+        zone: "battlefield",
+        acrossAllPlayers: true,
+        filter: { type: ["Creature"] },
+    };
+    const SHAPES: [string, EffectOp[]][] = [
+        [
+            "the Gates you control",
+            [sweep(countDamage(CONTROLLER_GATES), { type: "Creature" })],
+        ],
+        [
+            "the Beasts on the battlefield, creatures without flying",
+            [
+                sweep(countDamage(EVERY_BEAST), {
+                    type: "Creature",
+                    excludeAbility: "flying",
+                }),
+            ],
+        ],
+        [
+            "the creatures on the battlefield, members included",
+            [sweep(countDamage(EVERY_CREATURE), { type: "Creature" })],
+        ],
+        [
+            "the creatures you control, your members only",
+            [
+                sweep(
+                    countDamage({
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature" },
+                    }),
+                    { type: "Creature" }
+                ),
+            ],
+        ],
+        [
+            "the Beasts on the battlefield, to each player as well",
+            [
+                sweep(countDamage(EVERY_BEAST), {
+                    type: "Creature",
+                    excludeAbility: "flying",
+                }),
+                {
+                    op: "forEach",
+                    select: { set: "players" },
+                    effects: [
+                        {
+                            op: "dealDamage",
+                            amount: { count: EVERY_BEAST },
+                            to: { player: { ref: "$each" } },
+                        },
+                    ],
+                } as unknown as EffectOp,
+            ],
+        ],
+    ];
+
+    it.each(SHAPES)("damage equal to %s", (_label, effects) => {
+        const plan = runPlan(effects);
+        expect(failures(plan)).not.toEqual([]);
+        resolveSpell(plan, effects);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    // A body reading another count than the one the plan sized deals another
+    // amount, so the members' marked damage mispredicts.
+    it.each([
+        ["the Gates you control, read as every Gate", CONTROLLER_GATES],
+        ["every creature, read as the Gates you control", EVERY_CREATURE],
+    ])("%s breaks the plan", (_label, planned) => {
+        const misread =
+            planned === CONTROLLER_GATES
+                ? { ...CONTROLLER_GATES, controller: "opponent" }
+                : CONTROLLER_GATES;
+        const plan = runPlan([
+            sweep(countDamage(planned), { type: "Creature" }),
+        ]);
+        resolveSpell(plan, [sweep(countDamage(misread), { type: "Creature" })]);
+        expect(failures(plan)).not.toEqual([]);
+    });
+});

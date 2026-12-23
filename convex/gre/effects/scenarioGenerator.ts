@@ -843,6 +843,10 @@ export interface Scenario {
     /** The seeded boards of the script's `forEach` sweeps, one row per Op;
      *  absent when it has none. Read by the `forEach` assertor. */
     sweeps?: readonly SeededSweep[];
+    /** How many sweep seats each battlefield count set also counts, keyed by
+     *  the spec's JSON (`countedSweepSeats`); absent when none. What
+     *  `predictAmount` adds to the bank. */
+    countedSweepSeats?: Readonly<Record<string, number>>;
     /** The seeded pools of the script's forced random picks, by binding;
      *  absent when it has none. Read by the `moveZone` assertor. */
     randomPools?: Readonly<Record<string, SeededRandomPool>>;
@@ -8405,9 +8409,12 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         exiledGraveyards[pid] = seeded.map((card) => card.id);
     }
 
+    const seatCounts = countedSweepSeats(req, sweeps, [...p1Bf, ...p2Bf]);
     const collision = crossPlayerCountCollision(
         req.countSets,
-        [...p1Bf, ...p2Bf],
+        [...p1Bf, ...p2Bf].filter(
+            (card) => seatCounts?.seatIds.has(card.id) !== true
+        ),
         banks
     );
     if (collision !== undefined) return { skip: [collision] };
@@ -8500,6 +8507,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             ? { additionalSacrificeSnapshot: SMOKE_SACRIFICED_SNAPSHOT }
             : {}),
         ...(sweeps.length === 0 ? {} : { sweeps }),
+        ...(seatCounts === undefined ||
+        Object.keys(seatCounts.counts).length === 0
+            ? {}
+            : { countedSweepSeats: seatCounts.counts }),
         ...(randomPools === undefined ? {} : { randomPools }),
         ...(zonePicks === undefined ? {} : { zonePicks }),
         ...(req.prePickReveals.size === 0
@@ -8886,10 +8897,28 @@ function isEachPlayerCount(value: EffectValue): boolean {
     );
 }
 
+/** CR 608.2h — "where X is the number of <kind> on the battlefield" / "you
+ *  control": a count of one fixed scope's battlefield, read as the sweep
+ *  resolves. Its bank is seeded like any count set's, and `predictAmount`
+ *  adds the seeded permanents beside the bank the filter also admits (a
+ *  sweep's own members, when it counts what it damages). */
+function isBattlefieldCount(value: EffectValue): boolean {
+    return (
+        typeof value === "object" &&
+        "count" in value &&
+        value.count.zone === "battlefield" &&
+        !isEachRef(value.count.controller)
+    );
+}
+
 /** A players sweep's life amount: a literal, the announced X, or a count of
- *  the iterated player's own zone. */
+ *  the iterated player's own zone or of one fixed battlefield scope. */
 function isPlayerSweepAmount(value: EffectValue): boolean {
-    return isLiteralOrX(value) || isEachPlayerCount(value);
+    return (
+        isLiteralOrX(value) ||
+        isEachPlayerCount(value) ||
+        isBattlefieldCount(value)
+    );
 }
 
 function asList<T>(value: T | readonly T[] | undefined): readonly T[] {
@@ -8953,7 +8982,8 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
                 : null;
         case "dealDamage":
             return isEachRef(body.to) &&
-                isLiteralOrX(body.amount) &&
+                (isLiteralOrX(body.amount) ||
+                    isBattlefieldCount(body.amount)) &&
                 holdsOnlyKeys(body, ["to", "amount"])
                 ? { kind: "damage", amount: body.amount }
                 : null;
@@ -10803,6 +10833,78 @@ function sourceContributesTo(
     return kindMatchesCountFilter(source, kind);
 }
 
+/** CR 608.2h — "deals X damage to each creature, where X is the number of
+ *  creatures on the battlefield": a count read while the sweep resolves also
+ *  sees the sweep's own seats. Marked damage and life changes move nothing
+ *  until the state-based actions after resolution (CR 704.3), so when every
+ *  sweep is one of those, each seat stays where it was seeded and a count set
+ *  whose scope holds it counts it exactly when its kind decides the filter.
+ *  Undefined (the fail-closed collision check then decides) for any other
+ *  sweep, a scope other than the caster's, the opponent's or every
+ *  battlefield, or a seat whose kind leaves a filter clause undecided. */
+function countedSweepSeats(
+    req: Requirements,
+    sweeps: readonly SeededSweep[],
+    battlefield: readonly CardInstanceState[]
+):
+    | {
+          readonly seatIds: ReadonlySet<string>;
+          readonly counts: Readonly<Record<string, number>>;
+      }
+    | undefined {
+    if (sweeps.length === 0) return undefined;
+    if (
+        !sweeps.every(
+            (sweep) =>
+                sweep.outcome.kind === "damage" || sweep.outcome.kind === "life"
+        )
+    )
+        return undefined;
+    const seatIds = new Set(
+        sweeps.flatMap((sweep) => [
+            ...sweep.memberIds,
+            ...sweep.bystanderIds,
+            ...sweep.survivorIds,
+        ])
+    );
+    const seats = battlefield.filter((card) => seatIds.has(card.id));
+    const counts: Record<string, number> = {};
+    for (let i = 0; i < req.countSets.length; i++) {
+        const spec = req.countSets[i]!;
+        if (spec.zone !== "battlefield") continue;
+        const inScope = countScopeHolds(spec);
+        if (inScope === undefined) return undefined;
+        let counted = 0;
+        for (let j = 0; j < seats.length; j++) {
+            const card = seats[j]!;
+            if (!inScope(card.controllerId)) continue;
+            const {
+                excludeSource: _other,
+                isAttacking,
+                ...kind
+            } = spec.filter ?? {};
+            // A seeded seat is in no combat role (CR 508.1k).
+            if (isAttacking === true) continue;
+            const match = kindMatchesCountFilter(card, kind);
+            if (match === "undecidable") return undefined;
+            if (match) counted++;
+        }
+        if (counted > 0) counts[JSON.stringify(spec)] = counted;
+    }
+    return { seatIds, counts };
+}
+
+/** Whose battlefield a count set reads — the seat `buildScenario` banks it on,
+ *  or every seat — or undefined for a scope this reader does not decide. */
+function countScopeHolds(
+    spec: EffectCountSpec
+): ((controllerId: string) => boolean) | undefined {
+    if (spec.acrossAllPlayers === true) return () => true;
+    if (spec.controller === "controller") return (id) => id === CASTER_ID;
+    if (spec.controller === "opponent") return (id) => id === OPPONENT_ID;
+    return undefined;
+}
+
 /** A battlefield-wide count set (CR 403.1) reads every seat, so a permanent
  *  another part of the script seeded (a target, a pick, a sweep member, a
  *  sibling count's bank) would join the bank `predictAmount` sizes. Skips when one might, so the
@@ -10963,12 +11065,15 @@ function predictAmount(
         if (eachPlayer !== CASTER_ID)
             return times * EACH_OPPONENT_COUNT_SET_SIZE;
     }
+    const seats =
+        scenario.countedSweepSeats?.[JSON.stringify(value.count)] ?? 0;
     const source = scenario.sourceSpec;
-    if (source === undefined) return times * COUNT_SET_SIZE;
+    if (source === undefined) return times * (COUNT_SET_SIZE + seats);
     // "undecidable" never reaches here — `buildScenario` skipped the script.
     return (
         times *
         (COUNT_SET_SIZE +
+            seats +
             (sourceContributesTo(source, value.count) === true ? 1 : 0))
     );
 }
