@@ -22,6 +22,10 @@ import {
 import type { TargetSelection } from "../../../../cards/types";
 import { getCardByName } from "../../../../cards";
 import { insetSpellDefinitionId } from "../../../../cards/insetSpell";
+import {
+    lockStateDefinitionId,
+    type SplitHalfSide,
+} from "../../../../cards/splitCard";
 import { counterspell } from "../../../../cards/sets/lea/blue.cards";
 import { lightningBolt } from "../../../../cards/sets/lea/red.cards";
 import type { GameState } from "../../../state";
@@ -334,6 +338,31 @@ describe("instanceIdsForName — a prepare spell's exiled copy resolves by the c
             /no instance of it exists/
         );
     });
+});
+
+describe("instanceIdsForName — a Room resolves by its card name whatever doors it holds (CR 709.5c)", () => {
+    it.each<SplitHalfSide[]>([[], ["left"], ["right"]])(
+        "finds a Room presenting the lock state %j",
+        (...doors) => {
+            const room = getCardByName("Walk-In Closet // Forgotten Cellar");
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        battlefield: [
+                            makeInstance(
+                                lockStateDefinitionId(room.id, doors),
+                                { id: "room-1", controllerId: "p1" }
+                            ),
+                        ],
+                    }),
+                    makePlayer("p2", {}),
+                ],
+            });
+            expect([...instanceIdsForName(state, room.name)]).toEqual([
+                "room-1",
+            ]);
+        }
+    );
 });
 
 describe("instanceIdsForName — unresolvable names fail loudly (finding 2, issue #1427)", () => {
