@@ -1797,16 +1797,79 @@ describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
         ]);
         expect(plans.every((p) => p.kind === "skip")).toBe(true);
     });
-    it("reports an empty taken branch as a skip, never as covered", () => {
-        const { plans, skipped } = planSmokeBranches([
+    it("runs an empty taken branch as the quiet outcome: the untaken branch must not happen (CR 608.2c)", () => {
+        const kickedDraw: EffectOp[] = [
             {
                 op: "if",
                 predicate: { left: { kickerCount: true }, op: "ge", right: 1 },
                 then: [{ op: "draw", player: "controller", count: 1 }],
             },
+        ];
+        const { plans, skipped } = planSmokeBranches(kickedDraw);
+        expect(skipped).toEqual([]);
+        const quiet = plans.find(
+            (p) => p.kind === "run" && p.scenario.kickerPayments === undefined
+        );
+        if (quiet?.kind !== "run") throw new Error("expected a quiet run");
+        expect(quiet.assertions.map((a) => a.label)).toEqual([
+            "if: the untaken branches change nothing (CR 608.2c)",
         ]);
-        expect(plans.filter((p) => p.kind === "run")).toHaveLength(1);
-        expect(skipped.map((k) => k.code)).toEqual(["no-assertable-outcome"]);
+        const resolveAs = (kicked: boolean): boolean => {
+            const { plans: fresh } = planSmokeBranches(kickedDraw);
+            const plan = fresh.find(
+                (p) =>
+                    p.kind === "run" && p.scenario.kickerPayments === undefined
+            )!;
+            if (plan.kind !== "run") throw new Error("expected a run plan");
+            const id = `branch-quiet-${kicked}`;
+            registerTokenDefinition({
+                id,
+                name: id,
+                rarity: "common",
+                manaCost: { U: 1 },
+                types: ["Sorcery"],
+                effects: kickedDraw,
+            });
+            plan.scenario.state.stack.push({
+                ...makeInstance(id, {
+                    controllerId: CASTER_ID,
+                    ownerId: CASTER_ID,
+                    zone: "hand",
+                }),
+                castById: CASTER_ID,
+                targets: plan.scenario.targets,
+                ...(kicked ? { kickerPayments: { kicker: 1 } } : {}),
+            });
+            resolveTopOfStack(plan.scenario.state);
+            return plan.assertions.every(
+                (a) => a.check(plan.scenario.state).ok
+            );
+        };
+        expect(resolveAs(false)).toBe(true);
+        // The same board, kicked: the draw happens, and the quiet run sees it.
+        expect(resolveAs(true)).toBe(false);
+    });
+
+    it("reports an empty taken branch whose untaken branch cannot be planned, never as covered", () => {
+        const { plans } = planSmokeBranches([
+            {
+                op: "if",
+                predicate: { left: { kickerCount: true }, op: "ge", right: 1 },
+                then: [
+                    {
+                        op: "gainLife",
+                        player: "controller",
+                        amount: { ref: "$unbound" },
+                    },
+                ],
+            },
+        ]);
+        expect(plans).toHaveLength(1);
+        const [plan] = plans;
+        if (plan?.kind !== "skip") throw new Error("expected a skip plan");
+        expect(plan.skips.map((k) => k.code)).toContain(
+            "no-assertable-outcome"
+        );
     });
 
     it("keeps the legacy skip for a predicate it cannot read", () => {

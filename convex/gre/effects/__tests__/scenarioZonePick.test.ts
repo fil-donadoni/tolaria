@@ -14,6 +14,7 @@ import {
     CASTER_ID,
     FILLER_CARD_DEFINITION,
     OPPONENT_ID,
+    planSmokeBranches,
     planSmokeTest,
     type Plan,
 } from "../scenarioGenerator";
@@ -900,5 +901,105 @@ describe('"each player searches their library for a basic land card, puts it ont
         ],
     ])("%s keeps its skip", (_name, effects) => {
         expect(planSmokeTest(effects).kind).toBe("skip");
+    });
+});
+
+describe('a search gated on a battlefield count — "if an opponent controls more lands than you" (CR 109.5, CR 701.23a)', () => {
+    const lands = (controller: "controller" | "opponent") => ({
+        count: {
+            zone: "battlefield",
+            controller,
+            filter: { type: ["Land"] },
+        },
+    });
+    /** The gate, then "search your library for up to three Plains cards,
+     *  reveal them, put them into your hand, then shuffle". */
+    function gatedSearch(
+        left: Record<string, unknown> = lands("opponent"),
+        right: Record<string, unknown> = lands("controller")
+    ): EffectOp[] {
+        const [choice, move] = pickThenMove(
+            "library",
+            {
+                filter: { subtype: "Plains" },
+                count: { min: 0, max: 3 },
+                bind: "$found",
+            },
+            { cards: { ref: "$found" } }
+        );
+        return [
+            {
+                op: "if",
+                predicate: { left, op: "gt", right },
+                then: [
+                    choice!,
+                    {
+                        op: "reveal",
+                        player: "controller",
+                        cards: { ref: "$found" },
+                    },
+                    move!,
+                    SHUFFLE,
+                ],
+            },
+        ] as EffectOp[];
+    }
+
+    it("a battlefield count leaves the library pick alone: the taken branch runs, answered through the real submit path", () => {
+        const effects = gatedSearch();
+        const { plans } = planSmokeBranches(effects);
+        const plan = plans.find(
+            (p): p is RunPlan =>
+                p.kind === "run" && p.branch?.startsWith("[0:true]") === true
+        );
+        expect(plan).toBeDefined();
+        pushSpell(plan!, effects, "gen-zone-count-gated");
+        resolveAnsweringChoices(plan!.scenario.state, plan!.scenario);
+        const picks = plan!.scenario.zonePicks!["$found"]!.picks;
+        expect(picks.length).toBeGreaterThan(0);
+        const hand = playerOf(plan!, CASTER_ID).hand.map((c) => c.id);
+        for (const pick of picks) expect(hand).toContain(pick);
+        expect(failedAssertions(plan!)).toEqual([]);
+    });
+
+    it("the outcome that does nothing runs on a board seeded for the search, and asserts the search did not happen (CR 608.2c)", () => {
+        const effects = gatedSearch();
+        const { plans, skipped } = planSmokeBranches(effects);
+        expect(skipped).toEqual([]);
+        const quiet = plans.find(
+            (p): p is RunPlan =>
+                p.kind === "run" && p.branch?.startsWith("[0:false]") === true
+        );
+        expect(quiet).toBeDefined();
+        const library = playerOf(quiet!, CASTER_ID).library.length;
+        expect(library).toBeGreaterThan(0);
+        pushSpell(quiet!, effects, "gen-zone-count-quiet");
+        resolveAnsweringChoices(quiet!.scenario.state, quiet!.scenario);
+        expect(playerOf(quiet!, CASTER_ID).library).toHaveLength(library);
+        expect(failedAssertions(quiet!)).toEqual([]);
+    });
+
+    it("a gate read as true where it is false fails the quiet outcome's assertion", () => {
+        const effects = gatedSearch();
+        const quiet = planSmokeBranches(effects).plans.find(
+            (p): p is RunPlan =>
+                p.kind === "run" && p.branch?.startsWith("[0:false]") === true
+        )!;
+        const ungated = (effects[0] as Extract<EffectOp, { op: "if" }>).then;
+        pushSpell(quiet, ungated, "gen-zone-count-ungated");
+        resolveAnsweringChoices(quiet.scenario.state, quiet.scenario);
+        expect(failedAssertions(quiet)).toHaveLength(1);
+    });
+
+    it("a count over the zone the picks go to keeps the choice's skip", () => {
+        const handSize = {
+            count: { zone: "hand", controller: "controller" },
+        };
+        const { plans } = planSmokeBranches(gatedSearch(handSize, 0));
+        expect(
+            plans.some(
+                (p) => p.kind === "run" && p.branch?.startsWith("[0:true]")
+            )
+        ).toBe(false);
     });
 });
