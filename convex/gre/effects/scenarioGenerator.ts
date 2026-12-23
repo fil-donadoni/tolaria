@@ -84,6 +84,7 @@ import { COLORED_MANA_COLORS } from "../manaColors";
 import { hasPrepareSpell } from "../prepare";
 import { presentedDefId } from "../copy";
 import { STATIC_EFFECT_CTX, getEffectivePT } from "../layers";
+import { hasKeywordAbility, keywordDenotes } from "../hexproofQuality";
 import { readPlayerCounters } from "../playerCounters";
 import {
     playerHasRestriction,
@@ -166,6 +167,11 @@ export interface SmokeSourceSpec {
      *  cost at all, and the seeded source then keeps the generic {C}. A sweep
      *  that must know whether its own source is a member reads this. */
     readonly manaValue?: number;
+    /** The host's printed keyword abilities (`staticAbilities`). The seeded
+     *  source carries only the ones a `loseAbility` on `$source` removes
+     *  (`Requirements.sourceKeywords`), so every other scenario seeds the
+     *  same keywordless permanent it always did. */
+    readonly keywords?: readonly string[];
     readonly onBattlefieldAtResolution: boolean;
     /** The zone the source's OWN departure from the battlefield moved it to,
      *  when that departure is what fired the triggered ability; absent for
@@ -636,6 +642,10 @@ export function abilityHost(
             ...(definition.manaCost === undefined
                 ? {}
                 : { manaValue: costManaValue(definition.manaCost) }),
+            ...(definition.staticAbilities === undefined ||
+            definition.staticAbilities.length === 0
+                ? {}
+                : { keywords: definition.staticAbilities }),
             onBattlefieldAtResolution: onBattlefield,
             ...(departedTo === undefined ? {} : { departedTo }),
             ...(resolvesFrom !== undefined &&
@@ -1169,7 +1179,11 @@ function countDecoyId(filter: EffectCountSpec["filter"]): string | undefined {
  *  subtypes and P/T (issue #3879). Keyed on the kind itself, so two hosts of
  *  the same kind share one registration and two of different kinds can never
  *  collide — the `countFillerId` pattern, one object over. */
-function sourceCardId(source: SmokeSourceSpec): string {
+function sourceCardId(
+    source: SmokeSourceSpec,
+    /** The host keywords the seeded source carries (`sourceKeywords`). */
+    keywords: readonly string[] = []
+): string {
     const types = source.types.slice();
     const subtypes = (source.subtypes ?? []).slice();
     // The two groups are separated by `|`, never by the same `-` that joins
@@ -1181,7 +1195,7 @@ function sourceCardId(source: SmokeSourceSpec): string {
     // the cost is generic mana worth the host's printed mana value
     // (CR 202.3), or the {C} of a source whose host gave no cost.
     const printed = source.manaValue;
-    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}${colors.length === 0 ? "" : `|${colors.join("")}`}${printed === undefined ? "" : `|mv${printed}`}`;
+    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}${colors.length === 0 ? "" : `|${colors.join("")}`}${printed === undefined ? "" : `|mv${printed}`}${keywords.length === 0 ? "" : `|kw:${keywords.join(",")}`}`;
     registerTokenDefinition({
         id,
         name: id,
@@ -1199,6 +1213,7 @@ function sourceCardId(source: SmokeSourceSpec): string {
         ...(source.toughness === undefined
             ? {}
             : { toughness: source.toughness }),
+        ...(keywords.length === 0 ? {} : { staticAbilities: [...keywords] }),
     });
     return id;
 }
@@ -1282,6 +1297,9 @@ interface Requirements {
     /** The tap state an Op drives `$source` to. An untap seeds the source
      *  tapped, so the untap has an outcome to observe. */
     sourceTapAction?: "tap" | "untap";
+    /** The host keywords a `loseAbility` on `$source` removes: the seeded
+     *  source carries them, so the removal has something to remove. */
+    sourceKeywords?: string[];
     /** An amount reads the chosen-cost X: announce `SMOKE_CHOSEN_X`. */
     readsChosenX?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
@@ -3518,16 +3536,6 @@ const SCENARIO_SKIPS = {
     addCardType: {
         code: "op-own-tests",
         reason: `Op "addCardType" adds a card type to a permanent (CR 205.1b) — covered by the Op's own interpreter + wire-format tests`,
-    },
-    // `loseAbility` (issue #2125) removes ONE keyword (CR 613.1f layer 6).
-    // The canned generator seeds a VANILLA filler creature at a permanent
-    // slot, so the only outcome it could assert is that a keyword the filler
-    // never had is still absent — vacuous. Explicit skip: the Op is new
-    // (per-Op regime) and earns its own interpreter + wire-format tests, run
-    // against a permanent that HAS the keyword.
-    loseAbility: {
-        code: "op-own-tests",
-        reason: `Op "loseAbility" removes one keyword (CR 613.1f) — the canned filler has none, so it is covered by the Op's own interpreter + wire-format tests`,
     },
     // `loseAllAbilities` (issue #2361) strips a permanent's abilities
     // indefinitely (CR 613.1f layer 6). The canned generator seeds a
@@ -6569,6 +6577,47 @@ function analyseAnimate(
     recordSubject(req, op.target);
 }
 
+/** The skip every `loseAbility` the canned scenario does not run raises: an
+ *  announced slot seeds the vanilla filler, so the only outcome left to assert
+ *  is that a keyword it never had is still absent. Unchanged wording, so the
+ *  forms it spells keep their hash (`smokeSkipForm`, ADR 0137). */
+const LOSE_ABILITY_OWN_TESTS_REASON = `Op "loseAbility" removes one keyword (CR 613.1f) — the canned filler has none, so it is covered by the Op's own interpreter + wire-format tests`;
+
+/**
+ * `loseAbility` on the ability's own source — "This creature loses flying until
+ * end of turn." CR 613.1f: the removal applies in layer 6, and with a stated
+ * duration it lasts at least until end of turn (CR 611.2a), so it reads right
+ * after resolution. The seeded source carries the host's printed keywords that
+ * the Op names (`sourceKeywords`), so the run removes a keyword the permanent
+ * really has.
+ *
+ * Every other form keeps the op-covered skip (`LOSE_ABILITY_OWN_TESTS_REASON`),
+ * whose argument walk still names a `$source` the scenario cannot seed: an
+ * announced slot or `$each` (the filler has no keyword), a source not on the
+ * battlefield, and a host that does not print the keyword (nothing to lose).
+ */
+function analyseLoseAbility(
+    op: Extract<EffectOp, { op: "loseAbility" }>,
+    req: Requirements
+): void {
+    const source = seedableSource(req);
+    const printed = (source?.keywords ?? []).filter((kw) =>
+        keywordDenotes(kw, op.ability)
+    );
+    if (
+        !isSourceRef(op.target) ||
+        !subjectModelled(req, op.target) ||
+        printed.length === 0
+    ) {
+        skipBecause(req, "op-own-tests", LOSE_ABILITY_OWN_TESTS_REASON);
+        return;
+    }
+    const seeded = new Set(req.sourceKeywords ?? []);
+    for (let i = 0; i < printed.length; i++) seeded.add(printed[i]);
+    req.sourceKeywords = [...seeded];
+    recordSubject(req, op.target);
+}
+
 /** Walks a single Op, recording what the scenario must provide. Unknown Op
  *  kinds (no analyser branch) force a skip so a new Op cannot silently pass. */
 /** The `later-outcome` skip every `delayedTrigger` form the canned run cannot
@@ -7273,6 +7322,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             return;
         case "animate":
             analyseAnimate(op, req);
+            return;
+        case "loseAbility":
+            analyseLoseAbility(op, req);
             return;
         case "pump":
             // `pump` (issue #840) adds a temporary P/T buff (CR 613.4c). The
@@ -8415,7 +8467,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         }
         sourcePermanentId = SOURCE_PERMANENT_ID;
         p1Bf.push(
-            makeInstance(sourceCardId(source), {
+            makeInstance(sourceCardId(source, req.sourceKeywords), {
                 id: SOURCE_PERMANENT_ID,
                 controllerId: CASTER_ID,
                 ownerId: CASTER_ID,
@@ -12732,6 +12784,35 @@ const OP_ASSERTORS: AssertorTable = {
                     detail: has
                         ? `has "${ability}"`
                         : `missing "${ability}" (staticAbilities: ${perm.staticAbilities.join(", ")})`,
+                };
+            },
+        };
+    },
+    // `loseAbility` on the seeded `$source` (CR 613.1f) — the keyword the host
+    // prints is gone from the source's abilities right after resolution
+    // (CR 611.2a: it lasts at least until end of turn). Every other subject is
+    // skipped upstream in `analyseLoseAbility` (returns null defensively here).
+    loseAbility(rawOp, scenario) {
+        const op = rawOp as Extract<EffectOp, { op: "loseAbility" }>;
+        if (!isSourceRef(op.target)) return null;
+        const permId = subjectPermanentId(scenario, op.target);
+        if (permId === undefined) return null;
+        const ability = op.ability;
+        return {
+            label: `permanent ${permId} loses "${ability}"`,
+            check: (post) => {
+                const perm = post.players
+                    .flatMap((p) => p.battlefield)
+                    .find((c) => c.id === permId);
+                if (!perm) {
+                    return { ok: false, detail: "source permanent gone" };
+                }
+                const has = hasKeywordAbility(perm.staticAbilities, ability);
+                return {
+                    ok: !has,
+                    detail: has
+                        ? `still has "${ability}" (staticAbilities: ${perm.staticAbilities.join(", ")})`
+                        : `lost "${ability}"`,
                 };
             },
         };
