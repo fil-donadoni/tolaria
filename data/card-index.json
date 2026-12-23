@@ -22548,6 +22548,16 @@
         "source": "compiled"
     },
     {
+        "name": "Crystalline Entity",
+        "scryfallId": "cbc4ac70-0a4c-4973-a366-dd67d8901e21",
+        "oracleId": "ca6f43d8-1498-4a13-b1cc-2d135b24a8b6",
+        "firstSet": "trk",
+        "firstPrintId": "cbc4ac70-0a4c-4973-a366-dd67d8901e21",
+        "firstPrintSet": "trk",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Crystalline Sliver",
         "scryfallId": "06551990-713c-4b8b-bebb-4e849babb5bb",
         "oracleId": "ba3aa1eb-722a-47d3-83be-96daddb50265",
@@ -54607,6 +54617,16 @@
         "firstPrintId": "3fee189f-539f-48fa-b217-4b2599375364",
         "firstPrintSet": "mom",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Iridescent Tiger",
+        "scryfallId": "e3abbc8b-2bf8-478e-a541-f8019d150054",
+        "oracleId": "ce09c5b0-9dd4-4f73-9f3f-dfbd829813e4",
+        "firstSet": "tdm",
+        "firstPrintId": "e3abbc8b-2bf8-478e-a541-f8019d150054",
+        "firstPrintSet": "tdm",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -125427,6 +125447,16 @@
         "source": "compiled"
     },
     {
+        "name": "Yathan Roadwatcher",
+        "scryfallId": "8e77339b-dd82-481c-9ee2-4156ca69ad35",
+        "oracleId": "0c3d86b6-5dcd-4016-9b4a-d4f66b1e963f",
+        "firstSet": "tdm",
+        "firstPrintId": "8e77339b-dd82-481c-9ee2-4156ca69ad35",
+        "firstPrintSet": "tdm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Yavimaya Ancients",
         "scryfallId": "94fc4db5-08e5-4cf8-bf47-f7c6a58162b2",
         "oracleId": "0e91a873-a680-4ca2-b073-26aa39376d77",
@@ -125979,6 +126009,16 @@
         "firstSet": "mh2",
         "firstPrintId": "8c1cce91-7c81-45d9-bbec-b085e794791d",
         "firstPrintSet": "mh2"
+    },
+    {
+        "name": "Zacama, Primal Calamity",
+        "scryfallId": "5aa75f2b-53c5-47c5-96d2-ab796358a96f",
+        "oracleId": "23270e4a-a222-4ffb-a946-d0e20d665187",
+        "firstSet": "rix",
+        "firstPrintId": "5aa75f2b-53c5-47c5-96d2-ab796358a96f",
+        "firstPrintSet": "rix",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Zagoth Crystal",
