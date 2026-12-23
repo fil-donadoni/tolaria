@@ -15330,6 +15330,16 @@
         "source": "compiled"
     },
     {
+        "name": "Captain's Claws",
+        "scryfallId": "3acbc14b-89e6-44ef-ae12-e2049adc06b1",
+        "oracleId": "4cacd7de-83ac-4767-b6f2-f5a89f04a0b9",
+        "firstSet": "ogw",
+        "firstPrintId": "3acbc14b-89e6-44ef-ae12-e2049adc06b1",
+        "firstPrintSet": "ogw",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Captain's Defense",
         "scryfallId": "5d4bdbff-3284-4b5b-92b1-f24880269024",
         "oracleId": "c3f83115-398f-4738-9bf2-b37bd363e9f6",
@@ -15455,6 +15465,16 @@
         "firstPrintId": "5a96d8ae-200a-40be-95a8-72b53638a090",
         "firstPrintSet": "lci",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Carefree Swinemaster",
+        "scryfallId": "ad8d2b97-72b9-4bde-ad31-fd9562512d30",
+        "oracleId": "411cf990-972c-4ee3-9ae4-98602f269407",
+        "firstSet": "clb",
+        "firstPrintId": "ad8d2b97-72b9-4bde-ad31-fd9562512d30",
+        "firstPrintSet": "clb",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -25846,6 +25866,16 @@
         "source": "compiled"
     },
     {
+        "name": "Den of the Bugbear",
+        "scryfallId": "f231caf8-56c0-4719-a90d-5e5efbee3148",
+        "oracleId": "f451b8f0-1ff5-4e8d-9f30-9352d83ed687",
+        "firstSet": "afr",
+        "firstPrintId": "f231caf8-56c0-4719-a90d-5e5efbee3148",
+        "firstPrintSet": "afr",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Denizen of the Deep",
         "scryfallId": "620478b8-47b7-48c5-ac22-1ba4d234c794",
         "oracleId": "fc1bb5b9-5e36-4154-b683-e62f4f66f2b6",
@@ -35017,6 +35047,16 @@
         "firstPrintId": "c6ed4077-4ed5-48fb-91c9-a9195d652978",
         "firstPrintSet": "mh2",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Falconer Adept",
+        "scryfallId": "fb4733e6-6fe2-4460-ac9f-82feb583d790",
+        "oracleId": "e2106eba-15f5-42b5-b797-6582ae94f3de",
+        "firstSet": "m21",
+        "firstPrintId": "fb4733e6-6fe2-4460-ac9f-82feb583d790",
+        "firstPrintSet": "m21",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -96553,6 +96593,16 @@
         "source": "compiled"
     },
     {
+        "name": "Skyknight Vanguard",
+        "scryfallId": "549634d8-1c33-401b-841d-a79ef4374dd1",
+        "oracleId": "9180f77f-c288-4a24-a35d-a16270b3d737",
+        "firstSet": "m20",
+        "firstPrintId": "549634d8-1c33-401b-841d-a79ef4374dd1",
+        "firstPrintSet": "m20",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Skylasher",
         "scryfallId": "4f4c2069-deb1-4e56-8069-170c4f495944",
         "oracleId": "153a4c11-e75f-46d7-b684-17d500ea13e6",
@@ -120369,6 +120419,16 @@
         "firstSet": "ice",
         "firstPrintId": "d0ea0c6c-aa76-4b16-bc99-2ff46dc56d4e",
         "firstPrintSet": "ice",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "War Effort",
+        "scryfallId": "dd7f0413-c009-4c08-b877-9c1b776cbf26",
+        "oracleId": "d9bc6841-9f71-46af-ac1f-a01caee290c1",
+        "firstSet": "tdm",
+        "firstPrintId": "dd7f0413-c009-4c08-b877-9c1b776cbf26",
+        "firstPrintSet": "tdm",
         "rarity": "uncommon",
         "source": "compiled"
     },

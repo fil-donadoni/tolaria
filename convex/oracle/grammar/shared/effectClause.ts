@@ -7277,6 +7277,13 @@ const STILL_TYPE_SELF = /^It(?:'|’)s still a (land)$/;
 const ANIMATE_SELF =
     /^This (land) becomes a (\d+)\/(\d+) (.+?) creature(?: with (.+?))? (until .+)$/;
 /**
+ * CR 611.2a — the same animation with its duration printed FIRST: "Until end
+ * of turn, this land becomes a N/N … creature[ with <keyword or quote>]". Only
+ * "end of turn" leads; the middle and the tail are read exactly as above.
+ */
+const ANIMATE_SELF_LED =
+    /^Until end of turn, this (land) becomes a (\d+)\/(\d+) (.+?) creature(?: with (.+))?$/;
+/**
  * CR 301.7b — "This Vehicle becomes an artifact creature <duration>": the
  * Vehicle's own animation outside crew, with its PRINTED power and toughness.
  * It is already an artifact, so the type line keeps every type and adds
@@ -9847,7 +9854,7 @@ function readUpgrade(
  * CR 113.1a) read by the slots through `quotedAbilityReader`.
  */
 function readSelfAnimation(
-    m: RegExpMatchArray,
+    m: readonly (string | undefined)[],
     span: string,
     ctx: unknown
 ): RuleResult<EffectSentenceIR> {
@@ -9880,9 +9887,10 @@ function readSelfAnimation(
     if (m[5] !== undefined) {
         const quote = m[5].match(QUOTED_GRANT_TAIL);
         if (quote !== null) {
-            // The quote's own sentence ends with the full stop the printer
-            // left outside the marks; the granted ability's Oracle text has it.
-            const text = `${quote[1]!}.`;
+            // The granted ability's Oracle text ends with a full stop: inside
+            // the marks when the quote closes the printed sentence ("… token
+            // that's tapped and attacking."), else left outside them.
+            const text = quote[1]!.endsWith(".") ? quote[1]! : `${quote[1]!}.`;
             const ability = readQuotedAbilityOf(text, ctx as ParseContext);
             if (!ability.ok) return ability;
             quoted = { text, ability: ability.value };
@@ -11009,6 +11017,13 @@ function effectSentence(
     // ── animate the source itself (CR 205.1b, layers 4, 5, 6 and 7b) ───────
     const animateSelf = span.match(ANIMATE_SELF);
     if (animateSelf !== null) return readSelfAnimation(animateSelf, span, ctx);
+    const animateSelfLed = span.match(ANIMATE_SELF_LED);
+    if (animateSelfLed !== null)
+        return readSelfAnimation(
+            [...animateSelfLed, "until end of turn"],
+            span,
+            ctx
+        );
 
     // ── a Vehicle's own animation (CR 301.7b) ──────────────────────────────
     const animateVehicle = span.match(ANIMATE_VEHICLE_SELF);
