@@ -23,6 +23,8 @@ import {
 import { activateAbilityOnState } from "../../../../gre/activation";
 import { selectActivationDiscardCostOnState } from "../../../../game";
 import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import { projectPublicState } from "../../../../gameProjections";
+import { validateEffectScript } from "../../../../gre/effects/validate";
 import type { GameEvent } from "../../../types";
 import { preloadDefinitions } from "../../../registry";
 import { qStackingTheDeck as qFactory } from "../red.cards";
@@ -269,5 +271,64 @@ describe("Q, Stacking the Deck — the granted ability, from exile (CR 113.6, CR
                 abilityId: ABILITY,
             })
         ).toThrow();
+    });
+});
+
+describe("Q, Stacking the Deck — what the clients see (wire format)", () => {
+    it("the granted ability survives projectPublicState on the exiled card, for both seats", () => {
+        const state = activationBoard({ exile: [granted("exiled-bears")] });
+        for (const viewer of ["p1", "p2"]) {
+            const projected = projectPublicState(state, 1, viewer);
+            const exiled = projected.players[0].exile.find(
+                (c) => c.id === "exiled-bears"
+            );
+            expect(exiled?.grantedActivatedAbilities).toEqual([
+                expect.objectContaining({
+                    sourceCardId: q.id,
+                    abilityId: ABILITY,
+                }),
+            ]);
+        }
+    });
+});
+
+describe("Q, Stacking the Deck — the definition's Effect Scripts", () => {
+    it("validates, trigger and granted template alike", () => {
+        const def = qFactory();
+        const trigger = def.triggerDescriptors![0];
+        expect(
+            validateEffectScript({
+                id: "q",
+                name: "Q",
+                effects: trigger.effects,
+            })
+        ).toEqual([]);
+        const template = def.grantTemplates![0];
+        expect(
+            validateEffectScript({
+                id: "q-template",
+                name: "Q",
+                effects: template.effects,
+            })
+        ).toEqual([]);
+    });
+
+    it("a copy of 'this card' is cast from exile only", () => {
+        const copyFrom = (source: "graveyard" | "hand") =>
+            validateEffectScript({
+                id: "x",
+                name: "X",
+                effects: [
+                    {
+                        op: "castDuringResolution",
+                        player: "controller",
+                        card: { thisCard: true },
+                        source,
+                        asCopy: true,
+                    },
+                ],
+            }).join();
+        expect(copyFrom("graveyard")).toContain("asCopy");
+        expect(copyFrom("hand")).toContain("asCopy");
     });
 });

@@ -10121,6 +10121,23 @@ function checkOpListRefs(
                 }
                 continue;
             }
+            // CR 611.2c — an INDEFINITE activated-ability grant to a card an
+            // earlier Op bound as PICKS ("exile cards … until you exile a
+            // nonland card. That nonland card gains '…'", Q, Stacking the
+            // Deck): the card sits in exile, never on a battlefield, so its
+            // `target` names a picks binding and reads as one. A snapshot
+            // (`$each`, an `exile` Op's `bind`) keeps the object position.
+            if (
+                entry.op === "grantAbility" &&
+                k === "target" &&
+                "grantedActivatedId" in entry &&
+                !("duration" in entry) &&
+                typeof (v as { ref?: unknown } | null)?.ref === "string" &&
+                declared.get((v as { ref: string }).ref) === "picks"
+            ) {
+                collectRefUses(v, "card", uses);
+                continue;
+            }
             // `counter.target` (issue #3206) accepts EITHER an announced slot
             // (`{ target: n }`, which carries no ref and collects nothing) or
             // an `$event` STACK-OBJECT ref. Routed under a synthetic key so the
