@@ -1,3 +1,484 @@
 {
-    "judgements": []
+    "judgements": [
+        {
+            "id": "109",
+            "to": "109",
+            "verdict": "carry",
+            "reason": "only cross-references in 109.4b and 109.5 changed",
+            "oldHash": "ee13e664b018efac",
+            "newHash": "ddd66893d1ff6a4b"
+        },
+        {
+            "id": "109.4",
+            "to": "109.4",
+            "verdict": "carry",
+            "reason": "only the cross-reference in 109.4b changed (603.7d–f to 603.7d–g)",
+            "oldHash": "8b0bd4364c2e3803",
+            "newHash": "53101091c9a8b31f"
+        },
+        {
+            "id": "109.5",
+            "to": "109.5",
+            "verdict": "carry",
+            "reason": "only a cross-reference range changed (603.7d–f to 603.7d–g); the rule itself is word for word the same",
+            "oldHash": "d6974824bdd2da4f",
+            "newHash": "dd0562cfb8a971a4"
+        },
+        {
+            "id": "113",
+            "to": "113",
+            "verdict": "carry",
+            "reason": "only cross-references in 113.7 and 113.8 changed",
+            "oldHash": "320f0151776193d0",
+            "newHash": "df3c4f57a91615da"
+        },
+        {
+            "id": "113.7",
+            "to": "113.7",
+            "verdict": "carry",
+            "reason": "only a cross-reference range changed (603.7d–f to 603.7d–g); the rule itself is word for word the same",
+            "oldHash": "4b9bfc0eddf2b6e3",
+            "newHash": "82b4bf15cf2cdb0b"
+        },
+        {
+            "id": "113.8",
+            "to": "113.8",
+            "verdict": "carry",
+            "reason": "only a cross-reference range changed (603.7d–f to 603.7d–g); the rule itself is word for word the same",
+            "oldHash": "aeda4a65a56a36a8",
+            "newHash": "14056b74c8248cfc"
+        },
+        {
+            "id": "122",
+            "to": "122",
+            "verdict": "carry",
+            "reason": "only 122.1g changed (Siege wording); section-level citations are about counters in general",
+            "oldHash": "ce812f587baf31ae",
+            "newHash": "a381fe4b90655cc7"
+        },
+        {
+            "id": "122.1",
+            "to": "122.1",
+            "verdict": "carry",
+            "reason": "only 122.1g changed (Siege wording for battles with 0 defense); no citing line is about battles",
+            "oldHash": "c21de304db67aa91",
+            "newHash": "15db71321b105e72"
+        },
+        {
+            "id": "201.4",
+            "to": "201.4",
+            "verdict": "carry",
+            "reason": "201.4f now names omen and preparation cards beside adventurers; no citing line is about an alternative name",
+            "oldHash": "616255938473ea72",
+            "newHash": "6f5c02f53b0e6e22"
+        },
+        {
+            "id": "202",
+            "to": "202",
+            "verdict": "carry",
+            "reason": "only pointers to rules 712 and 713 were added in 202.3b/c",
+            "oldHash": "5185b470eb9ecc39",
+            "newHash": "9255729084e60ffb"
+        },
+        {
+            "id": "202.3",
+            "to": "202.3",
+            "verdict": "carry",
+            "reason": "only pointers to rules 712 and 713 were added in 202.3b/c",
+            "oldHash": "722ec655a5ab8aee",
+            "newHash": "f4c5b1a1ff875247"
+        },
+        {
+            "id": "202.3b",
+            "to": "202.3b",
+            "verdict": "carry",
+            "reason": "only a pointer to rule 712 was added",
+            "oldHash": "8649aa7697f932ee",
+            "newHash": "5ae05a2895c8a005"
+        },
+        {
+            "id": "205",
+            "to": "205",
+            "verdict": "carry",
+            "reason": "the subtype lists only grew and one pointer was renumbered",
+            "oldHash": "d63068c390efeefe",
+            "newHash": "cf6b005a8c4f96b0"
+        },
+        {
+            "id": "205.3",
+            "to": "205.3",
+            "verdict": "carry",
+            "reason": "the subtype lists only grew and one pointer was renumbered",
+            "oldHash": "d0c1f44c2a421f15",
+            "newHash": "28d0587048c7782a"
+        },
+        {
+            "id": "205.3g",
+            "to": "205.3g",
+            "verdict": "carry",
+            "reason": "Communicator was added and the Attraction pointer renumbered; every type the lines name is still listed",
+            "oldHash": "449bb44d992d8eff",
+            "newHash": "21cd24ea742c492c"
+        },
+        {
+            "id": "205.3j",
+            "to": "205.3j",
+            "verdict": "carry",
+            "reason": "the planeswalker-type list only grew",
+            "oldHash": "1c7745f532b429db",
+            "newHash": "0c5934860deccb6d"
+        },
+        {
+            "id": "205.3m",
+            "to": "205.3m",
+            "verdict": "carry",
+            "reason": "the creature-type list only grew; the lines cite the list as a whole or types still on it",
+            "oldHash": "8824f7c20b514512",
+            "newHash": "830d5a9168354cdd"
+        },
+        {
+            "id": "207.2",
+            "to": "207.2",
+            "verdict": "carry",
+            "reason": "only the ability-word list in 207.2c grew",
+            "oldHash": "49502d00e6ba54dd",
+            "newHash": "c6902efe978acaa7"
+        },
+        {
+            "id": "207.2c",
+            "to": "207.2c",
+            "verdict": "carry",
+            "reason": "ability words were added to the list; none removed, and they still have no rules meaning",
+            "oldHash": "dff7fca2804dd90a",
+            "newHash": "82a557250f35ed47"
+        },
+        {
+            "id": "208.3",
+            "to": "208.3",
+            "verdict": "carry",
+            "reason": "the printed-P/T clause now excepts P/T that is part of an ability; that a noncreature permanent has no power or toughness is unchanged",
+            "oldHash": "a02164d84634932d",
+            "newHash": "e954bfb61a0eb45f"
+        },
+        {
+            "id": "405",
+            "to": "405",
+            "verdict": "carry",
+            "reason": "only the cross-reference in 405.4 changed (603.7d–f to 603.7d–g)",
+            "oldHash": "2b148b1f88576544",
+            "newHash": "ad4009db50efe0a7"
+        },
+        {
+            "id": "508",
+            "to": "508",
+            "verdict": "carry",
+            "reason": "only 508.4e was added",
+            "oldHash": "d42ce3e1adabc4d9",
+            "newHash": "f5beaffd91061965"
+        },
+        {
+            "id": "508.4",
+            "to": "508.4",
+            "verdict": "carry",
+            "reason": "508.4e was added (several effects specifying what is attacked); 508.4a–d are unchanged",
+            "oldHash": "3d37f977e25ace52",
+            "newHash": "5119809a66d3d2ce"
+        },
+        {
+            "id": "603",
+            "to": "603",
+            "verdict": "carry",
+            "reason": "only the cross-reference in 603.3a changed",
+            "oldHash": "b66a980b9f2fcf14",
+            "newHash": "40daa52dfef3177e"
+        },
+        {
+            "id": "603.3",
+            "to": "603.3",
+            "verdict": "carry",
+            "reason": "only the cross-reference in 603.3a changed",
+            "oldHash": "43cc79e214675999",
+            "newHash": "c56aef50eec3e54b"
+        },
+        {
+            "id": "603.3a",
+            "to": "603.3a",
+            "verdict": "carry",
+            "reason": "only a cross-reference range changed (603.7d–f to 603.7d–g); the rule itself is word for word the same",
+            "oldHash": "63d80a4972850fc4",
+            "newHash": "999ec08e8cd927af"
+        },
+        {
+            "id": "608",
+            "to": "608",
+            "verdict": "carry",
+            "reason": "only 608.2g changed, by one added sentence on casting several spells",
+            "oldHash": "7335c4ba25f05e7a",
+            "newHash": "d5683db2d802c6e5"
+        },
+        {
+            "id": "608.2",
+            "to": "608.2",
+            "verdict": "carry",
+            "reason": "only 608.2g changed, by one added sentence on casting several spells",
+            "oldHash": "9fae3cec44bb97b3",
+            "newHash": "21c060fa5f5e6801"
+        },
+        {
+            "id": "608.2g",
+            "to": "608.2g",
+            "verdict": "carry",
+            "reason": "one sentence added on the order of several spells cast during one resolution; the permission and timing the lines cite are unchanged",
+            "oldHash": "3321b5f7e70dea5a",
+            "newHash": "9c30fdc319250860"
+        },
+        {
+            "id": "614",
+            "to": "614",
+            "verdict": "carry",
+            "reason": "614.13a/b now also cover permanents entering while cards leave a zone; section-level citations name replacement effects in general and none claims the 614.13 clauses",
+            "oldHash": "b40df2a650622976",
+            "newHash": "dee2df29f0818dce"
+        },
+        {
+            "id": "700",
+            "to": "700",
+            "verdict": "carry",
+            "reason": "only 700.17 (faces a dilemma) was added",
+            "oldHash": "e1156696155d2bec",
+            "newHash": "07a8aa030aa3b870"
+        },
+        {
+            "id": "701",
+            "to": "701",
+            "verdict": "carry",
+            "reason": "701.72 Assimilate was added and the transform rules were regrouped; section-level citations mean keyword actions in general",
+            "oldHash": "46db8d2a5c84cdd0",
+            "newHash": "aef381c1e44326e6"
+        },
+        {
+            "id": "701.27",
+            "to": "701.27",
+            "verdict": "carry",
+            "reason": "rules from 712 were moved in (new 701.27c, e, i, j); what transforming is did not change",
+            "oldHash": "7da535fca1ae7e88",
+            "newHash": "0d4488dd4090279f"
+        },
+        {
+            "id": "701.27c",
+            "to": "701.27d",
+            "verdict": "carry",
+            "reason": "same rule under the next letter, with the Clone and Cytoshape examples moved in from 712.9",
+            "oldHash": "88181bef2a6ebcfd",
+            "newHash": "cd82309e331ea1a8"
+        },
+        {
+            "id": "701.27d",
+            "to": "701.27e",
+            "verdict": "carry",
+            "reason": "same rule under the next letter: an instant or sorcery face means nothing happens",
+            "oldHash": "70321904a3b1199d",
+            "newHash": "eb3ba9d21acecaf6"
+        },
+        {
+            "id": "701.28",
+            "to": "701.28",
+            "verdict": "carry",
+            "reason": "rules from 712 were restated here; what converting is did not change",
+            "oldHash": "95d5659ab131cc35",
+            "newHash": "7691d14cef042af9"
+        },
+        {
+            "id": "701.42",
+            "to": "701.42",
+            "verdict": "carry",
+            "reason": "only the pointer to the meld section changed (712 to 713)",
+            "oldHash": "15a8ecd4e14fefe2",
+            "newHash": "eb67e40456ecafc2"
+        },
+        {
+            "id": "701.42a",
+            "to": "701.42a",
+            "verdict": "carry",
+            "reason": "only the pointer to the meld section changed (712 to 713)",
+            "oldHash": "4a91ba73c18ebc5f",
+            "newHash": "016a92abfec0185d"
+        },
+        {
+            "id": "702",
+            "to": "702",
+            "verdict": "carry",
+            "reason": "only 702.196 Beam me up was added",
+            "oldHash": "79e1f20ec0f0b43e",
+            "newHash": "77a03967f5703dfa"
+        },
+        {
+            "id": "707",
+            "to": "707",
+            "verdict": "carry",
+            "reason": "707.2 gains defense and 707.8 names the new meld section; section-level citations do not depend on either",
+            "oldHash": "1448f1ec09f3f914",
+            "newHash": "24d3508f5dff9c48"
+        },
+        {
+            "id": "707.2",
+            "to": "707.2",
+            "verdict": "carry",
+            "reason": "copiable characteristics gain defense, and 'object on the stack' reads 'when copying a spell'; no citing line claims either point",
+            "oldHash": "9bdc919275aee44d",
+            "newHash": "8e880a8e7a4e3e3e"
+        },
+        {
+            "id": "707.8",
+            "to": "707.8",
+            "verdict": "carry",
+            "reason": "melded permanents are named beside double-faced ones because they are a category of their own now; the copied face is chosen as before",
+            "oldHash": "012e2a3fcefceafe",
+            "newHash": "3efbd4d25a2b262c"
+        },
+        {
+            "id": "712",
+            "to": "712",
+            "verdict": "carry",
+            "reason": "meld cards left for 713 and the subrules were regrouped; every section-level line was read and is about double-faced or transforming cards, none about meld",
+            "oldHash": "c24d84c5bf0fc1f4",
+            "newHash": "ab135dc88929be09"
+        },
+        {
+            "id": "712.1",
+            "to": "712.1",
+            "verdict": "reconfirm",
+            "reason": "two kinds of double-faced cards instead of three: meld cards are no longer one",
+            "oldHash": "5a8191ef7e3104ae",
+            "newHash": "3621463a28395938"
+        },
+        {
+            "id": "712.2",
+            "to": "712.2",
+            "verdict": "carry",
+            "reason": "pointers added and the back-face symbol wording fixed in 712.2b; nonmodal double-faced cards are defined as before",
+            "oldHash": "a54cae45215157f5",
+            "newHash": "49d5a81252d9ec29"
+        },
+        {
+            "id": "712.4",
+            "to": "713.1",
+            "verdict": "carry",
+            "reason": "same description of a meld card in its own section; that it is not a double-faced card is checked line by line where a line says so",
+            "oldHash": "6ece569409cc141c",
+            "newHash": "616bd4a3cef806ce"
+        },
+        {
+            "id": "712.4c",
+            "to": "713.1c",
+            "verdict": "carry",
+            "reason": "same rule: meld cards cannot be transformed or converted, and the instruction is ignored",
+            "oldHash": "07d19a096134337f",
+            "newHash": "dc0d9f1b37a9690e"
+        },
+        {
+            "id": "712.8b",
+            "to": "713.5a",
+            "verdict": "carry",
+            "reason": "off the battlefield, the stack included, a meld card has only its front face's characteristics",
+            "oldHash": "188bf841ae3bed36",
+            "newHash": "7ae2667072e8a766"
+        },
+        {
+            "id": "712.8c",
+            "to": "712.6b",
+            "verdict": "carry",
+            "reason": "same text plus a pointer to 202.3b",
+            "oldHash": "6e80161908c627af",
+            "newHash": "1008456775a007b9"
+        },
+        {
+            "id": "712.9",
+            "to": "712.7",
+            "verdict": "carry",
+            "reason": "same rule: only a double-faced token or card can transform; the instruction half lives in 701.27d",
+            "oldHash": "a9b58117f6765ef0",
+            "newHash": "8cb0355e46cfcdf7"
+        },
+        {
+            "id": "712.10",
+            "to": "701.27e",
+            "verdict": "carry",
+            "reason": "same rule for transform, moved to the keyword action: an instant or sorcery face means nothing happens",
+            "oldHash": "901f469fc27743b8",
+            "newHash": "eb3ba9d21acecaf6"
+        },
+        {
+            "id": "712.13",
+            "to": "712.10",
+            "verdict": "carry",
+            "reason": "same rule plus a pointer to 701.27j, where 712.13a went",
+            "oldHash": "21f83a11a2c0b8bf",
+            "newHash": "9070bcf0f56c624b"
+        },
+        {
+            "id": "712.14",
+            "to": "712.11",
+            "verdict": "reconfirm",
+            "reason": "the rule is about double-faced cards only, and some citing lines are about meld cards",
+            "oldHash": "64cdd07179dd78f4",
+            "newHash": "f25c3c1388274076"
+        },
+        {
+            "id": "712.14b",
+            "to": "712.11b",
+            "verdict": "carry",
+            "reason": "same outcome, now worded by instant or sorcery face: the card stays in its current zone",
+            "oldHash": "524cb9ccda4d6c07",
+            "newHash": "d804c5379ccf014b"
+        },
+        {
+            "id": "712.14c",
+            "to": "713.6",
+            "verdict": "carry",
+            "reason": "same rule in the meld section",
+            "oldHash": "ea87a7a769959d43",
+            "newHash": "462339889608205f"
+        },
+        {
+            "id": "712.16",
+            "to": "712.13",
+            "verdict": "carry",
+            "reason": "same rule; melded permanents got their own copy in 713.7",
+            "oldHash": "8530181aa9fd4c8c",
+            "newHash": "528838cb4e07c318"
+        },
+        {
+            "id": "712.19",
+            "to": "712.16",
+            "verdict": "reconfirm",
+            "reason": "split in two: either face of a double-faced card (712.16), the combined meld name (713.9)",
+            "oldHash": "fdd8351810adf0b5",
+            "newHash": "d2264b4f9d6a1a3f"
+        },
+        {
+            "id": "712.21",
+            "to": "713.8",
+            "verdict": "carry",
+            "reason": "same rules in the meld section; only the Duplicant example was reworded",
+            "oldHash": "d1119e63b38b4cc0",
+            "newHash": "db72257b49c07b61"
+        },
+        {
+            "id": "712.21b",
+            "to": "713.8b",
+            "verdict": "carry",
+            "reason": "same rule; only the Duplicant example was reworded",
+            "oldHash": "5c7fe39df6c1a50b",
+            "newHash": "6a0348a4e542fec6"
+        },
+        {
+            "id": "903",
+            "to": "903",
+            "verdict": "carry",
+            "reason": "only 903.5e (deck-construction abilities of a commander) was added",
+            "oldHash": "731932879065af9a",
+            "newHash": "5b06056eeb8647f5"
+        }
+    ]
 }
