@@ -154,7 +154,7 @@ describe("GameStack landscape variant (issue #2589)", () => {
         const panel = outer.querySelector('[data-slot="panel"]') as HTMLElement;
 
         expect(outer.className).not.toContain(BESIDE_CONTROLLER_STRIP);
-        expect(outer.style.right).toBe("0.5rem");
+        expect(outer.style.right).toBe("0.75rem");
         expect(panel.className).toContain("w-96");
     });
 });
