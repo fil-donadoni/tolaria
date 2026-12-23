@@ -7378,6 +7378,8 @@ const DRAW_PLAYER = /^(.+) draws (\S+) cards?$/;
 const TARGET_PLAYER_MAY_DRAW = /^(.+) may draw (\S+) (cards?)$/;
 /** CR 121.1 + CR 107.1 — "Draw cards equal to the number of <set>". */
 const DRAW_EQUAL_COUNT = /^Draw cards equal to (the number of .+)$/;
+/** CR 121.1 + CR 107.1 — "Draw N card(s) for each <set>", whole. */
+const DRAW_FOR_EACH = /^Draw (\S+) (cards?) for each (.+)$/;
 const LIFE = /^(.+) (gain|gains|lose|loses) (\S+|that much) life$/;
 /**
  * CR 601.2c + CR 107.3 — "Return up to X target <cards> from your graveyard to
@@ -11764,6 +11766,30 @@ function effectSentence(
             player: { kind: "you" as const },
             count: { kind: "fixed" as const, value: 1 },
             unlessPays: { payer, amount: { kind: "x" as const } },
+        } satisfies EffectSentenceIR);
+    }
+    // CR 121.1 + CR 107.1 — "Draw a card for each artifact you control":
+    // N cards per member of the set a descriptor names, counted once as the
+    // effect is applied (CR 608.2h). `lowerCountedSet` decides which sets
+    // lower (your permanents, your graveyard); a hand is refused here.
+    const drawForEach = span.match(DRAW_FOR_EACH);
+    if (drawForEach !== null) {
+        const times = readNumberWord(drawForEach[1]!);
+        if (times === null || times < 1)
+            return fail(`"${drawForEach[1]}" is not a count`, span);
+        if ((times === 1) !== (drawForEach[2] === "card"))
+            return fail(
+                `"${drawForEach[1]}" does not agree with "${drawForEach[2]}"`,
+                span
+            );
+        const set = countedSetRule.run(`for each ${drawForEach[3]!}`, ctx);
+        if (!set.ok) return set;
+        if (set.value.kind !== "permanents")
+            return fail("a draw does not count the cards in a hand", span);
+        return ok({
+            kind: "draw" as const,
+            player: { kind: "you" as const },
+            count: { kind: "counted" as const, times, set: set.value },
         } satisfies EffectSentenceIR);
     }
     const drawSelf = span.match(DRAW_SELF);

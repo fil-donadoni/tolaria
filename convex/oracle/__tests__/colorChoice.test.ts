@@ -428,7 +428,9 @@ describe("the neighbours this rule refuses (fail-closed, ADR 0105 § 2)", () => 
             // No reader takes a fronted duration over a member list (its
             // Composition Rule retired, issue #6624): the sentence refuses whole.
             "effect clause: Until end of turn, {self} becomes the color of your choice and",
-            "effect clause: Draw a card for each color among permanents you control",
+            // The draw-per-count reader takes the sentence; "color among
+            // permanents" is no descriptor it counts.
+            "effect clause > counted set > object descriptor: color among permanents you control",
         ]);
     });
 });
