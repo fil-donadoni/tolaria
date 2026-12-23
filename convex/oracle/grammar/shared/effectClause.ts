@@ -482,7 +482,15 @@ export type SubjectIR =
      * line, and so does one that has announced a target first (the nearer
      * antecedent).
      */
-    | { readonly kind: "that-creature" }
+    | {
+          readonly kind: "that-creature";
+          /**
+           * CR 608.2h — printed "It", sentence-leading, after a sentence that
+           * put one object onto the battlefield: the same referent as
+           * "that creature", but of any card type (a returned Vehicle).
+           */
+          readonly pronoun?: true;
+      }
     /**
      * CR 608.2h — "it": the OBJECT the text before this sentence named.
      * Which object is not a fact about the sentence, so the word is read here
@@ -2104,6 +2112,11 @@ export type EffectSentenceIR =
           readonly destination: "hand" | "battlefield";
           readonly withPlusOneCounter?: true;
           readonly timing: "next-end-step" | "next-cleanup-step";
+          /**
+           * CR 603.7 — printed "your next end step": the next end step only
+           * when the site fires on the controller's own turn before it.
+           */
+          readonly yours?: true;
       }
     | {
           /**
@@ -7858,7 +7871,7 @@ const DELAYED_DRAW_NEXT_UPKEEP =
  * owner's control at the beginning of the next end step".
  */
 const DELAYED_RETURN =
-    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:its owner(?:'|’)s hand at the beginning of the next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with a \+1\/\+1 counter on it)? at the beginning of the next (end) step)$/;
+    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:its owner(?:'|’)s hand at the beginning of (?:the|(your)) next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with a \+1\/\+1 counter on it)? at the beginning of the next (end) step)$/;
 /**
  * CR 400.7 + CR 608.2h — the flicker, whole: "Exile <target>, then return it /
  * that card to the battlefield under its owner's control".
@@ -10881,9 +10894,11 @@ function effectSentence(
     // Before every verb branch for the same reason as the removal above.
     const delayedReturn = span.match(DELAYED_RETURN);
     if (delayedReturn !== null) {
-        const toHand = delayedReturn[2] !== undefined;
+        const toHand = delayedReturn[3] !== undefined;
+        if (delayedReturn[2] !== undefined && delayedReturn[3] !== "end")
+            return fail('"your next" is read on the end step only', span);
         // CR 122.6 — the one printed counter rider names an exiled card.
-        if (delayedReturn[3] !== undefined && delayedReturn[1] !== "that card")
+        if (delayedReturn[4] !== undefined && delayedReturn[1] !== "that card")
             return fail(
                 'a delayed return with a counter names "that card"',
                 span
@@ -10897,11 +10912,12 @@ function effectSentence(
                 ? { printedThatCard: true as const }
                 : {}),
             destination: toHand ? ("hand" as const) : ("battlefield" as const),
-            ...(delayedReturn[3] !== undefined
+            ...(delayedReturn[4] !== undefined
                 ? { withPlusOneCounter: true as const }
                 : {}),
+            ...(delayedReturn[2] !== undefined ? { yours: true as const } : {}),
             timing:
-                (delayedReturn[2] ?? delayedReturn[4]) === "cleanup"
+                (delayedReturn[3] ?? delayedReturn[5]) === "cleanup"
                     ? ("next-cleanup-step" as const)
                     : ("next-end-step" as const),
         } satisfies EffectSentenceIR);
@@ -11248,11 +11264,17 @@ function effectSentence(
         !DRAIN.test(span)
     ) {
         const subjectSpan = span.slice(0, gainsAt);
-        const subject =
-            hostSubject(subjectSpan, ctx) ?? subjectRule.run(subjectSpan, ctx);
-        if (!subject.ok) return subject;
         const rest = span.slice(gainsAt + " gains ".length);
         const untilAt = rest.lastIndexOf(" until ");
+        // CR 608.2h — a later sentence's printed "It" with no duration names
+        // the object the sentence before it put onto the battlefield; the
+        // lowering finds it or refuses (`itObjectSite`).
+        const subject: RuleResult<SubjectIR> =
+            subjectSpan === "It" && untilAt === -1
+                ? ok({ kind: "that-creature" as const, pronoun: true as const })
+                : (hostSubject(subjectSpan, ctx) ??
+                  subjectRule.run(subjectSpan, ctx));
+        if (!subject.ok) return subject;
         if (untilAt === -1) {
             // CR 611.2a — no duration stated: the grant lasts until the end of
             // the game (the permanent's, CR 400.7). Read only on "that

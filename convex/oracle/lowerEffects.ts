@@ -21,6 +21,7 @@ import {
     lowerUnlessPayment,
     unlessPaymentPrompt,
 } from "./grammar/shared/unlessPayment";
+import { ARTIFACT_SUBTYPES } from "./grammar/shared/subtypes";
 import type {
     EffectObjectSelector,
     EffectOp,
@@ -178,6 +179,13 @@ export interface SiteOptions {
      * sentence is refused.
      */
     readonly ownDrawStep?: true;
+    /**
+     * CR 603.7 — the ability triggers during its controller's own turn at a
+     * step BEFORE the end step ("at the beginning of combat on your turn"),
+     * so "your next end step" is the next end step. Absent, "your next end
+     * step" is refused: behind any other head it may be a later turn's.
+     */
+    readonly ownTurnBeforeEndStep?: true;
     /**
      * CR 107.3f — the binding a `payVariableMana` wrote ("$paid"), set while
      * the effect that FOLLOWS the payment is lowered: there `X` is the amount
@@ -826,6 +834,21 @@ function lowerCounterAmount(
 
 /** CR 110.4a — the card types "that permanent" can name. */
 const ACTED_ON_PERMANENT_TYPES: ReadonlySet<string> = new Set(PERMANENT_TYPES);
+
+/**
+ * CR 205.3g + CR 110.4 — "target Vehicle card": a card named by an artifact
+ * subtype only is an artifact card, a permanent card, so it can enter the
+ * battlefield (the requirement's own type is the plain "card").
+ */
+function namesArtifactSubtypeCard(requirement: TargetRequirement): boolean {
+    const filter = requirement.subtypeFilter;
+    if (requirement.type !== "card" || filter === undefined) return false;
+    const subtypes = typeof filter === "string" ? [filter] : filter;
+    return (
+        subtypes.length > 0 &&
+        subtypes.every((subtype) => ARTIFACT_SUBTYPES.has(subtype))
+    );
+}
 
 /**
  * CR 110.4 — "permanent card": the list naming EVERY permanent card type, and
@@ -2760,7 +2783,30 @@ function readsIntroduced(
 ): boolean {
     if (introduced === null) return false;
     if (sentence.kind === "delayed-removal") return true;
-    return introduced.creature && mentionsThatCreature(sentence);
+    return namesIntroduced(sentence, introduced.creature);
+}
+
+/**
+ * CR 608.2h — the sentence reads the object an earlier sentence put onto the
+ * battlefield: "that creature" when it is a creature, the printed "It" for
+ * an object of any type (a returned Vehicle).
+ */
+function namesIntroduced(
+    sentence: EffectSentenceIR,
+    creature: boolean
+): boolean {
+    return creature
+        ? mentionsThatCreature(sentence)
+        : mentionsItObject(sentence);
+}
+
+/** True when a printed sentence-leading "It" subject sits in the sentence. */
+function mentionsItObject(node: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    const subject = node as { kind?: unknown; pronoun?: unknown };
+    if (subject.kind === "that-creature" && subject.pronoun === true)
+        return true;
+    return Object.values(node).some(mentionsItObject);
 }
 
 /**
@@ -2778,11 +2824,7 @@ function introducedCreatureSite(
     site: SiteOptions
 ): SiteOptions {
     const introduced = walk.introduced;
-    if (
-        introduced === null ||
-        !introduced.creature ||
-        !mentionsThatCreature(sentence)
-    )
+    if (introduced === null || !namesIntroduced(sentence, introduced.creature))
         return site;
     // Already rebound to THIS object by the sentence that encloses this one
     // (a gate around "put a counter on that creature"): the creature is the
@@ -2923,8 +2965,11 @@ function movedCreatureSite(
     walk: SentenceWalk,
     site: SiteOptions
 ): SiteOptions {
-    const moved = soleMovedCreature(walk);
-    if (moved === null || !mentionsThatCreature(sentence)) return site;
+    const moved = soleMovedObject(walk);
+    if (moved === null || !namesIntroduced(sentence, moved.creature))
+        return site;
+    // CR 608.2h — a printed "It" may as well name an object the head named.
+    if (!moved.creature && headNamesAnotherObject(site)) return site;
     const bind = moved.op.bind ?? walk.nextBind("that");
     moved.op.bind = bind;
     return {
@@ -2944,6 +2989,15 @@ function movedCreatureSite(
  * creature" or delayed "it" names. Null on every other walk.
  */
 function soleMovedCreature(walk: SentenceWalk): SentenceWalk["introduced"] {
+    const moved = soleMovedObject(walk);
+    return moved !== null && moved.creature ? moved : null;
+}
+
+/**
+ * CR 608.2c — the ungated move that put the script's ONE announced card onto
+ * the battlefield, of any card type (`creature` says whether it is one).
+ */
+function soleMovedObject(walk: SentenceWalk): SentenceWalk["introduced"] {
     const actedOn = walk.actedOn;
     if (
         actedOn === null ||
@@ -2951,13 +3005,16 @@ function soleMovedCreature(walk: SentenceWalk): SentenceWalk["introduced"] {
         actedOn.op.to !== "battlefield" ||
         actedOn.requirement.count !== 1 ||
         walk.targets.requirements().length !== 1 ||
-        walk.gatedRemoval ||
-        !announcedTypes(actedOn.requirement).every(
-            (type) => type === "Creature"
-        )
+        walk.gatedRemoval
     )
         return null;
-    return { op: actedOn.op, creature: true, slots: 1 };
+    return {
+        op: actedOn.op,
+        creature: announcedTypes(actedOn.requirement).every(
+            (type) => type === "Creature"
+        ),
+        slots: 1,
+    };
 }
 
 /**
@@ -5721,6 +5778,53 @@ function lowerSentenceBody(
             ]);
         }
         case "delayed-return": {
+            // CR 603.7 — "your next end step" is the next end step only where
+            // the site fires on its controller's turn before it.
+            if (sentence.yours === true && site.ownTurnBeforeEndStep !== true)
+                return unlowerable(
+                    '"your next end step" may be a later turn\'s behind this head (CR 603.7)'
+                );
+            // CR 603.7a + CR 400.7j — "Return it to its owner's hand …" after
+            // a sentence put ONE card onto the battlefield names the permanent
+            // it became: the move is given the `bind` the body captures.
+            const introducedByEarlier =
+                sentence.referent === "it" &&
+                sentence.destination === "hand" &&
+                sentence.timing === "next-end-step"
+                    ? (walk.introduced ?? soleMovedObject(walk))
+                    : null;
+            if (introducedByEarlier !== null) {
+                if (
+                    slots.requirements().length > introducedByEarlier.slots ||
+                    headNamesAnObject(site)
+                )
+                    return unlowerable(
+                        '"it" may name an announced target or the site\'s own object (CR 608.2h)'
+                    );
+                const bind =
+                    introducedByEarlier.op.bind ?? walk.nextBind("that");
+                introducedByEarlier.op.bind = bind;
+                const when = sentence.yours === true ? "your" : "the";
+                return lowered([
+                    {
+                        op: "delayedTrigger",
+                        timing: sentence.timing,
+                        oracleText: `Return it to its owner's hand at the beginning of ${when} next end step.`,
+                        capture: { $c: { ref: bind } },
+                        effects: [
+                            {
+                                op: "moveZone",
+                                target: { ref: "$c" },
+                                to: "hand",
+                            },
+                        ],
+                    },
+                ]);
+            }
+            if (sentence.yours === true)
+                return unlowerable(
+                    '"your next end step" is read after a returned card only'
+                );
             // CR 603.7a — the delayed trigger is created now; its body moves
             // the one object the sentence names, carried across by `capture`
             // (gone or moved by then, the body skips, CR 608.2b).
@@ -10814,7 +10918,8 @@ function lowerMoveZone(
         subject.requirement.controller === "you" &&
         subject.requirement.count === 1 &&
         (typeof subject.requirement.type === "string"
-            ? ACTED_ON_PERMANENT_TYPES.has(subject.requirement.type)
+            ? ACTED_ON_PERMANENT_TYPES.has(subject.requirement.type) ||
+              namesArtifactSubtypeCard(subject.requirement)
             : namesEveryPermanentType(subject.requirement.type));
     const each = (
         to: "hand" | "graveyard" | "exile" | "battlefield"

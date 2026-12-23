@@ -57,6 +57,19 @@ export type LowerTriggerResult =
 /** CR 603.6a — the entering permanent's type narrowing, when the head has one. */
 const CREATURE_FILTER: PermanentFilter = { types: ["Creature"] };
 
+/** CR 500.1 — the steps of a turn that come before its end step. */
+const OWN_TURN_STEPS_BEFORE_END: ReadonlySet<string> = new Set([
+    "UPKEEP",
+    "DRAW",
+    "PRECOMBAT_MAIN",
+    "BEGINNING_OF_COMBAT",
+    "DECLARE_ATTACKERS",
+    "DECLARE_BLOCKERS",
+    "COMBAT_DAMAGE",
+    "END_OF_COMBAT",
+    "POSTCOMBAT_MAIN",
+]);
+
 /**
  * ADR 0182 — the shared trigger subject's narrowings as the engine's
  * `PermanentFilter` (`triggerSubject.ts` names its fields after it).
@@ -1454,6 +1467,13 @@ export function lowerTriggeredAbility(input: {
         input.head.phase === "DRAW" &&
         input.head.scope === "your" &&
         input.head.phases === undefined;
+    // CR 603.7 — a phase head on the controller's own turn at a step before the
+    // end step: "your next end step" is then this turn's.
+    const ownTurnBeforeEndStep =
+        input.head.kind === "phase" &&
+        input.head.scope === "your" &&
+        input.head.phases === undefined &&
+        OWN_TURN_STEPS_BEFORE_END.has(input.head.phase);
     const sourceEntered =
         input.head.kind === "enters" && input.head.scope === "self";
     const sourceCastX = input.castX === true && sourceEntered;
@@ -1472,6 +1492,9 @@ export function lowerTriggeredAbility(input: {
             ...(sourceEntered ? { sourceEntered: true as const } : {}),
             functionsFromGraveyard: fromGraveyard,
             ...(ownDrawStep ? { ownDrawStep: true as const } : {}),
+            ...(ownTurnBeforeEndStep
+                ? { ownTurnBeforeEndStep: true as const }
+                : {}),
             ...(resolvesIfTargetsIllegal
                 ? { resolvesIfTargetsIllegal: true as const }
                 : {}),

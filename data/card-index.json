@@ -13076,6 +13076,16 @@
         "source": "compiled"
     },
     {
+        "name": "Brass-Talon Chimera",
+        "scryfallId": "200c9655-e51c-4b63-96cf-7f3fba3ec75c",
+        "oracleId": "2e114d15-4356-4cef-8f89-260ab4c8d4b9",
+        "firstSet": "vis",
+        "firstPrintId": "200c9655-e51c-4b63-96cf-7f3fba3ec75c",
+        "firstPrintSet": "vis",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Brassclaw Orcs",
         "scryfallId": "fc0cb8f6-6ba7-402c-9829-251f7443e871",
         "oracleId": "c8ce324f-aa58-48f9-9f56-435e49dfff0a",
@@ -46074,6 +46084,16 @@
         "source": "compiled"
     },
     {
+        "name": "Greasefang, Okiba Boss",
+        "scryfallId": "56a0d43b-4d38-40a7-be6c-8324ab3bf773",
+        "oracleId": "0129ffe2-389f-4e05-8a04-96461bac39a5",
+        "firstSet": "neo",
+        "firstPrintId": "56a0d43b-4d38-40a7-be6c-8324ab3bf773",
+        "firstPrintSet": "neo",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Great Defender",
         "scryfallId": "879a8653-1538-4f78-a3d3-a900a4d9499b",
         "oracleId": "c84496bc-6421-4930-a118-b0f9ee7e13f6",
@@ -54536,6 +54556,16 @@
         "source": "compiled"
     },
     {
+        "name": "Iron-Heart Chimera",
+        "scryfallId": "5899a575-a97d-4850-b55c-22ad6900ba20",
+        "oracleId": "fe7c70dd-76ff-4958-9973-6452c7f071ed",
+        "firstSet": "vis",
+        "firstPrintId": "5899a575-a97d-4850-b55c-22ad6900ba20",
+        "firstPrintSet": "vis",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Iron-Shield Elf",
         "scryfallId": "9e0140b2-0185-4adb-b365-2611ce89a0e2",
         "oracleId": "1c77b4da-b580-4ce9-b127-76de674f5694",
@@ -59923,6 +59953,16 @@
         "firstSet": "mkm",
         "firstPrintId": "87f69249-c6e4-40c1-9870-b9c45ce24c39",
         "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Lead-Belly Chimera",
+        "scryfallId": "5d89b377-80d2-42a0-b84e-a455a72ed9fe",
+        "oracleId": "e8fb2323-3eed-45a6-bfc4-44292c8b3697",
+        "firstSet": "vis",
+        "firstPrintId": "5d89b377-80d2-42a0-b84e-a455a72ed9fe",
+        "firstPrintSet": "vis",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -78749,6 +78789,16 @@
         "firstSet": "ice",
         "firstPrintId": "e040be83-3fb5-4da5-ba7a-4923b8854b74",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Postmortem Lunge",
+        "scryfallId": "d5f8b46e-1ad3-4c6e-aa63-376f2d222d46",
+        "oracleId": "aacd1aae-1bf0-43e4-99f4-c6d738af812c",
+        "firstSet": "nph",
+        "firstPrintId": "d5f8b46e-1ad3-4c6e-aa63-376f2d222d46",
+        "firstPrintSet": "nph",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Pothole Mole",
@@ -111232,6 +111282,16 @@
         "firstPrintId": "1c1f543b-2222-4ef5-b4f7-2c3d2ea27fdc",
         "firstPrintSet": "gtc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Tin-Wing Chimera",
+        "scryfallId": "3375dcc6-9399-48eb-9aa4-7b40c3686cc5",
+        "oracleId": "0d5fe27f-db51-4323-aa74-b6fdb4309425",
+        "firstSet": "vis",
+        "firstPrintId": "3375dcc6-9399-48eb-9aa4-7b40c3686cc5",
+        "firstPrintSet": "vis",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
