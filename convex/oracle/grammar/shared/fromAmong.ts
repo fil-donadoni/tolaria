@@ -305,6 +305,8 @@ export function readAmongBattlefieldRoute(
         );
     return ok({
         pick: pick.value,
+        // The pick itself prints no "reveal it"; the WINDOW's reveal is the
+        // sentence before, which the fold requires and the lowering shows.
         reveal: false,
         to: "battlefield" as const,
         ...(match[2] !== undefined ? { tapped: true as const } : {}),
