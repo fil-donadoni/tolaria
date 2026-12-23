@@ -410,6 +410,11 @@ bun run playbook:synthetic paired-report --run $RUN --also <run>,<run>
   pairs decided in both arms, with its 95% interval. The report also names
   what class each moved pick was and became, and every deck with 150
   decisions or more.
+- **A moved pick is not always the proposal.** The report's class is that of
+  the move played; the pull changes the whole search, so the pick can move to
+  a class the Policy never proposed. Read `proposedClass` in the games' rows
+  before booking a class's reading to the Policy
+  (`docs/research/playbook-policy-in-the-bot.md`).
 - **`--game-timeout 5400`**: the `with` arm searches most decisions twice, so
   a tight limit would kill its long games and not the other arm's.
 - **Exam agreement of the Bot with the Policy** is `verdicts:pick-agreement`
