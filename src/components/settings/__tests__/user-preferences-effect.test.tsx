@@ -31,6 +31,7 @@ beforeEach(() => {
     useMutationMock.mockReturnValue(vi.fn());
     delete document.documentElement.dataset.density;
     delete document.documentElement.dataset.motion;
+    delete document.documentElement.dataset.effects;
 });
 
 afterEach(() => {
@@ -44,6 +45,19 @@ describe("UserPreferencesEffect", () => {
         render(<UserPreferencesEffect />);
         expect(getMotionPreference()).toBe("reduced");
         resetMotionPreferenceForTests();
+    });
+
+    it("publishes motion fast and effects off onto <html> (issue #7428)", () => {
+        useQueryMock.mockReturnValue({ motion: "fast", effects: "off" });
+        render(<UserPreferencesEffect />);
+        expect(document.documentElement.dataset.motion).toBe("fast");
+        expect(document.documentElement.dataset.effects).toBe("off");
+    });
+
+    it("defaults effects to on for a user who never saved (issue #7428)", () => {
+        useQueryMock.mockReturnValue(null);
+        render(<UserPreferencesEffect />);
+        expect(document.documentElement.dataset.effects).toBe("on");
     });
 
     it("renders nothing", () => {

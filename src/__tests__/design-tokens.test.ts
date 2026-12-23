@@ -368,6 +368,34 @@ describe("design tokens v3 — CSS ↔ typed mirror", () => {
         }
     });
 
+    it('[data-motion="fast"] (issue #7428) scales every one-shot duration by --motion-scale 0.5, loops untouched', () => {
+        const decls = declarations(ruleBody(baseLayer, '[data-motion="fast"]'));
+        expect(decls["--motion-scale"]).toBe("0.5");
+        const base: Record<string, number> = {
+            "--motion-fast": 120,
+            "--motion-base": 200,
+            "--motion-slow": 320,
+            "--motion-sweep": 700,
+            "--motion-light": 900,
+            "--motion-ritual": 1700,
+        };
+        for (const [name, ms] of Object.entries(base))
+            expect(decls[name]).toBe(`calc(${ms}ms * var(--motion-scale))`);
+        expect(decls["--motion-breathe"]).toBeUndefined();
+        expect(decls["--motion-ambient"]).toBeUndefined();
+    });
+
+    it("the fast rung is declared before both collapse rules, so reduced motion wins", () => {
+        const at = (m: string) => baseLayer.indexOf(m);
+        expect(at('[data-motion="fast"] {')).toBeGreaterThan(-1);
+        expect(at('[data-motion="fast"] {')).toBeLessThan(
+            at("@media (prefers-reduced-motion: reduce)")
+        );
+        expect(at('[data-motion="fast"] {')).toBeLessThan(
+            at('[data-motion="reduced"] {')
+        );
+    });
+
     it.each(DENSITY_RUNGS.map((r) => [r.density, r] as const))(
         "the %s density rung resolves to the unit and padding the mirror claims",
         (density, rung) => {

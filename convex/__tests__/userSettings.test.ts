@@ -37,6 +37,13 @@ describe("projectUserSettings", () => {
         });
     });
 
+    it("projects the fast motion rung and the effects switch (issue #7428)", () => {
+        const row = makeRow({ motion: "fast", effects: "off" });
+        const wire = projectUserSettings(row);
+        expect(wire?.motion).toBe("fast");
+        expect(wire?.effects).toBe("off");
+    });
+
     it("projects saved hotkey remaps (issue #7426)", () => {
         const row = makeRow({ hotkeys: { passTurn: "T" } });
         expect(projectUserSettings(row)?.hotkeys).toEqual({ passTurn: "T" });

@@ -4,9 +4,11 @@ import { sanitizeHotkeyOverrides, type HotkeyOverrides } from "~/lib/hotkeys";
 import {
     DEFAULT_AUTO_ORDER_PROMPTS,
     DEFAULT_DENSITY_PREFERENCE,
+    DEFAULT_EFFECTS_PREFERENCE,
     DEFAULT_MOTION_PREFERENCE,
     DEFAULT_PREVIEW_PREFERENCE,
     type DensityPreference,
+    type EffectsPreference,
     type MotionPreference,
     type PreviewPreference,
 } from "~/lib/user-preferences";
@@ -30,6 +32,8 @@ export function useUserPreferences() {
     const density: DensityPreference =
         saved?.density ?? DEFAULT_DENSITY_PREFERENCE;
     const motion: MotionPreference = saved?.motion ?? DEFAULT_MOTION_PREFERENCE;
+    const effects: EffectsPreference =
+        saved?.effects ?? DEFAULT_EFFECTS_PREFERENCE;
     const previewPreference: PreviewPreference =
         saved?.previewPreference ?? DEFAULT_PREVIEW_PREFERENCE;
 
@@ -43,12 +47,14 @@ export function useUserPreferences() {
         density,
         autoOrderPrompts,
         motion,
+        effects,
         previewPreference,
         /** `true` until the initial query resolves (matches `useQuery`'s own
          *  `undefined`-while-loading contract). */
         isLoading: saved === undefined,
         setDensity: (value: DensityPreference) => update({ density: value }),
         setMotion: (value: MotionPreference) => update({ motion: value }),
+        setEffects: (value: EffectsPreference) => update({ effects: value }),
         setPreviewPreference: (value: PreviewPreference) =>
             update({ previewPreference: value }),
         setAutoOrderPrompts: (value: boolean) =>
