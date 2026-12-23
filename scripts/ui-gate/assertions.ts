@@ -143,6 +143,10 @@ interface MarkableElement {
  *  is already settled when assertions run, so this is not a load wait. */
 const ASSERT_TIMEOUT_MS = 5_000;
 
+/** The trial click of a `reachable` check waits this many times longer than
+ *  the visibility wait: it queues behind a busy main thread (issue #13986). */
+const ACTIONABLE_BUDGET_FACTOR = 4;
+
 /** The locator as a reader should see it in a failure line. */
 export function describeLocator(locator: AssertionLocator): string {
     return "selector" in locator
@@ -318,7 +322,14 @@ async function checkReachable(
     timeout: number
 ): Promise<string | null> {
     try {
-        await element.click({ trial: true, timeout });
+        // The element is already proven visible, so this budget is for the
+        // page's main thread, not for "is it there": the census page's
+        // software WebGL took a tablet cell 2.7 s a frame and one trial click
+        // 5.1 s under the parallel walk (issue #13986).
+        await element.click({
+            trial: true,
+            timeout: timeout * ACTIONABLE_BUDGET_FACTOR,
+        });
     } catch (err) {
         return `not actionable: ${firstLine(err)}`;
     }
