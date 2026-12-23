@@ -226,18 +226,17 @@ function parentGoverns(
 
 /**
  * The priority an issue competes in: its parent PRD's board `Priority`
- * when the parent carries one, else its own (issue #3212, issue #4371).
+ * when the parent carries one, else its own.
  *
  * A P0 PRD is P0 because it must CLOSE soon, and an umbrella closes only when
  * its last child does — so its children carry that urgency whatever their own
  * value says. Without this, a P0 epic drains in dribs while every standalone
  * P1 interleaves, and the board's strongest statement buys nothing.
  *
- * The parent GOVERNS, and that includes demoting (issue #4371 — it reverses
- * the "never demotes" clause this function shipped with). The umbrella is the
+ * The parent GOVERNS, and that includes demoting. The umbrella is the
  * ruling a maintainer actually maintains: it is one row, re-read whenever the
  * plan changes. A child's own `Priority` is set per-slice, often at filing
- * time and often wrong — issue #4371 was filed on a queue where children
+ * time and often wrong — a queue once had children
  * mis-marked `P0` under a correctly-`P1` PRD were outranking unprioritized
  * children of a `P0` umbrella. Taking the stronger of the two makes every such
  * slip a board-wide override that nobody rules on again. The child's own value
@@ -246,7 +245,7 @@ function parentGoverns(
  *
  * A parent with no board value makes no statement, so the priority degrades to the
  * child's own — an unprioritized umbrella must not bury its children. A CLOSED
- * parent makes no statement either (issue #4105, `parentGoverns`): it is a
+ * parent makes no statement either (`parentGoverns`): it is a
  * ruling nobody re-reads, and an orphan under a dead P0 epic must not hold
  * P0 against the live queue.
  *
