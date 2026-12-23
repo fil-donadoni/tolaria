@@ -7411,6 +7411,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › Op \"explore\" reads ref \"$event.instanceId\" — depends on a runtime binding",
+            "issue": 14148
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › Op \"fight\" names a $each/bound combatant — covered by the card's own per-card test",
             "issue": 10951
         },
