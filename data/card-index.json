@@ -99851,6 +99851,14 @@
         "source": "compiled"
     },
     {
+        "name": "Spectacular Spider-Man",
+        "scryfallId": "32bff506-efc0-42ef-8286-ed939bf853d7",
+        "oracleId": "eed5e0cc-8f88-4779-bf10-6a823c72df7f",
+        "firstSet": "spm",
+        "firstPrintId": "32bff506-efc0-42ef-8286-ed939bf853d7",
+        "firstPrintSet": "spm"
+    },
+    {
         "name": "Spectacular Tactics",
         "scryfallId": "836b4246-f1f2-4495-8664-650dda70ed4f",
         "oracleId": "15948fdf-3f9e-4eed-b85b-c5a554ff0571",
