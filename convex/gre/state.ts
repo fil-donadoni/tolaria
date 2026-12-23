@@ -13578,12 +13578,14 @@ export function putReanimatedSetOnBattlefield(
     if (authoredEntry?.entersTapped) {
         for (let i = 0; i < cards.length; i++) {
             const { card, controllerId } = cards[i];
+            const line = enteringCharacteristicsOf(card);
             untappedByMember.set(
                 card,
                 shouldEnterUntapped(state, {
                     ...card,
                     controllerId,
-                    ...enteringCharacteristicsOf(card),
+                    types: line.types.slice(),
+                    subtypes: line.subtypes.slice(),
                 })
             );
         }
