@@ -84,6 +84,7 @@ export default function DecklistView({
                     >
                         <CardPreviewBody
                             {...hoveredBody}
+                            size="md"
                             onFaceCountChange={setFaces}
                             compactEngineView
                         />
