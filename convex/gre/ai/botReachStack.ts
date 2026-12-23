@@ -7,10 +7,11 @@
  * (`spellTypeFilter`), "noncreature" (`spellExcludeTypeFilter`), "activated or
  * triggered ability" (`spellStackKind`), "that targets a land you control"
  * (`spellTargetsPermanentFilter`), "with mana value 1 or less" (`mvFilter`),
- * "white or black" (`colorFilterAny`) — found no legal target, the engine refused
- * a HUMAN the cast too, and the verdict read `position-unmodelled`: a limit of
- * the harness, never a fact about the Bot. The stack learns the shape instead,
- * the way `targetPose` does for a permanent target.
+ * "blue" (`colorFilter`), "white or black" (`colorFilterAny`) — found no legal
+ * target, the engine refused a HUMAN the cast too, and the verdict read
+ * `position-unmodelled`: a limit of the harness, never a fact about the Bot.
+ * The stack learns the shape instead, the way `targetPose` does for a
+ * permanent target.
  *
  * Lives beside `botReach.ts` for the same reason as its siblings: it decides
  * what the position CONTAINS, so it is a verdict input and sits inside the Bot
