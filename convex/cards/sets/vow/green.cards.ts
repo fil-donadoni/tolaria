@@ -101,8 +101,15 @@ export const cultivatorColossus = defineCard(() => ({
                     if (picks === undefined) return; // suspended
                     const id = picks[0];
                     if (!id) return; // declined: the process ends
-                    if (!ctx.putFromHandOntoBattlefield(me, id)) return;
-                    ctx.tap({ type: "permanent", id });
+                    // CR 110.5b — "onto the battlefield tapped" is part of
+                    // the entry, so an "enter untapped" replacement (CR
+                    // 614.1d) applies.
+                    if (
+                        !ctx.putFromHandOntoBattlefield(me, id, {
+                            entersTapped: true,
+                        })
+                    )
+                        return;
                     ctx.drawCards(me, 1);
                     ctx.noteChoice(`cultivator-colossus-done-${i}`, ["yes"]);
                 }

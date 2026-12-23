@@ -10707,22 +10707,17 @@ function execForEach(
                     }
                 }
             }
+            // CR 110.5b — "…to the battlefield tapped" is part of each
+            // member's entry, so an "enter untapped" replacement (CR 614.1d)
+            // applies and nothing BECOMES tapped (CR 603.2e).
             const entered = controllerUnresolvable
                 ? []
                 : ctx.returnCardSetToBattlefield(
                       entries,
                       controllerId,
-                      fromZone
+                      fromZone,
+                      body.tapped ? { entersTapped: true } : undefined
                   );
-            // CR 110.5b — "…to the battlefield tapped": the same direct `tap`
-            // after entry the per-member `moveZone` path performs, on each
-            // permanent that actually entered.
-            if (body.tapped) {
-                for (let j = 0; j < entered.length; j++) {
-                    const id = entered[j];
-                    ctx.tap({ type: "permanent", id });
-                }
-            }
             ctx.noteChoice(resultKey, entered);
         }
         return undefined;

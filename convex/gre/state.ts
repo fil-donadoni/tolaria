@@ -12933,6 +12933,12 @@ function stageReanimatedOnBattlefield(
          *  plain tail below: the `entersTappedUnlessPay` park is a land's, and
          *  no effect puts a land onto the battlefield attacking. */
         authoredEntry?: AuthoredEntryState;
+        /** CR 614.1d — the "enter untapped" replacement's verdict, read by a
+         *  simultaneous batch BEFORE any member was staged: a source entering
+         *  in the same event is not on the battlefield yet and does not apply
+         *  (Spelunking's second ruling), while a member staged ahead of this
+         *  one already sits in the battlefield array. Absent = scan now. */
+        untappedByReplacement?: boolean;
         /** CR 614.1c vs CR 400.7 — what the permanent's as-enters ANSWERS wrote
          *  (`runStagedEntryTail`), re-applied right after this entry's own
          *  reset below. Absent for every entry that was never parked. */
@@ -13227,7 +13233,9 @@ function stageReanimatedOnBattlefield(
     // land's "pay or enter tapped" prompt buys nothing: its controller applies
     // that replacement last, so the land enters untapped with nothing paid
     // and the entry takes the plain tail below.
-    if (putDef?.entersTappedUnlessPay && !shouldEnterUntapped(state, card)) {
+    const untapped =
+        entryOpts?.untappedByReplacement ?? shouldEnterUntapped(state, card);
+    if (putDef?.entersTappedUnlessPay && !untapped) {
         card.isTapped = true;
         getPlayer(state, controllerId).battlefield.push(card);
         // CR 702.131b — continuous Ascend check (`gre/cityBlessing.ts`).
@@ -13250,7 +13258,7 @@ function stageReanimatedOnBattlefield(
     }
     // CR 614.1c + 110.5b — Kismet-style replacement taps an opponent-controlled
     // artifact/creature/land as it enters via reanimation / put-onto-battlefield.
-    tapOnEntry(state, card, entryOpts?.authoredEntry);
+    tapOnEntry(state, card, entryOpts?.authoredEntry, untapped);
     getPlayer(state, controllerId).battlefield.push(card);
     // CR 702.131b — continuous Ascend check (`gre/cityBlessing.ts`): reanimation
     // / put-onto-battlefield happens MID-resolution, so the SBA sweep is too
@@ -13287,11 +13295,12 @@ function attackTargetOwedOnEntry(
 function tapOnEntry(
     state: GameState,
     card: CardInstanceState,
-    authored: AuthoredEntryState | undefined
+    authored: AuthoredEntryState | undefined,
+    untappedByReplacement: boolean
 ): void {
     if (
         shouldEnterTapped(state, card) ||
-        (authored?.entersTapped && !shouldEnterUntapped(state, card))
+        (authored?.entersTapped && !untappedByReplacement)
     ) {
         card.isTapped = true;
     }
@@ -13531,7 +13540,10 @@ export function putReanimatedSetOnBattlefield(
          *  is still a legal host (CR 303.4c), else stays put (CR 303.4g). */
         hostId?: string;
     }[],
-    enteredFromGraveyard?: boolean
+    enteredFromGraveyard?: boolean,
+    /** CR 110.5b — "return … to the battlefield tapped": part of every
+     *  member's entry, never a tap after it (CR 603.2e). */
+    authoredEntry?: Pick<AuthoredEntryState, "entersTapped">
 ): string[] {
     if (cards.length === 0) return [];
 
@@ -13556,12 +13568,49 @@ export function putReanimatedSetOnBattlefield(
         isAura(enteringCharacteristicsOf(c.card))
     );
 
+    // CR 614.1d — read every member's "enter untapped" replacement against
+    // the board BEFORE the first member is staged: the whole set enters at
+    // once, so a source among it does not apply to its siblings (Spelunking's
+    // second ruling), yet staging pushes each member onto the battlefield in
+    // turn. Read only when the effect enters them tapped, the one question it
+    // answers here.
+    const untappedByMember = new Map<CardInstanceState, boolean>();
+    if (authoredEntry?.entersTapped) {
+        for (let i = 0; i < cards.length; i++) {
+            const { card, controllerId } = cards[i];
+            untappedByMember.set(
+                card,
+                shouldEnterUntapped(state, {
+                    ...card,
+                    controllerId,
+                    ...enteringCharacteristicsOf(card),
+                })
+            );
+        }
+    }
+    // A member the replacement untaps carries no tap at all, so an entry
+    // parked on an as-enters choice resumes untapped too. A parked member
+    // that still enters tapped re-reads the board as it resumes, where a
+    // sibling source is on the battlefield by then: a narrow gap, no shipped
+    // card returns a choice-owing permanent beside an "enter untapped" source.
+    const memberEntry = (card: CardInstanceState) => {
+        const untapped = untappedByMember.get(card);
+        if (untapped === undefined) return {};
+        return untapped
+            ? { untappedByReplacement: true }
+            : {
+                  authoredEntry: { entersTapped: true },
+                  untappedByReplacement: false,
+              };
+    };
+
     const staged: CardInstanceState[] = [];
     for (let i = 0; i < nonAuras.length; i++) {
         const { card, controllerId } = nonAuras[i];
         if (
             stageReanimatedOnBattlefield(state, card, controllerId, {
                 enteredFromGraveyard,
+                ...memberEntry(card),
             })
         ) {
             staged.push(card);
@@ -13599,6 +13648,7 @@ export function putReanimatedSetOnBattlefield(
             if (
                 stageReanimatedOnBattlefield(state, card, controllerId, {
                     enteredFromGraveyard,
+                    ...memberEntry(card),
                 })
             ) {
                 card.attachedTo = hosts[0].id;
@@ -13625,7 +13675,14 @@ export function putReanimatedSetOnBattlefield(
         // the SAME owed list: the tail re-enters `stageReanimatedOnBattlefield`
         // with `asEntersResolved`, so a clause left off here would be skipped
         // by the chokepoint and lost outright (issue #2019).
-        enqueueAuraHostChoice(state, card, controllerId);
+        enqueueAuraHostChoice(
+            state,
+            card,
+            controllerId,
+            untappedByMember.get(card) === false
+                ? { entersTapped: true }
+                : undefined
+        );
     }
 
     // CR 611.2 grant application (issue #1094, rewritten for PRD #2064 S4).
@@ -15171,7 +15228,9 @@ export function findStagedEntry(
 function enqueueAuraHostChoice(
     state: GameState,
     aura: CardInstanceState,
-    controllerId: string
+    controllerId: string,
+    /** CR 110.5b — the putting effect's "tapped", carried across the park. */
+    authoredEntry?: Pick<AuthoredEntryState, "entersTapped">
 ): void {
     // ADR 0100 D2 — the CR 303.4f host pick is now ONE KIND of as-enters
     // choice, not a parallel mechanism: the Aura is parked in the shared
@@ -15194,7 +15253,8 @@ function enqueueAuraHostChoice(
         controllerId,
         "effect",
         [{ kind: "aura-host" }, ...declaredAsEntersFor(aura)],
-        state.stack[state.stack.length - 1]?.id
+        state.stack[state.stack.length - 1]?.id,
+        authoredEntry ? { authoredEntry } : undefined
     );
 }
 
@@ -17914,7 +17974,8 @@ export function buildSpellContext(
                             hostId: opts?.attachTo,
                         },
                     ],
-                    fromZone === "graveyard"
+                    fromZone === "graveyard",
+                    opts?.authoredEntry
                 );
                 return entered.length > 0;
             }
@@ -17952,7 +18013,8 @@ export function buildSpellContext(
         returnCardSetToBattlefield(
             entries: { playerId: string; cardInstanceId: string }[],
             controllerId?: string,
-            fromZone: "graveyard" | "exile" = "graveyard"
+            fromZone: "graveyard" | "exile" = "graveyard",
+            authoredEntry?: Pick<AuthoredEntryState, "entersTapped">
         ): string[] {
             const staged: { card: CardInstanceState; controllerId: string }[] =
                 [];
@@ -17994,7 +18056,8 @@ export function buildSpellContext(
             return putReanimatedSetOnBattlefield(
                 state,
                 staged,
-                fromZone === "graveyard"
+                fromZone === "graveyard",
+                authoredEntry
             );
         },
         // CR 400.7 / ADR 0027 — library tutor → battlefield. Locate
@@ -25757,7 +25820,7 @@ function finishTokenEntry(
     const owner = getPlayer(state, controllerId);
     {
         // CR 508.4 (issue #1195, Satya, Aetherflux Genius) — the authored flag.
-        tapOnEntry(state, token, opts);
+        tapOnEntry(state, token, opts, shouldEnterUntapped(state, token));
         // CR 614.1c — this tail is the token's only run after its as-enters
         // answers (`createTokenPermanents` applied the declared counters before
         // the park), so an accepted `mayEnterWithCounters` lands here.

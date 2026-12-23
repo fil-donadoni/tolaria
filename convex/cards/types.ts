@@ -5966,11 +5966,16 @@ export interface SpellContext {
      *  excludes vanished entries and a hostless Aura (CR 303.4c: no legal
      *  object to enchant, even among its own reanimating siblings). The
      *  `forEach { set: "exiledWithSource" }, simultaneous: true` shape
-     *  (CR 607.2a, Parallax Wave) passes `fromZone: "exile"`. */
+     *  (CR 607.2a, Parallax Wave) passes `fromZone: "exile"`.
+     *  `authoredEntry.entersTapped` (CR 110.5b) is "return … to the
+     *  battlefield tapped": part of every member's entry, so an "enter
+     *  untapped" replacement (CR 614.1d) applies and no member BECOMES
+     *  tapped (CR 603.2e). */
     returnCardSetToBattlefield: (
         entries: { playerId: string; cardInstanceId: string }[],
         controllerId?: string,
-        fromZone?: "graveyard" | "exile"
+        fromZone?: "graveyard" | "exile",
+        authoredEntry?: Pick<AuthoredEntryState, "entersTapped">
     ) => string[];
     /** Library tutor → battlefield primitive (CR 400.7 zone change, ADR
      *  0027). Moves a card a player owns from their library onto their
