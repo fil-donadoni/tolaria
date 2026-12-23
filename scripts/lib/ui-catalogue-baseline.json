@@ -472,6 +472,11 @@
         },
         {
             "entity": "rawButton",
+            "file": "src/components/board/unlock-half-buttons.tsx",
+            "reason": "a permanent-overlay call-to-action (V4_ZONE_CTA_HOSTED) in the board's card chrome, one per locked half"
+        },
+        {
+            "entity": "rawButton",
             "file": "src/components/bug-report/bug-report-button.tsx",
             "reason": "the trigger takes its look from the caller's className: one launcher, three placements"
         },
