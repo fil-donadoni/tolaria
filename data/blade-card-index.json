@@ -839,6 +839,13 @@
             "needsSetup": true
         }
     ],
+    "Isamaru, Hound of Konda": [
+        {
+            "label": "legend rule: casts the second copy to replace the tapped one as a blocker at two life",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Island": [
         {
             "label": "return-cost mana float: the land a Lair's trigger returns taps first to fund a two-drop (#12210)",
@@ -981,6 +988,13 @@
     "Loot, the Pathfinder": [
         {
             "label": "Exhaust: Loot, the Pathfinder activates its damage ability for lethal (CR 702.177a)",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Loran of the Third Path": [
+        {
+            "label": "legend rule: casts the second copy whose enters trigger destroys an artifact creature",
             "tier": "must",
             "needsSetup": false
         }
