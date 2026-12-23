@@ -2852,6 +2852,116 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
         expect(plans.map((plan) => plan.kind)).toEqual(["skip"]);
     });
 
+    // "You may sacrifice an artifact or creature. If you do, <body>": the
+    // pick's filter names several types, any one of which admits a candidate,
+    // and the `if` asks only whether the sacrifice took anything (CR 608.2c).
+    const sacrificeIfYouDo = (type: unknown, more: object = {}): EffectOp[] => {
+        const [choice, sacrifice, ask] = sacrificeThenAsk({});
+        return [
+            { ...choice, filter: { type, ...more } } as EffectOp,
+            sacrifice!,
+            ask!,
+        ];
+    };
+
+    it.each<[string, unknown, object]>([
+        ["one type", "Land", {}],
+        ["a list of types", ["Artifact", "Creature"], {}],
+        [
+            "another of a list",
+            ["Creature", "Artifact"],
+            { excludeSource: true },
+        ],
+    ])(
+        "an `if` asking only whether the pick was sacrificed runs its body: %s",
+        (name, type, more) => {
+            const script = sacrificeIfYouDo(type, more);
+            const { plans, skipped } = planSmokeBranches(script);
+            // The pick is always there to sacrifice, so only the untaken
+            // `else` is reported — an op-covered skip, never card-dependent.
+            expect(skipped.map((s) => s.reason)).toEqual([
+                expect.stringMatching(/^else branch of if .*\$sacrificed/),
+            ]);
+            expect(plans).toHaveLength(1);
+            const [plan] = plans;
+            if (plan!.kind !== "run") throw new Error(plan!.reason);
+            pushSpell(
+                plan!,
+                script,
+                `gen-sacrifice-if-you-do-${name.replace(/\W/g, "")}`
+            );
+            resolveAnsweringChoices(plan!.scenario.state, plan!.scenario);
+            expect(failedAssertions(plan!)).toEqual([]);
+            expect(plan!.scenario.state.players[0].life).toBe(17);
+        }
+    );
+
+    it("the same gate behind a costless `you may` plans the accepted run (CR 608.2d)", () => {
+        const script = [
+            {
+                op: "mayPay",
+                player: "controller",
+                prompt: "Sacrifice an artifact or creature?",
+                bind: "$may",
+            },
+            {
+                op: "if",
+                predicate: { binding: "$may" },
+                then: sacrificeIfYouDo(["Artifact", "Creature"]),
+            },
+        ] as EffectOp[];
+        const { plans, skipped } = planSmokeBranches(script);
+        expect(skipped.map((s) => s.code)).toEqual([
+            "runtime-branch",
+            "runtime-branch",
+        ]);
+        expect(plans.map((plan) => plan.kind)).toEqual(["run"]);
+        const [plan] = plans;
+        if (plan!.kind !== "run") return;
+        expect(plan!.scenario.mayPayAnswers).toEqual({ $may: true });
+        pushSpell(plan!, script, "gen-sacrifice-if-you-do-may");
+        resolveAnsweringChoices(plan!.scenario.state, plan!.scenario);
+        expect(failedAssertions(plan!)).toEqual([]);
+        expect(plan!.scenario.state.players[0].life).toBe(17);
+    });
+
+    it("where one plan cannot model the pick, the gate adds no runtime binding of its own", () => {
+        // The single-scenario plan never takes the sacrifice's `bind`: the
+        // sacrifice raises its own skip, and that skip decides the gate.
+        const readsRef = (script: EffectOp[]) => {
+            const plan = planSmokeTest(script);
+            if (plan.kind !== "skip") throw new Error("expected a skip");
+            return plan.skips
+                .map((s) => s.reason)
+                .filter((r) => r.includes('reads ref "$sacrificed"'));
+        };
+        expect(readsRef(sacrificeIfYouDo("Land"))).toEqual([]);
+        // A filter, or an `else`, asks more than whether it happened.
+        expect(readsRef(sacrificeThenAsk({ subtype: "Island" }))).toHaveLength(
+            1
+        );
+        const [choice, sacrifice, ask] = sacrificeIfYouDo("Land");
+        expect(
+            readsRef([
+                choice!,
+                sacrifice!,
+                {
+                    ...ask!,
+                    else: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ] as EffectOp[])
+        ).toHaveLength(1);
+    });
+
+    it("a sacrificed pick that never left the battlefield fails the assertions", () => {
+        const script = sacrificeIfYouDo("Land");
+        const [plan] = planSmokeBranches(script).plans;
+        if (plan!.kind !== "run") throw new Error(plan!.reason);
+        pushSpell(plan!, [script[0]!], "gen-sacrifice-if-you-do-nothing");
+        resolveAnsweringChoices(plan!.scenario.state, plan!.scenario);
+        expect(failedAssertions(plan!).length).toBeGreaterThan(0);
+    });
+
     const CHOICE_SKIP = ["choice", "suspends-for-input"];
     const FOR_EACH_SKIP = ["forEach", "source-or-each-subject"];
     it.each<[string, EffectOp[], string[][]]>([
