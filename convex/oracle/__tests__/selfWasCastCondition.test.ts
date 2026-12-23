@@ -79,6 +79,17 @@ describe("golden — mill, then a reflexive return (CR 603.12)", () => {
 });
 
 describe("refusals", () => {
+    it("'it' behind a head that is not this permanent entering", () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Probe",
+                oracleText:
+                    "Whenever another creature you control enters, if you cast it, draw a card.",
+            })
+        );
+        expect(outcome.state).toBe("unparsed");
+    });
+
     it.each([
         LINE.replace("When this creature enters", "Whenever you attack"),
         LINE.replace(
