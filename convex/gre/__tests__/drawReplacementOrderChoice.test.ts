@@ -540,3 +540,34 @@ describe("CR 121.2 / 616.1f — an individual draw of a resized draw asks its ow
         expect(state.players[0].library).toHaveLength(3);
     });
 });
+
+describe("CR 616.1f — a resized draw asks one individual draw's pick at a time", () => {
+    // Two +1s resize p1's first draw of the turn to three individual draws;
+    // the second and the third each owe a pick between Leovold and a
+    // binning replacement, and the third's depends on how the second ended.
+    it("the third draw's pick is raised only after the second's is answered", () => {
+        const state = stackBoard(
+            [
+                permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+                permanent(BIN_LATER, "p2", "bin"),
+            ],
+            [
+                permanent(ADD_ONE, "p1", "add-a"),
+                permanent(ADD_ONE_B, "p1", "add-b"),
+            ]
+        );
+        state.players[0].drawnThisTurn = [];
+        resolveTopOfStack(state);
+        expect(state.pendingChoices ?? []).toHaveLength(1);
+        answer(state, `bin|${BIN_LATER}-draw`);
+        expect(state.pendingChoices ?? []).toHaveLength(1);
+        answer(state, LEOVOLD);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(state.players[0].graveyard.map((c) => c.id)).toContain(
+            "p1-lib-1"
+        );
+        expect(state.players[0].library).toHaveLength(3);
+    });
+});

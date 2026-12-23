@@ -537,6 +537,7 @@ import {
     enqueueReplacementOrderChoices,
     isReplacementChoiceSessionOpen,
     probeReplacementOrderChoices,
+    replacementChoiceSession,
     withReplacementChoiceSession,
 } from "./replacementOrder";
 import { attachmentsLast } from "./umbraArmor";
@@ -26145,8 +26146,14 @@ function commitIndividualDraws(
     plan: Extract<DrawStepPlan, { kind: "normal" }>,
     opts: { isTurnBasedDrawStepDraw: boolean }
 ): number {
+    // CR 616.1f — on a probe, an open pick ends the walk: the draws after it
+    // depend on its answer, so asking about them now would ask on a guess.
+    const session = replacementChoiceSession(state);
+    const probe = session?.probe === true ? session : undefined;
+    const openBefore = probe?.requests.length ?? 0;
     let drawn = 0;
     for (let i = 0; i < plan.count && !state.gameOver; i++) {
+        if (probe !== undefined && probe.requests.length > openBefore) break;
         // CR 504.1 — the draw step's turn-based action draws ONE card: of
         // the draws it was resized into, only the first is it (as for the
         // CARD_DRAWN events, `emitCardDrawn`).
