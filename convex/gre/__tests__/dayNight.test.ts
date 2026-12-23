@@ -343,6 +343,7 @@ describe("entering at night under ability loss (CR 702.145b, 614.12, issue #1409
             transformed: true,
             power: 4,
         });
+        expect(find(state, item.id).transformCount).toBeUndefined();
     });
 
     it("a card put onto the battlefield under Humility enters front face up", () => {
@@ -390,6 +391,9 @@ describe("entering at night under ability loss (CR 702.145b, 614.12, issue #1409
         );
         expect(find(state, "g").controllerId).toBe("p1");
         expect(find(state, "g")).toMatchObject({ transformed: true, power: 4 });
+        // It ENTERED that way: entering front face up and turning at once
+        // would be a transform (CR 702.145b).
+        expect(find(state, "g").transformCount).toBeUndefined();
     });
 
     it("a token copy of a daybound creature under Humility enters front face up", () => {
