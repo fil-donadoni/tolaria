@@ -37366,6 +37366,7 @@
         {"id":"107.3f","line":"* nothing and IS the decline (CR 107.3f — paying {X} with X = 0 and declining","sites":1,"status":"baseline"},
         {"id":"721.4","line":"it(\"is had at every charge, below and above every symbol (CR 721.4)\", () => {","sites":1,"status":"confirmed","ruleHash":"1ac89ae1466f1509"},
         {"id":"118.5","line":"// CR 602.1 / 118.5 / 701.21a — an activated ability's \"Sacrifice an artifact\"","sites":1,"status":"baseline"},
+        {"id":"709.5e","line":"// Twenty-five since the CR 709.5e unlock special action","sites":1,"status":"confirmed","ruleHash":"671710ddb4bb676b"},
         {"id":"725.1","line":"// - The ETB is a plain `becomeMonarch` Op (CR 725.1).","sites":1,"status":"confirmed","ruleHash":"7cb444e122b4f208"},
         {"id":"701.6a","line":"* CR 701.6a default; every other member is a `moveZone`-style destination","sites":1,"status":"baseline"},
         {"id":"700.2","line":"// Modal activated abilities (CR 700.2 / 602.2b, issue #1341): one","sites":1,"status":"baseline"},
