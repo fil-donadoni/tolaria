@@ -4002,7 +4002,7 @@ export function assembleSentences(
         // cast.": both sentences, in that order, behind an optional exile
         // from a looked-at hand, and nowhere else.
         if (ownerMayPlay) {
-            const picked = effects.at(-1);
+            const picked = effects[effects.length - 1];
             if (
                 sentence.role !== "hand-pick-play-tax" ||
                 picked?.kind !== "reveal-hand-pick"
@@ -4019,7 +4019,7 @@ export function assembleSentences(
             continue;
         }
         if (sentence.role === "hand-pick-owner-play") {
-            const picked = effects.at(-1);
+            const picked = effects[effects.length - 1];
             if (
                 picked?.kind !== "reveal-hand-pick" ||
                 picked.route !== "exile" ||
@@ -4041,7 +4041,7 @@ export function assembleSentences(
         // CR 400.2 — "Look at <player>'s hand." heads a pick exactly as a
         // reveal does when "from it" follows: the look folds into the pick.
         if (handReveal === null && sentence.role === "hand-pick") {
-            const looked = effects.at(-1);
+            const looked = effects[effects.length - 1];
             if (
                 looked?.kind === "look-hand" &&
                 looked.player.kind === "target"
@@ -4051,8 +4051,8 @@ export function assembleSentences(
             }
         }
         if (handReveal !== null) {
-            const look =
-                handReveal.look === true ? { look: true as const } : {};
+            const look: { readonly look?: true } =
+                handReveal.look === true ? { look: true } : {};
             if (handReveal.pick === undefined) {
                 if (sentence.role !== "hand-pick")
                     return {
