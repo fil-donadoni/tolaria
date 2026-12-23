@@ -743,3 +743,48 @@ describe("check:ui evaluation — assertion lines", () => {
         expect(ev.failures[0]).toContain("reported no result");
     });
 });
+
+/**
+ * A `reachable` check clicks with `trial: true`, and Playwright's click waits
+ * on the page's main thread. The census page runs software WebGL, so under
+ * the parallel walk a tablet cell's frame took 2.7 s and a trial click 5.1 s
+ * (issue #13986): the 5 s "is it there" budget red a button that was visible,
+ * enabled and unobstructed. The element is already proven visible when the
+ * click runs, so the click gets its own, longer budget.
+ */
+describe("reachable check click budget (issue #13986)", () => {
+    it("gives the trial click a longer budget than the visibility wait", async () => {
+        const { evaluateAssertions } = await import("../ui-gate/assertions.ts");
+        const clickTimeouts: number[] = [];
+        const element = {
+            waitFor: async () => undefined,
+            count: async () => 1,
+            click: async (opts: { timeout: number }) => {
+                clickTimeouts.push(opts.timeout);
+            },
+            boundingBox: async () => ({ x: 10, y: 10, width: 20, height: 20 }),
+            first() {
+                return element;
+            },
+        };
+        const page = { getByRole: () => element };
+        const results = await evaluateAssertions(
+            page as never,
+            [
+                {
+                    label: "opener",
+                    locator: { role: "button", name: "Open live demo" },
+                    check: "reachable",
+                },
+            ],
+            {
+                viewport: { width: 1180, height: 820 },
+                ensureAxe: async () => undefined,
+                timeoutMs: 5_000,
+            }
+        );
+        expect(results.map((r) => r.ok)).toEqual([true]);
+        expect(clickTimeouts).toHaveLength(1);
+        expect(clickTimeouts[0]).toBeGreaterThanOrEqual(15_000);
+    });
+});
