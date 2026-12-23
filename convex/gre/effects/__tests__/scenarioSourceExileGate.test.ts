@@ -55,6 +55,13 @@ const IN_GRAVEYARD: SmokeHost = abilityHost(
     "graveyard"
 );
 
+/** An Op reading what the `$source` move bound — a new object (CR 400.7). */
+const TAP_MOVED = {
+    op: "tapUntap",
+    action: "tap",
+    target: { ref: "$did2" },
+} as EffectOp;
+
 const DID_READ = 'Op "if" reads ref "$did2" — depends on a runtime binding';
 
 /** Greenwarden of Murasa's / Cavalier of Thorns' compiled death trigger,
@@ -230,6 +237,40 @@ describe('"you may exile it. If you do" — a gate over the source move (CR 608.
         resolveAnsweringChoices(plan.scenario.state, plan.scenario);
         expect(failedAssertions(plan)).toHaveLength(2);
     });
+
+    it.each<[string, (script: EffectOp[]) => EffectOp[]]>([
+        [
+            "beside the gate",
+            (script) => {
+                const branch = script[1] as Extract<EffectOp, { op: "if" }>;
+                return [
+                    script[0]!,
+                    { ...branch, then: [...branch.then, TAP_MOVED] },
+                ] as EffectOp[];
+            },
+        ],
+        [
+            "after the branch holding the move",
+            (script) => [...script, TAP_MOVED],
+        ],
+    ])(
+        "another Op reading the move's binding %s keeps the move's own skip (CR 400.7)",
+        (_label, widen) => {
+            const plans = plansOf(widen(exileGate("hand")));
+            expect(plans.map((p) => p.kind)).not.toContain("run");
+            const skips = plans.flatMap((p) =>
+                p.kind === "skip" ? p.skips : []
+            );
+            expect(
+                skips.some(
+                    (s) =>
+                        s.op?.op === "moveZone" &&
+                        "target" in s.op &&
+                        JSON.stringify(s.op.target) === '{"ref":"$source"}'
+                )
+            ).toBe(true);
+        }
+    );
 
     it.each<[string, EffectOp[], SmokeHost]>([
         [
