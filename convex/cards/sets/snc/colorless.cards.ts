@@ -63,8 +63,9 @@ export const raffinesTower = defineCard(() =>
 // every derivation from the linked pile (CR 607.2a, `getCardsExiledWith`), so
 // an instant-speed exile resizes it at once and a new object (CR 400.7) starts
 // at 0. The printed 0/0 `makeVehicle` needs is only the placeholder the CDA
-// overrides (CR 604.3a), crewed or not. "Up to two ... from a single graveyard" is a 0..2 `card` target
-// with `sameController` (the graveyard's owner, CR 108.4a).
+// overrides (CR 604.3a), crewed or not. "Up to two ... from a single
+// graveyard" is a 0..2 `card` target with `sameController`: one graveyard, one
+// owner (CR 108.4a).
 //
 // hand-tail: Unlicensed Hearse's power and toughness are each equal to the number of cards exiled with it. (#11601)
 export const unlicensedHearse = defineCard(() =>
