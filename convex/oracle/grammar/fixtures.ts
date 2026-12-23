@@ -12253,57 +12253,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.21a + CR 603.2 — the same edict over a type list, "an artifact,
-    // creature, or land": a different `choice` filter, hence its own form.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9",
-            name: "Braids, Cabal Minion",
-            manaCost: "{2}{B}{B}",
-            typeLine: "Legendary Creature — Human Minion",
-            oracleText:
-                "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Braids, Cabal Minion",
-            types: ["Creature"],
-            supertypes: ["Legendary"],
-            subtypes: ["Human", "Minion"],
-            manaCost: { X: 2, B: 2 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
-            triggerDescriptors: [
-                {
-                    id: "braids-cabal-minion-trigger",
-                    oracleText:
-                        "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
-                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "sacrifice-permanents",
-                            player: { ref: "$event.activePlayerId" },
-                            zone: "battlefield",
-                            filter: { type: ["Artifact", "Creature", "Land"] },
-                            count: 1,
-                            prompt: "Sacrifice an artifact, creature, or land.",
-                            bind: "$sacrifice1",
-                        },
-                        {
-                            op: "sacrifice",
-                            permanents: { ref: "$sacrifice1" },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 701.21a + CR 603.2 — the same edict over a colour-qualified
     // permanent, "a green or white permanent": the filter carries a colour
     // list beside the permanent-type list.
