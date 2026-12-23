@@ -2695,7 +2695,7 @@ export type LibraryRouteIR =
       }
     | {
           /**
-           * CR 401.4 + CR 608.2c — "Put one of them into your hand, put one of
+           * CR 701.20e + CR 608.2c — "Put one of them into your hand, put one of
            * them on the bottom of your library, and exile one of them.": a
            * looked-at window of three split one card to each destination, in
            * the printed order. `play` is the "You may play the exiled card
@@ -6009,7 +6009,7 @@ function foldLibraryRoute(
         return '"revealed this way" follows a look, not a reveal (CR 701.20a)';
     if (route.kind === "take" && window.reveal)
         return "a pick from a revealed window is not in this grammar";
-    // CR 401.4 — "one of them" three times splits a private look of exactly
+    // CR 701.20e — "one of them" three times splits a private look of exactly
     // three cards; a reveal or another width is a form no fixture pins.
     if (route.kind === "split-hand-bottom-exile") {
         if (window.reveal)
@@ -8306,7 +8306,7 @@ const ROUTE_CHOSEN =
 const ROUTE_REST_ALONE =
     /^Put the rest (on the bottom of your library in any order|on the bottom of your library in a random order|into your graveyard)$/;
 
-/** CR 401.4 — the three-card window split one card per destination. */
+/** CR 701.20e — the three-card window split one card per destination. */
 const ROUTE_SPLIT_HAND_BOTTOM_EXILE =
     /^Put one of them into your hand, put one of them on the bottom of your library, and exile one of them$/;
 

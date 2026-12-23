@@ -10426,7 +10426,7 @@ function lowerLookDistribute(
 }
 
 /**
- * CR 401.4 + CR 608.2c — "Put one of them into your hand, put one of them on
+ * CR 701.20e + CR 608.2c — "Put one of them into your hand, put one of them on
  * the bottom of your library, and exile one of them. You may play the exiled
  * card this turn.": the looked-at window outlives the look (`libraryLook`
  * binds it), the hand pick moves first, then the exile pick, then whatever of

@@ -20027,4 +20027,84 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             types: ["Creature"],
         },
     },
+    // CR 701.20e + CR 608.2c — a looked-at window of three split one card to
+    // the hand, one to exile (playable this turn, CR 305.1) and the last to
+    // the bottom: the pick over the bound window, the zone moves and the
+    // grant read runtime bindings the canned smoke scenario never fills.
+    {
+        rule: "library window split",
+        card: {
+            oracleId: "c7aecca5-2f67-4245-ab2d-e723d8b23a67",
+            name: "Expressive Iteration",
+            manaCost: "{U}{R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Expressive Iteration",
+            types: ["Sorcery"],
+            manaCost: { U: 1, R: 1 },
+            oracleText:
+                "Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.",
+            effects: [
+                {
+                    op: "libraryLook",
+                    action: "look",
+                    player: "controller",
+                    count: 3,
+                    bind: "$window1",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-library-card",
+                    player: "controller",
+                    zone: "library",
+                    candidates: [{ ref: "$window1" }],
+                    count: 1,
+                    prompt: "Put one of them into your hand.",
+                    bind: "$hand2",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$hand2" },
+                    player: "controller",
+                    from: "library",
+                    to: "hand",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-library-card",
+                    player: "controller",
+                    zone: "library",
+                    candidates: [{ ref: "$window1" }],
+                    count: 1,
+                    prompt: "Exile one of them. The other goes on the bottom of your library.",
+                    bind: "$exiled3",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$exiled3" },
+                    player: "controller",
+                    from: "library",
+                    to: "exile",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$exiled3" },
+                    player: "controller",
+                    window: "this-turn",
+                    includesLand: true,
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$window1" },
+                    player: "controller",
+                    from: "library",
+                    to: "library-bottom-random",
+                },
+            ],
+        },
+    },
 ]);
