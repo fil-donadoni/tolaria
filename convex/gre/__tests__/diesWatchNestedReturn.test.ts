@@ -73,7 +73,7 @@ function board(): GameState {
                 battlefield: [
                     makeInstance(bear.id, {
                         id: "x",
-                        controllerId: "p2",
+                        controllerId: "p1",
                         ownerId: "p2",
                     }),
                 ],

@@ -2993,6 +2993,20 @@ export type SentenceIR =
       }
     | { readonly role: "swap-if-both-legal"; readonly noun: string }
     /**
+     * CR 115.1 + CR 603.7a + CR 700.4 — "Choose up to one other target
+     * creature.": one announced creature and nothing done to it yet; the next
+     * sentence ("When it dies this turn, return that card to the battlefield
+     * under its owner's control with a +1/+1 counter on it at the beginning
+     * of the next end step.", `dies-return-next-end-step`) watches it. The
+     * pair folds into an `announceTargets` + `returnWhenDiesAtNextEndStep`
+     * chain; either alone is refused.
+     */
+    | {
+          readonly role: "choose-watched-creature";
+          readonly target: Extract<SubjectIR, { kind: "target" }>;
+      }
+    | { readonly role: "dies-return-next-end-step" }
+    /**
      * CR 115.1 + CR 601.2c — "Choose target creature you control and target
      * creature you don't control.": two announced targets and nothing done
      * to them yet. The sentences after it name them by descriptor
@@ -3549,6 +3563,11 @@ export function assembleSentences(
     // sentences that name its members, for the fight it was chosen for.
     let chosenPair: Extract<SentenceIR, { role: "choose-target-pair" }> | null =
         null;
+    // CR 603.7a — a chosen creature waits for the dies watch it was chosen for.
+    let chosenWatched: Extract<
+        SentenceIR,
+        { role: "choose-watched-creature" }
+    > | null = null;
     // CR 101.4 — a per-land-type pick waits for the sentence that returns it.
     let landTypePick = false;
     // CR 601.2c — a same-controller pair waits for the sentence naming its
@@ -4404,6 +4423,45 @@ export function assembleSentences(
                 ok: false,
                 reason: '"Create a token that\'s a copy of it" follows no chosen permanent',
             };
+        if (chosenWatched !== null) {
+            if (sentence.role !== "dies-return-next-end-step")
+                return {
+                    ok: false,
+                    reason: "a chosen creature is not followed by the dies watch it feeds",
+                };
+            effects.push({
+                frames: [
+                    {
+                        frame: "announceTargets",
+                        targets: [chosenWatched.target],
+                    },
+                    { frame: "returnWhenDiesAtNextEndStep" },
+                ],
+            });
+            chosenWatched = null;
+            continue;
+        }
+        if (sentence.role === "dies-return-next-end-step")
+            return {
+                ok: false,
+                reason: '"When it dies this turn, return that card …" follows no chosen creature',
+            };
+        if (sentence.role === "choose-watched-creature") {
+            // CR 601.2c — the announcement opens the effect, at most once.
+            if (
+                effects.length > 0 ||
+                window !== null ||
+                awaitingColorChoice ||
+                restrictions.length > 0 ||
+                coinFlip.length > 0
+            )
+                return {
+                    ok: false,
+                    reason: "a chosen creature to watch opens the effect",
+                };
+            chosenWatched = sentence;
+            continue;
+        }
         if (chosenSwap !== null) {
             if (
                 sentence.role !== "swap-if-both-legal" ||
@@ -5742,6 +5800,11 @@ export function assembleSentences(
         return {
             ok: false,
             reason: "a chosen target pair is not followed by the fight it feeds",
+        };
+    if (chosenWatched !== null)
+        return {
+            ok: false,
+            reason: "a chosen creature is not followed by the dies watch it feeds",
         };
     if (chosenPlayer !== null)
         return {
@@ -7971,6 +8034,13 @@ const SWAP_IF_BOTH_LEGAL =
  *  (`choose-target-pair`): the one printed pair of creature targets. */
 const CHOOSE_TARGET_PAIR =
     /^Choose (target creature you control) and (target creature you don(?:'|’)t control)$/;
+/** CR 115.1 + CR 603.7a — the announcing head of a watched creature
+ *  (`choose-watched-creature`): the one printed creature target. */
+const CHOOSE_WATCHED_CREATURE = /^Choose (up to one other target creature)$/;
+/** CR 603.7a + CR 700.4 + CR 122.6 — the dies watch the chosen creature feeds
+ *  (`dies-return-next-end-step`), whole. */
+const DIES_RETURN_NEXT_END_STEP =
+    "When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step";
 /** CR 115.1d — the announcing head of a chosen player
  *  (`choose-target-player`): the one printed player target. */
 const CHOOSE_TARGET_PLAYER = /^Choose (target opponent)$/;
@@ -9122,6 +9192,22 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             });
         }
         if (span === PAIR_FIGHT) return ok({ role: "pair-fight" as const });
+        // CR 115.1 + CR 603.7a + CR 700.4 — "Choose up to one other target
+        // creature." and the dies watch that ends its run (the roles' doc
+        // comment).
+        const watched = span.match(CHOOSE_WATCHED_CREATURE);
+        if (watched !== null) {
+            const target = subjectRule.run(watched[1]!, ctx);
+            if (!target.ok) return target;
+            if (target.value.kind !== "target")
+                return fail("a watched creature is an announced target", span);
+            return ok({
+                role: "choose-watched-creature" as const,
+                target: target.value,
+            });
+        }
+        if (span === DIES_RETURN_NEXT_END_STEP)
+            return ok({ role: "dies-return-next-end-step" as const });
         const swap = span.match(SWAP_IF_BOTH_LEGAL);
         if (swap !== null) {
             if (swap[1] !== swap[2])

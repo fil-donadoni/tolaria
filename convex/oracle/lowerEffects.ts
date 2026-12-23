@@ -8202,6 +8202,48 @@ function lowerFrameChain(
                 }
                 break;
             }
+            // CR 603.7a + CR 700.4 — the dies watch on the ONE creature
+            // announced before it ("it", CR 608.2h). Its body runs once, when
+            // the creature dies, and creates the end-step return of the card
+            // it became in the graveyard (CR 400.7e), captured now by the
+            // watch's own id; gone from the graveyard by the end step, the
+            // return does nothing (CR 603.7c). CR 122.6 — the counter is one
+            // the card enters with, not one put on afterwards.
+            case "returnWhenDiesAtNextEndStep": {
+                const watched = objectSelector(
+                    { kind: "announced-pronoun" },
+                    walk.targets,
+                    site
+                );
+                if (!watched.ok) return watched;
+                const back =
+                    "Return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.";
+                ops.push({
+                    op: "delayedTrigger",
+                    timing: "dies",
+                    oracleText: `When it dies this turn, ${back.charAt(0).toLowerCase()}${back.slice(1)}`,
+                    watch: watched.value,
+                    capture: { $captured: watched.value },
+                    effects: [
+                        {
+                            op: "delayedTrigger",
+                            timing: "next-end-step",
+                            oracleText: back,
+                            capture: { $c: { ref: "$captured" } },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$c" },
+                                    from: "graveyard",
+                                    to: "battlefield",
+                                    entersWithCounters: { "+1/+1": 1 },
+                                },
+                            ],
+                        },
+                    ],
+                });
+                break;
+            }
             // CR 601.2c + CR 608.2d — the pair and the pick between the two.
             case "chooseOneOfPair": {
                 const pair = lowerSameControllerPair(frame.fate, walk.targets);

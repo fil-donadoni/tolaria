@@ -95,9 +95,148 @@ describe("titled shortened name — refusals (CR 201.5c)", () => {
         expect(shortNameOf(name, "Legendary Creature")).toBe(null);
     });
 
+    it.each([
+        // the dies watch with no chosen creature before it
+        [
+            "Target creature gets +3/+0 until end of turn. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+        ],
+        // the chosen creature followed by another body
+        [
+            "Choose up to one other target creature. When it dies this turn, manifest dread.",
+        ],
+        // the chosen creature alone
+        ["Choose up to one other target creature."],
+        // the chosen creature behind another sentence
+        [
+            "You gain 2 life. Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+        ],
+    ])("refuses the dies-watch neighbour %s", (oracleText) => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Test Instant",
+                typeLine: "Instant",
+                oracleText,
+            })
+        );
+        expect(outcome.state).toBe("unparsed");
+    });
+
     it("a non-legendary titled name is never shortened", () => {
         expect(shortNameOf("Captain James T. Kirk", "Creature")).toBe(null);
     });
 });
 
-const MCCOY_DEFINITION = {};
+const MCCOY_DEFINITION = {
+    manaCost: {
+        G: 2,
+        X: 1,
+    },
+    name: 'Dr. Leonard "Bones" McCoy',
+    oracleText: MCCOY.oracleText,
+    power: 3,
+    staticAbilities: ["flash"],
+    subtypes: ["Human", "Doctor"],
+    supertypes: ["Legendary"],
+    toughness: 2,
+    triggerDescriptors: [
+        {
+            effects: [],
+            head: {
+                kind: "entered",
+                scope: "self",
+            },
+            id: "dr-leonard-bones-mccoy-trigger",
+            modes: [
+                {
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: {
+                                target: 0,
+                            },
+                            to: "hand",
+                        },
+                    ],
+                    id: "dr-leonard-bones-mccoy-trigger-mode-1",
+                    label: "Return target non-Doctor permanent card from your graveyard to your hand",
+                    oracleText: MCCOY_MODE_1,
+                    targetRequirement: {
+                        controller: "you",
+                        count: 1,
+                        excludeSubtypes: ["Doctor"],
+                        type: [
+                            "Artifact",
+                            "Battle",
+                            "Creature",
+                            "Enchantment",
+                            "Land",
+                            "Planeswalker",
+                        ],
+                        zone: "graveyard",
+                    },
+                },
+                {
+                    effects: [
+                        {
+                            capture: {
+                                $captured: {
+                                    target: 0,
+                                },
+                            },
+                            effects: [
+                                {
+                                    capture: {
+                                        $c: {
+                                            ref: "$captured",
+                                        },
+                                    },
+                                    effects: [
+                                        {
+                                            entersWithCounters: {
+                                                "+1/+1": 1,
+                                            },
+                                            from: "graveyard",
+                                            op: "moveZone",
+                                            target: {
+                                                ref: "$c",
+                                            },
+                                            to: "battlefield",
+                                        },
+                                    ],
+                                    op: "delayedTrigger",
+                                    oracleText:
+                                        "Return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+                                    timing: "next-end-step",
+                                },
+                            ],
+                            op: "delayedTrigger",
+                            oracleText:
+                                "When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+                            timing: "dies",
+                            watch: {
+                                target: 0,
+                            },
+                        },
+                    ],
+                    id: "dr-leonard-bones-mccoy-trigger-mode-2",
+                    label: "Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step",
+                    oracleText: MCCOY_MODE_2,
+                    targetRequirement: {
+                        count: {
+                            max: 1,
+                            min: 0,
+                        },
+                        excludeSource: true,
+                        type: "Creature",
+                    },
+                },
+            ],
+            oracleText: [
+                MCCOY_ETB,
+                `• ${MCCOY_MODE_1}`,
+                `• ${MCCOY_MODE_2}`,
+            ].join("\n"),
+        },
+    ],
+    types: ["Creature"],
+};
