@@ -155,6 +155,31 @@ describe("held-out pick agreement (issue #3982)", () => {
         expect(heldOutVerdicts([held, fit], NO_TEST_POSITIONS)).toEqual([held]);
     });
 
+    it("shards read the held-out side between them, each verdict once (issue #13712)", () => {
+        const held = [0, 1, 2, 3, 4].map((n) =>
+            verdictOn("held-out", "cast", n)
+        );
+        const corpus = [verdictOn("fit", "cast", 0), ...held];
+        const read = (index: number, of: number) =>
+            searchHeldOutVerdicts(
+                corpus,
+                NO_TEST_POSITIONS,
+                () => ({ iterations: 1, seeds: [0] }),
+                (v) => ({
+                    verdictId: v.id,
+                    class: "cast",
+                    timing: false,
+                    agreed: 1,
+                    seeds: 1,
+                    picks: [],
+                }),
+                { index, of }
+            ).map((r) => r.verdictId);
+        const parts = [read(0, 2), read(1, 2)];
+        expect(parts.map((p) => p.length)).toEqual([3, 2]);
+        expect(parts.flat().sort()).toEqual(held.map((v) => v.id).sort());
+    });
+
     it("prints aggregate, timing and per-class rows with n and the indicative flag", () => {
         const row = (
             id: string,

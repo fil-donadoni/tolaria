@@ -315,7 +315,9 @@ export function formatVerdictSearchReport(
  * Verdicts the Weight Fit never read, and only those — the side filter
  * (`heldOutVerdicts`) runs BEFORE any search, so a fit-side Verdict costs
  * nothing and cannot enter the number. `search` is a port for the test that
- * proves it.
+ * proves it. `shard` keeps every `of`-th Verdict from `index` on, counted
+ * after the split: `of` processes read the side between them, each Verdict
+ * once (issue #13712). A shard's rows are part of a number, never the number.
  */
 export function searchHeldOutVerdicts(
     verdicts: readonly Verdict[],
@@ -324,11 +326,12 @@ export function searchHeldOutVerdicts(
     search: (
         verdict: Verdict,
         budget: VerdictSearchBudget
-    ) => VerdictSearchRow = searchVerdict
+    ) => VerdictSearchRow = searchVerdict,
+    shard: { index: number; of: number } = { index: 0, of: 1 }
 ): VerdictSearchRow[] {
-    return heldOutVerdicts(verdicts, testPositions).map((v) =>
-        search(v, budgetOf(v))
-    );
+    return heldOutVerdicts(verdicts, testPositions)
+        .filter((_, i) => i % shard.of === shard.index)
+        .map((v) => search(v, budgetOf(v)));
 }
 
 /** Why a held-out run is no receipt (issue #8698), or `[]` when it is: the
