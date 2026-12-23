@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, act } from "@testing-library/react";
 import { HOVER_GRACE_MS } from "~/components/cards/card-preview";
 import { buildPreviewBody } from "~/lib/preview-body";
+import { dockWidth } from "~/lib/card-preview-placement";
 import DecklistView from "../decklist-view";
 
 vi.mock("~/lib/preview-body", async (importOriginal) => {
@@ -63,5 +64,18 @@ describe("DecklistView preview column (issue #7388)", () => {
         fireEvent.pointerEnter(getByTestId("decklist-preview-column"));
         settle();
         expect(queryByAltText("Card back")).toBeNull();
+    });
+});
+
+// Issue #13996: the column is one dock face wide, fixed, never content-sized.
+describe("DecklistView preview column width (issue #13996)", () => {
+    it("is exactly one dock face wide, idle and hovered", () => {
+        const { getByTestId, getByText } = render(
+            <DecklistView maindeck={[card(MAIN)]} sideboard={[card(SIDE)]} />
+        );
+        const column = getByTestId("decklist-preview-column");
+        expect(column.style.width).toBe(`${dockWidth(1)}px`);
+        fireEvent.mouseEnter(getByText(`name-${MAIN}`).closest("li")!);
+        expect(column.style.width).toBe(`${dockWidth(1)}px`);
     });
 });

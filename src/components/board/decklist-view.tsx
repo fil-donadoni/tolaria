@@ -4,6 +4,7 @@ import { buildPreviewBody } from "~/lib/preview-body";
 import CardPreviewBody from "~/components/cards/card-preview-body";
 import CardBack from "~/components/cards/card-back";
 import { HOVER_GRACE_MS } from "~/components/cards/card-preview";
+import { dockWidth } from "~/lib/card-preview-placement";
 import DecklistSection from "./decklist-section";
 
 type DecklistViewProps = {
@@ -47,12 +48,16 @@ export default function DecklistView({
     );
     useEffect(() => cancelHoverClose, [cancelHoverClose]);
 
+    // Faces the shown preview needs (issue #13996). The column itself stays
+    // one dock face wide; a second face overlays the list's right edge, so
+    // hovering never moves the list or resizes the dialog.
+    const [faces, setFaces] = useState(1);
     const hoveredBody = hoveredCardId ? buildPreviewBody(hoveredCardId) : null;
 
     return (
         // Fixed height: a long-oracle preview scrolls inside its column and
         // never grows the dialog (same fix as the sideboarding dialog).
-        <div className="flex h-[min(30rem,60vh)] gap-4">
+        <div className="flex h-[min(36rem,calc(100dvh-14rem))] gap-4">
             <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
                 <DecklistSection
                     title="Maindeck"
@@ -66,16 +71,21 @@ export default function DecklistView({
                 />
             </div>
             <div
-                className="hidden h-full w-56 shrink-0 overflow-y-auto sm:block"
+                className="relative hidden h-full shrink-0 sm:block"
+                style={{ width: dockWidth(1) }}
                 data-testid="decklist-preview-column"
                 onPointerEnter={cancelHoverClose}
                 onPointerLeave={scheduleHoverClose}
             >
                 {hoveredBody ? (
-                    <div className="card-preview-dock panel-physical hairline overflow-hidden rounded-panel">
+                    <div
+                        className="card-preview-dock panel-physical hairline absolute top-0 right-0 z-10 max-h-full max-w-[calc(100vw-4rem)] overflow-y-auto rounded-panel"
+                        style={{ width: dockWidth(faces) }}
+                    >
                         <CardPreviewBody
                             {...hoveredBody}
-                            size="sm"
+                            size="md"
+                            onFaceCountChange={setFaces}
                             compactEngineView
                         />
                     </div>
