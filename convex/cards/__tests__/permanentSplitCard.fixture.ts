@@ -1,8 +1,9 @@
-// A PERMANENT split card (CR 709.5) for tests: no Room ships in the catalogue
-// yet (ADR 0123 §6 — the card lands in the last slice), so the lock-state
-// tests build one through the real authoring seam, `defineSplitCard`, and
-// register it through the real hydration funnel, `preloadDefinitions`, which
-// is what mints its `#left` / `#right` stack twins.
+// A PERMANENT split card (CR 709.5) for tests: two doors whose costs and
+// keywords differ, so every characteristic CR 709.5 suppresses is observable
+// on its own — which no shipped Room offers. The lock-state tests build it
+// through the real authoring seam, `defineSplitCard`, and register it through
+// the real hydration funnel, `preloadDefinitions`, which is what mints its
+// `#left` / `#right` stack twins.
 
 import { preloadDefinitions } from "../registry";
 import { defineSplitCard } from "../splitCard";

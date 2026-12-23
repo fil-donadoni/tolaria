@@ -1095,6 +1095,7 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     "becomes-blocked": "ATTACKER_BLOCKED",
     "turned-face-up": "PERMANENT_TURNED_FACE_UP",
     transforms: "PERMANENT_TRANSFORMED",
+    "door-unlocked": "PERMANENT_HALF_UNLOCKED",
     "became-attached": "PERMANENT_ATTACHED",
     "power-reached": "STATE_CHECK",
     tapped: "PERMANENT_TAPPED",

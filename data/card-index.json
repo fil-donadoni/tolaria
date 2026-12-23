@@ -12706,6 +12706,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bottomless Pool // Locker Room",
+        "scryfallId": "606fe87c-d17b-4fa7-8e82-e7002d8229ef",
+        "oracleId": "b9ac4856-5cdb-479f-b0f5-7fa0b232a5ff",
+        "firstSet": "dsk",
+        "firstPrintId": "606fe87c-d17b-4fa7-8e82-e7002d8229ef",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bottomless Vault",
         "scryfallId": "639ae988-d1d1-4ead-b0f8-47fc39eb64a0",
         "oracleId": "e43413e4-be17-49af-978a-26210d05f52a",
@@ -26053,6 +26063,16 @@
         "firstPrintId": "fd06f9eb-112e-458b-83c8-3761df6d60ff",
         "firstPrintSet": "emn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Derelict Attic // Widow's Walk",
+        "scryfallId": "2cae24c1-53f1-4f3f-8795-b634c46a17c4",
+        "oracleId": "993b7b94-ed06-422d-9c7e-52a74ce9d045",
+        "firstSet": "dsk",
+        "firstPrintId": "2cae24c1-53f1-4f3f-8795-b634c46a17c4",
+        "firstPrintSet": "dsk",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -65354,6 +65374,16 @@
         "firstPrintId": "6a5bedf1-92b6-465c-afc2-ce8e150a5e57",
         "firstPrintSet": "ogw",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Meat Locker // Drowned Diner",
+        "scryfallId": "b3c773f0-9e65-48de-a362-a9a943198693",
+        "oracleId": "897eef47-3e99-4a5f-8a3e-ddb06bc95e9a",
+        "firstSet": "dsk",
+        "firstPrintId": "b3c773f0-9e65-48de-a362-a9a943198693",
+        "firstPrintSet": "dsk",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -105645,6 +105675,16 @@
         "source": "compiled"
     },
     {
+        "name": "Surgical Suite // Hospital Room",
+        "scryfallId": "96b2dc14-4477-4444-a9eb-4fa4c02dfbde",
+        "oracleId": "68bb76af-f933-430a-a66a-fe4a7d6be4e0",
+        "firstSet": "dsk",
+        "firstPrintId": "96b2dc14-4477-4444-a9eb-4fa4c02dfbde",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Surly Farrier",
         "scryfallId": "056f7f51-18a9-4d80-8928-decaf4d12c0d",
         "oracleId": "ef67c170-68aa-4ada-8cee-261a4dbb1b5d",
@@ -110991,6 +111031,16 @@
         "firstSet": "tmc",
         "firstPrintId": "909b765a-1a2b-403b-8842-657e0d482357",
         "firstPrintSet": "tmc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Ticket Booth // Tunnel of Hate",
+        "scryfallId": "058ffe36-ed2d-4b67-83cd-162db8383a32",
+        "oracleId": "4d01b62b-b924-4da5-8ff5-b2f29d7f19b2",
+        "firstSet": "dsk",
+        "firstPrintId": "058ffe36-ed2d-4b67-83cd-162db8383a32",
+        "firstPrintSet": "dsk",
         "rarity": "common",
         "source": "compiled"
     },
@@ -120089,6 +120139,14 @@
         "firstPrintSet": "xln",
         "rarity": "uncommon",
         "source": "compiled"
+    },
+    {
+        "name": "Walk-In Closet // Forgotten Cellar",
+        "scryfallId": "0adcd4e5-d542-4293-8774-ace2305ef820",
+        "oracleId": "52e77cc3-f8e9-4a20-811b-fe1e46a96ad7",
+        "firstSet": "dsk",
+        "firstPrintId": "0adcd4e5-d542-4293-8774-ace2305ef820",
+        "firstPrintSet": "dsk"
     },
     {
         "name": "Walking Atlas",

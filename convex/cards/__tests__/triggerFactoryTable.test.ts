@@ -51,6 +51,7 @@ function factoryModules(): string[] {
  *  here until it is listed. */
 const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     entered: true,
+    "door-unlocked": true,
     "blocks-or-becomes-blocked": true,
     died: true,
     left: true,

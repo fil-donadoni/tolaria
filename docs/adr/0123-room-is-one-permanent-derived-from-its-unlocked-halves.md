@@ -308,6 +308,38 @@ The codebase walk for slice 1 added two more things:
   the catalogue, and no Room ships before Walk-In Closet. The search's choice
   is pinned meanwhile by `unlockHalf.bot.test.ts` on the test Room.
 
+## Slice 3 as built
+
+- **The emitter** is `queueUnlockDesignationEvents` (`gre/unlock.ts`). It
+  compares the designations held before with the ones the presented id names
+  after, and queues one `PERMANENT_HALF_UNLOCKED` (with its `side`) per door
+  gained, then `PERMANENT_FULLY_UNLOCKED` when the permanent now holds both.
+  It has two callers, both at the id swap: `setUnlockedHalves` (the special
+  action and the `unlockHalf` Op) and the CR 709.5d entry in
+  `finalizeSpellResolution`, which passes an empty "before". A lock queues
+  nothing.
+- **"This door"** is the `door-unlocked` trigger head. The head cannot know
+  which half printed it, so the split derivation names it: the merge of the
+  halves' battlefield fields stamps `door: "left" | "right"` on a
+  `door-unlocked` descriptor (`cards/splitCard.ts`). The printed card and every
+  lock state therefore carry the stamped head. A head with no door matches
+  nothing, and the compiler refuses the head on a card that is not a split
+  card.
+- **The grammar** reads "When you unlock this door" as an exact head row. It
+  graduates five Rooms and quarantines a sixth on its body. "When you fully
+  unlock this Room" has no lone-head card in the corpus, so CR 709.5i ships as
+  an event with no head yet.
+- **A half's graveyard play permission** is a `SplitHalf` field. The
+  derivation lends it to the permanent while that door is unlocked. A
+  definition holds one record, so a card with one on each half is refused.
+  The registry's graveyard-grant precheck answers a lock-state id with its
+  parent's membership, because a synthesized id is never indexed.
+- **Walk-In Closet // Forgotten Cellar** is hand-written: Forgotten Cellar's
+  body is printed by one card, below the hand-tail floor.
+- **The Bot's `must` entry is still owed.** A Scenario Spec cannot carry a
+  Room's lock state, so a spec Room enters fully unlocked (issue #14183).
+  `walkInClosetUnlock.bot.test.ts` pins the unlock on the real card until then.
+
 ## Consequences
 
 - **30 Room cards become reachable**, and PRD #1525 records Walk-In Closet //

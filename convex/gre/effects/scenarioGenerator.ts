@@ -437,6 +437,8 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "became-monstrous": () => true,
     // CR 701.27a — the source turned over where it stands, no zone change.
     transforms: () => true,
+    // CR 709.5h — the source was given a door's designation where it stands.
+    "door-unlocked": () => true,
     // CR 701.3a — the source itself became attached; it stays on the
     // battlefield.
     "became-attached": () => true,
