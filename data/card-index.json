@@ -73125,6 +73125,16 @@
         "source": "compiled"
     },
     {
+        "name": "Oildeep Gearhulk",
+        "scryfallId": "a5e2d09e-b9f5-4a0d-96d3-984b5c2c387d",
+        "oracleId": "aff0740f-51d5-41c7-ac13-97c298cfd743",
+        "firstSet": "dft",
+        "firstPrintId": "a5e2d09e-b9f5-4a0d-96d3-984b5c2c387d",
+        "firstPrintSet": "dft",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Ojutai's Summons",
         "scryfallId": "6769341a-1331-456d-a2bb-cd7fffe7b51d",
         "oracleId": "def45f3a-dba0-4d08-b086-5236d6e0edb1",
@@ -88296,6 +88306,16 @@
         "firstPrintId": "4076bf6b-c8b1-49ef-8f23-afaf7a234e2d",
         "firstPrintSet": "dtk",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Salt Vampire",
+        "scryfallId": "78faba81-01a3-489f-927e-1adaa8fe4436",
+        "oracleId": "31c7453e-33b8-4eb6-abac-28cdb35fb993",
+        "firstSet": "trk",
+        "firstPrintId": "78faba81-01a3-489f-927e-1adaa8fe4436",
+        "firstPrintSet": "trk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -125220,6 +125240,16 @@
         "firstPrintId": "e7efbb9a-e0b3-412c-9ee7-a90123033999",
         "firstPrintSet": "dmc",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Zero, Incorporeal Sensate",
+        "scryfallId": "93f616fe-6906-4e5d-b9fe-b432cccdb0ec",
+        "oracleId": "746e494e-fdc4-415e-8a82-d35e11ebeccb",
+        "firstSet": "trk",
+        "firstPrintId": "93f616fe-6906-4e5d-b9fe-b432cccdb0ec",
+        "firstPrintSet": "trk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
