@@ -69,7 +69,7 @@ type ResolutionSite = {
  *  (*) on the CARD, `effect` is the declarative `EffectShorthand` registry key,
  *  never a closure — see {@link hasHandWrittenBody}.
  *
- *  `chapterAbilities[]` (CR 714) is deliberately absent: `expandDefinition`
+ *  `chapterAbilities[]` (CR 715) is deliberately absent: `expandDefinition`
  *  (`convex/cards/registry.ts`) desugars it into `triggeredAbilities[]` before
  *  any registry lookup returns, and every path into this module goes through
  *  `tryGetDefinition`, so the chapters are already in the array above. */
@@ -90,7 +90,7 @@ function resolutionSites(def: ExpandedCardDefinition): ResolutionSite[] {
         for (const mode of ability.modes ?? []) sites.push(mode);
     }
     for (const t of def.delayedTriggers ?? []) sites.push(t);
-    // CR 715.2c (ADR 0120) — an adventurer card is ONE card, and the preview
+    // CR 716.2c (ADR 0120) — an adventurer card is ONE card, and the preview
     // badges one card. Its inset half is a resolution site of that card: cast
     // as an Adventure, the engine resolves `insetSpell.effects`. Omitting it
     // read Brazen Borrower as `none` while the deep-walk guard

@@ -3,7 +3,7 @@
  * (issue #3590).
  *
  * THE CLASS. An optional loop (CR 104.4b makes only a MANDATORY one a draw,
- * and CR 732.5 never forces a player out of an optional one) is a sequence of
+ * and CR 733.5 never forces a player out of an optional one) is a sequence of
  * the Bot's own decisions that returns the game to a position it has already
  * occupied, with no progress. The search cannot see that: every search starts
  * from a single `GameState`, and two visits of the same position carry the

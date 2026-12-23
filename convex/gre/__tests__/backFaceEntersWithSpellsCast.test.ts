@@ -180,7 +180,7 @@ describe("spellsCastThisTurn entry count — oracle (CR 601.2i)", () => {
     });
 });
 
-describe("a back face's entersWith rides its content-derived id (CR 712.8e, ADR 0067)", () => {
+describe("a back face's entersWith rides its content-derived id (CR 712.6d, ADR 0067)", () => {
     it("a cold decode carries the face's entry counters", () => {
         // A fresh face so no earlier registration answers for this id.
         const id = tokenDefinitionId(

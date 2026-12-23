@@ -1,4 +1,4 @@
-// CR 712.8e / 707.2 / 707.8 — the Lowering names a permanent whose PRESENTED
+// CR 712.6d / 707.2 / 707.8 — the Lowering names a permanent whose PRESENTED
 // identity is a synthesized token definition, and the rebuild restores it.
 //
 // A nonmodal back face has no printed name the catalogue resolves:
@@ -132,7 +132,7 @@ function withoutCreatorLink(state: GameState): void {
 }
 
 /** The characteristics a permanent PRESENTS, and the transform markers that
- *  make the flip reversible (CR 712.8a). Sorted: rebuild order is not live
+ *  make the flip reversible (CR 712.6a). Sorted: rebuild order is not live
  *  order, and instance ids differ by construction. */
 function presented(state: GameState): string[] {
     return state.players[0].battlefield
@@ -219,7 +219,7 @@ const SHAPES: [string, (state: GameState, b: Board) => void][] = [
     ],
 ];
 
-describe("Lowering — a presented identity that is a synthesized token definition (CR 712.8e / 707.2, issue #11514)", () => {
+describe("Lowering — a presented identity that is a synthesized token definition (CR 712.6d / 707.2, issue #11514)", () => {
     for (const [label, act] of SHAPES) {
         it(`${label}: lowers, rebuilds the same permanents and offers the same candidates`, () => {
             const live = board([
@@ -252,7 +252,7 @@ describe("Lowering — a presented identity that is a synthesized token definiti
         });
     }
 
-    it("a transformed Fable lowers to its FRONT face with `transformed`, and the rebuild can transform it back (CR 712.8a)", () => {
+    it("a transformed Fable lowers to its FRONT face with `transformed`, and the rebuild can transform it back (CR 712.6a)", () => {
         const live = board([]);
         const fable = mine(live, FABLE)[0];
         transformPermanent(live, fable);

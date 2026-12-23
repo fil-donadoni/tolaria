@@ -1,10 +1,10 @@
-// Turn Control (CR 723, ADR 0181) — one player makes another player's choices
+// Turn Control (CR 724, ADR 0181) — one player makes another player's choices
 // and decisions during that player's next turn.
 //
 // The rules never read this module. Only control of the PLAYER changes: every
 // object keeps its controller and the controlled player is still the active
-// player (CR 723.3), so casts, priority, combat and Pending Choices keep
-// naming the controlled SEAT and spending that seat's resources (CR 723.5a).
+// player (CR 724.3), so casts, priority, combat and Pending Choices keep
+// naming the controlled SEAT and spending that seat's resources (CR 724.5a).
 // What changes is who ANSWERS for the seat, and that question is asked at the
 // decision boundary — owed players, mutation authority, the viewer, the
 // projection, Phase Stops, the Bot — through the three reads below.
@@ -23,8 +23,8 @@ import type {
 export type TurnControlView = { turnControls?: readonly TurnControl[] };
 
 /** The player who answers for `seatId` right now: its controller while a Turn
- *  Control on that seat is active (CR 723.5), else the seat itself. A player
- *  given control of themselves (CR 723.9) maps to themselves. */
+ *  Control on that seat is active (CR 724.5), else the seat itself. A player
+ *  given control of themselves (CR 724.9) maps to themselves. */
 export function actingPlayerFor(view: TurnControlView, seatId: string): string {
     const active = view.turnControls?.find(
         (c) => c.active && c.controlledId === seatId
@@ -33,7 +33,7 @@ export function actingPlayerFor(view: TurnControlView, seatId: string): string {
 }
 
 /** Every seat `playerId` answers for right now: their own unless another
- *  player controls it, plus each seat they actively control (CR 723.8 — a
+ *  player controls it, plus each seat they actively control (CR 724.8 — a
  *  controller keeps making their own choices). Own seat first. */
 export function seatsActedBy(
     view: TurnControlView,
@@ -67,8 +67,8 @@ export function activeTurnControls(
     return active.length > 0 ? active : undefined;
 }
 
-/** CR 723.1 — `controllerId` gains control of `controlledId` during that
- *  player's next turn. CR 723.1a: player-controlling effects affecting the
+/** CR 724.1 — `controllerId` gains control of `controlledId` during that
+ *  player's next turn. CR 724.1a: player-controlling effects affecting the
  *  same player overwrite each other, the last one created working — so a
  *  PENDING entry for that player is replaced. An ACTIVE entry is left alone:
  *  it governs the turn in progress, and an effect created during it names the
@@ -97,7 +97,7 @@ export function scheduleExtraTurn(
     ]);
 }
 
-/** The outgoing turn is over. CR 723.1: a Turn Control "doesn't end until the
+/** The outgoing turn is over. CR 724.1: a Turn Control "doesn't end until the
  *  beginning of the next turn" — every active entry ends here. CR 500.7: each
  *  extra turn scheduled after the turn that just ended is added now, directly
  *  after it. Idempotent, so the CR 614.10 skip recursion in `advanceTurn` may
@@ -120,8 +120,8 @@ export function endTurnScopedControl(state: GameState): void {
 }
 
 /** `activePlayerId` is actually taking this turn (called past the CR 614.10
- *  skip check, so a skipped turn consumes nothing — CR 723.1b). Their pending
- *  Turn Control becomes active for the entire turn (CR 723.1), and extra turns
+ *  skip check, so a skipped turn consumes nothing — CR 724.1b). Their pending
+ *  Turn Control becomes active for the entire turn (CR 724.1), and extra turns
  *  scheduled after their next turn are armed. Mutates `state`. */
 export function beginTurnScopedControl(
     state: GameState,

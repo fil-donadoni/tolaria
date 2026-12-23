@@ -1,8 +1,8 @@
 /**
- * The Bot's half of the CR 732 shortcut: which `repeat-loop` Moves to offer at
+ * The Bot's half of the CR 733 shortcut: which `repeat-loop` Moves to offer at
  * a priority window.
  *
- * CR 732.2a: "the player with priority may suggest a shortcut by describing a
+ * CR 733.2a: "the player with priority may suggest a shortcut by describing a
  * sequence of game choices … that may be legally taken based on the current
  * game state and the predictable results of the sequence of choices", including
  * "a loop that repeats a specified number of times". A human records the
@@ -285,7 +285,7 @@ function probeKey(
     return parts.join("|");
 }
 
-/** CR 732.2a — the `repeat-loop` Moves `playerId` may propose from `state`,
+/** CR 733.2a — the `repeat-loop` Moves `playerId` may propose from `state`,
  *  one per opening activation among `moves` (the window's enumerated
  *  priority moves) that a certified loop starts with. Empty unless
  *  `playerId` holds priority over an empty stack with nothing being cast or
@@ -327,7 +327,7 @@ export function enumerateRepeatLoopMoves(
     return out;
 }
 
-/** CR 732.2a — propose `steps` in a search world, as the `proposeShortcut`
+/** CR 733.2a — propose `steps` in a search world, as the `proposeShortcut`
  *  mutation would. A world where they no longer certify (a determinized
  *  hidden zone, a board the tree moved on) proposes nothing: the certifier's
  *  refusals are `ConvexError`s; anything else is an engine fault and throws.
@@ -346,7 +346,7 @@ export function proposeShortcutInSearch(
     }
 }
 
-/** The one-ply reading of a `repeat-loop` (CR 732.2a–c): the proposal, then
+/** The one-ply reading of a `repeat-loop` (CR 733.2a–c): the proposal, then
  *  the other seat's accept, so the position is the board every repetition
  *  leaves — what the greedy applier scores, as it scores a spell resolved. */
 export function takeRepeatLoopAccepted(

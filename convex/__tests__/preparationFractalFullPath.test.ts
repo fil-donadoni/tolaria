@@ -1,6 +1,6 @@
-// Full path for Jadzi, Steward of Fate // Oracle's Gift (CR 722, issue #3690):
+// Full path for Jadzi, Steward of Fate // Oracle's Gift (CR 723, issue #3690):
 // the REGISTERED `game.ts` mutations cast the exiled prepare-spell copy
-// (CR 722.3c) with X chosen at announcement (CR 107.3). The client sees,
+// (CR 723.3c) with X chosen at announcement (CR 107.3). The client sees,
 // through `projectPublicState`, the new 0/0 Fractals carrying their counters
 // and the pre-existing Fractal carrying them too — Oracle's Gift counts "each
 // Fractal you control", not only the tokens it just made.
@@ -104,7 +104,7 @@ async function resolveStack(harness: MutationStub): Promise<void> {
     }
 }
 
-describe("Oracle's Gift through the game mutations (CR 722, issue #3690)", () => {
+describe("Oracle's Gift through the game mutations (CR 723, issue #3690)", () => {
     it("X=2 from the exiled copy: two new Fractals survive as 2/2 and the older one gains two counters", async () => {
         const harness = makeMutationCtx("u", [gameStateSeed(board())]);
         await call(harness, announceCast, {

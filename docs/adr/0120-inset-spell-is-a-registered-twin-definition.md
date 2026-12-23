@@ -22,11 +22,11 @@ the compiler's fail-closed allowlist (`SUPPORTED_LAYOUTS = new Set(["normal"])`,
 0041 sorted it with the other multi-faced prints. That grouping does not survive
 reading the rules.
 
-`bun run cr 715`:
+`bun run cr 716`:
 
-- **715.3b** — "While on the stack as an Adventure, the spell has only its
+- **716.3b** — "While on the stack as an Adventure, the spell has only its
   alternative characteristics."
-- **715.4** — "In every zone except the stack, and while on the stack not as an
+- **716.4** — "In every zone except the stack, and while on the stack not as an
   Adventure, an adventurer card has only its normal characteristics."
 
 So no zone ever shows two faces at once. A Bonecrusher Giant in a graveyard is a
@@ -43,15 +43,15 @@ or what happens to the permanent it becomes", and morph goes further than
 Adventure ever does: the spell on the stack has no name, no text, no mana cost
 and no subtypes, and is a 2/2 face-down creature.
 
-### CR 722 makes the same shape a second time
+### CR 723 makes the same shape a second time
 
-`bun run cr 722` — Preparation cards — repeats 715 clause for clause: 722.2 is
-715.2 verbatim in structure, 722.2a is 715.2a, 722.2b is 715.2b, 722.2c is
-715.2c, 722.5 is 715.5. One bit differs, and only one:
+`bun run cr 723` — Preparation cards — repeats 716 clause for clause: 723.2 is
+716.2 verbatim in structure, 723.2a is 716.2a, 723.2b is 716.2b, 723.2c is
+716.2c, 723.5 is 716.5. One bit differs, and only one:
 
-- **715.3** — the player chooses to cast the card **as an Adventure**;
-- **722.3** — a preparation card **can never be cast** with its inset
-  characteristics. A permanent gains the `prepared` designation and 722.3c
+- **716.3** — the player chooses to cast the card **as an Adventure**;
+- **723.3** — a preparation card **can never be cast** with its inset
+  characteristics. A permanent gains the `prepared` designation and 723.3c
   creates **a copy in exile** which "has only the characteristics of that
   permanent's prepare spell", and "those characteristics become the copy's
   **normal** characteristics".
@@ -61,7 +61,7 @@ read one of the two.
 
 ### The load-bearing subrule
 
-**715.3a** — "When casting an adventurer card as an Adventure, only the
+**716.3a** — "When casting an adventurer card as an Adventure, only the
 alternative characteristics are evaluated to see if it can be cast."
 
 Stomp is an Instant printed on a creature card. Timing (`castTimingBaseLegal`,
@@ -75,7 +75,7 @@ legal.
 
 **Adventure and Preparation leave ADR 0041's out-of-scope bucket. Split, MDFC
 and meld stay in it, each with its own `ready-for-human` issue, untouched by
-this record.** No `faces[]`, no multi-face schema: CR 715.4 and CR 722.4 make one
+this record.** No `faces[]`, no multi-face schema: CR 716.4 and CR 723.4 make one
 unnecessary.
 
 ### 1. An Inset Spell is declared on the parent, once, with a kind
@@ -93,11 +93,11 @@ One field, not `adventure?` beside a later `prepare?`: 715 and 722 share the
 declaration, the copiable-values rule, the "has an X" predicate and the
 name-choice rule, and differ only in how the half becomes castable. `kind` is
 load-bearing — it decides whether the **parent** ever offers a cast option
-(adventure yes, prepare never, CR 722.3) — and is therefore the key of a
+(adventure yes, prepare never, CR 723.3) — and is therefore the key of a
 `Record<InsetSpellKind, …>`, the same guard shape this codebase already uses for
 cast modes and cost keys.
 
-CR 715.2c / 722.2c: **one card is one card.** One catalogue row, one card-index
+CR 716.2c / 723.2c: **one card is one card.** One catalogue row, one card-index
 lockfile row, one Guard C anchor, and no new filtering owed by deck legality,
 the Limited pool, `check:index` or the Bot's valuation.
 
@@ -116,26 +116,26 @@ cannot pass through.
 
 Casting as an Adventure then swaps the stack item's identity —
 `card.card = { id: twinId }`, the idiom `faceDown.ts` and `transform.ts` already
-use — and swaps back when the object leaves the stack (CR 715.4), the front id
+use — and swaps back when the object leaves the stack (CR 716.4), the front id
 retained the way `transformedFrom` retains it.
 
 The alternative — a nested half read through at every site (`if it is an
 Adventure, read `def.insetSpell`instead) — was rejected on two counts. It makes
 roughly twenty readers each responsible for a conditional, every one of which
 fails **open** when forgotten (the recurring bug class named in`.claude/rules/gre-development.md` § Frontend wiring analysis). And it has no
-answer at all for CR 722.3c, which needs an object whose _normal_ characteristics
+answer at all for CR 723.3c, which needs an object whose _normal_ characteristics
 ARE the half — that object is a definition, so the twin has to exist regardless.
 
-Most of CR 715 then falls out rather than being implemented:
+Most of CR 716 then falls out rather than being implemented:
 
 | Subrule                                   | How it is satisfied                                         |
 | ----------------------------------------- | ----------------------------------------------------------- |
-| 715.4 — normal characteristics elsewhere  | The twin exists only while the item is on the stack         |
-| 715.2b — alt characteristics are copiable | A clone copies `card.id`, and the id names the twin         |
-| 715.3c — a copy of an Adventure is one    | Same: the copied stack item carries the twin id             |
-| 722.3c — the exiled copy's NORMAL chars   | An instance whose `card.id` is the twin; no swap, no revert |
+| 716.4 — normal characteristics elsewhere  | The twin exists only while the item is on the stack         |
+| 716.2b — alt characteristics are copiable | A clone copies `card.id`, and the id names the twin         |
+| 716.3c — a copy of an Adventure is one    | Same: the copied stack item carries the twin id             |
+| 723.3c — the exiled copy's NORMAL chars   | An instance whose `card.id` is the twin; no swap, no revert |
 
-What stays real work: 715.2a's "has an Adventure" predicate, and 715.5's
+What stays real work: 716.2a's "has an Adventure" predicate, and 716.5's
 name-choice list having to offer the Inset Spell's name.
 
 ### 3. The cast option rides the existing channel, and the census owns it
@@ -169,7 +169,7 @@ was created for — two partial reimplementations had diverged in silence until 
 `Record` forced them into one table (issue #2796) — applied to five sites rather
 than two.
 
-### 4. CR 715.3d is an engine rule at the resolution site, never card text
+### 4. CR 716.3d is an engine rule at the resolution site, never card text
 
 A spell cast as an Adventure is exiled instead of being put into its owner's
 graveyard **as it resolves**, and its controller may play it from exile for as
@@ -187,9 +187,9 @@ The permission itself is not new machinery. `castableFromExileBy`
 (`gre/state.ts`) already carries six sibling fields, each modelling one clause of
 a grant — `castableFromExileIncludesLand` (CR 305.9: _play_, not _cast_),
 `castFromExileCostIncrease`, `castFromExileManaSubstitution`, the cost waiver,
-and `castableFromExileUntilTurn`, whose ABSENCE is precisely 715.3d's open-ended
+and `castableFromExileUntilTurn`, whose ABSENCE is precisely 716.3d's open-ended
 "as long as that card remains exiled". "Can't be cast as an Adventure this way"
-is a seventh sibling, and it rides the **permission**, not the zone: 715.3d is
+is a seventh sibling, and it rides the **permission**, not the zone: 716.3d is
 explicit that another effect granting a cast may still allow the Adventure.
 
 ### 5. The compiler learns the layout in the same slice
@@ -224,7 +224,7 @@ we can build is chosen debt.
 - `convex/cards/__tests__/cardDataConformance.test.ts`'s exclusion comment
   ("Split/flip/adventure/meld cards are out of scope catalogue-wide") is revised
   in slice 1, not here: it is accurate until the first adventurer card registers.
-- Preparation cards (CR 722) become a bounded addition rather than a second
+- Preparation cards (CR 723) become a bounded addition rather than a second
   design: the `prepared` designation (`convex/cards/designations.ts` is where
   designations live), and the exiled copy — an instance carrying the twin id,
   cast with no mode and no swap.

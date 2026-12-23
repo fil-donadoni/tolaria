@@ -124,7 +124,7 @@ describe("the census of the store's activate decisions (issue #13539)", () => {
         ]);
     }, 120_000);
 
-    it("reads a loop's Ops off its first step, with no cost to separate (CR 732.2a)", () => {
+    it("reads a loop's Ops off its first step, with no cost to separate (CR 733.2a)", () => {
         const readings = readingsOf("repeat-loop");
         const ops = [
             "createTokenCopy",

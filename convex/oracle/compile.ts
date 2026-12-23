@@ -60,7 +60,7 @@ import type { TokenStaticEffectKey } from "../cards/types";
 import { MELD_CLAUSE, MELD_LAYOUT } from "./meldPairs";
 
 /**
- * CR 714 — a Saga prints one face, its chapter lines in `oracle_text`: Scryfall
+ * CR 715 — a Saga prints one face, its chapter lines in `oracle_text`: Scryfall
  * names the layout for the frame, so the card runs the ordinary pipeline and
  * the chapter slot reads the lines.
  */
@@ -74,11 +74,11 @@ const SAGA_LAYOUT = "saga";
  */
 const SUPPORTED_LAYOUTS = new Set<string>(["normal", SAGA_LAYOUT]);
 
-/** Scryfall's layout string for a Class card (CR 716). */
+/** Scryfall's layout string for a Class card (CR 717). */
 export const CLASS_LAYOUT = "class";
 
 /**
- * CR 716.2a — what a Class section's lines may compile to, beyond the identity
+ * CR 717.2a — what a Class section's lines may compile to, beyond the identity
  * every compile carries: the kinds of ability the corpus prints under a bar,
  * each with a level gate the engine reads. Anything else (a keyword line, an
  * activated ability, another definition-level field) has no gate to ride and
@@ -118,21 +118,21 @@ const CLASS_SECTION_FIELDS = new Set<string>([
 const SPLIT_LAYOUT = "split";
 
 /**
- * CR 712.3 / 712.11b / 712.12 (ADR 0122 §5) — the MODAL DOUBLE-FACED layout.
+ * CR 712.3 / 712.8b / 712.9 (ADR 0122 §5) — the MODAL DOUBLE-FACED layout.
  *
  * `layout: "modal_dfc"` is two classes, and the split between them is not a
  * schema but WHICH PLAYER ACTION turns the back face up. Measured against the
  * vendored corpus, 100 cards carry it: 60 have a LAND back face, reached by
- * CR 712.12's land play, and 40 have a spell or nonland permanent back face,
- * reached by CR 712.11b's second cast option. Both are modelled — the second
+ * CR 712.9's land play, and 40 have a spell or nonland permanent back face,
+ * reached by CR 712.8b's second cast option. Both are modelled — the second
  * since issue #7200 (ADR 0122 §6) — so the layout carries no class gate.
  *
  * What makes this the cheapest multi-faced layout rather than the dearest is
- * CR 712.8a: outside the battlefield and the stack a modal card has only its
+ * CR 712.6a: outside the battlefield and the stack a modal card has only its
  * front face's characteristics. So — unlike split (CR 709.4's combination) —
  * nothing is derived on the way in. Each face lowers as its own object, the
- * front becoming the card and the back its `backFace`, because 712.8a and
- * 712.8f never show two of them at once.
+ * front becoming the card and the back its `backFace`, because 712.6a and
+ * 712.6e never show two of them at once.
  */
 export const MODAL_DFC_LAYOUT = "modal_dfc";
 
@@ -154,7 +154,7 @@ export const MODAL_DFC_LAYOUT = "modal_dfc";
  */
 const MODAL_BACK_FACE_FIELDS = new Set<string>([
     "name",
-    // CR 712.11b (issue #7200) — what a CAST back face pays, does and aims at.
+    // CR 712.8b (issue #7200) — what a CAST back face pays, does and aims at.
     "manaCost",
     "effects",
     "targetRequirement",
@@ -176,10 +176,10 @@ const MODAL_BACK_FACE_FIELDS = new Set<string>([
 export const TRANSFORM_LAYOUT = "transform";
 
 /**
- * CR 712.8e — the fields a TRANSFORM (nonmodal) back face can carry:
+ * CR 712.6d — the fields a TRANSFORM (nonmodal) back face can carry:
  * what `backFaceAsTokenSpec` (`cards/backFaceSpec.ts`) folds into the face's
  * content-derived id, less what a compiled face cannot reach it with. A
- * nonmodal back face is never cast or played (CR 712.8e reads its mana value
+ * nonmodal back face is never cast or played (CR 712.6d reads its mana value
  * off the FRONT face's cost), so it has no mana cost, no spell script, no
  * target and no land-entry replacement; its colour is the face's colour
  * indicator (CR 202.2e), read off the corpus face, never off a compiled
@@ -218,11 +218,11 @@ export const MELD_BACK_COLOR_REASON =
     "meld back face colour indicator (CR 202.2e) is not in the corpus";
 
 /**
- * CR 712.4 / 712.8g (issue #7581) — the fields a MELD back face can carry: a
+ * CR 713.1 / 713.5c (issue #7581) — the fields a MELD back face can carry: a
  * modal face's list less everything a CAST or PLAYED face needs. A combined
  * back face is never cast and never played — it exists only as a melded
- * permanent (CR 712.4b), whose mana value is the SUM of its front faces'
- * (CR 712.8g), so it has no mana cost, no spell script, no target and no
+ * permanent (CR 713.1b), whose mana value is the SUM of its front faces'
+ * (CR 713.5c), so it has no mana cost, no spell script, no target and no
  * land-entry replacement of its own. Anything else is refused, not
  * truncated, for {@link MODAL_BACK_FACE_FIELDS}' reason.
  */
@@ -245,30 +245,30 @@ const MELD_BACK_FACE_FIELDS = new Set<string>([
 export const MELD_CLAUSE_REASON =
     "the meld keyword action (CR 701.42) is not in grammar v0";
 
-/** CR 712.4b — why a pair's combined back face is refused as a CARD. It is
+/** CR 713.1b — why a pair's combined back face is refused as a CARD. It is
  *  compiled onto both of its front cards instead, so its own lines rank the
  *  grammar backlog through them. */
 export const MELD_RESULT_REASON =
-    "combined back face of a meld pair (CR 712.4b) — compiled onto its front cards, never a card";
+    "combined back face of a meld pair (CR 713.1b) — compiled onto its front cards, never a card";
 
 /** Why a meld card is refused when `withMeldPairs` placed it in no pair. */
 export const MELD_UNPAIRED_REASON =
-    "meld card whose pair is not resolvable from the corpus (CR 712.4a)";
+    "meld card whose pair is not resolvable from the corpus (CR 713.1a)";
 
 /**
- * CR 715 / 722 (ADR 0120 §5) — the layouts whose second face is an INSET SPELL
+ * CR 716 / 723 (ADR 0120 §5) — the layouts whose second face is an INSET SPELL
  * rather than a second object, mapped to the `InsetSpellKind` they lower into.
  *
- * These leave the fail-closed bucket above because CR 715.4 / 722.4 make them
+ * These leave the fail-closed bucket above because CR 716.4 / 723.4 make them
  * unlike every other multi-faced layout: "in every zone except the stack … an
  * adventurer card has only its NORMAL characteristics", so no zone ever shows
  * two faces at once and nothing outside the cast path learns anything. A split
  * card (two names and two costs in EVERY zone, CR 709), an MDFC (a back face
- * that is a permanent, CR 712.3) and meld (CR 712.4) each have a layout path
+ * that is a permanent, CR 712.3) and meld (CR 713.1) each have a layout path
  * of their own below.
  *
  * A `Record`, not a `Set`: the KIND is what the lowered `insetSpell` carries,
- * and CR 722.3 makes it load-bearing (a prepare spell can never be cast). A
+ * and CR 723.3 makes it load-bearing (a prepare spell can never be cast). A
  * second entry is one line the day Scryfall reports a preparation layout.
  */
 const SUPPORTED_INSET_LAYOUTS: Record<string, InsetSpellKind> = {
@@ -387,7 +387,7 @@ function compileCardBody(card: OracleCard): CompileOutcome {
     if (layout === MELD_LAYOUT) return compileMeldLayout(card);
     if (layout === TRANSFORM_LAYOUT) return compileTransformLayout(card);
     if (layout === CLASS_LAYOUT) return compileClassLayout(card);
-    // CR 721 (issue #10528) — a station card is a "normal" layout whose text
+    // CR 722 (issue #10528) — a station card is a "normal" layout whose text
     // box is striated; its printed keyword is what says so.
     if (layout === "normal" && readStationSections(card.oracleText) !== null)
         return compileStationCard(card);
@@ -621,7 +621,7 @@ function faceAsOracleCard(card: OracleCard, face: OracleFace): OracleCard {
 }
 
 /**
- * CR 715 / 722 (ADR 0120 §5) — compile an inset-spell layout: the FRONT face
+ * CR 716 / 723 (ADR 0120 §5) — compile an inset-spell layout: the FRONT face
  * becomes the card, the second face becomes its `insetSpell`.
  *
  * Both faces run the ordinary pipeline, so a grammar rule written for a normal
@@ -691,7 +691,7 @@ function compileInsetLayout(
         ...(front.state === "quarantine" ? front.reasons : []),
         ...(inset.state === "quarantine" ? inset.reasons : []),
     ];
-    // One card is one card (CR 715.2c): a quarantined FACE quarantines the
+    // One card is one card (CR 716.2c): a quarantined FACE quarantines the
     // card, never half of it.
     return reasons.length > 0
         ? { state: "quarantine", definition, opsUsed, slots, reasons }
@@ -699,11 +699,11 @@ function compileInsetLayout(
 }
 
 /**
- * CR 712.3 / 712.8a / 712.12 (ADR 0122 §5) — compile a MODAL DOUBLE-FACED
+ * CR 712.3 / 712.6a / 712.9 (ADR 0122 §5) — compile a MODAL DOUBLE-FACED
  * layout: the FRONT face becomes the card, the back face becomes its
  * `backFace` with `kind: "modal"`.
  *
- * Nothing is combined and nothing is derived — CR 712.8a means the card the
+ * Nothing is combined and nothing is derived — CR 712.6a means the card the
  * enumerators hold IS its front face — so the front face's compiled definition
  * is used whole and the back face is attached to it. Both faces run the
  * ordinary pipeline, so a grammar rule written for a normal card serves a
@@ -723,8 +723,8 @@ function compileModalDfcLayout(card: OracleCard): CompileOutcome {
             },
         ]);
     }
-    // Both classes are admitted: a LAND back face is turned up by CR 712.12's
-    // land play, any other back face by CR 712.11b's cast (issue #7200,
+    // Both classes are admitted: a LAND back face is turned up by CR 712.9's
+    // land play, any other back face by CR 712.8b's cast (issue #7200,
     // `gre/modalBackCast.ts`). What either face compiled to is still bounded
     // by what a `CardBackFace` can carry, below.
     const front = compileCard(faceAsOracleCard(card, faces[0]));
@@ -794,7 +794,7 @@ function compileModalDfcLayout(card: OracleCard): CompileOutcome {
         ...(front.state === "quarantine" ? front.reasons : []),
         ...(back.state === "quarantine" ? back.reasons : []),
     ];
-    // One card is one card (CR 712.8a): a quarantined FACE quarantines the
+    // One card is one card (CR 712.6a): a quarantined FACE quarantines the
     // card, never half of it.
     return reasons.length > 0
         ? { state: "quarantine", definition, opsUsed, slots, reasons }
@@ -816,7 +816,7 @@ function classSectionRefusal(
         return `class level ${level} section carries ${carried.join(", ")}, which has no level gate`;
     const triggers = section.triggerDescriptors ?? [];
     const statics = section.compiledStaticEffects ?? [];
-    // CR 716.2 — the corpus prints no bar over an empty section.
+    // CR 717.2 — the corpus prints no bar over an empty section.
     if (
         triggers.length === 0 &&
         statics.length === 0 &&
@@ -836,7 +836,7 @@ function classSectionRefusal(
 }
 
 /**
- * CR 721.2a — what a station striation's lines may compile to, beyond the
+ * CR 722.2a — what a station striation's lines may compile to, beyond the
  * identity every compile carries: each kind of ability has a charge gate the
  * engine reads (`expandStationThresholds`). Anything else would function at
  * every charge, so it refuses the card rather than truncate it.
@@ -872,13 +872,13 @@ function stationSectionRefusal(
 }
 
 /**
- * CR 702.184 / 721 — compile a STATION card: the lines above the first symbol
- * are the card (CR 721.4), the keyword line is the station ability every
+ * CR 702.184 / 722 — compile a STATION card: the lines above the first symbol
+ * are the card (CR 722.4), the keyword line is the station ability every
  * station card gets, and each symbol owns the lines printed in its striation
  * (`grammar/stationSections.ts`). Each part runs the ordinary pipeline on its
  * own lines, like a Class section.
  *
- * CR 721.2b / 721.2c — the printed P/T is the box of ONE striation, never the
+ * CR 722.2b / 722.2c — the printed P/T is the box of ONE striation, never the
  * card's: it moves onto the threshold the reminder names ("It's an artifact
  * creature at N+."), or onto the only symbol when there is one. A card with a
  * box, several symbols and a bare keyword does not say which striation holds
@@ -887,7 +887,7 @@ function stationSectionRefusal(
 function compileStationCard(card: OracleCard): CompileOutcome {
     const read = readStationSections(card.oracleText)!;
     const asCard = (lines: readonly string[]): OracleCard => {
-        // CR 721.2c — the card's printed P/T is a striation's box, never the
+        // CR 722.2c — the card's printed P/T is a striation's box, never the
         // card's own, so no part is compiled with it.
         return {
             ...card,
@@ -916,19 +916,19 @@ function compileStationCard(card: OracleCard): CompileOutcome {
         if (boxCharge === undefined)
             return refuse(
                 read.keywordLine,
-                "a station card with a power/toughness box and several station symbols prints no reminder naming the box's striation (CR 721.2b)"
+                "a station card with a power/toughness box and several station symbols prints no reminder naming the box's striation (CR 722.2b)"
             );
         const power = Number(card.power);
         const toughness = Number(card.toughness);
         if (!Number.isInteger(power) || !Number.isInteger(toughness))
             return refuse(
                 card.typeLine,
-                `the station P/T box ${card.power}/${card.toughness} is not a fixed integer pair (CR 721.2b)`
+                `the station P/T box ${card.power}/${card.toughness} is not a fixed integer pair (CR 722.2b)`
             );
     } else if (read.creatureAt !== undefined) {
         return refuse(
             read.keywordLine,
-            "the station reminder names a creature striation on a card that prints no power/toughness box (CR 721.2b)"
+            "the station reminder names a creature striation on a card that prints no power/toughness box (CR 722.2b)"
         );
     }
 
@@ -984,7 +984,7 @@ function compileStationCard(card: OracleCard): CompileOutcome {
     if (boxCharge !== undefined && !thresholds.some((t) => t.creature))
         return refuse(
             read.keywordLine,
-            `the station reminder names ${boxCharge}+, which is no station symbol of this card (CR 721.2b)`
+            `the station reminder names ${boxCharge}+, which is no station symbol of this card (CR 722.2b)`
         );
     const violation = stationThresholdsViolation(thresholds);
     if (violation !== null) return refuse(read.keywordLine, violation);
@@ -1021,7 +1021,7 @@ function compileStationCard(card: OracleCard): CompileOutcome {
 }
 
 /**
- * CR 716.2 / 716.3 — compile a CLASS layout: the lines above the first bar are
+ * CR 717.2 / 717.3 — compile a CLASS layout: the lines above the first bar are
  * the card, and each bar owns the lines printed under it.
  *
  * Every section runs the ordinary `"normal"` pipeline on its own lines, as a
@@ -1064,7 +1064,7 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
         gaps.push({ line, fragment: line, reason: violation });
     }
     if (top.state === "unparsed" || gaps.length > 0) return unparsed(gaps);
-    // CR 716.3 — the top section functions at level 1, where no level is gained.
+    // CR 717.3 — the top section functions at level 1, where no level is gained.
     if (
         top.definition.triggerDescriptors?.some(
             (t) => t.head.kind === "class-level-gained"
@@ -1136,11 +1136,11 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
 }
 
 /**
- * CR 712.8a / 712.8c / 712.8e — compile a TRANSFORM (nonmodal double-faced)
+ * CR 712.6a / 712.6b / 712.6d — compile a TRANSFORM (nonmodal double-faced)
  * layout: the FRONT face becomes the card, the back face its `backFace` with
  * no `kind` (absent means `"nonmodal"`, `backFaceKind`).
  *
- * CR 712.8a / 712.8c make a nonmodal card off the battlefield and on the
+ * CR 712.6a / 712.6b make a nonmodal card off the battlefield and on the
  * stack its front face alone, so — as for a modal card — nothing is
  * combined: the front
  * face's compiled definition is used whole and the back face attached to it.
@@ -1240,7 +1240,7 @@ function compileTransformLayout(card: OracleCard): CompileOutcome {
         ...(front.state === "quarantine" ? front.reasons : []),
         ...(back.state === "quarantine" ? back.reasons : []),
     ];
-    // One card is one card (CR 712.8a): a quarantined FACE quarantines the
+    // One card is one card (CR 712.6a): a quarantined FACE quarantines the
     // card, never half of it.
     return reasons.length > 0
         ? { state: "quarantine", definition, opsUsed, slots, reasons }
@@ -1410,7 +1410,7 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
 }
 
 /**
- * CR 712.4 / 712.4a / 712.4b (issue #7581) — compile a MELD layout: the front
+ * CR 713.1 / 713.1a / 713.1b (issue #7581) — compile a MELD layout: the front
  * card becomes the card, the pair's combined back face its `backFace` with
  * `kind: "meld"`.
  *
@@ -1418,7 +1418,7 @@ function compileSplitLayout(card: OracleCard): CompileOutcome {
  * `withMeldPairs` (`meldPairs.ts`) stamps it at corpus level before this runs.
  * What it stamps decides the outcome:
  *
- * - `meldResult` — the row IS a combined back face. CR 712.4b uses it "only to
+ * - `meldResult` — the row IS a combined back face. CR 713.1b uses it "only to
  *   determine the characteristics of the melded permanent", so it is refused
  *   as a card under {@link MELD_RESULT_REASON}; its lines are compiled, and
  *   counted, on its two front cards.

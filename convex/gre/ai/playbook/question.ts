@@ -13,7 +13,7 @@
 // The page reads the answer itself (`mulliganPlaybookAction`, `brain.ts`).
 //
 // NOTHING when there is nothing to ask: a seat the Bot controls this turn (CR
-// 723.5, answered without a search), not the Bot's decision, a forced move.
+// 724.5, answered without a search), not the Bot's decision, a forced move.
 //
 // NEVER THROWS: a question that cannot be computed is no question, and the
 // consult goes on without the Playbook.

@@ -368,7 +368,7 @@ export function behaviouralProjection(
             out[key] = sortKeys(() => undefined);
             continue;
         }
-        // CR 716.2 — a bar's section holds the same ability arrays a card does,
+        // CR 717.2 — a bar's section holds the same ability arrays a card does,
         // so its ids and display strings fold the same way.
         if (
             (key === "classLevelBars" || key === "stationThresholds") &&
@@ -598,8 +598,8 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
         typeLine:
             subtypes.length > 0 ? `${head} — ${subtypes.join(" ")}` : head,
         oracleText: definition.oracleText ?? "",
-        // CR 721.2b — a station card's printed P/T is its one striation box,
-        // which the compiler moves off the card (CR 721.2c).
+        // CR 722.2b — a station card's printed P/T is its one striation box,
+        // which the compiler moves off the card (CR 722.2c).
         power: printedPT(definition, "power"),
         toughness: printedPT(definition, "toughness"),
         loyalty:
@@ -611,7 +611,7 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
         ...(definition.colorIndicator
             ? { colorIndicator: [...definition.colorIndicator] }
             : {}),
-        // CR 715 / 722 (ADR 0120 §5) — an adventurer card's Oracle text lives
+        // CR 716 / 723 (ADR 0120 §5) — an adventurer card's Oracle text lives
         // in `card_faces`, and so must the round-trip's input: compiling the
         // parent's text alone would compile a fragment of the card while
         // looking complete, which is the failure `SUPPORTED_LAYOUTS` was
@@ -658,10 +658,10 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
                 }
               : definition.backFace?.kind === "modal"
                 ? {
-                      // CR 712.8a / 712.3 (ADR 0122 §5) — a MODAL
+                      // CR 712.6a / 712.3 (ADR 0122 §5) — a MODAL
                       // double-faced card's Oracle text lives in
                       // `card_faces` too, but unlike split nothing above is a
-                      // derivation: 712.8a makes the card's own name, cost and
+                      // derivation: 712.6a makes the card's own name, cost and
                       // type line its FRONT face's, so the front face is
                       // rebuilt from exactly the fields already computed for
                       // the top level and the back face from `backFace`.
@@ -694,7 +694,7 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
                   }
                 : definition.backFace?.kind === "meld"
                   ? {
-                        // CR 712.4 (issue #7581) — a MELD front card is its
+                        // CR 713.1 (issue #7581) — a MELD front card is its
                         // own Scryfall row (no `card_faces`); the combined
                         // back face reaches the compiler as `meldBack`,
                         // stamped at corpus level by `withMeldPairs`. Rebuilt
@@ -709,7 +709,7 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
                     }
                   : definition.backFace
                     ? {
-                          // CR 712.8a — a NONMODAL (transform) card's text
+                          // CR 712.6a — a NONMODAL (transform) card's text
                           // lives in `card_faces` like a modal card's; the
                           // back face also carries its colours, which a
                           // transform face's colour indicator states and no
@@ -745,7 +745,7 @@ export function goldOracleCard(definition: CardDefinition): OracleCard {
                           ],
                       }
                     : definition.classLevelBars
-                      ? // CR 716.2 — a Class prints its sections in one text
+                      ? // CR 717.2 — a Class prints its sections in one text
                         // box, so the input is the whole `oracleText` and the
                         // layout alone says to read its bars.
                         { layout: CLASS_LAYOUT }
@@ -764,11 +764,11 @@ function printedPT(
     return value === undefined ? undefined : String(value);
 }
 
-/** CR 712.3 / 712.4 — the {@link OracleFace} a modal or meld
+/** CR 712.3 / 713.1 — the {@link OracleFace} a modal or meld
  *  {@link CardBackFace} was lowered from, the inverse of
  *  `compileModalDfcLayout`'s and `compileMeldLayout`'s copies. The mana cost
- *  is the back face's own (CR 712.11b, issue #7200): empty on a land back
- *  face and on a meld back face (CR 712.8g), the printed cost on a cast one. */
+ *  is the back face's own (CR 712.8b, issue #7200): empty on a land back
+ *  face and on a meld back face (CR 713.5c), the printed cost on a cast one. */
 function backFaceAsOracleFace(back: CardBackFace): OracleFace {
     const head = [...(back.supertypes ?? []), ...back.types].join(" ");
     const subtypes = back.subtypes ?? [];

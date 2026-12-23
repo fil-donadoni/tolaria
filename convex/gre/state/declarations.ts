@@ -140,11 +140,11 @@ export type DurationTickView = {
 
 /** CR 701.42a — one of the two cards a melded permanent is represented by
  *  (`CardInstanceState.meldedFrom`): enough to put that card back into a
- *  zone as itself (CR 712.21). */
+ *  zone as itself (CR 713.8). */
 export type MeldedCard = {
     /** The card's own (front-face) definition id. */
     cardId: string;
-    /** CR 712.21a — each card goes to ITS owner's zone. */
+    /** CR 713.8a — each card goes to ITS owner's zone. */
     ownerId: string;
     /** The instance id the card had, and gets back, as a card. */
     instanceId: string;
@@ -153,7 +153,7 @@ export type MeldedCard = {
     imagePrintId?: string;
 };
 
-/** CR 712.21a / 712.21b — one split melded permanent's two cards, lying
+/** CR 713.8a / 713.8b — one split melded permanent's two cards, lying
  *  together in `zoneOwnerId`'s `zone`, for `chooserId` to arrange. */
 export type PendingMeldArrangement = {
     chooserId: string;
@@ -813,19 +813,19 @@ export type CardInstanceState = {
      *  battlefield — graveyard and exile included — by `leaveBattlefield`,
      *  which snapshots the map into `countersAtLeave` first. */
     counters?: Record<string, number>;
-    /** CR 716.2b (issue #3234) — this permanent's LEVEL, the designation a
+    /** CR 717.2b (issue #3234) — this permanent's LEVEL, the designation a
      *  class level bar sets ("this Class's level becomes N"). Absent means
-     *  level 1 (CR 716.2d); read through `classLevelOf`
+     *  level 1 (CR 717.2d); read through `classLevelOf`
      *  (`cards/abilities/classLevels.ts`), never by hand.
      *
-     *  A field of its own rather than an entry in `counters` because CR 716.4
+     *  A field of its own rather than an entry in `counters` because CR 717.4
      *  and CR 711.7 both say class levels and level counters do not interact: a
      *  `"level"` counter would be visible to every counter-removal,
      *  counter-doubling and "for each counter" effect in the pool, which is the
      *  precise trap CR 711.7 warns about. It is also why it is NOT cleared
-     *  alongside the counter map: CR 716.2b — "a Class retains its level even
+     *  alongside the counter map: CR 717.2b — "a Class retains its level even
      *  if it stops being a Class". It IS cleared on a zone change, because that
-     *  is a new object (CR 400.7), and it is never copied (CR 716.2b — levels
+     *  is a new object (CR 400.7), and it is never copied (CR 717.2b — levels
      *  are not a copiable characteristic), which needs no code: `applyCopy`
      *  rewrites only copiable values, so a copy keeps its own level and a fresh
      *  token copy has none at all. */
@@ -1099,16 +1099,16 @@ export type CardInstanceState = {
      *  from non-controllers by `projectPublicState`; the controller's view
      *  restores `card.id` to this value. Restored on turn-up. */
     faceDownOf?: string;
-    /** CR 715.3b/715.4 — the FRONT (printed) card id of a stack item cast as
+    /** CR 716.3b/716.4 — the FRONT (printed) card id of a stack item cast as
      *  an Adventure, retained for the revert the moment the object leaves the
      *  stack. Its presence IS the "was cast as an Adventure" mark
-     *  (`wasCastAsAdventure`, `gre/adventure.ts`) that CR 715.3d's exile
+     *  (`wasCastAsAdventure`, `gre/adventure.ts`) that CR 716.3d's exile
      *  redirect keys on, exactly as `faceDownOf`'s presence marks a face-down
      *  object — one field, never a flag beside an id that could be set apart
      *  from it.
      *
      *  PUBLIC information, unlike `faceDownOf`: an Adventure spell shows its
-     *  alternative characteristics to both players (CR 715.3b), so nothing is
+     *  alternative characteristics to both players (CR 716.3b), so nothing is
      *  hidden at the projection boundary. */
     adventureOf?: string;
     /** CR 709.3b/709.4 — the PARENT (combined) card id of a stack item cast as
@@ -1134,7 +1134,7 @@ export type CardInstanceState = {
      *  issue #1210) — has been transformed an odd number of times. Distinct
      *  from `faceDown`/`faceDownOf` (CR 707.4 morph: a HIDDEN identity that
      *  turns up to its OWN characteristics) — transform swaps between two
-     *  DISTINCT, always-PUBLIC (CR 712.6) printed characteristic sets, so
+     *  DISTINCT, always-PUBLIC (CR 712.4) printed characteristic sets, so
      *  (unlike `faceDown`) there is no per-viewer hiding in
      *  `gameProjections.ts`. Set by `transformPermanent` (`gre/transform.ts`),
      *  mirroring `faceDown.ts`'s definition-swap pattern: `card.card.id` and
@@ -1145,26 +1145,26 @@ export type CardInstanceState = {
     transformed?: boolean;
     /** The FRONT face's own definition id, captured by `transformPermanent`
      *  when first transforming to the back face, so a later flip back (CR
-     *  712.8a) can restore it. Public to both players (unlike `faceDownOf`,
+     *  712.6a) can restore it. Public to both players (unlike `faceDownOf`,
      *  no hiding is needed). Only meaningful while `transformed` is true. */
     transformedFrom?: string;
-    /** CR 701.42a / 712.4a (ADR 0161) — set only on a MELDED permanent: the
+    /** CR 701.42a / 713.1a (ADR 0161) — set only on a MELDED permanent: the
      *  two cards this ONE object is represented by, the half whose ability
      *  melded them first. The permanent presents that half's registered meld
      *  twin (`${cardId}#meld`, `cards/meld.ts`) and keeps that half's
      *  instance id; the other half's instance id waits here. As the permanent
      *  leaves the battlefield the funnel (`removePermanentTo`) materialises
      *  both cards again, each with its own id, owner and print pin (CR
-     *  712.21). Public: every player saw both cards meld. */
+     *  713.8). Public: every player saw both cards meld. */
     meldedFrom?: MeldedCard[];
-    /** CR 712.21c (ADR 0161) — the id of the melded permanent this card was
+    /** CR 713.8c (ADR 0161) — the id of the melded permanent this card was
      *  one of the two cards of, stamped on BOTH cards as that permanent left
      *  the battlefield. An effect that finds the new object finds both cards
      *  and acts on each: object-acting Ops expand a selection through
      *  `expandMeldGroup` (`gre/meld.ts`), which reads this stamp. Cleared the
      *  moment either card changes zones again (CR 400.7 — a new object). */
     meldGroupId?: string;
-    /** CR 701.27f (issue #3249) — the value of `GameState.nextDelayedSeq` at
+    /** CR 701.27g (issue #3249) — the value of `GameState.nextDelayedSeq` at
      *  this permanent's most recent transform, stamped by
      *  `SpellContext.transform`. A delayed triggered ability `delayed-N` of
      *  this permanent that tries to transform it does nothing when this is
@@ -1175,7 +1175,7 @@ export type CardInstanceState = {
      *  ability, "since the ability was put onto the stack") reads
      *  `transformCount` below instead. */
     transformedAtDelayedSeq?: number;
-    /** CR 701.27f (issue #3537) — how many times THIS object has transformed,
+    /** CR 701.27g (issue #3537) — how many times THIS object has transformed,
      *  incremented by `SpellContext.transform` on every real flip. An activated
      *  or triggered ability of this permanent records the count as it is put
      *  onto the stack (`StackItem.stackTransformStamp`); when the two differ
@@ -1655,7 +1655,7 @@ export type CardInstanceState = {
      *  (`phases.ts`), and `applyPlayLandFromExile`. Persisted so the grant
      *  survives a DB round-trip. */
     castFromExileWithoutPayingManaCost?: boolean;
-    /** CR 715.3d — the SEVENTH sibling of {@link castableFromExileBy}: the
+    /** CR 716.3d — the SEVENTH sibling of {@link castableFromExileBy}: the
      *  permission granted by an Adventure's own resolution does not offer the
      *  Adventure cast option again ("It can't be cast as an Adventure this
      *  way").
@@ -1669,17 +1669,17 @@ export type CardInstanceState = {
      *  wherever `castableFromExileBy` is cleared (the SAME permission window).
      *  Persisted so the restriction survives a DB round-trip. */
     castFromExileNotAsAdventure?: boolean;
-    /** CR 722.3a — the PREPARED designation: "a designation that acts as a
+    /** CR 723.3a — the PREPARED designation: "a designation that acts as a
      *  marker which rules and effects can identify". Set only on a battlefield
      *  permanent that has a prepare spell (`becomePrepared`, `gre/prepare.ts`),
-     *  never twice (CR 722.3a: "a permanent can't gain this designation if the
-     *  permanent already has it"), and removed by CR 722.3b's "unprepared" —
+     *  never twice (CR 723.3a: "a permanent can't gain this designation if the
+     *  permanent already has it"), and removed by CR 723.3b's "unprepared" —
      *  which casting the exiled copy does at CR 601.2i. Public (it is a marker
      *  on a public object) and rendered on the board. Cleared on a zone change
      *  (CR 400.7: the new object has no designation); survives phasing, which
      *  is not a zone change (CR 702.26) — a permanent "phases in prepared". */
     prepared?: boolean;
-    /** CR 722.3c — on the EXILED COPY of a prepare spell: the instance id of
+    /** CR 723.3c — on the EXILED COPY of a prepare spell: the instance id of
      *  the prepared permanent it was created for. The copy "remains in exile
      *  for as long as the prepared permanent remains on the battlefield and
      *  has the prepared designation", and "the prepared permanent's
@@ -3022,14 +3022,14 @@ export type StackItem = Omit<CardInstanceState, "chosenModeId"> & {
      *  ability tile (art + oracle text) instead of the full-card image. Undefined
      *  for the legacy template path, where the text lives on the card def. */
     delayedOracleText?: string;
-    /** CR 701.27f (issue #3249) — where this fired delayed trigger came from:
+    /** CR 701.27g (issue #3249) — where this fired delayed trigger came from:
      *  `seq` is the `N` of the `delayed-N` instance (the `nextDelayedSeq`
      *  value its CREATION took), `sourceInstanceId` the permanent whose
      *  ability created it. `SpellContext.transform` reads both so "a delayed
      *  triggered ability of a permanent" never transforms that permanent when
      *  it has already transformed since the delayed trigger was created. */
     delayedOrigin?: { seq: number; sourceInstanceId?: string };
-    /** CR 701.27f (issue #3537) — which permanent this activated or
+    /** CR 701.27g (issue #3537) — which permanent this activated or
      *  triggered ability belongs to and its `transformCount` at the moment the
      *  ability was put onto the stack (`stackTransformStamp`, gre/transform.ts),
      *  stamped by `buildActivatedAbilityStackItem`, `buildTriggerItem` and a
@@ -3038,7 +3038,7 @@ export type StackItem = Omit<CardInstanceState, "chosenModeId"> & {
      *  spell, a delayed trigger) is never mistaken for one whose source has
      *  not transformed. */
     stackTransformStamp?: StackTransformStamp;
-    /** CR 610.3b / 725.3 — `GameState.monarchCrownings` at the moment this
+    /** CR 610.3b / 726.3 — `GameState.monarchCrownings` at the moment this
      *  triggered ability triggered, stamped by `buildTriggerItem` (absent =
      *  0). An "exile until an opponent becomes the monarch" reads it at
      *  resolution to tell whether its specified event already occurred
@@ -3060,7 +3060,7 @@ export type StackItem = Omit<CardInstanceState, "chosenModeId"> & {
      *  its controller may order against other simultaneous triggers
      *  (CR 603.3b) — this flag is what tells `isPlainTrigger` so. */
     reflexiveTrigger?: boolean;
-    /** CR 725 (issue #1305) — a source-less inherent DESIGNATION triggered
+    /** CR 726 (issue #1305) — a source-less inherent DESIGNATION triggered
      *  ability on the stack (the Monarch's end-step draw). Keys a state
      *  designation (`convex/cards/designations.ts`) so the stack UI renders the
      *  marker-card art + name instead of the empty tile a card-less inline
@@ -3227,7 +3227,7 @@ export type DelayedTriggerInstance = {
      *  never set on any other timing (only `preventDamage`'s `whenPrevented`
      *  schedules that timing). */
     preventedSourceColors?: Color[];
-    /** CR 701.27f (issue #3249) — the permanent whose ability CREATED this
+    /** CR 701.27g (issue #3249) — the permanent whose ability CREATED this
      *  delayed trigger (the scheduling stack item's `triggerSourceId`, else
      *  its own id — `SpellContext.sourceInstanceId`). Carried onto the fired
      *  stack item's `delayedOrigin`, so "a delayed triggered ability of a
@@ -3539,12 +3539,12 @@ export type PendingCast = {
      *  cost the overload price and then affected the one thing it never
      *  targeted. */
     overloaded?: boolean;
-    /** CR 715.3 (ADR 0120) — true iff the alternative cost chosen for this cast
+    /** CR 716.3 (ADR 0120) — true iff the alternative cost chosen for this cast
      *  is the card's ADVENTURE cast (`isAdventureCastAlternativeCost` at
      *  announcement). Carried through the parked cast for the same reason as
      *  `bestowed`/`morphed`, and it is the same KIND of thing they are: not a
      *  marker for a later trigger but a rewrite of the object put on the stack
-     *  (CR 715.3b — "while on the stack as an Adventure, the spell has only its
+     *  (CR 716.3b — "while on the stack as an Adventure, the spell has only its
      *  alternative characteristics"). Without it the deferred commit puts the
      *  CREATURE half on the stack for a cast the caster paid the Adventure's
      *  price for. */
@@ -3560,11 +3560,11 @@ export type PendingCast = {
      *  price for. `"fused"` (CR 702.102a) announced BOTH halves as one fused
      *  split spell. */
     castAsSplitHalf?: SplitCastSide;
-    /** CR 712.11b (issue #7200) — this cast announced the BACK face of a modal
+    /** CR 712.8b (issue #7200) — this cast announced the BACK face of a modal
      *  double-faced card. Same kind of thing as `castAsSplitHalf` above and
      *  carried for the same reason: without it the deferred commit would put
      *  the FRONT face on the stack for a cast the caster paid the back face's
-     *  price for (CR 712.8f). */
+     *  price for (CR 712.6e). */
     castAsModalBack?: boolean;
     /** CR 601.2 / 307.1 / 117.1a / 601.3a (issue #2473) — the "a sorcery
      *  couldn't have been cast right now" snapshot, taken at ANNOUNCEMENT
@@ -4150,8 +4150,8 @@ export type PendingChoice = {
     count: number | { min: number; max: number };
     /** Prompt text shown to the chooser (e.g. "Choose 2 lands to keep"). */
     prompt: string;
-    /** `kind: "shortcut-response"` ONLY (CR 732.2b) — the proposal the
-     *  chooser accepts or shortens. Public by CR 732.2a (the proposal is made
+    /** `kind: "shortcut-response"` ONLY (CR 733.2b) — the proposal the
+     *  chooser accepts or shortens. Public by CR 733.2a (the proposal is made
      *  out loud), so it crosses the wire unredacted. */
     shortcut?: ShortcutProposal;
     /** For `kind: "may-pay"`, the cost paid on accept (CR 117.3a / 118.4 /
@@ -4191,7 +4191,7 @@ export type PendingChoice = {
      *  optional only so a choice persisted before this field existed still
      *  finalizes, through the legacy sniff. */
     landSourceZone?: LandEntrySourceZone;
-    /** For `kind: "land-entry-tapped"` only (CR 712.12, ADR 0122 §2) — WHICH
+    /** For `kind: "land-entry-tapped"` only (CR 712.9, ADR 0122 §2) — WHICH
      *  FACE of `landInstanceId` is being played, when the play was a modal
      *  double-faced card's ("a player playing a modal double-faced card … as a
      *  land chooses one of its faces that's a land BEFORE putting it onto the
@@ -4202,8 +4202,8 @@ export type PendingChoice = {
      *  Carried rather than re-derived on submit for the same fail-closed
      *  reason `landSourceZone` is: a re-derivation could not tell "the front
      *  face is also a land and that is what the player picked" from "the back
-     *  face is the only land face" for a `land // land` pathway, and CR 712.12
-     *  makes that a real choice with two answers. It is also why CR 712.8a
+     *  face is the only land face" for a `land // land` pathway, and CR 712.9
+     *  makes that a real choice with two answers. It is also why CR 712.6a
      *  stays satisfied — the card in hand keeps its front-face identity for
      *  the whole window, and the swap happens at the zone move. */
     landEntryFace?: PlayLandFace;
@@ -5443,15 +5443,15 @@ export type LastKnownCopiable = {
     turn: number;
 };
 
-/** One player-controlling effect (CR 723.1, ADR 0181). */
+/** One player-controlling effect (CR 724.1, ADR 0181). */
 export type TurnControl = {
-    /** The affected player: whose next turn is controlled (CR 723.1). */
+    /** The affected player: whose next turn is controlled (CR 724.1). */
     controlledId: string;
     /** The player who makes the controlled player's choices and decisions
-     *  (CR 723.5). May equal `controlledId` (CR 723.9). */
+     *  (CR 724.5). May equal `controlledId` (CR 724.9). */
     controllerId: string;
     /** Set while the controlled turn is in progress; absent while the effect
-     *  waits for the next turn that player actually takes (CR 723.1b). */
+     *  waits for the next turn that player actually takes (CR 724.1b). */
     active?: true;
 };
 
@@ -5565,7 +5565,7 @@ export type GameState = {
      *  batch is pushed onto the stack in one shot and the field is cleared.
      *  Undefined at every fully-resolved point. */
     pendingTriggerBatch?: StackItem[];
-    /** CR 712.21a / 712.21b (ADR 0161) — melded permanents that just split
+    /** CR 713.8a / 713.8b (ADR 0161) — melded permanents that just split
      *  into two cards landing together in one player's zone, waiting for the
      *  arranging player's `meld-arrange` choice. Queued by
      *  `removePermanentTo`, drained one prompt at a time by the SBA sweep;
@@ -5799,11 +5799,11 @@ export type GameState = {
      *  count), is `armed` while that turn runs, and is pushed onto
      *  `extraTurns` when it ends. Owned by `advanceTurn()`. */
     scheduledExtraTurns?: ScheduledExtraTurn[];
-    /** Turn Control (CR 723, ADR 0181): who decides for a player during that
+    /** Turn Control (CR 724, ADR 0181): who decides for a player during that
      *  player's next turn. At most one pending and one active entry per
      *  controlled player. Never read by the rules — objects keep their
      *  controllers and the controlled player stays the active player
-     *  (CR 723.3); read through `gre/turnControl.ts` wherever the question is
+     *  (CR 724.3); read through `gre/turnControl.ts` wherever the question is
      *  "who answers for this seat?". Lifecycle owned by `advanceTurn()`. */
     turnControls?: TurnControl[];
     /** Queue of ADDITIONAL phases owed by the turn in progress (CR 500.8).
@@ -6624,13 +6624,13 @@ export type GameState = {
      *  card state — so it serializes as plain data. Its existence is also the
      *  "delayed return is armed" flag (see TriggerStateView.exileHeld). */
     exileHeld?: ExileReturnBundle[];
-    /** CR 720.1 — the Monarch designation (issue #1199). At most one player is
+    /** CR 726.1 — the Monarch designation (issue #1199). At most one player is
      *  ever the monarch; undefined means no one is (the game always starts
      *  with no monarch). Set exclusively through `becomeMonarch` (below) —
-     *  CR 720.2's reassignment falls out for free from a single scalar: crowning
+     *  CR 726.3's reassignment falls out for free from a single scalar: crowning
      *  a new monarch always displaces whoever held it, no explicit "stop being
-     *  monarch" step needed. Read by the CR 720.3 combat-damage steal hook
-     *  (`applyOneCombatDamage`, phases.ts) and the CR 720.4 end-step draw hook
+     *  monarch" step needed. Read by the CR 726.2 combat-damage steal hook
+     *  (`applyOneCombatDamage`, phases.ts) and the CR 726.2 end-step draw hook
      *  (phases.ts `END_STEP` phase entry). */
     monarchId?: string;
     /** Scryfall id of the card that most recently crowned the current monarch
@@ -6639,16 +6639,16 @@ export type GameState = {
      *  Eorlingas → the LTR "The Monarch", Palace Jailer → the Conspiracy one),
      *  the way a token's art matches its producer. Set by `becomeMonarch` when
      *  the crown changes hands via a card, and CLEARED when the crown moves
-     *  with no card source (the CR 720.3 combat-damage steal) so that draw
+     *  with no card source (the CR 726.2 combat-damage steal) so that draw
      *  falls back to the global `MONARCH_DESIGNATION.imagePrintId`. */
     monarchSourceCardId?: string;
-    /** CR 725.3 — how many times the crown has changed hands this game: the
+    /** CR 726.3 — how many times the crown has changed hands this game: the
      *  epoch an "until an opponent becomes the monarch" exile measures its
      *  specified event against (CR 610.3b, `monarchEventSince`). Advanced only
      *  by `becomeMonarch`, in the branch that actually moves the crown, so a
      *  same-player re-crowning never counts. Undefined = 0. */
     monarchCrownings?: number;
-    /** CR 720 (Palace Jailer, issue #1199) — pending "return the exiled
+    /** CR 610.3 (Palace Jailer, issue #1199) — pending "return the exiled
      *  creature the next time an opponent of `controllerId` becomes the
      *  monarch" watches, armed by `SpellContext.exileUntilMonarchChanges`.
      *  Consumed by `becomeMonarch`: when the newly-crowned monarch differs
@@ -6671,11 +6671,11 @@ export type GameState = {
      *  read through `hasCityBlessing` (`gre/cityBlessing.ts`). Undefined /
      *  empty means no one has the blessing yet (every game starts that way). */
     cityBlessingIds?: string[];
-    /** CR 731.1 — the day/night designation of the GAME itself. Absent while
+    /** CR 732.1 — the day/night designation of the GAME itself. Absent while
      *  it is neither (every game starts that way); once set it is always one
      *  of the two. Written only by `becomeDayOrNight` (`gre/dayNight.ts`). */
     dayNight?: "day" | "night";
-    /** CR 731.2 — the spells the previous turn's active player cast during
+    /** CR 732.2 — the spells the previous turn's active player cast during
      *  that turn, recorded by `advanceTurn` before it resets the tallies and
      *  consumed by the untap step that follows in the same transition, so it
      *  never exists at a stable point. */
@@ -7044,9 +7044,9 @@ export interface ExileReturnBundle {
     /** Exiled Auras that were attached to the host, in attachment order. They
      *  return attached to the restored host (CR 303.4). */
     attached: { id: string; ownerId: string }[];
-    /** CR 712.21c (ADR 0161) — the host was a MELDED permanent: the other
+    /** CR 713.8c (ADR 0161) — the host was a MELDED permanent: the other
      *  card it split into in exile, returned beside the host card ("finds
-     *  both cards"), each front face up as its own permanent (CR 712.14). */
+     *  both cards"), each front face up as its own permanent (CR 713.5b). */
     meldPartners?: { id: string; ownerId: string }[];
     /** Counter kinds and counts noted on the host as it was exiled (CR 122),
      *  re-applied to the returned (new) object. */
@@ -7063,7 +7063,7 @@ export interface ExileReturnBundle {
  *  - `source-leaves` — "until this leaves the battlefield" (the
  *    `exileWithAttachments` Op): the exiling ability's source is gone.
  *  - `opponent-becomes-monarch` — "until an opponent becomes the monarch"
- *    (CR 725.3): an opponent of `controllerId` was crowned after the crown-change
+ *    (CR 726.3): an opponent of `controllerId` was crowned after the crown-change
  *    epoch read `crowningsAtTrigger` (`StackItem.monarchCrowningsAtTrigger`). */
 export type ExileUntilEvent =
     | { kind: "source-leaves" }
@@ -7073,14 +7073,14 @@ export type ExileUntilEvent =
           crowningsAtTrigger: number;
       };
 
-/** CR 720 (Palace Jailer, issue #1199) — a pending "return the exiled creature
+/** CR 610.3 (Palace Jailer, issue #1199) — a pending "return the exiled creature
  *  the next time an opponent of `controllerId` becomes the monarch" watch. See
  *  {@link GameState.monarchReturnWatch}. */
 export interface MonarchReturnWatch {
     /** `exileHeld` bundle key (the exiling ability's source instance id). */
     sourceId: string;
     /** The exiling ability's controller — the watch releases when the newly
-     *  crowned monarch is anyone ELSE (CR 720 "an opponent becomes the
+     *  crowned monarch is anyone ELSE (CR 726.3, "an opponent becomes the
      *  monarch"). */
     controllerId: string;
 }
@@ -7174,7 +7174,7 @@ export interface StagedEntry {
      *  zone. `sourcePlayerId` names the player whose zone held it: the player
      *  playing it, except for a cross-player exile grant (CR 400.7 /
      *  305.1-analog, issue #1156 — Dauthi Voidwalker). `face` is the CR
-     *  712.12 face the play chose; absent means `"front"`. JSON-pure so the
+     *  712.9 face the play chose; absent means `"front"`. JSON-pure so the
      *  staged entry survives the DB round-trip. */
     playEntry?: {
         sourceZone: PlayLandSourceZone;
@@ -7216,7 +7216,7 @@ export interface RecipientPreventionStateView {
     players: ReadonlyArray<{ battlefield: ReadonlyArray<PermanentView> }>;
 }
 
-/** CR 701.27f (issue #3537) — the put-onto-the-stack moment of a
+/** CR 701.27g (issue #3537) — the put-onto-the-stack moment of a
  *  non-delayed activated or triggered ability, as its source permanent and
  *  that permanent's `transformCount` then. */
 export interface StackTransformStamp {

@@ -639,7 +639,7 @@ describe("full-text effect — identity swaps and departures", () => {
         });
     });
 
-    it("transforming it does nothing: it is not a double-faced card (CR 701.27c)", () => {
+    it("transforming it does nothing: it is not a double-faced card (CR 701.27d)", () => {
         const dfc: CardDefinition = {
             id: "test-full-text-dfc-front",
             name: "Full Text Test Front",

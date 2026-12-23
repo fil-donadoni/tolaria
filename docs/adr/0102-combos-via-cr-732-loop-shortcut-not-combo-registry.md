@@ -1,4 +1,4 @@
-# Combos are found through a CR 732 loop shortcut the engine offers as a Move, never through a per-card combo registry
+# Combos are found through a CR 733 loop shortcut the engine offers as a Move, never through a per-card combo registry
 
 **Amended by ADR 0186 (2026-11-26):** a per-card correction fitted from judged decisions and shrunk to zero (the Card Residual) is admitted as an escape hatch; a hand-registered per-card or per-combo layer stays rejected.
 
@@ -42,11 +42,11 @@ in the subtree scores the same maximum and the pick is rollout noise. The same
 saturation flattens every other decision the Bot makes while both pieces are
 out. And it is one registration per combo, by UUID, by hand.
 
-The Comprehensive Rules already name the missing concept. CR 732.2a: a player
+The Comprehensive Rules already name the missing concept. CR 733.2a: a player
 with priority "may suggest a shortcut by describing a sequence of game choices
 … a loop that repeats a specified number of times", with the official example
 being Presence of Gond + Intruder Alarm ("I'll create a million tokens");
-732.2b lets each other player accept or name the point where they will deviate.
+733.2b lets each other player accept or name the point where they will deviate.
 The engine has no shortcut today — humans click twenty times, the Bot cannot
 see the end of the loop at all.
 
@@ -61,14 +61,14 @@ see the end of the loop at all.
    entry to `must`, and it stays green through the deletion: blade `must`
    tier 106/106 before and after.)
 
-2. **Loops are an engine capability, per CR 732**: the GRE recognises a
+2. **Loops are an engine capability, per CR 733**: the GRE recognises a
    sequence of one player's own actions (opponent passing throughout) that
    returns the game to the same shape with strictly more of a monotone resource
    (tokens, life, mana, counters), and offers it as a Move `repeat-loop ×N`.
    Three consumers of the one primitive: the human UI (a "repeat ×N"
    affordance), the Bot's enumerator (one Move whose payoff is visible one ply
    later, so the evaluation sees twenty hasty 1/4s and enters the won band),
-   and the opponent's 732.2b right to name a stopping point (for the Bot, the
+   and the opponent's 733.2b right to name a stopping point (for the Bot, the
    ply at which it responds).
 3. **Recognition is precondition-gated, never a search over interactions.**
    The check runs only after an activation applied in the search has resolved,
@@ -87,7 +87,7 @@ see the end of the loop at all.
   same primitive with zero card names. A new combo card needs no Bot work.
 - The evaluation keeps a single, unsaturated scale; no decision elsewhere is
   flattened by a combo being on the board.
-- Humans gain the CR 732 shortcut they were owed anyway.
+- Humans gain the CR 733 shortcut they were owed anyway.
 - Cost: engine work (loop fingerprint, Move kind across enumerator / executor /
   UI / bot realisation) — larger than a boost table, paid once.
 

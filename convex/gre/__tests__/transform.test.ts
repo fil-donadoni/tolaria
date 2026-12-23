@@ -125,7 +125,7 @@ describe("transformPermanent (CR 712, ADR 0067)", () => {
         expect(backDef!.name).toBe("Test Construct");
     });
 
-    it("flips back to front on a second call (CR 712.8a — the same primitive toggles either direction)", () => {
+    it("flips back to front on a second call (CR 712.6a — the same primitive toggles either direction)", () => {
         const card = makeInstance(FRONT_ID, {
             id: "t2",
             controllerId: "p1",
@@ -258,7 +258,7 @@ describe("transformPermanent (CR 712, ADR 0067)", () => {
 });
 
 // A front face whose BACK face is a planeswalker (the ORI flip-walker shape,
-// issue #2380) — the fixture that makes the CR 712.8a hole concrete: a
+// issue #2380) — the fixture that makes the CR 712.6a hole concrete: a
 // transformed permanent that leaves the battlefield without a front-face
 // revert is a Legendary Planeswalker CARD sitting in hand / graveyard, whose
 // synthesized definition rebuilds with a colour-derived mana cost and the back
@@ -284,7 +284,7 @@ registerTokenDefinition({
     },
 });
 
-describe("a transformed permanent reverts to its FRONT face on leaving the battlefield (CR 712.8a)", () => {
+describe("a transformed permanent reverts to its FRONT face on leaving the battlefield (CR 712.6a)", () => {
     /** A one-permanent board with `card` (already flipped) on p1's side. */
     function boardWithFlipped(instanceId: string) {
         const card = makeInstance(WALKER_FRONT_ID, {
@@ -399,7 +399,7 @@ describe("a transformed permanent reverts to its FRONT face on leaving the battl
     });
 });
 
-describe("transform is always PUBLIC information (CR 712.6) — no per-viewer hiding", () => {
+describe("transform is always PUBLIC information (CR 712.4) — no per-viewer hiding", () => {
     it("the transformed face projects identically for the controller and the opponent", () => {
         const card = makeInstance(FRONT_ID, {
             id: "t6",

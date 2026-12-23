@@ -12,8 +12,8 @@ import { resolveTopOfStack } from "../../../../gre/state";
 // face (CR 712.3, ADR 0122). "Return target spell or nonland permanent an
 // opponent controls to its owner's hand."
 //
-// The layout's own coverage (the twin, the CR 712.12 land play, 712.14b,
-// 712.19) is `gre/__tests__/modalDoubleFaced.test.ts`. What is tested HERE is
+// The layout's own coverage (the twin, the CR 712.9 land play, 712.11b,
+// 712.16) is `gre/__tests__/modalDoubleFaced.test.ts`. What is tested HERE is
 // the FRONT face's script, whose whole point is that one announced target may
 // be either kind of object: `moveSpellFromStack` acts if it is a spell and
 // skips otherwise (CR 608.2b), `moveZone` acts if it is a permanent and skips
@@ -45,7 +45,7 @@ describe("Sink into Stupor (CR 712.3 / 601.2c)", () => {
         expect(state.players[1].hand.map((c) => c.id)).toEqual(["bear"]);
     });
 
-    it("returns a target SPELL to its owner's hand without countering it (CR 712.8a-independent, 701.6-adjacent)", () => {
+    it("returns a target SPELL to its owner's hand without countering it (CR 712.6a-independent, 701.6-adjacent)", () => {
         const state = makeState({
             players: [makePlayer("p1"), makePlayer("p2")],
         });

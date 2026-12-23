@@ -109,7 +109,7 @@ export function startPonder(
 ): PonderSession | null {
     const { state, botId, deckKnowledge, reuse } = message;
     const position = projectedToGameState(state, deckKnowledge, botId);
-    // The Bot answers here — for its own seat, or one it controls (CR 723.5):
+    // The Bot answers here — for its own seat, or one it controls (CR 724.5):
     // that is a consult's decision, never a ponder's.
     if (actedSeatFor(position, botId) !== null) return null;
 

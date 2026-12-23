@@ -4,7 +4,7 @@ import type { PreviewInsetHalf, PreviewSplitHalf } from "~/lib/preview-body";
 
 // One labelled half of a two-part card, inside the face's text column so the
 // `split` layout's scroll container carries it: the inset half of an
-// Adventure / Omen frame (CR 715.2 / 722.2) or a split card's half (CR 709,
+// Adventure / Omen frame (CR 716.2 / 723.2) or a split card's half (CR 709,
 // issue #5490). Its own name, cost, type line and text, visually subordinate to
 // the face's header; the label is what stops it reading as a live
 // characteristic of the half the face is actually about. No art: both kinds

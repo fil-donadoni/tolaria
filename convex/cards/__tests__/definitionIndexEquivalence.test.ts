@@ -212,7 +212,7 @@ describe("a fresh module graph (issue #4856)", () => {
         expect(resident).toEqual([]);
     });
 
-    it("decodes a printed back face's token id with the declaring card's own triggers (CR 712.8e)", () => {
+    it("decodes a printed back face's token id with the declaring card's own triggers (CR 712.6d)", () => {
         expect(eager.backFaceOwner.size).toBeGreaterThan(0);
         for (const [tokenId, owner] of eager.backFaceOwner) {
             const resident = new Set(fresh.residentDefinitionIds());

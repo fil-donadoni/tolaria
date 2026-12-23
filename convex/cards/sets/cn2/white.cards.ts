@@ -10,13 +10,13 @@ import { defineCard, type SpellContext } from "../../types";
 // between them is immaterial (neither reads the other's outcome).
 //
 // The FIRST ability ("you become the monarch") is a plain DSL `becomeMonarch`
-// Op call — CR 720.2, ADR 0045.
+// Op call — CR 726.1, ADR 0045.
 //
 // The SECOND ability is a genuinely new "exile until" return condition — not
 // "this permanent leaves the battlefield" (the O-Ring / Banishing Light /
 // Portable Hole template, all of which stay resolve() in this codebase
 // because NO Effect Script Op exists yet for ANY exile-until-condition
-// shape), but "an opponent of the exiler becomes the monarch" (CR 720,
+// shape), but "an opponent of the exiler becomes the monarch" (CR 726.3,
 // official ruling: ANY opponent qualifies, and Palace Jailer itself leaving
 // play does NOT release the hold). protocol card: no Op expresses a
 // conditional-exile-until-a-non-source-leaves duration, matching the sibling

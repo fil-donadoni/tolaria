@@ -134,7 +134,7 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     captureBinding: false,
     counter: false,
     counters: false,
-    // CR 716.2a (issue #3234) — writes a field and emits an event; it asks the
+    // CR 717.2a (issue #3234) — writes a field and emits an event; it asks the
     // controller nothing.
     setLevel: false,
     monstrosity: false,

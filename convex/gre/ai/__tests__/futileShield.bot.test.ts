@@ -1003,7 +1003,7 @@ describe("isFutileThisTurnMove — self-sacrifice regeneration (issue #10220)", 
     };
 
     /** The opponent's turn, Urza's Saga's chapter II grant on the stack
-     *  (CR 714.3c) with priority on the Bot's seat. */
+     *  (CR 715.3c) with priority on the Bot's seat. */
     const SAGA_GRANT_ON_STACK: ScenarioSpec = {
         cards: [
             ...JAR_BOARD.cards,

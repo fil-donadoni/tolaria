@@ -1,4 +1,4 @@
-// CR 601.2b / 715.3b (issue #7570) — the Adventure under a library-top permission
+// CR 601.2b / 716.3b (issue #7570) — the Adventure under a library-top permission
 // that replaces the mana cost (Bolas's Citadel). The official ruling (Gatherer,
 // 2019-10-04): "Casting a card as an Adventure isn't casting it for an
 // alternative cost. Effects that allow you to cast a spell for an alternative
@@ -6,7 +6,7 @@
 // Adventure."
 //
 // Brazen Borrower is {1}{U}{U}, mana value 3; Petty Theft is {1}{U}, mana value
-// 2 (CR 715.3b: "while on the stack as an Adventure, the spell has only its
+// 2 (CR 716.3b: "while on the stack as an Adventure, the spell has only its
 // alternative characteristics"). A morph cast stays refused: CR 702.37c, "this
 // follows the rules for paying alternative costs".
 

@@ -137,7 +137,7 @@ describe("Deep Space 9 — exile the top four, put the permanent cards onto the 
     });
 });
 
-describe("Deep Space 9 — 9+ | Creatures you control get +3/+3 (CR 721.2a)", () => {
+describe("Deep Space 9 — 9+ | Creatures you control get +3/+3 (CR 722.2a)", () => {
     it("pumps your creatures only at nine or more charge counters", () => {
         const low = board({ charge: 8 });
         const bearLow = low.players[0].battlefield[1];

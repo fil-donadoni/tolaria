@@ -11,13 +11,13 @@ import { defineCard } from "../../types";
 // land enters, you may pay 3 life. If you don't, it enters tapped. {T}: Add
 // {W}."
 //
-// CR 712.8a files it here by its FRONT face: a white creature card in every
+// CR 712.6a files it here by its FRONT face: a white creature card in every
 // zone but the battlefield and the stack, which is every zone the colour split
 // (ADR 0043) and the enumerators look at.
 //
 // The ETB is one Oracle line, so ONE `TriggeredAbility` (CR 603.2), and the
 // back face is the shared shock-clause factory registered as the `${id}#back`
-// twin. CR 712.14b is inert for this card — its front face IS a permanent card
+// twin. CR 712.11b is inert for this card — its front face IS a permanent card
 // — which is why Sink into Stupor is the clause's live subject and this one is
 // its control.
 export const witchEnchanter = defineCard(() => ({

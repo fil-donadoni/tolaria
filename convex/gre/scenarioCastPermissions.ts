@@ -11,7 +11,7 @@
 //    card's own designations: plot (CR 702.170d), foretell (CR 702.143a),
 //    warp (CR 702.185a); and a granted flashback (CR 702.34a). The one-flag
 //    knobs stay the shape for exactly what they stage (`exileKnobOf`).
-//  - On the permanent, `ScenarioCard.prepared` (CR 722.3a / 722.3b), only
+//  - On the permanent, `ScenarioCard.prepared` (CR 723.3a / 723.3b), only
 //    where it is not what the card enters as.
 //  - On the game, `graveyardPlayPermissionThisTurn` and its uses (CR 601.3,
 //    ADR 0093) and `outsideGamePlaysThisTurn` (CR 400.11b).
@@ -68,7 +68,7 @@ function exileKnobOf(
         held.every(
             (key) => key === "castableFromExileBy" || keys.includes(key)
         );
-    // CR 715.3d — an Adventured Card: no end, never as an Adventure.
+    // CR 716.3d — an Adventured Card: no end, never as an Adventure.
     if (card.castFromExileNotAsAdventure) {
         return only("castFromExileNotAsAdventure")
             ? { adventured: true }
@@ -164,7 +164,7 @@ export function applyCardCastPermission(
     }
 }
 
-/** CR 722.3a — whether the rebuild stages `card` prepared when its entry says
+/** CR 723.3a — whether the rebuild stages `card` prepared when its entry says
  *  nothing: it has a prepare spell and "enters prepared". */
 function entersPrepared(card: CardInstanceState): boolean {
     return (
@@ -174,7 +174,7 @@ function entersPrepared(card: CardInstanceState): boolean {
     );
 }
 
-/** CR 722.3a / 722.3b — lower whether `card`, a permanent, is prepared, only
+/** CR 723.3a / 723.3b — lower whether `card`, a permanent, is prepared, only
  *  where that is not what it enters as. A designation on a permanent
  *  presenting no prepare spell (turned face down since, CR 708.2) refuses: the
  *  engine's own setter, which the rebuild uses, would not give it. So does one
@@ -191,7 +191,7 @@ export function lowerPrepared(
     const lowersAsAnother = card.isToken && card.copiedFrom !== undefined;
     if (prepared && (lowersAsAnother || !hasPrepareSpell(card))) {
         dropped.push(
-            `${label}: prepared, but the permanent its entry rebuilds presents no prepare spell (CR 722.3a) — not lowered`
+            `${label}: prepared, but the permanent its entry rebuilds presents no prepare spell (CR 723.3a) — not lowered`
         );
         notCaptured.push({ where: label, field: "prepared" });
         return;
@@ -199,7 +199,7 @@ export function lowerPrepared(
     if (prepared !== entersPrepared(card)) entry.prepared = prepared;
 }
 
-/** CR 722.3a / 722.3c — stage a placed permanent prepared or not: as
+/** CR 723.3a / 723.3c — stage a placed permanent prepared or not: as
  *  `declared` says, else as its card enters. Being prepared makes its exiled
  *  copy, which links to the permanent's final instance id. */
 export function seedPrepared(
@@ -215,7 +215,7 @@ export function seedPrepared(
     unprepare(state, permanent);
     if (declared && !becomePrepared(state, permanent)) {
         throw new Error(
-            `buildStateFromScenario: "${cardNameOf(permanent)}" is declared prepared but presents no prepare spell (CR 722.3a).`
+            `buildStateFromScenario: "${cardNameOf(permanent)}" is declared prepared but presents no prepare spell (CR 723.3a).`
         );
     }
 }

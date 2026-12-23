@@ -1,4 +1,4 @@
-// Turn Control on the client (CR 723, ADR 0181): the lens a controlled
+// Turn Control on the client (CR 724, ADR 0181): the lens a controlled
 // player's board reads its state through, the lock the turn-based
 // declarations need on top of it, and the seat a controller's board follows.
 import { describe, expect, it } from "vitest";
@@ -43,13 +43,13 @@ function bobsControlledTurn(overrides: Partial<TestState> = {}): TestState {
     };
 }
 
-describe("lockedSeatView — the controlled player's reading of the state (CR 723.5)", () => {
+describe("lockedSeatView — the controlled player's reading of the state (CR 724.5)", () => {
     it("is the identity for a seat nobody else controls", () => {
         const state = bobsControlledTurn();
         expect(lockedSeatView(state, "alice")).toBe(state);
         const free = bobsControlledTurn({ turnControls: undefined });
         expect(lockedSeatView(free, "bob")).toBe(free);
-        // A pending control locks nothing yet (CR 723.1).
+        // A pending control locks nothing yet (CR 724.1).
         const pending = bobsControlledTurn({
             turnControls: [{ controlledId: "bob", controllerId: "alice" }],
         });
@@ -83,7 +83,7 @@ describe("lockedSeatView — the controlled player's reading of the state (CR 72
         });
         expect(view.combat?.pendingAttackManaTax?.playerId).toBe("alice");
         expect(view.combat?.pendingAttackSacrifice?.playerId).toBe("alice");
-        // Display facts are untouched: it is still bob's turn (CR 723.3).
+        // Display facts are untouched: it is still bob's turn (CR 724.3).
         expect(view.activePlayerId).toBe("bob");
         // The input is not mutated.
         expect(state.priorityPlayerId).toBe("bob");
@@ -136,7 +136,7 @@ describe("the board's priority reads for a controlled player", () => {
     });
 });
 
-describe("the seat a board views (computeViewerSeat) and what it sees (CR 723.4)", () => {
+describe("the seat a board views (computeViewerSeat) and what it sees (CR 724.4)", () => {
     const viewerCtx = (priorityPlayerId: string) => ({
         activePlayerId: "bob",
         priorityPlayerId,
@@ -182,7 +182,7 @@ describe("turnControlNotice", () => {
         });
     });
 
-    it("is silent with no control, a pending one, or control of oneself (CR 723.9)", () => {
+    it("is silent with no control, a pending one, or control of oneself (CR 724.9)", () => {
         expect(turnControlNotice({}, "alice")).toBeNull();
         expect(
             turnControlNotice(

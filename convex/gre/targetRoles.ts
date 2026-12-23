@@ -46,7 +46,7 @@ import type { CardDefinition, EffectOp, SpellMode } from "../cards/types";
  *  casting, so by announcement time the script is already decided — otherwise
  *  the cast SUBJECT's.
  *
- *  `subjectDef` is the cast SUBJECT, never the printed card (CR 715.3a, ADR
+ *  `subjectDef` is the cast SUBJECT, never the printed card (CR 716.3a, ADR
  *  0120 §4): an Adventure half and a split half are their own
  *  `CardDefinition`s with their own `targetRequirement` AND their own
  *  `effects`, and the announcement already derives its requirement from the

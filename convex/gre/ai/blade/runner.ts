@@ -376,7 +376,7 @@ export type BladeResult = {
  *  `passesAt` is absent for `cause: "valuation"` (issue #1518) — a mis-valued
  *  subtree that converges AWAY from the right move as budget rises — and for
  *  a `horizon` entry whose payoff sits behind a LOOP (ADR 0102, issue #3138),
- *  where the fix is the CR 732 shortcut Move rather than a bigger budget.
+ *  where the fix is the CR 733 shortcut Move rather than a bigger budget.
  *  Both then carry `sweptTo` instead, the ceiling actually searched. */
 export function describeBeyondBudget(b: BeyondBudget): string {
     const passes = b.passesAt
@@ -560,7 +560,7 @@ function runBladeScenarioInner(
         // move]" against the entry's `expect`.
         //
         // ADR 0181 — the seat the Bot ANSWERS for: its own, or a player's it
-        // controls this turn (CR 723.5), exactly as the live Brain request
+        // controls this turn (CR 724.5), exactly as the live Brain request
         // resolves it (`handleBrainRequest`).
         const seatId = actedSeatFor(state, botId) ?? botId;
         const controlling = seatId !== botId;

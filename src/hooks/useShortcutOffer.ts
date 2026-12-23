@@ -6,7 +6,7 @@ import type { ShortcutOffer } from "@convex/gre/types";
 import { useRecordedShortcutSteps } from "~/lib/shortcut-recorder";
 
 /**
- * CR 732.2a — the shortcut the server certifies from the iteration the viewer
+ * CR 733.2a — the shortcut the server certifies from the iteration the viewer
  * just took by hand, and the call that proposes it. The client re-derives
  * nothing: `offer` is `getShortcutOffer`'s answer verbatim, `null` whenever
  * the server did not certify a loop, so "repeat ×N" appears only on its word

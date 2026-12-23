@@ -1,4 +1,4 @@
-// Seat authority under Turn Control (CR 723, ADR 0181) — through the REAL
+// Seat authority under Turn Control (CR 724, ADR 0181) — through the REAL
 // mutations, on the shared stub ctx.
 //
 // The rule under test is one line (`seatAuthorityRefusal`): a caller may
@@ -36,7 +36,7 @@ const handCard = (owner: string, id: string) =>
     });
 
 /** A 2-player game between two DIFFERENT users, in bob's turn, which alice
- *  controls (CR 723.1) — saved, so the tick row carries the mirror. */
+ *  controls (CR 724.1) — saved, so the tick row carries the mirror. */
 function controlledTurn(phase: GameState["phase"] = "PRECOMBAT_MAIN") {
     const state = makeState({
         players: [
@@ -123,11 +123,11 @@ describe("seatAuthorityRefusal — one rule (ADR 0181)", () => {
         expect(seatAuthorityRefusal({}, "alice", "alice")).toBeNull();
         expect(seatAuthorityRefusal({}, "bob", "alice")).toBe("not-your-seat");
     });
-    it("the controller may name the controlled seat and keeps their own (CR 723.5, 723.8)", () => {
+    it("the controller may name the controlled seat and keeps their own (CR 724.5, 724.8)", () => {
         expect(seatAuthorityRefusal(active, "bob", "alice")).toBeNull();
         expect(seatAuthorityRefusal(active, "alice", "alice")).toBeNull();
     });
-    it("the controlled player may not name their own seat (CR 723.5)", () => {
+    it("the controlled player may not name their own seat (CR 724.5)", () => {
         expect(seatAuthorityRefusal(active, "bob", "bob")).toBe(
             "controlled-by-another-player"
         );
@@ -140,7 +140,7 @@ describe("seatAuthorityRefusal — one rule (ADR 0181)", () => {
             "not-your-seat"
         );
     });
-    it("a PENDING control changes nothing yet (CR 723.1)", () => {
+    it("a PENDING control changes nothing yet (CR 724.1)", () => {
         const pending = {
             turnControls: [{ controlledId: "bob", controllerId: "alice" }],
         };
@@ -164,7 +164,7 @@ describe("seatAuthorityRefusal — one rule (ADR 0181)", () => {
     });
 });
 
-describe("gameplay mutations under Turn Control (CR 723.5)", () => {
+describe("gameplay mutations under Turn Control (CR 724.5)", () => {
     it("refuses the controlled player their own seat", async () => {
         const stub = controlledTurn();
         await expect(pass(stub.asUser("bob"), "bob")).rejects.toThrow(
@@ -178,7 +178,7 @@ describe("gameplay mutations under Turn Control (CR 723.5)", () => {
         await pass(stub.ctx, "bob");
         expect(stub.doc("gs-1").seq).toBe(2);
         const state = stub.state();
-        // CR 723.3 — bob is still the active player; it was BOB who passed.
+        // CR 724.3 — bob is still the active player; it was BOB who passed.
         expect(state.activePlayerId).toBe("bob");
         expect(state.priorityPlayerId).toBe("alice");
         // The tick names who must ANSWER and keeps mirroring the control.
@@ -195,7 +195,7 @@ describe("gameplay mutations under Turn Control (CR 723.5)", () => {
         );
     });
 
-    it("when the controlled turn ends the mirror is cleared and the seat is its owner's again (CR 723.1)", async () => {
+    it("when the controlled turn ends the mirror is cleared and the seat is its owner's again (CR 724.1)", async () => {
         const stub = controlledTurn("END_STEP");
         await pass(stub.ctx, "bob"); // alice, as bob
         await pass(stub.ctx, "alice"); // alice, as herself: the turn ends
@@ -210,7 +210,7 @@ describe("gameplay mutations under Turn Control (CR 723.5)", () => {
     });
 });
 
-describe("conceding under Turn Control (CR 723.6)", () => {
+describe("conceding under Turn Control (CR 724.6)", () => {
     const runConcede = (
         ctx: Parameters<typeof runMutation>[1],
         playerId: string
@@ -234,7 +234,7 @@ describe("conceding under Turn Control (CR 723.6)", () => {
     });
 });
 
-describe("getPublicState under Turn Control (CR 723.4)", () => {
+describe("getPublicState under Turn Control (CR 724.4)", () => {
     const view = (ctx: Parameters<typeof runMutation>[1], playerId: string) =>
         runMutation<Row, PublicGameState>(getPublicState, ctx, {
             gameId: "game-1",

@@ -27,7 +27,7 @@ import type {
 type GameContext = {
     gameId: Id<"games">;
     playerId: string;
-    /** CR 723.5 (ADR 0181) — another player makes this board's seat's
+    /** CR 724.5 (ADR 0181) — another player makes this board's seat's
      *  decisions this turn: the board is watched, not played. Absent on
      *  providers with no Turn Control (tests, Manual). */
     actingLocked?: boolean;
@@ -66,7 +66,7 @@ type GameContext = {
     /** CR 500.8 — an additional combat phase is owed after this one
      *  (`GameState.extraPhases`): where a pass out of combat leads. */
     extraCombatOwed?: boolean;
-    /** CR 723 — the local player controls, or is controlled by, another this
+    /** CR 724 — the local player controls, or is controlled by, another this
      *  turn. `null`/absent on an ordinary board. */
     turnControl?: TurnControlNotice | null;
     stackCount: number;
@@ -182,7 +182,7 @@ type GameContext = {
      *  battlefield renders it dimmed/inert on the controller's side rather than
      *  letting it vanish. Empty/absent when nothing is phased. */
     phasedOutCards?: CardInstance[];
-    /** CR 720.1 (issue #1199) — the Monarch designation: the id of the player
+    /** CR 726.1 (issue #1199) — the Monarch designation: the id of the player
      *  who is currently the monarch, forwarded from the wire
      *  `GameState.monarchId`. Undefined means no one is the monarch yet.
      *  Consumed by `BoardPlayer` / `PlayerLife` to badge the nameplate. */
@@ -195,7 +195,7 @@ type GameContext = {
      *  {@link PlayerCityBlessingTile} to render the marker tile beside the
      *  pile column. */
     cityBlessingIds?: string[];
-    /** CR 731.1 — the game's day/night designation, mirrored from the wire
+    /** CR 732.1 — the game's day/night designation, mirrored from the wire
      *  `GameState.dayNight`. Undefined while it is neither. */
     dayNight?: "day" | "night";
     /** CR 611.2a — player-scoped "for the rest of the game" locks (CR 119.7:

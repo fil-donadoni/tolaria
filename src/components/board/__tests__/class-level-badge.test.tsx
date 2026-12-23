@@ -1,9 +1,9 @@
-// Issue #3234 — the Class level affordance (CR 716).
+// Issue #3234 — the Class level affordance (CR 717).
 //
-// The level has nowhere else to appear on the board: CR 716.4 / 711.7 keep it
+// The level has nowhere else to appear on the board: CR 717.4 / 711.7 keep it
 // OUT of the counter system, so `CounterBadges` cannot render it the way it
 // renders a Saga's lore counters. And the level alone is not the affordance —
-// CR 716.2a admits exactly one bar at any moment (the one for level+1), so
+// CR 717.2a admits exactly one bar at any moment (the one for level+1), so
 // without its cost beside it the only way to learn the price is to open the
 // ability menu.
 import { describe, it, expect, afterEach } from "vitest";
@@ -34,8 +34,8 @@ const symbols = (container: HTMLElement) =>
         img.getAttribute("data-symbol")
     );
 
-describe("ClassLevelBadge (CR 716)", () => {
-    it("CR 716.2d — a Class with no stored level renders as level 1 and shows the level-2 bar's cost", () => {
+describe("ClassLevelBadge (CR 717)", () => {
+    it("CR 717.2d — a Class with no stored level renders as level 1 and shows the level-2 bar's cost", () => {
         const { container } = render(<ClassLevelBadge card={card({})} />);
         const badge = container.querySelector("[data-class-level]")!;
         expect(badge.getAttribute("data-class-level")).toBe("1");
@@ -44,7 +44,7 @@ describe("ClassLevelBadge (CR 716)", () => {
         expect(symbols(container)).toEqual(["{3}", "{U}"]);
     });
 
-    it("CR 716.2a — at level 2 it shows the NEXT bar, not the one already spent", () => {
+    it("CR 717.2a — at level 2 it shows the NEXT bar, not the one already spent", () => {
         const { container } = render(
             <ClassLevelBadge card={card({ classLevel: 2 })} />
         );

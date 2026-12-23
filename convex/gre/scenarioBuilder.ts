@@ -39,7 +39,7 @@ import {
     stampModalBackFace,
 } from "./transform";
 
-/** CR 715.4 / 709.4 / 712.8f — the name→card resolution EVERY builder in this
+/** CR 716.4 / 709.4 / 712.6e — the name→card resolution EVERY builder in this
  *  module uses, with the one thing a scenario may never name: a HALF of a card
  *  that is not a card in any zone.
  *
@@ -58,7 +58,7 @@ import {
  *
  *  A modal double-faced card's BACK face is the one twin that passes, and it
  *  resolves to the twin itself: that is the identity a back-face-up permanent
- *  PRESENTS (CR 712.8f), which every by-definition-id match in this module
+ *  PRESENTS (CR 712.6e), which every by-definition-id match in this module
  *  (`attachedTo`, combat) compares against. {@link placedCard} is what turns
  *  it back into the card that gets placed (issue #4767). */
 function getCardByName(name: string) {
@@ -82,7 +82,7 @@ function unplaceableTwinMessage(name: string, twinId: string): string {
     const parentName = parent?.name ?? parentId;
     const inset = parent?.insetSpell;
     if (inset && insetSpellDefinitionId(parentId, inset.kind) === twinId) {
-        return `"${name}" is the ${INSET_SPELL_KINDS[inset.kind].insetLabel} of "${parentName}", not a card that can be placed in a zone (CR 715.4 / 722.4) — name "${parentName}"`;
+        return `"${name}" is the ${INSET_SPELL_KINDS[inset.kind].insetLabel} of "${parentName}", not a card that can be placed in a zone (CR 716.4 / 723.4) — name "${parentName}"`;
     }
     if (splitSideOfDefinitionId(twinId)) {
         return `"${name}" is one half of the split card "${parentName}", not a card that can be placed in a zone (CR 709.4) — name "${parentName}"`;
@@ -90,7 +90,7 @@ function unplaceableTwinMessage(name: string, twinId: string): string {
     return `"${name}" names a part of "${parentName}", not a card that can be placed in a zone — name "${parentName}"`;
 }
 
-/** CR 712.8a / 712.8f (issue #4767) — the CARD an entry naming `name` places
+/** CR 712.6a / 712.6e (issue #4767) — the CARD an entry naming `name` places
  *  in `zone`, and whether it is placed with its back face up.
  *
  *  Naming a modal double-faced card's back face places the card that carries
@@ -842,7 +842,7 @@ function lowerCardChoices(
 
 /** Issue #12471 — stamp the designations a permanent carries
  *  (`ScenarioCard.overlays`): monstrous (CR 701.37b), saddled (CR 702.171b)
- *  and its level (CR 716.2b). Each is a marker the ability that reads it
+ *  and its level (CR 717.2b). Each is a marker the ability that reads it
  *  checks, written by an action the rebuild never replays, so a placed
  *  permanent without it would read as never having become monstrous or
  *  levelled up. The added subtypes wait for the board's own sources
@@ -1968,7 +1968,7 @@ function lowerDelayedTrigger(
         out[key] = ref;
     }
     // CR 603.7d / 603.7e — the source is read only against a permanent it
-    // may have transformed (CR 701.27f): a source no zone holds matches none,
+    // may have transformed (CR 701.27g): a source no zone holds matches none,
     // whether named or left out.
     if (t.sourceInstanceId !== undefined) {
         const ref = lowerDelayedObject(state, t.sourceInstanceId, seatOf);
@@ -3357,7 +3357,7 @@ export function buildStateFromScenario(
     // `spec.grantedAbilities`, never inherited.
     p1.grantedAbilities = undefined;
     p2.grantedAbilities = undefined;
-    // CR 114.4 / 725.1 / 702.131c — the emblems and the player designations
+    // CR 114.4 / 726.1 / 702.131c — the emblems and the player designations
     // last the rest of the game, so the LIVE game `debugSetupScenario` rebuilds
     // onto would hand them to a board that never earned them: re-seeded from
     // `spec.emblems`, `spec.monarch*` and `spec.cityBlessing`, never
@@ -3369,7 +3369,7 @@ export function buildStateFromScenario(
     state.monarchCrownings = undefined;
     state.monarchReturnWatch = undefined;
     state.cityBlessingIds = undefined;
-    // CR 731.1 — likewise the game's own day/night designation (`spec.dayNight`).
+    // CR 732.1 — likewise the game's own day/night designation (`spec.dayNight`).
     state.dayNight = undefined;
     state.previousTurnActiveSpells = undefined;
     // CR 601.3 / 602.5 / 611.2a / 402.2 — the player restrictions a resolved
@@ -3551,10 +3551,10 @@ export function buildStateFromScenario(
             isTapped: opts?.tapped ?? false,
             isSummoningSick: false,
         };
-        // CR 712.8f (issue #4767) — back face up through the live land play's
+        // CR 712.6e (issue #4767) — back face up through the live land play's
         // OWN stamp, so the placed permanent carries the same presented id
         // and `transformed` / `transformedFrom` bookkeeping the engine reads
-        // on departure (CR 712.8a). Stamped before the push, as that
+        // on departure (CR 712.6a). Stamped before the push, as that
         // function requires.
         if (backFaceUp) {
             stampModalBackFace(state, instance as CardInstanceState);
@@ -3582,7 +3582,7 @@ export function buildStateFromScenario(
             }
             continue;
         }
-        // The card as PLACED in its zone (CR 712.8a): a back-face name in hand
+        // The card as PLACED in its zone (CR 712.6a): a back-face name in hand
         // seeds lands for the front face that is actually there to cast.
         const { def: placed, backFaceUp } = placedCard(
             entry.name,
@@ -3703,7 +3703,7 @@ export function buildStateFromScenario(
     /** The turn the spec stages, for the exile knobs that count from it: the
      *  base state still holds its own turn while the cards are placed. */
     const stagedTurn = spec.turn ?? state.turn;
-    /** CR 722.3a — the permanents whose entry says whether they are prepared,
+    /** CR 723.3a — the permanents whose entry says whether they are prepared,
      *  staged with the rest once every id is final. */
     const declaredPrepared = new Map<string, boolean>();
     /** Issue #12465 — placed cards whose history names other objects. */
@@ -3994,7 +3994,7 @@ export function buildStateFromScenario(
                         exiled.castableFromExileIncludesLand = true;
                     }
                 }
-                // CR 715.3d — an Adventured Card: the state an Adventure's
+                // CR 716.3d — an Adventured Card: the state an Adventure's
                 // resolution writes (`finalizeSpellResolution`). "For as long
                 // as that card remains exiled" is open-ended, so no
                 // `castableFromExileUntilTurn`; "it can't be cast as an
@@ -4073,12 +4073,12 @@ export function buildStateFromScenario(
                         );
                     }
                 } else if (entry.transformed && !entry.copyOf) {
-                    // CR 712.8e — a nonmodal double-faced permanent with its
+                    // CR 712.6d — a nonmodal double-faced permanent with its
                     // back face up, staged through the engine's own entry
                     // stamp (the one "return it transformed" uses), so it
                     // presents the same synthesized back-face definition and
                     // carries the `transformed` / `transformedFrom` markers
-                    // the departure funnel reverts (CR 712.8a). Stamped
+                    // the departure funnel reverts (CR 712.6a). Stamped
                     // before the entry counters below, which then default
                     // from the face that is up.
                     if (
@@ -4088,7 +4088,7 @@ export function buildStateFromScenario(
                         )
                     ) {
                         throw new Error(
-                            `buildStateFromScenario: "${entry.name}" is marked transformed but has no nonmodal back face to transform into (CR 712.8e).`
+                            `buildStateFromScenario: "${entry.name}" is marked transformed but has no nonmodal back face to transform into (CR 712.6d).`
                         );
                     }
                 }
@@ -4188,7 +4188,7 @@ export function buildStateFromScenario(
                         source,
                         entry.copyExcept ?? {}
                     );
-                    // CR 707.8 / 712.8e — a copy of a nonmodal DFC's FRONT
+                    // CR 707.8 / 712.6d — a copy of a nonmodal DFC's FRONT
                     // face that has since transformed: `copyOf` names that
                     // front face, and the copy then turns its own back face
                     // up, so `transformedFrom` points at the copied front
@@ -4201,7 +4201,7 @@ export function buildStateFromScenario(
                         )
                     ) {
                         throw new Error(
-                            `buildStateFromScenario: "${entry.name}" copies "${entry.copyOf}", which has no nonmodal back face to transform into (CR 712.8e).`
+                            `buildStateFromScenario: "${entry.name}" copies "${entry.copyOf}", which has no nonmodal back face to transform into (CR 712.6d).`
                         );
                     }
                 }
@@ -4295,7 +4295,7 @@ export function buildStateFromScenario(
         if (host) aura.attachedTo = host.id;
     }
 
-    // CR 722.3a / 722.3c — a placed preparation card that "enters prepared"
+    // CR 723.3a / 723.3c — a placed preparation card that "enters prepared"
     // is staged prepared, with its exiled copy, exactly as declared entry
     // counters are staged by default above, unless its entry says otherwise.
     // Run once every id is final: the copy links to its permanent's id. A face-down permanent has no
@@ -4316,7 +4316,7 @@ export function buildStateFromScenario(
     // runs through `selectCompanion`/the sideboard.
     if (spec.companion) {
         const companionOwner = spec.companion.owner === "opp" ? p2 : p1;
-        // CR 712.8a — outside the game a double-faced card is its front face.
+        // CR 712.6a — outside the game a double-faced card is its front face.
         const { def } = placedCard(spec.companion.name, "exile");
         companionOwner.companion = {
             instance: {
@@ -4346,7 +4346,7 @@ export function buildStateFromScenario(
     for (let j = 0; j < entryList3.length; j++) {
         const entry = entryList3[j];
         const holderOwner = entry.owner === "opp" ? p2 : p1;
-        // CR 712.8a — outside the game a double-faced card is its front face.
+        // CR 712.6a — outside the game a double-faced card is its front face.
         const { def } = placedCard(entry.name, "exile");
         holderOwner.outsideGame = (holderOwner.outsideGame ?? []).concat([
             {
@@ -4568,7 +4568,7 @@ export function buildStateFromScenario(
             : p2.id
         : state.activePlayerId;
     state.passCount = spec.passCount ?? 0;
-    // CR 723.1 (issue #8446) — an active Turn Control, or none: a control the
+    // CR 724.1 (issue #8446) — an active Turn Control, or none: a control the
     // base state carried belongs to the game the scenario is loaded over.
     const seatOf = (seat: "me" | "opp") => (seat === "me" ? p1.id : p2.id);
     state.turnControls = spec.turnControl
@@ -4614,7 +4614,7 @@ export function buildStateFromScenario(
     // behind points at an exiled card the placement loop destroyed.
     state.madnessCastWindow = undefined;
     state.reboundCastWindow = undefined;
-    // CR 117.3c / 732.1a — the loaded game's client automation (auto-pass
+    // CR 117.3c / 733.1a — the loaded game's client automation (auto-pass
     // intents, preferences, orderings) is not cleared here: nothing before
     // the stack is seeded runs the drain or reads them, and
     // `seedClientAutomation` overwrites every one of them from the spec.
@@ -5067,7 +5067,7 @@ export function buildStateFromScenario(
     // `ability` entry clones a permanent the combat seeding may have marked
     // attacking, and every target names an object placed above.
     seedDeclaredStack(state, spec, mySeatId);
-    // CR 117.3c / 732.1a / 614.1a — the client automation, every field
+    // CR 117.3c / 733.1a / 614.1a — the client automation, every field
     // overwritten from the spec so a rebuild onto a live game inherits none
     // of that game's intents (a Pass Turn pressed before the load would
     // otherwise pass through the loaded response window unasked). After the
@@ -6312,7 +6312,7 @@ function seedDeclaredStack(
             // The engine's own trigger primitive, never a hand-built item —
             // the same argument the activated branch makes above: CR 113.7a's
             // fresh id with `triggerSourceId` pinned to the source, the
-            // CR 603.3c/d stale-spread strips, and the CR 701.27f transform
+            // CR 603.3c/d stale-spread strips, and the CR 701.27g transform
             // stamp all come from `buildTriggerItem` rather than a literal
             // here that drifts from it.
             state.stack.push({
@@ -6426,13 +6426,13 @@ function seedDeclaredStack(
             );
         }
         const def = getCardByName(entry.name);
-        // CR 712.8f (issue #4767) — a modal back face is a spell on the stack
-        // only if it was CAST as that face (CR 712.11b, `castAsModalBack`,
+        // CR 712.6e (issue #4767) — a modal back face is a spell on the stack
+        // only if it was CAST as that face (CR 712.8b, `castAsModalBack`,
         // issue #7200). A stack item built from the twin would carry no
         // `transformedFrom` — an object no live game produces — so it stays
         // refused until a catalogue card with a castable back face ships and
         // can pin this branch routing through that stamp: every shipped back
-        // face today is a land, played (CR 712.12) and never cast.
+        // face today is a land, played (CR 712.9) and never cast.
         if (modalBackFaceParentId(def.id)) {
             throw new Error(
                 `buildStateFromScenario: stack index ${index} names the modal back face "${entry.name}" — a spec cannot put a back face on the stack yet.`
@@ -6847,7 +6847,7 @@ function tokenOrigin(defId: string): { name: string; copyOf?: string } {
 
 /** Is `defId` minted by the token codec (`tokenDefinitionId`)? A NON-token
  *  object presents one too: a nonmodal double-faced permanent with its back
- *  face up (CR 712.8e — `transform.ts` synthesizes the face through the same
+ *  face up (CR 712.6d — `transform.ts` synthesizes the face through the same
  *  codec), and a copy of a token or of such a face (CR 707.2 — the copy
  *  presents the copied object's definition). None has a printed name the
  *  catalogue resolves, so each is named the way a token is. */
@@ -6855,11 +6855,11 @@ function isSynthesizedTokenDefinitionId(defId: string): boolean {
     return defId.startsWith("token:");
 }
 
-/** CR 712.8e — the FRONT-face definition id of a non-token permanent that is
+/** CR 712.6d — the FRONT-face definition id of a non-token permanent that is
  *  showing its own NONMODAL back face, or undefined. That face is a
  *  synthesized definition with no name to place, so the entry names the front
  *  face and sets `transformed`, and the builder re-stamps the back face. A
- *  modal back face (CR 712.8f) is a registered twin and keeps its own path
+ *  modal back face (CR 712.6e) is a registered twin and keeps its own path
  *  (`placedCard`); a token keeps its token entry, named by its back-face
  *  shape. Compared against the id the transform stamp would mint, so a
  *  `transformedFrom` that is not this face's own front is never trusted. */
@@ -6957,7 +6957,7 @@ function nameableCards(
     dropped: string[]
 ): CardInstanceState[] {
     return cards.filter((card) => {
-        // CR 722.3c — a prepare spell's exiled copy is not a card a spec
+        // CR 723.3c — a prepare spell's exiled copy is not a card a spec
         // places: the builder re-creates it from its prepared permanent
         // (`applyEntersPrepared`), so lowering it would stage two.
         if (card.preparedCopyOf !== undefined) return false;
@@ -7903,7 +7903,7 @@ function lowerCard(
             // (or of a token shape, with an "except" clause).
             lowerCopy(entry, copyOf, copyExcept);
         }
-        // CR 712.8e — back face up (see `nonmodalTransformedFrontId`). Not
+        // CR 712.6d — back face up (see `nonmodalTransformedFrontId`). Not
         // under a face-down mask, where the face-down branch above already
         // reported what it could not carry.
         if (transformed && !card.faceDown) entry.transformed = true;
@@ -8005,7 +8005,7 @@ function lowerCard(
                 modalBackFaceRebuildKeys(card, zone)
             ),
             unionKeys(
-                // CR 712.8e — the two markers `stampBackFaceForEntry`
+                // CR 712.6d — the two markers `stampBackFaceForEntry`
                 // re-writes for a `transformed` entry, carried exactly when
                 // it was lowered.
                 entry.transformed ? TRANSFORM_MARKER_KEYS : undefined,
@@ -8069,7 +8069,7 @@ function copyExceptRebuildKeys(
     return allowed;
 }
 
-/** CR 712.8f (issue #4767) — the keys a BACK-FACE-UP modal permanent may treat
+/** CR 712.6e (issue #4767) — the keys a BACK-FACE-UP modal permanent may treat
  *  as rebuild behaviour. Its entry names the back face (`presentedName`), and
  *  the builder re-stamps that face through `stampModalBackFace`, which
  *  writes exactly these two markers — so they are carried, not dropped. Only
@@ -11265,7 +11265,7 @@ function lowerGrantedAbilities(
     if (lowered.length > 0) spec.grantedAbilities = lowered;
 }
 
-/** CR 114.2 / 725.1 / 702.131c — lower the emblems and the player
+/** CR 114.2 / 726.1 / 702.131c — lower the emblems and the player
  *  designations: each emblem by registry key and owner seat
  *  (`spec.emblems`), the monarch's seat and the crown-change count
  *  (`spec.monarch`, `spec.monarchCrownings`), the "until an opponent becomes
@@ -11307,7 +11307,7 @@ function lowerPlayerDesignations(
     }
 
     if (state.monarchId !== undefined) spec.monarch = seatOf(state.monarchId);
-    // CR 731.1 — the game's own designation, seatless.
+    // CR 732.1 — the game's own designation, seatless.
     if (state.dayNight !== undefined) spec.dayNight = state.dayNight;
     if (state.monarchCrownings) spec.monarchCrownings = state.monarchCrownings;
 
@@ -11369,7 +11369,7 @@ function reportEmblemOrderLoss(state: GameState, dropped: string[]): void {
     }
 }
 
-/** CR 114.2 / 725.1 / 702.131c — the inverse of {@link
+/** CR 114.2 / 726.1 / 702.131c — the inverse of {@link
  *  lowerPlayerDesignations}' seat-keyed half: each emblem into its owner's
  *  command zone through the engine's own write path, in the declared order
  *  (a fresh `emblem-N` id and CR 613.7d timestamp each), the monarch's seat
@@ -11402,7 +11402,7 @@ function seedPlayerDesignations(
     if (blessed.length > 0) state.cityBlessingIds = blessed;
 }
 
-/** CR 725.3 / 610.3 — the inverse of {@link lowerPlayerDesignations}' watch
+/** CR 726.3 / 610.3 — the inverse of {@link lowerPlayerDesignations}' watch
  *  half: each watch's source resolved on the finished board, so it keys the
  *  same rebuilt object `seedExileHeld` keyed the record on. */
 function seedMonarchReturnWatch(
@@ -11726,7 +11726,7 @@ export function specFromState(
         );
     }
 
-    // CR 723.1 (issue #8446) — the control governing the turn in progress.
+    // CR 724.1 (issue #8446) — the control governing the turn in progress.
     const activeControl = state.turnControls?.find((c) => c.active);
     const seatName = (id: string): "me" | "opp" =>
         id === opts.mySeatId ? "me" : "opp";
@@ -12081,7 +12081,7 @@ export function specFromState(
             `gameOver — capturing a finished game as a scenario is unusual; the game-over state itself isn't lowered`
         );
     }
-    // CR 723.1 — a Turn Control still PENDING (the active one is lowered into
+    // CR 724.1 — a Turn Control still PENDING (the active one is lowered into
     // `turnControl`). The extra turns and phases and the skips are lowered
     // into `spec.turnStructure` (issue #12484).
     if (state.turnControls?.some((c) => !c.active) ?? false) {

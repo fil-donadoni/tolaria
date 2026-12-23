@@ -1,4 +1,4 @@
-// CR 715.3d — an Adventured Card round-trips through the scenario spec.
+// CR 716.3d — an Adventured Card round-trips through the scenario spec.
 //
 // The live position is produced by the ENGINE: Brazen Borrower is cast as its
 // Adventure (Petty Theft) and resolves, so what sits in exile carries exactly
@@ -91,7 +91,7 @@ function offersAdventure(state: GameState, card: CardInstanceState): boolean {
     ).some((option) => option.id.startsWith("adventure:"));
 }
 
-describe("an Adventured Card round-trips through the scenario spec (CR 715.3d)", () => {
+describe("an Adventured Card round-trips through the scenario spec (CR 716.3d)", () => {
     it("is lowered as `adventured`, not as the one-turn `castableFromExile` grant", () => {
         const live = adventuredPosition();
         expect(live.players[0].exile[0].castFromExileNotAsAdventure).toBe(true);

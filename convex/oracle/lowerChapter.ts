@@ -1,10 +1,10 @@
 /**
- * Lowering: chapter-line IR → `ChapterAbilityDefinition` (CR 714.2).
+ * Lowering: chapter-line IR → `ChapterAbilityDefinition` (CR 715.2).
  *
  * The output is the same data a hand-written Saga declares, so the card reaches
  * the engine through the one seam every Saga does (`expandChapterAbilities`),
  * which derives the trigger, the entry lore counter and the final chapter
- * (CR 714.2d). None of them is the compiler's to write.
+ * (CR 715.2d). None of them is the compiler's to write.
  */
 
 import type {
@@ -44,7 +44,7 @@ export function lowerChapterAbility(input: {
             ok: false,
             reason: "an ability cannot announce a target only if kicked (CR 702.33g)",
         };
-    // CR 603.3d — a chapter ability is a triggered ability (CR 714.2b): its
+    // CR 603.3d — a chapter ability is a triggered ability (CR 715.2b): its
     // target is announced as it goes on the stack. `declareTargets` writes at
     // most one group and refuses more, as at the triggered-ability site.
     const declared: { targetRequirement?: TargetRequirement } = {};

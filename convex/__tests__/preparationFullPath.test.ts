@@ -1,6 +1,6 @@
-// Full path for CR 722 Preparation (issue #3687): the REGISTERED `game.ts`
-// mutations cast Skycoach Conductor, which enters prepared (CR 722.3a) and
-// leaves its controller a copy of All Aboard in exile (CR 722.3c); the same
+// Full path for CR 723 Preparation (issue #3687): the REGISTERED `game.ts`
+// mutations cast Skycoach Conductor, which enters prepared (CR 723.3a) and
+// leaves its controller a copy of All Aboard in exile (CR 723.3c); the same
 // mutations then cast that copy from exile at a Grizzly Bears. The client sees,
 // through `projectPublicState`, the castable copy, then the Bears flickered,
 // the Conductor unprepared and no copy anywhere (CR 704.5e).
@@ -86,7 +86,7 @@ async function resolveStack(harness: MutationStub): Promise<void> {
     }
 }
 
-describe("Preparation through the game mutations (CR 722, issue #3687)", () => {
+describe("Preparation through the game mutations (CR 723, issue #3687)", () => {
     it("cast the Conductor → cast All Aboard from exile → the target is flickered, the Conductor unprepared, no copy remains", async () => {
         const harness = makeMutationCtx("u", [gameStateSeed(board())]);
 
@@ -96,7 +96,7 @@ describe("Preparation through the game mutations (CR 722, issue #3687)", () => {
         });
         await resolveStack(harness);
 
-        // CR 722.3a / 722.3c — on the battlefield, prepared, with the copy in
+        // CR 723.3a / 723.3c — on the battlefield, prepared, with the copy in
         // its controller's exile, offered to me and only to me.
         let view = projectPublicState(harness.state(), 1, ME);
         let mine = view.players.find((p) => p.id === ME)!;

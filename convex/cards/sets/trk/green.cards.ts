@@ -14,7 +14,7 @@ import { defineCard } from "../../types";
 //     and `rest: "libraryBottomRandom"` (CR 701.20a reveal; a library with
 //     fewer than two lands is revealed whole, CR 609.3).
 //   - Station + "8+ | Flying, vigilance" with the 3/3 box — declared as
-//     `stationThresholds` data (CR 702.184a, CR 721.2b); no top-level P/T.
+//     `stationThresholds` data (CR 702.184a, CR 722.2b); no top-level P/T.
 // hand-tail: When {self} enters, reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order. (#10561)
 export const ussVoyagerLoneWanderer = defineCard(() => ({
     id: "aaf8a0b2-c6cb-41cb-913d-7ae1d75e555d", // TRK 222

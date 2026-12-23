@@ -16,7 +16,7 @@ export interface ResolveTimeCastTargetsArgs {
     casterId: string;
     cardInstanceId: string;
     modeId?: string;
-    /** CR 709.3 / 712.11b / 715.3 — the announced face. */
+    /** CR 709.3 / 712.8b / 716.3 — the announced face. */
     alternativeCostId?: string;
     /** CR 107.3 — the announced X, for an "X targets" count or an X-bound
      *  filter. */

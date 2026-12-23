@@ -1,4 +1,4 @@
-// The exile-and-return-transformed Verb Frame (CR 712.14a, issue #7374).
+// The exile-and-return-transformed Verb Frame (CR 712.11a, issue #7374).
 //
 //  1. GOLDEN — Conqueror's Galleon, the delayed "under your control" form,
 //     compiled whole from its `GOLDEN_FIXTURES` row (the smoke generator cannot
@@ -45,7 +45,7 @@ const ON_SOURCE = {
     target: { ref: "$source" },
 };
 
-describe("exile-return-transformed frame — golden (CR 712.14a)", () => {
+describe("exile-return-transformed frame — golden (CR 712.11a)", () => {
     it('Conqueror\'s Galleon: the delayed form sets `controller` from "under your control" (CR 603.7a)', () => {
         const outcome = compileCard(GALLEON.card);
         expect(outcome.state).toBe("ready");
@@ -73,7 +73,7 @@ describe("exile-return-transformed frame — golden (CR 712.14a)", () => {
     });
 });
 
-describe("exile-return-transformed frame — forms (CR 712.14a)", () => {
+describe("exile-return-transformed frame — forms (CR 712.11a)", () => {
     it('Nicol Bolas: an activated {self}, "him" and "his owner\'s" omit `controller`', () => {
         const outcome = compile(
             "Nicol Bolas, the Ravager",

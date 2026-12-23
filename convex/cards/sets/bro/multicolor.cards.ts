@@ -64,7 +64,7 @@ export const thirdPathIconoclast = defineCard(() => ({
 }));
 
 // Urza, Lord Protector — the half of the Urza meld pair that carries the meld
-// ability (CR 712.4a). Hand-written only because the combined back face's art
+// ability (CR 713.1a). Hand-written only because the combined back face's art
 // has no compile path (`imagePrintId`, its own Scryfall card); the rest is the
 // compiler's output, pinned by `urzaPairClauses.test.ts`. "If you both own and control"
 // is read on resolution by the `meld` Op, never at activation.
@@ -124,7 +124,7 @@ export const urzaLordProtector = defineCard(() => ({
 
 // Mishra, Claimed by Gix — {2}{B}{R} Legendary Creature — Phyrexian Human
 // Artificer, 3/5, the half of the Mishra meld pair that carries the meld ability
-// (CR 712.4a). "Whenever you attack, each opponent loses X life and you gain X
+// (CR 713.1a). "Whenever you attack, each opponent loses X life and you gain X
 // life, where X is the number of attacking creatures. If Mishra, Claimed by Gix
 // and a creature named Phyrexian Dragon Engine are attacking, and you both own
 // and control them, exile them, then meld them into Mishra, Lost to Phyrexia.

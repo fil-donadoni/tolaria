@@ -21,7 +21,7 @@ every leaf maps to the SAME reward, so in any position a few creatures from
 level the search sees nothing that does not end the game inside the horizon.
 
 Issue #8954 reported the Bot casting the prepared copy of Ancestral Recall
-(Emeritus of Ideation, CR 722.3c) at its human opponent, and its brief named
+(Emeritus of Ideation, CR 723.3c) at its human opponent, and its brief named
 the clip as the measured root cause: both "I draw three" and "they draw
 three" leaves sat past −500 and scored the band floor, while the
 saturation-proof `meanMargin` tie-break (−848 against −1616) only ranks inside
@@ -100,7 +100,7 @@ misdirected 0.237 / 157 first, self 0.210 / 140 last; at 3 000 iterations
   material a full `outcomeEps` under a line that merely dies most of the time.
 - The root selection is unchanged (`outcomeEps` stays a band on mean reward).
 - The blade matcher resolves a prepare spell's exiled copy by the name it
-  presents (`instanceIdsForName`, CR 722.3c), so the reported position is
+  presents (`instanceIdsForName`, CR 723.3c), so the reported position is
   expressible; four `issue #8954` entries guard the shape — the reported
   position, the hand-cast draw, and a removal pair far behind — all green
   under the base vector and under the variant.

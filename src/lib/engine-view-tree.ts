@@ -541,7 +541,7 @@ function cardRiderNode(def: CardDefinition): EngineNode[] {
  * body, then its abilities (triggered before activated, own before granted),
  * then delayed triggers, then the back face.
  *
- * `chapterAbilities[]` (Sagas, CR 714) is deliberately absent: `expandDefinition`
+ * `chapterAbilities[]` (Sagas, CR 715) is deliberately absent: `expandDefinition`
  * (`convex/cards/registry.ts`) desugars it into `triggeredAbilities[]` before any
  * registry lookup returns, so the chapters are already covered — reading the raw
  * field too would render every chapter twice.

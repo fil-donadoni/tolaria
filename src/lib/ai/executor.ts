@@ -1,7 +1,7 @@
 // Translates a bot Move into the EXISTING granular game mutations that realise
 // it (ADR 0000, issue #110). No new Convex move surface: the bot drives the
 // same mutation sequence a human's clicks would, validated server-side
-// identically (CR 720 — the server stays authoritative; an illegal Move is
+// identically (ADR 0074 — the server stays authoritative; an illegal Move is
 // rejected here, not applied).
 //
 // Each Move kind maps to a fixed, ordered call sequence:
@@ -165,10 +165,10 @@ export type MoveMutations = {
     activatePlayerAbility: (
         a: GP & { grantedAbilityInstanceId: string }
     ) => Promise<unknown>;
-    /** CR 732.2a — proposes a shortcut: the steps of ONE repetition. The
+    /** CR 733.2a — proposes a shortcut: the steps of ONE repetition. The
      *  server re-certifies them and derives the count itself. */
     proposeShortcut: (a: GP & { steps: ShortcutStep[] }) => Promise<unknown>;
-    /** CR 732.2b — answers a `shortcut-response` choice: accept
+    /** CR 733.2b — answers a `shortcut-response` choice: accept
      *  (`deviateAt` absent) or the repetition where this seat acts. */
     respondToShortcut: (a: GP & { deviateAt?: number }) => Promise<unknown>;
     tapForActivationPayment: (
@@ -577,7 +577,7 @@ export async function executeMove(
             await mutations.playCard({
                 ...base,
                 cardInstanceId: move.cardInstanceId,
-                // CR 712.12 — the face the Move chose. Omitted for the front
+                // CR 712.9 — the face the Move chose. Omitted for the front
                 // face so an ordinary land play sends exactly the argument set
                 // it always did.
                 ...(move.face ? { face: move.face } : {}),
@@ -931,13 +931,13 @@ export async function executeMove(
         }
 
         case "repeat-loop":
-            // CR 732.2a — ONE proposal, whatever the count: the server
+            // CR 733.2a — ONE proposal, whatever the count: the server
             // re-certifies the steps and queues the other seat's response.
             await mutations.proposeShortcut({ ...base, steps: move.steps });
             return;
 
         case "shortcut-response":
-            // CR 732.2b — accept, or name the repetition this seat acts at.
+            // CR 733.2b — accept, or name the repetition this seat acts at.
             await mutations.respondToShortcut({
                 ...base,
                 ...(move.deviateAt !== undefined

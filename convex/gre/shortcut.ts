@@ -1,15 +1,15 @@
 /**
- * The shortcut (CR 732.2): a loop proposed by the player with priority,
+ * The shortcut (CR 733.2): a loop proposed by the player with priority,
  * accepted or shortened by the other player, then TAKEN through the real
  * resolution path.
  *
- * CR 732.2a: "the player with priority may suggest a shortcut by describing a
+ * CR 733.2a: "the player with priority may suggest a shortcut by describing a
  * sequence of game choices, for all players, that may be legally taken based on
  * the current game state and the predictable results of the sequence of
  * choices" — including "a loop that repeats a specified number of times".
- * CR 732.2b: each other player "may either accept the proposed sequence, or
+ * CR 733.2b: each other player "may either accept the proposed sequence, or
  * shorten it by naming a place where they will make a game choice that's
- * different than what's been proposed". CR 732.2c: "The game advances to the
+ * different than what's been proposed". CR 733.2c: "The game advances to the
  * last proposed ending point, with all game choices contained in the shortcut
  * proposal having been taken."
  *
@@ -26,7 +26,7 @@
  *     `proposeShortcutOnState` re-certifies whatever it is sent.
  *   - `proposeShortcutOnState` — replays ONE repetition of the proposer's
  *     steps on a clone, hands the observed sequence to the loop detector
- *     (`detectLoop`, CR 732.1b) and derives the repetition count from its
+ *     (`detectLoop`, CR 733.1b) and derives the repetition count from its
  *     certificate. The client supplies the steps, never the count. The
  *     proposal is queued as ONE `shortcut-response` choice for the other
  *     player — one prompt, whatever the count.
@@ -40,7 +40,7 @@
  *
  * PASSES ARE IMPLIED. A step is one of the PROPOSER's choices; between two
  * steps, whoever holds priority over a non-empty stack passes — accepting the
- * proposal is agreeing to exactly that (CR 732.2a's example: "all players
+ * proposal is agreeing to exactly that (CR 733.2a's example: "all players
  * passing priority"). A pass over an EMPTY stack is implied only for the other
  * player handing priority back to the proposer (`passCount` 0), never one that
  * would end the step (CR 500.2). Anything else owed — a choice, a target, a
@@ -50,7 +50,7 @@
  * rolled back to the last completed repetition, where the proposer holds
  * priority over an empty stack, and the shortcut ends there.
  *
- * Not enforced: CR 732.2c's "the player who now has priority must make a
+ * Not enforced: CR 733.2c's "the player who now has priority must make a
  * different game choice than what was originally proposed for that player"
  * after a deviation. The responder is handed priority; nothing refuses a pass.
  */
@@ -276,7 +276,7 @@ function actionBudget(steps: readonly ShortcutStep[]): number {
 
 /** Replay ONE repetition of `steps` on `state`, in place (see the module
  *  comment for the implied passes). `stopAtResponderPriority` stops at the
- *  first point the other player would pass — the CR 732.2b deviation point. */
+ *  first point the other player would pass — the CR 733.2b deviation point. */
 export function replayRepetition(
     state: GameState,
     proposerId: string,
@@ -376,7 +376,7 @@ function adoptInPlace(target: GameState, source: GameState): void {
     Object.assign(t, source);
 }
 
-/** CR 732.1b / 732.2a — certify `steps` as a loop from `state` (the proposer
+/** CR 733.1b / 733.2a — certify `steps` as a loop from `state` (the proposer
  *  holding priority over an empty stack) and derive the repetition count.
  *  Throws when the steps are not legal from here or are not a loop. The
  *  certificate counts repetitions FURTHER from the probed one, so the
@@ -446,7 +446,7 @@ export function certifyShortcut(
     return { ...cert, total: cert.repetitions + 1 };
 }
 
-/** The `shortcut-response` choice for `responderId` (CR 732.2b). */
+/** The `shortcut-response` choice for `responderId` (CR 733.2b). */
 function shortcutResponseChoice(
     responderId: string,
     proposal: ShortcutProposal
@@ -478,7 +478,7 @@ function certifiedProposal(
     };
 }
 
-/** CR 732.2a — the shortcut on offer to `proposerId`: the proposal `steps`
+/** CR 733.2a — the shortcut on offer to `proposerId`: the proposal `steps`
  *  (an iteration the proposer took by hand, as their client recorded it)
  *  would make from `state`, certified exactly as `proposeShortcutOnState`
  *  certifies it, or `undefined` when there is none — the proposer does not
@@ -503,7 +503,7 @@ export function shortcutOfferOnState(
     }
 }
 
-/** CR 732.2a — the player with priority proposes `steps`; the server derives
+/** CR 733.2a — the player with priority proposes `steps`; the server derives
  *  the repetition count and queues ONE response choice for the other player.
  *  Returns the proposal. */
 export function proposeShortcutOnState(
@@ -521,7 +521,7 @@ export function proposeShortcutOnState(
     return proposal;
 }
 
-/** CR 732.2b / 732.2c — the responder accepts (`deviateAt` absent: every
+/** CR 733.2b / 733.2c — the responder accepts (`deviateAt` absent: every
  *  repetition is taken) or names repetition `deviateAt` (1-based) as the place
  *  they will act differently: `deviateAt − 1` repetitions are taken, then
  *  repetition `deviateAt` up to the responder's first priority, which they

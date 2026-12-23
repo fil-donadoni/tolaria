@@ -20,7 +20,7 @@ const answer: ShortcutStep = {
 
 afterEach(() => act(() => clearShortcutSteps()));
 
-describe("shortcut recorder — the iteration taken by hand (CR 732.2a)", () => {
+describe("shortcut recorder — the iteration taken by hand (CR 733.2a)", () => {
     it("an activation on an empty stack opens a fresh iteration", () => {
         const { result } = renderHook(() => useRecordedShortcutSteps());
         act(() => {

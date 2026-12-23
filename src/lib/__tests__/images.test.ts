@@ -273,7 +273,7 @@ describe("no registered definition can produce an un-fetchable image URL (issue 
     });
 });
 
-describe("an Adventure's art is the adventurer card's printing (CR 715.2c, issue #3321)", () => {
+describe("an Adventure's art is the adventurer card's printing (CR 716.2c, issue #3321)", () => {
     // One card is one card, and one card is one PRINTING: the inset half has no
     // illustration of its own, so a Petty Theft on the stack shows Brazen
     // Borrower's art rather than a placeholder.

@@ -5,7 +5,7 @@
 //
 //  - `singleShotAutoPass` — CR 117.3c / 117.4: the caster's pass the engine
 //    takes when the response window comes back to them;
-//  - `autoPassPlayers` / `queuedEndTurn` — CR 732.1a: a Pass Turn, standing
+//  - `autoPassPlayers` / `queuedEndTurn` — CR 733.1a: a Pass Turn, standing
 //    or queued, the drain honours for the rest of the turn;
 //  - `passUntilAction` / `queuedPassUntilAction` — the same, stopping on a
 //    new opponent object, the baseline lowered as stack indices;
@@ -123,7 +123,7 @@ describe("client automation and preferences lower (issue #12480)", () => {
         expect(anthemResolvesOnPass(bare, bare.players[0].id)).toBe(false);
     });
 
-    it("a standing Pass Turn lowers by seat, in order (CR 732.1a)", () => {
+    it("a standing Pass Turn lowers by seat, in order (CR 733.1a)", () => {
         const { state, botId, oppId } = board();
         state.autoPassPlayers = [oppId, botId];
         const { spec, rebuilt, meId, oppId: newOpp } = roundTrip(state, botId);
@@ -132,7 +132,7 @@ describe("client automation and preferences lower (issue #12480)", () => {
         expect(anthemResolvesOnPass(rebuilt, meId)).toBe(true);
     });
 
-    it("a queued Pass Turn lowers by seat and is promoted when priority reaches it (CR 732.1a)", () => {
+    it("a queued Pass Turn lowers by seat and is promoted when priority reaches it (CR 733.1a)", () => {
         const { state, botId, oppId } = board();
         state.queuedEndTurn = [oppId];
         const { spec, rebuilt, meId, oppId: newOpp } = roundTrip(state, botId);
@@ -141,7 +141,7 @@ describe("client automation and preferences lower (issue #12480)", () => {
         expect(anthemResolvesOnPass(rebuilt, meId)).toBe(true);
     });
 
-    it("an armed Pass Until Action lowers with its baseline as stack indices (CR 732.1a)", () => {
+    it("an armed Pass Until Action lowers with its baseline as stack indices (CR 733.1a)", () => {
         const { state, botId, oppId } = board();
         state.passUntilAction = [
             { playerId: oppId, ignoredStackIds: [state.stack[0].id] },
@@ -156,7 +156,7 @@ describe("client automation and preferences lower (issue #12480)", () => {
         expect(anthemResolvesOnPass(rebuilt, meId)).toBe(true);
     });
 
-    it("a queued Pass Until Action lowers with its press-time baseline (CR 732.1a)", () => {
+    it("a queued Pass Until Action lowers with its press-time baseline (CR 733.1a)", () => {
         const { state, botId, oppId } = board();
         state.queuedPassUntilAction = [
             { playerId: oppId, ignoredStackIds: [state.stack[0].id] },

@@ -370,7 +370,7 @@ describe("castDuringResolution — validator", () => {
     });
 });
 
-// CR 709.3a / 712.11c / 715.3a — the permission names SPELL types, so it is
+// CR 709.3a / 712.8c / 716.3a — the permission names SPELL types, so it is
 // asked of each face the card can be cast as, never of the printed type line.
 describe("Bilbo — the permission is asked per face (issue #8463)", () => {
     const GIANT = getDefinition("ff984a4c-1818-4f8f-a9d7-fce57e77937d");

@@ -30,7 +30,7 @@ export type YieldState = Record<string, YieldKey[]>;
  *  (`StackRow` renders the face-down face for the caster too, issue #2904) —
  *  the toggle and the row would disagree about what is being yielded.
  *
- *  A designation trigger (CR 725 — the Monarch's end-step draw) has no card at
+ *  A designation trigger (CR 726 — the Monarch's end-step draw) has no card at
  *  all (`card.id` is `""`); its designation id is the identity instead.
  *
  *  A FACE-DOWN spell has NO identity to key on, for anyone: CR 708.2a leaves it

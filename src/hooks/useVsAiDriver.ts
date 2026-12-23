@@ -382,7 +382,7 @@ export function useVsAiDriver(
     );
     const botState = botStateQuery.data;
     // ADR 0181 — the seat the Bot ANSWERS for in this window: its own, or a
-    // player's it controls this turn (CR 723.5); the projection above already
+    // player's it controls this turn (CR 724.5); the projection above already
     // follows it (`computeViewerSeat`). `null` = nothing is the Bot's to
     // answer, which includes its OWN seat while another player controls it —
     // a tickless fail-open mount must never play that seat. `botId` stays the
@@ -563,7 +563,7 @@ export function useVsAiDriver(
         activateAbility: useMutation(api.game.activateAbility),
         // CR 113.1b (issue #2903) — a player-level granted ability (Channel).
         activatePlayerAbility: useMutation(api.game.activatePlayerAbility),
-        // CR 732.2a / 732.2b — the shortcut proposal and its response.
+        // CR 733.2a / 733.2b — the shortcut proposal and its response.
         proposeShortcut: useMutation(api.game.proposeShortcut),
         respondToShortcut: useMutation(api.game.respondToShortcut),
         tapForActivationPayment: useMutation(api.game.tapForActivationPayment),

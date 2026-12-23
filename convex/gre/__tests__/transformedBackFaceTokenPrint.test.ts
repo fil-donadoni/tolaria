@@ -1,4 +1,4 @@
-// CR 712.8e / 712.8d — a token made by a double-faced permanent records the
+// CR 712.6d / 712.6c — a token made by a double-faced permanent records the
 // printing of the PHYSICAL card (ADR 0140 §6), whichever face is up.
 //
 // A permanent showing its back face presents a back-face definition id: the
@@ -90,7 +90,7 @@ function activateZero(state: GameState): void {
     resolveTopOfStack(state);
 }
 
-describe("a token made by a transformed back face records the card's printing (CR 712.8e)", () => {
+describe("a token made by a transformed back face records the card's printing (CR 712.6d)", () => {
     it("Ajani's planeswalker face makes a Cat Warrior stamped with the Card ID, never a `token:` id", () => {
         const state = ajaniBoard();
         flipAjani(state);
@@ -107,7 +107,7 @@ describe("a token made by a transformed back face records the card's printing (C
         expect(tokensOf(state)[0].sourcePrintId).toBe("chosen-ajani-print");
     });
 
-    it("the front face's own token is unchanged (CR 712.8d)", () => {
+    it("the front face's own token is unchanged (CR 712.6c)", () => {
         const state = ajaniBoard();
         state.pendingEvents = [];
         const ajani = ajaniOf(state);
@@ -126,7 +126,7 @@ describe("a token made by a transformed back face records the card's printing (C
     });
 });
 
-describe("a token made by a modal back face records the card's printing (CR 712.8f)", () => {
+describe("a token made by a modal back face records the card's printing (CR 712.6e)", () => {
     it("Soporific Springs' object stamps Sink into Stupor's Card ID, never the `#back` twin", () => {
         const springs = makeInstance(SINK_INTO_STUPOR, {
             id: "springs",

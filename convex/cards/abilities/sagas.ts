@@ -1,17 +1,17 @@
-// Sagas (CR 714) — `chapterAbilities` desugaring at the `getDefinition` seam
+// Sagas (CR 715) — `chapterAbilities` desugaring at the `getDefinition` seam
 // (ADR 0078). The card-side half of the framework: a Saga declares its chapter
 // lines as data and this module expands them, exactly the way
 // `fadingVanishing.ts` expands `fading N` / `vanishing N` (ADR 0054).
 //
-// What the expander injects, per CR 714:
+// What the expander injects, per CR 715:
 //
-//   - 714.3a — "this Saga enters with a lore counter on it": one `entersWith`
+//   - 715.3a — "this Saga enters with a lore counter on it": one `entersWith`
 //     lore counter. Suppressed under a layer-6 ability-loss like every other
 //     CR 614.1c entry-counter clause (issue #1882): a Saga entering while
-//     Humility / Blood Moon is already out gets ZERO lore counters — 714.3a is
+//     Humility / Blood Moon is already out gets ZERO lore counters — 715.3a is
 //     an ability, and the gate lives at the shared `applyEntersWithCounters`
 //     choke point, so no Saga-specific code is involved.
-//   - 714.2b — "{rN} — [Effect]" means "When one or more lore counters are put
+//   - 715.2b — "{rN} — [Effect]" means "When one or more lore counters are put
 //     onto this Saga, if the number of lore counters on it was less than N and
 //     became at least N, [effect]". A `counter-added` head whose `crosses`
 //     names the chapter numbers: the event payload (`added`/`total`) is
@@ -23,7 +23,7 @@
 // response to a chapter ability fizzle it, which is wrong (ADR 0078 §6).
 //
 // Every synthesized ability carries `chapterNumbers`, the tag the GRE reads
-// back for BOTH `finalChapter` (CR 714.2d) and the CR 714.4 sacrifice SBA's
+// back for BOTH `finalChapter` (CR 715.2d) and the CR 715.4 sacrifice SBA's
 // "is a chapter ability of this Saga on the stack" test. See `gre/sagas.ts`.
 
 import type {
@@ -33,11 +33,11 @@ import type {
 } from "../types";
 import { expandKeywordTrigger } from "../compiledTriggers";
 
-/** CR 714.3 — the counter type a Saga tracks its progress with. */
+/** CR 715.3 — the counter type a Saga tracks its progress with. */
 export const LORE_COUNTER = "lore";
 
 /** CR 205.3h — the enchantment subtype that makes a permanent a Saga. NOT
- *  "has chapter abilities": CR 714.2d explicitly contemplates a Saga with
+ *  "has chapter abilities": CR 715.2d explicitly contemplates a Saga with
  *  none (ADR 0078 §4). */
 export const SAGA_SUBTYPE = "Saga";
 
@@ -56,7 +56,7 @@ export function buildChapterTrigger(
     const ability = expandKeywordTrigger({
         id: chapterAbilityId(chapters),
         oracleText: entry.oracleText,
-        // CR 714.2b — lore counters put onto THIS Saga (a lore counter landing
+        // CR 715.2b — lore counters put onto THIS Saga (a lore counter landing
         // on another permanent never fires it), the count crossing one of the
         // line's chapter numbers: "was less than N and became at least N".
         head: {
@@ -76,7 +76,7 @@ export function buildChapterTrigger(
 }
 
 /** ADR 0078 §1 — expand `chapterAbilities[]` into synthesized triggers plus the
- *  CR 714.3a entry lore counter. A no-op for every non-Saga card, so it chains
+ *  CR 715.3a entry lore counter. A no-op for every non-Saga card, so it chains
  *  freely with the other `getDefinition` expanders. Pure: never mutates `def`.
  *  Re-expansion is idempotent (guarded on the synthesized ability ids), which
  *  matters because token copies re-enter the same seam. */

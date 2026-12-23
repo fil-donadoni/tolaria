@@ -7145,7 +7145,7 @@ function lowerPerActedOnController(
  * restored to what it was before the gated sentence.
  */
 /**
- * CR 712.14a — the source returns transformed. Omitted `controller` is its
+ * CR 712.11a — the source returns transformed. Omitted `controller` is its
  * owner, so only "under your control" prints one. CR 608.2c — a pronoun must be
  * the site's source: "it" naming a head's other object, or following an
  * announced target, is refused. CR 603.7a — the delayed form is created now, its
@@ -7609,7 +7609,7 @@ function lowerFrameChain(
                 ops.push({ op: "extraTurn", player: player.value });
                 break;
             }
-            // CR 723.1 — the controller decides for the named player during
+            // CR 724.1 — the controller decides for the named player during
             // that player's next turn.
             case "controlNextTurn": {
                 const player = playerRef(frame.player, walk.targets, site);
@@ -7714,7 +7714,7 @@ function lowerFrameChain(
             // whole by `lowerOptionalForage`; a bare "Forage." is no form.
             case "forage":
                 return unlowerable('"Forage" is read only as "you may forage"');
-            // CR 725.1 — the controller takes the monarch designation.
+            // CR 726.1 — the controller takes the monarch designation.
             case "becomeMonarch":
                 ops.push({ op: "becomeMonarch" });
                 break;
@@ -7870,7 +7870,7 @@ function lowerFrameChain(
                 });
                 break;
             }
-            // CR 722.3a — "this permanent": a spell's own text has no
+            // CR 723.3a — "this permanent": a spell's own text has no
             // permanent to prepare. The Op's seam refuses a permanent with no
             // prepare spell or one already prepared.
             case "becomePrepared":
@@ -8090,7 +8090,7 @@ function lowerFrameChain(
                 ops.push(...earthbendOps(count.value, land.value));
                 break;
             }
-            // CR 701.27a / 701.27f — "this permanent" turns over; a spell's own
+            // CR 701.27a / 701.27g — "this permanent" turns over; a spell's own
             // text has no permanent to transform. The engine's `transform`
             // primitive ignores a permanent that already transformed since
             // the ability was put on the stack.

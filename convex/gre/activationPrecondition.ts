@@ -102,7 +102,7 @@ export function activationPreconditionViolation(
     if (!exhaustGateOpen(ability, source)) {
         return "Activate only once";
     }
-    // CR 721.2a (issue #10528) — an ability printed in a `{N+}` striation
+    // CR 722.2a (issue #10528) — an ability printed in a `{N+}` striation
     // exists only at N or more charge counters.
     if (!stationChargeGateOpen(ability, source)) {
         return "Ability cannot be activated right now";

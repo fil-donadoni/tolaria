@@ -58,7 +58,7 @@ export function abilitySites(card: ExpandedCardDefinition): {
         // is given all of them.
         triggerEventType: (ability as { event?: string | string[] }).event,
     }));
-    // CR 714.2 (ADR 0078) — a Saga's chapter lines (`chapterAbilities[]`) need
+    // CR 715.2 (ADR 0078) — a Saga's chapter lines (`chapterAbilities[]`) need
     // no branch here: `getAllCards()` routes through `expandDefinition`
     // (`cards/index.ts`), which desugars them into `COUNTER_ADDED` triggers, so
     // every chapter's Effect Script already arrives above as a

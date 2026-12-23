@@ -1,4 +1,4 @@
-// Saga chapter lines (CR 714.2, issue #8056): a chapter is a line of a Saga, on
+// Saga chapter lines (CR 715.2, issue #8056): a chapter is a line of a Saga, on
 // the `saga` layout and on a Saga face of a `transform` card.
 //
 //  1. GOLDENS — real Oracle rows, the whole definition, `chapters` asserted.
@@ -71,7 +71,7 @@ const HISTORY_OF_BENALIA: OracleCard = {
     layout: "saga",
 };
 
-describe("chapter goldens (CR 714.2b, CR 714.2c)", () => {
+describe("chapter goldens (CR 715.2b, CR 715.2c)", () => {
     it("reads `I —` and the multi-numeral `I, II —` (History of Benalia)", () => {
         const outcome = compileCard(HISTORY_OF_BENALIA);
         expect(outcome.state).toBe("ready");
@@ -262,7 +262,7 @@ describe("chapter goldens (CR 714.2b, CR 714.2c)", () => {
         );
     });
 
-    it("drops a flavor word heading the effect, keeps it in the text, and reads a creature Saga (CR 207.2d, CR 714.1a; Summon: Choco/Mog)", () => {
+    it("drops a flavor word heading the effect, keeps it in the text, and reads a creature Saga (CR 207.2d, CR 715.1a; Summon: Choco/Mog)", () => {
         const outcome = compileCard({
             name: "Summon: Choco/Mog",
             manaCost: "{2}{W}",
@@ -326,7 +326,7 @@ describe("chapter goldens (CR 714.2b, CR 714.2c)", () => {
         );
     });
 
-    it("reads `this Saga` as the source on a Saga face of a transform card (CR 712.14a)", () => {
+    it("reads `this Saga` as the source on a Saga face of a transform card (CR 712.11a)", () => {
         const fixture = GOLDEN_FIXTURES.find(
             (f) =>
                 f.card.name === "Era of Enlightenment // Hand of Enlightenment"
@@ -345,7 +345,7 @@ describe("chapter goldens (CR 714.2b, CR 714.2c)", () => {
     });
 });
 
-describe("registry seam (CR 714.2, ADR 0114)", () => {
+describe("registry seam (CR 715.2, ADR 0114)", () => {
     it("History of Benalia resolves to its compiled chapters I, II and III", () => {
         const def = getDefinition(getCardByName("History of Benalia").id);
         expect(def.chapterAbilities?.map((c) => c.chapters)).toEqual([
@@ -499,7 +499,7 @@ const SAGA_BACK_TRANSFORM: OracleCard = oracleCard({
     ],
 });
 
-describe("a Saga BACK face compiles (CR 714.2, CR 712.8e)", () => {
+describe("a Saga BACK face compiles (CR 715.2, CR 712.6d)", () => {
     it("declares its chapters on the face, none on the front", () => {
         // The front's flip clause is a fixture-cleared smoke form of its own;
         // the back face gates clean, so a plain front is `ready`.
@@ -538,7 +538,7 @@ describe("a Saga BACK face compiles (CR 714.2, CR 712.8e)", () => {
         expect(refusedLines(outcome)).toEqual([line]);
     });
 
-    it("the compiled card enters as the Saga: lore counter, chapter I, sacrifice (CR 714.3a, CR 714.4)", () => {
+    it("the compiled card enters as the Saga: lore counter, chapter I, sacrifice (CR 715.3a, CR 715.4)", () => {
         const declared: CardDefinition = {
             ...definitionOf(compileCard(SAGA_BACK_TRANSFORM)),
             id: "compiled-saga-back-transform",
@@ -586,7 +586,7 @@ describe("a Saga BACK face compiles (CR 714.2, CR 712.8e)", () => {
 });
 
 describe("gates: a chapter's script is judged like any ability's", () => {
-    it("an invalid chapter script quarantines (CR 714.2b)", () => {
+    it("an invalid chapter script quarantines (CR 715.2b)", () => {
         const { reasons } = runGates({
             oracleId: "chapter-gate",
             definition: {
@@ -613,7 +613,7 @@ describe("gates: a chapter's script is judged like any ability's", () => {
         expect(reasons.map((r) => r.kind)).toContain("validate-effect-script");
     });
 
-    it("a chapter's card-dependent smoke skip quarantines without its fixture (CR 714.2b)", () => {
+    it("a chapter's card-dependent smoke skip quarantines without its fixture (CR 715.2b)", () => {
         const fixture = GOLDEN_FIXTURES.find(
             (f) =>
                 f.card.name === "Era of Enlightenment // Hand of Enlightenment"
@@ -631,8 +631,8 @@ describe("gates: a chapter's script is judged like any ability's", () => {
     });
 });
 
-describe("gates: a Saga back face's fixture (CR 712.8e)", () => {
-    it("clears the card-dependent forms its back-face chapters exhibit (CR 714.2b)", () => {
+describe("gates: a Saga back face's fixture (CR 712.6d)", () => {
+    it("clears the card-dependent forms its back-face chapters exhibit (CR 715.2b)", () => {
         const fixture = GOLDEN_FIXTURES.find(
             (f) =>
                 f.card.name === "Era of Enlightenment // Hand of Enlightenment"
@@ -663,7 +663,7 @@ describe("gates: a Saga back face's fixture (CR 712.8e)", () => {
 });
 
 describe("the seam: what `expandChapterAbilities` makes of a compiled Saga", () => {
-    it("triggers per line, the entry lore counter and the final chapter (CR 714.2b, CR 714.2d, CR 714.3a)", () => {
+    it("triggers per line, the entry lore counter and the final chapter (CR 715.2b, CR 715.2d, CR 715.3a)", () => {
         const compiled = definitionOf(compileCard(HISTORY_OF_BENALIA));
         const declared: CardDefinition = {
             ...compiled,

@@ -1,4 +1,4 @@
-// Full path for the shortcut (CR 732.2a–c): the REGISTERED `game.ts`
+// Full path for the shortcut (CR 733.2a–c): the REGISTERED `game.ts`
 // mutations propose a Splinter Twin + Deceiver Exarch loop and answer it, on
 // the stub `MutationCtx`, and the other player's client sees the proposal
 // through `projectPublicState`. N is the server's, whatever the client sends.
@@ -55,7 +55,7 @@ function promptsOwedTo(seat: string, states: { expectedInput?: unknown }[]) {
     ).length;
 }
 
-describe("the shortcut through the game mutations (CR 732.2)", () => {
+describe("the shortcut through the game mutations (CR 733.2)", () => {
     it("propose → one prompt to the other player, intact on their client → accept takes N repetitions through the stack", async () => {
         const { harness, hostId } = seeded();
         const saved: { expectedInput?: unknown }[] = [];
@@ -140,7 +140,7 @@ async function offer(
     );
 }
 
-describe("the shortcut offer through the game query (CR 732.2a)", () => {
+describe("the shortcut offer through the game query (CR 733.2a)", () => {
     it("certified steps → the offer carries steps, N and the seq it was certified at, and proposing it queues the same N", async () => {
         const { harness, hostId } = seeded();
 

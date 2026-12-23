@@ -15,7 +15,7 @@ import { defineCard } from "../../types";
 //     your graveyard, exile it instead" scopes the `exilesOnResolve` rider to
 //     the face cast (`exilesOnResolveForTypes`): a countered artifact spell
 //     still goes to the graveyard.
-//   CR 709.3a / 712.11c / 715.3a: "an artifact, instant, or sorcery spell" is
+//   CR 709.3a / 712.8c / 716.3a: "an artifact, instant, or sorcery spell" is
 //     asked per face — the pick (`castFaceType`), the offer rows and the Op's
 //     `spellTypes` — so an Adventure instant on a creature card is castable as
 //     the Adventure alone.

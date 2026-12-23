@@ -472,7 +472,7 @@ const monoUTempo: DeckPreset = {
 
 // ── Ladder environment rung R2: cube archetypes (issue #2689, decision
 // #1895 §1) — combo-infinite / Izzet Twin is a known coverage hole, deferred
-// to PRD #2687 (CR 732 loop shortcut); see the note above LADDER_PAIRINGS in
+// to PRD #2687 (CR 733 loop shortcut); see the note above LADDER_PAIRINGS in
 // scripts/lib/ladder/pairings.ts. ─────────────────────────────────────────
 
 const brReanimator: DeckPreset = {

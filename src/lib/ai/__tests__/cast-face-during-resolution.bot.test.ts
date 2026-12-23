@@ -1,5 +1,5 @@
 // Bot-driver coverage for the face a cast during resolution announces (CR 709.3 /
-// 712.11b / 715.3 / 608.2g): both shapes of the question — the rows of a public
+// 712.8b / 716.3 / 608.2g): both shapes of the question — the rows of a public
 // offer and the follow-up pick a hidden card asks once accepted — through the
 // real project → buildBotView → decideBotAction → consultBrain → submit path.
 

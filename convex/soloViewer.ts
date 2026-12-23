@@ -88,7 +88,7 @@ export function computeSoloViewerId(ctx: SoloViewerCtx): string {
 
 /** The seat `requesterId` views and acts as outside Solo Mode (ADR 0181): the
  *  seat that owes input when the requester answers for it under Turn Control
- *  (CR 723.5), else their own. A controller's board therefore follows the
+ *  (CR 724.5), else their own. A controller's board therefore follows the
  *  controlled seat exactly as a solo board follows the owed one; a controlled
  *  player's stays on their own seat, where they watch. Shared by the server
  *  projection and the client board for the same reason `computeSoloViewerId`
@@ -103,7 +103,7 @@ export function computeViewerSeat(
         : requesterId;
 }
 
-/** CR 723.4 — the seats whose hidden game information `requesterId` sees
+/** CR 724.4 — the seats whose hidden game information `requesterId` sees
  *  besides `viewerId`'s: their own (a controller viewing the controlled seat
  *  still knows their own hand) and every seat they actively control. Empty on
  *  a board with no Turn Control. */

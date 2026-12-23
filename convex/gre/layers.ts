@@ -246,7 +246,7 @@ export const STATIC_EFFECT_CTX: StaticEffectContext = {
         // Single authority (`cards/registry.ts`): instance `manaCostOverride`
         // (CR 707.2 "except it has no mana cost" — an Eternalize token) →
         // embedded fixture cost → registry definition; a double-faced
-        // permanent reads the front face (CR 712.8e).
+        // permanent reads the front face (CR 712.6d).
         const cost = getPermanentManaValueCost(card);
         if (!cost) return 0;
         let total = 0;
@@ -259,7 +259,7 @@ export const STATIC_EFFECT_CTX: StaticEffectContext = {
         }
         return total;
     },
-    // CR 709.4a / 715.5 — shared with `cards/castRestrictions.ts` so a
+    // CR 709.4a / 716.5 — shared with `cards/castRestrictions.ts` so a
     // name-keyed static and a name-keyed cast restriction cannot disagree
     // about what an object is called.
     hasChosenName(card: PermanentView, name: string): boolean {

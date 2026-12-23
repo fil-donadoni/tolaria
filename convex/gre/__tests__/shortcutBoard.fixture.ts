@@ -1,4 +1,4 @@
-// The shortcut's test board (CR 732.2a): Splinter Twin on Deceiver Exarch, the
+// The shortcut's test board (CR 733.2a): Splinter Twin on Deceiver Exarch, the
 // proposer holding priority in their precombat main phase. One repetition is
 // activate the granted copy ability → the copy enters → its trigger's mode
 // "untap target permanent you control" → target the original → resolve.

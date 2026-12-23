@@ -35,11 +35,11 @@
 // ADVENTURE left that bucket with ADR 0120 (issue #3302): an adventurer card
 // IS one `CardDefinition`, with its inset half on `insetSpell`, so Brazen
 // Borrower can and does reach this comparison. It compares CLEANLY because
-// CR 715.4 makes the card's characteristics in every zone but the stack the
+// CR 716.4 makes the card's characteristics in every zone but the stack the
 // FRONT face's, which is what this definition's `types`/`subtypes`/`manaCost`/
 // P/T carry — MTGJSON records the same face for the same reason. The inset
 // half is not compared here at all: its characteristics belong to an object
-// that exists only on the stack (CR 715.3b), and the twin definition that
+// that exists only on the stack (CR 716.3b), and the twin definition that
 // carries them is registry-only, never in `getAllCards()`.
 //
 // This is scoped, not vacuous: ELD is not among the vendored `data/json/` sets
@@ -433,9 +433,9 @@ describe("regression — Questing Phelddagrif is NOT legendary (PR #2047 fix)", 
         expect(offenders).toEqual([]);
     });
 
-    it("CR 712.11b — no NONMODAL back face declares a cast leg (issue #7200)", () => {
+    it("CR 712.8b — no NONMODAL back face declares a cast leg (issue #7200)", () => {
         // `manaCost` / `effects` / `targetRequirement` on a back face are what
-        // CR 712.11b's back-face CAST reads, and only a modal face is cast.
+        // CR 712.8b's back-face CAST reads, and only a modal face is cast.
         // The same codec reason as the clause above: a nonmodal face is
         // rebuilt from a content-derived id with no slot for them.
         const offenders = getAllCards()

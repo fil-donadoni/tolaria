@@ -8788,7 +8788,7 @@ function readRestrictions(
  * marker itself is read where restrictions are, in `sentenceRule`.
  */
 /**
- * CR 701.42a / 712.4a — the activated form of the meld ability, whose subject is
+ * CR 701.42a / 713.1a — the activated form of the meld ability, whose subject is
  * the source. The name is matched greedily up to the one ", exile them": a name
  * may hold a comma. The triggered and "you may pay" forms print other shapes and
  * stay refused under `MELD_CLAUSE_REASON`.

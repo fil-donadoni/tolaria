@@ -88,7 +88,7 @@ function resolveTransformTriggers(state: GameState): void {
 // Runs FIRST, before any test in this file transforms an Aang: the back-face
 // id must not yet have been registered by `transformPermanent`, so the lookup
 // below is a genuine registry MISS decoded by `maybeSynthesizeToken`.
-describe("Aang, Destined Savior — a cold decode keeps the back face's triggers alive (CR 712.8e, issue #3249)", () => {
+describe("Aang, Destined Savior — a cold decode keeps the back face's triggers alive (CR 712.6d, issue #3249)", () => {
     it("decodes the back-face id with a FIRING earthbend trigger, not the token codec's never-firing stub", () => {
         const backId = backFaceDefinitionIdOf(aang.id)!;
         const decoded = tryGetDefinition(backId)!;
@@ -177,7 +177,7 @@ describe("Aang, at the Crossroads — ETB look five, put a creature (CR 603.6a /
     });
 });
 
-describe("Aang, at the Crossroads — delayed transform (CR 603.6c / 603.7a / 701.27f / 400.7, issue #3249)", () => {
+describe("Aang, at the Crossroads — delayed transform (CR 603.6c / 603.7a / 701.27g / 400.7, issue #3249)", () => {
     function board(): GameState {
         return makeState({
             players: [
@@ -256,7 +256,7 @@ describe("Aang, at the Crossroads — delayed transform (CR 603.6c / 603.7a / 70
         expect(onBattlefield(state, "aang")!.transformed).toBeFalsy();
     });
 
-    it("CR 701.27f — two creatures leaving schedule two transforms; the second finds Aang already transformed and does nothing", () => {
+    it("CR 701.27g — two creatures leaving schedule two transforms; the second finds Aang already transformed and does nothing", () => {
         const state = board();
         leave(state, "b1");
         resolveTransformTriggers(state);
@@ -279,7 +279,7 @@ describe("Aang, at the Crossroads — delayed transform (CR 603.6c / 603.7a / 70
     });
 });
 
-describe("Aang, Destined Savior — back face (CR 712.8e / 613.1f / 701.66a, issue #3249)", () => {
+describe("Aang, Destined Savior — back face (CR 712.6d / 613.1f / 701.66a, issue #3249)", () => {
     function transformedBoard(): GameState {
         const state = makeState({
             players: [

@@ -409,7 +409,7 @@ describe("Bonecrusher Giant — 'becomes the target of a spell' (CR 603.2b)", ()
     });
 });
 
-describe("Stomp — 'Damage can't be prevented this turn' (CR 615.12 / 715.3)", () => {
+describe("Stomp — 'Damage can't be prevented this turn' (CR 615.12 / 716.3)", () => {
     /** p2's creature behind a 100-point prevention shield; p1 resolves Stomp at
      *  it as the Adventure half of the card in hand. */
     function stompBoard(): GameState {

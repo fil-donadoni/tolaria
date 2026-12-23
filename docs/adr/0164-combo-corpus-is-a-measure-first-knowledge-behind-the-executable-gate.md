@@ -16,7 +16,7 @@ because it does not scale to the catalogue target and because a fix that names
 a card moves one card. It measured the one per-combo layer that had been built
 (`comboAnnotations.ts`, a state-based boost in the evaluation) converging AWAY
 from the combo with more search, and deleted it. The combo answer it gave is a
-horizon primitive, the CR 732 loop shortcut (PRD issue #2687), still open.
+horizon primitive, the CR 733 loop shortcut (PRD issue #2687), still open.
 
 Three facts changed the question, not the answer:
 
@@ -57,7 +57,7 @@ knowledge source whose contents the Bot mostly cannot use yet.
 
 2. **It is a measure first.** The **Combo Census** assembles every entry's
    position (each piece in its zone, the mana needed, a passive opponent who
-   passes throughout — the CR 732.2a shape), lets the Bot play it out at a
+   passes throughout — the CR 733.2a shape), lets the Bot play it out at a
    fixed budget and fixed seeds, and records **Executable** (the Bot wins
    within the ply cap), **Initiated** (the root Move uses a piece, no win
    follows) or **Untouched** (no piece is ever played). A non-terminal

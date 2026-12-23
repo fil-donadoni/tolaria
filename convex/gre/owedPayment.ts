@@ -135,7 +135,7 @@ export const CAST_KEY_CENSUS: Record<keyof PendingCast, ParkClass> = {
     // implies is an ordinary mana cost and parks (or not) through `manaCost`
     // above like any other.
     overloaded: "non-park",
-    // CR 715.3 (ADR 0120) — an Adventure cast-mode marker, like `morphed`: a
+    // CR 716.3 (ADR 0120) — an Adventure cast-mode marker, like `morphed`: a
     // snapshot of a choice already made at announcement (CR 601.2b). The inset
     // half's mana cost it implies is an ordinary mana cost and parks (or not)
     // through `manaCost` above like any other.
@@ -143,7 +143,7 @@ export const CAST_KEY_CENSUS: Record<keyof PendingCast, ParkClass> = {
     // CR 709.3b — which split half was announced. Like `castAsAdventure`
     // above it rewrites the object put on the stack; it never owes a payment.
     castAsSplitHalf: "non-park",
-    // CR 712.11b — a modal back face was announced; rewrites the stack object
+    // CR 712.8b — a modal back face was announced; rewrites the stack object
     // like `castAsSplitHalf` above and never owes a payment.
     castAsModalBack: "non-park",
     /** CR 601.2 (issue #2473) — a board-state SNAPSHOT taken at announcement

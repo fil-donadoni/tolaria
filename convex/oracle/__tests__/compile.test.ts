@@ -47,9 +47,9 @@ describe("compileCard — states", () => {
         }
     });
 
-    it("an ADVENTURE layout lowers its second face into `insetSpell` (CR 715)", () => {
+    it("an ADVENTURE layout lowers its second face into `insetSpell` (CR 716)", () => {
         // ADR 0120 §5 — adventure leaves the fail-closed layout bucket because
-        // CR 715.4 keeps both faces off every zone but the stack: the front
+        // CR 716.4 keeps both faces off every zone but the stack: the front
         // face IS the card, and the inset half is one optional field on it.
         const outcome = compileCard(
             oracleCard({
@@ -78,7 +78,7 @@ describe("compileCard — states", () => {
         );
         expect(outcome.state).not.toBe("unparsed");
         if (outcome.state === "unparsed") return;
-        // The FRONT face is the card (CR 715.4).
+        // The FRONT face is the card (CR 716.4).
         expect(outcome.definition).toMatchObject({
             name: "Test Adventurer",
             types: ["Creature"],
@@ -87,7 +87,7 @@ describe("compileCard — states", () => {
             staticAbilities: ["flying"],
         });
         // …and the second face is its inset spell, with its OWN name, cost,
-        // type line and script (CR 715.2).
+        // type line and script (CR 716.2).
         expect(outcome.definition.insetSpell).toMatchObject({
             kind: "adventure",
             name: "Test Errand",
@@ -96,7 +96,7 @@ describe("compileCard — states", () => {
             subtypes: ["Adventure"],
         });
         expect(outcome.definition.insetSpell?.effects).toHaveLength(1);
-        // CR 715.3b — the inset half's characteristics are ITS own: nothing of
+        // CR 716.3b — the inset half's characteristics are ITS own: nothing of
         // the creature face leaks into it.
         expect(
             (outcome.definition.insetSpell as { staticAbilities?: unknown })

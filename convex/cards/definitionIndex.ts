@@ -47,17 +47,17 @@ export type NameEntry = readonly [nameKey: string, definitionId: string];
  *  overwhelming majority) has no key. */
 export interface DefinitionIndexLookups {
     /** The name keys a definition contributes BESIDE its own printed name:
-     *  an inset spell's alternative name (CR 715.5), a split card's half
+     *  an inset spell's alternative name (CR 716.5), a split card's half
      *  names (CR 709.4a), a modal double-faced card's back-face name and its
-     *  full `front // back` name (CR 712.19, CR 712.8a). See
+     *  full `front // back` name (CR 712.16, CR 712.6a). See
      *  {@link twinNameEntriesOf}. */
     readonly twinNames: Readonly<Record<string, readonly NameEntry[]>>;
     /** `chooseableDomainNamesOf(def)` wherever it is not just `[def.name]`
-     *  (CR 715.5 / 709.4a / 712.19). */
+     *  (CR 716.5 / 709.4a / 712.16 / 713.9). */
     readonly chooseableNames: Readonly<Record<string, readonly string[]>>;
     /** A PRINTED nonmodal back face's content-derived token id → the id of
      *  the card that declares it, for every back face carrying triggered
-     *  abilities (CR 712.8e, issue #3249). First declaring card wins. */
+     *  abilities (CR 712.6d, issue #3249). First declaring card wins. */
     readonly backFaceTriggers: Readonly<Record<string, string>>;
 }
 
@@ -107,12 +107,12 @@ export interface CompiledDefinitionIndex {
  * (`registry.ts`), so a key is emitted exactly when its twin exists — fail
  * closed: a resolvable name always names a real definition.
  *
- * - CR 715.5 / 722.5 (ADR 0120) — an adventurer's alternative name resolves
+ * - CR 716.5 / 723.5 (ADR 0120) — an adventurer's alternative name resolves
  *   to the inset TWIN: naming "Petty Theft" names the Adventure.
  * - CR 709.4a (ADR 0121) — each split half's name resolves to its half.
- * - CR 712.19 (ADR 0122) — a modal double-faced card's BACK face name
+ * - CR 712.16 (ADR 0122) — a modal double-faced card's BACK face name
  *   resolves to the back twin; its printed `front // back` spelling names the
- *   CARD, which CR 712.8a gives its front face's characteristics (issue
+ *   CARD, which CR 712.6a gives its front face's characteristics (issue
  *   #4767).
  */
 export function twinNameEntriesOf(def: CardDefinition): NameEntry[] {
@@ -139,7 +139,7 @@ export function twinNameEntriesOf(def: CardDefinition): NameEntry[] {
     return entries;
 }
 
-/** CR 712.8e — the content-derived token id of `def`'s printed NONMODAL back
+/** CR 712.6d — the content-derived token id of `def`'s printed NONMODAL back
  *  face when that face carries triggered abilities, else `undefined`: the id a
  *  transformed permanent presents, under which `registry.ts`'s token decode
  *  looks the real ability objects back up (issue #3249). */

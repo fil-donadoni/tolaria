@@ -1254,7 +1254,7 @@ function hasFlexibleActivation(
         if (activationPreconditionViolation(state, perm, ability) !== null) {
             continue;
         }
-        // CR 716.2a (issue #3234) — the class level gates. Mirrors
+        // CR 717.2a (issue #3234) — the class level gates. Mirrors
         // `enumerateAbilityMoves`: an ability this permanent's level does not
         // admit is not an option the controller holds, so it must not credit
         // the hold-priority term either.
@@ -2663,7 +2663,7 @@ function deploymentBaseFor(
  *  permanent (issue #3398).
  *
  *  An exiled card this player may still PLAY is latent material exactly like
- *  a hand card (CR 715.3d: an Adventure resolves into exile and "for as long
+ *  a hand card (CR 716.3d: an Adventure resolves into exile and "for as long
  *  as that card remains exiled, that player may play it"; the impulse and
  *  madness windows ride the same grant). It keeps its whole worth: the cost
  *  an exile cast pays is often not its mana cost, so it is not scheduled.

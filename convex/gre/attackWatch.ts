@@ -49,11 +49,11 @@ function watchedAttackers(
     );
 }
 
-/** CR 508.3a / 725 (issue #7202) — true when this declaration has `watched`
+/** CR 508.3a / 726 (issue #7202) — true when this declaration has `watched`
  *  attacking the player who is the monarch right now. The defending player is
  *  the one player not attacking (CR 506.2); an `attackTargets` entry means a
  *  planeswalker or battle is attacked instead of that player (CR 508.3a), and a
- *  game with no monarch has no one to attack as the monarch (CR 725.1). */
+ *  game with no monarch has no one to attack as the monarch (CR 726.1). */
 export function watchedCreatureAttacksMonarch(
     state: GameState,
     event: Extract<GameEvent, { type: "ATTACKERS_DECLARED" }>,

@@ -1,4 +1,4 @@
-// CR 712.11b — casting the BACK face of a modal double-faced card (issue
+// CR 712.8b — casting the BACK face of a modal double-faced card (issue
 // #7200).
 //
 // "A player casting a modal double-faced card or a copy of a modal
@@ -7,30 +7,30 @@
 // (`splitCast.ts`) and the Adventure (`adventure.ts`) announce theirs: as an
 // `alternativeCostId`, the ONE string that says which cast option was taken
 // (`gre/castPermissions.ts` names its consumers as an invariant). The front
-// face is the printed cast, untouched — CR 712.11 ("cast with its front face
+// face is the printed cast, untouched — CR 712.8 ("cast with its front face
 // up by default").
 //
 // The three subrules that make it a cast MODE rather than a price:
 //
-//   * CR 712.11c — "only the face that will be face up on the stack is
+//   * CR 712.8c — "only the face that will be face up on the stack is
 //     evaluated to determine if it can be cast." The `subject` member of
 //     `CAST_MODE_CENSUS` (`castMode.ts`), so timing, affordability and
 //     targeting all judge the back TWIN before any stack item exists.
-//   * CR 712.8f — "while a modal double-faced spell is on the stack or a modal
+//   * CR 712.6e — "while a modal double-faced spell is on the stack or a modal
 //     double-faced permanent is on the battlefield, it has only the
 //     characteristics of the face that's up." The stamp swaps the stack item's
 //     identity to the twin with the SAME markers the land play writes
 //     (`stampModalBackFace`, `gre/transform.ts`), so a permanent spell
 //     resolves onto the battlefield back face up and leaves it through the
 //     existing `revertTransform` funnel with no new code.
-//   * CR 712.8a — "in a zone other than the battlefield or stack, it has only
+//   * CR 712.6a — "in a zone other than the battlefield or stack, it has only
 //     the characteristics of its front face." A back-face spell that leaves
 //     the stack for anywhere else (it resolved as an instant or sorcery, was
 //     countered, fizzled, was bounced) reverts at the stack-departure
 //     chokepoints in `state.ts`, beside the Adventure and split reverts.
 //
 // A LAND back face offers no cast at all: CR 305.1 — a land is played, and
-// "it is never a spell" (CR 712.12, `gre/modalLandPlay.ts`).
+// "it is never a spell" (CR 712.9, `gre/modalLandPlay.ts`).
 
 import { tryGetDefinition } from "../cards";
 import {
@@ -56,7 +56,7 @@ export function modalBackCastAltCostId(def: CardDefinition): string {
     return `${MODAL_BACK_CAST_ALT_COST_PREFIX}${def.id}`;
 }
 
-/** CR 712.11b — the registered back-face twin of `def` when that face can be
+/** CR 712.8b — the registered back-face twin of `def` when that face can be
  *  CAST, else `undefined`: not a modal card, a twin that failed to hydrate, or
  *  a LAND back face (CR 305.1 — played, never a spell). */
 export function castableModalBackTwin(
@@ -80,9 +80,9 @@ export function isModalBackCastId(
     return altCostId === modalBackCastAltCostId(def!);
 }
 
-/** CR 712.11b — the synthesized cast option for `def`'s back face, or
+/** CR 712.8b — the synthesized cast option for `def`'s back face, or
  *  `undefined` for a card that has none. The cost IS the back face's own
- *  printed mana cost (CR 712.8f): an alternative cost in the CR 118.9 sense
+ *  printed mana cost (CR 712.6e): an alternative cost in the CR 118.9 sense
  *  only because the engine has one channel for "this cast announces
  *  something other than the printed spell". */
 export function modalBackCastAlternativeCost(
@@ -99,7 +99,7 @@ export function modalBackCastAlternativeCost(
     };
 }
 
-/** CR 712.11c — whether the licence a cast of `card` rides reaches its BACK
+/** CR 712.8c — whether the licence a cast of `card` rides reaches its BACK
  *  face, answered from the card alone: "only the face that will be face up on
  *  the stack is evaluated to determine if it can be cast."
  *
@@ -130,7 +130,7 @@ export function modalBackCastLicensedInZone(card: CardInstanceState): boolean {
  *  entry point `independentCastOptionsFor` (`castMode.ts`) reads, mirroring
  *  `splitCastOptionsFor`.
  *
- *  `licensed` is CR 712.11c's answer for the licence this cast rides: passed
+ *  `licensed` is CR 712.8c's answer for the licence this cast rides: passed
  *  by every surface that knows it (`modalBackCastLicensed`), else read off the
  *  card alone ({@link modalBackCastLicensedInZone}). Withholding the option
  *  where the licence does not reach the back face keeps every offering
@@ -148,7 +148,7 @@ export function modalBackCastOptionsFor(
     return alt ? [alt] : [];
 }
 
-/** CR 712.8f — "while a modal double-faced spell is on the stack … it has
+/** CR 712.6e — "while a modal double-faced spell is on the stack … it has
  *  only the characteristics of the face that's up." Stamps the back-face
  *  identity onto the freshly-built stack item. Idempotent, like every census
  *  stamper: an item already showing a face is left alone. */
@@ -160,7 +160,7 @@ export function castAsModalBack(
     stampModalBackFace(state, item);
 }
 
-/** CR 712.8a — the spell leaves the stack for a zone other than the
+/** CR 712.6a — the spell leaves the stack for a zone other than the
  *  battlefield, so it has only its FRONT face's characteristics again.
  *  State-free, like `revertSplitIdentity`, because it runs at
  *  `resetStackTransientState`: on the stack the object carries no overlays,

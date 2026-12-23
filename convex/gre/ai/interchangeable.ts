@@ -330,7 +330,7 @@ export function mapMoveCardRefs(
                     attackerId: one(a.attackerId),
                 })),
             };
-        // CR 732.2a — a loop's steps name the instances ONE repetition walks
+        // CR 733.2a — a loop's steps name the instances ONE repetition walks
         // (the source, a target that untaps it); two loops on look-alike
         // pieces are kept apart rather than proved interchangeable.
         case "repeat-loop":

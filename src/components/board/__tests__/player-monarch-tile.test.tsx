@@ -1,4 +1,4 @@
-// The Monarch designation UI (CR 725, issue #1199 / #1305). The monarch moved
+// The Monarch designation UI (CR 726, issue #1199 / #1305). The monarch moved
 // off the nameplate crown badge to an emblem-style marker-card tile beside the
 // piles. These tests drive it THROUGH the real reducer (useGameContext) per the
 // frontend wiring rule: `monarchId` is provided via GameContext exactly as
@@ -51,7 +51,7 @@ function renderTile(player: Player, monarchId?: string) {
 
 beforeEach(() => cleanup());
 
-describe("PlayerMonarchTile (state-designation UI, CR 725, issue #1305)", () => {
+describe("PlayerMonarchTile (state-designation UI, CR 726, issue #1305)", () => {
     it("renders the Monarch marker art for the player who holds the designation", () => {
         const me = makePlayer("me");
         renderTile(me, "me");

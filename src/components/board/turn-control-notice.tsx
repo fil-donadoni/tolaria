@@ -1,4 +1,4 @@
-// Turn Control notice (CR 723, ADR 0181, issue #8446).
+// Turn Control notice (CR 724, ADR 0181, issue #8446).
 //
 // While one player controls another's turn, both boards say so: the
 // controller is acting for two seats, and the controlled player is watching a

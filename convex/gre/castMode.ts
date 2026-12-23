@@ -111,7 +111,7 @@ type CastModeRow = {
      *  `AlternativeCost`. The two agree so long as ids are unique per card,
      *  which `castModeIdsAreUnambiguous` below is what keeps true. */
     idOf: (def: CardDefinition | undefined) => string | undefined;
-    /** CR 715.3a (ADR 0120 §3) — the definition whose characteristics decide
+    /** CR 716.3a (ADR 0120 §3) — the definition whose characteristics decide
      *  whether this cast can HAPPEN: "when casting an adventurer card as an
      *  Adventure, only the alternative characteristics are evaluated to see if
      *  it can be cast."
@@ -218,13 +218,13 @@ const CAST_MODE_CENSUS: Record<CastMode, CastModeRow> = {
             item.overloaded = true;
         },
     },
-    // CR 715.3b — "while on the stack as an Adventure, the spell has only its
+    // CR 716.3b — "while on the stack as an Adventure, the spell has only its
     // ALTERNATIVE characteristics." The one row whose `subject` is not the
     // identity: the twin definition registered at hydration IS the object being
-    // announced, so timing (CR 715.3a — an Instant printed on a creature card),
+    // announced, so timing (CR 716.3a — an Instant printed on a creature card),
     // affordability and targeting are all judged against it. `stamp` then swaps
     // the stack item's identity to that same twin and retains the front id for
-    // the CR 715.4 revert.
+    // the CR 716.4 revert.
     adventure: {
         idOf: (def) =>
             castableInsetKind(def) === "adventure"
@@ -262,10 +262,10 @@ const CAST_MODE_CENSUS: Record<CastMode, CastModeRow> = {
         subject: (def) => splitTwin(def, "fused") ?? def,
         stamp: (_state, item) => castAsSplitHalf(item, "fused"),
     },
-    // CR 712.11c / 712.8f (issue #7200) — "only the face that will be face up
+    // CR 712.8c / 712.6e (issue #7200) — "only the face that will be face up
     // on the stack is evaluated to determine if it can be cast", and on the
     // stack the spell "has only the characteristics of the face that's up".
-    // The front face needs no row: it is the printed cast (CR 712.11).
+    // The front face needs no row: it is the printed cast (CR 712.8).
     "modal-back": {
         idOf: (def) =>
             castableModalBackTwin(def)
@@ -276,7 +276,7 @@ const CAST_MODE_CENSUS: Record<CastMode, CastModeRow> = {
     },
 };
 
-/** CR 715.3 / 709.3 / 712.11b — every cast option on `card` that is a
+/** CR 716.3 / 709.3 / 712.8b — every cast option on `card` that is a
  *  DIFFERENT SPELL rather than a different price for the printed one: the
  *  Adventure (one), a split card's two halves and a modal double-faced card's
  *  back face.
@@ -289,7 +289,7 @@ const CAST_MODE_CENSUS: Record<CastMode, CastModeRow> = {
  *  other cast mode — bestow, morph, dash, evoke, overload — casts the printed
  *  card for a different price and rides the printed conjunction.
  *
- *  Instance-level, because Adventure's own withdrawal is (CR 715.3d — "it
+ *  Instance-level, because Adventure's own withdrawal is (CR 716.3d — "it
  *  can't be cast as an Adventure this way", carried on the exiled instance).
  *  Callers: the "cast" legality gate (`rules.ts`), `enumerateCastMoves`
  *  (`moves.ts`), `announceCast` (`game.ts`) and the client picker. A surface
@@ -297,11 +297,11 @@ const CAST_MODE_CENSUS: Record<CastMode, CastModeRow> = {
  *  three sites out of four. */
 export function independentCastOptionsFor(
     card: CardInstanceState,
-    /** CR 712.11c — whether the licence this cast rides reaches a modal
+    /** CR 712.8c — whether the licence this cast rides reaches a modal
      *  card's back face (`modalBackCastLicensed`, `castCost.ts`). Omitted =
      *  read off the card alone (`modalBackCastLicensedInZone`). */
     modalBackLicensed?: boolean,
-    /** CR 715.3d — the state and caster, so the restriction binds only a cast
+    /** CR 716.3d — the state and caster, so the restriction binds only a cast
      *  under the grant it rides (`adventureCastOptionFor`). */
     exileCaster?: { state: GameState; casterId: string }
 ): AlternativeCost[] {
@@ -312,7 +312,7 @@ export function independentCastOptionsFor(
     );
 }
 
-/** CR 709.3 / 712.11b — `true` when `alternativeCostId` names WHICH face of
+/** CR 709.3 / 712.8b — `true` when `alternativeCostId` names WHICH face of
  *  the card is cast (a split half, a modal double-faced card's back face)
  *  rather than a price for it. Such an announcement rides the alternative-cost
  *  channel only because that channel is how a cast says what it is: "a player
@@ -332,7 +332,7 @@ export function isFaceChoiceCastId(
     );
 }
 
-/** CR 709.3b / 712.8f / 715.3b — the `CastModeMarkers` an announcement of a
+/** CR 709.3b / 712.6e / 716.3b — the `CastModeMarkers` an announcement of a
  *  face carries, for a commit that holds the id rather than the resolved
  *  alternative cost (the cast made during resolution, CR 608.2g). Empty for a
  *  printed cast. */
@@ -366,7 +366,7 @@ export function castFaceMarkers(
  *    Effects that allow you to cast a spell for an alternative cost or without
  *    paying its mana cost may allow you to apply those to the Adventure."
  *
- *  The price is then the Adventure's own: CR 715.3b, "while on the stack as an
+ *  The price is then the Adventure's own: CR 716.3b, "while on the stack as an
  *  Adventure, the spell has only its alternative characteristics". A morph
  *  cast stays out: CR 702.37c, "this follows the rules for paying alternative
  *  costs". */
@@ -457,7 +457,7 @@ export function applyCastModeCharacteristics(
     CAST_MODE_CENSUS[mode].stamp(state, stackItem);
 }
 
-/** CR 715.3a / 601.2b (ADR 0120 §3) — THE cast SUBJECT: the definition whose
+/** CR 716.3a / 601.2b (ADR 0120 §3) — THE cast SUBJECT: the definition whose
  *  characteristics decide whether the cast `alternativeCostId` announces can
  *  happen at all.
  *
@@ -479,7 +479,7 @@ export function castSubjectDefinition(
     return mode ? CAST_MODE_CENSUS[mode].subject(def) : def;
 }
 
-/** CR 709.3a / 712.11c / 715.3a — the card types of every spell `def` can be
+/** CR 709.3a / 712.8c / 716.3a — the card types of every spell `def` can be
  *  cast as: the printed card (unless it is a split card, which has no printed
  *  cast) and each face choice (an Adventure, a split half, a modal back face),
  *  one list per face. Definition-level: whether the caster can legally cast a

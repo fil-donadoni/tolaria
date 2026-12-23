@@ -49,7 +49,7 @@ const STATE = {
 
 const REQ = { id: 7, state: STATE, botId: "u1-p2", seed: 1 };
 
-describe("handleBrainRequest under Turn Control (CR 723.5, ADR 0181)", () => {
+describe("handleBrainRequest under Turn Control (CR 724.5, ADR 0181)", () => {
     // The human's turn, controlled by the Bot: the window is the HUMAN seat's.
     const CONTROLLED = {
         ...STATE,

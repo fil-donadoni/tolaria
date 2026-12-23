@@ -7,7 +7,7 @@ import { setMotionPreference } from "~/lib/motion-allowed";
 import { setEffectsPreference } from "~/lib/effects-allowed";
 
 /**
- * Renders nothing. Publishes the signed-in user's Settings (issue #2595) to
+ * Renders nothing. Publishes the signed-in user's Settings to
  * the two mechanisms their consumers read:
  *  - density/motion/effects onto `<html>` as `[data-density]`/`[data-motion]`/
  *    `[data-effects]` — the

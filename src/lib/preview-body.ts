@@ -102,7 +102,7 @@ export { computeEngineViewBadge, type EngineViewBadge };
 // derivation feeds both the CURRENT face (presented identity, live instance)
 // and the ORIGINAL face of a copy (printed identity, no instance overrides —
 // CR 707.2). See the copy-card-preview design (#-copy-preview).
-/** CR 715.2 / 722.2 (issue #3303) — the OTHER half of a two-part card frame,
+/** CR 716.2 / 723.2 (issue #3303) — the OTHER half of a two-part card frame,
  *  rendered as a subordinate section of the SAME face.
  *
  *  Never a second face: the twin carries the parent's `imagePrintId` (the art
@@ -112,10 +112,10 @@ export { computeEngineViewBadge, type EngineViewBadge };
  *
  *  Populated in BOTH directions. Previewing the adventurer card, this is its
  *  Adventure; previewing the Adventure on the stack (def id
- *  `${parentId}#adventure`), this is the card half — CR 715.3b makes the twin's
+ *  `${parentId}#adventure`), this is the card half — CR 716.3b makes the twin's
  *  own characteristics the only real ones, and rendering the other half is what
  *  tells the player which of the two is on the stack. Shown in EVERY zone: the
- *  inset text is PRINTED text, and CR 715.2a keeps "has an Adventure" true for
+ *  inset text is PRINTED text, and CR 716.2a keeps "has an Adventure" true for
  *  a card in a graveyard. `label` is what stops the section reading as a live
  *  characteristic, the discipline `abilitiesStripped` already applies. */
 export type PreviewInsetHalf = {
@@ -132,33 +132,33 @@ export type PreviewInsetHalf = {
     oracleParagraphs: string[];
 };
 
-/** CR 712.1 / 712.8a (issue #3552) — the BACK face of a double-faced card
+/** CR 712.1 / 712.6a (issue #3552) — the BACK face of a double-faced card
  *  that is not showing it, rendered as a subordinate section of the front face.
  *
  *  Outside the battlefield and the stack a double-faced card has only its
- *  front face's characteristics (CR 712.8a), so the front stays the face the
+ *  front face's characteristics (CR 712.6a), so the front stays the face the
  *  preview is ABOUT; this section is printed text, labelled so it never reads
  *  as a live characteristic — the same discipline {@link PreviewInsetHalf}
  *  keeps. Both kinds (nonmodal transform, modal) produce the identical shape:
  *  they differ in the door that turns the face up, not in what a player needs
- *  to read before walking through it (CR 712.11b / 712.12).
+ *  to read before walking through it (CR 712.8b / 712.9).
  *
  *  Issue #9959 — the same section serves the opposite direction: an object
  *  with its BACK face up (a transformed permanent, a modal permanent on the
- *  battlefield, a modal spell cast as its back face, CR 712.8e / 712.8f)
+ *  battlefield, a modal spell cast as its back face, CR 712.6d / 712.6e)
  *  prints its FRONT face as the labelled subordinate section, so both faces
  *  are readable whichever one is up. Unlike the inset half it carries its
  *  own ART: the two faces of a double-faced printing are different pictures,
  *  served from the same Scryfall id under the `front/` / `back/` path. */
 export type PreviewOtherFaceHalf = {
     /** Which face this section prints: the BACK of a card showing its front,
-     *  or the FRONT of a card showing its back (CR 712.8e / 712.8f). */
+     *  or the FRONT of a card showing its back (CR 712.6d / 712.6e). */
     face: "front" | "back";
     /** The section heading — states which face this is and that the card HAS
      *  it. */
     label: string;
     name: string;
-    /** Always null for every printed back face today (CR 712.8f leaves the
+    /** Always null for every printed back face today (CR 712.6e leaves the
      *  front's cost behind); kept so a face that did print one would show it. */
     manaCost: string | null;
     typeLine: string;
@@ -469,7 +469,7 @@ export type PreviewBodyContent = {
      *  happened in. Absent out of game (deck builder, Draft Lab) and for a
      *  face with no game context at all. */
     engineReportGameId?: string | null;
-    /** CR 715.2 / 722.2 — the other half of a two-part card frame, or null for
+    /** CR 716.2 / 723.2 — the other half of a two-part card frame, or null for
      *  every ordinary card. Optional (not merely nullable) so hand-built
      *  `PreviewBodyContent` fixtures predating the field keep compiling. */
     insetHalf?: PreviewInsetHalf | null;
@@ -539,7 +539,7 @@ function buildOtherFaceHalf(
         label: BACK_FACE_HALF_LABEL,
         characteristics,
         imageId: resolveBackFaceImageId(defId),
-        // CR 712.4 (ADR 0161) — a meld card's combined back face is a Scryfall
+        // CR 713.1 (ADR 0161) — a meld card's combined back face is a Scryfall
         // card of its OWN, single-faced: its art is that print's FRONT image.
         imageFace: isMeldCard(def) ? "front" : "back",
         capabilities: isModalDoubleFaced(def)
@@ -655,7 +655,7 @@ function buildInsetHalf(defId: string): PreviewInsetHalf | null {
         };
     }
     // The twin direction: this face IS the inset spell, so the other half is
-    // the parent card's normal characteristics (CR 715.4).
+    // the parent card's normal characteristics (CR 716.4).
     const parentId = parentIdOfInsetSpell(defId);
     if (!parentId) return null;
     const parent = tryGetDefinition(parentId);

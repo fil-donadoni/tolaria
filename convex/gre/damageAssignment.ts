@@ -226,7 +226,7 @@ export function assignableDamageTargetsForSource(
 /** Is `sourceId`'s recorded combat-damage assignment COMPLETE (CR 510.1a/e)?
  *
  * `bun run cr 510.1e`: an illegal total assignment "returns to the moment
- * before that player began to assign combat damage" (CR 733) — the mutation
+ * before that player began to assign combat damage" (CR 734) — the mutation
  * throws and leaves state untouched, which is that rewind's effect without
  * needing rewind machinery of its own (no state was written yet to undo).
  *

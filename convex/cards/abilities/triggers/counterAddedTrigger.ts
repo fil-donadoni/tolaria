@@ -87,7 +87,7 @@ export interface CounterAddedTriggerArgs {
     /** DSL-first alternative to `resolve` (ADR 0045): the resolution effect as
      *  a declarative Effect Script, executed by the interpreter through the
      *  same path as every other trigger-site script. A chapter ability
-     *  (CR 714.2, ADR 0078) always uses this leg — its effect never needs to
+     *  (CR 715.2, ADR 0078) always uses this leg — its effect never needs to
      *  inspect the firing event. Mutually exclusive with `resolve`. */
     effects?: EffectOp[];
 }

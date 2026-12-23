@@ -204,7 +204,7 @@ const HOST_LEAVES_HEADS: ReadonlySet<string> = new Set([
 /** Whether a triggered site fires again while the card stays in play: it
  *  works there — or its other half does, past its arrival ("enters or
  *  attacks") — its head is no one-time event, and it is no Saga chapter,
- *  which fires as its lore counters cross its number (CR 714.2b). A trigger
+ *  which fires as its lore counters cross its number (CR 715.2b). A trigger
  *  with no head is not read. */
 function repeatsInPlay(
     site: ScriptedSite,

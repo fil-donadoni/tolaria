@@ -327,7 +327,7 @@ export type EvalWeights = {
      *  `rolloutProbeCandidates`): `1` ranks, between candidates of one move
      *  kind, the one announcing fewer misdirected targets first — a harmful
      *  slot at, or a beneficial slot away from, the mover's Acting Player
-     *  (`actingPlayerFor`, CR 723.5) — before enumeration order. `0` is
+     *  (`actingPlayerFor`, CR 724.5) — before enumeration order. `0` is
      *  production: enumeration order alone, ADR 0184. An off-by-default
      *  measurement arm (`rollout-probe-target-sign`), never fitted. */
     rolloutProbeTargetSign: number;

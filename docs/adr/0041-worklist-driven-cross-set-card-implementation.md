@@ -102,15 +102,15 @@ exists to diff against, so semantic judgment is required). Output per worklist i
 - **out-of-scope** — cards whose **layout** isn't modeled (transform/MDFC/split/
   meld/flip) or otherwise deferred. No stub; listed in the coverage report
   with a reason; one **`ready-for-human`** issue per layout (schema-level work).
-  **Adventure left this bucket** ([ADR 0120][adr-0120], issue #3223): CR 715.4 puts
+  **Adventure left this bucket** ([ADR 0120][adr-0120], issue #3223): CR 716.4 puts
   the alternative characteristics on the stack and nowhere else, so an adventurer
   card is a cast option over an **Inset Spell**, not schema-level layout work. The
-  same reading covers preparation cards (CR 722). **Split cards left it in part**
+  same reading covers preparation cards (CR 723). **Split cards left it in part**
   ([ADR 0121][adr-0121], issue #3224): CR 709.4's combined characteristics are
   DERIVED from the two halves, so an instant/sorcery split card is one
   definition with two registered half twins. A **permanent** split card
   (CR 709.5 — every Room) stays here. **Modal double-faced cards left it**
-  ([ADR 0122][adr-0122], issue #3226): CR 712.8a leaves only the front face
+  ([ADR 0122][adr-0122], issue #3226): CR 712.6a leaves only the front face
   outside the battlefield and the stack, so the card is a flat definition plus a
   registered back twin reached by a play-time choice. Meld and flip stay here.
 

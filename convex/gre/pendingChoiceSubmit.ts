@@ -576,7 +576,7 @@ function submitLandEntryNow(state: GameState, args: SubmitLandEntryArgs): void {
         // `head` before the shift above; without it the finalizer cannot find
         // a land suspended in exile or a graveyard.
         head.landSourceZone,
-        // CR 712.12 — the face the play chose, read off the same choice for
+        // CR 712.9 — the face the play chose, read off the same choice for
         // the same reason: the entry has to finish on the face the player
         // named, and a `land // land` pathway has two legal answers.
         head.landEntryFace,
@@ -636,7 +636,7 @@ function nameRestrictionError(head: PendingChoice): string {
     }
 }
 
-/** CR 712.4b — the stand-in for the combined back face of the meld pair whose
+/** CR 713.1b — the stand-in for the combined back face of the meld pair whose
  *  front card is `frontId`. */
 function meldBackStandInOf(frontId: string): CardDefinition | null {
     const front = tryGetDefinition(frontId);
@@ -663,7 +663,7 @@ export function asEntersNameFilter(
     return owed?.kind === "name" ? owed.filter : undefined;
 }
 
-/** CR 709.4a / 712.19 — `true` when `name` is ONE name of `def`, never a
+/** CR 709.4a / 712.16 — `true` when `name` is ONE name of `def`, never a
  *  combined spelling. `tryGetCardByName` resolves two lookup-only keys a player
  *  may not choose: a split card's `left // right` (to the parent, whose own
  *  name is that combination) and a modal double-faced card's `front // back`
@@ -725,7 +725,7 @@ function resolveNameChoice(
     const filter = asEntersNameFilter(state, head);
     let def: CardDefinition | null = null;
     if (indexed.kind === "meld-back") {
-        // CR 712.19 — choosable, though it names no card (CR 712.4b): the
+        // CR 713.9 — choosable, though it names no card (CR 713.1b): the
         // restriction and filter read the combined face's own types.
         def = meldBackStandInOf(indexed.id);
         if (!def) return { error: "Not a recognized card name" };
@@ -760,7 +760,7 @@ function resolveNameChoice(
             : indexed.kind === "printed" && indexed.chooseable;
     if (!chooseable) {
         return {
-            error: "Choose one of the card's two names, not both (CR 709.4a / 712.19)",
+            error: "Choose one of the card's two names, not both (CR 709.4a / 712.16)",
         };
     }
     // CR 201.4a (issue #1085 / #2713) — "a card name with certain

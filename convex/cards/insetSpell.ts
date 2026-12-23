@@ -1,7 +1,7 @@
-// CR 715 / 722 — the INSET SPELL, as a registered TWIN `CardDefinition`
+// CR 716 / 723 — the INSET SPELL, as a registered TWIN `CardDefinition`
 // (ADR 0120).
 //
-// An adventurer card prints two sets of characteristics, and CR 715.4 is what
+// An adventurer card prints two sets of characteristics, and CR 716.4 is what
 // makes that cheap to model: "in every zone except the stack, and while on the
 // stack not as an Adventure, an adventurer card has only its NORMAL
 // characteristics." No zone ever shows two faces at once, so nothing that
@@ -9,15 +9,15 @@
 // this is not layout work, and there is no `faces[]` schema.
 //
 // What DOES need an object is the half itself: the spell on the stack while it
-// is an Adventure (CR 715.3b — "the spell has only its alternative
-// characteristics"), and CR 722.3c's exiled copy, "which has only the
+// is an Adventure (CR 716.3b — "the spell has only its alternative
+// characteristics"), and CR 723.3c's exiled copy, "which has only the
 // characteristics of that permanent's prepare spell" as its NORMAL ones. Both
 // are definitions. So the half is built into a real `CardDefinition` under the
 // derived id `${parentId}#${kind}` and registered in the id-resolvable registry
 // Map (`registry.ts`) that tokens and transform back faces already live in —
 // and NOT in `catalogue.ts`'s enumerable `allCards`, which deck legality, the
 // Limited pool and the card index read. Resolvable everywhere; invisible to
-// every enumerator (CR 715.2c — one card is one card).
+// every enumerator (CR 716.2c — one card is one card).
 //
 // The rejected alternative — a nested half read through at ~20 sites (`if it is
 // an Adventure, read def.insetSpell instead`) — is recorded in ADR 0120 §2:
@@ -48,26 +48,26 @@ export const INSET_SPELL_ID_SEPARATOR = TWIN_ID_SEPARATOR;
 /** Per-kind facts the rest of the engine keys on. `Record<InsetSpellKind, …>`
  *  is the guard ADR 0120 §1 asks for: a second kind cannot be added to the
  *  union without answering, here, whether the PARENT offers a cast option for
- *  it — CR 715.3 says yes for an Adventure, CR 722.3 says never for a prepare
+ *  it — CR 716.3 says yes for an Adventure, CR 723.3 says never for a prepare
  *  spell. A surface that asks "may this be cast?" reads this table rather than
  *  string-matching the kind. */
 export const INSET_SPELL_KINDS: Record<
     InsetSpellKind,
     {
-        /** CR 715.3 vs CR 722.3 — whether playing the parent card offers the
+        /** CR 716.3 vs CR 723.3 — whether playing the parent card offers the
          *  choice of casting the inset half. */
         castableFromParent: boolean;
-        /** What the RULES call the inset frame's half (CR 715.2a "Adventure",
-         *  CR 722.2a "prepare spell") — the label a surface prints when it
+        /** What the RULES call the inset frame's half (CR 716.2a "Adventure",
+         *  CR 723.2a "prepare spell") — the label a surface prints when it
          *  names that half. Here rather than at the surface for the same reason
          *  `castableFromParent` is: a kind added to the union must answer it,
          *  and a `kind === "adventure"` literal in a component is exactly the
          *  drift this table exists to prevent (PR #3302 review finding 6). */
         insetLabel: string;
-        /** What the rules call the CARD carrying that inset frame (CR 715.1
-         *  "adventurer card", CR 722.1 "preparation card") — the label a
+        /** What the rules call the CARD carrying that inset frame (CR 716.1
+         *  "adventurer card", CR 723.1 "preparation card") — the label a
          *  surface prints when it names the OTHER half, i.e. when the object
-         *  being described is the inset spell itself (CR 715.3b). */
+         *  being described is the inset spell itself (CR 716.3b). */
         cardLabel: string;
     }
 > = {
@@ -101,7 +101,7 @@ export function insetSpellDefinitionId(
  *  `isTwinDefinitionId` (`cards/twinId.ts`) is the one to call from new code. */
 export const isInsetSpellDefinitionId = isTwinDefinitionId;
 
-/** CR 715.4 — the id of the card a twin id belongs to, i.e. the identity the
+/** CR 716.4 — the id of the card a twin id belongs to, i.e. the identity the
  *  object reverts to the moment it stops being on the stack as an Adventure.
  *  `undefined` for an ordinary card id. */
 export const parentIdOfInsetSpell = parentIdOfTwin;
@@ -113,7 +113,7 @@ export const parentIdOfInsetSpell = parentIdOfTwin;
  *  hydration, and nothing calls it on a hot path — every later reader resolves
  *  the twin through `tryGetDefinition` like any other card.
  *
- *  What the twin does NOT inherit is as load-bearing as what it does. CR 715.3b
+ *  What the twin does NOT inherit is as load-bearing as what it does. CR 716.3b
  *  — "while on the stack as an Adventure, the spell has only its ALTERNATIVE
  *  characteristics" — so the parent's keywords, statics, triggers, activated
  *  abilities, P/T and alternative costs are all absent by construction: the
@@ -137,7 +137,7 @@ export function insetSpellTwinDefinition(
         ...(inset.targetRequirement
             ? { targetRequirement: inset.targetRequirement }
             : {}),
-        // CR 715.2c / 111.1 — one card is one card, and one card is one
+        // CR 716.2c / 111.1 — one card is one card, and one card is one
         // PRINTING: the inset half has no illustration of its own, so its art
         // is the adventurer card's. `?? parent.id` is the load-bearing half —
         // a hand-written card's `id` IS its home printing's Scryfall id and
@@ -150,9 +150,9 @@ export function insetSpellTwinDefinition(
     };
 }
 
-/** CR 715.3 vs CR 722.3 — the inset kind `def` declares, but ONLY when the
+/** CR 716.3 vs CR 723.3 — the inset kind `def` declares, but ONLY when the
  *  parent may cast it. `undefined` for a card with no inset spell and for one
- *  whose kind can never be cast from the parent (a prepare spell, CR 722.3).
+ *  whose kind can never be cast from the parent (a prepare spell, CR 723.3).
  *
  *  THE castability authority, and the reason {@link INSET_SPELL_KINDS} is a
  *  `Record` rather than prose: every surface that offers or accepts an inset
@@ -169,7 +169,7 @@ export function castableInsetKind(
     return INSET_SPELL_KINDS[kind].castableFromParent ? kind : undefined;
 }
 
-/** CR 715.2a — "if an effect refers to a card, spell, or permanent that 'has an
+/** CR 716.2a — "if an effect refers to a card, spell, or permanent that 'has an
  *  Adventure', it refers to an object that has the alternative characteristics
  *  of an Adventure spell, EVEN IF the object currently doesn't use them."
  *
@@ -178,14 +178,14 @@ export function castableInsetKind(
  *  3/1 Faerie.
  *
  *  A question about the KIND, deliberately NOT routed through
- *  {@link castableInsetKind}: 715.2a is about what the object HAS, and stays
+ *  {@link castableInsetKind}: 716.2a is about what the object HAS, and stays
  *  true for a half that could never be cast from the parent at all. Castability
  *  is the other predicate's job. */
 export function hasAdventure(def: CardDefinition | undefined): boolean {
     return def?.insetSpell?.kind === "adventure";
 }
 
-/** @deprecated CR 715.5 — the inset half's contribution to the name-choice
+/** @deprecated CR 716.5 — the inset half's contribution to the name-choice
  *  domain. Superseded by `chooseableNamesOf` (`cards/cardNames.ts`), which
  *  answers for CR 709.4a's split card too; kept as an alias because this
  *  module's own history named it. */

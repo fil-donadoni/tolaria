@@ -24,7 +24,7 @@ function isSyntheticCardId(cardId: string): boolean {
  *
  *  For printed cards: returns the same id (each printing has its own
  *  Scryfall id). For a SYNTHETIC id ({@link isSyntheticCardId}) — a token
- *  (CR 111, 707.1), an inset spell's twin (CR 715.2c) — returns the def's
+ *  (CR 111, 707.1), an inset spell's twin (CR 716.2c) — returns the def's
  *  `imagePrintId` when one is declared (The Hive's Wasp from 10E; an
  *  adventurer card's own printing) and `null` otherwise so the caller can fall
  *  back to an in-app placeholder.

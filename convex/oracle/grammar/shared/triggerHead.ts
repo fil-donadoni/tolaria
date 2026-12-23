@@ -74,7 +74,7 @@ export const TRIGGER_HEAD = "trigger head";
 // CR 603.8 — "when <self>'s power is N or greater" (state trigger).
 const POWER_REACHED = /^when (.+)'s power is (\d+) or greater$/i;
 
-// CR 716.2a — the level a bar sets is printed on it, so the head names a number
+// CR 717.2a — the level a bar sets is printed on it, so the head names a number
 // and `compile.ts` holds it to the section it is printed in.
 const CLASS_LEVEL_GAINED = /^when this class becomes level (\d+)$/i;
 
@@ -659,7 +659,7 @@ export type TriggerHeadIR =
               | ControlsNoneAndEmptyHandIR
               | ChosenColorNotMostCommonIR;
       }
-    /** CR 716.2a — "when this Class becomes level N". */
+    /** CR 717.2a — "when this Class becomes level N". */
     | { readonly kind: "class-level-gained"; readonly level: number }
     /** CR 603.6a — "at the beginning of [your/each] <step>". */
     | {
@@ -1648,7 +1648,7 @@ export const SELF_HEADS: readonly {
         tail: " becomes monstrous",
         ir: { kind: "became-monstrous" },
     },
-    // CR 701.27e — the source transformed and has the named characteristic
+    // CR 701.27f — the source transformed and has the named characteristic
     // right after. `{self}` names the face now up, and only that face carries
     // the ability, so the two openers read the same event (CR 603.1).
     {
@@ -1835,7 +1835,7 @@ export function headPronounReferent(
         // CR 701.37a — the permanent that became monstrous is the source.
         case "became-monstrous":
             return "source";
-        // CR 701.27e — the permanent that transformed is the source itself.
+        // CR 701.27f — the permanent that transformed is the source itself.
         case "transforms":
             return "source";
         // CR 709.5h — the head names the Room, but a door's body says "this
@@ -1922,7 +1922,7 @@ export function headPronounReferent(
         // CR 603.8 — the state belongs to the source itself.
         case "power-reached":
             return "source";
-        // CR 716.2a — so does the level.
+        // CR 717.2a — so does the level.
         case "class-level-gained":
             return "source";
         // CR 122.1 — the counters were removed from the source itself.

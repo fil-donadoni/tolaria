@@ -1,4 +1,4 @@
-// The compiler's MELD layout (CR 712.4 / 712.4a / 712.4b / 701.42, issue
+// The compiler's MELD layout (CR 713.1 / 713.1a / 713.1b / 701.42, issue
 // #7581).
 //
 // Scryfall reports a meld pair as THREE rows — two front cards and the
@@ -45,7 +45,7 @@ function meldRow(
     };
 }
 
-/** The holder: the card whose ability exiles both and melds them (CR 712.4a). */
+/** The holder: the card whose ability exiles both and melds them (CR 713.1a). */
 const HOLDER = meldRow(1, {
     name: "Quiet Keeper",
     manaCost: "{2}{W}",
@@ -66,7 +66,7 @@ const PARTNER = meldRow(2, {
     toughness: "1",
 });
 
-/** The combined back face (CR 712.4b): no mana cost of its own. */
+/** The combined back face (CR 713.1b): no mana cost of its own. */
 const RESULT = meldRow(3, {
     name: "Quiet Colossus",
     manaCost: "",
@@ -97,7 +97,7 @@ const reasonsOf = (card: OracleCard): string[] => {
         : [`(${outcome.state})`];
 };
 
-describe("CR 712.4a — withMeldPairs resolves the pair from the meld ability's text", () => {
+describe("CR 713.1a — withMeldPairs resolves the pair from the meld ability's text", () => {
     const paired = withMeldPairs([NORMAL, HOLDER, PARTNER, RESULT]);
 
     it("stamps the combined back face on BOTH front cards", () => {
@@ -191,7 +191,7 @@ describe("CR 712.4a — withMeldPairs resolves the pair from the meld ability's 
     });
 });
 
-describe("CR 712.4 — a meld front card is ADMITTED with a meld back face", () => {
+describe("CR 713.1 — a meld front card is ADMITTED with a meld back face", () => {
     const partner = byName(
         withMeldPairs([HOLDER, PARTNER, RESULT]),
         "Quiet Warden"
@@ -238,7 +238,7 @@ describe("CR 712.4 — a meld front card is ADMITTED with a meld back face", () 
     });
 });
 
-describe("CR 712.4 — refused meld rows, each under its own key", () => {
+describe("CR 713.1 — refused meld rows, each under its own key", () => {
     const paired = withMeldPairs([HOLDER, PARTNER, RESULT]);
 
     it("reads the activated meld ability as the one atomic meld Op (CR 701.42a)", () => {
@@ -277,7 +277,7 @@ describe("CR 712.4 — refused meld rows, each under its own key", () => {
         expect(outcome.state).toBe("unparsed");
     });
 
-    it("refuses the combined back face as a card (CR 712.4b)", () => {
+    it("refuses the combined back face as a card (CR 713.1b)", () => {
         expect(reasonsOf(byName(paired, "Quiet Colossus"))).toEqual([
             MELD_RESULT_REASON,
         ]);

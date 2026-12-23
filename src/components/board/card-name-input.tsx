@@ -28,15 +28,15 @@ export default function CardNameInput({
     // SERVER, where every definition is resident.
     // The whole implemented registry is the candidate set (CR 202.3 — name ANY
     // card; here, any card we model), PLUS every inset spell's alternative name
-    // (CR 715.5 — "if … the player wants to choose an adventurer card's
+    // (CR 716.5 — "if … the player wants to choose an adventurer card's
     // alternative name, the player may do so"). `getChooseableCardNames` is the
     // choice DOMAIN and is deliberately wider than the enumerated populations
-    // deck legality and the card index read (CR 715.2c). Computed once the
+    // deck legality and the card index read (CR 716.2c). Computed once the
     // compiled names are in.
     const names = useCompiledIndex();
     const allNames = useMemo(
         // A meld pair's combined name is declared by both front cards
-        // (CR 712.4, 712.19); the list offers it once.
+        // (CR 713.1, 713.9); the list offers it once.
         () => (names.ready ? [...new Set(getChooseableCardNames())] : []),
         [names.ready]
     );

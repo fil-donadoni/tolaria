@@ -243,7 +243,7 @@ export default function CardPreviewFace({
                     capabilities={capabilities}
                     compact={compactEngineView}
                 />
-                {/* CR 715.2 / 722.2 — the other half of a two-part card frame
+                {/* CR 716.2 / 723.2 — the other half of a two-part card frame
                     (`Adventure` / `Adventurer card`, off `INSET_SPELL_KINDS`);
                     CR 709 (issue #5490) — a split card's halves, each under its
                     own cost, never one merged paragraph list. */}

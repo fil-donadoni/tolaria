@@ -57,7 +57,7 @@ slower and kept no more (§§ 2–3). The owner ruled for K = 3 (§ 6).
 4. **Only the rollout's use.** The greedy pick's other readers probe every
    candidate as before: `greedyRootPick` (the blade's greedy leg), the
    greedy-concordance key in `searchWithTrace`, and `controlledSeatPick`
-   (CR 723.5, ADR 0181).
+   (CR 724.5, ADR 0181).
 5. **No draw, no table.** The cut reads the ply's list, and on an attack ply
    the power of each lone attacker: the same ply keeps the same moves, and
    the rollout's random stream is consumed exactly as before the cut.

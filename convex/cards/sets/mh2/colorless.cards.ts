@@ -42,7 +42,7 @@ export const yavimayaCradleOfGrowth = defineCard(() => ({
 
 // ───────────────────────────────────────────────────────────────────────────
 // Urza's Saga (issue #1884, parent PRD #1878, design record ADR 0078) — the
-// first consumer of the Saga framework (CR 714, #1879), of indefinite
+// first consumer of the Saga framework (CR 715, #1879), of indefinite
 // activated-ability grants + granted mana-ability visibility (CR 611.2c /
 // 605.1a, #1880) and of `EffectCardFilter.manaCostEquals` (CR 202.3b, #1881).
 // ───────────────────────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@ function createUrzasSagaConstruct(ctx: SpellContext): void {
 // and "Saga" an ENCHANTMENT type (CR 205.3h). Written as the single string
 // "Urza's Saga" the card would not be a Saga at all — `isSaga` reads
 // `subtypes.includes("Saga")` — so it would get no lore counter, no chapters
-// and no CR 714.4 sacrifice, silently, with every server-side test still
+// and no CR 715.4 sacrifice, silently, with every server-side test still
 // green (ADR 0078 §4).
 //
 // It is a Land, so CR 305.9 makes it uncastable — already enforced generically
@@ -99,7 +99,7 @@ function createUrzasSagaConstruct(ctx: SpellContext): void {
 // `oracleText` is VERBATIM Scryfall, stale reminder included: printed Saga
 // reminder text still says "after your draw step" even on cards printed years
 // after the rule became "as a player's precombat main phase begins"
-// (CR 714.3c). Reminder text has no rules meaning (CR 207.2) and the engine
+// (CR 715.3c). Reminder text has no rules meaning (CR 207.2) and the engine
 // follows the rule, not the reminder (ADR 0078 context §2).
 // hand-tail: I — This Saga gains "{T}: Add {C}." (#8505)
 export const urzasSaga = defineCard(() => ({
@@ -194,7 +194,7 @@ export const urzasSaga = defineCard(() => ({
             // CLOSED on it — which is the real ruling.
             //
             // No `sacrifice` Op: chapter III does NOT sacrifice the Saga.
-            // CR 714.4's state-based action does, once the chapter has LEFT
+            // CR 715.4's state-based action does, once the chapter has LEFT
             // the stack (`checkSagaSacrificeSBA`, `gre/sba.ts`).
             effects: [
                 {

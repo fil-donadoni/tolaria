@@ -1,12 +1,12 @@
-// The CR 732 shortcut, full path for the Bot on both seats: the enumerated
+// The CR 733 shortcut, full path for the Bot on both seats: the enumerated
 // `repeat-loop` Move → `executeMove` → the REAL `proposeShortcut` mutation;
 // then the non-proposing Bot's gate (`projectPublicState` → `buildBotView` →
 // `decideBotAction`), its search answer and its fallback → `executeMove` → the
 // REAL `respondToShortcut` mutation. Driven, deterministic — never self-play.
 //
-//   732.2a  the player with priority proposes a loop; the server derives N.
-//   732.2b  the other player accepts or names where they act differently.
-//   732.2c  the game advances to the proposed ending point.
+//   733.2a  the player with priority proposes a loop; the server derives N.
+//   733.2b  the other player accepts or names where they act differently.
+//   733.2c  the game advances to the proposed ending point.
 
 import { describe, expect, it } from "vitest";
 import { proposeShortcut, respondToShortcut } from "@convex/game";
@@ -84,7 +84,7 @@ async function execute(
     return { rows: stub.savedRows(), state: stub.state() };
 }
 
-describe("the Bot proposes a certified loop through the real mutation (CR 732.2a)", () => {
+describe("the Bot proposes a certified loop through the real mutation (CR 733.2a)", () => {
     it("executeMove(repeat-loop) → proposeShortcut queues the response the search applied", async () => {
         const state = twinBoard();
         const loop = enumerateMoves(state, ME).find(
@@ -109,7 +109,7 @@ describe("the Bot proposes a certified loop through the real mutation (CR 732.2a
     });
 });
 
-describe("the non-proposing Bot answers the shortcut (CR 732.2b) — no freeze", () => {
+describe("the non-proposing Bot answers the shortcut (CR 733.2b) — no freeze", () => {
     function proposed(): GameState {
         const state = twinBoard();
         const hostId = onBattlefield(state, "Deceiver Exarch").id;

@@ -2,7 +2,7 @@
 //   CR 702.145b/e — the static abilities: enters transformed at night, turns
 //     with the designation, and can't transform any other way.
 //   CR 702.145c/d/f/g — the "any time" checks.
-//   CR 731.1 / 731.2, 502.2 — the designation and its untap-step check.
+//   CR 732.1 / 732.2, 502.2 — the designation and its untap-step check.
 import { describe, it, expect } from "vitest";
 import type { CardInstanceState, GameState } from "../state";
 import {
@@ -112,7 +112,7 @@ function board(
 const find = (state: GameState, id: string) =>
     state.players.flatMap((p) => p.battlefield).find((c) => c.id === id)!;
 
-describe("the designation comes from the keywords (CR 702.145d/g, 731.1)", () => {
+describe("the designation comes from the keywords (CR 702.145d/g, 732.1)", () => {
     it("starts as neither and becomes day once a daybound permanent is controlled", () => {
         const empty = board([]);
         checkDayNight(empty);
@@ -200,7 +200,7 @@ describe("permanents turn with the designation (CR 702.145b/c/e/f)", () => {
         expect(find(state, "w").transformed).toBeUndefined();
     });
 
-    it("a single-faced card copying a daybound creature never turns (CR 712.9)", () => {
+    it("a single-faced card copying a daybound creature never turns (CR 712.7)", () => {
         const clone = makeInstance(CLONE, {
             id: "c",
             controllerId: "p1",
@@ -472,7 +472,7 @@ describe("a token copy of a back-face-up permanent (CR 707.8a)", () => {
         expect(find(state, id).power).toBe(1);
     });
 
-    it("a single-faced card copying it still never turns (CR 712.9)", () => {
+    it("a single-faced card copying it still never turns (CR 712.7)", () => {
         const clone = makeInstance(CLONE, {
             id: "c",
             controllerId: "p1",
@@ -535,7 +535,7 @@ describe("a token copy of a back-face-up permanent (CR 707.8a)", () => {
     });
 });
 
-describe("the untap-step check (CR 502.2, 731.2)", () => {
+describe("the untap-step check (CR 502.2, 732.2)", () => {
     /** Out of cleanup, through the next turn's untap step, into its upkeep. */
     const endTurn = (state: GameState) => {
         state.phase = "CLEANUP";
@@ -573,7 +573,7 @@ describe("the untap-step check (CR 502.2, 731.2)", () => {
         expect(state.previousTurnActiveSpells).toBeUndefined();
     });
 
-    it("does nothing while it is neither (CR 731.2c)", () => {
+    it("does nothing while it is neither (CR 732.2c)", () => {
         const state = board([]);
         endTurn(state);
         expect(state.dayNight).toBeUndefined();

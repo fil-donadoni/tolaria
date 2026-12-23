@@ -1,4 +1,4 @@
-// The becomes-prepared Verb Frame (CR 722.3a, issue #3689).
+// The becomes-prepared Verb Frame (CR 723.3a, issue #3689).
 //
 //  1. GOLDEN — a real corpus card compiled whole must produce exactly this
 //     Compiled Definition (`sortKeys` equality). Smoke-scenario generation
@@ -41,7 +41,7 @@ const EMERITUS_OF_ABUNDANCE: OracleCard = {
     ],
 };
 
-describe("becomes-prepared frame — golden (CR 722.3a)", () => {
+describe("becomes-prepared frame — golden (CR 723.3a)", () => {
     it('Emeritus of Abundance: "this creature becomes prepared" acts on the trigger\'s own source, behind its intervening if (CR 603.4)', () => {
         const outcome = compileCard(EMERITUS_OF_ABUNDANCE);
         expect(outcome.state).toBe("ready");
@@ -109,7 +109,7 @@ describe("becomes-prepared frame — refusals", () => {
         expect(outcome.state).toBe("unparsed");
     });
 
-    it("refuses a spell's own text — only a permanent becomes prepared (CR 722.3a)", () => {
+    it("refuses a spell's own text — only a permanent becomes prepared (CR 723.3a)", () => {
         const outcome = compileCard(
             oracleCard({
                 name: "Test Instant",

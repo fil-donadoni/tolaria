@@ -1,7 +1,7 @@
 // Position repetition — the Bot's decision history (issue #3590).
 //
 // CR 104.4b: a loop of MANDATORY actions is a draw; "Loops that contain an
-// optional action don't result in a draw." CR 732.5 obliges nobody to stop an
+// optional action don't result in a draw." CR 733.5 obliges nobody to stop an
 // optional one, so the Bot has to. `repetition.ts` fingerprints a position and
 // remembers what the seat chose there; `searchWithTrace` denies those moves the
 // next time the seat stands in the same position.

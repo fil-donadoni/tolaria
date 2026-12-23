@@ -1,9 +1,9 @@
-// `expandClassLevelBars` + `classLevelActivationViolation` (CR 716.2, issue
+// `expandClassLevelBars` + `classLevelActivationViolation` (CR 717.2, issue
 // #3234).
 //
 // Two things are checked here that a card test cannot reach.
 //
-// The BAR SET validation: CR 716.2a's "activate only if this Class is level
+// The BAR SET validation: CR 717.2a's "activate only if this Class is level
 // N-1" makes every level reachable ONLY from its immediate predecessor, so a
 // bar set with a gap, a duplicate, an out-of-order entry or a first bar above
 // level 2 strands every bar above the break. None of that is visible in a
@@ -40,7 +40,7 @@ const bar = (level: number) => ({
     costLabel: `{${level}}{U}`,
 });
 
-describe("expandClassLevelBars — bar-set validation (CR 716.2a)", () => {
+describe("expandClassLevelBars — bar-set validation (CR 717.2a)", () => {
     it("an empty bar set is 'not a Class card', not a malformed one", () => {
         // The `chapterAbilities` treatment: an absent-or-empty declaration
         // returns the definition untouched, so the expander stays a no-op for
@@ -50,7 +50,7 @@ describe("expandClassLevelBars — bar-set validation (CR 716.2a)", () => {
         expect(expanded.staticEffects).toBeUndefined();
     });
 
-    it("CR 716.2a / 716.2d — refuses a first bar that is not level 2", () => {
+    it("CR 717.2a / 717.2d — refuses a first bar that is not level 2", () => {
         expect(() =>
             expandClassLevelBars({ ...base, classLevelBars: [bar(3)] })
         ).toThrow(/expected level 2, got 3/);
@@ -59,13 +59,13 @@ describe("expandClassLevelBars — bar-set validation (CR 716.2a)", () => {
         ).toThrow(/expected level 2, got 1/);
     });
 
-    it("CR 716.2a — refuses a gap, which would strand every bar above it", () => {
+    it("CR 717.2a — refuses a gap, which would strand every bar above it", () => {
         expect(() =>
             expandClassLevelBars({ ...base, classLevelBars: [bar(2), bar(4)] })
         ).toThrow(/expected level 3, got 4/);
     });
 
-    it("CR 716.2 — refuses a costLabel that does not spell its own cost", () => {
+    it("CR 717.2 — refuses a costLabel that does not spell its own cost", () => {
         expect(() =>
             expandClassLevelBars({
                 ...base,
@@ -78,7 +78,7 @@ describe("expandClassLevelBars — bar-set validation (CR 716.2a)", () => {
         );
     });
 
-    it("CR 716.2a — refuses duplicated or out-of-order bars", () => {
+    it("CR 717.2a — refuses duplicated or out-of-order bars", () => {
         expect(() =>
             expandClassLevelBars({ ...base, classLevelBars: [bar(2), bar(2)] })
         ).toThrow(/expected level 3, got 2/);
@@ -88,13 +88,13 @@ describe("expandClassLevelBars — bar-set validation (CR 716.2a)", () => {
     });
 });
 
-describe("expandClassLevelBars — what a bar desugars into (CR 716.2)", () => {
+describe("expandClassLevelBars — what a bar desugars into (CR 717.2)", () => {
     const expanded = expandClassLevelBars({
         ...base,
         classLevelBars: [bar(2), bar(3)],
     });
 
-    it("CR 716.2a — one sorcery-speed activated ability per bar, gated on level N-1", () => {
+    it("CR 717.2a — one sorcery-speed activated ability per bar, gated on level N-1", () => {
         expect(
             expanded.activatedAbilities!.map((a) => ({
                 id: a.id,
@@ -139,7 +139,7 @@ describe("expandClassLevelBars — what a bar desugars into (CR 716.2)", () => {
     });
 });
 
-describe("expandClassLevelBars — section gating (CR 716.2a)", () => {
+describe("expandClassLevelBars — section gating (CR 717.2a)", () => {
     const expanded = expandClassLevelBars({
         ...base,
         classLevelBars: [
@@ -189,7 +189,7 @@ describe("expandClassLevelBars — section gating (CR 716.2a)", () => {
         classLevel,
     });
 
-    it("CR 716.2a — the section's static is live only at level 2 or greater", () => {
+    it("CR 717.2a — the section's static is live only at level 2 or greater", () => {
         const effect = expanded.staticEffects![0] as {
             applies: (t: unknown, s: unknown, c: unknown) => boolean;
         };
@@ -201,7 +201,7 @@ describe("expandClassLevelBars — section gating (CR 716.2a)", () => {
         expect(effect.applies(above, above, undefined)).toBe(true);
     });
 
-    it("CR 716.2a — the section's trigger cannot match below level 2", () => {
+    it("CR 717.2a — the section's trigger cannot match below level 2", () => {
         const trigger = expanded.triggeredAbilities!.find(
             (t) => t.id === "section-trigger"
         )!;
@@ -217,7 +217,7 @@ describe("expandClassLevelBars — section gating (CR 716.2a)", () => {
         expect(trigger.matches(event, self(2))).toBe(true);
     });
 
-    it("CR 716.2a — the section's activated ability carries the declarative level gate", () => {
+    it("CR 717.2a — the section's activated ability carries the declarative level gate", () => {
         const ability = expanded.activatedAbilities!.find(
             (a) => a.id === "section-activated"
         )!;
@@ -226,14 +226,14 @@ describe("expandClassLevelBars — section gating (CR 716.2a)", () => {
     });
 });
 
-describe("classLevelActivationViolation (CR 716.2a)", () => {
-    it("CR 716.2d — a permanent with no level is level 1, so the level-2 bar is legal", () => {
+describe("classLevelActivationViolation (CR 717.2a)", () => {
+    it("CR 717.2d — a permanent with no level is level 1, so the level-2 bar is legal", () => {
         expect(
             classLevelActivationViolation({}, { classLevelBar: 2 })
         ).toBeNull();
     });
 
-    it("CR 716.2a — a bar is legal at exactly level N-1, and nowhere else", () => {
+    it("CR 717.2a — a bar is legal at exactly level N-1, and nowhere else", () => {
         expect(
             classLevelActivationViolation(
                 { classLevel: 2 },
@@ -254,7 +254,7 @@ describe("classLevelActivationViolation (CR 716.2a)", () => {
         ).toMatch(/level 2/);
     });
 
-    it("CR 716.2a — a section ability is legal at level N or greater", () => {
+    it("CR 717.2a — a section ability is legal at level N or greater", () => {
         expect(
             classLevelActivationViolation(
                 { classLevel: 1 },

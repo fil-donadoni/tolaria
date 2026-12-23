@@ -1,7 +1,7 @@
-// CR 722.3a — a PREPARED permanent is marked on the board, read off the wire.
+// CR 723.3a — a PREPARED permanent is marked on the board, read off the wire.
 //
 // The designation is what makes the permanent's prepare spell castable (its
-// copy in exile, CR 722.3c), and casting that copy removes it — so the board
+// copy in exile, CR 723.3c), and casting that copy removes it — so the board
 // must show it. The card the badge reads is the one `projectPublicState`
 // produces from a real GRE state, never a hand-built view: a projection that
 // dropped `prepared` would leave this test red.
@@ -46,7 +46,7 @@ function projected(state: GameState): CardInstance {
         .battlefield[0] as unknown as CardInstance;
 }
 
-describe("PreparedBadge (CR 722.3a)", () => {
+describe("PreparedBadge (CR 723.3a)", () => {
     it("marks a prepared permanent, for the opponent too", () => {
         const { container } = render(
             <PreparedBadge card={projected(board(false))} />
@@ -65,7 +65,7 @@ describe("PreparedBadge (CR 722.3a)", () => {
         ).toContain("top-8");
     });
 
-    it("shows nothing once the permanent is unprepared (CR 722.3b)", () => {
+    it("shows nothing once the permanent is unprepared (CR 723.3b)", () => {
         const state = board(false);
         unprepare(state, state.players[0].battlefield[0]);
         const { container } = render(<PreparedBadge card={projected(state)} />);

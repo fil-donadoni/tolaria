@@ -1188,24 +1188,23 @@ function nameCardDefaultFor(
  *  registry and deliberately NOT the catalogue. Importing `getAllCards` here
  *  type-checked (tsconfig maps the same specifier to the barrel) and then broke
  *  the client bundle outright — `[MISSING_EXPORT] "getAllCards" is not exported
- *  by "convex/cards/client.ts"`, empty `#root`, every route down (#2530).
+ *  by "convex/cards/client.ts"`, empty `#root`, every route down.
  *
  *  On a game route the client holds only its game's Sets (issue #5615): a
  *  non-resident hand-written card resolves to nothing here and is skipped, so
  *  this rung's answer depends on which Sets are resident. It runs on the MAIN
  *  thread (the driver), never in the Brain worker — no in-tree decision names
  *  a card — and rung 2 answers almost every head before this one is reached.
- *  Accepted (PRD #5602).
  *
  *  The two sets agree where it matters. On both sides the registry enumerates
- *  the catalogue's lazy source in Definition Index order (issue #4856), the
- *  client's compiled half from the packed corpus it fetched (issue #4861), so
+ *  the catalogue's lazy source in Definition Index order, the
+ *  client's compiled half from the packed corpus it fetched, so
  *  this yields the same names in the same order. What it yields EXTRA (the face-down sentinel,
  *  runtime token definitions) is filtered out by `isLegalNamedCard` itself,
  *  whose `tryGetCardByName` reads the catalogue's name registry: a synthetic
  *  definition is not a legal card name and cannot be returned here. The ONE
  *  exception is deliberate — an inset spell's TWIN is registry-only and IS a
- *  legal name, because CR 715.5 says a player choosing a card name may choose
+ *  legal name, because CR 716.5 says a player choosing a card name may choose
  *  an adventurer card's alternative name (ADR 0120).
  *
  *  Lazy, so the common case stops at the first candidate instead of decoding
@@ -1600,7 +1599,7 @@ export function botActionToMove(
             return { kind: "rebound-decline" };
         }
         case "shortcut-accept": {
-            // CR 732.2b — routes through `respondToShortcut` with no deviation
+            // CR 733.2b — routes through `respondToShortcut` with no deviation
             // point. The server reads the proposal off the head choice.
             const head = state.pendingChoices?.[0];
             if (

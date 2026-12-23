@@ -5,7 +5,7 @@
 // layer-4 effect the rebuild, which places the permanent rather than resolving
 // the effect, never applies again. Three designations the rebuild never
 // re-earns: monstrous from Monstrosity (CR 701.37b), saddled from Saddle
-// (CR 702.171b), and a Class level (CR 716.2b). CR 613.1d /
+// (CR 702.171b), and a Class level (CR 717.2b). CR 613.1d /
 // 613.1e: a supertype or colour a board source's static ability gives a
 // permanent is derived output the rebuild re-derives from that source.
 // CR 613.7d: a graveyard-functioning static's timestamp is re-minted as the

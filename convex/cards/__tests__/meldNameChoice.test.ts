@@ -1,4 +1,4 @@
-// CR 712.19 / 712.4b — a meld pair's combined back face name is in the
+// CR 713.9 / 713.1b — a meld pair's combined back face name is in the
 // name-choice DOMAIN but is never a name the meld CARD has (issue #7640).
 
 import { describe, expect, it } from "vitest";
@@ -30,7 +30,7 @@ const twin: ExpandedCardDefinition = {
     types: ["Planeswalker"],
 } as ExpandedCardDefinition;
 
-describe("the combined back face name — domain, not object (CR 712.19 / 712.4b)", () => {
+describe("the combined back face name — domain, not object (CR 713.9 / 713.1b)", () => {
     it("is offered by the choice domain", () => {
         expect(chooseableDomainNamesOf(front)).toEqual([front.name, COMBINED]);
         expect(buildIndexLookups([front]).chooseableNames[front.id]).toEqual([

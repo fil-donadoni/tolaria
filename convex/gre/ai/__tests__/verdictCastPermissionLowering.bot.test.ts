@@ -11,7 +11,7 @@
 //  - CR 601.3 — the per-card graveyard grant, CR 702.34a — a granted
 //    flashback, and the player-wide graveyard permissions with their uses;
 //  - CR 400.11b — the plays from outside the game left this turn;
-//  - CR 722.3a / 722.3b — prepared, where it is not what the card enters as.
+//  - CR 723.3a / 723.3b — prepared, where it is not what the card enters as.
 
 import { describe, expect, it } from "vitest";
 import { buildBladeState } from "../blade/runner";
@@ -696,7 +696,7 @@ describe("plays from outside the game lower (issue #12481, CR 400.11b)", () => {
     });
 });
 
-describe("the prepared designation lowers (issue #12481, CR 722.3a)", () => {
+describe("the prepared designation lowers (issue #12481, CR 723.3a)", () => {
     const preparedCopies = (state: GameState) =>
         state.players.flatMap((p) =>
             p.exile.filter((c) => c.preparedCopyOf !== undefined)
@@ -710,7 +710,7 @@ describe("the prepared designation lowers (issue #12481, CR 722.3a)", () => {
         expect(preparedCopies(rebuilt)).toHaveLength(1);
     });
 
-    it("one that became unprepared stays unprepared, with no exiled copy (CR 722.3b)", () => {
+    it("one that became unprepared stays unprepared, with no exiled copy (CR 723.3b)", () => {
         const { state, botId } = board([{ name: JADZI, owner: "me" }]);
         unprepare(state, named(state, JADZI));
         const { spec, rebuilt } = roundTrip(state, botId);
@@ -719,7 +719,7 @@ describe("the prepared designation lowers (issue #12481, CR 722.3a)", () => {
         expect(preparedCopies(rebuilt)).toHaveLength(0);
     });
 
-    it("one an effect made prepared offers its prepare spell (CR 722.3c)", () => {
+    it("one an effect made prepared offers its prepare spell (CR 723.3c)", () => {
         const { state, botId } = board([{ name: PREPARER, owner: "me" }]);
         expect(becomePrepared(state, named(state, PREPARER))).toBe(true);
         const { spec, rebuilt } = roundTrip(state, botId);
@@ -734,7 +734,7 @@ describe("the prepared designation lowers (issue #12481, CR 722.3a)", () => {
         ).not.toEqual(describedMoves(rebuilt, rebuilt.players[0].id));
     });
 
-    it("a token copy keeps its own, in both directions (CR 707.2 / 722.3b)", () => {
+    it("a token copy keeps its own, in both directions (CR 707.2 / 723.3b)", () => {
         const { state, botId } = board([
             { name: JADZI, owner: "me", token: true, copyOf: JADZI },
             { name: PREPARER, owner: "me", token: true, copyOf: PREPARER },
@@ -767,7 +767,7 @@ describe("the prepared designation lowers (issue #12481, CR 722.3a)", () => {
         expect(notCaptured.map((n) => n.field)).toContain("prepared");
     });
 
-    it("`prepared` on a card with no prepare spell throws (CR 722.3a)", () => {
+    it("`prepared` on a card with no prepare spell throws (CR 723.3a)", () => {
         expect(() =>
             board([{ name: BEARS, owner: "me", prepared: true }])
         ).toThrow(/prepared/);

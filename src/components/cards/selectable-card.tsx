@@ -89,7 +89,7 @@ export default function SelectableCard({
     const runAction = (action: string, keepPriority: boolean) => {
         switch (action) {
             case "play":
-                // CR 712.12 — this surface offers the card's FRONT face only.
+                // CR 712.9 — this surface offers the card's FRONT face only.
                 // It is the non-board selectable card (a reveal/choice list),
                 // where no modal double-faced card is ever offered a land play:
                 // the action list here comes from a choice's own allowed

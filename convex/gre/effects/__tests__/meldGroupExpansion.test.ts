@@ -1,4 +1,4 @@
-// CR 712.21c (ADR 0161) — the mechanical half of "one card becomes two
+// CR 713.8c (ADR 0161) — the mechanical half of "one card becomes two
 // expands at the ACTION site": every executor that acts on an object an
 // Effect Script found through a reference is adjudicated in
 // `MELD_GROUP_DISPOSITION`, and every `"expands"` row is really wrapped by
@@ -26,7 +26,7 @@ function sourceOf(op: string): string {
     return String(exec[MELD_GROUP_WRAPPED] ?? exec);
 }
 
-describe("meld group expansion census (CR 712.21c, ADR 0161)", () => {
+describe("meld group expansion census (CR 713.8c, ADR 0161)", () => {
     it("adjudicates exactly the executors that act on a referenced object", () => {
         const objectActing = Object.keys(table)
             .filter((op) => sourceOf(op).includes("resolveObjectRef("))
