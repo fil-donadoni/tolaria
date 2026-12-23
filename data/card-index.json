@@ -80553,6 +80553,14 @@
         "source": "compiled"
     },
     {
+        "name": "Q, Stacking the Deck",
+        "scryfallId": "dcbe34db-0065-4960-92b8-3ea1d336e803",
+        "oracleId": "6866f0a4-5fe6-40d9-bbfc-6f116f4e415d",
+        "firstSet": "trk",
+        "firstPrintId": "dcbe34db-0065-4960-92b8-3ea1d336e803",
+        "firstPrintSet": "trk"
+    },
+    {
         "name": "Q, Your Illustrious Host",
         "scryfallId": "4c879981-f3a9-4da4-bf49-fb6ccea739b8",
         "oracleId": "e4e96682-1130-49cc-b1e5-04a774024f7a",
