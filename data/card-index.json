@@ -42654,6 +42654,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gift of Estates",
+        "scryfallId": "342b5afe-544f-4fa1-a833-4e0590b41eed",
+        "oracleId": "1bd70be6-752c-4ecb-a3e8-2bacec4b94fc",
+        "firstSet": "por",
+        "firstPrintId": "342b5afe-544f-4fa1-a833-4e0590b41eed",
+        "firstPrintSet": "por",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Gift of Granite",
         "scryfallId": "d7b5231b-aed9-4b88-aba5-43e57a705dc5",
         "oracleId": "e1abac67-ae07-4bb2-a048-7e41e0fc0371",
@@ -50103,6 +50113,16 @@
         "firstPrintId": "6e8be52c-25ce-49da-8435-58797550f058",
         "firstPrintSet": "xln",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "High Fae Negotiator",
+        "scryfallId": "f0fc77e7-154d-4433-93b3-1a1dee34791b",
+        "oracleId": "90ecd452-333a-43b0-be08-a61f3779b3bd",
+        "firstSet": "woe",
+        "firstPrintId": "f0fc77e7-154d-4433-93b3-1a1dee34791b",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -108387,6 +108407,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tenacious Tomeseeker",
+        "scryfallId": "c40be735-0780-459b-8dd2-a298575beaab",
+        "oracleId": "b07bf08b-d9ec-429f-be6d-a7afa27c60c4",
+        "firstSet": "woe",
+        "firstPrintId": "c40be735-0780-459b-8dd2-a298575beaab",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Tender Wildguide",
         "scryfallId": "6b8bfa91-adb0-4596-8c16-d8bb64fdb26d",
         "oracleId": "74868bc0-6081-4f46-a2c6-9521cd5465aa",
@@ -113833,6 +113863,16 @@
         "firstSet": "pcy",
         "firstPrintId": "54407ba7-6671-42a9-acbe-8a1104c7166c",
         "firstPrintSet": "pcy",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Troublemaker Ouphe",
+        "scryfallId": "7f7b2fc0-d3f6-4c4d-a163-986a372e5b12",
+        "oracleId": "16cdba97-73cf-44ba-9d64-f27009b829f8",
+        "firstSet": "woe",
+        "firstPrintId": "7f7b2fc0-d3f6-4c4d-a163-986a372e5b12",
+        "firstPrintSet": "woe",
         "rarity": "common",
         "source": "compiled"
     },
