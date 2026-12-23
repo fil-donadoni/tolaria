@@ -2297,7 +2297,7 @@ describe("gaps-sync main hands the allowlist's Grammar Clusters, Cluster Signatu
     it("passes the Grammar Clusters third, the Cluster Signatures fourth, the tip fifth, the held kinds sixth and every recorded issue seventh", () => {
         const source = readFileSync("scripts/gaps-sync.ts", "utf8");
         expect(source).toMatch(
-            /syncGaps\(\s*withUnlockBlockers\(filings, blockers\),\s*tracker,\s*clusterIssues\(allowlist\),\s*signatureRows,\s*tip,\s*holdCreates,\s*new Set\(filed\.values\(\)\)\s*\)/
+            /syncGaps\(\s*withCardLinks\(withUnlockBlockers\(filings, blockers\), linkCards\),\s*tracker,\s*clusterIssues\(allowlist\),\s*signatureRows,\s*tip,\s*holdCreates,\s*new Set\(filed\.values\(\)\)\s*\)/
         );
         // The Cluster Cut prefix is prefetched too, so a lost `cuts` row's
         // ticket is reclaimed by title (issue #5871).

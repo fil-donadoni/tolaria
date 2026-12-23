@@ -21,7 +21,7 @@ import {
     type Finding,
     type LintableIssue,
 } from "./lib/queue-lint";
-import { loadCardIndexNames } from "./lib/card-link";
+import { loadCardNames } from "./lib/card-link";
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes("--json");
@@ -56,7 +56,7 @@ const numbers = all
     : explicit;
 
 const results: { issue: LintableIssue; findings: Finding[] }[] = [];
-const cardNames = loadCardIndexNames();
+const cardNames = loadCardNames();
 
 for (const n of numbers) {
     const raw = JSON.parse(

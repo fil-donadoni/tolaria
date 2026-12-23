@@ -70,7 +70,7 @@
  */
 
 import type { Allowlist } from "../check-gaps";
-import { declaredSection } from "./declared-section";
+import { declaredSection, UNLOCKS_HEADING } from "./declared-section";
 import type { CardRow, Lockfile } from "./oracle-lockfile";
 import {
     claimId,
@@ -1415,7 +1415,9 @@ export function syncClusterCutTickets(
         GapTracker,
         "getIssue" | "createIssue" | "updateBody" | "findOpenByTitle"
     >,
-    threshold: number
+    threshold: number,
+    /** Renders card names as links, as {@link withCardLinks} does. */
+    link: (body: string) => string = (body) => body
 ): {
     readonly actions: readonly ClusterCutAction[];
     readonly updatedRows: ReadonlyMap<ClusterKind, number>;
@@ -1428,7 +1430,7 @@ export function syncClusterCutTickets(
         const current =
             issueNumber === null ? null : tracker.getIssue(issueNumber);
         if (current !== null && current.state === "OPEN") {
-            const body = clusterCutBody(kind, singles);
+            const body = link(clusterCutBody(kind, singles));
             if (body !== current.body) {
                 tracker.updateBody(issueNumber!, body);
                 actions.push({ kind, action: "update", issue: issueNumber });
@@ -1439,7 +1441,7 @@ export function syncClusterCutTickets(
         }
         const stray = tracker.findOpenByTitle(clusterCutTitle(kind))[0];
         if (stray !== undefined) {
-            const body = clusterCutBody(kind, singles);
+            const body = link(clusterCutBody(kind, singles));
             if (body !== tracker.getIssue(stray)?.body)
                 tracker.updateBody(stray, body);
             updatedRows.set(kind, stray);
@@ -1452,7 +1454,7 @@ export function syncClusterCutTickets(
         }
         const issue = tracker.createIssue({
             title: clusterCutTitle(kind),
-            body: clusterCutBody(kind, singles),
+            body: link(clusterCutBody(kind, singles)),
             labels: ["ready-for-agent", "area:workflow"],
             parent: KIND_UMBRELLA[kind],
         });
@@ -1530,7 +1532,6 @@ export type UnlockEdgeAction = {
     readonly claim: string;
 };
 
-const UNLOCKS_HEADING = /^#{1,6}\s+unlocks\s*$/i;
 /** A bare Op name — an identifier, which is exactly what prose is not. */
 const OP_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 /** The separator a grammar gap key joins its slot and shape with. */
@@ -1667,6 +1668,22 @@ export function renderUnlockBlockedBy(issues: readonly number[]): string {
                 `- #${n} — the engine issue that unblocks this gap, wired by \`gaps:sync\`.`
         ),
     ].join("\n");
+}
+
+/**
+ * Render each filing's body through `link` (`offlineCardLinker`). The
+ * `issue-conform` job links bare card names in every issue; a filing rendered
+ * bare would be rewritten by it, then restored by the next `gaps:sync`,
+ * forever. Applied last, over the whole body.
+ */
+export function withCardLinks(
+    filings: readonly GapFiling[],
+    link: (body: string) => string
+): GapFiling[] {
+    return filings.map((filing) => {
+        const inner = filing.body;
+        return { ...filing, body: (issue) => link(inner(issue)) };
+    });
 }
 
 /**

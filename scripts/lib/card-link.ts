@@ -20,7 +20,8 @@
 //
 // Resolution order — offline first, the network only for what the tree lacks:
 //
-//   1. id      — `data/card-index.json` (`scryfallId`)
+//   1. id      — `data/card-index.json` (`scryfallId`), then the Full
+//                Catalogue's print id for a card not playable yet
 //   2. tooltip — the committed Full Catalogue (`data/full-catalogue/*.json.gz`),
 //                by exact name, then by front face for a `A // B` name
 //   3. either missing → Scryfall: `/cards/<id>` when the index had the id,
@@ -55,7 +56,8 @@ export interface CardLinkData {
 
 /** The two offline sources, keyed by exact card name. */
 export interface CardLinkSources {
-    /** name → Scryfall card id (`data/card-index.json`). */
+    /** name → Scryfall card id (`data/card-index.json`, then the Full
+     *  Catalogue). */
     ids: ReadonlyMap<string, string>;
     /** name → tooltip fields (the Full Catalogue). */
     tooltips: ReadonlyMap<string, { manaCost: string; typeLine: string }>;
@@ -171,49 +173,114 @@ function readCardIndex(): CardIndexEntry[] {
     return JSON.parse(fs.readFileSync(CARD_INDEX, "utf8")) as CardIndexEntry[];
 }
 
-/** Every card name the catalogue knows — the lint's vocabulary. */
-export function loadCardIndexNames(): string[] {
-    return readCardIndex().map((e) => e.name);
-}
-
 interface FullCatalogueWire {
     names: string[];
+    printIds: string[];
     typeLines: string[];
     manaCosts: string[];
 }
 
-/** The committed Full Catalogue, or an empty map when the tree has none. */
-function readFullCatalogueTooltips(): Map<
-    string,
-    { manaCost: string; typeLine: string }
-> {
-    const tooltips = new Map<string, { manaCost: string; typeLine: string }>();
-    if (!fs.existsSync(FULL_CATALOGUE_DIR)) return tooltips;
+/** The committed Full Catalogue, or `null` when the tree has none. */
+function readFullCatalogue(): FullCatalogueWire | null {
+    if (!fs.existsSync(FULL_CATALOGUE_DIR)) return null;
     const file = fs
         .readdirSync(FULL_CATALOGUE_DIR)
         .find((f) => f.startsWith("full-catalogue-") && f.endsWith(".json.gz"));
-    if (!file) return tooltips;
-    const wire = JSON.parse(
+    if (!file) return null;
+    return JSON.parse(
         gunzipSync(
             fs.readFileSync(path.join(FULL_CATALOGUE_DIR, file))
         ).toString("utf8")
     ) as FullCatalogueWire;
-    wire.names.forEach((name, i) => {
-        if (!tooltips.has(name)) {
-            tooltips.set(name, {
-                manaCost: wire.manaCosts[i] ?? "",
-                typeLine: wire.typeLines[i] ?? "",
-            });
-        }
+}
+
+/** Not a card anyone names in an issue: "City's Blessing" is a `Card`, "The
+ *  Ring" an `Emblem`, "The Champion" a challenge-deck `Hero`, and all are
+ *  ordinary words in prose. */
+const NOT_A_CARD =
+    /\bToken\b|^(?:Card|Emblem|Stickers?|Dungeon|Hero|Boss|Event|Elite)\b/;
+
+/** Card names an issue uses for something else: the multiplayer format, and
+ *  plain title-case phrases. `card:link` still resolves them by hand. */
+const ORDINARY_WORDS: ReadonlySet<string> = new Set([
+    "Two-Headed Giant",
+    "First Pick",
+    "Hot Fix",
+    "Last Chance",
+    "Second Guess",
+    "Side Quest",
+    "Split Screen",
+    "The End",
+    "Time Out",
+]);
+
+/**
+ * Every card name the linker and the lint look for: the card index plus the
+ * Full Catalogue. The index alone holds only PLAYABLE cards, and a gap issue
+ * is about a card that is not playable yet.
+ */
+export function loadCardNames(): string[] {
+    const names = new Set(readCardIndex().map((e) => e.name));
+    const full = readFullCatalogue();
+    const titled = new Set(
+        full?.names
+            .filter((n) => n.includes(", "))
+            .map((n) => n.split(", ")[0]!)
+    );
+    full?.names.forEach((name, i) => {
+        if (NOT_A_CARD.test(full.typeLines[i] ?? "")) return;
+        // "Elesh Norn" in prose is short for "Elesh Norn, Grand Cenobite", not
+        // the separate card of that exact name.
+        if (!names.has(name) && titled.has(name)) return;
+        names.add(name);
     });
-    return tooltips;
+    return [...names].filter((n) => !ORDINARY_WORDS.has(n));
+}
+
+/** The Full Catalogue packs print ids without dashes; Scryfall's URL needs
+ *  them. `null` for anything that is not 32 hex digits. */
+function dashedId(packed: string): string | null {
+    const m = /^(.{8})(.{4})(.{4})(.{4})(.{12})$/.exec(packed);
+    return m && /^[0-9a-f]+$/.test(packed) ? m.slice(1).join("-") : null;
 }
 
 export function loadCardLinkSources(): CardLinkSources {
-    return {
-        ids: new Map(readCardIndex().map((e) => [e.name, e.scryfallId])),
-        tooltips: readFullCatalogueTooltips(),
-    };
+    const ids = new Map(readCardIndex().map((e) => [e.name, e.scryfallId]));
+    const tooltips = new Map<string, { manaCost: string; typeLine: string }>();
+    const full = readFullCatalogue();
+    full?.names.forEach((name, i) => {
+        // A token can share a card's name: the card's row is the one to link.
+        if (NOT_A_CARD.test(full.typeLines[i] ?? "")) return;
+        if (tooltips.has(name)) return;
+        tooltips.set(name, {
+            manaCost: full.manaCosts[i] ?? "",
+            typeLine: full.typeLines[i] ?? "",
+        });
+        const id = dashedId(full.printIds[i] ?? "");
+        if (id !== null && !ids.has(name)) ids.set(name, id);
+    });
+    // A split card or a Room is stored whole, and prose names its front half.
+    for (const [name, id] of [...ids]) {
+        const front = name.split(" // ")[0]!;
+        const tooltip = tooltips.get(name);
+        if (front === name) continue;
+        if (!ids.has(front)) ids.set(front, id);
+        if (tooltip && !tooltips.has(front)) tooltips.set(front, tooltip);
+    }
+    return { ids, tooltips };
+}
+
+/** One name → its link from the tree alone, or `null`: for a writer that must
+ *  render the same body on every run, so never asks the network. */
+export function offlineCardLink(
+    name: string,
+    sources: CardLinkSources
+): string | null {
+    const scryfallId = sources.ids.get(name);
+    const tooltip = localTooltip(sources, name);
+    return scryfallId && tooltip
+        ? formatCardLink({ name, scryfallId, ...tooltip })
+        : null;
 }
 
 /** The live Scryfall API: 404 → `null`, anything else non-OK → throw. */
