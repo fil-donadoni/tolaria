@@ -61,6 +61,7 @@ const DECLARATIONS = [
     "payVariableMana.bind:number",
     "recallCapturedBinding.bind:snapshot",
     "reveal.bind:picks",
+    "revealAndCategorize.bind:picks",
     "revealUntilMatch.bind:picks",
     "sacrifice.bind:snapshot",
     "selectAtRandom.bind:picks",
