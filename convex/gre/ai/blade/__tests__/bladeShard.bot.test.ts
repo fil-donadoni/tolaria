@@ -20,7 +20,10 @@ import {
     costBalancedSlice,
     parseBladePart,
 } from "../shard";
-import { entrySearchIterations } from "./robustnessShardRunner.helper";
+import {
+    entrySearchIterations,
+    entryTimeoutMs,
+} from "./robustnessShardRunner.helper";
 
 const shardIndex = (file: string) =>
     Number(/-(\d+)\.spec\.ts$/.exec(file)?.[1]);
@@ -157,5 +160,26 @@ describe("robustness parts (issue #10319)", () => {
         expect(parseBladePart("3/8")).toEqual({ part: 3, parts: 8 });
         for (const raw of ["8/8", "1/0", "x", "1/", "-1/4", "1.5/4"])
             expect(() => parseBladePart(raw)).toThrow();
+    });
+});
+
+// An entry's audit timeout is a hang guard, never a speed assertion: it must
+// clear the slowest hosted run seen by half. The Oko unblockable-attacker
+// entry took 3697 s for 14,000 search iterations on a GitHub-hosted runner,
+// 264 ms an iteration, and its ROBUST verdict was thrown away as a timeout
+// (issue #14290).
+describe("robustness entry timeout", () => {
+    const MEASURED_HOSTED_MS_PER_ITERATION = 264;
+    const vectors = robustnessVectors().length;
+
+    it("allows every must entry half again the slowest hosted rate", () => {
+        for (const s of bladeScenariosForTier("must")) {
+            const worst =
+                entrySearchIterations(s, vectors) *
+                MEASURED_HOSTED_MS_PER_ITERATION;
+            expect(entryTimeoutMs(s, vectors)).toBeGreaterThanOrEqual(
+                worst * 1.5
+            );
+        }
     });
 });
