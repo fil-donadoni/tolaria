@@ -430,6 +430,14 @@ bun run playbook:synthetic paired-report --run $RUN --also <run>,<run>
 
   `BLADE_VERDICT_SEARCH_SHARD=<i>/<n>` reads the i-th of n parts, so several
   processes share the hours; add the rows up before reading a number.
+- **What the pull costs the other moves.** By default a visit the pull buys
+  spends the iteration budget, so the other root moves get fewer.
+  `BLADE_VARIANT=playbook-policy-weight-1-added-visits` adds the bought visits
+  on top instead, up to twice the budget: a measuring arm, it searches longer.
+  Each row carries `iterations` and `boughtVisits` per seed.
+  `BLADE_VERDICT_SEARCH_SEEDS=101,102,…` replaces the five seeds: the same arm
+  on a second set reads how often a pick moves by chance
+  (`docs/research/playbook-policy-pull-added-visits.md`).
 
 ## The exam for the Playbook Policy
 

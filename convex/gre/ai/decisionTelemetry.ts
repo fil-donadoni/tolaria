@@ -193,6 +193,11 @@ export type SearchStats = {
      *  tree. The budget counts root visits, so `iterationsCompleted +
      *  iterationsKept` is what the root holds against `iterationsRequested`. */
     iterationsKept?: number;
+    /** The root visits held ON TOP of the budget (issue #14269): those the
+     *  Playbook's term bought, a kept subtree's included, under a variant
+     *  that adds them (`SearchVariant.playbookAddedVisitsCap`). Absent
+     *  everywhere else, production included. */
+    iterationsAdded?: number;
     /** Set when the cap passed mid-iteration and the rollout in flight
      *  stopped on it (issue #10408, `RolloutDeadline`); absent otherwise. */
     rolloutCutByClock?: true;

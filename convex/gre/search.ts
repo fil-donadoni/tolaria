@@ -3254,6 +3254,16 @@ function earnedVisits(edge: Edge): number {
     return edge.visits - (edge.pulledVisits ?? 0);
 }
 
+/** The visits the Playbook's root term bought at `root`
+ *  (`Edge.pulledVisits`), over its children. */
+function boughtRootVisits(root: Node): number {
+    let bought = 0;
+    root.children.forEach((edge) => {
+        bought += edge.pulledVisits ?? 0;
+    });
+    return bought;
+}
+
 /** Mean-reward span under which a node's children count as SATURATED: every
  *  leaf below them sits on the same reward clip (`materialFull`), so their
  *  means are equal, not merely close. Only rounding separates them. */
@@ -5691,6 +5701,8 @@ export type DecisionTrace = {
      *  tree: only the second reproduces from its board, seed and budget
      *  alone. Set by every search; absent only on a trace built outside one. */
     iterationsKept?: number;
+    /** `SearchStats.iterationsAdded`: root visits on top of the budget. */
+    iterationsAdded?: number;
     /** Pondering since the previous consult (issue #10472, ADR 0185
      *  Amendment I): the iterations the Worker grew while the human decided,
      *  the root visits of THIS decision that came from them (a part of
@@ -5750,6 +5762,9 @@ export type PlaybookTrace = {
     /** The proposal's pull in [0, 1] off the store's fitted curve; the root
      *  term weighs `weight · pull`. `null` with no proposal. */
     pull: number | null;
+    /** The root visits the pull bought (`Edge.pulledVisits`); absent when
+     *  nothing pulled. */
+    boughtVisits?: number;
     /** Label of the proposed move (`describeMove`), `null` when the
      *  Playbook proposed nothing. */
     proposal: string | null;
@@ -6166,6 +6181,9 @@ export function buildTrace(
         ...(stats.iterationsKept === undefined
             ? {}
             : { iterationsKept: stats.iterationsKept }),
+        ...(stats.iterationsAdded === undefined
+            ? {}
+            : { iterationsAdded: stats.iterationsAdded }),
         elapsedMs: stats.elapsedMs,
         stoppedBy: stats.stoppedBy,
         ...(stats.rolloutCutByClock ? { rolloutCutByClock: true } : {}),
@@ -7700,10 +7718,13 @@ export function rootIsStarved(
     searchStats: SearchStats | undefined
 ): boolean {
     // Root visits, not iterations run (issue #10470): a kept subtree's visits
-    // are evidence the root already holds.
+    // are evidence the root already holds. Those added on top of the budget
+    // (issue #14269) went to one move and say nothing of the others.
     return (
         searchStats !== undefined &&
-        searchStats.iterationsCompleted + (searchStats.iterationsKept ?? 0) <
+        searchStats.iterationsCompleted -
+            (searchStats.iterationsAdded ?? 0) +
+            (searchStats.iterationsKept ?? 0) <
             STARVED_ROOT_VISITS_PER_CHILD * candidateCount
     );
 }
@@ -10173,11 +10194,13 @@ function playbookTraceOf(
     state: GameState,
     playerId: string,
     chosen: Move,
-    weight: number
+    weight: number,
+    boughtVisits: number | undefined
 ): PlaybookTrace {
     return {
         kind: consulted.kind,
         weight,
+        ...(boughtVisits === undefined ? {} : { boughtVisits }),
         proposal: consulted.move ? describeMove(consulted.move, state) : null,
         nearestDistance: consulted.proposal?.nearestDistance ?? null,
         confidence: consulted.proposal?.confidence ?? null,
@@ -10682,7 +10705,16 @@ function runSearchWithTrace(
     );
     const deadline: RolloutDeadline | undefined =
         capMs === Infinity ? undefined : { now, at: start + capMs, cut: false };
-    while (kept + i < maxIter) {
+    // Issue #14269 — the visits the pull bought, when the variant adds them to
+    // the budget; `undefined` (production, and any decision nothing pulls)
+    // spends the budget on them.
+    const addedCap = playbookPreference
+        ? getSearchVariant()?.playbookAddedVisitsCap
+        : undefined;
+    const hardCap = addedCap === undefined ? maxIter : addedCap * maxIter;
+    const budgetSpent = () =>
+        kept + i - (addedCap === undefined ? 0 : boughtRootVisits(root));
+    while (budgetSpent() < maxIter && kept + i < hardCap) {
         iterate(
             root,
             state,
@@ -10709,7 +10741,9 @@ function runSearchWithTrace(
         // Past `timeMs` a search with a loan (issue #11994) is contested by
         // construction — a settled one stopped before — and runs on to
         // `timeMs + loanMs`, its early stop counting against that.
-        let remaining = maxIter - kept - i;
+        // With bought visits added, the hard cap bounds them: an upper bound,
+        // so the early stop never fires on a pick still open.
+        let remaining = budgetSpent() < maxIter ? hardCap - kept - i : 0;
         if (timeMs !== undefined) {
             const elapsed = now() - start;
             const cap = elapsed < timeMs ? timeMs : timeMs + loanMs;
@@ -10751,6 +10785,9 @@ function runSearchWithTrace(
         // report the root's visits so the field never reads as Infinity.
         iterationsRequested: maxIter === Infinity ? kept + i : maxIter,
         iterationsKept: kept,
+        ...(addedCap === undefined
+            ? {}
+            : { iterationsAdded: boughtRootVisits(root) }),
         elapsedMs: now() - start,
         stoppedBy,
         ...(deadline?.cut ? { rolloutCutByClock: true as const } : {}),
@@ -10810,7 +10847,10 @@ function runSearchWithTrace(
                           state,
                           playerId,
                           move,
-                          weights.playbookRootWeight
+                          weights.playbookRootWeight,
+                          playbookPreference
+                              ? boughtRootVisits(root)
+                              : undefined
                       ),
                   }
                 : {}),
