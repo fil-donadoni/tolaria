@@ -838,8 +838,9 @@ real diff — never from the issue's `area:*` label, which is a hypothesis a
 human wrote before the code existed. A batch is admitted lane-homogeneous
 (all `skin`, all `engine`, all `docs`, or all `full`); a candidate whose real lane
 disagrees with the batch's is deferred as a lane mismatch, the same way an
-overlapping target file is deferred today. `/next-ticket` lands one issue at a
-time. No PR carries a `check:ui` receipt any more (ADR 0191 §6, issue
+overlapping target file is deferred today. The AFK dispatcher plans with
+`mixedLanes` (issue #14282): it starts one pass and one PR per issue, so lanes
+need not match. `/next-ticket` lands one issue at a time. No PR carries a `check:ui` receipt any more (ADR 0191 §6, issue
 #12435): the batch-level `check:ui` of the retired fan-out, the full walk as a
 health and then a release step (issues #4913, #5378, #6143), the per-PR
 scoped receipt `land` re-derived (ADR 0131) and the `ui-owed` batch walk

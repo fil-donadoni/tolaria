@@ -67,6 +67,7 @@ import type { HostLoadReport } from "../lib/host-load";
 import { classifyClaims } from "../lib/claim-verdict";
 import {
     ownerWaitLine,
+    planBatch,
     planHoldLines,
     priorityHoldLine,
     repairItems,
@@ -2426,5 +2427,119 @@ describe("device slot reservation (issue #13902)", () => {
         expect(
             Object.fromEntries(plan.dispatch.map((d) => [d.issue, d.host]))
         ).toEqual({ 1: null, 2: "macbook" });
+    });
+});
+
+describe("a P0 its host cannot admit blocks nothing behind it (issue #14282)", () => {
+    const D = { "device:mac": "macbook" };
+    const HOSTS = ["macbook", "huawei", "huawei"];
+    const SHARED = "convex/gre/ai/shared.ts";
+    const l: Record<number, string[]> = {
+        1: ["ready-for-agent", "device:mac"],
+        2: ["ready-for-agent", "bug"],
+        3: ["ready-for-agent", "bug"],
+        9: ["ready-for-agent", "in-progress"],
+    };
+    // #1 lane `full` (tolaria-playbook/), #2 and #3 lane `engine`; #3 shares a file with #1.
+    const files: Record<number, string[]> = {
+        1: ["tolaria-playbook/a.rs", SHARED],
+        2: ["convex/gre/b.ts"],
+        3: [SHARED],
+        9: [SHARED],
+    };
+    const load = (manualSessions: number): HostLoadInput => {
+        const idle: HostLoadReport = {
+            memFreePct: 50,
+            swapUsedPct: 0,
+            pressure: { source: "level", level: "normal" },
+            load1: 1,
+            ncpu: 8,
+            sampledAt: "2026-12-24T07:00:00.000Z",
+            manualSessions: 0,
+            manualHeavy: 0,
+            passes: 0,
+        };
+        return {
+            config: {
+                units: { macbook: 4 },
+                manualReserve: 2,
+                heavyReserve: 2,
+                swapBrakePct: 80,
+            },
+            reports: { macbook: { ...idle, manualSessions }, huawei: idle },
+            running: [],
+            weightOf: () => 3,
+        };
+    };
+    const planPort: QueuePort = {
+        ...port(l),
+        priority: { 1: "P0", 2: "P1", 3: "P1" },
+        issueDetail: (n) => ({
+            state: "OPEN",
+            stateReason: null,
+            labels: l[n],
+            body: BODY(files[n].join("`\n- `")),
+        }),
+    };
+    const run14282 = (
+        ids: number[],
+        manualSessions: number,
+        inFlight?: PlanConfig["inFlight"]
+    ) => {
+        const input = load(manualSessions);
+        const plan = planBatch(
+            queue(l).filter((i) => ids.includes(i.number)),
+            {
+                ...CONFIG,
+                mixedLanes: true,
+                ...(inFlight ? { inFlight } : {}),
+                placeRefusal: devicePlacement(
+                    D,
+                    HOSTS,
+                    (i) => i.labels.map((x) => x.name),
+                    input
+                ),
+            },
+            planPort
+        );
+        return planDispatch(
+            { plan, resume: [], release: [], live: [], untrusted: [] },
+            { free: HOSTS, online: HOSTS },
+            () => null,
+            [],
+            undefined,
+            undefined,
+            input,
+            (n) => deviceRoute(l[n] ?? [], D)
+        ).dispatch.map((d) => [d.issue, d.host]);
+    };
+
+    it("lanes mix: the P1 of another lane runs beside the P0", () => {
+        expect(run14282([1, 2], 0)).toEqual([
+            [1, "macbook"],
+            [2, "huawei"],
+        ]);
+    });
+
+    it("host over budget: the P1s run, the one sharing its files included", () => {
+        expect(run14282([1, 2, 3], 3)).toEqual([
+            [2, "huawei"],
+            [3, "huawei"],
+        ]);
+    });
+
+    it("host over budget: its overlap with in-flight work reserves no slot", () => {
+        expect(run14282([1, 2], 3, [{ number: 9, files: [SHARED] }])).toEqual([
+            [2, "huawei"],
+        ]);
+    });
+
+    it("the default plan stays single-lane", () => {
+        const plan = planBatch(
+            queue(l).filter((i) => [1, 2].includes(i.number)),
+            CONFIG,
+            planPort
+        );
+        expect(plan.batch.map((b) => b.number)).toEqual([1]);
     });
 });

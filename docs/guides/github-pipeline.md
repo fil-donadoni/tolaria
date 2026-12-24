@@ -851,7 +851,8 @@ order, never across priorities; a resume or repair follows the same budget (a re
 still precedes a fresh pick when both fit). Each refusal logs
 `host <h>: load <used>/<units> (manual <n>, heavy <y/n>), #<issue> weight <w> — not admitted`;
 a run that admits nothing for load exits 0 and does not count toward
-`idleHours`. `--dry-run` prints each host's budget line.
+`idleHours`. A device issue its host refuses explains only itself: the rest of
+the queue still counts (issue #14282). `--dry-run` prints each host's budget line.
 
 **Passes per machine (issue #12429, ADR 0191 §8).** A host never runs more
 passes than its count, busy runners included: `tolaria.config.json`
@@ -886,8 +887,8 @@ HITL excluded):
    (`afkDispatch.deviceHosts`) — resume, repair or fresh pick — is dispatched
    only with `host` set to that device's host, and only when that host has a
    free slot its load admits; otherwise it waits (a summary line names the
-   issue and the device) and takes no batch place from an issue another host
-   could run. An unmapped `device:*` label, or two device labels, is never
+   issue and the device) and takes no batch place, and reserves no files or
+   slots, from an issue another host could run (issue #14282). An unmapped `device:*` label, or two device labels, is never
    dispatched anywhere. `/next-ticket` runs `bun run device:preflight <N>`
    first and stops on another machine's issue.
 2. **Release** an orphan: a claim whose last `afk-pass` run ended with
