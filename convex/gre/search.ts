@@ -8915,8 +8915,8 @@ export function selectRootMove(
     // decision, and it measured it backwards in the issue's position: `pass`
     // 1781.7 against the activation's 1552.8 while the IMMEDIATE position after
     // activating scored 729.5 against 482.0 (the number `firingBeatsHolding`
-    // actually computes: `policyValue` resolves one stack item, so the life gain
-    // is still on the stack; the fully-settled position is 745.5). The comparison that answers "now
+    // computes: `policyValue` settles down to the activated ability, under the
+    // trigger the sacrificed land raised, life gain included). The comparison that answers "now
     // or a turn later" is the immediate one, so this rule makes it explicitly.
     //
     // `firingBeatsHolding` decides WHETHER converting pays; it is NOT what stops
