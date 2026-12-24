@@ -498,7 +498,7 @@ describe("pawprint mode bodies (issue #11074) — the copy pair resolves (CR 608
     });
 });
 
-// CR 700.4 + CR 603.10a — "Draw a card for each creature that died under your
+// CR 700.4 — "Draw a card for each creature that died under your
 // control this turn": the controller's own per-turn tally of creatures that
 // died while they controlled them, tokens included, read as the draw resolves.
 const DRAW_PER_DEATH = {
