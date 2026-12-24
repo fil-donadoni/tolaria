@@ -4314,6 +4314,14 @@ function lowerSentenceBody(
                     target: { ref: bind },
                     from: "exile",
                     to: "battlefield",
+                    // CR 122.6 — entered with, not put on afterwards.
+                    ...(sentence.entryCounter !== undefined
+                        ? {
+                              entersWithCounters: {
+                                  [sentence.entryCounter]: 1,
+                              },
+                          }
+                        : {}),
                 };
                 // CR 400.7j — the returned permanent is the one object a
                 // later "that creature" of this effect finds, as it is now.
@@ -6001,8 +6009,8 @@ function lowerSentenceBody(
                       ? "that card"
                       : "it";
             const rider =
-                sentence.withPlusOneCounter === true
-                    ? " with a +1/+1 counter on it"
+                sentence.entryCounter !== undefined
+                    ? ` with ${/^[aeiou]/.test(sentence.entryCounter) ? "an" : "a"} ${sentence.entryCounter} counter on it`
                     : "";
             // The capture name follows the hand-written delayed-return
             // convention: `$self` for the source, `$c` for a bound object.
@@ -6023,8 +6031,12 @@ function lowerSentenceBody(
                                 : {}),
                             to: sentence.destination,
                             // CR 122.6 — entered with, not put on afterwards.
-                            ...(sentence.withPlusOneCounter === true
-                                ? { entersWithCounters: { "+1/+1": 1 } }
+                            ...(sentence.entryCounter !== undefined
+                                ? {
+                                      entersWithCounters: {
+                                          [sentence.entryCounter]: 1,
+                                      },
+                                  }
                                 : {}),
                         },
                     ],

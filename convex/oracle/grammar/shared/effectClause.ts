@@ -73,6 +73,7 @@ import {
     type FindChainIR,
     type LoneLibrarySearchIR,
 } from "./librarySearchPair";
+import { splitEntryCounter } from "./entryCounter";
 import { keywordVocabulary } from "./keywordVocabulary";
 import { readQuotedAbilityOf } from "./quotedAbilityReader";
 import type { QuotedAbilityIR } from "./staticClause";
@@ -1534,10 +1535,16 @@ export type EffectSentenceIR =
            * card to the battlefield under its owner's control", read with the
            * exile as ONE sentence. The card in exile is a new object, so "it"
            * is the object the exile moved — a binding, never a second read
-           * of the target slot. "Under your control", a counter rider and
-           * the delayed return (`delayed-return`) are neighbours, refused.
+           * of the target slot. "Under your control" and the delayed return
+           * (`delayed-return`) are neighbours, refused.
            */
           readonly returnsToBattlefield?: true;
+          /**
+           * CR 122.6 — the flicker's "… with a +1/+1 counter on it": the
+           * counter the returned permanent enters with (the shared
+           * entry-counter rider).
+           */
+          readonly entryCounter?: string;
       }
     | {
           /**
@@ -2146,9 +2153,10 @@ export type EffectSentenceIR =
            * whose body is one zone move of the object an earlier sentence (or
            * the source itself) names. The referent is anaphora (CR 608.2h), so
            * the sentence carries no subject: the lowering binds it or refuses.
-           * One rider is read: "that card … with a +1/+1 counter on it" on the
-           * battlefield form, a counter the card enters with (CR 122.6). Every
-           * other ("and you skip your next draw step") is a neighbour, refused.
+           * One rider is read: "… with a +1/+1 counter on it" on the
+           * battlefield form, a counter the card enters with (CR 122.6, the
+           * shared entry-counter rider). Every other ("and you skip your next
+           * draw step") is a neighbour, refused.
            */
           readonly kind: "delayed-return";
           readonly referent: "it" | `this ${string}`;
@@ -2159,7 +2167,8 @@ export type EffectSentenceIR =
            */
           readonly printedThatCard?: true;
           readonly destination: "hand" | "battlefield";
-          readonly withPlusOneCounter?: true;
+          /** CR 122.6 — the counter kind the returned card enters with. */
+          readonly entryCounter?: string;
           readonly timing: "next-end-step" | "next-cleanup-step";
           /**
            * CR 603.7 — printed "your next end step": the next end step only
@@ -8081,7 +8090,7 @@ const DELAYED_DRAW_NEXT_UPKEEP =
  * owner's control at the beginning of the next end step".
  */
 const DELAYED_RETURN =
-    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:its owner(?:'|’)s hand at the beginning of (?:the|(your)) next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with a \+1\/\+1 counter on it)? at the beginning of the next (end) step)$/;
+    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:its owner(?:'|’)s hand at the beginning of (?:the|(your)) next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with an? .+? counter on it)? at the beginning of the next (end) step)$/;
 /**
  * CR 400.7 + CR 608.2h — the flicker, whole: "Exile <target>, then return it /
  * that card to the battlefield under its owner's control".
@@ -11232,10 +11241,15 @@ function effectSentence(
         const toHand = delayedReturn[3] !== undefined;
         if (delayedReturn[2] !== undefined && delayedReturn[3] !== "end")
             return fail('"your next" is read on the end step only', span);
-        // CR 122.6 — the one printed counter rider names an exiled card.
-        if (delayedReturn[4] !== undefined && delayedReturn[1] !== "that card")
+        // CR 122.6 — the counter the returned card enters with, one kind of
+        // the shared entry-counter rider's closed set.
+        const rider =
+            delayedReturn[4] === undefined
+                ? undefined
+                : splitEntryCounter(delayedReturn[4]);
+        if (rider === null)
             return fail(
-                'a delayed return with a counter names "that card"',
+                `"${delayedReturn[4]}" is not an entry counter this grammar reads`,
                 span
             );
         return ok({
@@ -11247,9 +11261,7 @@ function effectSentence(
                 ? { printedThatCard: true as const }
                 : {}),
             destination: toHand ? ("hand" as const) : ("battlefield" as const),
-            ...(delayedReturn[4] !== undefined
-                ? { withPlusOneCounter: true as const }
-                : {}),
+            ...(rider !== undefined ? { entryCounter: rider.counter } : {}),
             ...(delayedReturn[2] !== undefined ? { yours: true as const } : {}),
             timing:
                 (delayedReturn[3] ?? delayedReturn[5]) === "cleanup"
@@ -13372,7 +13384,9 @@ function effectSentence(
                 subject: exiledHost.value,
             } satisfies EffectSentenceIR);
         }
-        const flicker = span.match(EXILE_THEN_RETURN);
+        // CR 122.6 — the flicker's entry-counter rider, split off first.
+        const flickerRider = splitEntryCounter(span);
+        const flicker = (flickerRider?.rest ?? span).match(EXILE_THEN_RETURN);
         const subject = subjectRule.run(
             flicker !== null ? flicker[1]! : span.slice("Exile ".length),
             ctx
@@ -13397,6 +13411,9 @@ function effectSentence(
                 subject: subject.value,
                 ...(flicker !== null
                     ? { returnsToBattlefield: true as const }
+                    : {}),
+                ...(flicker !== null && flickerRider !== null
+                    ? { entryCounter: flickerRider.counter }
                     : {}),
             } satisfies EffectSentenceIR);
         return fail(

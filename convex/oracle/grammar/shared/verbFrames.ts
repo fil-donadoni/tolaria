@@ -199,6 +199,7 @@ import { hexproofFromKeywordsRule } from "./hexproofFromKeyword";
 import type { KeywordIR } from "../ir";
 import { readUnlessPayment, type UnlessPaymentIR } from "./unlessPayment";
 import { zoneRefRule, type ZoneRefIR } from "./zoneRef";
+import { splitEntryCounter } from "./entryCounter";
 import {
     massSubjectRule,
     opponentsPluralRule,
@@ -356,12 +357,12 @@ export type FrameIR =
           /** CR 110.2a — "onto the battlefield under your control". */
           readonly under?: "you";
           /**
-           * CR 122.6 + CR 122.1b — "to the battlefield with an indestructible
-           * counter on it": the keyword counter the permanent ENTERS with, so
-           * no "enters" watcher sees it arrive bare. Only the keyword counter
-           * the corpus prints in this frame is read.
+           * CR 122.6 — "to the battlefield with a finality counter on it":
+           * the one counter the permanent ENTERS with, so no "enters" watcher
+           * sees it arrive bare. The kinds are the closed set the shared
+           * entry-counter rider reads (`entryCounter.ts`).
            */
-          readonly withCounter?: "indestructible";
+          readonly withCounter?: string;
           /**
            * CR 406.3 — "exile it face down": the exiled card can't be examined
            * except by the player the instruction let look at it.
@@ -1855,8 +1856,6 @@ const PUT_SPLIT = /^(.+?) (into|onto|on) (.+)$/;
 /** "return <object> to <zone>" — the LAST " to " splits (CR 400.3 zones). */
 const UNDER_YOUR_CONTROL = " under your control";
 const TAPPED = " tapped";
-/** CR 122.6 — the entry-counter rider closing a battlefield destination. */
-const WITH_INDESTRUCTIBLE_COUNTER = " with an indestructible counter on it";
 /** CR 400.3 — the plural owners' hands a sweep returns to. */
 const THEIR_OWNERS_HANDS = "their owners' hands";
 const THEIR_OWNERS_HAND = "their owner's hand";
@@ -2450,11 +2449,10 @@ function readMoveMember(
     let rest = verb[2]!;
     let under = false;
     let tapped = false;
-    let withCounter = false;
-    if (rest.endsWith(WITH_INDESTRUCTIBLE_COUNTER)) {
-        withCounter = true;
-        rest = rest.slice(0, -WITH_INDESTRUCTIBLE_COUNTER.length);
-    }
+    // CR 122.6 — the entry-counter rider closing a battlefield destination.
+    const rider = splitEntryCounter(rest);
+    const withCounter = rider?.counter;
+    if (rider !== null) rest = rider.rest;
     if (rest.endsWith(UNDER_YOUR_CONTROL)) {
         under = true;
         rest = rest.slice(0, -UNDER_YOUR_CONTROL.length);
@@ -2532,7 +2530,7 @@ function readMoveMember(
     );
     if (refused !== null) return fail(refused, lower);
     // CR 122.6 — a counter a permanent enters with names a battlefield entry.
-    if (withCounter && to.value.zone !== "battlefield")
+    if (withCounter !== undefined && to.value.zone !== "battlefield")
         return fail(
             '"with a counter on it" is printed only with a battlefield destination (CR 122.6)',
             lower
@@ -2543,7 +2541,7 @@ function readMoveMember(
         to: to.value,
         tapped,
         ...(under ? { under: "you" as const } : {}),
-        ...(withCounter ? { withCounter: "indestructible" as const } : {}),
+        ...(withCounter !== undefined ? { withCounter } : {}),
         ...(faceDown ? { faceDown: true as const } : {}),
         phrase: lower,
     });
