@@ -1172,6 +1172,16 @@ export type FrameIR =
           readonly newTargets?: true;
       }
     | {
+          /**
+           * CR 603.7b — "When you next cast an instant or sorcery spell this
+           * turn, copy that spell": a one-shot delayed trigger over the cast.
+           * `newTargets` is folded in from the "You may choose new targets
+           * for the copy." sentence after it (CR 707.10c).
+           */
+          readonly frame: "copyNextCast";
+          readonly newTargets?: true;
+      }
+    | {
           /** CR 707.10c — new targets for the copy the sentence before made;
            *  folded into that `copyTargetSpell` frame, never lowered alone. */
           readonly frame: "chooseNewTargetsForCopy";
@@ -1608,6 +1618,10 @@ export const VERB_FRAMES: readonly {
     {
         name: "copyTargetSpell",
         opens: /^copy target instant or sorcery spell you control$/i,
+    },
+    {
+        name: "copyNextCast",
+        opens: /^when you next cast an instant or sorcery spell this turn, copy that spell$/i,
     },
     {
         name: "chooseNewTargetsForCopy",
@@ -3968,6 +3982,8 @@ function readMember(
             ],
             referent,
         };
+    if (opensFrame("copyNextCast", lower))
+        return { frames: [{ frame: "copyNextCast" }], referent };
     if (opensFrame("chooseNewTargetsForCopy", lower))
         return { frames: [{ frame: "chooseNewTargetsForCopy" }], referent };
     // A member a frame opens but reads no form of: the shuffle and the Wish

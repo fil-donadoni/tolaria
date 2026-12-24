@@ -20298,4 +20298,43 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.7a / 603.7b / 707.10c — "When you next cast an instant or sorcery
+    // spell this turn, copy that spell. You may choose new targets for the
+    // copy.": the delayed body copies the spell the cast event names, which the
+    // canned smoke scenario cannot seed on a stack.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "c51ed6e3-813b-49c4-b1de-7f92a77f8f6e",
+            name: "Galvanic Iteration",
+            manaCost: "{U}{R}",
+            typeLine: "Instant",
+            oracleText:
+                "When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\nFlashback {1}{U}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Galvanic Iteration",
+            types: ["Instant"],
+            manaCost: { U: 1, R: 1 },
+            oracleText:
+                "When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\nFlashback {1}{U}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            effects: [
+                {
+                    op: "delayedTrigger",
+                    timing: "this-turn-next-instant-sorcery-cast",
+                    oracleText:
+                        "When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
+                    effects: [
+                        {
+                            op: "copySpell",
+                            target: { ref: "$event.spell" },
+                            newTargets: true,
+                        },
+                    ],
+                },
+            ],
+            flashback: { X: 1, U: 1, R: 1 },
+        },
+    },
 ]);

@@ -28350,6 +28350,16 @@
         "source": "compiled"
     },
     {
+        "name": "Doublecast",
+        "scryfallId": "be8875d8-fe8c-4721-aa8d-978bf72e9c26",
+        "oracleId": "946675f5-8998-4f1b-934b-85ffe6e2f002",
+        "firstSet": "m19",
+        "firstPrintId": "be8875d8-fe8c-4721-aa8d-978bf72e9c26",
+        "firstPrintSet": "m19",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Douse",
         "scryfallId": "93a8d857-184d-4339-88f4-261378e5bd3c",
         "oracleId": "3bdc96d9-7272-4e38-b81a-ec928dd49eaa",
@@ -41348,6 +41358,16 @@
         "firstSet": "mh3",
         "firstPrintId": "32aa6e33-221f-414c-9b51-850d97a7e051",
         "firstPrintSet": "mh3"
+    },
+    {
+        "name": "Galvanic Iteration",
+        "scryfallId": "a5f8ee5b-e1f5-4bc8-8ca3-d8308d71f2b9",
+        "oracleId": "c51ed6e3-813b-49c4-b1de-7f92a77f8f6e",
+        "firstSet": "mid",
+        "firstPrintId": "a5f8ee5b-e1f5-4bc8-8ca3-d8308d71f2b9",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Galvanic Juggernaut",
@@ -78063,6 +78083,16 @@
         "source": "compiled"
     },
     {
+        "name": "Pigment Wrangler // Striking Palette",
+        "scryfallId": "c2faf4cf-c4b6-4721-ac06-0e045dd9704a",
+        "oracleId": "c008d60a-ee06-4411-b8e7-c2df13616105",
+        "firstSet": "sos",
+        "firstPrintId": "c2faf4cf-c4b6-4721-ac06-0e045dd9704a",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Pikemen",
         "scryfallId": "bf2f6936-b50c-4907-9b55-ebf8a3fba8f5",
         "oracleId": "5556a897-8947-4b78-81ce-a829508a4f11",
@@ -108199,6 +108229,16 @@
         "firstSet": "tmt",
         "firstPrintId": "8817a1d6-ef39-4e7c-8277-74aea012803b",
         "firstPrintSet": "tmt",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Teach by Example",
+        "scryfallId": "aa7fbb9b-50a8-4d18-a667-fe965468ca16",
+        "oracleId": "d85ba214-fa05-44ca-a7f9-ab2c5dc07962",
+        "firstSet": "stx",
+        "firstPrintId": "aa7fbb9b-50a8-4d18-a667-fe965468ca16",
+        "firstPrintSet": "stx",
         "rarity": "common",
         "source": "compiled"
     },
