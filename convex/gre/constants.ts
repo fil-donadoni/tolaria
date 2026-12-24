@@ -1145,6 +1145,39 @@ export function fixedOutputManaAbility(
     );
 }
 
+/** CR 608.2h — the count behind `ability.manaAmountSource` right now, or null
+ *  when the boards supplied cannot answer it ("on the battlefield" with only
+ *  the controller's half in hand). */
+function abilityManaCount(
+    card: CardInstanceState,
+    source: BoardManaAmountSource,
+    controllerBattlefield: readonly CardInstanceState[],
+    continuousEffects?: readonly ContinuousEffect[],
+    battlefields?: ReadonlyArray<{
+        playerId: string;
+        battlefield: readonly CardInstanceState[];
+    }>
+): number | null {
+    const board =
+        battlefields ??
+        (amountSourceReadsOnlyController(source)
+            ? [
+                  {
+                      playerId: card.controllerId,
+                      battlefield: controllerBattlefield,
+                  },
+              ]
+            : null);
+    if (board === null) return null;
+    return boardDerivedManaCount(
+        source,
+        card,
+        card.controllerId,
+        board,
+        continuousEffects
+    );
+}
+
 /** Board-conditional output of ONE named mana ability (CR 106.1 / 608.2h /
  *  605.1a), or null when that ability's amount is printed rather than derived
  *  (no `manaAmountSource`, no `manaAmount`). The per-ability core of
@@ -1166,26 +1199,16 @@ export function getAbilityDynamicManaProduced(
     // over a closure when a card carries both (`ActivatedAbility
     // .manaAmountSource`).
     if (ability.manaAmountSource && ability.manaProduced) {
-        const source = ability.manaAmountSource;
-        const board =
-            battlefields ??
-            (amountSourceReadsOnlyController(source)
-                ? [
-                      {
-                          playerId: card.controllerId,
-                          battlefield: controllerBattlefield,
-                      },
-                  ]
-                : null);
-        if (board === null) return null;
-        const count = boardDerivedManaCount(
-            source,
+        const count = abilityManaCount(
             card,
-            card.controllerId,
-            board,
-            continuousEffects
+            ability.manaAmountSource,
+            controllerBattlefield,
+            continuousEffects,
+            battlefields
         );
-        return scaleManaUnit(ability.manaProduced, count);
+        return count === null
+            ? null
+            : scaleManaUnit(ability.manaProduced, count);
     }
     if (!ability.manaAmount) return null;
     const layerView = manaLayerView(
@@ -1223,7 +1246,10 @@ function producibleColorsFromAbilities(
     resolveManaColorSource?: ManaColorSourceResolver,
     /** CR 106.7 / 106.1b — keep {C} (a TYPE read, not a colour read). */
     includeColorless = false,
-    resolveDynamicAmount?: DynamicManaAmountResolver
+    resolveDynamicAmount?: DynamicManaAmountResolver,
+    /** The CURRENT options of a chooser whose amount is counted
+     *  (`manaAmountSource` beside `manaChoices`); null for any other. */
+    resolveScaledChoices?: (ability: ActivatedAbility) => ManaCost[] | null
 ): Set<Color> {
     const colors = new Set<Color>();
     const counts = (c: Color) => includeColorless || c !== "C";
@@ -1276,7 +1302,10 @@ function producibleColorsFromAbilities(
             continue;
         }
         if (ability.manaChoices) {
-            const choiceList = ability.manaChoices;
+            // CR 106.7 — a counted chooser counting nothing adds no mana, so it
+            // contributes no colour, as a scaled fixed output does above.
+            const choiceList =
+                resolveScaledChoices?.(ability) ?? ability.manaChoices;
             for (let j = 0; j < choiceList.length; j++) {
                 const choice = choiceList[j];
                 const cList2 = MANA_COLORS;
@@ -1352,7 +1381,10 @@ export function getProducibleColors(
     /** CR 106.7 / 106.1b — keep colourless {C}: the TYPES of mana the card
      *  could produce rather than its colours (see `getProducibleColorsOnBoard`). */
     includeColorless = false,
-    resolveDynamicAmount?: DynamicManaAmountResolver
+    resolveDynamicAmount?: DynamicManaAmountResolver,
+    /** The CURRENT options of a chooser whose amount is counted
+     *  (`manaAmountSource` beside `manaChoices`); null for any other. */
+    resolveScaledChoices?: (ability: ActivatedAbility) => ManaCost[] | null
 ): Set<Color> {
     const colors = new Set<Color>();
     if (abilitiesSuppressed(card)) return colors;
@@ -1371,7 +1403,8 @@ export function getProducibleColors(
             .filter(functionsOnBattlefield),
         resolveManaColorSource,
         includeColorless,
-        resolveDynamicAmount
+        resolveDynamicAmount,
+        resolveScaledChoices
     ).forEach((c) => {
         colors.add(c);
     });
@@ -1447,7 +1480,8 @@ export function getProducibleColorsOnBoard(
                     ?.battlefield ?? [],
                 undefined,
                 battlefields
-            )
+            ),
+        (ability) => scaledManaChoices(card, ability, battlefields)
     );
     // CR 106.7 — "could produce" takes applicable replacement effects into
     // account: each type the card could add is run through the same rewrite
@@ -1631,6 +1665,8 @@ function boardPermanentsMatching(
         // `controllerRelation: "you" | "opponents"` resolves against.
         selfControllerId: controllerId,
         supertypesOf: liveSupertypesOf,
+        // CR 607.2d — "of the chosen type" is the source's as-enters choice.
+        selfChosenSubtypes: self.chosenSubtypes,
     };
     // The filter's type and controller conjuncts read fields the layer-aware
     // view below copies unchanged off the permanent, and every field of a
@@ -1688,10 +1724,11 @@ function boardPermanentsMatching(
     return matched;
 }
 
-/** CR 608.2h / 605.1a — how many permanents a {@link BoardManaAmountSource}
- *  counts on the CURRENT board: the multiplier "Add {G} for each creature you
- *  control" applies to its unit. Zero is a real answer (an empty Gaea's
- *  Cradle adds nothing), never "unknown". */
+/** CR 608.2h / 605.1a — what a {@link BoardManaAmountSource} counts on the
+ *  CURRENT board: the multiplier "Add {G} for each creature you control"
+ *  applies to its unit, or the source's own effective power (CR 613.4), 0 when
+ *  negative (CR 107.1b). Zero is a real answer (an empty Gaea's Cradle adds
+ *  nothing), never "unknown". */
 export function boardDerivedManaCount(
     source: BoardManaAmountSource,
     self: CardInstanceState,
@@ -1702,6 +1739,13 @@ export function boardDerivedManaCount(
     }>,
     continuousEffects?: readonly ContinuousEffect[]
 ): number {
+    if ("characteristic" in source) {
+        const { power } = withEffectivePT(
+            self,
+            manaLayerView(battlefields, continuousEffects)
+        );
+        return Math.max(0, power ?? 0);
+    }
     return boardPermanentsMatching(
         source.filter,
         self,
@@ -1712,13 +1756,45 @@ export function boardDerivedManaCount(
 }
 
 /** True when a {@link BoardManaAmountSource} counts only the controller's own
- *  permanents (CR 109.5 "you control"), so the controller's battlefield alone
- *  answers it exactly. Any wider scope ("on the battlefield", "an opponent
- *  controls") needs every player's battlefield. */
+ *  permanents (CR 109.5 "you control") or reads the source itself, so the
+ *  controller's battlefield alone answers it, as it does a `manaAmount`. Any
+ *  wider scope ("on the battlefield", "an opponent controls") needs every
+ *  player's battlefield. */
 function amountSourceReadsOnlyController(
     source: BoardManaAmountSource
 ): boolean {
-    return source.filter.controllerRelation === "you";
+    return (
+        "characteristic" in source || source.filter.controllerRelation === "you"
+    );
+}
+
+/** CR 608.2h / 608.2d — the options of a chooser whose amount is counted
+ *  ("Choose a color. Add an amount of mana of that color equal to …"): each
+ *  `manaChoices` unit times the count. Null for an ability of any other shape.
+ *
+ *  Counting nothing offers NOTHING (`[]`), like an empty
+ *  {@link boardDerivedManaChoices}: five empty options would be a source that
+ *  pays for nothing. */
+function scaledManaChoices(
+    card: CardInstanceState,
+    ability: ActivatedAbility,
+    battlefields: ReadonlyArray<{
+        playerId: string;
+        battlefield: readonly CardInstanceState[];
+    }>,
+    continuousEffects?: readonly ContinuousEffect[]
+): ManaCost[] | null {
+    if (!ability.manaAmountSource || !ability.manaChoices) return null;
+    const count = boardDerivedManaCount(
+        ability.manaAmountSource,
+        card,
+        card.controllerId,
+        battlefields,
+        continuousEffects
+    );
+    return count === 0
+        ? []
+        : ability.manaChoices.map((unit) => scaleManaUnit(unit, count));
 }
 
 export function getDynamicManaChoices(
@@ -1733,9 +1809,19 @@ export function getDynamicManaChoices(
     if (abilitiesSuppressed(card)) return null;
     const ability = getEffectiveActivatedAbilities(card).find(
         ({ ability: a }) =>
-            !a.useStack && (a.manaColorSource || a.getManaChoices)
+            !a.useStack &&
+            (a.manaColorSource ||
+                a.getManaChoices ||
+                (a.manaAmountSource && a.manaChoices))
     )?.ability;
     if (!ability) return null;
+    const scaled = scaledManaChoices(
+        card,
+        ability,
+        battlefields,
+        continuousEffects
+    );
+    if (scaled) return scaled;
     // CR 605.1a — the DECLARATIVE board-derived colour set wins over a closure
     // when a card carries both (see `ActivatedAbility.manaColorSource`).
     if (ability.manaColorSource) {
@@ -2933,7 +3019,15 @@ export function getManaTapOptionsDetailed(
                           battlefields,
                           continuousEffects
                       )
-                    : (ability.manaChoices ?? null);
+                    : ((battlefields &&
+                          scaledManaChoices(
+                              card,
+                              ability,
+                              battlefields,
+                              continuousEffects
+                          )) ??
+                      ability.manaChoices ??
+                      null);
             if (choices) {
                 // CR 605.1a (issue #1889) — the zero-output drop below is
                 // deliberately NOT applied to a CHOICE list. A storage land's
@@ -4092,6 +4186,18 @@ export function hasManaAbility(
             continuousEffects
         );
         if (dynamic && totalManaCount(dynamic) === 0) return false;
+        // The same gate for a chooser whose amount is counted.
+        if (
+            ability.manaAmountSource &&
+            ability.manaChoices &&
+            abilityManaCount(
+                card,
+                ability.manaAmountSource,
+                controllerBattlefield,
+                continuousEffects
+            ) === 0
+        )
+            return false;
     }
     return true;
 }

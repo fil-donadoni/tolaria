@@ -34,6 +34,11 @@ export interface FilterMatchContext {
      *  `PermanentFilter.colorChosenBySource`; empty or absent when the source
      *  chose none. */
     selfChosenColors?: ReadonlyArray<Color>;
+    /** The creature type(s) the source chose as it entered (its stored
+     *  `chosenSubtypes`, CR 607.2d / 614.12a). Read only by
+     *  `PermanentFilter.subtypeChosenBySource`; empty or absent when the
+     *  source chose none. */
+    selfChosenSubtypes?: ReadonlyArray<string>;
     /** The card name the source chose (its stored `chosenName`, CR 607.2d /
      *  614.12a). Read only by `PermanentFilter.nameChosenBySource`, together
      *  with {@link hasName}; absent when the source chose none. */
@@ -199,6 +204,13 @@ export interface PermanentFilter {
      *  `ctx.selfChosenColors` (a source that chose no colour, or a caller that
      *  did not thread the choice) the filter matches NOTHING. */
     colorChosenBySource?: true;
+    /** Restrict the match to permanents with the creature type the SOURCE chose
+     *  as it entered (CR 607.2d — "creatures you control of the chosen type").
+     *  AND with every other field.
+     *
+     *  **Fail-CLOSED**, like `colorChosenBySource`: no
+     *  `ctx.selfChosenSubtypes`, nothing matches. */
+    subtypeChosenBySource?: true;
     /** Restrict the match to permanents that have the card name the SOURCE
      *  chose (CR 607.2d / 709.4a — "lands with the chosen name"), answered by
      *  `ctx.hasName` against `ctx.selfChosenName`. AND with every other field.
@@ -710,6 +722,11 @@ export function matchesPermanentFilter(
         const chosen = ctx?.selfChosenColors ?? [];
         const have = card.colors ?? [];
         if (!chosen.some((c) => have.includes(c))) return false;
+    }
+    // CR 607.2d — the creature type the source chose as it entered.
+    if (filter.subtypeChosenBySource === true) {
+        const chosen = ctx?.selfChosenSubtypes ?? [];
+        if (!chosen.some((s) => card.subtypes.includes(s))) return false;
     }
     // CR 607.2d + CR 709.4a — the card name the source chose.
     if (filter.nameChosenBySource === true) {

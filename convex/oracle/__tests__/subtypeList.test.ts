@@ -950,21 +950,6 @@ describe("subtype lists — refused neighbours", () => {
             )
         ).toHaveLength(1);
     });
-
-    it("Muerra, Trash Tactician's per-Raccoon colour pick stays refused", () => {
-        const line =
-            "At the beginning of your first main phase, add {R} or {G} for each Raccoon you control.";
-        expect(
-            unreadLines(
-                oracleCard({
-                    name: "Muerra, Trash Tactician",
-                    manaCost: "{1}{R}{G}",
-                    typeLine: "Legendary Creature — Raccoon Warrior",
-                    oracleText: line,
-                })
-            )
-        ).toEqual([line]);
-    });
 });
 
 describe("readSubtypeList (CR 205.3)", () => {

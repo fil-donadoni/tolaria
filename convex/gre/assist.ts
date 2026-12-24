@@ -64,6 +64,7 @@ export function buildAssistChoice(
         .filter((id) => id !== casterId);
     if (candidateIds.length === 0) return undefined;
     const def = tryGetDefinition((card.card as { id: string }).id);
+    const subject = def ? spellRestrictionSubject(def) : undefined;
     return {
         stage: "choose-player",
         candidateIds,
@@ -72,10 +73,12 @@ export function buildAssistChoice(
             spellName: def?.name ?? "this spell",
             spellTypes: (def?.types ?? []).slice(),
             spellSupertypes: (def?.supertypes ?? []).slice(),
-            ...(def
+            ...(subject
                 ? {
-                      spellColors: spellRestrictionSubject(def).colors.slice(),
-                      spellSubtypes: (def.subtypes ?? []).slice(),
+                      spellColors: subject.colors.slice(),
+                      spellSubtypes: subject.subtypes.slice(),
+                      spellManaValue: subject.manaValue,
+                      spellHasVariableCost: subject.hasVariableCost,
                   }
                 : {}),
         },
@@ -109,6 +112,8 @@ function raiseAssistantWindow(
         spellSupertypes,
         spellColors,
         spellSubtypes,
+        spellManaValue,
+        spellHasVariableCost,
     } = assist.spell;
     const entry: PendingChoice = {
         stackItemId: "",
@@ -127,6 +132,8 @@ function raiseAssistantWindow(
             spellSupertypes,
             spellColors,
             spellSubtypes,
+            spellManaValue,
+            spellHasVariableCost,
         },
     };
     state.pendingChoices = (state.pendingChoices ?? []).concat([entry]);

@@ -266,7 +266,7 @@ const SELF_CDA_CONTROLLED =
  * own text uses for it (CR 201.5, 201.5c). The possessive keeps either out of
  * `normalize`'s substitution, so the name is compared here.
  */
-function isOwnName(subject: string, ctx: unknown): boolean {
+export function isOwnName(subject: string, ctx: unknown): boolean {
     if (isSelfPhrase(subject)) return true;
     const card = (ctx as Partial<ParseContext> | undefined)?.card;
     if (card === undefined) return false;

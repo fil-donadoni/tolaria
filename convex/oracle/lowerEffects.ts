@@ -6997,6 +6997,45 @@ function lowerSentenceBody(
                 // of the counted set (a pip written n times: n per member).
                 const spec = lowerCountedSet(sentence.perSet, slots, site);
                 if (!spec.ok) return spec;
+                const picks = sentence.pickPerMember;
+                if (picks !== undefined) {
+                    // CR 608.2d — each member's mana is its own pick, so the
+                    // set is walked, not counted. Only the controller's own
+                    // permanents have a fixture.
+                    const { zone, controller, filter, ...rest } = spec.value;
+                    if (
+                        zone !== "battlefield" ||
+                        controller !== "controller" ||
+                        filter === undefined ||
+                        filter.excludeSource !== undefined ||
+                        Object.keys(rest).length > 0
+                    )
+                        return unlowerable(
+                            '"Add {A} or {B} for each …" reads permanents you control only'
+                        );
+                    return lowered([
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone,
+                                controller,
+                                filter,
+                            },
+                            effects: [
+                                {
+                                    op: "optionChoice",
+                                    prompt: `${site.selfName}: add mana of which color?`,
+                                    modes: colorChoiceModes((color) => [
+                                        { op: "addMana", mana: { [color]: 1 } },
+                                    ]).filter((mode) =>
+                                        picks.some((c) => c === mode.color)
+                                    ),
+                                },
+                            ],
+                        },
+                    ]);
+                }
                 const mana: EffectManaPool = {};
                 for (const [color, n] of Object.entries(sentence.mana)) {
                     mana[color as keyof EffectManaPool] = {

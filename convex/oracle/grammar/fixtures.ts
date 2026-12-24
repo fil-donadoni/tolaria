@@ -20164,4 +20164,138 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2d (issue #14032) — "add {R} or {G} for each Raccoon you control":
+    // a `forEach` over the controller's permanents whose body is one colour
+    // pick per member, a body the canned sweep does not seed.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "c115159c-6991-4812-b3b6-6ed80221cab4",
+            name: "Muerra, Trash Tactician",
+            manaCost: "{1}{R}{G}",
+            typeLine: "Legendary Creature — Raccoon Warrior",
+            oracleText:
+                "At the beginning of your first main phase, add {R} or {G} for each Raccoon you control.\nWhenever you expend 4, you gain 3 life. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)\nWhenever you expend 8, exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+            power: "2",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Muerra, Trash Tactician",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Raccoon", "Warrior"],
+            manaCost: {
+                X: 1,
+                R: 1,
+                G: 1,
+            },
+            power: 2,
+            toughness: 4,
+            oracleText:
+                "At the beginning of your first main phase, add {R} or {G} for each Raccoon you control.\nWhenever you expend 4, you gain 3 life. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)\nWhenever you expend 8, exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+            triggerDescriptors: [
+                {
+                    id: "muerra-trash-tactician-trigger",
+                    oracleText:
+                        "At the beginning of your first main phase, add {R} or {G} for each Raccoon you control.",
+                    head: {
+                        kind: "phase",
+                        phase: "PRECOMBAT_MAIN",
+                        scope: "your",
+                    },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: "controller",
+                                filter: {
+                                    subtype: "Raccoon",
+                                },
+                            },
+                            effects: [
+                                {
+                                    op: "optionChoice",
+                                    prompt: "Muerra, Trash Tactician: add mana of which color?",
+                                    modes: [
+                                        {
+                                            id: "R",
+                                            label: "Red",
+                                            color: "R",
+                                            effects: [
+                                                {
+                                                    op: "addMana",
+                                                    mana: {
+                                                        R: 1,
+                                                    },
+                                                },
+                                            ],
+                                        },
+                                        {
+                                            id: "G",
+                                            label: "Green",
+                                            color: "G",
+                                            effects: [
+                                                {
+                                                    op: "addMana",
+                                                    mana: {
+                                                        G: 1,
+                                                    },
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "muerra-trash-tactician-trigger-2",
+                    oracleText: "Whenever you expend 4, you gain 3 life.",
+                    head: {
+                        kind: "expend",
+                        scope: "you",
+                        amount: 4,
+                    },
+                    effects: [
+                        {
+                            op: "gainLife",
+                            player: "controller",
+                            amount: 3,
+                        },
+                    ],
+                },
+                {
+                    id: "muerra-trash-tactician-trigger-3",
+                    oracleText:
+                        "Whenever you expend 8, exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+                    head: {
+                        kind: "expend",
+                        scope: "you",
+                        amount: 8,
+                    },
+                    effects: [
+                        {
+                            op: "exileTopOfLibrary",
+                            player: "controller",
+                            count: 2,
+                            bindAll: "$exiled1",
+                        },
+                        {
+                            op: "grantCastFromExile",
+                            card: {
+                                ref: "$exiled1",
+                            },
+                            player: "controller",
+                            window: "until-end-of-your-next-turn",
+                            includesLand: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

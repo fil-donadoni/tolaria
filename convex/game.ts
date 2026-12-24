@@ -14570,7 +14570,20 @@ export const tapUntap = mutation({
         // the card alone decides. Routing an untap by a client-chosen index let
         // a land tapped on the fixed branch (no `chosenMana`) untap through the
         // choice branch, refund nothing, and keep its mana — repeatably.
+        //
+        // CR 106.4 — nor may the CURRENT options route it: a chooser that
+        // offers nothing any more (its power fell to 0, the land it reads left)
+        // still owes back what it produced, which only `chosenMana` records.
+        const undoesChooserTap =
+            wasTapped &&
+            card.chosenMana !== undefined &&
+            !!(
+                ability?.manaChoices ||
+                ability?.getManaChoices ||
+                ability?.manaColorSource
+            );
         if (
+            undoesChooserTap ||
             manaTapTakesChoiceBranch(
                 card,
                 player.id,

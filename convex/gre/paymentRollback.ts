@@ -135,16 +135,31 @@ function resolveManaAbilityByOutput(
 ): ActivatedAbility | null {
     const manaShapesEqual = (a: ManaCost, b: ManaCost): boolean =>
         MANA_COLORS.every((c) => (a[c] ?? 0) === (b[c] ?? 0));
+    // CR 608.2h — a counted ability (`manaAmountSource`) declares its UNIT;
+    // what it deposited is that unit times the count it read as it resolved.
+    const isMultipleOf = (unit: ManaCost): boolean => {
+        const color = MANA_COLORS.find((c) => (unit[c] ?? 0) > 0);
+        if (color === undefined) return false;
+        const times = (refund[color] ?? 0) / (unit[color] ?? 1);
+        return (
+            times > 0 &&
+            MANA_COLORS.every(
+                (c) => (unit[c] ?? 0) * times === (refund[c] ?? 0)
+            )
+        );
+    };
     const cardDef = getDefinition(card.card.id as string);
     return (
-        cardDef.activatedAbilities?.find(
-            (a) =>
-                !a.useStack &&
-                (a.manaChoices?.some((m) => manaShapesEqual(m, refund)) ??
-                    (a.manaProduced
-                        ? manaShapesEqual(a.manaProduced, refund)
-                        : false))
-        ) ?? fallback
+        cardDef.activatedAbilities?.find((a) => {
+            if (a.useStack) return false;
+            const outputs =
+                a.manaChoices ?? (a.manaProduced ? [a.manaProduced] : []);
+            return outputs.some((m) =>
+                a.manaAmountSource
+                    ? isMultipleOf(m)
+                    : manaShapesEqual(m, refund)
+            );
+        }) ?? fallback
     );
 }
 

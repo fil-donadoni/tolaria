@@ -2634,9 +2634,11 @@ export interface ActivatedAbility {
      *
      *  JSON-pure (ADR 0046), so a compiled definition can carry it where the
      *  `manaAmount` closure cannot. When both are present the descriptor
-     *  wins. `manaProduced` is REQUIRED beside it — it is the unit, and stays
-     *  the representative / fallback output for best-effort callers with no
-     *  board snapshot, exactly as for `manaAmount`. */
+     *  wins. The unit it multiplies is REQUIRED beside it — `manaProduced`, or
+     *  `manaChoices` when the activator also picks the colour ("Choose a
+     *  color. Add an amount of mana of that color equal to …", CR 608.2d) —
+     *  and stays the representative / fallback output for best-effort callers
+     *  with no board snapshot, exactly as for `manaAmount`. */
     manaAmountSource?: BoardManaAmountSource;
     /** Spend restriction carried by the mana this ability produces (CR 106.6).
      *  When set, the produced mana lands in the controller's `restrictedMana`
@@ -3219,19 +3221,22 @@ export interface BoardManaColorRead {
 
 /** How many times a mana ability adds its unit when the count is derived from
  *  the board instead of printed on the card (CR 608.2h, 605.1a). See
- *  {@link ActivatedAbility.manaAmountSource}.
- *
- *  One axis only — WHICH permanents are counted — in the same
- *  {@link PermanentFilter} vocabulary {@link BoardManaColorSource} uses, and
- *  matched by the same layer-aware matcher, so "creature you control" names
- *  the same permanents whether a card counts them or reads their colours. */
-export interface BoardManaAmountSource {
-    /** Selector over the counted permanents, evaluated against EVERY player's
-     *  battlefield. `controllerRelation: "you"` = the activating player's own
-     *  ("for each creature you control"); omitted = the whole board ("for each
-     *  Elf on the battlefield", CR 109.2). */
-    filter: PermanentFilter;
-}
+ *  {@link ActivatedAbility.manaAmountSource}. */
+export type BoardManaAmountSource =
+    /** A count of permanents, in the same {@link PermanentFilter} vocabulary
+     *  {@link BoardManaColorSource} uses, and matched by the same layer-aware
+     *  matcher, so "creature you control" names the same permanents whether a
+     *  card counts them or reads their colours. */
+    | {
+          /** Selector over the counted permanents, evaluated against EVERY
+           *  player's battlefield. `controllerRelation: "you"` = the activating
+           *  player's own ("for each creature you control"); omitted = the
+           *  whole board ("for each Elf on the battlefield", CR 109.2). */
+          filter: PermanentFilter;
+      }
+    /** "where X is this creature's power": the source's own CURRENT power
+     *  (CR 613.4), 0 when it is negative (CR 107.1b). */
+    | { characteristic: "source-power" };
 
 // --- Cost legs (CR 117.3a / 118.4 / 118.9 / 702.24, ADR 0079) ---
 
