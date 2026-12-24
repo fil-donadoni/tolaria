@@ -1896,6 +1896,61 @@ describe("$source counter removal (CR 122.1, CR 609.3, issue #14547)", () => {
     });
 });
 
+describe("$host subjects of an Aura's ability (CR 303.4)", () => {
+    const AURA = { types: ["Enchantment" as const], subtypes: ["Aura"] };
+    const AURA_HOST = abilityHost(AURA, true);
+    const tapHost: EffectOp = {
+        op: "tapUntap",
+        action: "tap",
+        target: { ref: "$host" },
+    };
+    const stunHost: EffectOp = {
+        op: "counters",
+        action: "add",
+        counter: "stun",
+        target: { ref: "$host" },
+        count: 3,
+    };
+
+    it("attaches the source to a seeded creature and asserts what lands on it", () => {
+        const script = [tapHost, stunHost];
+        const plan = planSmokeTest(script, AURA_HOST);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        expect(plan.assertions).toHaveLength(2);
+        resolveOnSeededSource(plan, script, "smoke-host-tap-stun");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("both assertions fail when the script does nothing", () => {
+        const plan = planSmokeTest([tapHost, stunHost], AURA_HOST);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        resolveOnSeededSource(plan, [], "smoke-host-idle");
+        expect(failedAssertions(plan)).toHaveLength(2);
+    });
+
+    it("keeps the skip off an Aura, and beside a count set the host could join", () => {
+        const equipment = { types: ["Artifact" as const] };
+        expect(
+            planSmokeTest([tapHost], abilityHost(equipment, true)).kind
+        ).toBe("skip");
+        const gainPerCreature: EffectOp = {
+            op: "gainLife",
+            player: "controller",
+            amount: {
+                count: {
+                    zone: "battlefield",
+                    controller: "opponent",
+                    filter: { type: "Creature" },
+                },
+            },
+        };
+        expect(planSmokeTest([gainPerCreature], AURA_HOST).kind).toBe("run");
+        expect(planSmokeTest([tapHost, gainPerCreature], AURA_HOST).kind).toBe(
+            "skip"
+        );
+    });
+});
+
 describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
     const kickedBurn: EffectOp[] = [
         {

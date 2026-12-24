@@ -130,6 +130,10 @@ export const EVENT_SUBJECT_PERMANENT_ID = "gen-event-subject";
  *  `$source` to name (CR 113.7); a spell's `$source` is the spell itself on
  *  the stack, which the canned scenario does not model — so a spell-site
  *  `$source` subject stays a card-dependent skip. */
+/** The creature the seeded source Aura is attached to when an Op acts on
+ *  `$host` (CR 303.4). */
+export const HOST_PERMANENT_ID = "gen-source-host";
+
 export type SmokeSite = "spell" | "ability";
 
 /**
@@ -807,6 +811,9 @@ export interface Scenario {
      *  script acts on `$source`; absent otherwise. The caller pushes the stack
      *  item under this id instead of placing a source of its own. */
     sourcePermanentId?: string;
+    /** The seeded creature the source Aura enchants (`HOST_PERMANENT_ID`) when
+     *  an Op acts on `$host`; absent otherwise. */
+    hostPermanentId?: string;
     /** The kind that seeded source was hydrated from — the host card's own
      *  (issue #3879). Present exactly when `sourcePermanentId` is, and what
      *  `predictAmount` reads to know whether a count set counts it. */
@@ -1287,6 +1294,9 @@ interface Requirements {
     host: SmokeHost;
     /** An Op acts on `$source`: seed the source permanent. */
     sourceSubject: boolean;
+    /** Whether an Op acts on `$host`: the source is then seeded attached to a
+     *  filler creature the opponent controls. */
+    hostSubject: boolean;
     /** The `moveZone` that moves `$source` itself (`analyseSourceMove`),
      *  modelled only when nothing else reads the source (`settleSourceMove`). */
     movedSource?: MoveZoneOp;
@@ -2552,6 +2562,31 @@ function isSourceRef(selector: EffectObjectSelector): boolean {
     return "ref" in selector && selector.ref === "$source";
 }
 
+function isHostRef(selector: EffectObjectSelector): boolean {
+    return "ref" in selector && selector.ref === "$host";
+}
+
+/** The Ops whose `$host` subject the canned run asserts. */
+const OPS_MODELLED_ON_HOST: ReadonlySet<string> = new Set([
+    "counters",
+    "tapUntap",
+]);
+
+/** CR 303.4 — whether `selector` is the creature the script's own Aura
+ *  enchants, on an Op that models it: the scenario attaches the seeded source
+ *  to a filler creature. An Equipment's host stays unmodelled. */
+function hostSubjectModelled(
+    req: Requirements,
+    selector: EffectObjectSelector
+): boolean {
+    return (
+        isHostRef(selector) &&
+        seedableSource(req)?.subtypes?.includes("Aura") === true &&
+        req.currentOp !== undefined &&
+        OPS_MODELLED_ON_HOST.has(req.currentOp.op)
+    );
+}
+
 /** The source spec of the script's host, when it has one that the canned
  *  scenario can seed: an ability site whose source is still on the battlefield
  *  at resolution. Undefined at a spell site and for a source that has left
@@ -3004,6 +3039,7 @@ function subjectModelled(
     return (
         "target" in selector ||
         (isSourceRef(selector) && seedableSource(req) !== undefined) ||
+        hostSubjectModelled(req, selector) ||
         eventSubjectFor(req, selector) !== undefined
     );
 }
@@ -3042,6 +3078,11 @@ function recordSubject(
 ): void {
     if ("target" in selector) {
         recordSlot(req, selector.target, "permanent");
+        return;
+    }
+    if (isHostRef(selector)) {
+        req.hostSubject = true;
+        req.sourceSubject = true;
         return;
     }
     const eventSubject = eventSubjectFor(req, selector);
@@ -3104,6 +3145,7 @@ function subjectPermanentId(
         return scenario.targetPermanentIds[selector.target];
     if ("ref" in selector && selector.ref === scenario.eventSubject?.ref)
         return scenario.eventSubject.permanentId;
+    if (isHostRef(selector)) return scenario.hostPermanentId;
     return isSourceRef(selector) ? scenario.sourcePermanentId : undefined;
 }
 
@@ -8508,6 +8550,30 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 ],
             };
         }
+        if (
+            req.hostSubject &&
+            (req.countSets.length > 0 || req.sweeps.length > 0)
+        ) {
+            return {
+                skip: [
+                    {
+                        code: "runtime-amount",
+                        reason: `a count set or sweep would also see the seeded $host creature — the predicted outcome would be a guess`,
+                    },
+                ],
+            };
+        }
+        if (req.hostSubject) {
+            p2Bf.push(
+                makeInstance(FILLER_CARD_ID, {
+                    id: HOST_PERMANENT_ID,
+                    controllerId: OPPONENT_ID,
+                    ownerId: OPPONENT_ID,
+                    zone: "battlefield",
+                    isSummoningSick: false,
+                })
+            );
+        }
         sourcePermanentId = SOURCE_PERMANENT_ID;
         p1Bf.push(
             makeInstance(sourceCardId(source, req.sourceKeywords), {
@@ -8517,6 +8583,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 zone: "battlefield",
                 isSummoningSick: false,
                 isTapped: req.sourceTapAction === "untap",
+                ...(req.hostSubject ? { attachedTo: HOST_PERMANENT_ID } : {}),
                 ...(sourceCounters === undefined
                     ? {}
                     : { counters: sourceCounters }),
@@ -8741,6 +8808,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             ? {}
             : {
                   sourcePermanentId,
+                  ...(req.hostSubject
+                      ? { hostPermanentId: HOST_PERMANENT_ID }
+                      : {}),
                   sourceSpec:
                       source ?? offBattlefieldSeed ?? departedSource(req)!,
               }),
@@ -14071,6 +14141,7 @@ function emptyRequirements(
         skips: [],
         host,
         sourceSubject: false,
+        hostSubject: false,
         sourceRefCount: 0,
         prePickReveals: new Set(),
         scriptLength: 0,

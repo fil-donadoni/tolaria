@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 463;
+export const UNGUARDED_SMOKE_SITES_CEILING = 461;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -82,7 +82,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Cloud Cover (943b3886-5556-474f-8dc1-18219e25abc3) ability "cloud-cover-return"',
     'Coalition Relic (7a7c98b0-d64d-4d0a-b284-1187a8e7095e) ability "coalition-relic-first-main"',
     "Coalition Victory (dd8ad3aa-3225-45ae-8343-5991f5b52269)",
-    'Cocoon (a82c87b1-de37-4423-a1a4-533a1d8108b2) ability "cocoon-etb"',
     'Cocoon (a82c87b1-de37-4423-a1a4-533a1d8108b2) ability "cocoon-upkeep"',
     'Cold Snap (81b87a58-b20c-4f38-afa3-59d398195740) ability "cold-snap-upkeep-damage"',
     'Collapsing Borders (cc019633-788e-4095-9610-6c0a432f7656) ability "collapsing-borders-upkeep"',
@@ -361,7 +360,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Shyft (99a60c33-b641-42c4-870d-95d07bc975dc) ability "shyft-upkeep-color"',
     'Skitter Eel (db328f03-7dae-445b-8e71-99dd88f26a9e) ability "skitter-eel-adapt"',
     'Skizzik (dc7732bc-e168-44d9-923a-db7e985bd6db) ability "skizzik-unkicked-check"',
-    'Sleeping Potion (6f79f4b2-71cd-4f78-a161-d75b162c745e) ability "sleeping-potion-etb-tap"',
     'Sneak Attack (d07dc95d-82a8-4a58-8ea2-d4513bd7316d) ability "sneak-attack-put"',
     'Soldevi Golem (64d35e88-81d3-4a54-aa79-190615abc616) ability "soldevi-golem-upkeep"',
     'Sorin, Lord of Innistrad (27bb371f-d49f-41bd-bbe0-d5e1e2067e36) ability "sorin-lord-of-innistrad-minus6"',
