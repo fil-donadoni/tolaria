@@ -20648,4 +20648,135 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 700.2b + CR 508.3d — "Whenever you attack, choose one —": a modal
+    // trigger behind the one-firing attack head. Its second mode pumps every
+    // attacking creature its controller controls, a runtime-selected
+    // set the canned smoke scenario cannot stage.
+    {
+        rule: "modal triggered body",
+        card: {
+            oracleId: "a7e7059e-83f8-4124-9cc0-64ba150b5d96",
+            name: "Warren Warleader",
+            manaCost: "{2}{W}{W}",
+            typeLine: "Creature — Rabbit Knight",
+            oracleText:
+                "Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nWhenever you attack, choose one —\n• Create a 1/1 white Rabbit creature token that's tapped and attacking.\n• Attacking creatures you control get +1/+1 until end of turn.",
+            power: "4",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Warren Warleader",
+            types: ["Creature"],
+            subtypes: ["Rabbit", "Knight"],
+            manaCost: { X: 2, W: 2 },
+            power: 4,
+            toughness: 4,
+            oracleText:
+                "Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nWhenever you attack, choose one —\n• Create a 1/1 white Rabbit creature token that's tapped and attacking.\n• Attacking creatures you control get +1/+1 until end of turn.",
+            triggerDescriptors: [
+                {
+                    id: "offspring-token-copy-offspring",
+                    oracleText:
+                        "When Warren Warleader enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1.",
+                    head: { kind: "entered", scope: "self" },
+                    condition: { kind: "kicker-paid", kickerId: "offspring" },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { additionalCostPaid: "offspring" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "createTokenCopy",
+                                    source: { ref: "$source" },
+                                    controller: "controller",
+                                    except: { basePower: 1, baseToughness: 1 },
+                                },
+                            ],
+                        },
+                    ],
+                    additionalCostTwin: {
+                        keyword: "offspring",
+                        costId: "offspring",
+                    },
+                },
+                {
+                    id: "warren-warleader-trigger-2",
+                    oracleText:
+                        "Whenever you attack, choose one —\n• Create a 1/1 white Rabbit creature token that's tapped and attacking.\n• Attacking creatures you control get +1/+1 until end of turn.",
+                    head: {
+                        kind: "attacks",
+                        scope: "yours",
+                        oncePerEventBatch: true,
+                    },
+                    effects: [],
+                    modes: [
+                        {
+                            id: "warren-warleader-trigger-2-mode-1",
+                            label: "Create a 1/1 white Rabbit creature token that's tapped and attacking",
+                            oracleText:
+                                "Create a 1/1 white Rabbit creature token that's tapped and attacking.",
+                            effects: [
+                                {
+                                    op: "createToken",
+                                    token: {
+                                        name: "Rabbit",
+                                        types: ["Creature"],
+                                        subtypes: ["Rabbit"],
+                                        power: 1,
+                                        toughness: 1,
+                                        colors: ["W"],
+                                        entersTapped: true,
+                                        entersAttacking: true,
+                                    },
+                                    controller: "controller",
+                                },
+                            ],
+                        },
+                        {
+                            id: "warren-warleader-trigger-2-mode-2",
+                            label: "Attacking creatures you control get +1/+1 until end of turn",
+                            oracleText:
+                                "Attacking creatures you control get +1/+1 until end of turn.",
+                            effects: [
+                                {
+                                    op: "forEach",
+                                    select: {
+                                        set: "permanents",
+                                        zone: "battlefield",
+                                        controller: "controller",
+                                        filter: {
+                                            type: "Creature",
+                                            isAttacking: true,
+                                        },
+                                    },
+                                    effects: [
+                                        {
+                                            op: "pump",
+                                            target: { ref: "$each" },
+                                            power: 1,
+                                            toughness: 1,
+                                            duration: { phase: "end-of-turn" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            kickers: [
+                {
+                    id: "offspring",
+                    keyword: "offspring",
+                    description: "Offspring {2}",
+                    mana: { X: 2 },
+                },
+            ],
+        },
+    },
 ]);

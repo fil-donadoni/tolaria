@@ -1609,6 +1609,12 @@ type TriggerDescriptorBody =
  * Gap issue for the missing vocabulary item, on the comment run directly
  * above it (`triggerEscapes.test.ts`).
  */
+/** CR 700.2b — the head kinds whose trigger factories take `modes`: the one
+ *  authority the expansion's check and the compiler's modal gate share. */
+export const MODAL_TRIGGER_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
+    TriggerHead["kind"]
+>(["entered", "attacks", "enters-or-attacks", "tapped", "damage-dealt"]);
+
 export type HeadedTriggerDescriptor = Omit<TriggerDescriptor, "effects"> &
     TriggerDescriptorBody & {
         readonly narrow?: TriggerEventPredicate;
@@ -2618,16 +2624,7 @@ function resolveTriggerHead(
         throw new Error(
             `compiled trigger ${descriptor.id}: resolvesIfTargetsIllegal needs an entered head`
         );
-    // CR 700.2b — the factories that take modes: entered, attacks,
-    // enters-or-attacks, tapped, damage-dealt.
-    if (
-        descriptor.modes !== undefined &&
-        head.kind !== "entered" &&
-        head.kind !== "attacks" &&
-        head.kind !== "enters-or-attacks" &&
-        head.kind !== "tapped" &&
-        head.kind !== "damage-dealt"
-    )
+    if (descriptor.modes !== undefined && !MODAL_TRIGGER_HEADS.has(head.kind))
         throw new Error(
             `compiled trigger ${descriptor.id}: modes need an entered, attacks, enters-or-attacks, tapped or damage-dealt head`
         );
