@@ -2953,6 +2953,12 @@ function isPickCategoryList(value: unknown): boolean {
     });
 }
 
+/** The `keepTo` of a `revealAndCategorize` Op — where the kept cards land:
+ *  `"hand"` (Atraxa, the default) or `"exile"` (Portent of Calamity). */
+function isCategorizedKeepTo(value: unknown): boolean {
+    return value === "hand" || value === "exile";
+}
+
 /** The `zone` of a `chooseCategorized` Op (issue #1945) — the already-visible
  *  domain to choose from: the chooser's own hand or own battlefield. Distinct
  *  from `isChoiceZone` (which also allows library/graveyard/exile — zones a
@@ -7144,6 +7150,10 @@ const OP_SCHEMAS: OpSchemaTable = {
             randomBottom: isBoolean,
             reveal: isRevealScope,
             prompt: isNonEmptyString,
+            // Portent of Calamity — the kept cards go to exile, and a PICKS
+            // binding names them for the clauses that follow.
+            keepTo: isCategorizedKeepTo,
+            bind: bindingDeclaration("picks"),
         },
     },
     // CR 601.2b / 701.9 (issue #1945) — per-category choice from an

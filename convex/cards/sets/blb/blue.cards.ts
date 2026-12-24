@@ -1,6 +1,11 @@
 // blb (Bloomburrow) — blue cards (ADR 0043 colour split).
 
-import { AURA_AFFECTS_HOST, defineCard, type SpellContext } from "../../types";
+import {
+    AURA_AFFECTS_HOST,
+    CARD_TYPES,
+    defineCard,
+    type SpellContext,
+} from "../../types";
 import { giftCost, giftTriggerParts } from "../../abilities/gift";
 
 // Azure Beastbinder — {1}{U} Creature — Rat Rogue, 1/3, vigilance (Vintage
@@ -283,3 +288,82 @@ export const kitnap = defineCard(() => {
         ],
     };
 });
+
+// Portent of Calamity — {X}{U} Sorcery. "Reveal the top X cards of your
+// library. For each card type, you may exile a card of that type from among
+// them. Put the rest into your graveyard. You may cast a spell from among the
+// exiled cards without paying its mana cost if you exiled four or more cards
+// this way. Then put the rest of the exiled cards into your hand."
+//
+// One Effect Script, no resolve(): `revealAndCategorize` (CR 701.20a reveal,
+// CR 205.2a one card per type, a card with several types is kept for only one
+// of them) with `keepTo: "exile"` and `bind` naming the exiled cards, unkept
+// ones to the graveyard. "Four or more cards exiled this way" is `setSize` of
+// that binding (CR 107.3). "A spell from among" is one `choice` over the
+// exiled non-lands (a land is not a spell, CR 305.1) then the free
+// `castDuringResolution` (CR 608.2g — the permission lasts only for this
+// resolution, and its own Cast/Decline is the "may"). The tail moves the
+// bound cards STILL in exile to hand, so the one cast leaves the set on its
+// own (CR 400.7).
+// hand-tail: Reveal the top X cards of your library. For each card type, you may exile a card of that type from among them. Put the rest into your graveyard. You may cast a spell from among the exiled cards without paying its mana cost if you exiled four or more cards this way. Then put the rest of the exiled cards into your hand. (#13514)
+export const portentOfCalamity = defineCard(() => ({
+    id: "8599e2dd-9164-4da3-814f-adccef3b9497",
+    name: "Portent of Calamity",
+    rarity: "rare",
+    oracleText:
+        "Reveal the top X cards of your library. For each card type, you may exile a card of that type from among them. Put the rest into your graveyard. You may cast a spell from among the exiled cards without paying its mana cost if you exiled four or more cards this way. Then put the rest of the exiled cards into your hand.",
+    manaCost: { X: "X", U: 1 },
+    types: ["Sorcery"],
+    effects: [
+        {
+            op: "revealAndCategorize",
+            player: "controller",
+            look: { X: true },
+            reveal: "window",
+            optional: true,
+            destination: "graveyard",
+            keepTo: "exile",
+            bind: "$exiled",
+            prompt: "For each card type, you may exile a card of that type.",
+            categories: CARD_TYPES.map((type) => ({
+                label: type,
+                filter: { type },
+            })),
+        },
+        {
+            op: "if",
+            predicate: {
+                left: { setSize: { of: { ref: "$exiled" } } },
+                op: "ge",
+                right: 4,
+            },
+            then: [
+                {
+                    op: "choice",
+                    kind: "choose-exile-card",
+                    player: "controller",
+                    zone: "exile",
+                    candidates: [{ ref: "$exiled" }],
+                    filter: { excludeType: "Land" },
+                    count: 1,
+                    prompt: "Choose a spell to cast without paying its mana cost.",
+                    bind: "$free",
+                },
+                {
+                    op: "castDuringResolution",
+                    player: "controller",
+                    card: { ref: "$free" },
+                    source: "exile",
+                    free: true,
+                },
+            ],
+        },
+        {
+            op: "moveZone",
+            cards: { ref: "$exiled" },
+            player: "controller",
+            from: "exile",
+            to: "hand",
+        },
+    ],
+}));

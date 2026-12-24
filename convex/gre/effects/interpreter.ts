@@ -7279,7 +7279,12 @@ export const OP_EXECUTORS: {
         }
         for (let i = 0; i < picks.length; i++) {
             const id = picks[i];
-            ctx.moveCardById(playerId, id, "library", "hand");
+            ctx.moveCardById(playerId, id, "library", op.keepTo ?? "hand");
+        }
+        // "the cards exiled this way" — a PICKS binding of the kept ids, only
+        // when something was kept (an uncaptured binding reads as empty).
+        if (op.bind !== undefined && picks.length > 0) {
+            ctx.noteChoice(op.bind, picks.slice());
         }
         const chosenBottom = randomBottom
             ? []
