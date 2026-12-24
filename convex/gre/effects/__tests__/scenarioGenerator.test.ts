@@ -1763,6 +1763,187 @@ describe("$source counter-count amounts (CR 608.2h, issue #5265)", () => {
     });
 });
 
+describe("$source counter removal (CR 122.1, CR 609.3, issue #14547)", () => {
+    const ARTIFACT_HOST = abilityHost({ types: ["Artifact"] }, true, true);
+    const remove = (count = 1): EffectOp => ({
+        op: "counters",
+        action: "remove",
+        counter: "ice",
+        target: { ref: "$source" },
+        count,
+    });
+    const iceCount = { counters: { of: { ref: "$source" }, type: "ice" } };
+    const gainIce: EffectOp = {
+        op: "gainLife",
+        player: "controller",
+        amount: iceCount,
+    };
+    const whenIce = (
+        op: "eq" | "lt" | "ge",
+        right: number,
+        then: EffectOp[]
+    ): EffectOp => ({
+        op: "if",
+        predicate: { left: iceCount, op, right },
+        then,
+    });
+    const run = (effects: EffectOp[]) => {
+        const plan = planSmokeTest(effects, ARTIFACT_HOST);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        return plan;
+    };
+    const labels = (plan: Extract<Plan, { kind: "run" }>) =>
+        plan.assertions.map((a) => a.label);
+    const codes = (effects: EffectOp[]) => {
+        const plan = planSmokeTest(effects, ARTIFACT_HOST);
+        return plan.kind === "skip" ? plan.skips.map((s) => s.code) : [];
+    };
+
+    it("seeds the counters on the source and asserts the tally after removal", () => {
+        const plan = run([remove()]);
+        expect(plan.scenario.sourceCounters).toEqual({ ice: 6 });
+        expect(labels(plan)).toEqual([
+            expect.stringMatching(/^remove 1 ice counter\(s\).*\(6→5\)$/),
+        ]);
+        resolveOnSeededSource(plan, [remove()], "smoke-ice-remove");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("the assertion fails when nothing was removed", () => {
+        const plan = run([remove()]);
+        resolveOnSeededSource(plan, [], "smoke-ice-kept");
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("removes no more than are there (CR 609.3)", () => {
+        const plan = run([remove(9)]);
+        resolveOnSeededSource(plan, [remove(9)], "smoke-ice-clamped");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("predicts a read that follows the removal", () => {
+        const script = [remove(2), gainIce];
+        const plan = run(script);
+        expect(labels(plan)[1]).toContain("gainLife 4");
+        resolveOnSeededSource(plan, script, "smoke-ice-read-after");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("takes the branch the post-removal count selects", () => {
+        const script = [
+            remove(),
+            whenIce("eq", 5, [
+                { op: "gainLife", player: "controller", amount: 3 },
+            ]),
+        ];
+        const { plans } = planSmokeBranches(script, ARTIFACT_HOST);
+        const runs = plans.filter((p) => p.kind === "run");
+        expect(runs).toHaveLength(1);
+        const plan = runs[0]!;
+        if (plan.kind !== "run") return;
+        expect(labels(plan)).toHaveLength(2);
+        resolveOnSeededSource(plan, script, "smoke-ice-branch");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("runs Thing in the Ice's thaw: removal asserted, transform branch reported", () => {
+        const script = [
+            remove(),
+            whenIce("lt", 1, [{ op: "transform", target: { ref: "$source" } }]),
+        ];
+        const { plans, skipped } = planSmokeBranches(script, ARTIFACT_HOST);
+        expect(plans.map((p) => p.kind)).toEqual(["run"]);
+        expect(skipped.map((s) => s.code)).toEqual(["runtime-branch"]);
+    });
+
+    it("does not predict a read, or a predicate, that precedes the removal", () => {
+        expect(codes([gainIce, remove()])).toEqual(["runtime-amount"]);
+        const { plans } = planSmokeBranches(
+            [whenIce("ge", 6, [remove()])],
+            ARTIFACT_HOST
+        );
+        expect(plans.map((p) => p.kind)).toEqual(["skip"]);
+    });
+
+    it("does not predict two changes to the same count", () => {
+        expect(codes([remove(), remove()])).toEqual(["runtime-amount"]);
+        const add: EffectOp = {
+            op: "counters",
+            action: "add",
+            counter: "ice",
+            target: { ref: "$source" },
+            count: 1,
+        };
+        expect(codes([remove(), add])).toEqual(["runtime-amount"]);
+        expect(codes([add, remove()])).toEqual(["runtime-amount"]);
+    });
+
+    it("keeps the skip for a removal off a target or by a computed count", () => {
+        expect(
+            codes([
+                {
+                    op: "counters",
+                    action: "remove",
+                    counter: "ice",
+                    target: { target: 0 },
+                    count: 1,
+                },
+            ])
+        ).toEqual(["unmodelled-object-or-zone"]);
+        expect(codes([{ ...remove(), count: iceCount } as EffectOp])).toEqual([
+            "unmodelled-object-or-zone",
+        ]);
+    });
+});
+
+describe("$host subjects of an Aura's ability (CR 303.4)", () => {
+    const AURA = { types: ["Enchantment" as const], subtypes: ["Aura"] };
+    const AURA_HOST = abilityHost(AURA, true);
+    const tapHost: EffectOp = {
+        op: "tapUntap",
+        action: "tap",
+        target: { ref: "$host" },
+    };
+
+    it("attaches the source to a seeded creature and asserts what lands on it", () => {
+        const script = [tapHost];
+        const plan = planSmokeTest(script, AURA_HOST);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        expect(plan.assertions).toHaveLength(1);
+        resolveOnSeededSource(plan, script, "smoke-host-tap");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("the assertion fails when the script does nothing", () => {
+        const plan = planSmokeTest([tapHost], AURA_HOST);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        resolveOnSeededSource(plan, [], "smoke-host-idle");
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("keeps the skip off an Aura, and beside a count set the host could join", () => {
+        const equipment = { types: ["Artifact" as const] };
+        expect(
+            planSmokeTest([tapHost], abilityHost(equipment, true)).kind
+        ).toBe("skip");
+        const gainPerCreature: EffectOp = {
+            op: "gainLife",
+            player: "controller",
+            amount: {
+                count: {
+                    zone: "battlefield",
+                    controller: "opponent",
+                    filter: { type: "Creature" },
+                },
+            },
+        };
+        expect(planSmokeTest([gainPerCreature], AURA_HOST).kind).toBe("run");
+        expect(planSmokeTest([tapHost, gainPerCreature], AURA_HOST).kind).toBe(
+            "skip"
+        );
+    });
+});
+
 describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
     const kickedBurn: EffectOp[] = [
         {

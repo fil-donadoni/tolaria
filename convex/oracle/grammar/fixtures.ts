@@ -15909,36 +15909,54 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 303.4b + CR 701.26a — "When this Aura enters, tap enchanted creature": the Aura's own trigger taps its host, named by the text and never announced (CR 115.10), so `tapUntap` acts on `{ ref: "$host" }`; "Enchanted creature doesn't untap during its controller's untap step" (CR 502.3) grants the host the `does-not-untap` marker. Exhibits the tap on `$host`, a target the canned smoke scenario does not seed (issue #4583).
+    // CR 303.4b + CR 701.26a — "When this Aura enters, if it was kicked, tap enchanted creature": the Aura's own trigger taps its host, named by the text and never announced (CR 115.10), so `tapUntap` acts on `{ ref: "$host" }`; "Enchanted creature doesn't untap during its controller's untap step" (CR 502.3) grants the host the `does-not-untap` marker. Exhibits the tap on `$host` inside an `if`: the smoke scenario seeds the host of an unconditional tap only (issue #4583).
     {
         rule: "effect clause",
         card: {
-            name: "Waterknot",
-            manaCost: "{1}{U}{U}",
+            name: "Bubble Snare",
+            manaCost: "{U}",
             typeLine: "Enchantment — Aura",
             oracleText:
-                "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
-            oracleId: "002100cd-1ab1-44da-93a0-1269d47a712a",
+                "Kicker {2}{U} (You may pay an additional {2}{U} as you cast this spell.)\nEnchant creature\nWhen this Aura enters, if it was kicked, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+            oracleId: "be315fa6-afb5-4ab6-a143-7bbf37046d15",
             layout: "normal",
         },
         expected: {
-            name: "Waterknot",
+            name: "Bubble Snare",
             types: ["Enchantment"],
             subtypes: ["Aura"],
-            manaCost: { X: 1, U: 2 },
+            manaCost: { U: 1 },
             oracleText:
-                "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+                "Kicker {2}{U} (You may pay an additional {2}{U} as you cast this spell.)\nEnchant creature\nWhen this Aura enters, if it was kicked, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+            kickers: [
+                {
+                    id: "kicker",
+                    description: "Kicker {2}{U}",
+                    mana: { X: 2, U: 1 },
+                },
+            ],
             triggerDescriptors: [
                 {
-                    id: "waterknot-trigger",
+                    id: "bubble-snare-trigger",
                     oracleText:
-                        "When this Aura enters, tap enchanted creature.",
+                        "When this Aura enters, if it was kicked, tap enchanted creature.",
                     head: { kind: "entered", scope: "self" },
+                    condition: { kind: "kicker-paid", kickerId: "kicker" },
                     effects: [
                         {
-                            op: "tapUntap",
-                            action: "tap",
-                            target: { ref: "$host" },
+                            op: "if",
+                            predicate: {
+                                left: { additionalCostPaid: "kicker" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "tapUntap",
+                                    action: "tap",
+                                    target: { ref: "$host" },
+                                },
+                            ],
                         },
                     ],
                 },
