@@ -150,8 +150,9 @@ describe("playbook:export report", () => {
             "cafe",
             "/tmp/e.jsonl",
             {
-                records: 12,
+                records: 15,
                 exam: 2,
+                sealed: 3,
                 unmoderated: 3,
                 rejected: 3,
                 admitted: 4,
@@ -159,7 +160,7 @@ describe("playbook:export report", () => {
             }
         );
         expect(text).toContain(
-            "designated records 12: exam side 2, unmoderated 3, rejected 3, admitted 4"
+            "designated records 15: exam side 2, sealed games 3, unmoderated 3, rejected 3, admitted 4"
         );
         expect(text).toContain("designated-player entries 3, refused 1");
         expect(text).toContain("pd1-x: no choice");

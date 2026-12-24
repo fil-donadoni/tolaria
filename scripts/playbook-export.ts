@@ -55,6 +55,11 @@ import {
     withoutUnsettled,
 } from "../convex/gre/ai/playbook/entriesFile";
 import { selectAdmittedDesignated } from "../convex/gre/ai/playbook/moderation";
+import { sealedGamesOf } from "../convex/gre/ai/playbook/sealedGames";
+import {
+    parseVerdictLock,
+    VERDICT_LOCK_PATH,
+} from "../convex/gre/ai/verdicts/lockSource";
 import {
     formatPlaybookExport,
     formatPlaybookSuite,
@@ -113,10 +118,16 @@ async function main(): Promise<void> {
             );
         }
         const rulings = readRulingsDir(rulingsDir);
-        const { records, unreadable } = await readDesignatedDecisions(
-            machineVerdictStoreReader()
+        const reader = machineVerdictStoreReader();
+        const { records, unreadable } = await readDesignatedDecisions(reader);
+        const lock = parseVerdictLock(
+            readFileSync(join(root, VERDICT_LOCK_PATH), "utf8")
         );
-        const selection = selectAdmittedDesignated(records, rulings);
+        const selection = selectAdmittedDesignated(
+            records,
+            rulings,
+            await sealedGamesOf(reader, lock.sealedIds)
+        );
         const designatedPath = join(dir, "designated.jsonl");
         writeFileSync(
             designatedPath,
@@ -126,6 +137,7 @@ async function main(): Promise<void> {
         designated = {
             records: selection.records,
             exam: selection.exam,
+            sealed: selection.sealed,
             unmoderated: selection.unmoderated,
             rejected: selection.rejected,
             admitted: selection.admitted.length,

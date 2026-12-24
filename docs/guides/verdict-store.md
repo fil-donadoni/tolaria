@@ -362,7 +362,7 @@ A fit reads the corpus the committed Verdict Lock names from ONE
 ## Promote the corpus
 
 The [bucket](#g-bucket) holds everything ever submitted; the committed
-`data/verdicts.lock.json` names what a fit runs over. Three commands move one
+`data/verdicts.lock.json` names what a fit runs over. Four commands move one
 into the other (issue #3583, ADR 0128 §7).
 
 `bun run verdicts:validate` is read-only and needs only the reader
@@ -409,6 +409,15 @@ the decision on the permanent split.
 It prints what entered the exam side, what was corrected or regraded, what
 was left out and why, and the held-out eval agreement over the whole exam.
 Its last line points at `bun run verdicts:pick-agreement`. Re-running with nothing new writes nothing.
+
+`bun run verdicts:seal` puts the same verdicts on the
+[Sealed Exam](#g-sealed-exam) instead (issue #13801). It needs only the reader
+[key](#g-key) and writes only the lock: every verdict `verdicts:exam` would
+newly take in is listed in `sealedIds`, and nothing else in the file changes.
+A sealed verdict that is no longer promotable leaves the seal, and the report
+says why. Once the lock holds a seal, `verdicts:exam` refuses to run while a
+promotable verdict is neither locked nor sealed: seal first. It still
+corrects, regrades and retires on today's exam.
 
 Once the marker is committed, `bun run verdicts:promote` is a
 [promotion](#g-promotion). It needs the reader [key](#g-key) and a deploy key
@@ -600,6 +609,14 @@ exam verdicts were corrected and the date of the last correction: an agreement
 number read before that date is not compared with one read after it. A lock
 with no `examIds` reads as having no exam side and keeps its bytes; one with no
 `corrections` keeps its bytes too.
+
+### <a id="g-sealed-exam"></a>Sealed Exam
+
+The verdicts the lock names in `sealedIds`, kept for a second exam read only
+when it is opened (issue #13801). They are not in `verdictIds`, so they are in
+no [pack](#g-pack) and no fit, Playbook export or agreement number sees them,
+and a designated player's decision from one of their games is not exported
+either. Nothing opens it yet. A lock with no `sealedIds` keeps its bytes.
 
 ### <a id="g-promotion"></a>Promotion
 

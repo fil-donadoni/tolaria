@@ -353,7 +353,8 @@ answer than an entry. The export alone keeps the exam side out.
   Playbook, which is not published with the code.
 - It writes nothing to the Verdict Lock and moves no Verdict between sides.
 - It exports no Verdict on the exam side of the [split](#g-split), and no
-  designated record of an exam-side game.
+  designated record of an exam-side game, nor of a game holding a Verdict of
+  the [Sealed Exam](verdict-store.md#g-sealed-exam).
 - It exports no designated record that a [ruling](#g-ruling) does not admit.
 - It exports no position of the [must tier](#g-must-tier)'s held-out fifth,
   no [variant](#g-variant) of one, and no entry of any source standing on one.
