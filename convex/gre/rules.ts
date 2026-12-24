@@ -11,6 +11,7 @@ import type {
     TargetRequirement,
     TargetSelection,
 } from "../cards/types";
+import { withPermissionCosts } from "./graveyardPermissionCost";
 import type {
     CardInstanceState,
     GameState,
@@ -112,6 +113,7 @@ import {
     castSubjectView,
     independentCastOptionsFor,
     ridesManaCostReplacement,
+    castFaceTypeSets,
 } from "./castMode";
 import { landPlayFaces } from "./modalLandPlay";
 import { modalBackCastOptionsFor } from "./modalBackCast";
@@ -365,6 +367,12 @@ export function getGraveyardPlayPermissions(
                 : {}),
             ...(grant.oncePerTurn ? { oncePerTurn: true } : {}),
             ...(grant.yourTurnOnly ? { yourTurnOnly: true } : {}),
+            ...(grant.additionalCost
+                ? { additionalCost: grant.additionalCost }
+                : {}),
+            ...(grant.entersWithCounter
+                ? { entersWithCounter: grant.entersWithCounter }
+                : {}),
         });
     }
     return live.filter(
@@ -408,6 +416,12 @@ export function graveyardPlayPermissionCovers(
     if (!permission.actions.includes(action)) return false;
     if (action === "play-land") return true;
     if (
+        permission.additionalCost !== undefined &&
+        !composesWithPermissionCost(permission, card)
+    ) {
+        return false;
+    }
+    if (
         permission.cardTypes !== undefined &&
         !permission.cardTypes.some((t) => card.types.includes(t))
     ) {
@@ -416,6 +430,30 @@ export function graveyardPlayPermissionCovers(
     return (
         permission.maxManaValue === undefined ||
         manaValue(getInstanceManaCost(card)) <= permission.maxManaValue
+    );
+}
+
+/** Whether a permission that charges a cost of its own can take `card`: its
+ *  cost is laid over the definition as `oneOf` legs, so every case where the
+ *  card has another way to be cast is refused (fail closed) — an additional
+ *  cost of its own, an intrinsic graveyard permission, and any way of casting
+ *  it as a spell the permission's card types do not name (CR 601.3e: an
+ *  Adventure or a bestowed Aura is not a "creature spell"). */
+function composesWithPermissionCost(
+    permission: GraveyardPlayPermission,
+    card: CardInstanceState
+): boolean {
+    const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
+    if (!def) return true;
+    if (def.additionalCosts || def.castableFromOwnGraveyard || def.bestow) {
+        return false;
+    }
+    const types = permission.cardTypes;
+    return (
+        types === undefined ||
+        castFaceTypeSets(def).every((face) =>
+            face.some((t) => types.includes(t))
+        )
     );
 }
 
@@ -432,11 +470,19 @@ export function selectGraveyardPlayPermission(
     card: CardInstanceState
 ): LiveGraveyardPlayPermission | undefined {
     const covering = getGraveyardPlayPermissions(state, player).filter(
-        (permission) => graveyardPlayPermissionCovers(permission, action, card)
+        (permission) =>
+            graveyardPlayPermissionCovers(permission, action, card) &&
+            // CR 702.81a — a retrace card keeps its own cast: the two costs
+            // have no composed form (same fail-closed rule as above).
+            (permission.additionalCost === undefined ||
+                !hasRetrace(state, card))
     );
-    return (
-        covering.find((permission) => !permission.oncePerTurn) ?? covering[0]
+    // A permission that charges nothing extra dominates one that does.
+    const free = covering.filter(
+        (permission) => permission.additionalCost === undefined
     );
+    const pool = free.length > 0 ? free : covering;
+    return pool.find((permission) => !permission.oncePerTurn) ?? pool[0];
 }
 
 /** Whether `player` may play lands from their own graveyard right now (CR
@@ -956,6 +1002,11 @@ export function stampGraveyardPermissionRider(
     card: CardInstanceState,
     permission: LiveGraveyardPlayPermission | undefined
 ): void {
+    if (permission?.entersWithCounter) {
+        card.entryCounterRiders = (card.entryCounterRiders ?? []).concat([
+            permission.entersWithCounter,
+        ]);
+    }
     if (!permission?.rider) return;
     card.entryGrantRiders = (card.entryGrantRiders ?? []).concat([
         { ...permission.rider },
@@ -1938,6 +1989,9 @@ export function getLegalActions(
     if (isPermissionCast) {
         if (
             passesCastPhaseRestriction(state, card) &&
+            // CR 118.3 / 601.2h — a permission that charges a forage needs a
+            // half the caster can pay.
+            hasPayableAdditionalCost(caster, card, state) &&
             anyCastAnnouncementLegal(state, caster, card, {
                 timingZone: "graveyard",
                 // CR 709.3a — the permission pays "its mana cost", and the
@@ -2528,7 +2582,7 @@ export function getLegalActions(
                         )
                     )) &&
             hasEnoughLegalTargets(state, caster, card) &&
-            hasPayableAdditionalCost(caster, card);
+            hasPayableAdditionalCost(caster, card, state);
         if (
             (printedCastLegal || independentCastLegal) &&
             // CR 601.3a / CR 716.2c — the whole-card gates, shared by both
@@ -2543,7 +2597,7 @@ export function getLegalActions(
             // here would put the parent's combined name and type line back in
             // front of every half.
             passesCastPhaseRestriction(state, card) &&
-            hasPayableAdditionalCost(caster, card)
+            hasPayableAdditionalCost(caster, card, state)
         ) {
             actions.push("cast");
         }
@@ -2573,11 +2627,16 @@ export function getLegalActions(
  *  unaffected. */
 function hasPayableAdditionalCost(
     player: PlayerState,
-    card: CardInstanceState
+    card: CardInstanceState,
+    /** Passed by the branches a graveyard cast reaches. */
+    state?: GameState
 ): boolean {
     const cardId = (card.card as { id?: string }).id;
     if (!cardId) return true;
-    const def = tryGetDefinition(cardId);
+    const printed = tryGetDefinition(cardId);
+    const def = state
+        ? withPermissionCosts(state, player.id, card, printed)
+        : printed;
     return canPayAnyAdditionalCost(player, def?.additionalCosts, card.id);
 }
 

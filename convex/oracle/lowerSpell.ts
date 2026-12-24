@@ -22,7 +22,7 @@
  * no less unbounded for happening at a cast site instead of an activation one.
  */
 
-import { FORAGE_EXILE_COUNT, FORAGE_FOOD_FILTER } from "../gre/forage";
+import { FORAGE_ADDITIONAL_COST_LEGS } from "../gre/forage";
 import type {
     ManaCost,
     CardDefinition,
@@ -414,18 +414,7 @@ export function lowerForageOrMana(
 ): AdditionalCosts {
     return {
         oneOf: [
-            {
-                id: "forage-exile",
-                label: "Forage: exile three cards from your graveyard",
-                forage: true,
-                exileFromGraveyard: { count: FORAGE_EXILE_COUNT },
-            },
-            {
-                id: "forage-sacrifice",
-                label: "Forage: sacrifice a Food",
-                forage: true,
-                sacrificeFilter: FORAGE_FOOD_FILTER,
-            },
+            ...FORAGE_ADDITIONAL_COST_LEGS,
             { id: "pay-mana", label: `Pay ${printed}`, mana },
         ],
     };

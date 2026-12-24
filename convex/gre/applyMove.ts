@@ -56,6 +56,7 @@
 //     `resolution-choice` as real decisions), so this rides the same
 //     "greedy selector has no live caller" exemption as the note above.
 
+import { withPermissionCosts } from "./graveyardPermissionCost";
 import { flattenForageCost, queueForaged } from "./forage";
 import { findPermanent } from "./lookup";
 import { takeRepeatLoopAccepted } from "./repeatLoopMoves";
@@ -208,7 +209,11 @@ import { applyCastModeCharacteristics } from "./castMode";
 import { turnFaceUpOnBattlefield } from "./faceDown";
 import { COMPANION_SUMMON_COST, moveCompanionToHand } from "./companion";
 import { genericFuelCards, genericFuelOf, genericPortion } from "./payWith";
-import { genericManaShortfall, spendGraveyardPlayPermission } from "./rules";
+import {
+    genericManaShortfall,
+    spendGraveyardPlayPermission,
+    stampGraveyardPermissionRider,
+} from "./rules";
 import {
     buildCastExileCostChoice,
     castSourceForSearch,
@@ -388,9 +393,17 @@ export function applyAdditionalCostLegForSearch(
     chosenX?: number
 ): void {
     const player = getPlayer(state, playerId);
-    const card = player.hand.find((c) => c.id === cardInstanceId);
+    // The graveyard too: a graveyard play permission can charge a leg.
+    const card =
+        player.hand.find((c) => c.id === cardInstanceId) ??
+        player.graveyard.find((c) => c.id === cardInstanceId);
     const defId = card ? (card.card as { id?: string }).id : undefined;
-    const def = defId ? tryGetDefinition(defId) : undefined;
+    const def = withPermissionCosts(
+        state,
+        playerId,
+        card,
+        defId ? tryGetDefinition(defId) : undefined
+    );
     const spec = resolveAdditionalCosts(def?.additionalCosts, legId);
     if (!spec) return;
     // CR 601.2b (issue #2714) — an ANNOUNCED-X discard is charged even with no
@@ -1733,8 +1746,14 @@ export function commitCastInSearch(
             state,
             playerId,
             preCastSpell,
-            tryGetDefinition((preCastSpell.card as { id?: string }).id ?? "") ??
-                undefined,
+            withPermissionCosts(
+                state,
+                playerId,
+                preCastSpell,
+                tryGetDefinition(
+                    (preCastSpell.card as { id?: string }).id ?? ""
+                )
+            ) ?? undefined,
             move.additionalCostLegId,
             move.castCostPicks,
             castCostOut,
@@ -1871,8 +1890,9 @@ export function commitCastInSearch(
     // CR 400.11b — the outside-game play permission is consumed by the one
     // play it licenses.
     if (castFromZone === "outsideGame") spendOutsideGamePlay(state, playerId);
+    let spentPermission: ReturnType<typeof spendGraveyardPlayPermission>;
     if (castMechanism === "permission") {
-        spendGraveyardPlayPermission(
+        spentPermission = spendGraveyardPlayPermission(
             state,
             castSource.owner,
             "cast",
@@ -1950,6 +1970,7 @@ export function commitCastInSearch(
             : {}),
         ...reboundCastStackFlags(spellCard, castFromZone),
     };
+    stampGraveyardPermissionRider(stackItem, spentPermission);
     // CR 601.2b (issues #2388 / #2705 / #1964 / #2796) — the characteristics of
     // the CAST MODE the caster chose: Bestow's Aura rewrite (702.103b), Morph's
     // face-down 2/2 (702.37c), Dash's marker (702.109a) and Evoke's (702.74a),

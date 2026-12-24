@@ -107,9 +107,11 @@ export default function GraveyardFlashbackButton({
             ? "Can't jump-start yet — not your main phase, or you can't pay this card's mana cost plus discarding a card from your hand."
             : isHarmonize
               ? "Can't harmonize yet — not your main phase, or you can't pay the harmonize cost, even reduced by tapping your strongest untapped creature."
-              : isPermissionCast
-                ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost."
-                : "Can't flash back yet — not your main phase, or you can't pay the flashback cost (mana, sacrifice, or exile-from-hand).";
+              : card.castCostsForage
+                ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost plus a forage (exile three cards from your graveyard or sacrifice a Food)."
+                : isPermissionCast
+                  ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost."
+                  : "Can't flash back yet — not your main phase, or you can't pay the flashback cost (mana, sacrifice, or exile-from-hand).";
 
     return (
         <>

@@ -260,6 +260,7 @@ export const scenarioCastRouteValidator = v.object({
     entryGrantRiders: v.optional(
         v.array(v.object({ sourceCardId: v.string(), abilityId: v.string() }))
     ),
+    entryCounterRiders: v.optional(v.array(v.string())),
 });
 
 /**
@@ -1556,6 +1557,8 @@ export const scenarioGraveyardPlayPermissionValidator = v.object({
     maxManaValue: v.optional(v.number()),
     oncePerTurn: v.optional(v.boolean()),
     yourTurnOnly: v.optional(v.boolean()),
+    additionalCost: v.optional(v.literal("forage")),
+    entersWithCounter: v.optional(v.literal("finality")),
 });
 
 /** ONE once-per-turn graveyard permission already used this turn
@@ -3733,6 +3736,7 @@ export const SCENARIO_CAST_ROUTE_FIELDS = {
     acceptedEntryCounters: "counts",
     declinedEntryKeywords: "strings",
     entryGrantRiders: "riders",
+    entryCounterRiders: "strings",
 } as const satisfies Partial<
     Record<keyof CardInstanceState, CastRouteFieldShape>
 >;
@@ -4245,7 +4249,13 @@ export type ScenarioCastPermissionValidatorLock = [
  *  `scenarioGraveyardPlayPermissionValidator`. */
 export type ScenarioGraveyardPlayPermission = Pick<
     GraveyardPlayPermission,
-    "actions" | "cardTypes" | "maxManaValue" | "oncePerTurn" | "yourTurnOnly"
+    | "actions"
+    | "cardTypes"
+    | "maxManaValue"
+    | "oncePerTurn"
+    | "yourTurnOnly"
+    | "additionalCost"
+    | "entersWithCounter"
 > & { player: "me" | "opp"; source?: ScenarioZoneObjectRef };
 
 /** One graveyard permission used this turn. See
@@ -7351,7 +7361,10 @@ function normalizeGraveyardPermission(
         (raw.cardTypes !== undefined && !cardTypes) ||
         (raw.maxManaValue !== undefined && maxManaValue === undefined) ||
         oncePerTurn === null ||
-        yourTurnOnly === null
+        yourTurnOnly === null ||
+        (raw.additionalCost !== undefined && raw.additionalCost !== "forage") ||
+        (raw.entersWithCounter !== undefined &&
+            raw.entersWithCounter !== "finality")
     ) {
         return undefined;
     }
@@ -7361,6 +7374,9 @@ function normalizeGraveyardPermission(
     set(out, "maxManaValue", maxManaValue);
     set(out, "oncePerTurn", oncePerTurn);
     set(out, "yourTurnOnly", yourTurnOnly);
+    if (raw.additionalCost === "forage") out.additionalCost = "forage";
+    if (raw.entersWithCounter === "finality")
+        out.entersWithCounter = "finality";
     return out;
 }
 

@@ -24,6 +24,7 @@
  * function mutates the `GameState` it is handed, in place.
  */
 
+import { withPermissionCosts } from "./graveyardPermissionCost";
 import { recordsManaSpentToCast } from "../cards/entersWith";
 import { announceChosenX } from "./chosenXAnnouncement";
 import { activationEvidenceUnpayable } from "./collectEvidence";
@@ -2023,13 +2024,14 @@ function commitPendingCastNow(
     // falls through to `unkickedCostPayments` and `splicedCardIds` is never
     // stamped — the splice cost is charged and the spell resolves with its
     // printed text alone.
-    const castDef = castCard
+    const printedDef = castCard
         ? spliceAugmentedDefinition(
               tryGetDefinition((castCard.card as { id: string }).id),
               player,
               castInstanceId
           )
         : undefined;
+    const castDef = withPermissionCosts(state, playerId, castCard, printedDef);
     const castTypes = castDef?.types ?? [];
     // CR 106.6 / 205.4a (issue #1559) — the printed supertypes of the spell
     // being cast, for the `legendary-spell` restriction's eligibility check

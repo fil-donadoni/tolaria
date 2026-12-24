@@ -17,6 +17,7 @@ import {
 import type { ActivatedAbility, ManaCost, TextChange } from "./cards/types";
 import {
     canCastFromGraveyardByPermission,
+    selectGraveyardPlayPermission,
     canPlayLandsFromGraveyard,
     libraryTopAnnouncementChoices,
     libraryTopCastGrant,
@@ -234,6 +235,9 @@ export type SlimGraveyardCard = SlimCardInstance & {
      *  picker must not offer them. Absent for a mechanism that pays the mana
      *  cost (retrace, jump-start, a permission), where they stay open. */
     ownAlternativeCostsClosed?: true;
+    /** CR 601.2b / 701.61a — this permission cast owes a forage: the client
+     *  asks which half before announcing it. */
+    castCostsForage?: true;
     /** CR 702.34a / 118.5 / 107.3 — the maximum {X} the caster may announce on
      *  THIS flashback cast, bounded by its `flashbackExileFromGraveyard`
      *  additional cost ("Exile X blue cards from your graveyard", Flash of
@@ -1196,6 +1200,10 @@ function projectGraveyardCardBase(
             ...slim,
             legalActions: legalActionsFor(),
             castKind: "graveyard-permission",
+            ...(selectGraveyardPlayPermission(state, player, "cast", card)
+                ?.additionalCost === "forage"
+                ? { castCostsForage: true as const }
+                : {}),
         };
     }
     // CR 601.3 (issue #1338, Hogaak) — the card's OWN intrinsic
