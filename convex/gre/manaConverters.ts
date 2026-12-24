@@ -125,13 +125,19 @@ function isSingleTapOtherManaAbility(ability: ActivatedAbility): boolean {
  *  `manaChoiceIndex` that realises it for a choice output (CR 605.1a / 106.1:
  *  "Add one mana of any color" is a static `manaChoices` list of single-mana
  *  entries). `null` for any other shape — a board-derived chooser
- *  (`getManaChoices` / `manaColorSource`) or a multi-mana output would break
+ *  (`getManaChoices` / `manaColorSource`), a counted amount
+ *  (`manaAmountSource`) or a multi-mana output would break
  *  the one-unit-per-permanent identity, so it fails closed. */
 function converterOutput(ability: ActivatedAbility): {
     colors: Color[];
     choiceIndexByColor?: Partial<Record<Color, number>>;
 } | null {
-    if (ability.getManaChoices || ability.manaColorSource) return null;
+    if (
+        ability.getManaChoices ||
+        ability.manaColorSource ||
+        ability.manaAmountSource
+    )
+        return null;
     const single = (mana: ActivatedAbility["manaProduced"]): Color | null => {
         if (!mana) return null;
         let total = 0;

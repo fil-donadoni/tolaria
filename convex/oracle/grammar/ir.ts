@@ -14,6 +14,7 @@
 import type {
     AlternativeCost,
     Color,
+    BoardManaAmountSource,
     ManaCost,
     ModeSelection,
     PermanentFilter,
@@ -160,7 +161,11 @@ export type ManaRiderIR =
     | { readonly kind: "creature-spells-only" }
     /** CR 106.6 — "Spend this mana only to cast an instant or sorcery spell."
      *  (`manaRestriction: "instant-or-sorcery-spell"`). */
-    | { readonly kind: "instant-or-sorcery-spells-only" };
+    | { readonly kind: "instant-or-sorcery-spells-only" }
+    /** CR 106.6 — "… creature spells with mana value 4 or greater or creature
+     *  spells with {X} in their mana costs."
+     *  (`manaRestriction: "creature-spell-mv4-or-x"`). */
+    | { readonly kind: "creature-spells-mv4-or-x-only" };
 
 export type ManaProductionIR =
     | {
@@ -194,6 +199,20 @@ export type ManaProductionIR =
           readonly kind: "for-each";
           readonly unit: ManaCost;
           readonly filter: PermanentFilter;
+          readonly riders?: readonly ManaRiderIR[];
+      }
+    /**
+     * CR 608.2d + CR 608.2h — the activator picks one of `options` and gets it
+     * times `amount`, read when the ability resolves
+     * (`ActivatedAbility.manaAmountSource` beside `manaChoices`): "X mana of
+     * any one color, where X is <self>'s power" (Helga, Skittish Seer),
+     * "Choose a color. Add an amount of mana of that color equal to the number
+     * of <permanents>" (Three Tree City).
+     */
+    | {
+          readonly kind: "scaled-choice";
+          readonly options: readonly ManaCost[];
+          readonly amount: BoardManaAmountSource;
           readonly riders?: readonly ManaRiderIR[];
       }
     /**

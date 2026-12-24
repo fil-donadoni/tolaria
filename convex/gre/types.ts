@@ -439,7 +439,13 @@ export type RandomRevealSource = {
  *  - `instant-or-sorcery-spell`: "Spend this mana only to cast an instant or
  *    sorcery spell" (Great Hall of the Biblioplex, Hydro-Channeler). A
  *    spell-cast permission keyed on either of two card types (CR 106.6);
- *    never eligible at an activation. */
+ *    never eligible at an activation.
+ *  - `creature-spell-mv4-or-x`: "Spend this mana only to cast creature spells
+ *    with mana value 4 or greater or creature spells with {X} in their mana
+ *    costs" (Helga, Skittish Seer). Keyed on the spell's MANA COST, read off
+ *    the `RestrictionSubject`; a spell with {X} qualifies whatever the X, so
+ *    the announced value (CR 202.3e) never decides. Never eligible at an
+ *    activation. */
 export type ManaRestriction =
     | "creature-spell"
     | "artifact-spell"
@@ -449,15 +455,21 @@ export type ManaRestriction =
     | "not-nonartifact-spell"
     | "colorless-eldrazi"
     | "chosen-type-creature-spell"
-    | "instant-or-sorcery-spell";
-/** The characteristics a mana restriction keyed on COLOUR or SUBTYPE reads off
- *  the spell being cast or the source whose ability is being activated
+    | "instant-or-sorcery-spell"
+    | "creature-spell-mv4-or-x";
+/** The characteristics a mana restriction keyed on COLOUR, SUBTYPE or MANA
+ *  COST reads off the spell being cast or the source whose ability is being activated
  *  (CR 106.6). Colour and subtype are not on the type line the older
  *  `spellTypes` / `sourceTypes` channels carry. Absent at a site that has no
  *  subject, which fails such a restriction CLOSED. */
 export type RestrictionSubject = {
     colors: readonly string[];
     subtypes: readonly string[];
+    /** CR 202.3 — a spell's mana value with each {X} counted as 0. Absent for
+     *  an ability's source: no restriction reads it there. */
+    manaValue?: number;
+    /** CR 107.3 — the spell prints {X} in its mana cost. */
+    hasVariableCost?: boolean;
 };
 /** CR 106.6 (issue #9861) — the object a mana payment is FOR, as a spend
  *  restriction judges it: a spell being cast (its card types, supertypes and

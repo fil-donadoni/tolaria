@@ -154,6 +154,17 @@ describe("restrictedManaLabel (#754, CR 106.6)", () => {
         expect(restrictedManaLabel(unit)).toBe("Legendary spells only");
     });
 
+    it("labels the mana-cost restriction with both of its clauses (CR 106.6)", () => {
+        const unit: RestrictedMana = {
+            color: "G",
+            amount: 3,
+            restriction: "creature-spell-mv4-or-x",
+        };
+        expect(restrictedManaLabel(unit)).toBe(
+            "Creature spells of mana value 4+ or with {X} only"
+        );
+    });
+
     it("appends the can't-be-countered rider to any base label (#1559)", () => {
         const withRestriction: RestrictedMana = {
             color: "W",

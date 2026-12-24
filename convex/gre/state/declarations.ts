@@ -3284,6 +3284,9 @@ export type AssistPaymentWindow = {
     /** Colour + subtypes, for the `colorless-eldrazi` restriction (CR 106.6). */
     spellColors?: string[];
     spellSubtypes?: string[];
+    /** Mana cost, for the `creature-spell-mv4-or-x` restriction (CR 106.6). */
+    spellManaValue?: number;
+    spellHasVariableCost?: boolean;
 };
 
 /** Where a cast with Assist stands (CR 702.132a), in rule order:

@@ -1704,6 +1704,7 @@ const READ_BY_BOARD_MANA_FILTER: ReadonlySet<string> = new Set([
     "excludeSubtypes",
     "excludeSupertypes",
     "controller",
+    "chosenType",
 ]);
 
 /**
@@ -1792,6 +1793,8 @@ export function boardManaFilterFromDescriptor(
         filter.excludeSubtypes = [...descriptor.excludeSubtypes];
     if (descriptor.excludeSupertypes)
         filter.excludeSupertypes = [...descriptor.excludeSupertypes];
+    // CR 607.2d — "of the chosen type": the source's own as-enters choice.
+    if (descriptor.chosenType === true) filter.subtypeChosenBySource = true;
     if (Object.keys(filter).length === 0)
         return fail("board-derived mana filter matches everything", "filter");
     if (scope === "you") filter.controllerRelation = "you";

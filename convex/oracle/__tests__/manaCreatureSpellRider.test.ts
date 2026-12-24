@@ -7,9 +7,8 @@
 //     its plain {C} tap and its pump ability) and "one mana of any color"
 //     (Ancient Ziggurat), the Delighted Halfling shape of `manaChoices` +
 //     `manaRestriction`.
-//  2. REFUSALS — neighbours naming a DIFFERENT restriction, a production the
-//     rider is not read after, and the two cluster members out of reach
-//     (Three Tree City, Helga, Skittish Seer) stay `unparsed` (ADR 0105 § 2).
+//  2. REFUSALS — neighbours naming a DIFFERENT restriction and a production
+//     the rider is not read after stay `unparsed` (ADR 0105 § 2).
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -178,30 +177,6 @@ describe("refusals — only the plain creature-spell permission is read", () => 
                 typeLine: "Creature — Elf Druid",
                 oracleText:
                     "{T}: Add {G} for each Elf you control. Spend this mana only to cast a creature spell.",
-            }),
-        ],
-        [
-            "Three Tree City — a colour choice counted by the source's chosen type",
-            oracleCard({
-                name: "Three Tree City",
-                manaCost: "",
-                typeLine: "Legendary Land",
-                oracleText:
-                    "As Three Tree City enters, choose a creature type.\n{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creatures you control of the chosen type.",
-                power: undefined,
-                toughness: undefined,
-            }),
-        ],
-        [
-            "Helga, Skittish Seer — X of one colour by power, a compound restriction",
-            oracleCard({
-                name: "Helga, Skittish Seer",
-                manaCost: "{G}{W}{U}",
-                typeLine: "Legendary Creature — Frog Druid",
-                oracleText:
-                    "Whenever you cast a creature spell with mana value 4 or greater, you draw a card, gain 1 life, and put a +1/+1 counter on Helga.\n{T}: Add X mana of any one color, where X is Helga's power. Spend this mana only to cast creature spells with mana value 4 or greater or creature spells with {X} in their mana costs.",
-                power: "1",
-                toughness: "3",
             }),
         ],
     ])("%s stays unparsed", (_label, card) => {
