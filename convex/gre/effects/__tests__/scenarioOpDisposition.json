@@ -69,7 +69,7 @@
     },
     "copySpell": {
         "code": "op-own-tests",
-        "reason": "Op \"copySpell\" copies a target spell on the stack — covered by the Op's interpreter tests"
+        "reason": "Op \"copySpell\" copies a target or event spell on the stack — covered by the Op's interpreter tests"
     },
     "counter": "runs",
     "counters": "runs",
