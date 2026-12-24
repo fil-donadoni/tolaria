@@ -523,6 +523,13 @@ function lowerAmount(
         return lowered({
             creaturesDiedUnderControlThisTurn: { of: "controller" },
         });
+    // CR 122.1 + CR 608.2h — the source's own tally of one counter kind; the
+    // `counters` value answers from last known information once the source
+    // has left the battlefield.
+    if (amount.kind === "source-counters")
+        return lowered({
+            counters: { of: { ref: "$source" }, type: amount.counter },
+        });
     // CR 207.2c + CR 305.6 — Domain is the effect controller's tally.
     if (amount.kind === "domain")
         return lowered({ domain: { of: "controller" } });

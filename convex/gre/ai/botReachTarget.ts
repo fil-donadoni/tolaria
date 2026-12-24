@@ -219,10 +219,11 @@ function satisfiesCharacteristics(
     if (!withinRange(def.toughness, req.toughnessFilter)) return false;
     if (!withinRange(def.power + def.toughness, req.totalPowerToughnessFilter))
         return false;
+    // CR 208.1 — a disjunction: one of the two values inside the bound.
     if (
         req.powerOrToughnessFilter &&
-        def.power > req.powerOrToughnessFilter.max &&
-        def.toughness > req.powerOrToughnessFilter.max
+        !withinRange(def.power, req.powerOrToughnessFilter) &&
+        !withinRange(def.toughness, req.powerOrToughnessFilter)
     )
         return false;
     if (req.mvFilter && !withinManaValue(manaValue(def.manaCost), req.mvFilter))

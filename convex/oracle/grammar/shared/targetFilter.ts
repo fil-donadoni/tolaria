@@ -153,6 +153,14 @@ export interface DescriptorIR {
     readonly excludeAbility?: string;
     readonly powerFilter?: { readonly min?: number; readonly max?: number };
     readonly toughnessFilter?: { readonly min?: number; readonly max?: number };
+    /** CR 208.1 — "with power or toughness N or greater / less": ONE of the
+     *  two values inside the bound, a disjunction `powerFilter` and
+     *  `toughnessFilter` (each a conjunct) cannot say. Only the target reader
+     *  lowers it (`TargetRequirement.powerOrToughnessFilter`). */
+    readonly powerOrToughnessFilter?: {
+        readonly min?: number;
+        readonly max?: number;
+    };
     readonly mvFilter?: {
         readonly min?: number;
         /** CR 107.3 — a number, or "X" for "with mana value X or less": the
@@ -327,6 +335,8 @@ export interface DescriptorState {
     excludeAbility?: string;
     powerFilter?: { min?: number; max?: number };
     toughnessFilter?: { min?: number; max?: number };
+    /** See `DescriptorIR.powerOrToughnessFilter`. */
+    powerOrToughnessFilter?: { min?: number; max?: number };
     mvFilter?: { min?: number; max?: number | "X"; equals?: "X" };
     /** See `DescriptorIR.dealtDamageThisTurn`. */
     dealtDamageThisTurn?: true;
@@ -683,6 +693,9 @@ function setGraveyard(
 /** `"with power 2 or less"`, `"with mana value 3 or greater"` (CR 202.3). */
 const COMPARISON =
     /^ with (power|toughness|mana value) (\d+) or (less|greater)$/;
+/** CR 208.1 — `"with power or toughness 4 or greater"`: either value. */
+const POWER_OR_TOUGHNESS_COMPARISON =
+    /^ with power or toughness (\d+) or (less|greater)$/;
 /** CR 107.3 — `"with mana value X"`: the announced X, not a printed number. */
 const MANA_VALUE_X = /^ with mana value X$/;
 /** CR 107.3 — `"with mana value X or less"`: an upper bound at the announced X. */
@@ -762,6 +775,14 @@ function readComparison(
     if (MANA_VALUE_X_OR_LESS.test(head.slice(at))) {
         if (into.mvFilter !== undefined) return "error";
         into.mvFilter = { max: "X" };
+        return head.slice(0, at);
+    }
+    const either = head.slice(at).match(POWER_OR_TOUGHNESS_COMPARISON);
+    if (either !== null) {
+        if (into.powerOrToughnessFilter !== undefined) return "error";
+        into.powerOrToughnessFilter = {
+            [either[2] === "less" ? "max" : "min"]: Number(either[1]),
+        };
         return head.slice(0, at);
     }
     const match = head.slice(at).match(COMPARISON);
@@ -1415,6 +1436,8 @@ function finish(
     if (state.powerFilter !== undefined) out.powerFilter = state.powerFilter;
     if (state.toughnessFilter !== undefined)
         out.toughnessFilter = state.toughnessFilter;
+    if (state.powerOrToughnessFilter !== undefined)
+        out.powerOrToughnessFilter = state.powerOrToughnessFilter;
     if (state.mvFilter !== undefined) out.mvFilter = state.mvFilter;
     if (state.dealtDamageThisTurn === true) {
         // A permanent's history: a card in a zone or a player has none, so
@@ -1611,6 +1634,8 @@ export function targetRequirementFromDescriptor(
         requirement.powerFilter = descriptor.powerFilter;
     if (descriptor.toughnessFilter)
         requirement.toughnessFilter = descriptor.toughnessFilter;
+    if (descriptor.powerOrToughnessFilter)
+        requirement.powerOrToughnessFilter = descriptor.powerOrToughnessFilter;
     if (descriptor.mvFilter) requirement.mvFilter = descriptor.mvFilter;
     // CR 111.1 — "target nontoken creature": `TargetRequirement.isToken`.
     if (descriptor.nontoken === true) requirement.isToken = false;

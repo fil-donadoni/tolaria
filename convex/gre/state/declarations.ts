@@ -4662,9 +4662,9 @@ export type PendingTarget = {
      *  TargetRequirement.totalPowerToughnessFilter. Both bounds inclusive. */
     totalPowerToughnessFilter?: { min?: number; max?: number };
     /** If set, restricts legal permanent targets to effective power OR
-     *  effective toughness at most `max` (CR 208.1, CR 613.4c). Propagated
-     *  from TargetRequirement.powerOrToughnessFilter. */
-    powerOrToughnessFilter?: { max: number };
+     *  effective toughness inside the bound (CR 208.1, CR 613.4c), both
+     *  inclusive. Propagated from TargetRequirement.powerOrToughnessFilter. */
+    powerOrToughnessFilter?: { min?: number; max?: number };
     /** If set, excludes permanents whose subtypes include any of these
      *  (CR 205.3). Propagated from TargetRequirement.excludeSubtypes. */
     excludeSubtypes?: string[];
