@@ -5968,6 +5968,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Atarka, World Render",
+        "scryfallId": "7c341df3-177c-49b4-91fe-38f73c64ef88",
+        "oracleId": "c0b3bbce-977c-42a9-afcb-dabdfc717c97",
+        "firstSet": "frf",
+        "firstPrintId": "7c341df3-177c-49b4-91fe-38f73c64ef88",
+        "firstPrintSet": "frf",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Atmosphere Surgeon",
         "scryfallId": "c66988ca-29d5-45ea-8d68-c8e0e4c3ffb1",
         "oracleId": "af22ed78-7054-4f5c-84ab-2a274c3d47fb",
@@ -24612,6 +24622,16 @@
         "source": "compiled"
     },
     {
+        "name": "Daydream",
+        "scryfallId": "e2b16cb2-b8b2-45df-9695-3c16e9d89e28",
+        "oracleId": "094c4486-6cae-4268-850e-ff0082e5ad10",
+        "firstSet": "sos",
+        "firstPrintId": "e2b16cb2-b8b2-45df-9695-3c16e9d89e28",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Daysquad Marshal",
         "scryfallId": "17d566bd-f272-49d1-bffb-588f2a42046a",
         "oracleId": "42de2d46-c98d-4ae5-a53d-97531592529b",
@@ -41974,6 +41994,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "General Kreat, the Boltbringer",
+        "scryfallId": "226fc101-abcc-4ed4-8c0b-3677dc8d8f0a",
+        "oracleId": "da1c1c70-c2fa-4ba7-89fe-d9af3fb353b9",
+        "firstSet": "j25",
+        "firstPrintId": "226fc101-abcc-4ed4-8c0b-3677dc8d8f0a",
+        "firstPrintSet": "j25",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "General Traag, Heart of Stone",
         "scryfallId": "e02e971f-6008-4c82-acd2-2aed13009ccb",
         "oracleId": "ade54bb7-3df8-4578-add8-1f85afee57ab",
@@ -59124,6 +59154,16 @@
         "source": "compiled"
     },
     {
+        "name": "Kragma Warcaller",
+        "scryfallId": "78791fc6-054f-45eb-b8b0-28f2512d72b6",
+        "oracleId": "da04b438-aa49-4736-b0ed-131bbe70b566",
+        "firstSet": "ths",
+        "firstPrintId": "78791fc6-054f-45eb-b8b0-28f2512d72b6",
+        "firstPrintSet": "ths",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Kraken Hatchling",
         "scryfallId": "45d100a3-93f2-428c-8f54-8807e71f2638",
         "oracleId": "08e6c786-d553-4c23-9137-cfad84146739",
@@ -61670,6 +61710,16 @@
         "firstPrintId": "1945fc78-8aa4-46fb-9571-eaa1c4729e3d",
         "firstPrintSet": "m21",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Lilysplash Mentor",
+        "scryfallId": "64de7b1f-a03e-4407-91f1-e108a2f26735",
+        "oracleId": "20194297-f2a4-4473-95bc-7c6835e5b6b3",
+        "firstSet": "blb",
+        "firstPrintId": "64de7b1f-a03e-4407-91f1-e108a2f26735",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -77117,6 +77167,16 @@
         "source": "compiled"
     },
     {
+        "name": "Persist",
+        "scryfallId": "90f390c3-af1c-424f-9721-e26e9321e5a3",
+        "oracleId": "367d4cf2-270f-4236-af10-7d5e8ea8c9fe",
+        "firstSet": "mh2",
+        "firstPrintId": "90f390c3-af1c-424f-9721-e26e9321e5a3",
+        "firstPrintSet": "mh2",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Persistent Specimen",
         "scryfallId": "f7baf973-3202-4fea-8861-a4a5ec228640",
         "oracleId": "5f4ad578-f2c4-47f6-8080-8fbc17383f6f",
@@ -78833,6 +78893,16 @@
         "firstSet": "mh3",
         "firstPrintId": "7fc9a10b-c9f9-4129-a671-ced0917ce78b",
         "firstPrintSet": "mh3"
+    },
+    {
+        "name": "Planar Incision",
+        "scryfallId": "9163cb04-ee28-4127-b53a-89c546996d7d",
+        "oracleId": "a959a91a-3e1d-4bd4-9e14-5ee977540146",
+        "firstSet": "neo",
+        "firstPrintId": "9163cb04-ee28-4127-b53a-89c546996d7d",
+        "firstPrintSet": "neo",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Planar Overlay",
@@ -86865,6 +86935,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rite of the Moth",
+        "scryfallId": "0e79123f-accd-4193-8c72-b750e0d6f3fa",
+        "oracleId": "a7fea839-d7d7-48b4-aeaf-133767532e32",
+        "firstSet": "dsk",
+        "firstPrintId": "0e79123f-accd-4193-8c72-b750e0d6f3fa",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Rites of Reaping",
         "scryfallId": "115d504f-3aec-4374-8cd8-732d56c448f2",
         "oracleId": "ed1a1c04-1b2b-4616-abb2-8bd19c47b589",
@@ -89495,6 +89575,16 @@
         "source": "compiled"
     },
     {
+        "name": "Salvation Swan",
+        "scryfallId": "b2656160-d319-4530-a6e5-c418596c3f12",
+        "oracleId": "0f68ae67-1671-4281-8b6b-3e52fdd4915f",
+        "firstSet": "blb",
+        "firstPrintId": "b2656160-d319-4530-a6e5-c418596c3f12",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Sam Kirk, Xenoanthropologist",
         "scryfallId": "b2ffe160-1860-41ba-86a5-487211889804",
         "oracleId": "eec55307-8525-4dae-a030-d210f3895138",
@@ -89717,6 +89807,16 @@
         "firstSet": "fra",
         "firstPrintId": "2185c08f-bb4d-49d5-8b6c-c629a48bb61c",
         "firstPrintSet": "fra"
+    },
+    {
+        "name": "Sanctum Seeker",
+        "scryfallId": "72150779-0bb6-4d20-a898-cda93a66e7cd",
+        "oracleId": "afb71560-0fc9-4ea5-9d52-d93c17d72519",
+        "firstSet": "xln",
+        "firstPrintId": "72150779-0bb6-4d20-a898-cda93a66e7cd",
+        "firstPrintSet": "xln",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Sand Silos",
@@ -100139,6 +100239,16 @@
         "source": "compiled"
     },
     {
+        "name": "Soulcoil Viper",
+        "scryfallId": "1125fdf2-2dbb-49a6-b76f-8cd6c3d6fab4",
+        "oracleId": "24c3c505-ddaa-4adb-983e-7c78d9933cc7",
+        "firstSet": "lci",
+        "firstPrintId": "1125fdf2-2dbb-49a6-b76f-8cd6c3d6fab4",
+        "firstPrintSet": "lci",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Souldrinker",
         "scryfallId": "07d2d0ff-e44e-427a-9d68-3ed2d51b1b86",
         "oracleId": "624d4bda-448f-43d1-92b6-53a77afe2374",
@@ -100284,6 +100394,16 @@
         "firstPrintId": "1d7c6801-2c75-435c-a16b-a30b8c3a6be2",
         "firstPrintSet": "40k",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Spaceshift",
+        "scryfallId": "5c618451-5cf5-4cdc-b957-733960e6001e",
+        "oracleId": "5c63a244-75d7-4372-baf4-7a3526f240c8",
+        "firstSet": "msc",
+        "firstPrintId": "5c618451-5cf5-4cdc-b957-733960e6001e",
+        "firstPrintSet": "msc",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -115561,6 +115681,16 @@
         "source": "compiled"
     },
     {
+        "name": "U.S.S. Reliant, From Hell's Heart",
+        "scryfallId": "a4c6fc55-f585-4529-b549-31d4d838c9af",
+        "oracleId": "edaa05ba-8b15-4156-b725-1e0c418a9ae5",
+        "firstSet": "trk",
+        "firstPrintId": "a4c6fc55-f585-4529-b549-31d4d838c9af",
+        "firstPrintSet": "trk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "U.S.S. Voyager, Lone Wanderer",
         "scryfallId": "aaf8a0b2-c6cb-41cb-913d-7ae1d75e555d",
         "oracleId": "33e8904a-9285-4031-900c-0a5c8f0bf6c0",
@@ -115829,6 +115959,16 @@
         "firstSet": "arb",
         "firstPrintId": "6ac7672c-c75f-4ce4-8f28-2c5db623e752",
         "firstPrintSet": "arb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Unbreakable Bond",
+        "scryfallId": "c9da02a1-7b39-4a0e-8466-6512a02f3e3b",
+        "oracleId": "36cfdbd6-f971-4ee5-aa1b-fa3ddad5b4b1",
+        "firstSet": "iko",
+        "firstPrintId": "c9da02a1-7b39-4a0e-8466-6512a02f3e3b",
+        "firstPrintSet": "iko",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -117368,6 +117508,16 @@
         "firstPrintId": "39643107-8873-42f6-9b4d-b546a0a976ba",
         "firstPrintSet": "ktk",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Utvara Hellkite",
+        "scryfallId": "f17c6478-dd80-4854-9560-bfc5ef597872",
+        "oracleId": "05a6a571-643e-429e-8e5c-1c3f8b0dc746",
+        "firstSet": "rtr",
+        "firstPrintId": "f17c6478-dd80-4854-9560-bfc5ef597872",
+        "firstPrintSet": "rtr",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -127258,6 +127408,16 @@
         "firstPrintId": "8d5cd0be-4337-4aba-a4f6-5adab7735a73",
         "firstPrintSet": "eoe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Zoraline, Cosmos Caller",
+        "scryfallId": "b7f99fd5-5298-4b27-923d-9d31203c931a",
+        "oracleId": "5a775f50-20f8-4a8f-868c-8907305bfad6",
+        "firstSet": "blb",
+        "firstPrintId": "b7f99fd5-5298-4b27-923d-9d31203c931a",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
