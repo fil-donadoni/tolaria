@@ -1182,6 +1182,23 @@ export type FrameIR =
           readonly newTargets?: true;
       }
     | {
+          /**
+           * CR 603.7a + CR 603.7b — "Until the end of your next turn, whenever
+           * you cast a spell, {self} deals N damage to <target>": a delayed
+           * triggered ability with a stated duration, created by the resolving
+           * spell and announcing its own targets at each firing (CR 603.3d).
+           * The body is the source's own fixed damage alone, and the sentence
+           * is the last of its clause: anything after it would be part of the
+           * delayed ability's text. Other bodies, spell filters ("a creature
+           * spell") and durations ("this turn") are neighbours, refused. Built
+           * by `readSentence` over the damage sentence it wraps, never read
+           * from a chain member, so it has no `VERB_FRAMES` opener.
+           */
+          readonly frame: "untilNextTurnEndCastTrigger";
+          readonly text: string;
+          readonly effect: Extract<EffectSentenceIR, { kind: "deal-damage" }>;
+      }
+    | {
           /** CR 707.10c — new targets for the copy the sentence before made;
            *  folded into that `copyTargetSpell` frame, never lowered alone. */
           readonly frame: "chooseNewTargetsForCopy";

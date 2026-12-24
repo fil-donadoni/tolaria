@@ -260,6 +260,8 @@ describe("delayed triggers and turn-scoped trigger state lower (issue #12470)", 
         t.timing = "becomes-blocked-by";
         t.targetPlayerId = opp.id;
         t.scheduledOnTurn = 5;
+        t.expiresAfterOwnTurn = 4;
+        t.targetRequirement = { type: "Creature", count: { min: 0, max: 1 } };
         t.watchInstanceId = named(state, LIONS).id;
         t.blockerColors = ["G", "W"];
         t.preventedSourceColors = ["R"];
@@ -285,11 +287,15 @@ describe("delayed triggers and turn-scoped trigger state lower (issue #12470)", 
         expect({
             timing: back.timing,
             scheduledOnTurn: back.scheduledOnTurn,
+            expiresAfterOwnTurn: back.expiresAfterOwnTurn,
+            targetRequirement: back.targetRequirement,
             blockerColors: back.blockerColors,
             preventedSourceColors: back.preventedSourceColors,
         }).toEqual({
             timing: "becomes-blocked-by",
             scheduledOnTurn: 5,
+            expiresAfterOwnTurn: 4,
+            targetRequirement: { type: "Creature", count: { min: 0, max: 1 } },
             blockerColors: ["G", "W"],
             preventedSourceColors: ["R"],
         });

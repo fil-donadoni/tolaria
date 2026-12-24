@@ -92253,6 +92253,16 @@
         "firstPrintSet": "blb"
     },
     {
+        "name": "Season of the Bold",
+        "scryfallId": "84352565-558b-4f9b-a411-532147806a78",
+        "oracleId": "5fe29c25-a7ad-4c79-a5a5-da1bbc832141",
+        "firstSet": "blb",
+        "firstPrintId": "84352565-558b-4f9b-a411-532147806a78",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Season of the Burrow",
         "scryfallId": "33bf9c60-4e58-48a4-8e53-abef7ab3b671",
         "oracleId": "8e013e51-1684-4f58-8fe1-3588b6fbb5b5",

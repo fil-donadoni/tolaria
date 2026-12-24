@@ -89,6 +89,11 @@ export function buildDelayedTriggerStackItem(
         // def (its id is the constant INLINE_DELAYED_TRIGGER_ID), so carry it
         // onto the stack item for the client to render the ability tile.
         ...(t.oracleText ? { delayedOracleText: t.oracleText } : {}),
+        // CR 603.3d — the ability's own targets, announced as it is placed
+        // (`raiseTriggerTargetSelection`), by the seam a reflexive trigger uses.
+        ...(t.targetRequirement
+            ? { inlineTargetRequirement: t.targetRequirement }
+            : {}),
         // CR 701.27g (issue #3249) — carry the creation moment and the
         // creating permanent, so a transform instruction in the body can tell
         // whether its own source has transformed since.
@@ -1306,6 +1311,27 @@ export function collectTriggers(
             }
             state.delayedTriggers =
                 remaining.length > 0 ? remaining : undefined;
+        }
+    }
+
+    // CR 603.7b — a `timing: "until-end-of-your-next-turn-spell-cast"` instance
+    // has a stated duration, so it fires on EVERY spell its controller casts
+    // and stays queued; `finalizeCleanup` (phases.ts) ends it.
+    if (state.delayedTriggers?.length) {
+        const castWatchers = state.delayedTriggers.filter(
+            (t) => t.timing === "until-end-of-your-next-turn-spell-cast"
+        );
+        for (let j = 0; j < events.length; j++) {
+            const event = events[j];
+            if (event.type !== "SPELL_CAST") continue;
+            for (let k = 0; k < castWatchers.length; k++) {
+                const t = castWatchers[k];
+                if (t.controller !== event.casterId) continue;
+                out.push({
+                    ...buildDelayedTriggerStackItem(state, t),
+                    triggerEvent: event,
+                });
+            }
         }
     }
 

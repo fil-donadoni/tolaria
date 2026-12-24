@@ -4711,6 +4711,11 @@ const DELAYED_TIMINGS = new Set([
     // sorcery spell this turn". Rejects `targetPlayer` and `watch`; its body
     // reads the live `$event` (the cast).
     "this-turn-next-instant-sorcery-cast",
+    // Repeating cast watch with a stated duration (CR 603.7b) — "Until the end
+    // of your next turn, whenever you cast a spell". Rejects `targetPlayer` and
+    // `watch`; its body reads the live `$event` (the cast), and it is the one
+    // timing that accepts `targetRequirement`.
+    "until-end-of-your-next-turn-spell-cast",
 ]);
 
 /** CR 603.7b — `preventDamage`'s `whenPrevented`: the oracle text and body of
@@ -4815,7 +4820,8 @@ function isReflexiveCaptureMap(value: unknown): boolean {
 }
 
 /** SHAPE of a `TargetRequirement` carried inline on an Op (CR 603.3d — the
- *  `reflexiveTrigger` Op's own announced targets). Structural only: a plain
+ *  `reflexiveTrigger` and `delayedTrigger` Ops' own announced targets).
+ *  Structural only: a plain
  *  object with a `type` (a non-empty string or array of strings) and a
  *  `count` (a non-negative int, `"X"`, or a `{ min, max? }` range). The FIELD
  *  vocabulary itself is enforced by `tsc` against `TargetRequirement` at
@@ -8106,11 +8112,22 @@ const OP_SCHEMAS: OpSchemaTable = {
                         c === "R" ||
                         c === "G"
                 ),
+            targetRequirement: isInlineTargetRequirement,
         },
         check: (entry) => {
             const errors: string[] = [];
             if (Array.isArray(entry.effects) && entry.effects.length === 0) {
                 errors.push('field "effects" must be a non-empty Op list');
+            }
+            // CR 603.3d — a phase-boundary firing is pushed onto the stack
+            // with no target announcement, so its requirement would be inert.
+            if (
+                "targetRequirement" in entry &&
+                entry.timing !== "until-end-of-your-next-turn-spell-cast"
+            ) {
+                errors.push(
+                    'field "targetRequirement" is only valid with timing "until-end-of-your-next-turn-spell-cast"'
+                );
             }
             // CR 504 / 505 — the player-scoped timings fire on ONE player's
             // step, so they demand a target player; the global-boundary
@@ -10565,7 +10582,7 @@ function checkOpListRefs(
             }
             // "this-turn-creature-blocks" and
             // "until-next-turn-creature-attacks-you" are the
-            // TWO delayed timings whose firing event is still live at fire
+            // first two delayed timings whose firing event is still live at fire
             // time: each re-fires per its own combat event, and
             // `triggers.ts` threads that event onto the built StackItem
             // exactly like a normal triggered ability — so the body may read
@@ -10576,7 +10593,10 @@ function checkOpListRefs(
             // "becomes-blocked-by" is the third: it fires per
             // BLOCKERS_CONFIRMED pair and threads that event the same way.
             // "this-turn-watched-creature-deals-combat-damage"
-            // is the fourth: it fires per combat DAMAGE_DEALT event.
+            // is the fourth: it fires per combat DAMAGE_DEALT event. The two
+            // cast watches ("this-turn-next-instant-sorcery-cast",
+            // "until-end-of-your-next-turn-spell-cast") thread their
+            // SPELL_CAST.
             const isAttackWatchBody =
                 UNTIL_NEXT_TURN_ATTACK_WATCHES[
                     entry.timing as DelayedTriggerTiming
@@ -10586,11 +10606,13 @@ function checkOpListRefs(
                 entry.timing === "becomes-blocked-by" ||
                 isAttackWatchBody ||
                 entry.timing === "this-turn-next-instant-sorcery-cast" ||
+                entry.timing === "until-end-of-your-next-turn-spell-cast" ||
                 entry.timing ===
                     "this-turn-watched-creature-deals-combat-damage";
             const liveEventType = isAttackWatchBody
                 ? "ATTACKERS_DECLARED"
-                : entry.timing === "this-turn-next-instant-sorcery-cast"
+                : entry.timing === "this-turn-next-instant-sorcery-cast" ||
+                    entry.timing === "until-end-of-your-next-turn-spell-cast"
                   ? "SPELL_CAST"
                   : entry.timing ===
                       "this-turn-watched-creature-deals-combat-damage"

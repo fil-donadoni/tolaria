@@ -14,10 +14,11 @@
 //     a copy of it." pair (CR 608.2d + CR 707.2) and the distributive sweep
 //     "Return each <permanent> to its owner's hand" (CR 400.3, also Denizen of
 //     the Deep); Season of the Bold's "Until the end of your next turn, you may
-//     play them" (CR 601.2 + CR 305.1), the card still stopped by its third
-//     mode. The copy pair is also RESOLVED through the interpreter: the pick
-//     offers only the controller's own matching permanents, and the token is
-//     a copy of the picked one.
+//     play them" (CR 601.2 + CR 305.1) and its cast watch "Until the end of
+//     your next turn, whenever you cast a spell, …" (CR 603.7b, issue #14320),
+//     the card compiled whole. The copy pair is also RESOLVED through the
+//     interpreter: the pick offers only the controller's own matching
+//     permanents, and the token is a copy of the picked one.
 
 import { describe, expect, it } from "vitest";
 import { registerTokenDefinition } from "../../cards";
@@ -326,41 +327,178 @@ describe("pawprint mode bodies (issue #11074) — goldens", () => {
         );
     });
 
-    it('Season of the Bold: "… you may play them" reads, and only the third mode still stops the card', () => {
-        const body = compileCard(
-            sorcery(
-                "Probe",
-                "Exile the top two cards of your library. Until the end of your next turn, you may play them."
-            )
+    it('Season of the Bold compiles whole: "… you may play them" and the cast watch', () => {
+        const watch =
+            "Until the end of your next turn, whenever you cast a spell, Season of the Bold deals 2 damage to up to one target creature.";
+        const exile =
+            "Exile the top two cards of your library. Until the end of your next turn, you may play them.";
+        const text = `${PAWPRINT_HEAD}\n{P} — Create a tapped Treasure token.\n{P}{P} — ${exile}\n{P}{P}{P} — ${watch}`;
+        const outcome = compileCard(sorcery("Season of the Bold", text));
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Season of the Bold",
+                types: ["Sorcery"],
+                manaCost: { X: 3, W: 2 },
+                oracleText: text,
+                modes: [
+                    {
+                        id: "season-of-the-bold-mode-1",
+                        label: "Create a tapped Treasure token",
+                        oracleText: "Create a tapped Treasure token.",
+                        effects: [
+                            {
+                                op: "createToken",
+                                token: {
+                                    name: "Treasure",
+                                    types: ["Artifact"],
+                                    subtypes: ["Treasure"],
+                                    activatedAbilities: [
+                                        {
+                                            id: "treasure-token-mana",
+                                            oracleText:
+                                                "{T}, Sacrifice this artifact: Add one mana of any color.",
+                                            cost: {
+                                                tap: true,
+                                                sacrifice: true,
+                                            },
+                                            useStack: false,
+                                            manaChoices: [
+                                                { W: 1 },
+                                                { U: 1 },
+                                                { B: 1 },
+                                                { R: 1 },
+                                                { G: 1 },
+                                            ],
+                                        },
+                                    ],
+                                    imagePrintId:
+                                        "284ec798-2725-4741-8748-578c259d0623",
+                                    entersTapped: true,
+                                },
+                                controller: "controller",
+                            },
+                        ],
+                        pawprints: 1,
+                    },
+                    {
+                        id: "season-of-the-bold-mode-2",
+                        label: exile.slice(0, -1),
+                        oracleText: exile,
+                        effects: [
+                            {
+                                op: "exileTopOfLibrary",
+                                player: "controller",
+                                count: 2,
+                                bindAll: "$exiled1",
+                            },
+                            {
+                                op: "grantCastFromExile",
+                                card: { ref: "$exiled1" },
+                                player: "controller",
+                                window: "until-end-of-your-next-turn",
+                                includesLand: true,
+                            },
+                        ],
+                        pawprints: 2,
+                    },
+                    {
+                        id: "season-of-the-bold-mode-3",
+                        label: watch.slice(0, -1),
+                        oracleText: watch,
+                        // CR 603.3d — the requirement is the DELAYED
+                        // ability's, so the mode announces no target.
+                        effects: [
+                            {
+                                op: "delayedTrigger",
+                                timing: "until-end-of-your-next-turn-spell-cast",
+                                oracleText: watch,
+                                targetRequirement: {
+                                    type: "Creature",
+                                    count: { min: 0, max: 1 },
+                                },
+                                effects: [
+                                    {
+                                        op: "dealDamage",
+                                        amount: 2,
+                                        to: { target: 0 },
+                                    },
+                                ],
+                            },
+                        ],
+                        pawprints: 3,
+                    },
+                ],
+                modeSelection: {
+                    min: 1,
+                    max: 5,
+                    repeats: true,
+                    pawprintBudget: 5,
+                },
+            })
         );
-        expect(body.state).toBe("ready");
-        if (body.state === "unparsed") throw new Error("unparsed");
-        expect(body.definition.effects).toEqual([
-            {
-                op: "exileTopOfLibrary",
-                player: "controller",
-                count: 2,
-                bindAll: "$exiled1",
-            },
-            {
-                op: "grantCastFromExile",
-                card: { ref: "$exiled1" },
-                player: "controller",
-                window: "until-end-of-your-next-turn",
-                includesLand: true,
-            },
-        ]);
-        const bold = compileCard(
-            sorcery(
-                "Season of the Bold",
-                `${PAWPRINT_HEAD}\n{P} — Create a tapped Treasure token.\n{P}{P} — Exile the top two cards of your library. Until the end of your next turn, you may play them.\n{P}{P}{P} — Until the end of your next turn, whenever you cast a spell, Season of the Bold deals 2 damage to up to one target creature.`
-            )
-        );
-        expect(bold.state).toBe("unparsed");
-        if (bold.state !== "unparsed") throw new Error("parsed");
-        expect(bold.gaps.map((gap) => gap.attribution?.span)).toEqual([
-            "Until the end of your next turn, whenever you cast a spell, {self} deals 2 damage to up to one target creature",
-        ]);
+    });
+});
+
+describe("the cast watch until the end of your next turn (issue #14320) — refusals", () => {
+    const DEALS = "Probe deals 2 damage to up to one target creature.";
+    const HEAD = "Until the end of your next turn, whenever you cast a spell,";
+    it.each([
+        [
+            "another duration",
+            `Until end of turn, whenever you cast a spell, ${DEALS}`,
+        ],
+        [
+            "a spell class",
+            `Until the end of your next turn, whenever you cast a creature spell, ${DEALS}`,
+        ],
+        [
+            "any player's casts",
+            `Until the end of your next turn, whenever a player casts a spell, ${DEALS}`,
+        ],
+        ["another body", `${HEAD} draw a card.`],
+        [
+            "damage to no target",
+            `${HEAD} Probe deals 2 damage to each opponent.`,
+        ],
+        ["a sentence after it", `${HEAD} ${DEALS} Draw a card.`],
+    ])("refuses %s", (_label, text) => {
+        expect(compileCard(sorcery("Probe", text)).state).toBe("unparsed");
+    });
+
+    // CR 107.3 — on an {X} cost the spell does announce X, so only the watch's
+    // own fixed-amount guard refuses it: the fired ability has no X to read.
+    it("refuses an amount the spell announced", () => {
+        const probe = (amount: string) =>
+            compileCard(
+                oracleCard({
+                    name: "Probe",
+                    manaCost: "{X}{R}",
+                    typeLine: "Sorcery",
+                    oracleText: `${HEAD} Probe deals ${amount} damage to up to one target creature.`,
+                    power: undefined,
+                    toughness: undefined,
+                })
+            ).state;
+        expect(probe("2")).toBe("ready");
+        expect(probe("X")).toBe("unparsed");
+    });
+
+    it("refuses it from a permanent, whose ability names another source", () => {
+        const text = `When this creature enters, until the end of your next turn, whenever you cast a spell, this creature deals 2 damage to up to one target creature.`;
+        expect(
+            compileCard(
+                oracleCard({
+                    name: "Probe",
+                    manaCost: "{R}",
+                    typeLine: "Creature — Bear",
+                    oracleText: text,
+                    power: "2",
+                    toughness: "2",
+                })
+            ).state
+        ).toBe("unparsed");
     });
 });
 
