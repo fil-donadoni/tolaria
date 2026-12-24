@@ -8,7 +8,8 @@ import {
     makeState,
 } from "../../../__tests__/setup.helper";
 import { resolveTopOfStack } from "../../../../gre/state";
-import { getDefinition } from "../../../index";
+import { getDefinition, preloadDefinitions } from "../../../index";
+import { chandrasDefeat as chandrasDefeatCard } from "../red.cards";
 import { checkStateBasedActions } from "../../../../gre/sba";
 
 const abrade = getDefinition("84319dfb-eaf7-4b98-8c4f-30f5e779591b");
@@ -77,5 +78,57 @@ describe("Abrade (CR 700.2 modal — damage a creature or destroy an artifact)",
         expect(
             state.players[1].battlefield.some((c) => c.id === "artifact-1")
         ).toBe(false);
+    });
+});
+
+preloadDefinitions([chandrasDefeatCard()]);
+const chandrasDefeat = getDefinition("f38c6613-b1f7-4b38-b956-7860d041e593");
+const CHANDRA_ID = "ff8086cd-b868-4f4e-823e-2635ad7ebc07"; // Chandra, Torch of Defiance
+
+function castDefeatOn(
+    targetId: string,
+    target: ReturnType<typeof makeInstance>
+) {
+    const state = makeState({
+        players: [
+            makePlayer("p1", {
+                hand: [makeInstance(CREATURE_ID, { id: "h1", ownerId: "p1" })],
+            }),
+            makePlayer("p2", { battlefield: [target] }),
+        ],
+    });
+    state.stack.push({
+        ...makeInstance(chandrasDefeat.id, {
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "stack",
+        }),
+        castById: "p1",
+        targets: [{ type: "permanent", id: targetId }],
+    });
+    resolveTopOfStack(state);
+    return state;
+}
+
+describe("Chandra's Defeat (CR 608.2 — 5 damage, loot only off a Chandra planeswalker)", () => {
+    it("offers the discard-then-draw choice when the target is a Chandra planeswalker", () => {
+        const chandra = makeInstance(CHANDRA_ID, {
+            id: "chandra-1",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const state = castDefeatOn("chandra-1", chandra);
+        expect(state.pendingChoices?.length ?? 0).toBeGreaterThan(0);
+    });
+
+    it("offers no loot when the target is a red creature", () => {
+        const creature = makeInstance(CREATURE_ID, {
+            id: "creature-1",
+            controllerId: "p2",
+            ownerId: "p2",
+            toughness: 2,
+        });
+        const state = castDefeatOn("creature-1", creature);
+        expect(state.pendingChoices?.length ?? 0).toBe(0);
     });
 });
