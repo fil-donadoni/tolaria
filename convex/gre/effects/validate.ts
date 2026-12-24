@@ -4701,6 +4701,10 @@ const DELAYED_TIMINGS = new Set([
     // / 603.7b) — "Whenever you attack this turn, …" (Dalkovan Encampment).
     // Rejects `targetPlayer` and `watch`, purged at CLEANUP.
     "this-turn-you-attack",
+    // One-shot cast watch (CR 603.7b) — "when you next cast an instant or
+    // sorcery spell this turn". Rejects `targetPlayer` and `watch`; its body
+    // reads the live `$event` (the cast).
+    "this-turn-next-instant-sorcery-cast",
 ]);
 
 /** CR 603.7b — `preventDamage`'s `whenPrevented`: the oracle text and body of
@@ -7833,7 +7837,7 @@ const OP_SCHEMAS: OpSchemaTable = {
     // `newTargets`, and only `true` is a form.
     copySpell: {
         required: {
-            target: isTargetRef,
+            target: (v: unknown) => isTargetRef(v) || isEventRefValue(v),
         },
         optional: { newTargets: (v: unknown) => v === true },
     },
@@ -10178,7 +10182,10 @@ function checkOpListRefs(
             // position check can tell it apart from every other `target` — all
             // of which mean a battlefield object, resolved by a different
             // function with a different presence recheck.
-            if (entry.op === "counter" && k === "target") {
+            if (
+                (entry.op === "counter" || entry.op === "copySpell") &&
+                k === "target"
+            ) {
                 collectRefUses(v, "counterTarget", uses);
                 continue;
             }
@@ -10551,14 +10558,17 @@ function checkOpListRefs(
                 entry.timing === "this-turn-creature-blocks" ||
                 entry.timing === "becomes-blocked-by" ||
                 isAttackWatchBody ||
+                entry.timing === "this-turn-next-instant-sorcery-cast" ||
                 entry.timing ===
                     "this-turn-watched-creature-deals-combat-damage";
             const liveEventType = isAttackWatchBody
                 ? "ATTACKERS_DECLARED"
-                : entry.timing ===
-                    "this-turn-watched-creature-deals-combat-damage"
-                  ? "DAMAGE_DEALT"
-                  : "BLOCKERS_CONFIRMED";
+                : entry.timing === "this-turn-next-instant-sorcery-cast"
+                  ? "SPELL_CAST"
+                  : entry.timing ===
+                      "this-turn-watched-creature-deals-combat-damage"
+                    ? "DAMAGE_DEALT"
+                    : "BLOCKERS_CONFIRMED";
             checkOpListRefs(
                 entry.effects,
                 (j) => `${at}: effects[${j}]`,

@@ -21992,9 +21992,14 @@ export function buildSpellContext(
             state.blocksDeclaredByAttacker = true;
         },
         copyStackItem(targetStackItemId, modifications): string | null {
-            const original = state.stack.find(
-                (s) => s.id === targetStackItemId
-            );
+            // CR 608.2h — a delayed cast trigger copies the spell it fired on
+            // from last known information once that spell has left the stack.
+            const original =
+                state.stack.find((s) => s.id === targetStackItemId) ??
+                (item.delayedTriggerId &&
+                item.castCopySnapshot?.id === targetStackItemId
+                    ? item.castCopySnapshot
+                    : undefined);
             if (!original) return null;
             return cloneSpellOntoStack(state, original, item, modifications);
         },

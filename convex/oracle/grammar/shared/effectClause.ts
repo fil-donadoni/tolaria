@@ -735,6 +735,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "explore",
     "discard-at-random",
     "delayed-draw-next-upkeep",
+    "next-cast-copy",
     "delayed-removal",
     "delayed-return",
     "name-card",
@@ -2100,6 +2101,16 @@ export type EffectSentenceIR =
            */
           readonly kind: "delayed-draw-next-upkeep";
           readonly count: AmountIR;
+      }
+    | {
+          /**
+           * CR 603.7a / 603.7b — "When you next cast an instant or sorcery
+           * spell this turn, copy that spell": a one-shot delayed triggered
+           * ability over the cast event. `newTargets` is the "You may choose
+           * new targets for the copy." sentence after it (CR 707.10c).
+           */
+          readonly kind: "next-cast-copy";
+          readonly newTargets?: true;
       }
     | {
           /**
@@ -5871,6 +5882,16 @@ export function assembleSentences(
             isLoneFrame(sentence.effect, "chooseNewTargetsForCopy")
         ) {
             const previous = effects[effects.length - 1];
+            if (
+                previous?.kind === "next-cast-copy" &&
+                previous.newTargets === undefined
+            ) {
+                effects[effects.length - 1] = {
+                    ...previous,
+                    newTargets: true as const,
+                };
+                continue;
+            }
             const copy =
                 previous !== undefined &&
                 previous.kind === undefined &&
@@ -7951,6 +7972,9 @@ const COUNTERS_FOR_EACH = /^Put (\S+) (\S+) counters? on (.+?) (for each .+)$/;
 const COUNTERS = /^Put (\S+) (first strike|\S+) counters? on (.+)$/;
 const DISCARD_RANDOM = /^(.+) discards (\S+) cards? at random$/;
 /** CR 603.7a — "You draw a card at the beginning of the next turn's upkeep". */
+/** CR 603.7b — the whole first sentence of the next-cast copy. */
+const NEXT_CAST_COPY =
+    /^When you next cast an instant or sorcery spell this turn, copy that spell$/;
 const DELAYED_DRAW_NEXT_UPKEEP =
     /^(?:You draw (\S+) cards?|Draw (a) card) at the beginning of the next turn(?:'|’)s upkeep$/;
 /**
@@ -13407,6 +13431,12 @@ function effectSentence(
             subject: subject.value,
         } satisfies EffectSentenceIR);
     }
+
+    // ── copy the next instant or sorcery cast this turn (CR 603.7b) ────────
+    if (NEXT_CAST_COPY.test(span))
+        return ok({
+            kind: "next-cast-copy" as const,
+        } satisfies EffectSentenceIR);
 
     // ── delayed draw at the next upkeep (CR 603.7a) ────────────────────────
     const delayedDraw = span.match(DELAYED_DRAW_NEXT_UPKEEP);

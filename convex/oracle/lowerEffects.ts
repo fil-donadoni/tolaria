@@ -5742,6 +5742,29 @@ function lowerSentenceBody(
                 },
             ]);
         }
+        case "next-cast-copy": {
+            // CR 603.7b — the delayed body copies the spell the cast event
+            // names (CR 707.10); only the form with the offer has a fixture.
+            if (sentence.newTargets !== true)
+                return unlowerable(
+                    "a next-cast copy is read only with its new-targets offer"
+                );
+            return lowered([
+                {
+                    op: "delayedTrigger",
+                    timing: "this-turn-next-instant-sorcery-cast",
+                    oracleText:
+                        "When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
+                    effects: [
+                        {
+                            op: "copySpell",
+                            target: { ref: "$event.spell" },
+                            newTargets: true,
+                        },
+                    ],
+                },
+            ]);
+        }
         case "delayed-draw-next-upkeep": {
             // CR 603.7a — the controller of the resolving ability controls the
             // delayed trigger; its body is the draw alone, so the shown text

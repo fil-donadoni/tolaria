@@ -9807,6 +9807,10 @@ export type DelayedTriggerTiming =
      *  CLEANUP (CR 514.2). The firing event is threaded onto the stack item.
      *  Rejects `targetPlayer` / `watch`. */
     | "this-turn-you-attack"
+    /** CR 603.7b — "when you next cast an instant or sorcery spell this turn":
+     *  fires on its controller's next such `SPELL_CAST`, once, and expires at
+     *  CLEANUP (CR 514.2). The body reads `$event.spell`. */
+    | "this-turn-next-instant-sorcery-cast"
     /** CR 603.7b / 615.1a — a REPEATING, this-turn-bounded watch on ONE
      *  prevention shield: "Whenever damage from a black or red source is
      *  prevented this way this turn, you gain that much life" (Samite
@@ -24425,7 +24429,9 @@ export type EffectOp =
      *  that the copy is red"). */
     | {
           op: "copySpell";
-          target: EffectTargetRef;
+          /** An announced slot, or `$event.spell` — the spell a delayed
+           *  cast trigger fired on. */
+          target: EffectTargetRef | EffectRef;
           /** CR 707.10c — the copy's controller may choose new targets. */
           newTargets?: true;
       }
