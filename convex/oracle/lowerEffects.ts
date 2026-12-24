@@ -2914,9 +2914,7 @@ function introducedCreatureSite(
     walk: SentenceWalk,
     site: SiteOptions
 ): SiteOptions {
-    // CR 608.2c — the ONE announced creature card an earlier sentence
-    // returned to the battlefield is that object too (Coiling Rebirth).
-    const introduced = walk.introduced ?? soleMovedCreature(walk);
+    const introduced = walk.introduced;
     if (introduced === null || !namesIntroduced(sentence, introduced.creature))
         return site;
     // Already rebound to THIS object by the sentence that encloses this one
