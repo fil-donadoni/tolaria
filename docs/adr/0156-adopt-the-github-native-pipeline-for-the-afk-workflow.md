@@ -267,7 +267,7 @@ additional groups on Team, and no documented per-workflow restriction.
 Priority, `blocked by` dependencies and sub-issues are native GitHub data and
 are untouched. GitHub does not pick the next issue — the project's built-in
 automations only set Status and add or archive items — so `queue:plan`'s
-ordering (band, standalone before slice, priority, bugs, age; blocked and HITL
+ordering (priority, bugs, age — ADR 0143 Amendment XV; blocked and HITL
 skipped) stays, as the first step of `afk-pass`. Its cap, admission, claims
 journal and foreign-machine logic go: the cap is the runner count, the claim
 a label both machines read on GitHub.

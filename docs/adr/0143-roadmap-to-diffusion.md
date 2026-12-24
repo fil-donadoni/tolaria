@@ -52,6 +52,10 @@ retired — the owner sets `Priority` by hand on top-level issues, and
 `gaps:sync` mirrors it onto their descendants. Supersedes § Bands follow the
 Targets and Amendments IV, V, VII, X, XI, XII.
 
+**Amended 2026-12-24** (Amendment XV): inside each priority bugs go first,
+under an umbrella or not. Supersedes Amendment II's standalone-before-slice
+key and its place for `bug`.
+
 ## Context
 
 Tolaria is deployed and played by a few friends. The owner asked for the road
@@ -337,7 +341,8 @@ the band not at all — the sentence "a `## Band` line present → it is the
 truth, always" is true of what `backlog:triage --write` writes, and of the
 queue band only where no umbrella rules. The umbrella's own value "follows
 its Target and the children inherit it" now reads literally: they inherit it
-whatever their own row says. A new key sits between the band and own
+whatever their own row says. _(The order in the rest of this paragraph is
+superseded by Amendment XV.)_ A new key sits between the band and own
 priority: **standalone before slice** — inside one band an issue with no
 umbrella leads the children of an umbrella that landed in the same band,
 because `P0` on a lone issue points at that issue and nothing else. The
@@ -602,6 +607,19 @@ The owner's rulings of 2026-12-22:
   only the rest. `gaps:sync` counts the near-exact gap key and cannot see the
   construct, so whoever cuts the tickets decides, and a `grammar` claim on the
   key records it (`/new-card`, `/new-set`, `/cluster-gaps`).
+
+### Bugs first inside each priority — Amendment XV (2026-12-24)
+
+The owner's ruling, which replaces the order enumerated in Amendment II (issue
+#4371), where `bug` sat below every priority key: **`P0` bugs · other `P0` ·
+`P1` bugs · other `P1` · `P2` bugs · other `P2` · `P3` bugs · other `P3`**,
+whether or not an issue sits under a PRD.
+
+- The **standalone before slice** key is retired.
+- A child's own value only orders the slices of one umbrella.
+- **Unchanged**: an open parent's `Priority` governs its child, a blocker
+  competes in the priority of what it blocks, and a ruled-on issue leads an
+  unprioritised bug.
 
 ### Format Tiers
 

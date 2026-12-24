@@ -93,8 +93,8 @@ merge queue's batch is NOT the pass's to wait for.
 replace §§ 0–2's commands.
 
 - `/next-ticket 1234` → that issue. Otherwise `bun run queue:plan --cap 1
---pretty` picks the top unclaimed `ready-for-agent` issue (priority → standalone
-  before slice → own priority → bugs → oldest). The priority is the
+--pretty` picks the top unclaimed `ready-for-agent` issue (priority → bugs →
+  oldest, under a PRD or not). The priority is the
   parent umbrella's when it carries one; a `competedPriority` echo names it. "Finish PRD #N" is `--lineage <N>`,
   never a hand-picked batch (non-umbrella or childless target → non-zero exit,
   no fallback to the whole queue).
