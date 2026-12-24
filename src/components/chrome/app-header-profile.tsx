@@ -10,10 +10,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { LogOut, Settings } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import ProfileMedallion from "./profile-medallion";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import BugReportButton from "~/components/bug-report/bug-report-button";
+import { useViewportMode } from "~/hooks/useViewportMode";
 
 const NICKNAME_MIN = 1;
 const NICKNAME_MAX = 32;
@@ -21,6 +23,7 @@ const NICKNAME_MAX = 32;
 export default function AppHeaderProfile() {
     const user = useCurrentUser();
     const navigate = useNavigate();
+    const viewport = useViewportMode();
     const { signOut } = useAuthActions();
     const updateNickname = useMutation(api.users.updateNickname);
     const [editing, setEditing] = useState(false);
@@ -135,6 +138,18 @@ export default function AppHeaderProfile() {
                         {user.email}
                     </span>
                 </div>
+            )}
+            {/* The bug-report trigger's home on a landscape phone (issue
+                #12679). In portrait this block sits in the bottom nav's "Me"
+                popover, which carries its own row; on desktop it floats. */}
+            {viewport === "landscape-compact" && (
+                <BugReportButton
+                    iconClassName="size-3.5"
+                    className={buttonVariants({
+                        variant: "secondary",
+                        size: "icon-large",
+                    })}
+                />
             )}
             {/* Settings entry point (issue #2595) — density, motion, phase
                 stops, preview default. Kept as a minimal, additive icon-only

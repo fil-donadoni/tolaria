@@ -58,12 +58,12 @@ describe("bugReportTriggerFloats — the board is the one route without it", () 
             "/limited/e1/draft",
             "/join/g1",
         ])
-            expect(bugReportTriggerFloats(path)).toBe(true);
+            expect(bugReportTriggerFloats(path, "desktop")).toBe(true);
     });
 
     it("stands down on the board, trailing slash or not", () => {
-        expect(bugReportTriggerFloats("/game")).toBe(false);
-        expect(bugReportTriggerFloats("/game/")).toBe(false);
+        expect(bugReportTriggerFloats("/game", "desktop")).toBe(false);
+        expect(bugReportTriggerFloats("/game/", "desktop")).toBe(false);
     });
 });
 

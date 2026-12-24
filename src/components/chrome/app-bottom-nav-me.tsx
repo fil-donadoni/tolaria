@@ -5,7 +5,8 @@
 // side carried — nickname, email, sign-out, and the admin section for an
 // admin — has to be reachable from the bottom nav or it is reachable nowhere.
 // This is that popover: `AppHeaderProfile` verbatim (it already owns the
-// nickname edit / sign-out state) plus the admin links.
+// nickname edit / sign-out state) plus "Report a bug" (issue #12679) and the
+// admin links.
 //
 // The admin links are inlined rather than reusing `AppHeaderAdminMenu`, which
 // is itself a Popover — nesting one inside another gives two dismiss layers
@@ -26,6 +27,7 @@ import { ADMIN_NAV } from "@/lib/adminNav";
 import { cn } from "~/lib/utils";
 import { BOTTOM_NAV_ITEM_CLASS } from "./bottom-nav-item-class";
 import AppHeaderProfile from "./app-header-profile";
+import BugReportMenuItem from "~/components/bug-report/bug-report-menu-item";
 
 export default function AppBottomNavMe() {
     const user = useCurrentUser();
@@ -51,6 +53,9 @@ export default function AppBottomNavMe() {
                 className="flex max-w-[calc(100vw-1rem)] flex-col gap-2 p-2"
             >
                 <AppHeaderProfile />
+                <div className="border-t border-border-subtle pt-2">
+                    <BugReportMenuItem onSelect={() => setOpen(false)} />
+                </div>
                 {canViewAdminSection(user) && (
                     <nav
                         aria-label="Admin"

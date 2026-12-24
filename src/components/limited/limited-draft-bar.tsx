@@ -11,6 +11,8 @@ import OverflowNavLink from "@/components/chrome/overflow-nav-link";
 import ContextualBarFrame from "@/components/chrome/contextual-bar-frame";
 import { Button } from "~/components/ui/button";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import BugReportMenuItem from "~/components/bug-report/bug-report-menu-item";
+import { useViewportMode } from "~/hooks/useViewportMode";
 
 /** What the bar counts while a Draft is running. `null` in Sealed reveal
  *  mode, where there is no pack and no pass. */
@@ -73,6 +75,7 @@ export default function LimitedDraftBar({
     onOpenTable: () => void;
 }) {
     const [open, setOpen] = useState(false);
+    const phone = useViewportMode() !== "desktop";
     // No pack in front of the seat while the draft is live = waiting on a
     // neighbour. THE dot of the ADR line: it is the only state in which a
     // drafter can do nothing at all, and without it an empty pack area reads
@@ -207,6 +210,12 @@ export default function LimitedDraftBar({
                         >
                             Settings
                         </OverflowNavLink>
+                        {/* Off the phone the floating trigger has it. */}
+                        {phone && (
+                            <BugReportMenuItem
+                                onSelect={() => setOpen(false)}
+                            />
+                        )}
                     </nav>
                 </PopoverContent>
             </Popover>
