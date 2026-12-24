@@ -21,6 +21,7 @@ import {
     snoozeFinding,
     unsnoozeFinding,
 } from "../botFindings";
+import targetsConfig from "../../data/targets.json";
 import bladeCardIndexJson from "../../data/blade-card-index.json";
 import type { SeedPayload } from "../botFindingsCore";
 
@@ -629,43 +630,42 @@ describe("botFindings — derived status and class ranking (ADR 0141 § 3, issue
         expect(findings[0]!.status).toBe("harness-bound");
     });
 
-    it("ranks by PRIORITY order, not by key or cardCount — vintage-cube (priority 1) beats format-premodern (priority 3) despite a higher key and a higher cardCount", async () => {
+    it("ranks by PRIORITY order, not by key or cardCount — the active Target (the one `priority` row of data/targets.json) beats an unranked Target despite a higher key and a lower cardCount", async () => {
+        // Read from the registry: the active Target rotates (ADR 0143
+        // Amendment XIV). Order AMONG several priorities is
+        // `rankFindingClasses`' own test.
+        const active = targetsConfig.targets.find((t) => "priority" in t)!.id;
+        const counts = (ofActive: number, ofUnranked: number) => [
+            { target: active, count: ofActive },
+            { target: "format-premodern", count: ofUnranked },
+        ];
         const { ctx } = makeMutationCtx("u-admin", [
             ADMIN,
             {
-                _id: "c-format",
+                _id: "c-unranked",
                 __table: "botFindingClasses",
                 ...CLASS,
-                key: "aaa-format-only",
+                key: "aaa-unranked-only",
                 cardCount: 9,
-                targetCounts: [
-                    { target: "vintage-cube", count: 0 },
-                    { target: "format-premodern", count: 9 },
-                ],
+                targetCounts: counts(0, 9),
                 active: true,
             },
             {
-                _id: "c-premodern",
+                _id: "c-active",
                 __table: "botFindingClasses",
                 ...CLASS,
-                key: "zzz-premodern-only",
+                key: "zzz-active-only",
                 cardCount: 1,
-                targetCounts: [
-                    { target: "vintage-cube", count: 1 },
-                    { target: "format-premodern", count: 0 },
-                ],
+                targetCounts: counts(1, 0),
                 active: true,
             },
         ]);
         const classes = await runMutation<unknown, Row[]>(listClasses, ctx, {});
         // Sorting by key ASCENDING or by cardCount DESCENDING would both put
-        // "aaa-format-only" first — it wins neither way here. Only comparing
-        // vintage-cube's count before format-premodern's (priority 1
-        // before priority 3) puts "zzz-premodern-only" first, despite its
-        // higher key and its lower cardCount.
+        // "aaa-unranked-only" first — only the active Target's count does not.
         expect(classes.map((c) => c.key)).toEqual([
-            "zzz-premodern-only",
-            "aaa-format-only",
+            "zzz-active-only",
+            "aaa-unranked-only",
         ]);
     });
 });
