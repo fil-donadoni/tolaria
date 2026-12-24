@@ -131,4 +131,15 @@ describe("Chandra's Defeat (CR 608.2 — 5 damage, loot only off a Chandra plane
         const state = castDefeatOn("creature-1", creature);
         expect(state.pendingChoices?.length ?? 0).toBe(0);
     });
+
+    it("offers no loot when the target is a red planeswalker that is not a Chandra", () => {
+        const ral = makeInstance(CHANDRA_ID, {
+            id: "ral-1",
+            controllerId: "p2",
+            ownerId: "p2",
+            subtypes: ["Ral"],
+        });
+        const state = castDefeatOn("ral-1", ral);
+        expect(state.pendingChoices?.length ?? 0).toBe(0);
+    });
 });
