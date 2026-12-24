@@ -1693,7 +1693,7 @@ export function replacementCandidateId(c: ReplacementCandidate): string {
  *  replacement is applied by the draw seam (`resolveDrawReplacements`). */
 type LoopCandidate = Exclude<
     ReplacementCandidate,
-    { candidateClass: "draw-replacement" }
+    { candidateClass: "draw-replacement" | "draw-look" }
 >;
 
 /** CR 616.1e (issue #11835) — a DOWNSTREAM damage candidate: a transient
