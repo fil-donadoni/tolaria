@@ -281,6 +281,12 @@ export function lowerCastPermissions(
                 : {}),
             ...(grant.oncePerTurn ? { oncePerTurn: true } : {}),
             ...(grant.yourTurnOnly ? { yourTurnOnly: true } : {}),
+            ...(grant.additionalCost
+                ? { additionalCost: grant.additionalCost }
+                : {}),
+            ...(grant.entersWithCounter
+                ? { entersWithCounter: grant.entersWithCounter }
+                : {}),
         });
     }
     if (permissions.length > 0) {

@@ -443,6 +443,9 @@
               "abilityId": "rider-1"
             }
           ],
+          "entryCounterRiders": [
+            "finality"
+          ],
           "castFromGraveyardWithoutPayingManaCost": true,
           "castSpellInGraveyard": true,
           "putIntoGraveyardThisTurn": true,
@@ -939,6 +942,9 @@
           "sourceCardId": "def-serra",
           "abilityId": "rider-1"
         }
+      ],
+      "entryCounterRiders": [
+        "finality"
       ],
       "castFromGraveyardWithoutPayingManaCost": true,
       "castSpellInGraveyard": true,

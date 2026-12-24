@@ -32,7 +32,11 @@ import type {
     EffectValue,
     TokenTriggeredEventKind,
 } from "../../cards/types";
-import { PERMANENT_TYPES, PLAYER_COUNTER_KINDS } from "../../cards/types";
+import {
+    CARD_TYPES,
+    PERMANENT_TYPES,
+    PLAYER_COUNTER_KINDS,
+} from "../../cards/types";
 import { TOKEN_STATIC_EFFECT_FACTORIES } from "../../cards/tokenStaticEffects";
 import {
     EFFECT_OP_REGISTRY,
@@ -5142,6 +5146,10 @@ const OP_SCHEMAS: OpSchemaTable = {
             actions: (v: unknown) => isStringArray(v, GRAVEYARD_PLAY_ACTIONS),
             maxManaValue: (v: unknown) =>
                 typeof v === "number" && Number.isInteger(v) && v >= 0,
+            cardTypes: (v: unknown) =>
+                isStringArray(v, new Set<string>(CARD_TYPES)),
+            additionalCost: (v: unknown) => v === "forage",
+            entersWithCounter: (v: unknown) => v === "finality",
         },
     },
     // CR 614 (issue #1145 / #1149) — arm a turn-scoped graveyard-bound

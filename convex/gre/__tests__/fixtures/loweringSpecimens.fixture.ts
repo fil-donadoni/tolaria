@@ -263,6 +263,7 @@ const PERMANENTS: ScenarioSpec = {
                 entryGrantRiders: [
                     { sourceCardId: "def-serra", abilityId: "rider-1" },
                 ],
+                entryCounterRiders: ["finality"],
             },
             history: {
                 dealtDamageToOpponentThisTurn: true,
@@ -560,7 +561,13 @@ const CAST_PERMISSIONS: ScenarioSpec = {
     landCount: 1,
     libraryCount: 20,
     graveyardPlayPermissionThisTurn: [
-        { player: "me", source: onMine(BEARS), actions: ["cast"] },
+        {
+            player: "me",
+            source: onMine(BEARS),
+            actions: ["cast"],
+            additionalCost: "forage",
+            entersWithCounter: "finality",
+        },
     ],
     graveyardPlayPermissionUsesThisTurn: [
         { player: "me", source: onMine(BEARS) },

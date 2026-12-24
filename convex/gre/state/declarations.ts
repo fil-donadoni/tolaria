@@ -1763,6 +1763,10 @@ export type CardInstanceState = {
      *  other way (countered) drops them with the stack clean. Persisted so a
      *  parked entry or a spell awaiting resolution survives a DB round-trip. */
     entryGrantRiders?: EntryGrantRider[];
+    /** CR 122.1h / 400.7a — the counter kinds this spell's permanent enters
+     *  with because of HOW it was cast (a graveyard play permission), consumed
+     *  as it enters. */
+    entryCounterRiders?: string[];
     /** Issue #4931 — true on an INSTANT or SORCERY card that reached its owner's
      *  graveyard FROM THE STACK (resolved, countered or fizzled): a spell that
      *  was cast, as opposed to a card discarded, milled or put there by an

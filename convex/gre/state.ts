@@ -6,6 +6,7 @@ import {
     type AsEntersChoice,
     type AuthoredEntryState,
     type EntryGrantRider,
+    type GraveyardPlayTerms,
     type AbilityMode,
     type SpellMode,
     type CardSupertype,
@@ -5601,6 +5602,13 @@ function finalizeSpellResolution(
         // by the item, so they apply even if the granting source left
         // meanwhile. Granted before the ETB scan, as the permanent enters.
         applyEntryGrantRiders(state, item);
+        // CR 122.1h / 400.7a — "that creature enters with a finality counter
+        // on it": the counters this spell's cast permission stamped on it.
+        const counterRiders = item.entryCounterRiders ?? [];
+        delete item.entryCounterRiders;
+        for (let i = 0; i < counterRiders.length; i++) {
+            addCounterToCard(state, item, counterRiders[i], 1);
+        }
         emitPermanentEntered(state, item, {
             wasCast: !isCopyOfSpell,
             enteredFromGraveyard: item.castFromZone === "graveyard",
@@ -15391,6 +15399,7 @@ function cloneSpellOntoStack(
     // not cast "this way".
     delete copy.hasteWhileControlledBy;
     delete copy.entryGrantRiders;
+    delete copy.entryCounterRiders;
     // CR 707.10 (issue #7211) — a copy copies the DECISIONS made for the
     // original, never the mana that paid for it: "Because mana isn't an object,
     // a copy of Dawnglow Infusion won't cause you to gain any life, no matter
@@ -21087,7 +21096,8 @@ export function buildSpellContext(
             playerId: string,
             sourceId: string,
             actions: GraveyardPlayAction[],
-            maxManaValue?: number
+            maxManaValue?: number,
+            terms: GraveyardPlayTerms = {}
         ): void {
             // CR 601.3 (issue #1149, ADR 0093) — grant/extend the turn-scoped
             // form of the graveyard play permission record (Yawgmoth's Will).
@@ -21095,8 +21105,15 @@ export function buildSpellContext(
             // actions and a broader (undefined) maxManaValue always wins over
             // a narrower cap. Cleared unconditionally at CLEANUP (CR 514.2).
             const list = state.graveyardPlayPermissionThisTurn ?? [];
+            // Grants on different terms stay separate records: merging one
+            // that charges a forage into a free one would drop or add a cost.
             const existing = list.find(
-                (e) => e.playerId === playerId && e.sourceId === sourceId
+                (e) =>
+                    e.playerId === playerId &&
+                    e.sourceId === sourceId &&
+                    e.additionalCost === terms.additionalCost &&
+                    e.entersWithCounter === terms.entersWithCounter &&
+                    String(e.cardTypes) === String(terms.cardTypes)
             );
             if (!existing) {
                 list.push({
@@ -21104,6 +21121,7 @@ export function buildSpellContext(
                     sourceId,
                     actions: actions.slice(),
                     maxManaValue,
+                    ...terms,
                 });
             } else {
                 existing.actions = Array.from(

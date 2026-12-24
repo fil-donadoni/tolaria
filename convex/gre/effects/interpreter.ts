@@ -4626,7 +4626,16 @@ export const OP_EXECUTORS: {
             playerId,
             ctx.sourceInstanceId,
             op.actions ?? ["play-land", "cast"],
-            op.maxManaValue
+            op.maxManaValue,
+            {
+                ...(op.cardTypes ? { cardTypes: op.cardTypes } : {}),
+                ...(op.additionalCost
+                    ? { additionalCost: op.additionalCost }
+                    : {}),
+                ...(op.entersWithCounter
+                    ? { entersWithCounter: op.entersWithCounter }
+                    : {}),
+            }
         );
     },
     // CR 614 (issue #1145 / #1149) — arm a turn-scoped "if a card would be put

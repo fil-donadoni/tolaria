@@ -11,7 +11,7 @@
 
 import { ConvexError } from "convex/values";
 import type { PermanentFilter } from "../cards/filters";
-import type { ActivatedAbility } from "../cards/types";
+import type { ActivatedAbility, AdditionalCostLeg } from "../cards/types";
 import type { GameState } from "./state/declarations";
 
 /** CR 701.61a — the cards the graveyard half exiles. */
@@ -86,3 +86,19 @@ export function queueForaged(state: GameState, playerId: string): void {
         { type: "FORAGED", playerId },
     ]);
 }
+
+/** CR 601.2b / 701.61a — forage as an additional cost: one leg per half. */
+export const FORAGE_ADDITIONAL_COST_LEGS: readonly AdditionalCostLeg[] = [
+    {
+        id: "forage-exile",
+        label: "Forage: exile three cards from your graveyard",
+        forage: true,
+        exileFromGraveyard: { count: FORAGE_EXILE_COUNT },
+    },
+    {
+        id: "forage-sacrifice",
+        label: "Forage: sacrifice a Food",
+        forage: true,
+        sacrificeFilter: FORAGE_FOOD_FILTER,
+    },
+];
