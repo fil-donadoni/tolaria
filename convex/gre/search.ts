@@ -5701,7 +5701,7 @@ export type DecisionTrace = {
      *  tree: only the second reproduces from its board, seed and budget
      *  alone. Set by every search; absent only on a trace built outside one. */
     iterationsKept?: number;
-    /** `SearchStats.iterationsAdded`: iterations run on top of the budget. */
+    /** `SearchStats.iterationsAdded`: root visits on top of the budget. */
     iterationsAdded?: number;
     /** Pondering since the previous consult (issue #10472, ADR 0185
      *  Amendment I): the iterations the Worker grew while the human decided,
