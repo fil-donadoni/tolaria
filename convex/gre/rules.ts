@@ -78,7 +78,13 @@ import {
 // module's header for why "the mana belongs to the permanent that gets
 // tapped" is the exact model rather than "the converter is a mana source".
 import { manaConverterColors } from "./manaConverters";
-import { boardManaUnits, producesUncostedMana } from "./manaAvailability";
+import {
+    boardManaUnits,
+    costedManaUpgradeCandidates,
+    costedManaUpgradeSets,
+    producesUncostedMana,
+    type CostedManaUpgrades,
+} from "./manaAvailability";
 import type { ManaReplacementView, ManaTapOption } from "./constants";
 import { foldHybridGenericLegs, hybridGenericPipCount } from "./hybridGeneric";
 import { PHYREXIAN_LIFE_PER_PIP, phyrexianPipCount } from "./phyrexian";
@@ -3137,6 +3143,9 @@ export function buildManaSourceUnits(
          *  does not know declines the permission, which is always legal, rather
          *  than offering a cast the payment layer will refuse. */
         printedManaCostOnly?: boolean;
+        /** Issue #14529 — permanents read through their costed mana ability
+         *  instead of their free one. */
+        upgraded?: CostedManaUpgrades;
     } = {}
 ): ReadonlySet<Color>[] {
     const includePayWith = opts.payWith ?? true;
@@ -3247,6 +3256,7 @@ export function buildManaSourceUnits(
                 handDiscardFree: handDiscardCostsNothing(player, card.id),
             },
             replacements: opts.state,
+            upgraded: opts.upgraded,
         });
         for (let k = 0; k < unitList.length; k++) {
             const unit = unitList[k];
@@ -3444,13 +3454,35 @@ function coloredCostLeftover(
         takeGenericPoints(priced, delved);
     }
     const hybridPips = normalizedHybridPips(priced as Record<string, number>);
-    const sources = buildManaSourceUnits(player, card, opts);
     // Assign single-colour then guild-hybrid pips, each to its own source
     // (an exact matching, so battlefield order never decides it), and return
     // the leftover sources the generic portion ({cost.X}) draws from — or null
     // when no assignment covers every coloured/hybrid pip. The one shared primitive (`gre/payWith.ts`) the convoke
     // coverage computation reuses (primitive-reuse rule).
-    const leftover = coverColoredAndHybridPips(sources, priced, hybridPips);
+    const cover = (upgraded?: CostedManaUpgrades): number | null =>
+        coverColoredAndHybridPips(
+            buildManaSourceUnits(player, card, { ...opts, upgraded }),
+            priced,
+            hybridPips
+        );
+    let leftover = cover();
+    // Issue #14529 — a permanent's free and costed mana abilities (CR 605.1a)
+    // share one {T}, so the cost is payable if ANY choice of them covers it.
+    if (opts.state) {
+        const sets = costedManaUpgradeSets(
+            costedManaUpgradeCandidates(
+                player.battlefield,
+                player.id,
+                manaGateBattlefields(opts.state),
+                opts.state
+            )
+        );
+        for (let i = 0; i < sets.length; i++) {
+            const other = cover(sets[i]);
+            if (other !== null && (leftover === null || other > leftover))
+                leftover = other;
+        }
+    }
     return leftover === null ? null : leftover - delved;
 }
 
