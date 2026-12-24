@@ -774,6 +774,10 @@ describe("From among the milled cards — the named set (CR 608.2c, CR 701.17a)"
             "Mill four cards. You may put an instant, sorcery, or Faerie card from among them into your hand.",
         ],
         [
+            "a colour before a type-or-subtype union (no fixture)",
+            "Mill four cards. Then put a blue instant, sorcery, or Faerie card from among the milled cards into your hand.",
+        ],
+        [
             "a mandatory pick over 'them' (no fixture)",
             "Mill four cards. Then put a creature card from among them into your hand.",
         ],

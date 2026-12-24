@@ -254,6 +254,15 @@ function pickFilter(
     // clause admits the card.
     const mixed = descriptor.typeOrSubtype;
     if (mixed !== undefined) {
+        // Any further clause would bind the whole union, a reading no
+        // printed card pins.
+        const extra = Object.entries(descriptor).some(
+            ([field, value]) =>
+                value !== undefined &&
+                field !== "card" &&
+                field !== "typeOrSubtype"
+        );
+        if (extra) return "a type-and-subtype union takes no other clause";
         const { types: anyType, subtypes: anySubtype } = mixed;
         filter.any = [
             { type: anyType.length === 1 ? anyType[0]! : [...anyType] },
