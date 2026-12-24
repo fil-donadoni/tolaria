@@ -78075,6 +78075,16 @@
         "source": "compiled"
     },
     {
+        "name": "Picklock Prankster // Free the Fae",
+        "scryfallId": "5ebac73a-1ecf-4e6d-87b1-ea560bfeb064",
+        "oracleId": "22d82f4c-2896-477e-8d20-8fe43acd4ba2",
+        "firstSet": "woe",
+        "firstPrintId": "5ebac73a-1ecf-4e6d-87b1-ea560bfeb064",
+        "firstPrintSet": "woe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Pierce Strider",
         "scryfallId": "88b449a5-634f-47b1-a757-86a6849f6777",
         "oracleId": "e2bbf963-794d-4600-bb92-cb9d1d00205a",
@@ -83229,6 +83239,16 @@
         "firstSet": "leg",
         "firstPrintId": "e26e7c9c-e6de-47f4-8394-7e853408f84c",
         "firstPrintSet": "leg"
+    },
+    {
+        "name": "Rapid Rescue",
+        "scryfallId": "d739e636-681e-4423-84e3-91efd02b2c94",
+        "oracleId": "de1ad369-5aa3-4c54-8fb1-30b7f1d4d542",
+        "firstSet": "msh",
+        "firstPrintId": "d739e636-681e-4423-84e3-91efd02b2c94",
+        "firstPrintSet": "msh",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Rappelling Scouts",
@@ -92408,6 +92428,16 @@
         "firstPrintId": "c6ca8f2a-ee0e-4708-97d8-c1836d824d4e",
         "firstPrintSet": "ala",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Seed of Hope",
+        "scryfallId": "084a8b94-0c5d-41e0-88e4-fe91ab92c09d",
+        "oracleId": "863d6607-912b-4186-9874-87d5473ec481",
+        "firstSet": "mom",
+        "firstPrintId": "084a8b94-0c5d-41e0-88e4-fe91ab92c09d",
+        "firstPrintSet": "mom",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -122171,6 +122201,16 @@
         "firstSet": "tor",
         "firstPrintId": "78e859c2-3457-4c4c-9b1c-0db647dcf259",
         "firstPrintSet": "tor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wasteful Harvest",
+        "scryfallId": "00a0c819-36d1-442b-bec5-e6df58a122c0",
+        "oracleId": "d44627c0-1617-4706-bbeb-0169745364c7",
+        "firstSet": "bro",
+        "firstPrintId": "00a0c819-36d1-442b-bec5-e6df58a122c0",
+        "firstPrintSet": "bro",
         "rarity": "common",
         "source": "compiled"
     },
