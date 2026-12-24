@@ -4,7 +4,8 @@
 // CR 602.2b applies CR 601.2i to an activation: once its costs are paid the
 // ability is activated, and an ability that triggered while they were paid (a
 // "dies" trigger of the creature sacrificed to pay the cost) goes on the stack
-// the next time a player would receive priority, ABOVE the ability (CR 603.3). `policyProbeState` used to read the top as the move's
+// the next time a player would receive priority, ABOVE the ability (CR 603.3).
+// `policyProbeState` used to read the top as the move's
 // announcement, resolve that one item — the trigger — and stop: the probe
 // scored the cost and never the effect.
 //
