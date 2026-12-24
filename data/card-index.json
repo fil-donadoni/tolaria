@@ -4040,6 +4040,16 @@
         "source": "compiled"
     },
     {
+        "name": "Appa, Loyal Sky Bison",
+        "scryfallId": "a9b2a843-c6fe-4d19-801e-1538e4381ab0",
+        "oracleId": "c6e28cf0-81c7-4f52-a29b-988cc6fd31ee",
+        "firstSet": "tla",
+        "firstPrintId": "a9b2a843-c6fe-4d19-801e-1538e4381ab0",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Appa, Steadfast Guardian",
         "scryfallId": "829d91e9-4878-4e55-a262-ac0d55b65d4e",
         "oracleId": "03c141ca-11e4-4927-a6bd-980ee1203c73",
@@ -9945,6 +9955,16 @@
         "firstPrintId": "4cb5a5ad-35fb-4e90-bc8b-d70a9d3bfba7",
         "firstPrintSet": "msc",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Black Panther, Vanguard",
+        "scryfallId": "9e308f77-206b-4c9d-bfba-f4c476ea574a",
+        "oracleId": "b0bf1964-c543-4c53-9f09-0dd7c608d5c5",
+        "firstSet": "msh",
+        "firstPrintId": "9e308f77-206b-4c9d-bfba-f4c476ea574a",
+        "firstPrintSet": "msh",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -29122,6 +29142,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dread Presence",
+        "scryfallId": "0430db1a-5cad-4444-ba93-57fb32e65606",
+        "oracleId": "1690a782-9e54-4231-9a72-abae5ed7050c",
+        "firstSet": "m20",
+        "firstPrintId": "0430db1a-5cad-4444-ba93-57fb32e65606",
+        "firstPrintSet": "m20",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dread Reaper",
         "scryfallId": "eb25d674-11f3-42d2-ba2f-e9a5d55a7852",
         "oracleId": "bd73ab86-0ac9-4ce0-be41-f4ad257e74f6",
@@ -41211,6 +41241,16 @@
         "firstPrintId": "f4603f59-f899-4caf-a874-bf234d2045fb",
         "firstPrintSet": "ltr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Galadriel, Gift-Giver",
+        "scryfallId": "8229264e-af6c-4f1f-b86a-257889ace9ce",
+        "oracleId": "d0c0a2ef-27b4-4186-8538-6ba5d35d85bb",
+        "firstSet": "ltr",
+        "firstPrintId": "8229264e-af6c-4f1f-b86a-257889ace9ce",
+        "firstPrintSet": "ltr",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -107777,6 +107817,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tal Shiar Operative",
+        "scryfallId": "ebe9c7bd-5528-41fd-9c51-2306086c7887",
+        "oracleId": "53641cda-7093-4fed-97f1-380f771e00b0",
+        "firstSet": "trk",
+        "firstPrintId": "ebe9c7bd-5528-41fd-9c51-2306086c7887",
+        "firstPrintSet": "trk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Talarian Hook Spider",
         "scryfallId": "f49df857-5488-455e-8ac1-b000f600eda7",
         "oracleId": "369f086f-3497-496a-94a8-0faccd1d5931",
@@ -112736,6 +112786,16 @@
         "firstPrintId": "8defd53c-3792-4ed3-aee9-cffda2b8a8b6",
         "firstPrintSet": "mrd",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Titanium Man",
+        "scryfallId": "2efb18be-250b-4f38-a0c3-9d674ea0225a",
+        "oracleId": "84544d35-7acf-4643-965d-66af90fae51b",
+        "firstSet": "msc",
+        "firstPrintId": "2efb18be-250b-4f38-a0c3-9d674ea0225a",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -122298,6 +122358,16 @@
         "firstPrintId": "b334e4c6-d316-4141-8889-f95afcc04701",
         "firstPrintSet": "mh3",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Warren Warleader",
+        "scryfallId": "eb5237a0-5ac3-4ded-9f92-5f782a7bbbd7",
+        "oracleId": "a7e7059e-83f8-4124-9cc0-64ba150b5d96",
+        "firstSet": "blb",
+        "firstPrintId": "eb5237a0-5ac3-4ded-9f92-5f782a7bbbd7",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
