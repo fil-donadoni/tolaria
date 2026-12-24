@@ -14,7 +14,12 @@
 // is a measurement, and the verdicts it names are what a root rule or a term
 // has to answer for.
 
-import { moveKey, playbookRootCandidates, searchWithTrace } from "../../search";
+import {
+    moveKey,
+    playbookRootCandidates,
+    searchWithTrace,
+    type DecisionTrace,
+} from "../../search";
 import type { DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { Playbook } from "../playbook/consult";
 import { getSearchVariant, resolveEvalWeights } from "../searchVariant";
@@ -97,6 +102,11 @@ export type VerdictPlaybookReading = {
     ms: number;
     /** Per seed: the search's pick is the proposed move. */
     pickIsProposal: boolean[];
+    /** Per seed: how far the proposal's root score sits below the best move's
+     *  (`DecisionTrace.bestScore`), as that search scored them; negative when
+     *  it scores above. `null` when the search never opened the proposal, or
+     *  nothing was proposed (issue #14280). */
+    scoreGaps?: (number | null)[];
 };
 
 /**
@@ -115,8 +125,8 @@ export function searchVerdict(
     // ADR 0187 — a Playbook to read the position with. It is asked once,
     // before any seed, and its proposal is read against the verdict and each
     // seed's pick. The SEARCH is handed it only when the run's weights give
-    // it a say (`playbookRootWeight` above 0, a search variant): at 0 the
-    // searches are today's, byte for byte, and the reading is beside them.
+    // it a say (`playbookRootWeight` or `playbookScoreTerm` above 0, a search
+    // variant): at 0 the searches are today's, byte for byte, and the reading is beside them.
     playbook?: Playbook
 ): VerdictSearchRow {
     const cls = verdictDecisionClass(verdict) ?? "unclassified";
@@ -137,7 +147,10 @@ export function searchVerdict(
     }
 
     const resolved = resolveEvalWeights(getSearchVariant());
-    const steer = playbook !== undefined && resolved.playbookRootWeight > 0;
+    const steer =
+        playbook !== undefined &&
+        (resolved.playbookRootWeight > 0 ||
+            (getSearchVariant()?.playbookScoreTerm ?? 0) > 0);
     let reading: VerdictPlaybookReading | undefined;
     let proposedMove: Move | null = null;
     let agreed = 0;
@@ -195,6 +208,7 @@ export function searchVerdict(
                     proposedMove !== null &&
                     candidateIndexOf(state, [proposedMove], move) === 0
             );
+            reading.scoreGaps!.push(scoreGapOf(state, trace, proposedMove));
         }
     }
     return {
@@ -249,8 +263,25 @@ function askPlaybook(
             pull: move ? (proposal?.pull ?? null) : null,
             ms: Math.round(ms * 10) / 10,
             pickIsProposal: [],
+            scoreGaps: [],
         },
     };
+}
+
+/** `VerdictPlaybookReading.scoreGaps`, for one search. */
+function scoreGapOf(
+    state: GameState,
+    trace: DecisionTrace | null,
+    proposed: Move | null
+): number | null {
+    if (!trace || trace.bestScore === undefined || !proposed) return null;
+    const opened = trace.candidates.filter((c) => c.visits > 0);
+    const index = candidateIndexOf(
+        state,
+        opened.map((c) => c.move),
+        proposed
+    );
+    return index < 0 ? null : trace.bestScore - opened[index].score;
 }
 
 function candidateIndexOf(
