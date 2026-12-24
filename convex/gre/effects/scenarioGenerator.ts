@@ -849,6 +849,10 @@ export interface Scenario {
     /** The counters seeded on the source permanent, by type, when an amount
      *  reads a `$source` counter count (issue #5265); absent otherwise. */
     sourceCounters?: Readonly<Record<string, number>>;
+    /** How many of those counters the script removes from the source, by type
+     *  (issue #14547); absent when it removes none. Every read the scenario
+     *  admits follows the removal, so `predictAmount` subtracts it. */
+    sourceCounterRemovals?: Readonly<Record<string, number>>;
     /** The speed seeded on the caster when an amount reads the controller's
      *  speed (CR 702.179f); absent otherwise. */
     controllerSpeed?: number;
@@ -1322,6 +1326,10 @@ interface Requirements {
     /** Counter types an Op of the same script puts on `$source` — a read of
      *  one of them would see a count the static prediction cannot size. */
     sourceCounterWrites: Set<string>;
+    /** Counters an Op of the script removes from `$source`, by type
+     *  (`analyseCounterRemoval`): seeded like a read, and subtracted from
+     *  every read that follows. */
+    sourceCounterRemovals: Map<string, number>;
     /** The `forEach` sweeps the scenario seeds a board for. */
     sweeps: SweepPlan[];
     /** Whether a `forEach` may be planned at all. False on the nested walk of
@@ -6983,6 +6991,40 @@ function subtypesAfterSet(
     ];
 }
 
+/** CR 122.1 / 609.3 — a fixed number of counters removed from a `$source`
+ *  still on the battlefield: the scenario seeds `SMOKE_SOURCE_COUNTERS` of the
+ *  type on it and asserts the tally left (issue #14547). A later read of that
+ *  count is the seed less the removal. A read that came first, or a second
+ *  change to the same count, has no single static answer: it is marked as a
+ *  write, which `buildScenario` skips. Every other removal keeps its skip. */
+function analyseCounterRemoval(
+    op: Extract<EffectOp, { op: "counters" }>,
+    req: Requirements
+): void {
+    if (
+        !isSourceRef(op.target) ||
+        seedableSource(req) === undefined ||
+        typeof op.count !== "number"
+    ) {
+        skipBecause(
+            req,
+            "unmodelled-object-or-zone",
+            `Op "counters" removes counters the canned generator does not pre-seed — covered by the card's own per-card test`
+        );
+        return;
+    }
+    recordSubject(req, op.target);
+    if (
+        req.sourceCounterReads.has(op.counter) ||
+        req.sourceCounterRemovals.has(op.counter)
+    )
+        req.sourceCounterWrites.add(op.counter);
+    req.sourceCounterRemovals.set(
+        op.counter,
+        Math.min(op.count, SMOKE_SOURCE_COUNTERS)
+    );
+}
+
 function analyseOp(op: EffectOp, req: Requirements): void {
     // CR 607.2a — `grantCastFromExile { exiledWithSource }` reads the linked
     // exile pile a preceding `moveZone { linkToSource }` filled, not a choice's
@@ -7358,15 +7400,11 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // (CR 107.3a — "{X}{X}, {T}: Put X charge counters"), a seeded
             // count set or event amount is predicted; anything else raises
             // that value's own skip. A `$each` (or spell-site `$source`)
-            // target, or a `remove` (which needs pre-seeded counters the
-            // canned generator does not place) is not modelled — skip and let
-            // the card's own per-card test cover it.
+            // target is not modelled — skip and let the card's own per-card
+            // test cover it. A `remove` needs counters to take: see
+            // `analyseCounterRemoval`.
             if (op.action !== "add") {
-                skipBecause(
-                    req,
-                    "unmodelled-object-or-zone",
-                    `Op "counters" removes counters the canned generator does not pre-seed — covered by the card's own per-card test`
-                );
+                analyseCounterRemoval(op, req);
                 return;
             }
             if (!subjectModelled(req, op.target)) {
@@ -8385,10 +8423,15 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     const targetsSource = spellSeed?.targetsSource === true;
     const source =
         seedableSource(req) ?? (targetsSource ? STAND_IN_SOURCE : undefined);
+    const seededCounterTypes = new Set([
+        ...req.sourceCounterReads,
+        ...req.sourceCounterRemovals.keys(),
+    ]);
     // A count the same script changes before reading it would resolve to the
     // seed plus whatever the Op put on — the static prediction reads the seed.
+    // A lone removal is no such write: its amount is known, and subtracted.
     // oxlint-disable-next-line tolaria/no-for-of -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
-    for (const type of req.sourceCounterReads) {
+    for (const type of seededCounterTypes) {
         if (!req.sourceCounterWrites.has(type)) continue;
         return {
             skip: [
@@ -8400,10 +8443,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         };
     }
     const sourceCounters =
-        req.sourceCounterReads.size === 0
+        seededCounterTypes.size === 0
             ? undefined
             : Object.fromEntries(
-                  [...req.sourceCounterReads].map((type) => [
+                  [...seededCounterTypes].map((type) => [
                       type,
                       SMOKE_SOURCE_COUNTERS,
                   ])
@@ -8739,6 +8782,13 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                   },
               }),
         ...(sourceCounters === undefined ? {} : { sourceCounters }),
+        ...(req.sourceCounterRemovals.size === 0
+            ? {}
+            : {
+                  sourceCounterRemovals: Object.fromEntries(
+                      req.sourceCounterRemovals
+                  ),
+              }),
         ...(req.readsControllerSpeed
             ? { controllerSpeed: SMOKE_CONTROLLER_SPEED }
             : {}),
@@ -11277,11 +11327,16 @@ function predictAmount(
             ? scenario.eventAmount.amount
             : null;
     if ("X" in value) return scenario.chosenX ?? null; // announced by the scenario
-    // Seeded on the source by the scenario; any other subject skipped earlier.
-    if ("counters" in value)
-        return isSourceRef(value.counters.of)
-            ? (scenario.sourceCounters?.[value.counters.type] ?? null)
-            : null;
+    // Seeded on the source by the scenario, less what the script removed
+    // before this read; any other subject skipped earlier.
+    if ("counters" in value) {
+        const { of, type } = value.counters;
+        const seeded = isSourceRef(of)
+            ? scenario.sourceCounters?.[type]
+            : undefined;
+        if (seeded === undefined) return null;
+        return seeded - (scenario.sourceCounterRemovals?.[type] ?? 0);
+    }
     if ("domain" in value) return null; // skipped earlier — defensive
     if ("devotion" in value) return null; // skipped earlier — defensive
     if ("lifeGainedThisTurn" in value) return null; // skipped earlier
@@ -12447,7 +12502,6 @@ const OP_ASSERTORS: AssertorTable = {
     },
     counters(rawOp, scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "counters" }>;
-        if (op.action !== "add") return null;
         const permId = subjectPermanentId(scenario, op.target);
         if (permId === undefined) return null;
         const count = predictAmount(op.count, scenario);
@@ -12457,9 +12511,13 @@ const OP_ASSERTORS: AssertorTable = {
             .find((c) => c.id === permId);
         if (!permBefore) return null;
         const before = permBefore.counters?.[op.counter] ?? 0;
-        const expected = before + count;
+        // CR 609.3 — a removal takes no more than are there.
+        const expected =
+            op.action === "add" ? before + count : Math.max(0, before - count);
+        const verb = op.action === "add" ? "add" : "remove";
+        const preposition = op.action === "add" ? "to" : "from";
         return {
-            label: `add ${count} ${op.counter} counter(s) to permanent ${permId} (${before}→${expected})`,
+            label: `${verb} ${count} ${op.counter} counter(s) ${preposition} permanent ${permId} (${before}→${expected})`,
             check: (post) => {
                 const perm = post.players
                     .flatMap((p) => p.battlefield)
@@ -14018,6 +14076,7 @@ function emptyRequirements(
         scriptLength: 0,
         sourceCounterReads: new Set(),
         sourceCounterWrites: new Set(),
+        sourceCounterRemovals: new Map(),
         mayPayAccepts: new Set(),
         sweeps: [],
         sweepsRun: true,
@@ -14444,6 +14503,44 @@ function operandsReadAsBuilt(
     return operands.every((operand) =>
         before.every((op) => !opMayChangeOperand(op, operand))
     );
+}
+
+/** The type of a `$source` counter count `value` reads; undefined for any
+ *  other value. */
+function sourceCounterTypeRead(value: EffectValue): string | undefined {
+    return typeof value !== "number" &&
+        "counters" in value &&
+        isSourceRef(value.counters.of)
+        ? value.counters.type
+        : undefined;
+}
+
+/** Whether every removal of a `$source` counter `target`'s predicate counts
+ *  is performed before `target` is (CR 608.2c): the scenario holds one
+ *  predicted count per type, the one the removals leave. False when a removal
+ *  sits in `target`'s own branches or after it, in document order. */
+function counterRemovalsPrecede(
+    effects: readonly EffectOp[],
+    target: IfOp
+): boolean {
+    const p = target.predicate;
+    if (!("left" in p && "right" in p)) return true;
+    const types = [p.left, p.right].map(sourceCounterTypeRead);
+    let reached = false;
+    const precedes = (list: readonly EffectOp[]): boolean =>
+        list.every((op) => {
+            if (op === target) reached = true;
+            if (op.op === "if")
+                return precedes(op.then) && precedes(op.else ?? []);
+            return !(
+                reached &&
+                op.op === "counters" &&
+                op.action === "remove" &&
+                isSourceRef(op.target) &&
+                types.includes(op.counter)
+            );
+        });
+    return precedes(effects);
 }
 
 /** CR 608.2h — the bindings a `sacrifice` of a `choice`'s picks gives the
@@ -15084,6 +15181,8 @@ export function planSmokeBranches(
     // may read one only when no earlier Op could change it: move cards in or
     // out of the counted zone, or gain or lose life (CR 608.2c).
     if (!ifs.every((op) => operandsReadAsBuilt(effects, op))) return legacy();
+    if (!ifs.every((op) => counterRemovalsPrecede(effects, op)))
+        return legacy();
 
     // The seeds every predicate operand needs, so a first scenario can read
     // them: a count set / a raised life / source counters / announced X exist
