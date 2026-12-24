@@ -18440,6 +18440,7 @@ export type EffectValue =
     | EffectCreaturesDiedUnderControlThisTurnValue
     | EffectOpponentsAttackedThisCombatValue
     | EffectSpeedValue
+    | EffectGreatestPowerValue
     | EffectLifeTotalValue
     | EffectPlayerCountersValue
     | EffectDifferenceValue
@@ -18648,6 +18649,22 @@ export type EffectOpponentsAttackedThisCombatValue = {
  *  Read as the effect resolves, so a speed raised in response counts. */
 export type EffectSpeedValue = {
     speed: { of: EffectPlayerRef };
+};
+
+/** greatestPower — the greatest power among the CREATURES a PLAYER controls
+ *  that `filter` matches ("draw cards equal to the greatest power among
+ *  creatures you control"): CR 208.1's power of each, read live as the effect
+ *  resolves (every layer applied), the largest of them taken. NOT an Op and NOT
+ *  a structural construct — a characteristic MAX over a battlefield set, the
+ *  sibling of `count`'s cardinality over the same set.
+ *
+ *  Only creatures are read, whatever `filter` says: a noncreature permanent
+ *  has no power (CR 208.3). No matching creature reads **0** — there is no
+ *  power to take the greatest of, and the consuming Op does nothing — while an
+ *  unresolvable `of` yields undefined (CR 608.2b). A negative power is read as
+ *  printed (CR 107.1b); the consuming Op clamps it. */
+export type EffectGreatestPowerValue = {
+    greatestPower: { of: EffectPlayerRef; filter?: EffectCardFilter };
 };
 
 /** lifeTotal — a PLAYER's current life total (CR 119.1), a thin JSON-pure skin

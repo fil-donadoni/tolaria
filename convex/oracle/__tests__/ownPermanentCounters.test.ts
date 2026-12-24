@@ -210,10 +210,6 @@ describe("counters on an own permanent — the reader is fail-closed", () => {
             "Put a +1/+1 counter on a creature an opponent controls.",
         ],
         ["another verb on the same phrase", "Destroy a creature you control."],
-        [
-            'Season of Gathering\'s "It" naming the pick',
-            "Put a +1/+1 counter on a creature you control. It gains vigilance and trample until end of turn.",
-        ],
     ])("%s is not read", (_label, oracleText) => {
         expect(
             compileCard(spell("Probe", "{1}{G}", "Sorcery", oracleText)).state

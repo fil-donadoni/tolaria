@@ -1155,6 +1155,20 @@ function resolveValueAgainstBoard(
                   ?.creaturesDiedUnderControlThisTurn ?? 0)
             : CF_ASSUMED_REF_FALLBACK;
     }
+    // greatestPower (CR 208.1) — the controller's own creatures are a live
+    // board fact; any other selector needs an announcement that doesn't exist yet.
+    if ("greatestPower" in v) {
+        if (v.greatestPower.of !== "controller") return CF_ASSUMED_REF_FALLBACK;
+        let greatest = 0;
+        const battlefield = getPlayer(state, perspectivePlayerId).battlefield;
+        for (let i = 0; i < battlefield.length; i++) {
+            const c = battlefield[i]!;
+            if (!c.types.includes("Creature")) continue;
+            if (!matchesCountFilter(c, v.greatestPower.filter)) continue;
+            greatest = Math.max(greatest, getEffectivePT(state, c).power);
+        }
+        return greatest;
+    }
     // opponentsAttackedThisCombat (CR 702.121a) — the controller's declaration is a live board
     // fact; any other selector needs an announcement that doesn't exist yet.
     if ("opponentsAttackedThisCombat" in v) {

@@ -242,6 +242,13 @@ export interface SiteOptions {
      */
     readonly pronounNamesAnnouncedTarget?: true;
     /**
+     * CR 608.2c — the sentence-leading "It" of a sentence right after "Put a
+     * +1/+1 counter on a creature you control" names the permanent that pick
+     * chose: the sentence is lowered INSIDE the pick's `forEach`, so its "it"
+     * is `$each`. Set only by `lowerSentence` on that walk.
+     */
+    readonly chosenPermanent?: EffectObjectSelector;
+    /**
      * What this site's anaphora NAME. "that player" and "that
      * card" are read by the grammar as words; their referent is printed
      * outside the sentence (a trigger head: "each PLAYER'S upkeep", "enchanted
@@ -778,6 +785,25 @@ function lowerLifeAmount(
                 amount.times === 1
                     ? spec.value
                     : { ...spec.value, times: amount.times },
+        });
+    }
+    // CR 208.1 — the greatest power over the controller's own creature set:
+    // the counted set's battlefield filter, read as a maximum.
+    if (amount.kind === "greatest-power") {
+        const spec = lowerCountedSet(amount.set, walk.targets, site);
+        if (!spec.ok) return spec;
+        if (spec.value.zone !== "battlefield" || spec.value.acrossAllPlayers)
+            return unlowerable(
+                "a greatest power is read over the controller's own battlefield (CR 208.1)"
+            );
+        return lowered({
+            greatestPower: {
+                of: "controller",
+                ...(spec.value.filter === undefined ||
+                Object.keys(spec.value.filter).length === 0
+                    ? {}
+                    : { filter: spec.value.filter }),
+            },
         });
     }
     if (amount.kind === "counted-difference") {
@@ -1926,6 +1952,15 @@ export class SentenceWalk {
     /** A destroy/exile/move sat behind a gate, so no live read of its target is safe. */
     gatedRemoval = false;
 
+    /**
+     * CR 608.2d + CR 608.2c — the body of the `forEach` over the ONE own
+     * permanent the LAST sentence picked as it applied ("Put a +1/+1 counter
+     * on a creature you control."): the referent of the next sentence's "It".
+     * That sentence is lowered into this body with "it" as `$each`; any other
+     * sentence forgets it (`lowerSentence`).
+     */
+    chosenPermanentBody: EffectOp[] | null = null;
+
     /** A binding name unique within this ability's script. */
     nextBind(prefix: string): string {
         this.binds.count += 1;
@@ -2154,6 +2189,11 @@ function selectorsFor(
               );
     }
     if (subject.kind === "announced-pronoun") {
+        if (
+            site.chosenPermanent !== undefined &&
+            slots.requirements().length === 0
+        )
+            return lowered([site.chosenPermanent]);
         const announced = slots.requirements();
         const only = announced.length === 1 ? announced[0]! : null;
         // CR 110.1 — the pronoun names a PERMANENT on the battlefield; a
@@ -2699,6 +2739,10 @@ export function lowerSentence(
 ): Lowered<EffectOp[]> {
     const stale = staleAnnouncedPronoun(sentence, walk);
     if (stale !== null) return unlowerable(stale);
+    const chosenBody = walk.chosenPermanentBody;
+    walk.chosenPermanentBody = null;
+    if (chosenBody !== null && mentionsAnnouncedPronoun(sentence))
+        return lowerIntoChosenPermanent(sentence, walk, site, chosenBody);
     const announced = walk.targets.requirements().length;
     const actedOn = walk.actedOn;
     const introduced = walk.introduced;
@@ -2751,6 +2795,35 @@ export function lowerSentence(
     )
         walk.distributed = null;
     return out;
+}
+
+/**
+ * CR 608.2c — "It gains vigilance and trample until end of turn." after "Put a
+ * +1/+1 counter on a creature you control.": "it" is the permanent the pick
+ * chose, so the sentence's Ops join the pick's `forEach` body with "it" as
+ * `$each`. A sentence announcing a target of its own would announce it per
+ * iteration, so it is refused. The body stays the referent for a further "It"
+ * sentence right after this one.
+ */
+function lowerIntoChosenPermanent(
+    sentence: EffectSentenceIR,
+    walk: SentenceWalk,
+    site: SiteOptions,
+    body: EffectOp[]
+): Lowered<EffectOp[]> {
+    const announced = walk.targets.requirements().length;
+    const out = lowerSentenceBody(sentence, walk, {
+        ...site,
+        chosenPermanent: { ref: "$each" },
+    });
+    if (!out.ok) return out;
+    if (walk.targets.requirements().length !== announced)
+        return unlowerable(
+            '"it" after a chosen permanent beside a new target (CR 608.2c)'
+        );
+    body.push(...out.value);
+    walk.chosenPermanentBody = body;
+    return lowered([]);
 }
 
 /**
@@ -4699,6 +4772,17 @@ function lowerSentenceBody(
                 const count = lowerCounterAmount(sentence.count, slots, site);
                 if (!count.ok) return count;
                 const bind = walk.nextBind("chosen");
+                const body: EffectOp[] = [
+                    {
+                        op: "counters",
+                        action: "add",
+                        counter: sentence.counter,
+                        target: { ref: "$each" },
+                        count: count.value,
+                    },
+                ];
+                // CR 608.2c — the next sentence's "It" is this pick.
+                walk.chosenPermanentBody = body;
                 return lowered([
                     {
                         op: "choice",
@@ -4713,15 +4797,7 @@ function lowerSentenceBody(
                     {
                         op: "forEach",
                         select: { set: "bound", ref: bind },
-                        effects: [
-                            {
-                                op: "counters",
-                                action: "add",
-                                counter: sentence.counter,
-                                target: { ref: "$each" },
-                                count: count.value,
-                            },
-                        ],
+                        effects: body,
                     },
                 ]);
             }
@@ -8305,6 +8381,34 @@ function lowerFrameChain(
                         ],
                     }
                 );
+                break;
+            }
+            // CR 608.2d + CR 205.2a — the controller picks one printed card
+            // type as the effect applies; CR 701.8a — every permanent of that
+            // type is destroyed, whoever controls it. One `optionChoice` mode
+            // per type, each a destroy sweep (the `colorChoiceModes` shape).
+            case "destroyAllOfChosenCardType": {
+                ops.push({
+                    op: "optionChoice",
+                    prompt: `${frame.prompt} (${site.selfName}).`,
+                    modes: frame.types.map((type) => ({
+                        id: type,
+                        label: type,
+                        effects: [
+                            {
+                                op: "forEach",
+                                select: {
+                                    set: "permanents",
+                                    zone: "battlefield",
+                                    filter: { type },
+                                },
+                                effects: [
+                                    { op: "destroy", target: { ref: "$each" } },
+                                ],
+                            },
+                        ],
+                    })),
+                });
                 break;
             }
             // CR 707.2 + CR 611.2a — the recipient is announced (or is the

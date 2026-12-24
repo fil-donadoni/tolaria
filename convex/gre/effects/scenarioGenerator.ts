@@ -2186,6 +2186,18 @@ function analyseValue(
         );
         return;
     }
+    // greatestPower (CR 208.1): the amount reads the live power of the
+    // controller's biggest matching creature, which the canned board does not
+    // size for the declared outcome — skip-with-reason, the value member's own
+    // interpreter test is the behavioural guarantor (new-construct regime).
+    if ("greatestPower" in value) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `amount reads the greatest power among a player's creatures — the canned generator stages no creature to size it`
+        );
+        return;
+    }
     // lifeTotal (CR 119.3): as an AMOUNT it is read when its Op runs, after
     // whatever life an earlier Op of the script gained or lost, which the
     // predictor does not replay — skip-with-reason. As an `if` operand the
@@ -11434,6 +11446,7 @@ function predictAmount(
     if ("spellsCastThisTurn" in value) return null; // skipped earlier
     if ("nontokenCreaturesToGraveyardThisTurn" in value) return null; // skipped earlier
     if ("creaturesDiedUnderControlThisTurn" in value) return null; // skipped earlier
+    if ("greatestPower" in value) return null; // skipped earlier
     if ("opponentsAttackedThisCombat" in value) return null; // skipped earlier
     // Seeded on the caster; any other player skipped earlier.
     if ("speed" in value) return scenario.controllerSpeed ?? null;
