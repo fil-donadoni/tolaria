@@ -758,12 +758,12 @@ describe("From among the milled cards — the named set (CR 608.2c, CR 701.17a)"
 
     const refused: [string, string][] = [
         [
-            "a milled back-reference behind a look, which milled nothing",
-            "Look at the top four cards of your library. You may put a creature card from among the milled cards into your hand. Put the rest on the bottom of your library in any order.",
+            "a milled back-reference behind a reveal, which milled nothing",
+            "Reveal the top four cards of your library. You may put a creature card from among the milled cards into your hand. Put the rest on the bottom of your library in any order.",
         ],
         [
-            "a mandatory pick behind a look",
-            "Look at the top four cards of your library. Then put a creature card from among the milled cards into your hand. Put the rest on the bottom of your library in any order.",
+            "a mandatory pick behind a reveal",
+            "Reveal the top four cards of your library. Then put a creature card from among the milled cards into your hand. Put the rest on the bottom of your library in any order.",
         ],
         [
             "a mandatory pick behind no mill",
