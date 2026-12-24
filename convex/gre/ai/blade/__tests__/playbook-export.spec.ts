@@ -3,7 +3,7 @@
 // for the reason `verdict-judge.spec.ts` gives (the engine reaches `lib.dom`,
 // which a `scripts/` entry cannot import). It reads the committed Verdict
 // corpus, keeps the Verdict Store's Verdicts on the Playbook side of the split
-// (`playbookSidesOf`), lowers each to an entry of the owner's source and
+// (`playbookSideStoreVerdicts`), lowers each to an entry of the owner's source and
 // writes them as JSON Lines, with a summary beside them.
 //
 // With PLAYBOOK_EXPORT_DESIGNATED=<designated.jsonl> (the script half's
@@ -57,7 +57,7 @@
 import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../registry";
 import { committedVerdictCorpus } from "../../__tests__/committedVerdictCorpus.fixture";
-import { heldOutVerdicts, testPositionKeysOf } from "../../verdicts";
+import { testPositionKeysOf } from "../../verdicts";
 import {
     fitPlaybookCalibration,
     playbookReliability,
@@ -88,7 +88,7 @@ import {
     separabilityRefusalReason,
     type DeclaredPair,
 } from "../../playbook/separability";
-import { playbookSidesOf } from "../../playbook/split";
+import { playbookSideStoreVerdicts } from "../../playbook/storeSide";
 import type { PlaybookEntry } from "../../playbook/types";
 
 const ENV: Record<string, string | undefined> =
@@ -128,15 +128,10 @@ describe.runIf(STORE)("playbook export — engine half", () => {
         const { verdicts } = await committedVerdictCorpus(BLADE_SCENARIOS);
         // The Verdict split is read over the WHOLE corpus, so a Minimal Pair
         // stays one unit; only the store's Verdicts are exported.
-        const examIds = new Set(
-            heldOutVerdicts(verdicts, testPositionKeysOf(BLADE_SCENARIOS)).map(
-                (v) => v.id
-            )
-        );
         const store = verdicts.filter((v) => v.source === "store");
-        const sides = playbookSidesOf(store, examIds);
-        const playbookSide = store.filter(
-            (v) => sides.get(v.id) === "playbook"
+        const playbookSide = playbookSideStoreVerdicts(
+            verdicts,
+            testPositionKeysOf(BLADE_SCENARIOS)
         );
         const entries: PlaybookEntry[] = [];
         const refusals: PlaybookRefusal[] = [];

@@ -291,6 +291,7 @@ import {
     resolveForcedGuide,
     resolveOpponentModel,
     stepLineCursor,
+    type SearchVariant,
     type ActionPriorConfig,
     type LineCursor,
     type LineGuide,
@@ -5728,6 +5729,11 @@ export type DecisionTrace = {
      *  the live one, `"ucb1"` the `actionPriors: null` control arm. Set by every
      *  search; absent only on a trace built outside one. */
     selectionRule?: SelectionRule;
+    /** The best root score (`CandidateTrace.score`) among the moves the pick
+     *  was read over, the visit band's: what any other move had to reach
+     *  (issue #14280). Set by every search; absent only on a trace built
+     *  outside one. */
+    bestScore?: number;
     /** Every root candidate weighed, most-visited first. */
     candidates: CandidateTrace[];
     /** Issue #2265 — the announced mode combinations whose moves the root
@@ -7671,10 +7677,17 @@ export type RootScorer = {
     share: (e: Edge) => number;
 };
 
+/** The Playbook's term in the FINAL root score (issue #14280), a measuring arm
+ *  only (`SearchVariant.playbookScoreTerm`): the proposed root move alone
+ *  scores `bonus` (`κ · pull`) more. */
+export type PlaybookScoreTerm = { key: string; bonus: number };
+
 export function makeRootScorer(
     root: Node,
     weights: EvalWeights,
-    starved = false
+    starved = false,
+    /** Added to `mean` for the proposal's edge; `null` in production. */
+    term: PlaybookScoreTerm | null = null
 ): RootScorer {
     const lambda = weights.rootHeuristicShare;
     const raw = root.policyValues;
@@ -7694,7 +7707,7 @@ export function makeRootScorer(
             ? STARVED_ROOT_PRIOR_VISITS / (e.visits + STARVED_ROOT_PRIOR_VISITS)
             : 0;
     const share = (e: Edge) => Math.max(lambda, floor(e));
-    const mean = (e: Edge) => {
+    const searched = (e: Edge) => {
         const h = oneply(e);
         if (h === undefined) return e.totalReward / e.visits;
         // The starved floor in its historical arithmetic — the virtual
@@ -7707,6 +7720,9 @@ export function makeRootScorer(
         }
         return (1 - lambda) * (e.totalReward / e.visits) + lambda * h;
     };
+    const mean = term
+        ? (e: Edge) => searched(e) + (e.key === term.key ? term.bonus : 0)
+        : searched;
     return { mean, oneply, share };
 }
 
@@ -7756,7 +7772,9 @@ export function selectRootMove(
     // issue's own report is that gap: a cast with more visits and a higher
     // `meanMargin` than `pass`, and `pass` chosen, with nothing naming the
     // rule. Optional and write-only, so every existing caller is untouched.
-    out?: { mechanism: RootDecisionMechanism },
+    // `bestScore` is the best root score among the moves the pick was read
+    // over: what a proposal has to reach (issue #14280).
+    out?: { mechanism: RootDecisionMechanism; bestScore?: number },
     greedyMoveKey?: string,
     // Root rules turned OFF for this decision (issue #3399, the moratorium's
     // measuring instrument). Resolved once from the active `SearchVariant` at
@@ -7768,7 +7786,10 @@ export function selectRootMove(
     disabledRules: ReadonlySet<RootDecisionMechanism> = EMPTY_DISABLED_RULES,
     // ADR 0187 Decision 2 — the Playbook's proposal for this decision, when
     // one was consulted: the record says whether the pick followed it.
-    playbook?: Omit<PlaybookDecisionReading, "followed">
+    playbook?: Omit<PlaybookDecisionReading, "followed">,
+    // Issue #14280 — the proposal's term in the root score, under a variant
+    // that weighs it; `null` in production.
+    scoreTerm: PlaybookScoreTerm | null = null
 ): Move {
     const pool = [...root.children.values()].filter((e) => e.visits > 0);
     if (pool.length === 0) return moves[0];
@@ -7794,13 +7815,19 @@ export function selectRootMove(
     const maxVisits = pool.reduce((m, e) => Math.max(m, earnedVisits(e)), 0);
     const explored = starved
         ? pool
-        : pool.filter((e) => e.visits >= maxVisits * (1 - weights.visitTol));
+        : pool.filter(
+              (e) =>
+                  e.visits >= maxVisits * (1 - weights.visitTol) ||
+                  // A scored proposal competes whatever its visits.
+                  e.key === scoreTerm?.key
+          );
 
     // ONE score, read by every rule below — contenders, the material
     // tie-break, the hold rules (issue #9045).
-    const { mean } = makeRootScorer(root, weights, starved);
+    const { mean } = makeRootScorer(root, weights, starved, scoreTerm);
     const meanMargin = (e: Edge) => e.totalMargin / e.visits;
     const bestMean = explored.reduce((m, e) => Math.max(m, mean(e)), -Infinity);
+    if (out) out.bestScore = bestMean;
     const contenders = explored.filter(
         (e) => mean(e) >= bestMean - weights.outcomeEps
     );
@@ -9983,7 +10010,9 @@ function firingBeatsHolding(
 export function rootDecisionSettled(
     root: Node,
     remaining: number,
-    weights: EvalWeights
+    weights: EvalWeights,
+    /** The proposal's term the pick will read (issue #14280). */
+    scoreTerm: PlaybookScoreTerm | null = null
 ): boolean {
     if (remaining <= 0) return false;
     const pool = [...root.children.values()].filter((e) => e.visits > 0);
@@ -9994,7 +10023,7 @@ export function rootDecisionSettled(
     // still starved can never be "settled" (its visit lead is catchable) —
     // so the two agree wherever this rule can fire. Byte-identical at
     // `rootHeuristicShare` 0.
-    const { mean } = makeRootScorer(root, weights);
+    const { mean } = makeRootScorer(root, weights, false, scoreTerm);
 
     // The most-visited root child (exists: pool.length >= 2 above).
     const top = pool.reduce((m, e) => (e.visits > m.visits ? e : m));
@@ -10170,6 +10199,18 @@ export function playbookRootPreferenceOf(
     if (!consulted?.key || !consulted.proposal) return null;
     const weight = weights.playbookRootWeight * consulted.proposal.pull;
     return weight > 0 ? { key: consulted.key, weight } : null;
+}
+
+/** The proposal's term in the final root score (issue #14280): `κ · pull`,
+ *  κ being `variant.playbookScoreTerm`. `null` in production, which sets no
+ *  κ, and wherever nothing is proposed or the proposal's pull is 0. */
+export function playbookScoreTermOf(
+    consulted: Pick<PlaybookConsultation, "key" | "proposal"> | null,
+    variant: SearchVariant | null
+): PlaybookScoreTerm | null {
+    if (!consulted?.key || !consulted.proposal) return null;
+    const bonus = (variant?.playbookScoreTerm ?? 0) * consulted.proposal.pull;
+    return bonus > 0 ? { key: consulted.key, bonus } : null;
 }
 
 /** What the decision record carries of a consultation (`selectRootMove`
@@ -10601,6 +10642,7 @@ function runSearchWithTrace(
         deckKnowledge
     );
     const playbookPreference = playbookRootPreferenceOf(consulted, weights);
+    const scoreTerm = playbookScoreTermOf(consulted, getSearchVariant());
 
     // Issue #3393 — the greedy-concordance measurement. Only when a
     // telemetry sink is installed (never in production play): the 1-ply
@@ -10771,7 +10813,7 @@ function runSearchWithTrace(
         if (
             !extraTurnGrantAtRoot &&
             kept + i >= minIter &&
-            rootDecisionSettled(root, remaining, weights)
+            rootDecisionSettled(root, remaining, weights, scoreTerm)
         ) {
             stoppedBy = "settled";
             break;
@@ -10793,7 +10835,7 @@ function runSearchWithTrace(
         ...(deadline?.cut ? { rolloutCutByClock: true as const } : {}),
     };
 
-    const picked: { mechanism: RootDecisionMechanism } = {
+    const picked: { mechanism: RootDecisionMechanism; bestScore?: number } = {
         mechanism: "mean-reward",
     };
     const move = selectRootMove(
@@ -10817,7 +10859,8 @@ function runSearchWithTrace(
         picked,
         greedyMoveKey,
         disabledRootRules,
-        consulted ? playbookReadingOf(consulted) : undefined
+        consulted ? playbookReadingOf(consulted) : undefined,
+        scoreTerm
     );
     return {
         move,
@@ -10834,9 +10877,13 @@ function runSearchWithTrace(
                     root,
                     weights,
                     rootIsStarved(moves.length, stats) &&
-                        root.policyValues !== undefined
+                        root.policyValues !== undefined,
+                    scoreTerm
                 )
             ),
+            ...(picked.bestScore === undefined
+                ? {}
+                : { bestScore: picked.bestScore }),
             selectionRule: actionPriors ? "puct" : "ucb1",
             ...(truncations.length > 0 ? { truncations } : {}),
             rolloutProbes,
