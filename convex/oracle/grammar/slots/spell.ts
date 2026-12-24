@@ -378,6 +378,27 @@ const modalSpell: Rule<SlotIR> = rule<SlotIR>("modal spell", (span, ctx) => {
 const ADDITIONAL_COST_HEAD = "As an additional cost to cast this spell, ";
 /** CR 701.61a — the one printed disjunction with forage. */
 const FORAGE_OR_PAY = /^forage or pay (\{.+\})\.$/;
+/** CR 601.2b — "[cost] or pay {…}": the caster announces which one. The left
+ *  half is read by the shared cost sub-grammar. */
+const COST_OR_PAY = /^(.+) or pay (\{.+\})\.$/;
+
+function readCostAtoms(span: string, ctx: unknown) {
+    return activationCostRule.run(
+        span.charAt(0).toUpperCase() + span.slice(1),
+        ctx
+    );
+}
+
+/** The left halves a corpus card prints against mana: "discard a card" and
+ *  "sacrifice a <filter>". Any other atom is a neighbour, refused. */
+function isCostOrPayAtom(atom: CostAtomIR): boolean {
+    if (atom.kind === "sacrifice-other") return atom.count === 1;
+    return (
+        atom.kind === "discard" &&
+        atom.count === 1 &&
+        Object.keys(atom.filter).length === 0
+    );
+}
 
 /**
  * "As an additional cost to cast this spell, [cost]."
@@ -411,14 +432,31 @@ const additionalCostLine: Rule<SlotIR> = rule<SlotIR>(
                   })
                 : fail(read.reason, read.fragment);
         }
+        // A left half the form does not accept falls through to the generic
+        // parse, so its gap stays attributed to the cost grammar.
+        const costOr = body.match(COST_OR_PAY);
+        if (costOr !== null) {
+            const mana = readManaCost(costOr[2]!);
+            const left = readCostAtoms(costOr[1]!, ctx);
+            if (
+                mana.ok &&
+                left.ok &&
+                left.value.atoms.length === 1 &&
+                isCostOrPayAtom(left.value.atoms[0]!)
+            )
+                return ok({
+                    kind: "additional-cost-or-mana" as const,
+                    cost: left.value,
+                    printedCost:
+                        costOr[1]!.charAt(0).toUpperCase() +
+                        costOr[1]!.slice(1),
+                    mana: mana.cost,
+                    printed: costOr[2]!,
+                });
+        }
         const parsed = terminated(
             ".",
-            rule("additional cost atoms", (costSpan, costCtx) =>
-                activationCostRule.run(
-                    costSpan.charAt(0).toUpperCase() + costSpan.slice(1),
-                    costCtx
-                )
-            )
+            rule("additional cost atoms", readCostAtoms)
         ).run(body, ctx);
         if (!parsed.ok) return parsed;
         return ok({ kind: "additional-cost" as const, cost: parsed.value });

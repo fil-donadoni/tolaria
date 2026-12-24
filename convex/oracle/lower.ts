@@ -49,6 +49,7 @@ import { lowerActivatedAbility, lowerManaAbility } from "./lowerActivated";
 import {
     lowerAdditionalCosts,
     lowerForageOrMana,
+    lowerCostOrMana,
     lowerFlashback,
     lowerKickers,
     lowerOverloadSweep,
@@ -1204,6 +1205,19 @@ function lowerLine(
             if (acc.additionalCosts !== undefined)
                 return "a card declares an additional cost twice (CR 601.2f)";
             acc.additionalCosts = lowerForageOrMana(ir.mana, ir.printed);
+            return null;
+        }
+        case "additional-cost-or-mana": {
+            if (acc.additionalCosts !== undefined)
+                return "a card declares an additional cost twice (CR 601.2f)";
+            const costs = lowerCostOrMana(
+                ir.cost.atoms,
+                ir.printedCost,
+                ir.mana,
+                ir.printed
+            );
+            if (!costs.ok) return costs.reason;
+            acc.additionalCosts = costs.value;
             return null;
         }
         case "alternative-cost": {
