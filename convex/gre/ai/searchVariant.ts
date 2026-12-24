@@ -143,6 +143,13 @@ export type SearchVariant = {
      *  never past this multiple of it. Read only when a proposal pulls.
      *  Absent = production: a bought visit spends the budget as any other. */
     playbookAddedVisitsCap?: number;
+    /** κ (issue #14280): the Playbook's proposal scores `κ · pull` more in the
+     *  FINAL root score every root rule reads, and competes for the pick
+     *  whatever its visits (`playbookScoreTermOf`). Beside
+     *  `playbookRootWeight`, which only buys visits. Never a root rule: the
+     *  rules read the raised score and may still settle elsewhere. Absent =
+     *  production: the proposal's score is its own. */
+    playbookScoreTerm?: number;
 };
 
 /** Where a search stands on a Line (`LineGuide`): `step` is the index of the

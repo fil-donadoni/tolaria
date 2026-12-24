@@ -17,7 +17,10 @@
 //     BLADE_VERDICT_SEARCH_SIDE=held-out restricts the run to the Verdicts the
 //     Weight Fit never read and prints held-out pick agreement (issue #3982):
 //     `bun run verdicts:pick-agreement`, run by hand after `verdicts:promote`.
-//     That run fails unless it searched a verdict and every one searched
+//     BLADE_VERDICT_SEARCH_SIDE=playbook (issue #14280) reads the store's
+//     Verdicts on the Playbook side instead, never the exam: where a constant
+//     is set before the exam is read. The held-out
+//     run fails unless it searched a verdict and every one searched
 //     (`heldOutReceiptRefusals`), so its exit 0 makes the block a receipt.
 //     BLADE_VERDICT_SEARCH_SEEDS=<n>[,<n>…] (issue #14269) replaces the locked
 //     verdicts' five seeds: a second seed set reads how often a pick moves by
@@ -34,7 +37,7 @@
 //     <dir>, read under `playbook-policy-weight-*`),
 //     BLADE_VERDICT_SEARCH_PLAYBOOK_CLASSES=<class>[,…] (issue #13712: only
 //     the proposals whose move is in those Decision Classes),
-//     BLADE_VERDICT_SEARCH_SHARD=<i>/<n> (held-out only: the i-th of n parts,
+//     BLADE_VERDICT_SEARCH_SHARD=<i>/<n> (with a SIDE only: the i-th of n parts,
 //     0-based, so n processes read the side between them; each part writes its
 //     own BLADE_VERDICT_SEARCH_OUT and the rows are added up by the reader).
 //
@@ -45,6 +48,7 @@ import { BLADE_SCENARIOS } from "../registry";
 import { DEFAULT_BLADE_SEED } from "../runner";
 import { LADDER_VARIANTS, setSearchVariant } from "../../searchVariant";
 import { committedVerdictCorpus } from "../../__tests__/committedVerdictCorpus.fixture";
+import { playbookSideStoreVerdicts } from "../../playbook/split";
 import { playbookOfEnv } from "./playbookFiles.helper";
 import {
     burnedCountOf,
@@ -233,7 +237,13 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
             : "";
         if (playbookLine) console.log(playbookLine);
         const { verdicts } = await committedVerdictCorpus(BLADE_SCENARIOS);
-        const heldOut = ENV.BLADE_VERDICT_SEARCH_SIDE === "held-out";
+        const side = ENV.BLADE_VERDICT_SEARCH_SIDE;
+        if (side && side !== "held-out" && side !== "playbook") {
+            throw new Error(
+                `BLADE_VERDICT_SEARCH_SIDE "${side}" is neither held-out nor playbook`
+            );
+        }
+        const heldOut = side === "held-out";
         const shardText = ENV.BLADE_VERDICT_SEARCH_SHARD;
         const [index, of] = (shardText ?? "0/1").split("/").map(Number);
         if (
@@ -241,13 +251,20 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
             !Number.isInteger(of) ||
             index < 0 ||
             index >= of ||
-            (shardText !== undefined && !heldOut)
+            (shardText !== undefined && !side)
         ) {
             throw new Error(
-                `BLADE_VERDICT_SEARCH_SHARD "${shardText}" is not <i>/<n> with 0 <= i < n on the held-out side`
+                `BLADE_VERDICT_SEARCH_SHARD "${shardText}" is not <i>/<n> with 0 <= i < n on one side (BLADE_VERDICT_SEARCH_SIDE)`
             );
         }
-        const selected = verdicts.filter((v) => !label || v.id.includes(label));
+        const selected = (
+            side === "playbook"
+                ? playbookSideStoreVerdicts(
+                      verdicts,
+                      testPositionKeysOf(BLADE_SCENARIOS)
+                  ).filter((_, i) => i % of === index)
+                : verdicts
+        ).filter((v) => !label || v.id.includes(label));
         const log = (row: ReturnType<typeof searchVerdict>) => {
             console.log(
                 `${`${row.agreed}/${row.seeds}`.padStart(5)} ${row.timing ? "T" : " "} ${row.verdictId}`
@@ -267,7 +284,7 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
             : selected.map((verdict) =>
                   log(searchVerdict(verdict, budgetOf(verdict.id), playbook))
               );
-        const budgetLine = `registry entries at their own budget and seeds, locked verdicts at ${iterations} iterations × ${seeds.length} seeds${seedText ? ` (${seedText})` : ""}${of > 1 ? `; SHARD ${index}/${of} ONLY, not the whole held-out side` : ""}`;
+        const budgetLine = `registry entries at their own budget and seeds, locked verdicts at ${iterations} iterations × ${seeds.length} seeds${seedText ? ` (${seedText})` : ""}${of > 1 ? `; SHARD ${index}/${of} ONLY, not the whole side` : ""}`;
         const agreement = heldOut
             ? formatHeldOutPickAgreement(
                   rows,

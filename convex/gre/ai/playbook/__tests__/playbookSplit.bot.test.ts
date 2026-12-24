@@ -3,11 +3,13 @@
 // Verdict split.
 
 import { describe, expect, it } from "vitest";
+import { heldOutVerdicts } from "../../verdicts/heldOutAgreement";
 import type { Verdict } from "../../verdicts/types";
 import {
     PLAYBOOK_EXAM_MODULUS,
     playbookSidesOf,
     playbookSideOfGame,
+    playbookSideStoreVerdicts,
 } from "../split";
 
 type Decision = Pick<Verdict, "id" | "origin">;
@@ -96,5 +98,44 @@ describe("playbook split — a decision no game names", () => {
             new Set(["in-game"])
         );
         expect(sides.get("in-game")).toBe(side);
+    });
+});
+
+describe("the store's Verdicts on the Playbook side (issue #14280)", () => {
+    const verdict = (id: string, extra: Partial<Verdict> = {}): Verdict => ({
+        id,
+        spec: { cards: [], phase: "PRECOMBAT_MAIN", turn: 3 },
+        seat: "me",
+        candidates: [
+            { key: '{"kind":"pass"}', description: "pass" },
+            { key: '{"kind":"attack"}', description: "attack" },
+        ],
+        answer: { kind: "right", rightIndexes: [0] },
+        author: "dev:t",
+        createdAt: "2026-12-24T10:00:00.000Z",
+        source: "store",
+        ...extra,
+    });
+
+    it("holds no exam Verdict and no registry one", () => {
+        const boards = Array.from({ length: 60 }, (_, i) =>
+            verdict(`board-${i}`, {
+                spec: { cards: [], phase: "PRECOMBAT_MAIN", turn: i + 1 },
+            })
+        );
+        const byRule = verdict("by-rule", { heldOutByRule: true });
+        const registry = verdict("registry:x", { source: "authored" });
+        const corpus = [...boards, byRule, registry];
+        const kept = playbookSideStoreVerdicts(corpus, new Set()).map(
+            (v) => v.id
+        );
+        const exam = heldOutVerdicts(corpus, new Set()).map((v) => v.id);
+        expect(exam).toContain("by-rule");
+        expect(exam.length).toBeGreaterThan(1);
+        expect(kept.filter((id) => exam.includes(id))).toEqual([]);
+        expect(kept).not.toContain("registry:x");
+        expect(kept).toHaveLength(
+            61 - exam.filter((id) => id !== "registry:x").length
+        );
     });
 });
