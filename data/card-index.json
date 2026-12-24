@@ -11692,6 +11692,16 @@
         "source": "compiled"
     },
     {
+        "name": "Body Count",
+        "scryfallId": "024bf289-2802-4f11-aebf-9373ffbd9c46",
+        "oracleId": "9041338d-b660-4fc2-922f-cdf9d1a25993",
+        "firstSet": "ncc",
+        "firstPrintId": "024bf289-2802-4f11-aebf-9373ffbd9c46",
+        "firstPrintSet": "ncc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Bofur, Reliable Guardian // Concerted Care",
         "scryfallId": "6b8e6435-7de4-41d5-bc7d-8e24c11897d0",
         "oracleId": "8a0e35ac-6c03-4922-b3b4-e419419fe3d7",

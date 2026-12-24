@@ -83,6 +83,7 @@ import {
     numberOfSetRule,
     readNumberWord,
     YOUR_SPEED,
+    CREATURE_DIED_UNDER_YOUR_CONTROL_THIS_TURN,
     type CountedSetIR,
 } from "./quantity";
 import { isSelfPhrase } from "./cost";
@@ -328,6 +329,13 @@ export type AmountIR =
      * resolves, 0 for a player with no speed.
      */
     | { readonly kind: "speed" }
+    /**
+     * CR 700.4 — "for each creature that died under your control this
+     * turn": how many creatures the controller controlled as they were put
+     * into a graveyard from the battlefield this turn, tokens included. A
+     * player's tally rather than a set of objects, so no `CountedSetIR`.
+     */
+    | { readonly kind: "creatures-died-under-your-control-this-turn" }
     /**
      * CR 207.2c + CR 305.6 — Domain, "the number of basic land types among
      * lands you control": how many of the five basic land types the
@@ -12029,6 +12037,17 @@ function effectSentence(
                 `"${drawForEach[1]}" does not agree with "${drawForEach[2]}"`,
                 span
             );
+        // CR 700.4 — the controller's own death tally, one card per death.
+        if (drawForEach[3] === CREATURE_DIED_UNDER_YOUR_CONTROL_THIS_TURN)
+            return times === 1
+                ? ok({
+                      kind: "draw" as const,
+                      player: { kind: "you" as const },
+                      count: {
+                          kind: "creatures-died-under-your-control-this-turn" as const,
+                      },
+                  } satisfies EffectSentenceIR)
+                : fail("a multiplied draw over the death tally", span);
         const set = countedSetRule.run(`for each ${drawForEach[3]!}`, ctx);
         if (!set.ok) return set;
         if (set.value.kind !== "permanents")
