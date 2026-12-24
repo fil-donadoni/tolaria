@@ -110521,6 +110521,14 @@
         "source": "compiled"
     },
     {
+        "name": "Thing in the Ice",
+        "scryfallId": "359d1b13-6156-43b0-a9a7-6bfff36c1a91",
+        "oracleId": "f2c10591-4c0c-4286-af91-e8d8d10a4c9d",
+        "firstSet": "soi",
+        "firstPrintId": "359d1b13-6156-43b0-a9a7-6bfff36c1a91",
+        "firstPrintSet": "soi"
+    },
+    {
         "name": "Think Tank",
         "scryfallId": "8c1c9d34-ea4c-4e89-a7ed-06c4469c1aca",
         "oracleId": "c13b9ee5-cf4f-47bc-a6e8-1dbf98df3d9c",
