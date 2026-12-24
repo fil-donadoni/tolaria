@@ -13,6 +13,7 @@ import type {
     GraveyardPlayPermission,
     ManaPersistence,
     ManaSubstitutionBreadth,
+    TargetRequirement,
     TextChange,
 } from "./cards/types";
 import {
@@ -1675,7 +1676,8 @@ export const scenarioDelayedPayloadValueValidator = v.union(
  *    handle is how a prevention shield reports to its watch.
  *  - `card` — the definition that owns the trigger, by name.
  *  - `triggerId`, `timing`, `oracleText`, `effects`, `scheduledOnTurn`,
- *    `blockerColors`, `preventedSourceColors` — the engine's own values.
+ *    `expiresAfterOwnTurn`, `targetRequirement`, `blockerColors`,
+ *    `preventedSourceColors` — the engine's own values.
  *  - `controller` — CR 603.7d / 603.7e: the seat that controlled what created
  *    it.
  *  - `payload` — the values its body reads, by binding name.
@@ -1698,6 +1700,8 @@ export const scenarioDelayedTriggerValidator = v.object({
     oracleText: v.optional(v.string()),
     targetPlayer: v.optional(scenarioSeatValidator),
     scheduledOnTurn: v.optional(v.number()),
+    expiresAfterOwnTurn: v.optional(v.number()),
+    targetRequirement: v.optional(v.any()),
     watch: v.optional(scenarioZoneObjectRefValidator),
     source: v.optional(scenarioZoneObjectRefValidator),
     blockerColors: v.optional(v.array(scenarioColorValidator)),
@@ -3972,6 +3976,7 @@ const DELAYED_TIMING_SET: Record<DelayedTriggerTiming, true> = {
     "this-turn-watched-creature-attacks-monarch": true,
     "this-turn-you-attack": true,
     "this-turn-next-instant-sorcery-cast": true,
+    "until-end-of-your-next-turn-spell-cast": true,
     "this-turn-damage-prevented-this-way": true,
 };
 
@@ -4003,6 +4008,8 @@ export type ScenarioDelayedTrigger = {
     oracleText?: string;
     targetPlayer?: "me" | "opp";
     scheduledOnTurn?: number;
+    expiresAfterOwnTurn?: number;
+    targetRequirement?: TargetRequirement;
     watch?: ScenarioZoneObjectRef;
     source?: ScenarioZoneObjectRef;
     blockerColors?: Color[];
@@ -7089,6 +7096,12 @@ function normalizeDelayedTrigger(
     set(out, "oracleText", pickString(raw.oracleText));
     set(out, "targetPlayer", pickSeat(raw.targetPlayer));
     set(out, "scheduledOnTurn", pickNumber(raw.scheduledOnTurn));
+    set(out, "expiresAfterOwnTurn", pickNumber(raw.expiresAfterOwnTurn));
+    if (isRecord(raw.targetRequirement)) {
+        out.targetRequirement = structuredClone(
+            raw.targetRequirement
+        ) as unknown as TargetRequirement;
+    }
     const refs = ["watch", "source", "reboundCard", "warpCard"] as const;
     for (let i = 0; i < refs.length; i++) {
         const key = refs[i];

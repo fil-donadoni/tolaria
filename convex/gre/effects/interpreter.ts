@@ -9516,7 +9516,11 @@ export const OP_EXECUTORS: {
             op.timing,
             payload,
             targetPlayerId,
-            { oracleText: op.oracleText, effects: op.effects },
+            {
+                oracleText: op.oracleText,
+                effects: op.effects,
+                targetRequirement: op.targetRequirement,
+            },
             watchInstanceId,
             op.blockerColors
         );

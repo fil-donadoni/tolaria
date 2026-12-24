@@ -6064,6 +6064,21 @@ export function assembleSentences(
             ok: false,
             reason: '"Pay {cost}" is read only as a delayed upkeep payment followed by "If you don\'t, …"',
         };
+    // CR 603.7a — a sentence after the cast watch would be part of the delayed
+    // ability's text, which its one-sentence body does not carry.
+    if (
+        effects
+            .slice(0, -1)
+            .some(
+                (e) =>
+                    e.kind === undefined &&
+                    isLoneFrame(e, "untilNextTurnEndCastTrigger")
+            )
+    )
+        return {
+            ok: false,
+            reason: '"Until the end of your next turn, whenever you cast a spell, …" is not the last sentence',
+        };
     if (effects.length === 0)
         return { ok: false, reason: `the ${opts.site} has no effect sentence` };
     return { ok: true, effects, restrictions };
@@ -7763,6 +7778,9 @@ const IF_YOU_DONT = /^If you don't, (.+)$/;
  * firing at the beginning of the controller's own next upkeep (CR 502).
  */
 const AT_YOUR_NEXT_UPKEEP = /^At the beginning of your next upkeep, (.+)$/;
+/** CR 603.7b — the head of a repeating cast watch with a stated duration. */
+const UNTIL_NEXT_TURN_END_WHENEVER_YOU_CAST =
+    /^Until the end of your next turn, whenever you cast a spell, (.+)$/;
 /** CR 701.21a — "Then that permanent's controller may sacrifice a land of
  *  their choice": the optional sacrifice of one permanent of a type, by the
  *  controller of the object the sentence before acted on. */
@@ -9063,6 +9081,42 @@ function readDelayedUpkeepPayment(
 }
 
 /**
+ * CR 603.7a + CR 603.7b — "Until the end of your next turn, whenever you cast a
+ * spell, {self} deals N damage to <target>" (the frame's own doc comment).
+ * `null` when the sentence has another head.
+ */
+function readUntilNextTurnEndCastTrigger(
+    span: string,
+    ctx: unknown
+): RuleResult<SentenceIR> | null {
+    const head = span.match(UNTIL_NEXT_TURN_END_WHENEVER_YOU_CAST);
+    if (head === null) return null;
+    const body = sentenceRule.run(capitalise(head[1]!), ctx);
+    if (!body.ok) return body;
+    const effect = body.value.role === "effect" ? body.value.effect : undefined;
+    if (
+        effect?.kind !== "deal-damage" ||
+        effect.amount.kind !== "fixed" ||
+        effect.to.kind !== "target" ||
+        effect.sourceIsPronoun !== undefined ||
+        effect.sourceIsActedOn !== undefined ||
+        effect.dealer !== undefined
+    )
+        return fail(
+            "a cast watch's body is its source's fixed damage to a target",
+            span
+        );
+    return ok({
+        role: "effect" as const,
+        effect: {
+            frames: [
+                { frame: "untilNextTurnEndCastTrigger", text: span, effect },
+            ],
+        },
+    });
+}
+
+/**
  * CR 118.12 + CR 104.3e — "If you don't, you lose the game": `null` for any
  * other consequence, which keeps the reading it had.
  */
@@ -9100,6 +9154,8 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         if (delayedPayment !== null) return delayedPayment;
         const ifYouDont = readIfYouDont(span, ctx);
         if (ifYouDont !== null) return ifYouDont;
+        const castTrigger = readUntilNextTurnEndCastTrigger(span, ctx);
+        if (castTrigger !== null) return castTrigger;
         // CR 608.2g — the second half of a fold, not an optional effect (a
         // site with no optional marker reaches it here).
         if (EXILE_UNTIL_OFFER.test(span))

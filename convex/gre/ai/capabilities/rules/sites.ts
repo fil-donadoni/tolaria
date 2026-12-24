@@ -101,7 +101,8 @@ export function flattenOps(script: readonly EffectOp[], out: EffectOp[]): void {
 }
 
 /** The target the `index`-th name of `op`'s script stands for, as the mode or
- *  the reflexive trigger it sits in announces it, else as the site does. */
+ *  the reflexive or delayed trigger it sits in announces it, else as the
+ *  site does. */
 export function targetAt(
     site: ScriptedSite,
     op: EffectOp,
@@ -111,7 +112,7 @@ export function targetAt(
 }
 
 /** Records in `out` the targets every Op of `script` indexes into: `targets`,
- *  until a reflexive trigger announces its own (CR 603.12). */
+ *  until a reflexive or delayed trigger announces its own (CR 603.3d). */
 function recordTargets(
     script: readonly EffectOp[],
     targets: readonly TargetRequirement[],
@@ -120,7 +121,10 @@ function recordTargets(
     for (let i = 0; i < script.length; i++) {
         const op = script[i];
         out.set(op, targets);
-        const own = op.op === "reflexiveTrigger" ? targetsOf(op) : [];
+        const own =
+            op.op === "reflexiveTrigger" || op.op === "delayedTrigger"
+                ? targetsOf(op)
+                : [];
         const children = childOpArrays(op);
         for (let c = 0; c < children.length; c++) {
             recordTargets(children[c], own.length > 0 ? own : targets, out);

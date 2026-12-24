@@ -20883,6 +20883,14 @@ export function buildSpellContext(
                 ...(timing === "player-next-turn-end-step"
                     ? { scheduledOnTurn: state.turn }
                     : {}),
+                ...(timing === "until-end-of-your-next-turn-spell-cast"
+                    ? {
+                          expiresAfterOwnTurn: untilEndOfYourNextOwnTurn(
+                              state,
+                              item.castById
+                          ),
+                      }
+                    : {}),
                 ...(watchInstanceId ? { watchInstanceId } : {}),
                 ...(blockerColors
                     ? { blockerColors: blockerColors.slice() }
@@ -20894,6 +20902,9 @@ export function buildSpellContext(
                     ? {
                           effects: inline.effects,
                           oracleText: inline.oracleText,
+                          ...(inline.targetRequirement
+                              ? { targetRequirement: inline.targetRequirement }
+                              : {}),
                       }
                     : {}),
             };

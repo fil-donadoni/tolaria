@@ -2317,6 +2317,19 @@ function isRepeatingDelayedTiming(
     return timing === "each-own-upkeep" || timing === "each-own-precombat-main";
 }
 
+/** CR 514.2 — true once `t`'s controller has begun the turn its stated
+ *  duration ends with, counted on that player's own turns (CR 500.7). */
+function delayedTriggerDurationEnded(
+    state: GameState,
+    t: DelayedTriggerInstance
+): boolean {
+    return (
+        t.expiresAfterOwnTurn !== undefined &&
+        (getPlayer(state, t.controller).turnsTaken ?? 0) >=
+            t.expiresAfterOwnTurn
+    );
+}
+
 /** Dequeue delayed triggers matching `timing`, push them on the stack as
  *  StackItems, and restart priority at the active player (CR 603.3, 603.7a).
  *  Controller-as-APNAP ordering isn't implemented — triggers fire in
@@ -3454,9 +3467,12 @@ export function finalizeCleanup(state: GameState): void {
     // Charge) and `this-turn-watched-creature-attacks-monarch` (CR 603.7b),
     // and `this-turn-damage-prevented-this-way` (CR 603.7b), which ends with
     // the shield it watches.
+    // An instance with `expiresAfterOwnTurn` ("until the end of your next
+    // turn") ends at the cleanup of the turn that count names (CR 514.2).
     if (state.delayedTriggers?.length) {
         const kept = state.delayedTriggers.filter(
             (t) =>
+                !delayedTriggerDurationEnded(state, t) &&
                 t.timing !== "leaves-battlefield" &&
                 t.timing !== "dies" &&
                 t.timing !== "attacks-unblocked" &&

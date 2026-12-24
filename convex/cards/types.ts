@@ -9811,6 +9811,16 @@ export type DelayedTriggerTiming =
      *  fires on its controller's next such `SPELL_CAST`, once, and expires at
      *  CLEANUP (CR 514.2). The body reads `$event.spell`. */
     | "this-turn-next-instant-sorcery-cast"
+    /** CR 603.7b — "Until the end of your next turn, whenever you cast a
+     *  spell, …" (Season of the Bold): a REPEATING cast watch with a stated
+     *  duration. Fires on every `SPELL_CAST` its controller makes, of any
+     *  type, and stays queued after firing. It ends at the cleanup of the turn
+     *  `DelayedTriggerInstance.expiresAfterOwnTurn` names (CR 514.2), counted
+     *  on the controller's own turns so an extra turn (CR 500.7) neither
+     *  shortens nor stretches it. The one timing that accepts
+     *  `targetRequirement`. The body reads `$event.spell`. Rejects
+     *  `targetPlayer` / `watch`. */
+    | "until-end-of-your-next-turn-spell-cast"
     /** CR 603.7b / 615.1a — a REPEATING, this-turn-bounded watch on ONE
      *  prevention shield: "Whenever damage from a black or red source is
      *  prevented this way this turn, you gain that much life" (Samite
@@ -9849,6 +9859,9 @@ export interface UntilNextTurnAttackWatch {
 export interface DelayedTriggerInlineBody {
     oracleText: string;
     effects: EffectOp[];
+    /** CR 603.3d — the targets the fired ability announces as it goes on the
+     *  stack, read by the body as `{ target: 0 }`. */
+    targetRequirement?: TargetRequirement;
 }
 
 /** Delayed triggered ability template (CR 603.7a). Declared on the
@@ -24615,6 +24628,14 @@ export type EffectOp =
            *  scheduling this Op with its own literal — so no colour binding
            *  is needed here (ADR 0045 "generalize, don't add"). */
           blockerColors?: Color[];
+          /** CR 603.3d — the targets the ability announces each time it goes
+           *  on the stack, read by the body as `{ target: 0 }`: chosen when it
+           *  triggers, never when it is created. ONLY for the
+           *  `until-end-of-your-next-turn-spell-cast` timing
+           *  (validator-enforced): it fires through `collectTriggers`, whose
+           *  placement raises the announcement, where a phase-boundary timing
+           *  is pushed by `fireDelayedTriggers`, which raises none. */
+          targetRequirement?: TargetRequirement;
           /** The delayed body — a nested Effect Script run by the
            *  interpreter when the trigger fires. */
           effects: EffectOp[];
