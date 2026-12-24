@@ -5601,7 +5601,18 @@ function lowerSentenceBody(
         }
         case "graveyard-play":
             return lowered([
-                { op: "grantGraveyardPlay", player: "controller" },
+                sentence.forage === undefined
+                    ? { op: "grantGraveyardPlay", player: "controller" }
+                    : {
+                          op: "grantGraveyardPlay",
+                          player: "controller",
+                          actions: ["cast"],
+                          cardTypes: ["Creature"],
+                          additionalCost: "forage",
+                          ...(sentence.forage.finality
+                              ? { entersWithCounter: "finality" as const }
+                              : {}),
+                      },
             ]);
         // CR 614.1a — the controller's graveyard, this turn only.
         case "graveyard-redirect":

@@ -99,6 +99,7 @@ const SAMPLE: Required<ScenarioCastRoute> = {
     acceptedEntryCounters: { "+1/+1": 2 },
     declinedEntryKeywords: ["haste"],
     entryGrantRiders: [{ sourceCardId: "serra-paragon", abilityId: "grant" }],
+    entryCounterRiders: ["finality"],
 };
 
 describe("how a permanent was cast lowers (issue #12464)", () => {

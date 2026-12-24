@@ -308,6 +308,7 @@ export const CARD_FIELD_LIFECYCLE = {
     // Consumed by the permanent's entry; a spell leaving the stack any other
     // way drops them (issue #1239).
     entryGrantRiders:           { codec: "list",    reset: ZONE_STACK },
+    entryCounterRiders:         { codec: "list",    reset: ZONE_STACK },
     castFromGraveyardWithoutPayingManaCost: { codec: "flag", reset: ["custom:turn"] },
     // Issue #4931: stamped as the spell lands in the graveyard, ended on recast.
     castSpellInGraveyard:       { codec: "flag",    reset: STACK },

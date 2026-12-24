@@ -75269,6 +75269,16 @@
         "source": "compiled"
     },
     {
+        "name": "Osteomancer Adept",
+        "scryfallId": "7d8238dd-858f-466c-96de-986bd66861d7",
+        "oracleId": "791cbb7c-7935-4902-b050-9ea9d030e9fa",
+        "firstSet": "blb",
+        "firstPrintId": "7d8238dd-858f-466c-96de-986bd66861d7",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Ostiary Thrull",
         "scryfallId": "26407330-d7a1-4915-b7c6-e08e166cf638",
         "oracleId": "1c99c9d9-3ea8-43bc-96d7-4dea12770b5c",

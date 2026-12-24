@@ -980,6 +980,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     acceptedEntryCounters: LOWERED,
     declinedEntryKeywords: LOWERED,
     entryGrantRiders: LOWERED,
+    entryCounterRiders: LOWERED,
     bestowed: CAST_ROUTE,
 };
 
@@ -1325,6 +1326,7 @@ const CARD_STATE_WIRE_ONLY: Readonly<Record<CardWireOnlyKey, true>> = {
     castManaCostReplacementDeclinable: true,
     castKind: true,
     ownAlternativeCostsClosed: true,
+    castCostsForage: true,
     flashbackExileMaxX: true,
 };
 

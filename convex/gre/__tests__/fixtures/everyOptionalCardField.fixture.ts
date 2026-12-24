@@ -240,6 +240,7 @@ export function everyOptionalCardField(): EveryOptionalCardField {
         castFromGraveyardWithoutPayingManaCost: true,
         castFromGraveyardExilesOnResolve: true,
         entryGrantRiders: [{ sourceCardId: "def-serra", abilityId: "rider-1" }],
+        entryCounterRiders: ["finality"],
         castSpellInGraveyard: true,
         putIntoGraveyardThisTurn: true,
         exiledBySourceId: "src-12",

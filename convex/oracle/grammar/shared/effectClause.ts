@@ -2021,6 +2021,13 @@ export type EffectSentenceIR =
            * neighbour, refused.
            */
           readonly kind: "graveyard-play";
+          /**
+           * CR 601.2b / 701.61a — the narrower Osteomancer Adept form:
+           * "you may cast creature spells from your graveyard by foraging in
+           * addition to paying their other costs". `finality` is the rider
+           * the next sentence adds (CR 122.1h). Absent = Yawgmoth's Will.
+           */
+          readonly forage?: { readonly finality: boolean };
       }
     | {
           /**
@@ -2940,6 +2947,9 @@ export type SentenceIR =
      * no effect of its own and is never lowered.
      */
     | { readonly role: "choose-color" }
+    /** CR 122.1h — "If you cast a spell this way, that creature enters with a
+     *  finality counter on it": folded into the permission before it. */
+    | { readonly role: "cast-this-way-finality" }
     /**
      * CR 101.4 — "Each player chooses a land they control of each basic land
      * type.": the pick whose fate the NEXT sentence ("Return those lands to
@@ -4826,6 +4836,24 @@ export function assembleSentences(
                 ok: false,
                 reason: '"Exile the rest." follows no named library reveal',
             };
+        // CR 122.1h — the rider belongs to the permission just before it.
+        if (sentence.role === "cast-this-way-finality") {
+            const permission = effects[effects.length - 1];
+            if (
+                permission?.kind !== "graveyard-play" ||
+                permission.forage === undefined ||
+                permission.forage.finality
+            )
+                return {
+                    ok: false,
+                    reason: '"If you cast a spell this way, …" follows no graveyard cast permission',
+                };
+            effects[effects.length - 1] = {
+                ...permission,
+                forage: { finality: true },
+            };
+            continue;
+        }
         if (sentence.role === "effect") {
             if (sentence.effect.kind === "name-card") {
                 if (namePending)
@@ -8099,6 +8127,12 @@ const RETURN_ALL_EXILED_WITH =
 /** CR 601.3 + CR 305.1 — Yawgmoth's Will's graveyard permission. */
 const GRAVEYARD_PLAY =
     "Until end of turn, you may play lands and cast spells from your graveyard";
+/** CR 601.2b / 701.61a — Osteomancer Adept's graveyard permission. */
+const GRAVEYARD_FORAGE_CAST =
+    "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs";
+/** CR 122.1h — the finality rider that permission prints after it. */
+const CAST_THIS_WAY_FINALITY =
+    "If you cast a spell this way, that creature enters with a finality counter on it";
 /** CR 614.1a — Yawgmoth's Will's graveyard redirect. */
 const GRAVEYARD_REDIRECT =
     "If a card would be put into your graveyard from anywhere this turn, exile that card instead";
@@ -9143,6 +9177,8 @@ const readSentence: Rule<SentenceIR> = subGrammar(
         // prints it there, so only the sentence-initial casing is read).
         if (span === "Choose a color")
             return ok({ role: "choose-color" as const });
+        if (span === CAST_THIS_WAY_FINALITY)
+            return ok({ role: "cast-this-way-finality" as const });
         // CR 601.2c + CR 608.2d — the same-controller pair's head and its
         // fates (`chooseOneOfPair`), each read as one exact sentence.
         if (span === SAME_CONTROLLER_PAIR_HEAD)
@@ -13014,6 +13050,11 @@ function effectSentence(
     if (span === GRAVEYARD_PLAY)
         return ok({
             kind: "graveyard-play" as const,
+        } satisfies EffectSentenceIR);
+    if (span === GRAVEYARD_FORAGE_CAST)
+        return ok({
+            kind: "graveyard-play" as const,
+            forage: { finality: false },
         } satisfies EffectSentenceIR);
     if (span === GRAVEYARD_REDIRECT)
         return ok({

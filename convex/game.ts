@@ -1,4 +1,5 @@
 import { concludeEventMembers } from "./limitedEventMemberStore";
+import { withPermissionCosts } from "./gre/graveyardPermissionCost";
 import { queueForaged, type ForageHalf } from "./gre/forage";
 import { scheduleBotSideboarding } from "./botSideboarding";
 import { ConvexError, v, type GenericId, type Infer } from "convex/values";
@@ -5711,10 +5712,15 @@ export function finalizeTargetSelection(
     // and a tenth added later spliced-aware by construction. Identity-stable
     // (`===` the printed definition) whenever there is no splice option, which
     // is every cast in today's catalogue but an Arcane one.
-    const cardDef = spliceAugmentedDefinition(
-        getDefinition((cardInHand.card as { id: string }).id),
-        player,
-        cardInstanceId
+    const cardDef = withPermissionCosts(
+        state,
+        player.id,
+        cardInHand,
+        spliceAugmentedDefinition(
+            getDefinition((cardInHand.card as { id: string }).id),
+            player,
+            cardInstanceId
+        )
     );
 
     // CR 118.9 — the caster opted into an ALTERNATIVE casting cost at
@@ -6857,10 +6863,15 @@ export const announceCast = mutation({
         // CR 702.47a (issue #2394) — the splice seam; see the twin call in
         // `finalizeTargetSelection` for why the augmentation lives at the
         // definition lookup rather than at each additional-cost call.
-        const cardDef = spliceAugmentedDefinition(
-            getDefinition((cardInHand.card as { id: string }).id),
-            player,
-            args.cardInstanceId
+        const cardDef = withPermissionCosts(
+            state,
+            player.id,
+            cardInHand,
+            spliceAugmentedDefinition(
+                getDefinition((cardInHand.card as { id: string }).id),
+                player,
+                args.cardInstanceId
+            )
         );
         // CR 205.4a (issue #1559) — the spell's printed supertypes, for the
         // `legendary-spell` restriction's eligibility check (Delighted

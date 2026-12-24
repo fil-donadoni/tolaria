@@ -1,4 +1,5 @@
 import { hasKeywordAbility } from "@convex/gre/hexproofQuality";
+import { FORAGE_ADDITIONAL_COST_LEGS } from "@convex/gre/forage";
 import { openForageHalvesInView } from "~/lib/forage-halves";
 import { activationEvidenceUnpayable } from "@convex/gre/collectEvidence";
 import type {
@@ -5560,7 +5561,11 @@ export function payableAdditionalCostLegsForCard(
     const def = tryGetDefinition(card.card.id);
     return payableAdditionalCostLegs(
         caster as unknown as PlayerState,
-        def?.additionalCosts,
+        // CR 601.2b — a graveyard permission that charges a forage adds its
+        // two halves; the projection says so, the client has no permission state.
+        card.castCostsForage
+            ? { oneOf: [...FORAGE_ADDITIONAL_COST_LEGS] }
+            : def?.additionalCosts,
         card.id
     );
 }

@@ -3327,7 +3327,26 @@ export interface GraveyardPlayPermission {
      *  (battlefield) form only: the resolver resolves it against the
      *  source's definition id ({@link EntryGrantRider}). */
     grantsOnUse?: string;
+    /** CR 601.2b / 701.61a — "by foraging in addition to paying their other
+     *  costs": the cast owes a forage, chosen as one of two additional-cost
+     *  legs. A card declaring its own additional cost is not covered. */
+    additionalCost?: GraveyardPlayAdditionalCost;
+    /** CR 122.1h — "If you cast a spell this way, that creature enters with a
+     *  finality counter on it." */
+    entersWithCounter?: GraveyardPlayEntryCounter;
 }
+
+/** The additional costs a graveyard play permission can charge. */
+export type GraveyardPlayAdditionalCost = "forage";
+
+/** The counters a graveyard play permission can put on what it casts. */
+export type GraveyardPlayEntryCounter = "finality";
+
+/** The terms a turn-scoped grant narrows or prices its permission with. */
+export type GraveyardPlayTerms = Pick<
+    GraveyardPlayPermission,
+    "cardTypes" | "additionalCost" | "entersWithCounter"
+>;
 
 /** An ENTRY GRANT RIDER: an indefinite triggered-ability grant carried by a
  *  card or permanent SPELL across the move onto the battlefield, and converted
@@ -7772,7 +7791,8 @@ export interface SpellContext {
         playerId: string,
         sourceId: string,
         actions: GraveyardPlayAction[],
-        maxManaValue?: number
+        maxManaValue?: number,
+        terms?: GraveyardPlayTerms
     ) => void;
     /** Arms a turn-scoped land-mana rider until end of turn (CR 614 /
      *  514.2), read by the `applyLandManaReplacement` funnel. It applies when a
@@ -19759,12 +19779,19 @@ export type EffectOp =
      *  `getGraveyardPlayPermissions` (`gre/rules.ts`); cleared unconditionally
      *  at CLEANUP (CR 514.2), the same boundary as `restrictCasting` /
      *  `restrictActivation`. Skipped when the player cannot be resolved
-     *  (CR 608.2b). */
+     *  (CR 608.2b). `cardTypes` narrows the cast half; `additionalCost`
+     *  charges a forage on top of the spell's costs (CR 601.2b / 701.61a) and
+     *  `entersWithCounter` puts a finality counter on a permanent cast this
+     *  way (CR 122.1h) — Osteomancer Adept. */
     | {
           op: "grantGraveyardPlay";
           player: EffectPlayerRef;
           actions?: GraveyardPlayAction[];
           maxManaValue?: number;
+          /** "creature spells": the card types the cast half is limited to. */
+          cardTypes?: CardType[];
+          additionalCost?: GraveyardPlayAdditionalCost;
+          entersWithCounter?: GraveyardPlayEntryCounter;
       }
     /** CR 614 (issue #1145 / #1149) — arms a turn-scoped "if a card would be
      *  put into `player`'s graveyard from anywhere this turn, exile that card

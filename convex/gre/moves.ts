@@ -18,6 +18,7 @@
 // boards are capped to a representative bounded sample (see comments at each
 // site) rather than exploding. Caps are documented, never silent.
 
+import { withPermissionCosts } from "./graveyardPermissionCost";
 import { flattenForageCost, type ForageHalf } from "./forage";
 import { openForageHalvesFor } from "./activation";
 import { outsideGamePlaysRemaining, outsideGamePool } from "./outsideGame";
@@ -3976,7 +3977,12 @@ export function enumerateCastMoves(
                           : m
                   )
           );
-    const moves = printedMoves.concat(ownAltMoves, permissionMoves);
+    const moves = withPermissionCostLegs(
+        printedMoves.concat(ownAltMoves, permissionMoves),
+        state,
+        player,
+        card
+    );
     if (castFromZone === "hand") return moves;
     // Stamp the zone once, here, rather than at each of the four `moves.push`
     // sites below (printed cost, bestow, morph, dash) — a new cast variant
@@ -4190,6 +4196,30 @@ function improviseTapOrder(
         .map(({ a }) => a);
 }
 
+/** CR 601.2b — a permission's additional cost is owed by EVERY way of casting
+ *  the card under it (dash, overload, an alternative cost): each Move that
+ *  names no leg yet becomes one per payable leg, or `announceCast` refuses it. */
+function withPermissionCostLegs(
+    moves: Move[],
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState
+): Move[] {
+    const printed = tryGetDefinition((card.card as { id?: string }).id ?? "");
+    const def = withPermissionCosts(state, player.id, card, printed);
+    if (def === printed) return moves;
+    const legs = payableAdditionalCostLegs(
+        player,
+        def?.additionalCosts,
+        card.id
+    );
+    return moves.flatMap((move) =>
+        move.kind !== "cast-spell" || move.additionalCostLegId !== undefined
+            ? [move]
+            : legs.map((leg) => ({ ...move, additionalCostLegId: leg.id }))
+    );
+}
+
 function enumerateCastMovesFromZone(
     state: GameState,
     player: PlayerState,
@@ -4222,10 +4252,15 @@ function enumerateCastMovesFromZone(
     // makes each reveal a Move axis and `foldKickerCosts` charges its mana.
     // Without it the Bot would never enumerate a splice at all — the kind of
     // gap no suite reds, it just leaves the mechanic invisible to the AI.
-    const def = spliceAugmentedDefinition(
-        cardId ? tryGetDefinition(cardId) : undefined,
-        player,
-        card.id
+    const def = withPermissionCosts(
+        state,
+        player.id,
+        card,
+        spliceAugmentedDefinition(
+            cardId ? tryGetDefinition(cardId) : undefined,
+            player,
+            card.id
+        )
     );
     const lifeInsteadOfMana = opts?.lifeInsteadOfMana;
     // CR 119.4 — a player may pay life only while their life total covers it.
