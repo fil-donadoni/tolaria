@@ -55,7 +55,10 @@ import {
     withoutUnsettled,
 } from "../convex/gre/ai/playbook/entriesFile";
 import { selectAdmittedDesignated } from "../convex/gre/ai/playbook/moderation";
-import { sealedGamesOf } from "../convex/gre/ai/playbook/sealedGames";
+import {
+    sealedGamesOf,
+    withoutSealedGames,
+} from "../convex/gre/ai/playbook/sealedGames";
 import {
     parseVerdictLock,
     VERDICT_LOCK_PATH,
@@ -105,9 +108,25 @@ async function main(): Promise<void> {
     const version = playbookCatalogueVersion(root);
     const dir = mkdtempSync(join(tmpdir(), "playbook-export-"));
     const summaryPath = join(dir, "summary.json");
+    const reader = machineVerdictStoreReader();
+    // Nothing but the owner's own Verdicts to export: no game to leave out,
+    // and no reader key to ask for.
+    const sealedGames =
+        store.length === 0 && args.rulings === undefined
+            ? new Set<string>()
+            : await sealedGamesOf(
+                  reader,
+                  parseVerdictLock(
+                      readFileSync(join(root, VERDICT_LOCK_PATH), "utf8")
+                  ).sealedIds
+              );
+    const openStore =
+        sealedGames.size === 0
+            ? store
+            : withoutSealedGamesFiles(store, sealedGames, dir);
     const storeFiles = args.unsettled
-        ? withoutUnsettledFiles(store, args.unsettled, dir)
-        : store;
+        ? withoutUnsettledFiles(openStore, args.unsettled, dir)
+        : openStore;
     let designated: DesignatedExportCounts | undefined;
     const designatedEnv: Record<string, string> = {};
     if (args.rulings !== undefined) {
@@ -118,15 +137,11 @@ async function main(): Promise<void> {
             );
         }
         const rulings = readRulingsDir(rulingsDir);
-        const reader = machineVerdictStoreReader();
         const { records, unreadable } = await readDesignatedDecisions(reader);
-        const lock = parseVerdictLock(
-            readFileSync(join(root, VERDICT_LOCK_PATH), "utf8")
-        );
         const selection = selectAdmittedDesignated(
             records,
             rulings,
-            await sealedGamesOf(reader, lock.sealedIds)
+            sealedGames
         );
         const designatedPath = join(dir, "designated.jsonl");
         writeFileSync(
@@ -162,6 +177,33 @@ async function main(): Promise<void> {
     ) as PlaybookExportSummary;
     rmSync(dir, { recursive: true, force: true });
     console.log(formatPlaybookExport(summary, version, out, designated));
+}
+
+/** The `store` files with every entry of a sealed game left out (issue
+ *  #13801), written to `dir`; prints how many left. */
+function withoutSealedGamesFiles(
+    store: readonly string[],
+    games: ReadonlySet<string>,
+    dir: string
+): string[] {
+    let left = 0;
+    const out = store.map((name, i) => {
+        const split = withoutSealedGames(
+            playbookEntriesOfFiles([
+                { name, text: readFileSync(name, "utf8") },
+            ]),
+            games
+        );
+        left += split.left.length;
+        const path = join(dir, `open-${i}.jsonl`);
+        writeFileSync(
+            path,
+            split.kept.map((e) => JSON.stringify(e) + "\n").join("")
+        );
+        return path;
+    });
+    console.log(`  sealed games ${games.size}: ${left} store entries left out`);
+    return out;
 }
 
 /** The `store` files with every synthetic entry on a position of the

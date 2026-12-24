@@ -26,6 +26,7 @@ import {
     planSeal,
     serializeVerdictLock,
     validateStoreObjects,
+    verdictIdOf,
     type VerdictJudgement,
     type VerdictLock,
 } from "../verdicts";
@@ -136,7 +137,7 @@ describe("planSeal (issue #13801)", () => {
         await stored(store, judgementAt(2, 0));
         const after = await seal(store, plan.lock);
         expect(after.unsealed).toHaveLength(1);
-        expect(after.unsealed[0].why).not.toBe("");
+        expect(after.unsealed[0].why).toMatch(/contested|disagree|answers/i);
         expect(after.lock.sealedIds).toHaveLength(1);
         expect(fresh).toContain(after.lock.sealedIds![0]);
     });
@@ -156,6 +157,37 @@ describe("no step reads a sealed Verdict (issue #13801)", () => {
         const promoted = planPromotion(sealed, await validate(store));
         expect(promoted.added).toEqual([newId]);
         expect(promoted.lock.sealedIds).toEqual(sealed.sealedIds);
+    });
+
+    it("a late half of a sealed Minimal Pair waits for the seal: no other step takes it", async () => {
+        const { store, lock } = await lockedThenTwoNew();
+        const discriminant = {
+            kind: "step" as const,
+            detail: "opponent's end step",
+        };
+        const anchor: VerdictJudgement = {
+            ...judgementAt(10),
+            answer: { kind: "forbidden", forbiddenIndexes: [1] },
+            classification: { kind: "conditional", discriminant },
+        };
+        const half = (turn: number): VerdictJudgement => ({
+            ...judgementAt(turn),
+            pairOf: { anchorId: verdictIdOf(anchor), discriminant },
+        });
+        const anchorId = await stored(store, anchor);
+        const firstId = await stored(store, half(11));
+        const sealed = (await seal(store, lock)).lock;
+        expect(sealed.sealedIds).toEqual(
+            expect.arrayContaining([anchorId, firstId])
+        );
+
+        const lateId = await stored(store, half(12));
+        const validation = await validate(store);
+        expect(planPromotion(sealed, validation).added).toEqual([]);
+        const exam = planExam(sealed, validation, NO_TEST_POSITIONS);
+        expect(exam.named).toEqual([]);
+        expect(exam.skipped.map((s) => s.verdictId)).toEqual([lateId]);
+        expect((await seal(store, sealed)).sealed).toEqual([lateId]);
     });
 
     it("once a seal exists, the exam step refuses a Verdict nobody sealed", async () => {

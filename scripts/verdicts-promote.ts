@@ -8,7 +8,8 @@
 // Refused, before the store is read, until the committed marker
 // `data/prototype-gate-read.json` says the Prototype gate was read (ADR 0186
 // Decision 7, PRD issue #10849): until then player Verdicts are the exam,
-// and `bun run verdicts:exam` is the step that takes them in.
+// and `bun run verdicts:seal` is the step that takes them in (`verdicts:exam`
+// on a lock that holds no Sealed Exam).
 //
 // Needs this machine's reader key AND a deploy key in the environment
 // (`CONVEX_DEPLOY_KEY`): the pack is written by the deployment, never from

@@ -374,7 +374,9 @@ or contested.
 **Until the Prototype gate is read, no promotion runs** (ADR 0186 Decision 7,
 PRD issue #10849, issue #10851). Player verdicts are the exam then: every one
 the lock does not name goes to the [exam side](#g-exam-side) with
-`bun run verdicts:exam`. `verdicts:promote` refuses before it reads the
+`bun run verdicts:exam`, or to the
+[Sealed Exam](#g-sealed-exam) with `bun run verdicts:seal` once the lock holds
+one, as it does since 2026-12-24. `verdicts:promote` refuses before it reads the
 [bucket](#g-bucket), exits 1 and names PRD issue #10849, while
 `data/prototype-gate-read.json` is not committed. That file is a JSON object
 whose `reading` names where the gate's reading is recorded
@@ -417,7 +419,9 @@ newly take in is listed in `sealedIds`, and nothing else in the file changes.
 A sealed verdict that is no longer promotable leaves the seal, and the report
 says why. Once the lock holds a seal, `verdicts:exam` refuses to run while a
 promotable verdict is neither locked nor sealed: seal first. It still
-corrects, regrades and retires on today's exam.
+corrects, regrades and retires on today's exam. A promotion does not refuse: it
+leaves the sealed ones out, but hands every other new verdict to the fit, so
+seal before it too.
 
 Once the marker is committed, `bun run verdicts:promote` is a
 [promotion](#g-promotion). It needs the reader [key](#g-key) and a deploy key

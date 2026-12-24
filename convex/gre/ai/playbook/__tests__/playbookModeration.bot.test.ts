@@ -15,6 +15,7 @@ import {
     type DesignatedDecision,
 } from "../designated";
 import { designatedEntryOf } from "../designatedEntry";
+import type { PlaybookEntry } from "../types";
 import {
     MODERATION_PROMPT_VERSION,
     NO_MODEL,
@@ -26,7 +27,7 @@ import {
     selectAdmittedDesignated,
     type DesignatedRuling,
 } from "../moderation";
-import { sealedGamesOf } from "../sealedGames";
+import { sealedGamesOf, withoutSealedGames } from "../sealedGames";
 import { playbookSideOfGame } from "../split";
 import { putAttestation, putVerdict } from "../../../../verdictStore";
 import { createMemoryVerdictStore } from "../../../../verdictStoreMemory";
@@ -245,6 +246,17 @@ describe("a game with a sealed Verdict feeds nothing to the Playbook (issue #138
                 new Set([record.gameId])
             )
         ).toMatchObject({ admitted: [], sealed: 1, exam: 0 });
+    });
+
+    it("leaves its entries out of an older store file, and keeps an entry no game names", () => {
+        const entry = (gameId?: string) =>
+            ({
+                ...(gameId === undefined ? {} : { game: { gameId } }),
+            }) as PlaybookEntry;
+        const [sealed, open, quiz] = [entry("g1"), entry("g2"), entry()];
+        expect(
+            withoutSealedGames([sealed, open, quiz], new Set(["g1"]))
+        ).toEqual({ kept: [open, quiz], left: [sealed] });
     });
 });
 

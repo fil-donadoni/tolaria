@@ -5,11 +5,28 @@
 // record of such a game in the Playbook would answer the sealed Verdict
 // beside it. The export leaves the whole game out.
 
+import type { PlaybookEntry } from "./types";
 import {
     ATTESTATION_OBJECT_PREFIX,
     readAttestationObject,
     type VerdictStoreReader,
 } from "../../../verdictStore";
+
+/** `entries` without those taken in one of `games`: a store file written
+ *  before a game was sealed still carries its decisions. */
+export function withoutSealedGames<E extends PlaybookEntry>(
+    entries: readonly E[],
+    games: ReadonlySet<string>
+): { kept: E[]; left: E[] } {
+    const kept: E[] = [];
+    const left: E[] = [];
+    for (let i = 0; i < entries.length; i++) {
+        const gameId = entries[i].game?.gameId;
+        const out = gameId !== undefined && games.has(gameId);
+        (out ? left : kept).push(entries[i]);
+    }
+    return { kept, left };
+}
 
 /** Parallel GETs over the sealed Verdicts' attestations. */
 const GET_CONCURRENCY = 16;
