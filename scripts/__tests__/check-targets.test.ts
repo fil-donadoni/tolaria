@@ -300,17 +300,27 @@ describe("the Coverage Invariant — every enforced Target card claimed", () => 
         ]);
     });
 
-    it("reds a hand-tail marker on a card whose gap climbed to the floor — and the marker does not claim it", () => {
-        const ctx = { ...GREEN, handTail: new Set(["b", "cc"]) };
-        // A marked card whose gap climbed is gap-pending, never hand-tail.
+    it("reports, never reds, a hand-written card whose gap climbed to the floor — it migrates if a rule happens to cover it (issue #14056)", () => {
+        const ctx = {
+            ...GREEN,
+            handTail: new Set(["b", "cc"]),
+            handWritten: new Set(["cc"]),
+        };
         expect(coverageVerdict(byOracleId.get("cc")!, ctx).state).toBe(
             "gap-pending"
         );
-        expect(reds(ctx, [...IN_TARGET, "cc"])).toEqual([
-            expect.stringMatching(
-                /^t: Closure Climbed — hand-tail marker: gap at the floor — `.*` unlocks 4 corpus cards \(floor 3\); flip the marker to compiler-gap:$/
-            ),
-        ]);
+        expect(reds(ctx, [...IN_TARGET, "cc"])).toEqual([]);
+    });
+
+    it("asks no claim of a playable card, and still asks one of an unplayable card (issue #14056)", () => {
+        const unclaimed = {
+            ...GREEN,
+            claims: without(claimId("grammar", WIDESPREAD)),
+        };
+        expect(reds(unclaimed, ["p1", "p2"])).toHaveLength(2);
+        expect(
+            reds({ ...unclaimed, handWritten: new Set(["p1"]) }, ["p1", "p2"])
+        ).toEqual([expect.stringMatching(/^t: Pending Two — unclaimed:/)]);
     });
 
     it("reports but never reds a Target that is not enforced", () => {

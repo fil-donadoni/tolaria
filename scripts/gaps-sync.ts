@@ -12,6 +12,9 @@
  *   hand-tail  a ranked Target card whose residual gaps ALL sit below the floor
  *   migration  graduates, clustered by the rule that unlocked them
  *
+ * An issue is CREATED only when its gap reaches a card of the active Target
+ * that is neither `ready` nor hand-written (issue #14056, `scopeCreation`).
+ *
  * Each issue's number is written back — into its `ops` row for `grammar`, into
  * a `claims` row for every other kind. A second run against unchanged inputs
  * writes nothing; see `lib/gap-issues.ts`'s header for the idempotency
@@ -147,6 +150,7 @@ import {
     cardModules,
     compilerGapCards,
     handTailMarkerIssues,
+    handWrittenOracleIds,
     opUserOracleIds,
 } from "./lib/coverage-context";
 import {
@@ -160,6 +164,8 @@ import {
     computedGapKeys,
     orphanCardActions,
     prioritySlices,
+    scopeCreation,
+    unplayableActiveIds,
     enforcedCardIds,
     rankedTargetIds,
     type ComputedGapKeys,
@@ -1058,7 +1064,11 @@ export function buildAllFilings(
         };
     });
     return {
-        filings,
+        filings: scopeCreation(
+            filings,
+            reached,
+            unplayableActiveIds(registry, ctx, handWrittenOracleIds())
+        ),
         handTailHeld: handTail.held,
         filed,
         settledHandTail: settledHandTailOf(lock, markerIssues, inputs.gapKeys),
@@ -1423,6 +1433,9 @@ export function heldKindsOf(argv: readonly string[]): ReadonlySet<GapKind> {
     return new Set<GapKind>(argv.includes(NO_FILE_BOT_FLAG) ? ["bot"] : []);
 }
 
+const OUT_OF_SCOPE =
+    "reach no unplayable card of the active Target — no issue (issue #14056)";
+
 async function main(): Promise<void> {
     const root = resolve(".");
     const dryRun = process.argv.includes("--dry-run");
@@ -1608,6 +1621,7 @@ async function main(): Promise<void> {
             );
         }
         const clusters = clusterIssues(allowlist);
+        let outOfScope = 0;
         for (const filing of filings) {
             // No network on a dry run, so a signature match is previewed
             // with every matching cluster assumed open and free — and only
@@ -1653,6 +1667,12 @@ async function main(): Promise<void> {
                         : clusters.has(filing.currentIssue)
                           ? `would leave Grammar Cluster issue #${filing.currentIssue} alone`
                           : `would reconcile issue #${filing.currentIssue}`;
+            if (at === "would CREATE" || at.startsWith("would ADOPT")) {
+                if (filing.mayCreate === false) {
+                    outOfScope++;
+                    continue;
+                }
+            }
             const shown =
                 holdCreates.has(filing.kind) &&
                 filing.currentIssue === null &&
@@ -1661,6 +1681,7 @@ async function main(): Promise<void> {
                     : at;
             console.log(`${filing.kind.padEnd(10)} ${shown}: ${filing.title}`);
         }
+        console.log(`held       ${outOfScope} unfiled gap(s) ${OUT_OF_SCOPE}`);
         console.log(
             "unlocks    skipped — reading the `## Unlocks` declarations is a network call, and --dry-run makes none"
         );
@@ -1722,10 +1743,18 @@ async function main(): Promise<void> {
         holdCreates,
         new Set(filed.values())
     );
-    for (const id of result.held)
+    const unowed = new Set(
+        filings
+            .filter((f) => f.mayCreate === false)
+            .map((f) => claimId(f.kind, f.key))
+    );
+    for (const id of result.held.filter((h) => !unowed.has(h)))
         console.log(
             `held       ${id} — ${NO_FILE_BOT_FLAG}: not filed here; a run without the flag files it`
         );
+    console.log(
+        `held       ${result.held.filter((h) => unowed.has(h)).length} unfiled gap(s) ${OUT_OF_SCOPE}`
+    );
 
     const counts = new Map<string, number>();
     for (const action of result.actions) {

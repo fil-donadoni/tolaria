@@ -42,8 +42,9 @@ import {
     parseClusterRows,
     readTargetRegistry,
     resolveContext,
-    resolveTarget,
 } from "./lib/targets";
+import { handWrittenOracleIds } from "./lib/coverage-context";
+import { unplayableActiveIds } from "./lib/gap-kinds";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const MAX = 256 * 1024 * 1024;
@@ -116,13 +117,13 @@ function evaluate(
     claimsRef: string
 ): ResidueReport {
     const { claims, clusters } = allowlistAt(claimsRef);
-    // Enforced Targets only: their cards are the ones a hole is red for.
-    const registry = readTargetRegistry(ROOT);
-    const ctx = resolveContext(ROOT, after);
-    const target = new Set<string>();
-    for (const row of registry.targets.filter((t) => t.enforced))
-        for (const card of resolveTarget(row, ctx).cards)
-            target.add(card.oracleId);
+    // A hole is what `gaps:sync` would file: a gap on an unplayable card of
+    // the active Target (issue #14056).
+    const target = unplayableActiveIds(
+        readTargetRegistry(ROOT),
+        resolveContext(ROOT, after),
+        handWrittenOracleIds()
+    );
     return buildResidue({
         before,
         after,

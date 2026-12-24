@@ -345,6 +345,15 @@ describe("capability:coverage — Targets and decks come from the registry", () 
         ).toEqual(["first", "second", "fourth"]);
     });
 
+    it("reads every deck Target with no ceiling, ranked ones first (issue #14056)", () => {
+        expect(coverageTargets(registry, {}).map((r) => r.id)).toEqual([
+            "first",
+            "second",
+            "fourth",
+            "unranked",
+        ]);
+    });
+
     it("reads the named Targets, and refuses one the registry does not hold", () => {
         expect(
             coverageTargets(registry, {
@@ -392,10 +401,7 @@ describe("capability:coverage — Targets and decks come from the registry", () 
     });
 
     it("parses its arguments", () => {
-        expect(parseCapabilityCoverageArgs([])).toEqual({
-            targets: [],
-            maxPriority: 2,
-        });
+        expect(parseCapabilityCoverageArgs([])).toEqual({ targets: [] });
         expect(
             parseCapabilityCoverageArgs([
                 "--target",

@@ -119,17 +119,17 @@ const SKILL_MANIFEST_CEILING_BYTES: Record<string, number> = {
     "audit-tracker": 20_944,
     "bot-audit": 16_191, // measured size after the first audit's fixes (issue #4927)
     "bot-change": 20_480, // +133 B: the hosted blade-robustness audit pointer (issue #9361)
-    "cluster-gaps": 11_316,
+    "cluster-gaps": 11_429, // +113 B: the owner-ruled grammar-vs-Hand-Tail routing rule (issue #14056)
     "count-issues": 998, // owner slash command (issue #13707)
     explain: 18_771,
     "grammar-rule": 17_934,
     "gre-test": 4_372,
     grill: 4_330,
     "rules-check": 4_280,
-    "new-card": 20_850, // +6 B: the Lowering step (ADR 0189, issue #12485)
+    "new-card": 20_981, // +131 B: the grammar-vs-Hand-Tail routing rule (issue #14056); +6 B: the Lowering step (ADR 0189, issue #12485)
     "new-op": 15_090, // +17 B: the Lowering step (ADR 0189, issue #12485)
     "create-ticket": 16_618, // +100 B: the owner-asked `**Convex I/O:**` brief paragraph (ADR 0188)
-    "new-set": 33_135,
+    "new-set": 33_488, // +353 B: the grammar-vs-Hand-Tail routing rule and the one-active-Target steps (issue #14056)
     "next-ticket": 13_008, // -98 B net: the session-label step moved to `session-label.md` behind a pointer (issue #13965); history: +168 B: the Lowering step and PR line (ADR 0189, issue #12485); +197 B: the review-line cue (issue #12430); +84 B: the ui-owed cue (issue #9122); +107 B: the draft:audit receipt cue (issue #8895); +120 B: the §4 opus-reviewer row and `review-brief.md` pointer (issue #7659); +285 B: the `job.md` pointer and its one-line cue (issue #5641); +80 B: the undecided-scope cue (issue #6144); +541 B: the base-drift preflight cue (issue #6647); +506 B: the owner-slash-command session-label step (issue #13707)
     "profile-census": 8_179,
     prototype: 2_931,

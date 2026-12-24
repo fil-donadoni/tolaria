@@ -75,7 +75,18 @@ describe("data/targets.json — the registered Target Lists", () => {
                 .filter((t) => t.priority !== undefined)
                 .sort((a, b) => a.priority! - b.priority!)
                 .map((t) => t.id)
-        ).toEqual(["vintage-cube", "modern-metagame", "format-premodern"]);
+        ).toEqual(["set-blb"]);
+    });
+
+    it("has ONE active Target: one row with a priority, one enforced, the same row (issue #14056)", () => {
+        const prioritised = registry.targets
+            .filter((t) => t.priority !== undefined)
+            .map((t) => t.id);
+        const enforced = registry.targets
+            .filter((t) => t.enforced === true)
+            .map((t) => t.id);
+        expect(prioritised).toEqual(["set-blb"]);
+        expect(enforced).toEqual(prioritised);
     });
 
     it("flags premodern-metagame as the one `playable` Target, and no Target `closed-tail` or `ready` (ADR 0143 Amendment VII)", () => {

@@ -29,12 +29,12 @@
  *
  * ── Bot Gaps are filed (PRD issue #3820 story 12) ─────────
  *
- * Every Bot Gap key a RANKED Target card carries (`inScopeBotGapKeys` —
- * priority ∪ enforced, the same scope `gaps:sync` files by) must have its
- * `bot` claim row with an issue number. Not shrink-only — the sweep's verdicts
- * move with the Bot — just filed: the lockfile says a ranked card is not
- * played, and the allowlist must say which issue owns that. A key no ranked
- * card carries is reported in the lockfile's table and owed nothing here.
+ * Every Bot Gap key an UNPLAYABLE card of the active Target carries
+ * (`inScopeBotGapKeys` over `unplayableActiveIds` — the scope `gaps:sync`
+ * creates issues by, issue #14056) must have its `bot` claim row with an issue
+ * number. Not shrink-only — the sweep's verdicts move with the Bot — just
+ * filed. A key no such card carries is reported in the lockfile's table and
+ * owed nothing here.
  *
  * ── Hand-tail markers name their claim (PRD issue #4509) ──
  *
@@ -64,8 +64,9 @@ import {
     computedGapKeys,
     inScopeBotGapKeys,
     rankedCardIds,
-    rankedTargetIds,
+    unplayableActiveIds,
 } from "./lib/gap-kinds";
+import { handWrittenOracleIds } from "./lib/coverage-context";
 import { matchingClusterIssues, signatureMatches } from "./lib/gap-issues";
 import { opGapKey } from "./lib/grammar-gaps";
 import {
@@ -393,7 +394,7 @@ export function renderBotGaps(
     unclaimed: readonly string[]
 ): string {
     if (unclaimed.length === 0)
-        return `✓ gaps: ${inScope} Bot Gap key(s) a ranked Target card carries — every one filed`;
+        return `✓ gaps: ${inScope} Bot Gap key(s) an unplayable active-Target card carries — every one filed`;
     return [
         `… gaps: ${unclaimed.length} of ${inScope} in-scope Bot Gap key(s) have no \`bot\` claim row yet — pending, not red:\n`,
         ...unclaimed.map((key) => `  - ${key}`),
@@ -830,11 +831,17 @@ async function main(): Promise<void> {
     const registry = readTargetRegistry(root);
     const mustCovered = await loadBladeMustCovered();
     const ranked = rankedCardIds(registry, resolveContext(root, lock));
+    // The filer's own creation scope (issue #14056): a findings-only card is
+    // hand-written, so playable, and no Target ranks a key through it.
     const inScope = inScopeBotGapKeys(
         lock.cards,
-        ranked,
+        unplayableActiveIds(
+            registry,
+            resolveContext(root, lock),
+            handWrittenOracleIds()
+        ),
         botMerge.merged,
-        rankedTargetIds(registry),
+        new Set(),
         mustCovered
     );
     const claims = parseClaimRows(allowlist, ALLOWLIST_PATH);
