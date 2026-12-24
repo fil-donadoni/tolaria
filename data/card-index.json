@@ -17084,6 +17084,14 @@
         "firstPrintSet": "kld"
     },
     {
+        "name": "Chandra's Defeat",
+        "scryfallId": "f38c6613-b1f7-4b38-b956-7860d041e593",
+        "oracleId": "a57ad23b-cff3-45e5-98b3-1b20224aaa19",
+        "firstSet": "hou",
+        "firstPrintId": "f38c6613-b1f7-4b38-b956-7860d041e593",
+        "firstPrintSet": "hou"
+    },
+    {
         "name": "Chandra's Emberling",
         "scryfallId": "3a64c5f4-9cfc-4d19-bd99-13d619b1aa9d",
         "oracleId": "d3576617-7867-4c3d-aa31-d6742483465b",
@@ -49600,6 +49608,14 @@
         "firstPrintSet": "ktk",
         "rarity": "uncommon",
         "source": "compiled"
+    },
+    {
+        "name": "Heirloom Epic",
+        "scryfallId": "7839ce48-0175-494a-ab89-9bdfb7a50cb1",
+        "oracleId": "43037ef5-09e8-4881-beff-ed38cf7574c6",
+        "firstSet": "blb",
+        "firstPrintId": "7839ce48-0175-494a-ab89-9bdfb7a50cb1",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Heirs of Stromkirk",
