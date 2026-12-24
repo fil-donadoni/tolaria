@@ -113,9 +113,9 @@ describe("modal triggered ability — refusals", () => {
         refused("When this creature enters, choose one —\n• Draw two cards.");
     });
 
-    it("a head other than enters-this-permanent is not read", () => {
-        refused(`Whenever this creature attacks, choose one —${MODES}`);
-        refused(`Whenever another creature enters, choose one —${MODES}`);
+    it("a head whose trigger factory takes no modes is not read", () => {
+        refused(`At the beginning of your upkeep, choose one —${MODES}`);
+        refused(`When this creature dies, choose one —${MODES}`);
     });
 
     it("the same mode printed twice is refused", () => {
