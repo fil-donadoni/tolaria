@@ -851,7 +851,8 @@ order, never across priorities; a resume or repair follows the same budget (a re
 still precedes a fresh pick when both fit). Each refusal logs
 `host <h>: load <used>/<units> (manual <n>, heavy <y/n>), #<issue> weight <w> — not admitted`;
 a run that admits nothing for load exits 0 and does not count toward
-`idleHours`. `--dry-run` prints each host's budget line.
+`idleHours`. A device issue its host refuses explains only itself: the rest of
+the queue still counts (issue #14282). `--dry-run` prints each host's budget line.
 
 **Passes per machine (issue #12429, ADR 0191 §8).** A host never runs more
 passes than its count, busy runners included: `tolaria.config.json`
