@@ -310,11 +310,6 @@ const REFUSED: readonly (readonly [string, string])[] = [
         "a batched attack declaration narrowed by subtype (Hired Claw)",
         "Whenever you attack with one or more Lizards",
     ],
-    // CR 603.2c — the sacrifice head fires per permanent sacrificed.
-    [
-        "a batched sacrifice (Camellia, the Seedmiser)",
-        "Whenever you sacrifice one or more Foods",
-    ],
     // CR 205.3k — Arcane is a spell type, not a creature type.
     [
         "a spell type in a cast head",

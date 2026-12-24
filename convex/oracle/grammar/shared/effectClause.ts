@@ -6486,16 +6486,25 @@ export function xTargetsSubject(
 }
 
 /**
- * CR 122.1 + CR 400.7 — "each <permanent> that entered this turn", the one sweep
- * a counter put reads. `null` = another subject ("each creature you control"
- * included: a put on an unqualified sweep is its own printed form).
+ * CR 122.1 — the sweeps a counter put reads: "each <permanent> that entered
+ * this turn" (CR 400.7) and "each other <permanent> you control". `null` =
+ * another subject ("each creature you control" included: a put on an
+ * unqualified sweep is its own printed form).
  */
-function enteredThisTurnSweep(
+function counterSweep(
     span: string,
     ctx: unknown
 ): RuleResult<SubjectIR> | null {
     const mass = massSubjectRule.run(span, ctx);
-    if (!mass.ok || mass.value.select.filter?.enteredThisTurn !== true)
+    if (!mass.ok) return null;
+    const { select, targetPlayerControls } = mass.value;
+    // CR 109.5 — "each other <permanent> you control" (Camellia): the
+    // controller's sweep minus the source.
+    const eachOtherYouControl =
+        select.excludeSource === true &&
+        select.controller === "controller" &&
+        targetPlayerControls !== true;
+    if (select.filter?.enteredThisTurn !== true && !eachOtherYouControl)
         return null;
     return ok({ kind: "mass" as const, ...mass.value } as SubjectIR);
 }
@@ -12864,7 +12873,7 @@ function effectSentence(
         if (count === null)
             return fail(`"${counters[1]}" is not a count`, span);
         const subject =
-            enteredThisTurnSweep(counters[3]!, ctx) ??
+            counterSweep(counters[3]!, ctx) ??
             eachOfTargetsSubject(counters[3]!, ctx) ??
             equippedHostSubject(counters[3]!, ctx) ??
             hostSubject(counters[3]!, ctx, EITHER_SITE) ??

@@ -3687,6 +3687,9 @@ export type PendingActivation = {
     manaCost: Record<string, number>;
     /** Land ids tapped during this payment, for rollback on cancel. */
     tappedLandIds: string[];
+    /** CR 701.61a — the deferred cost legs pay a forage: queue FORAGED as
+     *  they are paid. */
+    forage?: boolean;
     /** True iff the ability has a {T} cost — applied at commit. */
     tapSource: boolean;
     /** True iff the ability has a sacrifice cost — applied at commit. */
@@ -4927,6 +4930,9 @@ export type PendingTarget = {
      *  auto-resolve to the most-life affordable split. Used by targeted
      *  Phyrexian spells (Dismember, Gitaxian Probe). */
     phyrexianLifePips?: number;
+    /** CR 701.61a — the half of a `cost.forage` announced with the ability,
+     *  re-applied when its targets are confirmed. */
+    forageHalf?: import("../forage").ForageHalf;
     /** Mode ids chosen at announcement for a modal spell or ability (CR
      *  700.2a, ADR 0094), printed order. Propagated to the stack item. Their
      *  target groups are flattened, instance by instance, into this

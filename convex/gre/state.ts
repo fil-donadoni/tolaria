@@ -70,6 +70,7 @@ import {
     countDomain,
     countGraveyardCardTypes,
 } from "../cards/types";
+import { queueForaged } from "./forage";
 import {
     registerTokenDefinition,
     tokenCostAndColors,
@@ -22866,9 +22867,7 @@ export function buildSpellContext(
         // CR 701.61a — the `forage` Op has performed a half: queue FORAGED
         // so "Whenever you forage" sees it in the next trigger scan.
         noteForaged(playerId: string): void {
-            state.pendingEvents = (state.pendingEvents ?? []).concat([
-                { type: "FORAGED", playerId },
-            ]);
+            queueForaged(state, playerId);
         },
         noteChoice(choiceId: string, values: string[]): void {
             // Persist a value computed in the CURRENT step so a LATER step can

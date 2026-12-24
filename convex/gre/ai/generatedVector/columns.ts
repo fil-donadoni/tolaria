@@ -260,6 +260,7 @@ const ACTIVATION_COST_LEG_PRESENCE: Record<
     mana: true,
     sacrifice: true,
     sacrificeFilter: true,
+    forage: true,
     sacrificeFilterCount: true,
     returnToHandFilter: true,
     exileFilter: true,

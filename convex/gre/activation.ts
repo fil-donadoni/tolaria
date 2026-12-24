@@ -64,6 +64,14 @@ import {
 import { findEscapeCastable } from "./escape";
 import { findHarmonizeCastable } from "./harmonize";
 import { payExertActivationCost } from "./exert";
+import {
+    FORAGE_FOOD_FILTER,
+    chooseForageHalf,
+    flattenForageCost,
+    openForageHalves,
+    queueForaged,
+    type ForageHalf,
+} from "./forage";
 import { armDelayedTriggerOnTap } from "./manaAbilityEffects";
 import { assertExpectedInput } from "./expectedInput";
 import { findFlashbackCastable } from "./flashback";
@@ -757,6 +765,47 @@ export function assertPermanentGiveUpCostAffordable(
     }
 }
 
+/** CR 701.61a — `ability` with a `cost.forage` flattened onto the half this
+ *  payer pays. A Food on their battlefield and three cards in their graveyard
+ *  open the two halves (CR 118.3). Identity for every other ability. */
+export function withForageHalf(
+    state: GameState,
+    ability: ActivatedAbility,
+    player: PlayerState,
+    card: CardInstanceState,
+    announced: ForageHalf | undefined
+): ActivatedAbility {
+    if (!ability.cost.forage) return ability;
+    const half = chooseForageHalf(
+        openForageHalvesFor(state, player, card.id),
+        announced
+    );
+    return { ...ability, cost: flattenForageCost(ability.cost, half) };
+}
+
+/** The half a flattened forage cost pays. */
+function forageHalfOf(cost: ActivatedAbility["cost"]): ForageHalf {
+    return cost.exileFromGraveyard ? "exile" : "sacrifice";
+}
+
+/** CR 118.3 — the halves of a forage cost `player` can pay right now. A source
+ *  in their graveyard is not one of its own three cards. */
+export function openForageHalvesFor(
+    state: GameState,
+    player: PlayerState,
+    sourceId: string
+): ForageHalf[] {
+    return openForageHalves(
+        player.graveyard.filter((c) => c.id !== sourceId).length,
+        player.battlefield.filter((c) =>
+            matchesPermanentFilter(
+                effectivePermanentView(state, c),
+                FORAGE_FOOD_FILTER
+            )
+        ).length
+    );
+}
+
 /** Builds the `pendingActivation` payment descriptor for a non-targeted
  *  activated ability whose costs are deferred (mana not yet covered, or a
  *  choice cost still pending). Single source of truth for the `activateAbility`
@@ -808,6 +857,7 @@ export function buildPendingActivation(opts: {
         tappedLandIds: [],
         tapSource: !!ability.cost.tap,
         sacrificeSource: !!ability.cost.sacrifice,
+        ...(ability.cost.forage ? { forage: true } : {}),
         ...(ability.cost.discardThis ? { discardThisSource: true } : {}),
         // CR 702.29c / 702.29f — carry the "this discard pays a cycling cost"
         // marker to commit, where the ability object is no longer in scope.
@@ -1480,6 +1530,8 @@ function commitPendingActivationNow(
             pa.exileFromGraveyardChoice.destination
         );
     }
+    // CR 701.61a — both forage halves are paid above.
+    if (pa.forage) queueForaged(state, playerId);
     // CR 602.1 / 118.8 — tap the chosen "other" permanents (Hand of Justice).
     // Re-validate each at commit: a pick may have left play or been tapped
     // while mana was being paid. If any pick is no longer a legal payment,
@@ -2124,6 +2176,7 @@ function commitPendingCastNow(
             targetAmounts: pending.targetAmounts,
             kickerPayments: pending.kickerPayments,
             buybackPaid: pending.buybackPaid,
+            additionalCostLegId: pending.additionalCostLegId,
             chosenModeIds: pending.chosenModeIds,
             modeTargetCounts: pending.modeTargetCounts,
             castOffSorceryTiming: pending.castOffSorceryTiming,
@@ -2476,6 +2529,9 @@ export function activateAbilityOnState(
          *  activator pays with 2 life each (the rest with mana). Absent → the
          *  most-life split life covers. Rejected past what life covers. */
         phyrexianLifePips?: number;
+        /** CR 701.61a / 602.2b — which half of a `cost.forage` the activator
+         *  pays. Absent is legal only when one half is open. */
+        forageHalf?: ForageHalf;
     }
 ): void {
     assertGameNotOver(state);
@@ -2566,7 +2622,13 @@ export function activateAbilityOnState(
 
     const resolved = resolveActivatedAbility(card, args.abilityId);
     if (!resolved) throw new Error("Ability not found");
-    const ability = resolved.ability;
+    const ability = withForageHalf(
+        state,
+        resolved.ability,
+        player,
+        card,
+        args.forageHalf
+    );
     // CR 113.6 — the source is in a graveyard: legal only for an ability
     // that opts in via `activateFromGraveyard`, and only its owner may
     // activate it (CR 602.1 — "from YOUR graveyard"). The battlefield
@@ -2980,6 +3042,10 @@ export function activateAbilityOnState(
             ...(targetPhyrexian.lifePips > 0
                 ? { phyrexianLifePips: targetPhyrexian.lifePips }
                 : {}),
+            // CR 701.61a — the announced forage half rides to the commit.
+            ...(ability.cost.forage
+                ? { forageHalf: forageHalfOf(ability.cost) }
+                : {}),
             ...(grantedSourceCardId ? { grantedSourceCardId } : {}),
             ...(grantedAbilityOrigin ? { grantedAbilityOrigin } : {}),
             // Same shared filter builder as the spell-cast path
@@ -3296,6 +3362,8 @@ export function activateAbilityOnState(
     }
     // CR 107.4f — the Phyrexian pips paid with life (2 each).
     payLifeCost(state, player, phyrexianLife);
+    // CR 701.61a — paying a forage cost is foraging.
+    if (ability.cost.forage) queueForaged(state, player.id);
     // CR 606.4 — pay a non-targeted loyalty ability's signed loyalty cost as
     // it goes on the stack (Liliana's "+1", Garruk's "-4"). No-op otherwise.
     payLoyaltyCost(card, ability);

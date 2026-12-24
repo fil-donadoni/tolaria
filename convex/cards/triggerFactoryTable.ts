@@ -571,6 +571,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             scope: { head: "scope" },
             toZone: { head: "toZone" },
             filter: { head: "filter" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
             destroyedBy: { head: "destroyedBy" },
             targetRequirement: TARGET,
             condition: {

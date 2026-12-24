@@ -22,7 +22,9 @@
  * no less unbounded for happening at a cast site instead of an activation one.
  */
 
+import { FORAGE_EXILE_COUNT, FORAGE_FOOD_FILTER } from "../gre/forage";
 import type {
+    ManaCost,
     CardDefinition,
     EffectOp,
     FlashbackCost,
@@ -398,6 +400,35 @@ export function lowerAdditionalCosts(
         }
     }
     return { ok: true, value: costs };
+}
+
+/**
+ * CR 701.61a + 601.2b — "forage or pay {…}" → three announced legs: the two
+ * forage halves and the mana. Three, not two, so each half is a leg the
+ * existing picker, legality gate and Bot enumerator offer or hide on its own
+ * payability (CR 118.3).
+ */
+export function lowerForageOrMana(
+    mana: ManaCost,
+    printed: string
+): AdditionalCosts {
+    return {
+        oneOf: [
+            {
+                id: "forage-exile",
+                label: "Forage: exile three cards from your graveyard",
+                forage: true,
+                exileFromGraveyard: { count: FORAGE_EXILE_COUNT },
+            },
+            {
+                id: "forage-sacrifice",
+                label: "Forage: sacrifice a Food",
+                forage: true,
+                sacrificeFilter: FORAGE_FOOD_FILTER,
+            },
+            { id: "pay-mana", label: `Pay ${printed}`, mana },
+        ],
+    };
 }
 
 /** CR 702.34a — the flashback IR onto `CardDefinition.flashback`. */

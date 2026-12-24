@@ -1,4 +1,5 @@
 import { hasKeywordAbility } from "@convex/gre/hexproofQuality";
+import { openForageHalvesInView } from "~/lib/forage-halves";
 import { activationEvidenceUnpayable } from "@convex/gre/collectEvidence";
 import type {
     CardInstance,
@@ -873,6 +874,31 @@ export function getManaChoiceSacrificeFlags(
         card.controllerId,
         players && toManaBattlefields(players)
     ).map((o) => o.sacrificesSource === true);
+}
+
+/** CR 605.1a — the ability a unified mana-choice index of `card` belongs to;
+ *  undefined for an intrinsic basic-land option. */
+export function manaOptionAbilityId(
+    card: CardInstance,
+    index: number,
+    players?: ReadonlyArray<ManaGatePlayer>
+): string | undefined {
+    const source = getManaTapOptionsDetailed(
+        card as unknown as CardInstanceState,
+        card.controllerId,
+        players && toManaBattlefields(players)
+    )[index]?.source;
+    return source?.kind === "activated" ? source.abilityId : undefined;
+}
+
+/** CR 602.1 / 701.61a — whether `abilityId` of `card` is paid by foraging. */
+export function abilityCostsForage(
+    card: CardInstance,
+    abilityId: string | undefined
+): boolean {
+    return getEffectiveActivatedAbilities(
+        card as unknown as CardInstanceState
+    ).some(({ ability }) => ability.id === abilityId && !!ability.cost.forage);
 }
 
 /** CR 605.3a (issue #12571) — per {@link getManaChoices} entry, what picking it
@@ -2897,6 +2923,7 @@ export function getStackAbilities(
              *  `matchesPermanentFilter` check, `game.ts`, doesn't exclude it
              *  either — Thopter Foundry's "sacrifice a nontoken artifact" can
              *  legally sacrifice itself). */
+            forage?: boolean;
             sacrificeFilter?: PermanentFilter;
             /** CR 602.1 / 118.5 (issue #2398) — how many matching permanents
              *  the cost gives up ("Sacrifice ten nonland permanents", Bolas's
@@ -3136,6 +3163,14 @@ export function getStackAbilities(
             }
             // CR 606.6 — a `-N` cost may not take loyalty below 0.
             if (!loyaltyCostPayable(card, a)) return false;
+        }
+        // CR 701.61a / 118.3 — forage with neither half payable.
+        if (
+            a.cost.forage &&
+            openForageHalvesInView(card.controllerId, card.id, stateView)
+                .length === 0
+        ) {
+            return false;
         }
         // CR 118.3 — "discard the last card you drew this turn" cost
         // (Jandor's Ring) is unpayable when no such card is in hand.

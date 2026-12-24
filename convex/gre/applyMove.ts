@@ -56,6 +56,7 @@
 //     `resolution-choice` as real decisions), so this rides the same
 //     "greedy selector has no live caller" exemption as the note above.
 
+import { flattenForageCost, queueForaged } from "./forage";
 import { findPermanent } from "./lookup";
 import { takeRepeatLoopAccepted } from "./repeatLoopMoves";
 import { respondToShortcutOnState } from "./shortcut";
@@ -376,9 +377,7 @@ export function applyDelveExileForSearch(
  *  submit boundary and `paymentPicks.ts`'s bot realisation), fed the sandbox's
  *  own hand-order preference — so the search charges a legal payment rather
  *  than a summed count. No-op for a card with no `oneOf`; the leg's own
- *  sacrifice/exile shapes are not applied here, matching this file's
- *  pre-existing (and separately tracked) omission of the non-chosen additional
- *  costs — no shipped `oneOf` leg carries one. */
+ *  sacrifice/exile shapes are applied by `applyCastCostPicksForSearch`. */
 export function applyAdditionalCostLegForSearch(
     state: GameState,
     playerId: string,
@@ -402,6 +401,9 @@ export function applyAdditionalCostLegForSearch(
     // separately tracked omission — widening that is not this issue's scope.
     const announcedXDiscard = spec.discard?.count === "X";
     if (!legId && !announcedXDiscard) return;
+    // CR 701.61a — a forage leg is a forage; its sacrifice or exile is paid by
+    // `applyCastCostPicksForSearch`.
+    if (spec.forage) queueForaged(state, playerId);
     // CR 119.4 — the life leg. SBAs run at the end of the cast-spell case.
     if (legId && spec.payLife && spec.payLife > 0)
         payLifeCost(state, player, spec.payLife);
@@ -1108,8 +1110,17 @@ export function applyActivationCostsForSearch(
     // CR 613.1f — the POST-LAYER ability (finding 4): a GRANTED activated
     // ability resolves here exactly as it does at the search's push gate, so
     // the two can never disagree about which ability is being paid for.
-    const ability = effectiveAbilityOf(src, move.abilityId);
-    if (!ability) return false;
+    const printed = effectiveAbilityOf(src, move.abilityId);
+    if (!printed) return false;
+    // CR 701.61a — the move's half, flattened exactly as the mutation does.
+    const ability =
+        printed.cost.forage && move.forageHalf
+            ? {
+                  ...printed,
+                  cost: flattenForageCost(printed.cost, move.forageHalf),
+              }
+            : printed;
+    if (ability.cost.forage) queueForaged(state, playerId);
 
     // AFFORDABILITY FIRST, before a single mutation (issue #1920 review round
     // 2). The three legs below are paid by helpers that THROW when the payer is

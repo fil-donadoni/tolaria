@@ -112,6 +112,7 @@ const FULL_ACTIVATION: Required<PendingActivation> = {
     modeTargetCounts: [0],
     manaCost: { X: 1 },
     tappedLandIds: [],
+    forage: true,
     tapSource: false,
     sacrificeSource: false,
     resolveWithoutStack: false,

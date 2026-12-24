@@ -77,6 +77,7 @@ const LIBRARY_FREE_COST_LEGS: ReadonlySet<string> = new Set([
     "exertThis",
     "exileFromGraveyard",
     "exileThis",
+    "forage",
     "life",
     "mana",
     "removeCounter",

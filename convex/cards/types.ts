@@ -1981,6 +1981,12 @@ export interface ActivatedAbility {
         tap?: boolean;
         mana?: ManaCost;
         sacrifice?: boolean;
+        /** CR 701.61a — "Forage" as a cost: exile three cards from your
+         *  graveyard or sacrifice a Food, the payer's choice of half at
+         *  announcement (CR 602.2b). Flattened onto `exileFromGraveyard` /
+         *  `sacrificeFilter` by `flattenForageCost` (`gre/forage.ts`); never
+         *  declared beside either of those legs. */
+        forage?: boolean;
         /** "Sacrifice a permanent matching <filter>" as an activation cost
          *  (CR 602.1, 118.5). The activating player chooses which matching
          *  permanent to sacrifice while paying the cost; the activation is
@@ -3511,6 +3517,15 @@ export interface AdditionalCostLeg {
     sacrificeFilter?: PermanentFilter;
     /** CR 701.13 — "exile a <filter>" leg. See `additionalCosts.exileFilter`. */
     exileFilter?: PermanentFilter;
+    /** CR 701.13a — "exile N cards from your graveyard" leg. See
+     *  `additionalCosts.exileFromGraveyard`. */
+    exileFromGraveyard?: { count: number };
+    /** CR 701.61a — this leg is one half of "forage". See
+     *  `additionalCosts.forage`. */
+    forage?: boolean;
+    /** CR 601.2f — extra mana joining the total ("forage or pay {B}"). See
+     *  `additionalCosts.mana`. */
+    mana?: ManaCost;
 }
 
 /** The whole `CardDefinition.additionalCosts` spec (CR 601.2f / 118.8), named
@@ -26116,6 +26131,14 @@ export interface CardDefinition {
      *  `targetRequirement`: targets are chosen first (CR 601.2c), then the
      *  additional-cost picker opens (CR 601.2f), then mana is paid. */
     additionalCosts?: {
+        /** CR 701.61a — paying this spell's additional cost is a forage, so it
+         *  queues FORAGED. Set on the `oneOf` leg of each forage half
+         *  (`exileFromGraveyard: {count: 3}` / a Food `sacrificeFilter`). */
+        forage?: boolean;
+        /** CR 601.2f / 118.8 — mana paid in ADDITION to the mana cost, folded
+         *  into the total (`foldAdditionalCostMana`). Declared on a `oneOf`
+         *  leg: a card whose every cast owes it would just print it. */
+        mana?: ManaCost;
         sacrificeFilter?: PermanentFilter;
         /** CR 601.2f / 118.8 (issue #3808) — how MANY permanents matching
          *  `sacrificeFilter` the cost demands ("As an additional cost to cast

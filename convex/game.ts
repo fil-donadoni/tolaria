@@ -1,4 +1,5 @@
 import { concludeEventMembers } from "./limitedEventMemberStore";
+import { queueForaged, type ForageHalf } from "./gre/forage";
 import { scheduleBotSideboarding } from "./botSideboarding";
 import { ConvexError, v, type GenericId, type Infer } from "convex/values";
 import { findOutsideGamePlayable } from "./gre/outsideGame";
@@ -419,6 +420,7 @@ import {
     additionalCostHandLeg,
     additionalCostLegs,
     additionalCostLifePayment,
+    foldAdditionalCostMana,
     canPayAdditionalCostSpec,
     resolveAdditionalCosts,
 } from "./gre/additionalCost";
@@ -742,6 +744,7 @@ import {
     assertGameNotOver,
     assertLoyaltyActivationLegal,
     assertNoPendingChoices,
+    withForageHalf,
     assertPermanentGiveUpCostAffordable,
     assertStaticAdditionalCostAffordable,
     buildPendingActivation,
@@ -1914,7 +1917,9 @@ export function tapSourceIntoPayment(
     player: PlayerState,
     card: CardInstanceState,
     manaChoiceIndex: number | undefined,
-    tappedLandIds: string[]
+    tappedLandIds: string[],
+    /** CR 701.61a — the announced half of a forage mana ability. */
+    forageHalf?: ForageHalf
 ): void {
     // CR 602.5 / 605.1a — an `activation-restriction` static (Cursed Totem)
     // prohibits this source's mana abilities, a sacrifice-only one included
@@ -1977,7 +1982,8 @@ export function tapSourceIntoPayment(
                 card,
                 filterCostAbility.ability,
                 filterCostAbility.ability.id,
-                filterCostAbility.choiceIndex
+                filterCostAbility.choiceIndex,
+                forageHalf
             );
             return;
         }
@@ -2894,7 +2900,9 @@ export function beginNonStackFilterCostActivation(
     abilityId: string,
     /** CR 601.2b — the ABILITY-LOCAL mana choice the activator picked, for a
      *  chooser (Orcish Lumberjack). Omitted for a fixed-output ability. */
-    manaChoiceIndex?: number
+    manaChoiceIndex?: number,
+    /** CR 701.61a — the announced half of a `cost.forage`. */
+    forageHalf?: ForageHalf
 ): void {
     // ONE payment park at a time: the record is a single slot, and clobbering an
     // in-flight activation payment with this one would strand its tapped lands
@@ -2915,6 +2923,9 @@ export function beginNonStackFilterCostActivation(
             throw new Error("Creature has summoning sickness");
         }
     }
+    // CR 701.61a — from here on the ability carries the chosen half's leg,
+    // and `chooseForageHalf` has already refused a half that is not open.
+    ability = withForageHalf(state, ability, player, card, forageHalf);
     // CR 602.1 / 118.3 / 118.5 — the two filter legs, gated on the SAME
     // predicates the stack path uses so neither mutation admits what the other
     // refuses.
@@ -5220,7 +5231,13 @@ export function finalizeTargetSelection(
         if (!card) throw new Error("Ability source not on battlefield");
         const resolved = resolveActivatedAbility(card, abilityId);
         if (!resolved) throw new Error("Ability not found");
-        const ability = resolved.ability;
+        const ability = withForageHalf(
+            state,
+            resolved.ability,
+            player,
+            card,
+            pt.forageHalf
+        );
         // CR 113.6 / 702.29a — the source was found off the battlefield: legal
         // only for an ability that opts into that zone (a stale prompt whose
         // source moved zones between announcement and confirmation is rejected).
@@ -5533,6 +5550,8 @@ export function finalizeTargetSelection(
         }
         // CR 107.4f — the Phyrexian pips paid with life (2 each).
         payLifeCost(state, player, phyrexianLife);
+        // CR 701.61a — paying a forage cost is foraging.
+        if (ability.cost.forage) queueForaged(state, playerId);
         // CR 606.4 — pay a targeted loyalty ability's signed loyalty cost as it
         // goes on the stack (Liliana's "-2"). No-op for a non-loyalty ability.
         payLoyaltyCost(card, ability);
@@ -5845,6 +5864,15 @@ export function finalizeTargetSelection(
     foldKickerCosts(manaCost, cardDef, kickerPayments, chosenX, chosenXColors);
     // CR 702.27a / 601.2f — mirrors the Kicker fold above for Buyback's
     // additional cost.
+    // CR 601.2b / 118.8 — the EFFECTIVE additional cost for this cast: the
+    // declared spec with the caster's chosen `oneOf` leg flattened onto it.
+    // Identity for every card without a disjunction, so each read below is
+    // unchanged for them. Computed ONCE and used at every additional-cost site
+    // in this commit, so no two sites can flatten differently.
+    const effectiveAdditionalCosts = resolveAdditionalCosts(
+        cardDef.additionalCosts,
+        additionalCostLegId
+    );
     foldBuybackCost(manaCost, cardDef, buybackPaid);
     // CR 601.3c / 601.2f — mirrors the two folds above for the
     // conditional-flash surcharge. Composes with an ALTERNATIVE cost the same
@@ -5852,6 +5880,7 @@ export function finalizeTargetSelection(
     // still joins the total, because it buys the TIMING, not the spell.
     // The fold itself lives in `gre/rules.ts`, shared with the Bot's enumerator
     // (`gre/moves.ts`), so the tap plan and the charged total cannot disagree.
+    foldAdditionalCostMana(manaCost, effectiveAdditionalCosts);
     foldFlashSurchargeCost(
         manaCost,
         cardDef.flashSurcharge,
@@ -5913,16 +5942,6 @@ export function finalizeTargetSelection(
         cardInHand,
         player,
         "spell"
-    );
-
-    // CR 601.2b / 118.8 — the EFFECTIVE additional cost for this cast: the
-    // declared spec with the caster's chosen `oneOf` leg flattened onto it.
-    // Identity for every card without a disjunction, so each read below is
-    // unchanged for them. Computed ONCE and used at every additional-cost site
-    // in this commit, so no two sites can flatten differently.
-    const effectiveAdditionalCosts = resolveAdditionalCosts(
-        cardDef.additionalCosts,
-        additionalCostLegId
     );
 
     // CR 601.2b / 118.4 / 119.4 — the card's OWN "pay X life" / "pay N life"
@@ -6321,6 +6340,7 @@ export function finalizeTargetSelection(
                 ...(chosenAltCost?.revealHand ? { revealHand: true } : {}),
             },
             record: {
+                additionalCostLegId,
                 targets,
                 targetAmounts: divideAmounts,
                 kickerPayments,
@@ -7981,6 +8001,7 @@ export const announceCast = mutation({
             // so this is symmetry, not a live repair. (The `foldBuybackCost`
             // asymmetry beside it is pre-existing and left alone here — Buyback
             // and alternative costs likewise never co-occur on a shipped card.)
+            foldAdditionalCostMana(altManaCost, effectiveAdditionalCosts);
             foldFlashSurchargeCost(
                 altManaCost,
                 cardDef.flashSurcharge,
@@ -8343,6 +8364,7 @@ export const announceCast = mutation({
                         : {}),
                 },
                 record: {
+                    additionalCostLegId: args.additionalCostLegId,
                     kickerPayments,
                     ...announcedModeFields(castModeFields),
                     castOffSorceryTiming,
@@ -8417,6 +8439,7 @@ export const announceCast = mutation({
         // Twilight's Call, Saproling Symbiosis — the no-target half of the
         // Invasion cycle). No-op inside the caster's own sorcery window: the
         // {2} is never payable for nothing.
+        foldAdditionalCostMana(manaCost, effectiveAdditionalCosts);
         foldFlashSurchargeCost(
             manaCost,
             cardDef.flashSurcharge,
@@ -8813,6 +8836,7 @@ export const announceCast = mutation({
                         : {}),
                 },
                 record: {
+                    additionalCostLegId: args.additionalCostLegId,
                     kickerPayments,
                     buybackPaid,
                     ...announcedModeFields(castModeFields),
@@ -8906,6 +8930,10 @@ export const tapForPayment = mutation({
             v.object({
                 cardInstanceId: v.string(),
                 manaChoiceIndex: v.optional(v.number()),
+                /** CR 701.61a — the announced half of a forage cost. */
+                forageHalf: v.optional(
+                    v.union(v.literal("exile"), v.literal("sacrifice"))
+                ),
             })
         ),
     },
@@ -8985,7 +9013,8 @@ export const tapForPayment = mutation({
                 player,
                 card,
                 payment.manaChoiceIndex,
-                state.pendingCast.tappedLandIds
+                state.pendingCast.tappedLandIds,
+                payment.forageHalf
             );
             // CR 605.3b (issue #3455) — an entry that opened a filtered
             // give-up cost window owns the rest of this batch: the next entry
@@ -9535,6 +9564,10 @@ export const tapForActivationPayment = mutation({
         playerId: v.string(),
         cardInstanceId: v.string(),
         manaChoiceIndex: v.optional(v.number()),
+        /** CR 701.61a — the announced half of a forage cost. */
+        forageHalf: v.optional(
+            v.union(v.literal("exile"), v.literal("sacrifice"))
+        ),
     },
     handler: async (ctx, args) => {
         // SECURITY (issue #1645 review): seat-addressed mutation — the
@@ -9622,7 +9655,8 @@ export const tapForActivationPayment = mutation({
                 player,
                 card,
                 args.manaChoiceIndex,
-                pa.tappedLandIds
+                pa.tappedLandIds,
+                args.forageHalf
             );
 
             // If the pool now covers pendingActivation, pay mana, apply
@@ -12533,6 +12567,10 @@ export const tapForAttackTax = mutation({
         cardInstanceId: v.string(),
         /** Required for sources with manaChoices (duals, Birds, Black Lotus). */
         manaChoiceIndex: v.optional(v.number()),
+        /** CR 701.61a — the announced half of a forage cost. */
+        forageHalf: v.optional(
+            v.union(v.literal("exile"), v.literal("sacrifice"))
+        ),
     },
     handler: async (ctx, args) => {
         // SECURITY (issue #1645 review): seat-addressed mutation — the
@@ -12583,7 +12621,8 @@ export const tapForAttackTax = mutation({
                 player,
                 card,
                 args.manaChoiceIndex,
-                pending.tappedLandIds
+                pending.tappedLandIds,
+                args.forageHalf
             );
         }
         tryCommitAttackManaTax(state);
@@ -14222,6 +14261,10 @@ export const activateAbility = mutation({
          *  activator pays with 2 life each; absent → the most-life split life
          *  covers. Validated server-side against life (CR 119.4). */
         phyrexianLifePips: v.optional(v.number()),
+        /** CR 701.61a — which half of a forage cost is paid. */
+        forageHalf: v.optional(
+            v.union(v.literal("exile"), v.literal("sacrifice"))
+        ),
     },
     handler: async (ctx, args) => {
         // SECURITY (issue #1645 review): seat-addressed mutation — the
@@ -14246,6 +14289,10 @@ export const tapUntap = mutation({
         playerId: v.string(),
         cardInstanceId: v.string(),
         manaChoiceIndex: v.optional(v.number()),
+        /** CR 701.61a — the announced half of a forage cost. */
+        forageHalf: v.optional(
+            v.union(v.literal("exile"), v.literal("sacrifice"))
+        ),
     },
     handler: async (ctx, args) => {
         // SECURITY (issue #1645 review): seat-addressed mutation — the
@@ -14401,7 +14448,8 @@ export const tapUntap = mutation({
                     card,
                     filterCostAbility.ability,
                     filterCostAbility.ability.id,
-                    filterCostAbility.choiceIndex
+                    filterCostAbility.choiceIndex,
+                    args.forageHalf
                 );
                 await saveGameState(
                     ctx,
@@ -15243,6 +15291,10 @@ export const activateManaAbility = mutation({
         // split). Mirrors the TAP path's `manaChoiceIndex`
         // (`tapSourceIntoPayment` / `tapUntap`).
         manaChoiceIndex: v.optional(v.number()),
+        /** CR 701.61a — the announced half of a forage cost. */
+        forageHalf: v.optional(
+            v.union(v.literal("exile"), v.literal("sacrifice"))
+        ),
         // CR 602.1 / 118.8 (issue #2371) — every permanent the caller is
         // choosing to tap to pay a `cost.tapOtherFilter` component (Urza,
         // Lord High Artificer's "Tap an untapped artifact you control: Add
@@ -15383,7 +15435,8 @@ export const activateManaAbility = mutation({
                 card,
                 ability,
                 args.abilityId,
-                args.manaChoiceIndex
+                args.manaChoiceIndex,
+                args.forageHalf
             );
             await saveGameState(
                 ctx,

@@ -18,6 +18,8 @@
 // boards are capped to a representative bounded sample (see comments at each
 // site) rather than exploding. Caps are documented, never silent.
 
+import { flattenForageCost, type ForageHalf } from "./forage";
+import { openForageHalvesFor } from "./activation";
 import { outsideGamePlaysRemaining, outsideGamePool } from "./outsideGame";
 import { isAlreadySelectedTarget } from "./targetFilters";
 import { activationEvidenceUnpayable } from "./collectEvidence";
@@ -105,6 +107,7 @@ import {
     additionalCostPayXLifeCeiling,
     payableAdditionalCostLegs,
     resolveAdditionalCosts,
+    foldAdditionalCostMana,
 } from "./additionalCost";
 import {
     castAnnouncedTargetGroups,
@@ -754,6 +757,8 @@ export type Move =
           kind: "activate-ability";
           cardInstanceId: string;
           abilityId: string;
+          /** CR 701.61a — the half of a forage cost this activation pays. */
+          forageHalf?: ForageHalf;
           /** CR 700.2 / 602.2b (issue #1341) — the mode(s) of a MODAL
            *  activated ability (Umezawa's Jitte), locked in at announcement.
            *  One move variant per announceable mode combination (ADR 0094,
@@ -4973,6 +4978,14 @@ function enumerateCastMovesFromZone(
             // Buyback's flat extra mana cost. No-op unless this variant's
             // `buybackPaid` axis chose to pay it.
             if (def) foldBuybackCost(normCost, def, buybackPaid);
+            // CR 601.2f — "forage or pay {B}": the announced leg's mana.
+            foldAdditionalCostMana(
+                normCost,
+                resolveAdditionalCosts(
+                    def?.additionalCosts,
+                    additionalCostLegId
+                )
+            );
             // CR 601.3c / 601.2f — the surcharge is an ADDITIONAL cost, so it
             // joins the total BEFORE cost modifiers apply, exactly where
             // `announceCast` / `finalizeTargetSelection` fold it (they call the
@@ -5811,7 +5824,26 @@ function enumerateAbilityMoves(
     // `grantOutrankedByAbilityLoss`) rather than the coarse all-or-nothing
     // this enumerator used to apply on `abilitiesSuppressedBy`: a grant
     // NEWER than the suppression survives, one older does not.
-    const effectiveAbilities = getEffectiveActivatedAbilities(perm);
+    // CR 701.61a — a forage cost is one variant per half the payer can pay,
+    // each flattened so every gate and picker below reads plain legs; no open
+    // half drops the ability (CR 118.3).
+    const effectiveAbilities = getEffectiveActivatedAbilities(perm).flatMap(
+        (
+            entry
+        ): {
+            ability: ActivatedAbility;
+            forageHalf?: ForageHalf;
+        }[] =>
+            entry.ability.cost.forage
+                ? openForageHalvesFor(state, player, perm.id).map((half) => ({
+                      ability: {
+                          ...entry.ability,
+                          cost: flattenForageCost(entry.ability.cost, half),
+                      },
+                      forageHalf: half,
+                  }))
+                : [entry]
+    );
     if (effectiveAbilities.length === 0) return [];
 
     const fromGraveyard = opts?.zone === "graveyard";
@@ -5819,7 +5851,7 @@ function enumerateAbilityMoves(
     const fromExile = opts?.zone === "exile";
     const moves: Move[] = [];
     for (let j = 0; j < effectiveAbilities.length; j++) {
-        const { ability } = effectiveAbilities[j];
+        const { ability, forageHalf } = effectiveAbilities[j];
         // When scanning an opponent's permanent (CR 113.3c / 602.1), only "any
         // player may activate" and "only your opponents may activate" abilities
         // are legal for this player.
@@ -6514,6 +6546,7 @@ function enumerateAbilityMoves(
                             kind: "activate-ability",
                             cardInstanceId: perm.id,
                             abilityId: ability.id,
+                            ...(forageHalf ? { forageHalf } : {}),
                             ...(chosenModeIds ? { chosenModeIds } : {}),
                             ...(modeTargetCounts ? { modeTargetCounts } : {}),
                             ...(chosenX !== undefined ? { chosenX } : {}),

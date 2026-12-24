@@ -57,6 +57,9 @@ import {
 export const ACTIVATION_COST = "activation cost";
 
 export type CostAtomIR =
+    /** CR 701.61a — "Forage": exile three cards from your graveyard or
+     *  sacrifice a Food. Lowers to `cost.forage`. */
+    | { readonly kind: "forage" }
     /** CR 107.5 — the tap symbol: tap the source permanent. */
     | { readonly kind: "tap" }
     | { readonly kind: "mana"; readonly mana: ManaCost }
@@ -364,6 +367,7 @@ const costAtom: Rule<CostAtomIR> = rule<CostAtomIR>(
     "cost atom",
     (span, ctx) => {
         if (span === "{T}") return ok({ kind: "tap" as const });
+        if (span === "Forage") return ok({ kind: "forage" as const });
         const loyalty = span.match(LOYALTY_SYMBOL);
         if (loyalty !== null) {
             // CR 606.2 — only a planeswalker has loyalty abilities.
@@ -677,6 +681,16 @@ export const activationCostRule: Rule<ActivationCostIR> = subGrammar(
                 return fail(`cost atom "${atom.kind}" appears twice`, span);
             seen.add(atom.kind);
         }
+        // CR 701.61a — the chosen half flattens onto the sacrifice or the
+        // graveyard-exile leg (`flattenForageCost`), so neither may be taken.
+        if (
+            seen.has("forage") &&
+            (seen.has("sacrifice-other") || seen.has("exile-from-graveyard"))
+        )
+            return fail(
+                "a forage cost beside a sacrifice or graveyard-exile leg has no encoding",
+                span
+            );
         // CR 606.4 — the loyalty symbol IS the whole cost of a loyalty ability;
         // beside another atom it is a line we have misread.
         if (seen.has("loyalty") && atoms.value.length > 1)
@@ -768,6 +782,9 @@ export function lowerActivationCost(
         switch (atom.kind) {
             case "tap":
                 cost.tap = true;
+                break;
+            case "forage":
+                cost.forage = true;
                 break;
             case "mana":
                 cost.mana = atom.mana;
