@@ -8,8 +8,7 @@
 //     CR 608.2h) and the graveyard return "with an indestructible counter on
 //     it" (CR 122.6 + CR 122.1b).
 //  2. REFUSALS — the printed neighbours the rules must not read.
-//  3. MODE BODIES (issue #11074) — the Season mode bodies past issue #10356's
-//     cap: Season of Weaving compiled whole (its `GOLDEN_FIXTURES` row) with
+//  3. MODE BODIES (issue #11074) — the Season mode bodies past the first cap: Season of Weaving compiled whole (its `GOLDEN_FIXTURES` row) with
 //     the untargeted "Choose <a permanent> you control. Create a token that's
 //     a copy of it." pair (CR 608.2d + CR 707.2) and the distributive sweep
 //     "Return each <permanent> to its owner's hand" (CR 400.3, also Denizen of
