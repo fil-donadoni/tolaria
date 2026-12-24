@@ -65,10 +65,6 @@
             "archetypes": ["storm", "artifacts", "ramp"],
             "reviewed": false
         },
-        "7928bb14-7631-4830-a756-26d1ea832ba2": {
-            "archetypes": ["artifacts"],
-            "reviewed": false
-        },
         "059e8447-6b1c-4651-a734-a8fea2cbf7b2": {
             "archetypes": ["control"],
             "reviewed": false
@@ -111,10 +107,6 @@
         },
         "b5883762-ca0a-4932-8d2a-41a45796a5f8": {
             "archetypes": ["aggro"],
-            "reviewed": false
-        },
-        "ff8086cd-b868-4f4e-823e-2635ad7ebc07": {
-            "archetypes": ["control"],
             "reviewed": false
         },
         "1d7a1357-debd-49b0-9fd5-560d5b3f589e": {
@@ -337,16 +329,8 @@
             "archetypes": ["reanimator"],
             "reviewed": false
         },
-        "94716d24-e8c6-4cd2-a3ac-20cdb929bfd4": {
-            "archetypes": ["reanimator"],
-            "reviewed": false
-        },
         "76c3cad2-1e25-4abe-878d-9194de6fcc27": {
             "archetypes": ["aggro"],
-            "reviewed": false
-        },
-        "e755bbef-bf34-49c0-ae72-d70e3599de52": {
-            "archetypes": ["control", "storm"],
             "reviewed": false
         },
         "a3012af9-621d-4fae-b00d-079a89ae35fe": {
@@ -397,10 +381,6 @@
             "archetypes": ["aggro", "graveyard"],
             "reviewed": false
         },
-        "0e606072-a3aa-4300-ba90-ec92a721fa76": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
         "85a89077-b384-4fca-9d26-7297962c1541": {
             "archetypes": ["artifacts"],
             "reviewed": false
@@ -419,10 +399,6 @@
         },
         "61a28870-cf78-4323-9d82-cee764067764": {
             "archetypes": ["aggro", "artifacts"],
-            "reviewed": false
-        },
-        "ac506c17-adc8-49c6-9d8d-43db7cb1ec9d": {
-            "archetypes": ["control"],
             "reviewed": false
         },
         "891a92d7-9ccf-4de1-8286-aa5254f27ba9": {
@@ -575,10 +551,6 @@
         },
         "3ee3945e-5089-4751-b7b3-5961c39d2a33": {
             "archetypes": ["graveyard"],
-            "reviewed": false
-        },
-        "61f0c6f6-b90d-4eb1-a5db-86e0a3997501": {
-            "archetypes": ["control"],
             "reviewed": false
         },
         "1e0c695d-62f9-4805-9e2f-7032e8464136": {
@@ -745,10 +717,6 @@
             "archetypes": ["control"],
             "reviewed": false
         },
-        "19557351-b65f-4b04-b971-66abdc07000a": {
-            "archetypes": ["aggro", "artifacts"],
-            "reviewed": false
-        },
         "701256d5-1389-48b7-9581-d6037209bd06": {
             "archetypes": ["control"],
             "reviewed": false
@@ -803,10 +771,6 @@
         },
         "0559352e-95c1-403b-bd8f-d0679717cfa2": {
             "archetypes": ["storm"],
-            "reviewed": false
-        },
-        "f1a21287-e244-4960-84fb-c4f6e5c346d9": {
-            "archetypes": ["artifacts", "control"],
             "reviewed": false
         },
         "88bf1ebb-9d85-4b9b-a614-c7f965c0893d": {
@@ -989,10 +953,6 @@
             "archetypes": ["aggro"],
             "reviewed": false
         },
-        "6bcafc2e-cef6-412d-8c5d-1658c3337292": {
-            "archetypes": ["control", "ramp"],
-            "reviewed": false
-        },
         "fab2d8a9-ab4c-4225-a570-22636293c17d": {
             "archetypes": ["control"],
             "reviewed": false
@@ -1003,10 +963,6 @@
         },
         "cbac1d27-15e2-4e2f-82ab-625a16e096cb": {
             "archetypes": ["combo", "artifacts"],
-            "reviewed": false
-        },
-        "522aa72b-2b8c-484c-872b-f082101cee35": {
-            "archetypes": ["control"],
             "reviewed": false
         },
         "1bd3fa8a-6c50-4f7f-9ae3-0810eec5e3db": {
@@ -1037,10 +993,6 @@
             "archetypes": ["aggro", "artifacts"],
             "reviewed": false
         },
-        "975dcfab-0281-4fee-92aa-021ea6c524c7": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
         "3c3ac3dd-35db-447f-8674-37b4680a1ef7": {
             "archetypes": ["control"],
             "reviewed": false
@@ -1067,14 +1019,6 @@
         },
         "02d6d693-f1f3-4317-bcc0-c21fa8490d38": {
             "archetypes": ["control", "graveyard"],
-            "reviewed": false
-        },
-        "98e7bf8f-dba7-4005-8cee-634c9153931d": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
-        "726e8b29-13e9-4138-b6a9-d2a0d8188d1c": {
-            "archetypes": ["combo"],
             "reviewed": false
         },
         "484e80a4-1d5f-4c27-98a8-ee2ef9d6cbdc": {
@@ -1117,10 +1061,6 @@
             "archetypes": ["combo", "artifacts"],
             "reviewed": false
         },
-        "08ffbd51-2bd3-4262-8809-09576ce2b6f5": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
         "9e7fb3c0-5159-4d1f-8490-ce4c9a60f567": {
             "archetypes": ["artifacts", "combo"],
             "reviewed": false
@@ -1135,10 +1075,6 @@
         },
         "777fcc21-2856-4181-8ecd-c272f9769e36": {
             "archetypes": ["control"],
-            "reviewed": false
-        },
-        "6adb7d73-4482-4930-8497-cffd169b57e2": {
-            "archetypes": ["control", "combo"],
             "reviewed": false
         },
         "985bdb0c-ce6c-4506-8163-76f3b2fdf5fb": {
@@ -1209,10 +1145,6 @@
             "archetypes": ["control", "aggro"],
             "reviewed": false
         },
-        "2185c08f-bb4d-49d5-8b6c-c629a48bb61c": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
         "e900c1eb-968b-4046-b824-c167a7a5b682": {
             "archetypes": ["aggro"],
             "reviewed": false
@@ -1265,14 +1197,6 @@
             "archetypes": ["reanimator"],
             "reviewed": false
         },
-        "992bd991-7cfb-459f-bafd-9a44f3c925c5": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
-        "5b3c6d87-9383-450b-bba5-33435b6b0d08": {
-            "archetypes": ["combo"],
-            "reviewed": false
-        },
         "d2124603-d20e-40eb-97f0-a66323397ac2": {
             "archetypes": ["storm", "combo"],
             "reviewed": false
@@ -1310,10 +1234,6 @@
             "reviewed": false
         },
         "e34e33ea-042e-409c-b304-52644ec5b1f5": {
-            "archetypes": ["aggro"],
-            "reviewed": false
-        },
-        "6cc73d16-5ed7-4104-91f6-0997a2080e2e": {
             "archetypes": ["aggro"],
             "reviewed": false
         },
@@ -1357,10 +1277,6 @@
             "archetypes": ["aggro", "graveyard"],
             "reviewed": false
         },
-        "9b0d29a1-7da9-4fb3-8536-8ff8d8acae0b": {
-            "archetypes": ["aggro"],
-            "reviewed": false
-        },
         "3d8ca18d-9099-4f1e-95c1-f04da58a26bd": {
             "archetypes": ["aggro"],
             "reviewed": false
@@ -1381,10 +1297,6 @@
             "archetypes": ["ramp", "reanimator"],
             "reviewed": false
         },
-        "1b832fda-d7c4-4566-884c-2a8b6da15488": {
-            "archetypes": ["graveyard", "storm"],
-            "reviewed": false
-        },
         "865bb1d3-5b7d-40e9-87cc-96be9524a105": {
             "archetypes": ["aggro", "graveyard"],
             "reviewed": false
@@ -1399,10 +1311,6 @@
         },
         "6da09e6a-2965-4855-bd41-41b41ba188fb": {
             "archetypes": ["combo"],
-            "reviewed": false
-        },
-        "39a816b4-39b8-421c-b828-68db901d34b7": {
-            "archetypes": ["aggro"],
             "reviewed": false
         },
         "7b61c9bc-16e8-417f-99e7-8bd83d4666c5": {
@@ -1445,16 +1353,8 @@
             "archetypes": ["aggro"],
             "reviewed": false
         },
-        "820e2f07-f637-4144-b45a-0e1430dcf55e": {
-            "archetypes": ["ramp"],
-            "reviewed": false
-        },
         "8cf33d80-0704-4dc4-8e8d-1dcbcbc35add": {
             "archetypes": ["aggro", "graveyard"],
-            "reviewed": false
-        },
-        "90f33f99-7bc5-42e1-815e-bfb4c2b74107": {
-            "archetypes": ["graveyard", "ramp"],
             "reviewed": false
         },
         "54a3ea87-005e-4985-b2a5-21711d0b71c0": {
@@ -1475,10 +1375,6 @@
         },
         "f9246b68-580f-4f53-883d-7900880e4b0d": {
             "archetypes": ["graveyard"],
-            "reviewed": false
-        },
-        "ee8e9928-d9b2-4570-adb8-44b34115decd": {
-            "archetypes": ["aggro"],
             "reviewed": false
         },
         "73cc6df4-3564-4ace-bf8a-eac3e62d725a": {
@@ -1549,10 +1445,6 @@
             "archetypes": ["combo", "artifacts"],
             "reviewed": false
         },
-        "f4ff6bf9-89a9-4c2a-84a2-d4ceb7168adf": {
-            "archetypes": ["ramp", "artifacts"],
-            "reviewed": false
-        },
         "b0ae94ed-7314-470b-baba-f2f58bbc894a": {
             "archetypes": ["artifacts", "ramp"],
             "reviewed": false
@@ -1617,24 +1509,8 @@
             "archetypes": ["artifacts", "control"],
             "reviewed": false
         },
-        "3b6e5956-f795-451b-bb24-56462d1ced27": {
-            "archetypes": ["aggro", "artifacts"],
-            "reviewed": false
-        },
         "7a7c98b0-d64d-4d0a-b284-1187a8e7095e": {
             "archetypes": ["ramp", "artifacts"],
-            "reviewed": false
-        },
-        "361c2f3b-f04e-446b-a683-9195e238daf0": {
-            "archetypes": ["aggro", "artifacts"],
-            "reviewed": false
-        },
-        "4a0bb5dc-75a6-4bd6-81f8-611197fb0fba": {
-            "archetypes": ["artifacts", "aggro"],
-            "reviewed": false
-        },
-        "6efb6a69-562c-4d95-858d-b067444cfd7e": {
-            "archetypes": ["control", "artifacts"],
             "reviewed": false
         },
         "ed0beb69-8441-4104-9990-81bd82f81f9a": {
@@ -1651,10 +1527,6 @@
         },
         "02aea379-b444-46a3-82f4-3038f698d4f4": {
             "archetypes": ["artifacts", "ramp"],
-            "reviewed": false
-        },
-        "87cc2855-6b14-44dd-a398-7dc2bbae081f": {
-            "archetypes": ["artifacts", "aggro"],
             "reviewed": false
         },
         "5f608efc-0dbc-4cc3-aadd-ed473bfc29ab": {
@@ -1717,16 +1589,8 @@
             "archetypes": ["ramp"],
             "reviewed": false
         },
-        "b9f71c3b-0840-475f-9c17-fdacbc7f3213": {
-            "archetypes": ["aggro", "ramp"],
-            "reviewed": false
-        },
         "e0ef33dd-5f6d-48fa-8ef6-a8092868d50f": {
             "archetypes": ["aggro"],
-            "reviewed": false
-        },
-        "ad8b8518-c09e-4cb7-95b2-08e4e370d89c": {
-            "archetypes": ["graveyard", "ramp"],
             "reviewed": false
         },
         "18ee486e-dc25-4de7-a71f-f11fdf100176": {
@@ -1753,10 +1617,6 @@
             "archetypes": ["ramp", "graveyard"],
             "reviewed": false
         },
-        "fa3b415f-7901-4ab4-84fe-60b90d40ac90": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
         "a15570c0-4210-4959-8584-987ec85f8283": {
             "archetypes": ["graveyard", "ramp"],
             "reviewed": false
@@ -1773,10 +1633,6 @@
             "archetypes": ["control"],
             "reviewed": false
         },
-        "ca4c8b04-66af-4cb3-8003-9088d8344b20": {
-            "archetypes": ["ramp", "control"],
-            "reviewed": false
-        },
         "0da69523-cece-425a-b08a-fb27fac29374": {
             "archetypes": ["aggro"],
             "reviewed": false
@@ -1789,14 +1645,6 @@
             "archetypes": ["aggro", "graveyard"],
             "reviewed": false
         },
-        "5905995b-7a20-4602-a7cc-90aa5089a082": {
-            "archetypes": ["control"],
-            "reviewed": false
-        },
-        "7114ef87-53ff-43e9-864c-9faa455d86ef": {
-            "archetypes": ["aggro"],
-            "reviewed": false
-        },
         "94b67489-5eb0-4406-9bf3-27e50dc632eb": {
             "archetypes": ["combo"],
             "reviewed": false
@@ -1807,10 +1655,6 @@
         },
         "76776b24-a2e1-4590-88e7-8a421baf2fc4": {
             "archetypes": ["graveyard", "control"],
-            "reviewed": false
-        },
-        "db9aa986-ac2a-44bb-a88b-04c5d0d502b2": {
-            "archetypes": ["control", "ramp"],
             "reviewed": false
         },
         "42b8d797-b01d-49cf-9818-d84bba17029d": {
@@ -1938,10 +1782,6 @@
             "reviewed": false
         },
         "fce07335-cc78-4683-b2f0-9c98a06ea1d8": {
-            "archetypes": [],
-            "reviewed": false
-        },
-        "5ceacc7d-d407-4f82-af58-9bdf8426924e": {
             "archetypes": [],
             "reviewed": false
         },
