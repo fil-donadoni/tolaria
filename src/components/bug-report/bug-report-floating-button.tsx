@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "~/lib/utils";
+import { useViewportMode } from "~/hooks/useViewportMode";
 import { bugReportTriggerFloats } from "~/lib/bug-report-requests";
 import BugReportButton from "./bug-report-button";
 
@@ -8,9 +9,11 @@ import BugReportButton from "./bug-report-button";
  * The global floating bug-report trigger, mounted at the router root for every
  * route EXCEPT the board (issue #3419): there the controller surface hosts the
  * trigger, and a free-floating button sat over the play area with no home.
+ * Nor does it render on a phone (issue #12679): there it covered page controls,
+ * and each route's own chrome hosts the entry.
  *
  * Bottom-right, at the exact inset it has always had off the board — 8.5rem up
- * below `md` (clear of the phone lobby's bottom nav), 1rem at `md` and above.
+ * below `md` (now only a narrow non-phone window), 1rem at `md` and above.
  * Those used to be spelled through the controller bar/strip seams, whose CSS
  * variables are never set on a route with no controller, so the fallbacks were
  * the whole value. `z-dev-overlay` (not `z-sheet`) keeps it strictly below any
@@ -21,7 +24,8 @@ export default function BugReportFloatingButton() {
     const pathname = useRouterState({
         select: (state) => state.location.pathname,
     });
-    if (!bugReportTriggerFloats(pathname)) return null;
+    const viewport = useViewportMode();
+    if (!bugReportTriggerFloats(pathname, viewport)) return null;
     return (
         <BugReportButton
             className={cn(

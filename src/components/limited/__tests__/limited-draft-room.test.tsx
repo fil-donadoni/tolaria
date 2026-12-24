@@ -380,3 +380,21 @@ describe("LimitedDraftRoom — OrientationHint mount (issue #2594, round-3 revie
         ).toBeFalsy();
     });
 });
+
+// Issue #12679: this page renders no Draft Room bar, whose overflow hosts the
+// phone's bug-report entry, and nothing floats on a phone.
+describe("LimitedDraftRoom — a missing event (issue #12679)", () => {
+    it.each([
+        ["portrait", 1],
+        ["landscape-compact", 1],
+        ["desktop", 0],
+    ] as const)("in %s hosts %i bug-report entries", (mode, count) => {
+        viewportMode = mode;
+        eventMock.mockReturnValue(null);
+        render(<LimitedDraftRoom eventId={"event-1" as never} />);
+        expect(screen.getByText(/no longer exists/)).toBeTruthy();
+        expect(
+            screen.queryAllByRole("button", { name: "Report a bug" })
+        ).toHaveLength(count);
+    });
+});

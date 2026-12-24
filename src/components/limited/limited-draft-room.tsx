@@ -10,6 +10,8 @@ import {
     useLimitedEventMutations,
 } from "~/hooks/useLimitedEvent";
 import { useViewportMode } from "~/hooks/useViewportMode";
+import BugReportButton from "~/components/bug-report/bug-report-button";
+import { buttonVariants } from "~/components/ui/button";
 import { limitedEventName } from "~/lib/limitedEventName";
 import { cn } from "~/lib/utils";
 import { PanelHeader, PanelBody } from "~/components/ui/panel";
@@ -135,6 +137,16 @@ export default function LimitedDraftRoom({
                             </Link>
                         }
                     />
+                    {/* No Draft Room bar here, so no overflow to host it. */}
+                    {viewport !== "desktop" && (
+                        <BugReportButton
+                            className={buttonVariants({
+                                variant: "secondary",
+                                size: "icon-large",
+                                className: "mt-3",
+                            })}
+                        />
+                    )}
                 </PanelBody>
             </LimitedEventPageFrame>
         );
