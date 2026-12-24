@@ -7,9 +7,9 @@
 ## Does a ruling on such a position enter the exam?
 
 Yes, with nothing to add to `verdicts:exam`. A dry run read the real Verdict
-Store, added pretend rulings on two rendered positions in memory, in the shape
+Store, added pretend rulings on 20 rendered positions in memory, in the shape
 `verdicts:submit` stores (explicit attestation, game id, decision number), and
-let the exam step plan: both came out in `examIds`, and no weight moved.
+let the exam step plan: all 20 came out in `examIds`, and no weight moved.
 Nothing was written.
 
 Two things stand between a played game and that door:
@@ -23,6 +23,15 @@ Two things stand between a played game and that door:
   Verdict the lock does not name on the one exam there is. The second, sealed exam
   agreed on 2026-12-24 needs a mark the lock carries before any ruling meant
   for it is submitted.
+
+## What the games yield
+
+14 of the 83 games were played, drawn by pool, at 100 iterations and at most
+900 CPU seconds each. 12 ended; two long control and combo games hit the
+limit. 20 positions were drawn from the 12, at most two a game: 8 where the
+Bot activated, 8 where it cast, one each of `pass`, `land-drop`,
+`declare-attackers` and `declare-blockers`. All 20 rebuilt. The owner's file
+hides the Bot's move, and no model was asked.
 
 ## The exam already has 51 Verdicts waiting
 
