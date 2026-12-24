@@ -3465,8 +3465,8 @@ function coloredCostLeftover(
             hybridPips
         );
     let leftover = cover();
-    // Issue #14529 — CR 605.1a: a permanent's free and costed mana abilities are
-    // alternatives, so the cost is payable if ANY choice of them covers it.
+    // Issue #14529 — a permanent's free and costed mana abilities (CR 605.1a)
+    // share one {T}, so the cost is payable if ANY choice of them covers it.
     if (opts.state) {
         const sets = costedManaUpgradeSets(
             costedManaUpgradeCandidates(

@@ -354,7 +354,7 @@ function producibleManaUnitsWithDebt(
     // A free option beside a costed one (Shimmering Grotto's "{T}: Add {C}" and
     // "{1},{T}: Add one mana of any color"): the costed colours must not merge
     // into the free option's slot, or they would be spent without the funder.
-    // The two are alternatives (one tap, CR 605.1a), so a census reads one side:
+    // Both are mana abilities (CR 605.1a) on one {T}, so a census reads one side:
     // the free one, or — `preferCosted` — the costed one.
     const hasFree = optionDebts.some((d) => d === 0);
     if (preferCosted) {
