@@ -4,7 +4,12 @@
 // legs queue FORAGED; the mana leg does not.
 
 import { describe, expect, it } from "vitest";
-import { announceCast, selectCastExileCost } from "../game";
+import {
+    announceCast,
+    selectActivationExileCost,
+    selectCastExileCost,
+    tapUntap,
+} from "../game";
 import { registerTokenDefinition } from "../cards";
 import {
     makeInstance,
@@ -70,6 +75,31 @@ registerTokenDefinition({
             oracleText: "Whenever you forage, you gain 2 life.",
             head: { kind: "foraged", scope: "you" },
             effects: [{ op: "gainLife", player: "controller", amount: 2 }],
+        },
+    ],
+} satisfies CardDefinition);
+
+// Two mana abilities: the forage one is NOT the source's first.
+const MANA_SOURCE = "test-forage-second-mana-ability";
+registerTokenDefinition({
+    id: MANA_SOURCE,
+    name: "Test Two Mana Abilities",
+    rarity: "common",
+    types: ["Artifact"],
+    activatedAbilities: [
+        {
+            id: "test-plain-mana",
+            oracleText: "{T}: Add {G}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { G: 1 },
+        },
+        {
+            id: "test-forage-mana-choice",
+            oracleText: "{T}, Forage: Add {U}{U} or {R}{R}.",
+            cost: { tap: true, forage: true },
+            useStack: false,
+            manaChoices: [{ U: 2 }, { R: 2 }],
         },
     ],
 } satisfies CardDefinition);
@@ -178,4 +208,50 @@ describe("forage or pay {B} (CR 601.2b)", () => {
         ]);
         expect(foraged(state)).toBe(true);
     });
+});
+
+describe("forage as the cost of a second mana ability (CR 605.1a)", () => {
+    it.each(["sacrifice", "exile"] as const)(
+        "the %s half adds the chosen mana",
+        async (forageHalf) => {
+            const initial = position(3);
+            initial.players[0].manaPool = {};
+            initial.players[0].battlefield.push(
+                makeInstance(MANA_SOURCE, {
+                    id: "rock",
+                    zone: "battlefield",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                })
+            );
+            const harness = makeMutationCtx("p1", [gameStateSeed(initial)]);
+            const base = { gameId: GAME_ID, playerId: "p1" };
+            await runMutation(
+                tapUntap as unknown as Handler<never, void>,
+                harness.ctx,
+                {
+                    ...base,
+                    cardInstanceId: "rock",
+                    // 0 = {G}, 1 = {U}{U}, 2 = {R}{R}
+                    manaChoiceIndex: 2,
+                    forageHalf,
+                } as never
+            );
+            if (forageHalf === "exile") {
+                await runMutation(
+                    selectActivationExileCost as unknown as Handler<
+                        never,
+                        void
+                    >,
+                    harness.ctx,
+                    {
+                        ...base,
+                        graveyardOwnerId: "p1",
+                        cardInstanceIds: ["gy0", "gy1", "gy2"],
+                    } as never
+                );
+            }
+            expect(harness.state().players[0].manaPool.R).toBe(2);
+        }
+    );
 });

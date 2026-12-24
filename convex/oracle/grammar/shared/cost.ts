@@ -685,7 +685,10 @@ export const activationCostRule: Rule<ActivationCostIR> = subGrammar(
         // graveyard-exile leg (`flattenForageCost`), so neither may be taken.
         if (
             seen.has("forage") &&
-            (seen.has("sacrifice-other") || seen.has("exile-from-graveyard"))
+            (seen.has("sacrifice-other") ||
+                seen.has("exile-from-graveyard") ||
+                seen.has("exile-x-from-graveyard") ||
+                seen.has("collect-evidence"))
         )
             return fail(
                 "a forage cost beside a sacrifice or graveyard-exile leg has no encoding",

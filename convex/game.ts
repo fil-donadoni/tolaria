@@ -2824,12 +2824,18 @@ function inlineManaAbilityOutput(
         ability.getManaChoices ||
         ability.manaColorSource
     ) {
-        const choices = getEffectiveManaChoices(
-            card,
-            player.id,
-            manaTapBattlefields(state),
-            state.continuousEffects
-        );
+        // CR 605.1a — THIS ability's printed list: the effective-choices
+        // resolver reads the source's first mana ability only, which on
+        // "{T}: Add {G}." + "{T}, Forage: …" is the wrong one.
+        const choices =
+            ability.getManaChoices || ability.manaColorSource
+                ? getEffectiveManaChoices(
+                      card,
+                      player.id,
+                      manaTapBattlefields(state),
+                      state.continuousEffects
+                  )
+                : ability.manaChoices;
         if (!choices) return undefined;
         if (choiceIndex === undefined) {
             throw new Error("Must choose a mana color");
@@ -5862,8 +5868,6 @@ export function finalizeTargetSelection(
     // this is a no-op for a plain alt-cost cast. Folded BEFORE cost modifiers so
     // reductions/increases apply to the total (CR 601.2f).
     foldKickerCosts(manaCost, cardDef, kickerPayments, chosenX, chosenXColors);
-    // CR 702.27a / 601.2f — mirrors the Kicker fold above for Buyback's
-    // additional cost.
     // CR 601.2b / 118.8 — the EFFECTIVE additional cost for this cast: the
     // declared spec with the caster's chosen `oneOf` leg flattened onto it.
     // Identity for every card without a disjunction, so each read below is
@@ -5873,6 +5877,9 @@ export function finalizeTargetSelection(
         cardDef.additionalCosts,
         additionalCostLegId
     );
+    foldAdditionalCostMana(manaCost, effectiveAdditionalCosts);
+    // CR 702.27a / 601.2f — mirrors the Kicker fold above for Buyback's
+    // additional cost.
     foldBuybackCost(manaCost, cardDef, buybackPaid);
     // CR 601.3c / 601.2f — mirrors the two folds above for the
     // conditional-flash surcharge. Composes with an ALTERNATIVE cost the same
@@ -5880,7 +5887,6 @@ export function finalizeTargetSelection(
     // still joins the total, because it buys the TIMING, not the spell.
     // The fold itself lives in `gre/rules.ts`, shared with the Bot's enumerator
     // (`gre/moves.ts`), so the tap plan and the charged total cannot disagree.
-    foldAdditionalCostMana(manaCost, effectiveAdditionalCosts);
     foldFlashSurchargeCost(
         manaCost,
         cardDef.flashSurcharge,

@@ -24157,8 +24157,8 @@ export type EffectOp =
      *  (REQUIRED) is a BOOLEAN binding, true only once the player foraged —
      *  the evidence "If you do" and "When you do" read (CR 118.12, 603.12).
      *
-     *  Not here: forage as an activation or additional COST (Thornvault
-     *  Forager, Feed the Cycle) — a cost surface, refused by the grammar. */
+     *  Not here: forage as an activation or additional COST — that is
+     *  `ActivatedAbility.cost.forage` / an `additionalCosts.oneOf` leg. */
     | {
           op: "forage";
           /** The forager; omitted = the resolving controller. */
