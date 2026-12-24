@@ -944,12 +944,26 @@ export type FrameIR =
       }
     | {
           /**
-           * CR 707.2 + CR 111.1 — "create a token that's a copy of <object>":
-           * the controller creates a token whose copiable values are the
-           * named object's. The object is the source only ("this creature").
+           * CR 707.2 + CR 111.1 — "create a token that's a copy of <object>"
+           * / "create N tokens that are copies of <object>": the controller
+           * creates tokens whose copiable values are the named object's. The
+           * object is the source ("this creature"), ONE announced target, or
+           * the creature an earlier sentence put onto the battlefield ("that
+           * creature").
            */
           readonly frame: "copyToken";
           readonly source: SubjectIR;
+          /** CR 107.3 — absent: one token; a printed count or the spell's
+           *  announced X. */
+          readonly count?:
+              | { readonly kind: "fixed"; readonly value: number }
+              | { readonly kind: "announced-x" };
+          /** CR 707.9b — "except it's N/N": the copy's base power and
+           *  toughness override the copied values. */
+          readonly except?: {
+              readonly power: number;
+              readonly toughness: number;
+          };
       }
     | {
           /**
@@ -1352,6 +1366,12 @@ export type GateConditionIR =
           readonly subtypes: readonly string[];
       }
     /**
+     * CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>":
+     * the creature the sentence before put onto the battlefield lacks the
+     * legendary supertype, read as it exists after it arrived (CR 400.7).
+     */
+    | { readonly kind: "that-creature-not-legendary" }
+    /**
      * CR 608.2c + CR 110.2 — "If you control that creature, <effect>": the
      * ONE creature target an earlier sentence announced is on the battlefield
      * under the controller's control as the ability resolves. Read by the
@@ -1580,7 +1600,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "copyToken",
-        opens: /^create a token that's a copy of /i,
+        opens: /^[cC]reate (?:a token that's a copy|(?:X|[a-z]+) tokens that are copies) of /,
     },
     {
         name: "becomeCopy",
@@ -1733,7 +1753,10 @@ const PLAYER_AND_PERMANENTS_KEYWORD =
  *  this turn. */
 const SPELL_COUNTER_IMMUNITY =
     "spells you control can't be countered this turn";
-const COPY_TOKEN_OPENER = "create a token that's a copy of ";
+/** CR 707.2 + CR 707.9b — the copy-token clause, whole: a count, the copied
+ *  object, and the one "except" form read ("it's N/N"). */
+const COPY_TOKEN =
+    /^create (?:a token that's a copy|(X|[a-z]+) tokens that are copies) of (.+?)(?:, except it's (\d+)\/(\d+))?$/;
 /** CR 707.2 — "<recipient> becomes a copy of <source>[ <duration>]". */
 const BECOME_COPY =
     /^(.+?) becomes a copy of (.+?)(?: (until end of turn|until your next turn))?$/;
@@ -3830,19 +3853,54 @@ function readMember(
         };
     }
     if (opensFrame("copyToken", lower)) {
-        const objectSpan = lower.slice(COPY_TOKEN_OPENER.length);
+        const copy = lower.match(COPY_TOKEN);
+        if (copy === null)
+            return { refused: `"${member}" is not a token copy clause` };
+        // CR 107.3 — "X tokens" is the spell's announced X; a printed number
+        // word is a fixed count of two or more ("a token" is the singular).
+        let count: Extract<FrameIR, { frame: "copyToken" }>["count"];
+        if (copy[1] === "X") count = { kind: "announced-x" };
+        else if (copy[1] !== undefined) {
+            const value = readNumberWord(copy[1]);
+            if (value === null || value < 2)
+                return { refused: `"${copy[1]}" is not a count of tokens` };
+            count = { kind: "fixed", value };
+        }
+        const objectSpan = copy[2]!;
         const subject = subjectRule.run(objectSpan, ctx);
         if (!subject.ok) return { refused: subject.reason, failure: subject };
-        // CR 707.2 — only the source is read: an announced target or the
-        // site's creature needs a whole-card fixture no card compiles to yet
-        // (Schema Thief, Necroduality), and a pronoun, a card or a sweep is
+        // CR 707.2 + CR 608.2h — the source, ONE announced target (never
+        // "another", a group or a player), or the creature an earlier
+        // sentence put onto the battlefield. A pronoun, a card or a sweep is
         // another copy effect (Populate, Clone Legion's for-each).
-        if (subject.value.kind !== "self")
+        const source = subject.value;
+        const readable =
+            source.kind === "self" ||
+            (source.kind === "that-creature" && source.pronoun !== true) ||
+            (source.kind === "target" &&
+                source.another !== true &&
+                (source.requirement.count ?? 1) === 1 &&
+                source.requirement.type !== "player");
+        if (!readable)
             return {
-                refused: `"${objectSpan}" is not an object a token copy is read from — only the source is`,
+                refused: `"${objectSpan}" is not an object a token copy is read from — only the source, one target or that creature is`,
             };
         return {
-            frames: [{ frame: "copyToken", source: subject.value }],
+            frames: [
+                {
+                    frame: "copyToken",
+                    source,
+                    ...(count === undefined ? {} : { count }),
+                    ...(copy[3] === undefined
+                        ? {}
+                        : {
+                              except: {
+                                  power: Number(copy[3]),
+                                  toughness: Number(copy[4]),
+                              },
+                          }),
+                },
+            ],
             referent,
         };
     }
@@ -4195,6 +4253,10 @@ const IF_THAT_CREATURE_HAD_POWER =
 const IF_THAT_CREATURE_IS =
     /^If that creature is (an?) ((?:[^\s,]+, )+or [^\s,]+), (.+)$/;
 
+/** CR 608.2c + CR 205.4a — "If that creature isn't legendary, <effect>". */
+const IF_THAT_CREATURE_NOT_LEGENDARY =
+    /^If that creature isn(?:'|’)t legendary, (.+)$/;
+
 /**
  * CR 608.2c — the leading-gate Composition Rule: "If you control a Rabbit,
  * scry 2." The condition is checked as the spell resolves, and the sentence
@@ -4220,6 +4282,15 @@ export function leadingGateSentenceRule(
             return gatedBody(
                 { kind: "cast-not-from-hand" },
                 notFromHand[1]!,
+                inner,
+                span,
+                ctx
+            );
+        const notLegendary = span.match(IF_THAT_CREATURE_NOT_LEGENDARY);
+        if (notLegendary !== null)
+            return gatedBody(
+                { kind: "that-creature-not-legendary" },
+                notLegendary[1]!,
                 inner,
                 span,
                 ctx

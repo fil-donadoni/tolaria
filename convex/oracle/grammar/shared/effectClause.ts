@@ -2138,11 +2138,12 @@ export type EffectSentenceIR =
           readonly kind: "delayed-removal";
           readonly verb: "exile" | "sacrifice";
           /**
-           * CR 608.2h — the sentence printed "that creature", not "it": the
-           * object an earlier sentence put onto the battlefield must be a
-           * creature, and the trigger's shown text keeps the printed words.
+           * CR 608.2h — the sentence printed "that creature" or "that token",
+           * not "it": the object an earlier sentence put onto the battlefield
+           * must be a creature (a token, CR 111.1), and the trigger's shown
+           * text keeps the printed words.
            */
-          readonly printedThatCreature?: true;
+          readonly printed?: "that creature" | "that token";
       }
     | {
           /**
@@ -7138,6 +7139,12 @@ const EXACT_PAIR_CLAUSE =
     /^(?:destroy two target .+|return two target .+ to your hand)$/;
 const GIFT_NOT_PROMISED = /^If the gift wasn(?:'|’)t promised, (.+)$/;
 const GIFT_PROMISED_ADDS = "If the gift was promised, ";
+/** CR 702.174k + CR 608.2c — the additive clause whose promise is joined to
+ *  a second condition by "and": "Then if the gift was promised and that
+ *  creature isn't legendary, <effect>". The second condition is read as the
+ *  leading gate of the same effect. */
+const GIFT_PROMISED_AND =
+    /^(?:Then i|I)f the gift was promised and ([^,]+), (.+)$/;
 /** CR 702.174b — the additive clause with its condition printed last:
  *  "Put a +1/+1 counter on the creature you control if the gift was
  *  promised." */
@@ -7181,6 +7188,27 @@ function withoutAlso(clause: string): string {
  */
 export function giftSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
     return rule(`gift ${inner.label}`, (span, ctx) => {
+        const conjoined = span.match(GIFT_PROMISED_AND);
+        if (conjoined !== null) {
+            const gated = inner.run(
+                `If ${conjoined[1]!}, ${conjoined[2]!}`,
+                ctx
+            );
+            if (!gated.ok) return gated;
+            if (gated.value.role !== "effect")
+                return fail(
+                    `a gift condition gates an effect, not a ${gated.value.role}`,
+                    span
+                );
+            return ok({
+                role: "effect" as const,
+                effect: {
+                    kind: "kicked" as const,
+                    kicked: { kind: "gift" as const },
+                    effect: gated.value.effect,
+                },
+            });
+        }
         const replaces = span.startsWith(GIFT_PROMISED_INSTEAD);
         const unpromised = span.match(GIFT_NOT_PROMISED);
         const trailing = span.match(GIFT_PROMISED_TRAILING);
@@ -8099,11 +8127,12 @@ const EXILE_THEN_RETURN =
     /^Exile (.+), then return (?:it|that card) to the battlefield under its owner(?:'|’)s control$/;
 /**
  * CR 603.7a — "Exile it at the beginning of the next end step" / "Sacrifice it
- * …" / "Sacrifice that creature …" (Through the Breach). "Exile that creature
- * …" has no fixture and stays refused.
+ * …" / "Sacrifice that creature …" (Through the Breach) / "Exile that token …"
+ * (Stormsplitter). "Exile that creature …" and "Sacrifice that token …" have
+ * no fixture and stay refused.
  */
 const DELAYED_REMOVAL_NEXT_END_STEP =
-    /^(Exile it|Sacrifice it|Sacrifice (that creature)) at the beginning of the next end step$/;
+    /^(Exile it|Sacrifice it|Sacrifice (that creature)|Exile (that token)) at the beginning of the next end step$/;
 /** CR 201.4a — "Choose a card name" and its two printed restrictions. */
 /** CR 201.4 + CR 701.20a — the Cursed Scroll sentence, whole. */
 const NAME_THEN_REVEAL_RANDOM =
@@ -9044,8 +9073,10 @@ const MELD_ABILITY =
 const SPELLS_COST_LESS_THIS_TURN =
     /^(.+ spells) you cast this turn cost \{(\d+)\} less to cast$/;
 
-/** CR 613.1f — "<group> gain <keyword> until end of turn". */
-const MASS_GAIN_KEYWORD = /^(.+) gain ([a-z]+) (until end of turn)$/;
+/** CR 613.1f + CR 611.2a — "<group> gain <keyword> until end of turn" /
+ *  "… until your next turn", the two durations the single grant reads. */
+const MASS_GAIN_KEYWORD =
+    /^(.+) gain ([a-z]+) (until end of turn|until your next turn)$/;
 
 const MASS_GAIN_PROTECTION_CHOSEN_COLOR =
     /^(.+) gain protection from the chosen color (until .+)$/;
@@ -11229,8 +11260,10 @@ function effectSentence(
                 ? ("exile" as const)
                 : ("sacrifice" as const),
             ...(delayedRemoval[2] !== undefined
-                ? { printedThatCreature: true as const }
-                : {}),
+                ? { printed: "that creature" as const }
+                : delayedRemoval[3] !== undefined
+                  ? { printed: "that token" as const }
+                  : {}),
         } satisfies EffectSentenceIR);
     }
 
