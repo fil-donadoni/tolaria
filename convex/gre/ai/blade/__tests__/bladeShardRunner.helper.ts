@@ -77,7 +77,7 @@ const VARIANT = resolveBladeVariant(VARIANT_NAME);
 // `must` floor of a Playbook reading. Without a variant that weighs it the
 // proposal is read and never steers.
 // BLADE_PLAYBOOK_CALIBRATION=<calibration.json> gives the proposals their
-// pull off the store's fitted curve (issue #12048); with none they pull nothing.
+// pull off the store's fitted curve; with none they pull nothing.
 // BLADE_PLAYBOOK_POLICY=<dir> hands the Playbook the Policy the
 // private export wrote in <dir>: the Brain + Policy `must` floor, read under
 //   BLADE_VARIANT=playbook-policy-weight-1|2|4
