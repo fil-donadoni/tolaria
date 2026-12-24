@@ -9055,6 +9055,9 @@ interface SweepCardSpec {
     readonly color?: string;
     readonly ability?: string;
     readonly manaValue?: number;
+    /** CR 400.7 — `true` seats a card stamped as entered on the scenario's
+     *  turn, `false` one that entered earlier (`enteredThisTurn` clause). */
+    readonly enteredThisTurn?: boolean;
 }
 
 /** A seat's part in the sweep: a `member` shows the body's outcome, a
@@ -9207,7 +9210,11 @@ const SWEEP_FILTER_KEYS: ReadonlySet<string> = new Set([
     "excludeSubtype",
     "excludeAbility",
     "manaValueAtMost",
+    "enteredThisTurn",
 ]);
+/** The turn the canned scenario's state runs on, which a seeded card's
+ *  `enteredOnTurn` stamp is compared with (CR 400.7). */
+const SWEEP_SCENARIO_TURN = 1;
 /** The Ops a sweep's assertions stay independent of: neither reads or moves a
  *  seeded permanent, a life total or a hand. */
 const SWEEP_COMPANION_OPS: ReadonlySet<string> = new Set([
@@ -9475,12 +9482,18 @@ function outcomeReadableOn(
 /** Members and bystanders for a filter: one member per listed alternative (a
  *  `type` / `subtype` list is an OR), one bystander per clause it violates.
  *  Null for a clause this reader does not name, so it can never pass unread. */
-function sweepFilterSpecs(filter: EffectCardFilter | undefined): {
+function sweepFilterSpecs(
+    filter: EffectCardFilter | undefined,
+    battlefield = false
+): {
     members: SweepCardSpec[];
     bystanders: SweepCardSpec[];
 } | null {
     const f = filter ?? {};
     if (!Object.keys(f).every((key) => SWEEP_FILTER_KEYS.has(key))) return null;
+    // CR 400.7 — an entry stamp is read off a battlefield permanent: a
+    // graveyard or library sweep has none to seed.
+    if (f.enteredThisTurn !== undefined && !battlefield) return null;
     if (typeof f.subtype === "object" && !Array.isArray(f.subtype)) return null;
     if (
         f.color !== undefined &&
@@ -9536,6 +9549,9 @@ function sweepFilterSpecs(filter: EffectCardFilter | undefined): {
         subtypes: [subtypes[0] ?? otherSubtype],
         ...(memberColor === undefined ? {} : { color: memberColor }),
         ...(ceiling === undefined ? {} : { manaValue: ceiling }),
+        ...(f.enteredThisTurn === undefined
+            ? {}
+            : { enteredThisTurn: f.enteredThisTurn }),
     };
 
     const bystanders: SweepCardSpec[] = [
@@ -9568,6 +9584,10 @@ function sweepFilterSpecs(filter: EffectCardFilter | undefined): {
         bystanders.push({ ...base, ability: f.excludeAbility });
     if (ceiling !== undefined)
         bystanders.push({ ...base, manaValue: ceiling + 1 });
+    // CR 400.7 — the opposite entry stamp, every other clause satisfied: only
+    // the entry clause tells this bystander from a member.
+    if (f.enteredThisTurn !== undefined)
+        bystanders.push({ ...base, enteredThisTurn: !f.enteredThisTurn });
 
     return {
         members: [base].concat(
@@ -9652,7 +9672,7 @@ function sweepSelector(select: ForEachOp["select"]): SweepSelector | null {
         "excludeTargets",
     ];
     if (!holdsOnlyKeys(select, allowed)) return null;
-    const specs = sweepFilterSpecs(select.filter);
+    const specs = sweepFilterSpecs(select.filter, true);
     const seats = sweepControllerSeats(select.controller);
     if (specs === null || seats === null) return null;
     return { set: "permanents", specs, seats };
@@ -10496,6 +10516,9 @@ function seedSweep(
                 ownerId: seat.owner,
                 zone: inGraveyard ? "graveyard" : "battlefield",
                 isTapped: plan.outcome.kind === "untap",
+                ...(seat.spec.enteredThisTurn === true
+                    ? { enteredOnTurn: SWEEP_SCENARIO_TURN }
+                    : {}),
             })
         );
     });
