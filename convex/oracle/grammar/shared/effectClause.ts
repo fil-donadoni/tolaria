@@ -767,7 +767,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "shuffle-hand-redraw",
     "shuffle-own-graveyard-into-library",
     "search-target-library",
-    "upgrade-if",
+    "upgrade-if-controls",
 ] as const;
 
 /** CR 705.1 — one outcome of a coin flip: the clause AS PRINTED (the reveal
@@ -2672,7 +2672,7 @@ export type EffectSentenceIR =
            * both colours satisfies both ("a blue permanent and a black
            * permanent" — a blue-black permanent is each of those).
            */
-          readonly kind: "upgrade-if";
+          readonly kind: "upgrade-if-controls";
           readonly conditions: readonly UpgradeConditionIR[];
           readonly base: EffectSentenceIR;
           readonly upgraded: EffectSentenceIR;
@@ -3269,7 +3269,7 @@ export type SentenceIR =
     | { readonly role: "search-pile-shuffle" }
     /**
      * CR 608.2c — "If <condition>, <effect> instead": the replacement half of
-     * an `upgrade-if`, folded onto the effect in
+     * an `upgrade-if-controls`, folded onto the effect in
      * front of it by `assembleSentences`. `body` is the replacement clause
      * WITHOUT "instead"; it is read against that effect, whose referents it
      * reuses ("that creature", an elided damage recipient).
@@ -5362,7 +5362,7 @@ export function assembleSentences(
             if (typeof upgraded === "string")
                 return { ok: false, reason: upgraded };
             effects[effects.length - 1] = {
-                kind: "upgrade-if",
+                kind: "upgrade-if-controls",
                 conditions: sentence.conditions,
                 base: previous,
                 upgraded,
@@ -9796,7 +9796,7 @@ export const addManaInsteadIfRule: Rule<SentenceIR> = rule<SentenceIR>(
  * wider reach when kicked), and a damage sweep over the identical recipient
  * sets (a larger amount when kicked). A replacement of another verb, or of a
  * single target, would have to say which object it keeps — the
- * `upgrade-if` machinery for that shape does not apply here, so the
+ * `upgrade-if-controls` machinery for that shape does not apply here, so the
  * pair is refused rather than lowered to a guess.
  */
 function foldKickedInstead(

@@ -1753,7 +1753,7 @@ export class TargetSlots {
 /**
  * CR 601.2c — the SAME announced targets, read a second time.
  *
- * An `upgrade-if` lowers its base effect and its upgraded twin, and
+ * An `upgrade-if-controls` lowers its base effect and its upgraded twin, and
  * both name the one target the ability announced. The twin is lowered through
  * these slots: each allocation must be the requirement the base allocated at
  * that position, and gets the base's index back — never a second slot.
@@ -5227,7 +5227,7 @@ function lowerSentenceBody(
                     : []),
             ]);
         }
-        case "upgrade-if":
+        case "upgrade-if-controls":
             return lowerUpgrade(sentence, walk, site);
         case "mill": {
             // CR 701.17a — the top cards of the player's library go to their
@@ -9771,7 +9771,7 @@ function lowerExiledCreatureCards(
  * (`validateEffectScript`), so a bind inside it is legal in both.
  */
 function lowerUpgrade(
-    sentence: Extract<EffectSentenceIR, { kind: "upgrade-if" }>,
+    sentence: Extract<EffectSentenceIR, { kind: "upgrade-if-controls" }>,
     walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp[]> {
