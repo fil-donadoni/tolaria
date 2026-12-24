@@ -16,6 +16,7 @@ import type { GameState } from "../../../../gre/state";
 import { getDefinition } from "../../../index";
 import { preloadDefinitions } from "../../../registry";
 import { portentOfCalamity } from "../blue.cards";
+import { validateEffectScript } from "../../../../gre/effects/validate";
 
 preloadDefinitions([portentOfCalamity()]);
 const portent = getDefinition("8599e2dd-9164-4da3-814f-adccef3b9497");
@@ -60,6 +61,10 @@ function portentOnStack(
 const ids = (cards: { id: string }[]) => cards.map((c) => c.id).sort();
 
 describe("Portent of Calamity — exile one per type, free cast at four+, rest to hand", () => {
+    it("passes the Effect Script validator (the exiled set is a public-zone binding)", () => {
+        expect(validateEffectScript(portentOfCalamity())).toEqual([]);
+    });
+
     it("fewer than four exiled: no cast offered, exiled cards go to hand, the rest to the graveyard", () => {
         const state = portentOnStack(5, [
             { id: "bear1", defId: grizzlyBears.id },

@@ -10738,6 +10738,21 @@ function checkOpListRefs(
             );
             publicZoneBindingZones.set(entry.bindAll, "exile");
         }
+        // CR 400.2 — `revealAndCategorize { keepTo: "exile", bind }` puts the
+        // kept cards in the player's exile, an open zone: its `bind` is a
+        // public-zone set ("cast a spell from among the exiled cards").
+        if (
+            entry.op === "revealAndCategorize" &&
+            entry.keepTo === "exile" &&
+            typeof entry.bind === "string" &&
+            newlyDeclared.has(entry.bind)
+        ) {
+            publicZoneBindings.set(
+                entry.bind,
+                JSON.stringify(entry.player ?? null)
+            );
+            publicZoneBindingZones.set(entry.bind, "exile");
+        }
         // CR 400.2 — a `moveZone` of a bound picks set into a graveyard or
         // exile makes THAT binding a public-zone set: the cards it names now
         // sit in `player`'s copy of the destination ("exiles a card at random
