@@ -228,6 +228,10 @@ bun run playbook:rebuild -- --store <store>/entries.jsonl --out <new>/rebuilt.js
 bun run playbook:export -- --out <new>/entries.jsonl --store <new>/rebuilt.jsonl --variants none
 ```
 
+An entry that records the deciding seat's decklist is rebuilt with that seat's
+real library: the list minus its cards elsewhere, as the live Bot reads it
+(issue #13934). One that records none keeps the builder's filler basics.
+
 The first command keeps each entry's id, judgement and place in the file,
 stamps the catalogue it was rebuilt under, and leaves out, by name and
 reason, an entry whose position no longer rebuilds (a candidate the engine no
