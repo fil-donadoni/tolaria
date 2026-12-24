@@ -5871,6 +5871,23 @@ export function assembleSentences(
             isLoneFrame(sentence.effect, "chooseNewTargetsForCopy")
         ) {
             const previous = effects[effects.length - 1];
+            if (
+                previous !== undefined &&
+                previous.kind === undefined &&
+                isLoneFrame(previous, "copyNextCast")
+            ) {
+                const frame = previous.frames[0]!;
+                if (
+                    frame.frame === "copyNextCast" &&
+                    frame.newTargets === undefined
+                ) {
+                    effects[effects.length - 1] = {
+                        ...previous,
+                        frames: [{ ...frame, newTargets: true }],
+                    };
+                    continue;
+                }
+            }
             const copy =
                 previous !== undefined &&
                 previous.kind === undefined &&

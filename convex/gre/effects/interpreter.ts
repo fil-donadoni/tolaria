@@ -9131,7 +9131,10 @@ export const OP_EXECUTORS: {
     // new targets for the copy. Skipped (CR 608.2b) when the target already
     // left the stack.
     copySpell(ctx, op) {
-        const target = resolveTargetRef(ctx, op.target);
+        const target =
+            "ref" in op.target
+                ? resolveStackObjectRef(ctx, op.target)
+                : resolveTargetRef(ctx, op.target);
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "spell") return;
         const copyId = ctx.copyStackItem(target.id);

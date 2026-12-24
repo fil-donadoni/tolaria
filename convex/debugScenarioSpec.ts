@@ -3971,6 +3971,7 @@ const DELAYED_TIMING_SET: Record<DelayedTriggerTiming, true> = {
     "this-turn-watched-creature-deals-combat-damage": true,
     "this-turn-watched-creature-attacks-monarch": true,
     "this-turn-you-attack": true,
+    "this-turn-next-instant-sorcery-cast": true,
     "this-turn-damage-prevented-this-way": true,
 };
 

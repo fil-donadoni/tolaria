@@ -25,8 +25,8 @@ import { OTTER_TOKEN } from "../../sharedTokens";
 // not cast, so it triggers nothing; CR 707.10c — new targets are offered.
 // Skipped when the spell already left the stack (CR 608.2b).
 // protocol card: the copied spell is the TRIGGERING spell, named by the cast
-// event, and no Effect Script ref reaches it (`copySpell` takes an announced
-// target slot, and slot 0 here is the opponent); same primitives as Fork.
+// event; written before `copySpell` took `$event.spell`; same primitives as
+// Fork.
 // hand-tail: Whenever you cast a spell, if it's the first instant spell, the first sorcery spell, or the first Otter spell other than Alania you've cast this turn, you may have target opponent draw a card. If you do, copy that spell. You may choose new targets for the copy. (#13480)
 export const alaniaDivergentStorm = defineCard(() => ({
     id: "436d6a84-4cea-4ca7-94aa-9d08280652af", // BLB 204
