@@ -9480,6 +9480,16 @@
         "source": "compiled"
     },
     {
+        "name": "Betrayer's Bargain",
+        "scryfallId": "7956ae00-8f0c-48f0-8110-19ff53863876",
+        "oracleId": "bfb3d862-d92d-4a4f-9a22-671b55d954fd",
+        "firstSet": "dsk",
+        "firstPrintId": "7956ae00-8f0c-48f0-8110-19ff53863876",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bewilder",
         "scryfallId": "7be63098-6446-4e64-85b0-9af914f5e075",
         "oracleId": "7cc945ed-d0aa-4b1a-a94d-656e03b6b5d3",
@@ -30995,6 +31005,16 @@
         "firstPrintId": "a0fae55a-6edd-42ea-b909-ccc39a64a0ed",
         "firstPrintSet": "thb",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Eaten Alive",
+        "scryfallId": "e7975a3c-570a-4bff-a60d-d274f758b93f",
+        "oracleId": "d437ecc2-2fd3-4ad3-b23e-217f55e58dae",
+        "firstSet": "mid",
+        "firstPrintId": "e7975a3c-570a-4bff-a60d-d274f758b93f",
+        "firstPrintSet": "mid",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -60035,6 +60055,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lash of the Balrog",
+        "scryfallId": "812fee97-e145-4458-b495-bc6ad227335b",
+        "oracleId": "66499407-3ad2-464b-bbfe-95d860f53616",
+        "firstSet": "ltr",
+        "firstPrintId": "812fee97-e145-4458-b495-bc6ad227335b",
+        "firstPrintSet": "ltr",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Lash of the Whip",
         "scryfallId": "ba32cf1f-375c-4cc5-9963-c4f9510e3b39",
         "oracleId": "e2ac369a-f6d4-4b58-8695-a7c5b906e999",
@@ -61242,6 +61272,16 @@
         "firstPrintId": "6518d0c5-58ee-4089-bf19-5030d4319681",
         "firstPrintSet": "apc",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Lightning Axe",
+        "scryfallId": "1b748290-04b0-48a9-81aa-ab43182cf339",
+        "oracleId": "81b90905-fbc0-426a-a084-c3300533abb4",
+        "firstSet": "tsp",
+        "firstPrintId": "1b748290-04b0-48a9-81aa-ab43182cf339",
+        "firstPrintSet": "tsp",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -80931,6 +80971,16 @@
         "source": "compiled"
     },
     {
+        "name": "Pumpkin Bombardment",
+        "scryfallId": "a268ad73-9a1f-47d9-9a85-a4669a769c3d",
+        "oracleId": "37827e84-9f5f-49ed-b939-0cf80dac82e7",
+        "firstSet": "spm",
+        "firstPrintId": "a268ad73-9a1f-47d9-9a85-a4669a769c3d",
+        "firstPrintSet": "spm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Puncture Blast",
         "scryfallId": "3bf90b4d-98cf-4953-b6ae-c41d21ab559b",
         "oracleId": "e296581d-01ac-43bf-898c-2edb4c81bcbe",
@@ -95791,6 +95841,16 @@
         "firstPrintSet": "m10"
     },
     {
+        "name": "Silence the Echo",
+        "scryfallId": "f1d274db-751b-4414-a38d-762198168e91",
+        "oracleId": "43654381-c55c-4d6d-abfd-12932ceb5a4a",
+        "firstSet": "fra",
+        "firstPrintId": "f1d274db-751b-4414-a38d-762198168e91",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Silent Artisan",
         "scryfallId": "dce5647d-1546-4eff-a2a2-9e9ef26db533",
         "oracleId": "2298eb28-425d-4e87-990b-6bc0ef9bcfda",
@@ -100109,6 +100169,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spark Harvest",
+        "scryfallId": "2013a138-f8e2-4a67-91e8-759288d985a7",
+        "oracleId": "25756e33-25e5-4976-8cce-a39fa2c4b007",
+        "firstSet": "war",
+        "firstPrintId": "2013a138-f8e2-4a67-91e8-759288d985a7",
+        "firstPrintSet": "war",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Spark Jolt",
         "scryfallId": "6ee479c2-a115-450b-bc2e-b03d23b82f2d",
         "oracleId": "f24634f3-49aa-4362-8faa-93598b9324d9",
@@ -103528,6 +103598,16 @@
         "firstPrintId": "0cb84193-9648-46e5-a34d-c12cc3f1d7f2",
         "firstPrintSet": "akh",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Stir Up Trouble",
+        "scryfallId": "fd145e3a-c889-4390-accb-863dbcc845ce",
+        "oracleId": "dda607bd-f419-4b7f-b052-a5ce6ce22bfe",
+        "firstSet": "hob",
+        "firstPrintId": "fd145e3a-c889-4390-accb-863dbcc845ce",
+        "firstPrintSet": "hob",
+        "rarity": "common",
         "source": "compiled"
     },
     {
