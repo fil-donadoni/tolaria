@@ -11,7 +11,7 @@
 // line per game (`{game}`) and per position (`{position}`) the moment the
 // game ends, so a run that dies keeps every game it finished.
 //
-// `playbook:synthetic paired` (issue #12396) spawns it with
+// `playbook:synthetic paired` spawns it with
 // `PLAYBOOK_PAIRED_ARM` set: each game is then played in that arm
 // (`playPairedGame`), the focus deck `PLAYBOOK_PAIRED_FOCUS`; the `with` arm
 // answers from the store `PLAYBOOK_PAIRED_STORE` under its calibration
@@ -19,7 +19,7 @@
 // #13712), under the Playbook Policy in that directory. It writes one `{paired}` line per game and
 // one `{position}` line per moved decision that lowered.
 //
-// `PLAYBOOK_SYNTHETIC_SIDE=exam` (issue #13801) plays exam-side games instead,
+// `PLAYBOOK_SYNTHETIC_SIDE=exam` plays exam-side games instead,
 // and only those: positions for the owner to rule, never for the Playbook.
 import {
     appendFileSync,
