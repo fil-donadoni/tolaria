@@ -31,14 +31,17 @@ function deck(index: number): SyntheticDeck {
 }
 
 /** The first seed whose game falls on `side`. */
-function gameOnSide(side: "playbook" | "exam"): SyntheticGameSpec {
+function gameOnSide(
+    side: "playbook" | "exam",
+    iterations = 20
+): SyntheticGameSpec {
     for (let seed = 1; ; seed++) {
         const spec: SyntheticGameSpec = {
             pool: "classic",
             deckA: deck(0),
             deckB: deck(1),
             seed,
-            iterations: 20,
+            iterations,
         };
         if (playbookSideOfGame(syntheticGameIdOf(spec)) === side) return spec;
     }
@@ -54,6 +57,20 @@ describe("Synthetic Verdict positions (issue #11346)", () => {
             decisions: 0,
             positions: [],
         });
+    });
+
+    it("plays an exam-side game for the exam, and only such a game (issue #13801)", () => {
+        const outcome = playSyntheticGame(gameOnSide("exam", 1), "exam");
+        expect(outcome.side).toBe("exam");
+        expect(outcome.reason).not.toBe("exam-side");
+        expect(outcome.decisions).toBeGreaterThan(0);
+        for (const p of outcome.positions) {
+            expect(playbookSideOfGame(p.gameId)).toBe("exam");
+        }
+        // The exam never takes a game the Playbook may hold.
+        expect(() => playSyntheticGame(gameOnSide("playbook"), "exam")).toThrow(
+            /playbook side/
+        );
     });
 
     it("names a game by pool, decks, seed and budget alone", () => {
