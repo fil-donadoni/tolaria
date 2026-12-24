@@ -14855,21 +14855,10 @@ function branchPredicateHolds(
         const answer = scenario.mayPayAnswers?.[read.binding];
         return answer === undefined ? null : answer !== read.negated;
     }
-    const targetRead = targetTypeSubtypeRead(predicate);
-    if (targetRead !== undefined) {
-        const id = scenario.targetPermanentIds[targetRead.slot];
-        const card = scenario.state.players
-            .flatMap((p) => p.battlefield)
-            .find((c) => c.id === id);
-        // The branch-operand scenario seeds no announced target of its own:
-        // the canned target is a generic filler of the announced type, which
-        // carries no subtype of its own, so the subtype test reads false.
-        if (card === undefined) return false;
-        return (
-            card.types.includes(targetRead.type as never) &&
-            card.subtypes.includes(targetRead.subtype)
-        );
-    }
+    // The branch-operand scenario seeds no announced target of its own: the
+    // canned target is a generic filler of the announced type, which carries
+    // no subtype, so "that permanent is a <subtype> <type>" reads false.
+    if (targetTypeSubtypeRead(predicate) !== undefined) return false;
     if ("targetIsAnother" in predicate) {
         // CR 702.165a — "another" permanent: the announced target is a
         // permanent other than the source. The canned target is a filler on
