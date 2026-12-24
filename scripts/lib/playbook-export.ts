@@ -241,6 +241,7 @@ export type PlaybookExportCalibration = {
 export type DesignatedExportCounts = {
     records: number;
     exam: number;
+    sealed: number;
     unmoderated: number;
     rejected: number;
     admitted: number;
@@ -266,7 +267,7 @@ export function formatPlaybookExport(
     } else {
         const lowered = summary.designated ?? { entries: 0, refusals: [] };
         lines.push(
-            `  designated records ${designated.records}: exam side ${designated.exam}, unmoderated ${designated.unmoderated}, rejected ${designated.rejected}, admitted ${designated.admitted}${designated.unreadable > 0 ? `; ${designated.unreadable} unreadable` : ""}`,
+            `  designated records ${designated.records}: exam side ${designated.exam}, sealed games ${designated.sealed}, unmoderated ${designated.unmoderated}, rejected ${designated.rejected}, admitted ${designated.admitted}${designated.unreadable > 0 ? `; ${designated.unreadable} unreadable` : ""}`,
             `  designated-player entries ${lowered.entries}, refused ${lowered.refusals.length}`,
             ...lowered.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`)
         );

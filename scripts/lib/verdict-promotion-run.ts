@@ -221,7 +221,7 @@ export function promotionRefusal(root: string): string | null {
             ? `${PROTOTYPE_GATE_MARKER_PATH} is not committed`
             : markerProblem(text);
     if (why === null) return null;
-    return `refused — the Prototype gate (PRD issue #10849, ADR 0186 Decision 7) is not read: ${why}. The Playbook's first reading on the exam missed (ADR 0187 Amendment III), so the marker waits for one that passes. Until it is, player Verdicts are the exam and a Promotion would hand them to the fit. Put new Verdicts on the exam side with \`bun run verdicts:exam\`; nothing read, nothing written`;
+    return `refused — the Prototype gate (PRD issue #10849, ADR 0186 Decision 7) is not read: ${why}. The Playbook's first reading on the exam missed (ADR 0187 Amendment III), so the marker waits for one that passes. Until it is, player Verdicts are the exam and a Promotion would hand them to the fit. Seal new Verdicts with \`bun run verdicts:seal\` (\`bun run verdicts:exam\` on a lock that holds no Sealed Exam); nothing read, nothing written`;
 }
 
 function markerProblem(text: string): string | null {
@@ -330,13 +330,40 @@ export async function runVerdictsExam(
         cacheDir: ports.cacheDir,
         store: () => ports.reader,
     });
-    const path = join(ports.root, VERDICT_LOCK_PATH);
-    writeFileSync(`${path}.${process.pid}.partial`, output.lockText);
-    renameSync(`${path}.${process.pid}.partial`, path);
+    writeLock(ports.root, output.lockText);
     return {
         text: `${output.text}\n\n${PICK_AGREEMENT_POINTER}`,
         wrote: true,
     };
+}
+
+/** The lock, staged in full before it lands. */
+function writeLock(root: string, lockText: string): void {
+    const path = join(root, VERDICT_LOCK_PATH);
+    writeFileSync(`${path}.${process.pid}.partial`, lockText);
+    renameSync(`${path}.${process.pid}.partial`, path);
+}
+
+/**
+ * `bun run verdicts:seal` (issue #13801): every Verdict the exam step would
+ * take is named in the lock's `sealedIds` instead. The corpus does not change,
+ * so there is no pack to write and no deploy key to hold: the reader key and
+ * the lock file are all it touches.
+ */
+export async function runVerdictsSeal(
+    ports: VerdictsValidatePorts
+): Promise<VerdictsExamOutcome> {
+    const output = await ports.engineStep(
+        await snapshotVerdictStore(ports.reader, ports.root, "seal")
+    );
+    if (output.mode !== "seal") {
+        throw new Error(
+            `the engine step answered "${output.mode}", not a seal`
+        );
+    }
+    if (output.noop) return { text: output.text, wrote: false };
+    writeLock(ports.root, output.lockText);
+    return { text: output.text, wrote: true };
 }
 
 /** The report's last line after a write (issue #8698): the held-out number

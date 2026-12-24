@@ -722,7 +722,8 @@ REPORTED, never auto-filed under `stretch`. Not to be confused with
 reads: a promoted Verdict teaches the evaluation, an admitted one binds the
 gate. Until the Prototype gate is read (ADR 0186 Decision 7, PRD issue
 #10849), `verdicts:promote` refuses to run. New Verdicts go to the exam side
-with `bun run verdicts:exam` instead, and no weight moves.
+with `bun run verdicts:exam` instead, and no weight moves; once the lock holds a
+Sealed Exam (`GLOSSARY.md`), they go there with `bun run verdicts:seal`.
 
 <a id="player-verdict"></a>**Verdict (a player's)** — one player's answer to
 one decision the Bot faced: the position, every legal candidate, the right

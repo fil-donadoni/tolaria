@@ -432,6 +432,28 @@ describe("verdicts:exam — the engine step (issue #10851)", () => {
         expect(again).toMatchObject({ mode: "exam", noop: true });
     });
 
+    it("seals instead, on the same store: only sealedIds moves, and the exam step then has nothing new (issue #13801)", async () => {
+        const { promoted, flippedId, snapshot } = await promotedThenFlipped();
+        const step = async (mode: "seal" | "exam", lock: string) =>
+            runVerdictPromotionStep(
+                {
+                    mode,
+                    lock,
+                    evalWeightsSource: promoted.evalWeightsSource,
+                    ...(await snapshot()),
+                },
+                []
+            );
+        const out = await step("seal", promoted.lockText);
+        if (out.mode !== "seal" || out.noop) throw new Error("expected a seal");
+        expect(parseVerdictLock(out.lockText)).toEqual({
+            ...parseVerdictLock(promoted.lockText),
+            sealedIds: [flippedId],
+        });
+        expect(await step("seal", out.lockText)).toMatchObject({ noop: true });
+        expect(await step("exam", out.lockText)).toMatchObject({ noop: true });
+    });
+
     // The committed weights are base-owned derived state (`derive:sync`
     // refits them after a merge), and the fit reads them on paths that never
     // take the fit base, so a refit moves the next fit (issue #13849). The

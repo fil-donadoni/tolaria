@@ -755,8 +755,12 @@ The one step that widens the **Verdict Lock**: every **Verdict** in the **Verdic
 _Avoid_: Import, sync, publish, approval
 
 **Exam Side**:
-The **Verdicts** the **Verdict Lock** holds out by rule rather than by their content: the **Weight Fit** never reads them, and **Held-out Agreement** always counts them. While the Prototype gate is unread, every player **Verdict** the lock did not name goes there. Nothing ever leaves it for the fit side, and the two halves of a **Minimal Pair** are on it together or not at all. Of every source the **Playbook** draws on, one game in five is on it whole — a game is never split, because two decisions a turn apart are near-copies.
+The **Verdicts** the **Verdict Lock** holds out by rule rather than by their content: the **Weight Fit** never reads them, and **Held-out Agreement** always counts them. While the Prototype gate is unread, every player **Verdict** the lock did not name goes there, or to the **Sealed Exam** once one exists. Nothing ever leaves it for the fit side, and the two halves of a **Minimal Pair** are on it together or not at all. Of every source the **Playbook** draws on, one game in five is on it whole — a game is never split, because two decisions a turn apart are near-copies.
 _Avoid_: Test set, quarantine, holdout list
+
+**Sealed Exam**:
+The **Verdicts** the **Verdict Lock** names apart from its corpus, kept for a second exam that nothing reads until it is opened on purpose. The **Exam Side** has been read many times, and choices were made on it; this one has not. No **Weight Fit**, **Playbook** or **Held-out Agreement** sees a sealed Verdict, and no decision of a game it was judged in enters the **Playbook**. While one exists, a new player **Verdict** goes here, never on the **Exam Side**.
+_Avoid_: Second exam side, hidden test set, private exam
 
 **Contested Position**:
 A decision about which people who GAVE a judgement disagree: two or more **Verdicts** on the same position with different answers. Every one of them is quarantined — kept out of the **Verdict Lock** until a human looks at the board and resolves it — because averaging them would teach the **Evaluation** a preference no player holds, and fitting both would make the **Weight Fit** report the disagreement as a missing term. Testers who agree are one **Verdict**, counted, never contested. Only judgements a person gave can contest; a move merely chosen in play cannot. Counted per corpus and per tester: a rising count says the question is asked badly, not that testers are careless.

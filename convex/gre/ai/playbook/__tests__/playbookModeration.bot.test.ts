@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../../blade/registry";
 import { verdictFromScenario } from "../../verdicts/registrySource";
-import { createMemoryVerdictStore } from "../../../../verdictStoreMemory";
 import {
     designatedDecisionBytes,
     designatedDecisionObjectName,
@@ -16,6 +15,7 @@ import {
     type DesignatedDecision,
 } from "../designated";
 import { designatedEntryOf } from "../designatedEntry";
+import type { PlaybookEntry } from "../types";
 import {
     MODERATION_PROMPT_VERSION,
     NO_MODEL,
@@ -27,7 +27,10 @@ import {
     selectAdmittedDesignated,
     type DesignatedRuling,
 } from "../moderation";
+import { sealedGamesOf, withoutSealedGames } from "../sealedGames";
 import { playbookSideOfGame } from "../split";
+import { putAttestation, putVerdict } from "../../../../verdictStore";
+import { createMemoryVerdictStore } from "../../../../verdictStoreMemory";
 
 const SOURCE = "happy-otter-123:u1";
 
@@ -185,7 +188,8 @@ describe("no designated record becomes an entry without an admitting ruling", ()
         ]);
         const selection = selectAdmittedDesignated(
             [admitted, rejected, unmoderated, exam],
-            rulings
+            rulings,
+            new Set()
         );
         expect(selection.admitted.map((a) => a.record.id)).toEqual([
             admitted.id,
@@ -196,6 +200,63 @@ describe("no designated record becomes an entry without an admitting ruling", ()
             unmoderated: 1,
             rejected: 1,
         });
+    });
+});
+
+describe("a game with a sealed Verdict feeds nothing to the Playbook (issue #13801)", () => {
+    it("reads the sealed Verdicts' games off their attestations, and no other", async () => {
+        const store = createMemoryVerdictStore();
+        const attest = async (turn: number, gameId?: string) => {
+            const { verdictId } = await putVerdict(store, {
+                spec: { cards: [], phase: "PRECOMBAT_MAIN", turn },
+                seat: "me",
+                candidates: [
+                    { key: '{"kind":"pass"}', description: "pass" },
+                    { key: '{"kind":"cast-spell"}', description: "cast" },
+                ],
+                answer: { kind: "right", rightIndexes: [1] },
+            });
+            await putAttestation(store, {
+                verdictId,
+                author: "prod-a:alice",
+                sourceAxis: "explicit",
+                ...(gameId === undefined ? {} : { gameId }),
+            });
+            return verdictId;
+        };
+        const sealed = await attest(1, "game-sealed");
+        const quiz = await attest(2);
+        await attest(3, "game-open");
+        expect(await sealedGamesOf(store, [sealed, quiz])).toEqual(
+            new Set(["game-sealed"])
+        );
+        expect(await sealedGamesOf(store, undefined)).toEqual(new Set());
+    });
+
+    it("leaves out an admitted record of that game, on the Playbook side as it is", () => {
+        const record = recordIn(gameOnSide("playbook"));
+        const rulings = new Map([[record.id, rulingOf(record)]]);
+        expect(
+            selectAdmittedDesignated([record], rulings, new Set()).admitted
+        ).toHaveLength(1);
+        expect(
+            selectAdmittedDesignated(
+                [record],
+                rulings,
+                new Set([record.gameId])
+            )
+        ).toMatchObject({ admitted: [], sealed: 1, exam: 0 });
+    });
+
+    it("leaves its entries out of an older store file, and keeps an entry no game names", () => {
+        const entry = (gameId?: string) =>
+            ({
+                ...(gameId === undefined ? {} : { game: { gameId } }),
+            }) as PlaybookEntry;
+        const [sealed, open, quiz] = [entry("g1"), entry("g2"), entry()];
+        expect(
+            withoutSealedGames([sealed, open, quiz], new Set(["g1"]))
+        ).toEqual({ kept: [open, quiz], left: [sealed] });
     });
 });
 

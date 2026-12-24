@@ -93,6 +93,12 @@ export type VerdictLock = {
      *  and is named nowhere else here, so no exam tool counts it. Absent when
      *  nothing was ever corrected, so an older lock keeps its exact bytes. */
     corrections?: Record<string, ExamCorrection>;
+    /** The Sealed Exam (issue #13801): Verdicts set aside for a second exam,
+     *  sorted. NEVER in `verdictIds`, so they are in no pack and no corpus:
+     *  the fit, the Playbook export and every agreement count are blind to
+     *  them by construction, not by a filter each must remember. Absent when
+     *  nothing is sealed, so an older lock keeps its exact bytes. */
+    sealedIds?: string[];
 };
 
 /** One exam Verdict's correction, as the lock records it. */
@@ -158,6 +164,7 @@ function checkVerdictLock(lock: VerdictLock): void {
     }
     checkExamIds(lock.examIds, seen);
     checkCorrections(lock.corrections, new Set(lock.examIds ?? []), seen);
+    checkSealedIds(lock.sealedIds, seen);
     if (lock.readings === undefined) return;
     if (!isJsonObject(lock.readings)) {
         bad(VERDICT_LOCK_PATH, `"readings" must be an object`);
@@ -200,6 +207,37 @@ function checkExamIds(
         }
         if (seen.has(id)) {
             bad(VERDICT_LOCK_PATH, `"examIds" names ${id} twice`);
+        }
+        seen.add(id);
+    });
+}
+
+/** Throws, naming the lock, on a `sealedIds` that seals nothing: an id the
+ *  corpus also names is read by every tool the seal keeps it from. */
+function checkSealedIds(
+    sealedIds: VerdictLock["sealedIds"],
+    named: ReadonlySet<string>
+): void {
+    if (sealedIds === undefined) return;
+    if (!Array.isArray(sealedIds)) {
+        bad(VERDICT_LOCK_PATH, `"sealedIds" must be an array`);
+    }
+    const seen = new Set<string>();
+    sealedIds.forEach((id, i) => {
+        if (typeof id !== "string" || !VERDICT_HASH_PATTERN.test(id)) {
+            bad(
+                VERDICT_LOCK_PATH,
+                `"sealedIds"[${i}] is ${JSON.stringify(id)}, which is not a verdict id`
+            );
+        }
+        if (seen.has(id)) {
+            bad(VERDICT_LOCK_PATH, `"sealedIds" names ${id} twice`);
+        }
+        if (named.has(id)) {
+            bad(
+                VERDICT_LOCK_PATH,
+                `"sealedIds" names ${id}, which "verdictIds" also names — a sealed Verdict is in no corpus`
+            );
         }
         seen.add(id);
     });
@@ -266,11 +304,11 @@ function sortedCorrections(
     );
 }
 
-/** `examIds` sorted and copied — `undefined` when there are none, so a lock
- *  written before the rule keeps its exact bytes. */
-function sortedExamIds(examIds: VerdictLock["examIds"]): string[] | undefined {
-    if (examIds === undefined || examIds.length === 0) return undefined;
-    return examIds.slice().sort();
+/** `examIds` or `sealedIds`, sorted and copied — `undefined` when there are
+ *  none, so a lock written before the field keeps its exact bytes. */
+function sortedIds(ids: string[] | undefined): string[] | undefined {
+    if (ids === undefined || ids.length === 0) return undefined;
+    return ids.slice().sort();
 }
 
 /** `readings` in id order, copied — `undefined` when there are none, so an
@@ -306,17 +344,20 @@ export function parseVerdictLock(contents: string): VerdictLock {
         ...(raw.corrections === undefined
             ? {}
             : { corrections: raw.corrections }),
+        ...(raw.sealedIds === undefined ? {} : { sealedIds: raw.sealedIds }),
     } as VerdictLock;
     checkVerdictLock(lock);
     const readings = sortedReadings(lock.readings);
-    const examIds = sortedExamIds(lock.examIds);
+    const examIds = sortedIds(lock.examIds);
     const corrections = sortedCorrections(lock.corrections);
+    const sealedIds = sortedIds(lock.sealedIds);
     return {
         verdictIds: lock.verdictIds.slice(),
         packHash: lock.packHash,
         ...(readings === undefined ? {} : { readings }),
         ...(examIds === undefined ? {} : { examIds }),
         ...(corrections === undefined ? {} : { corrections }),
+        ...(sealedIds === undefined ? {} : { sealedIds }),
     };
 }
 
@@ -328,14 +369,16 @@ export function parseVerdictLock(contents: string): VerdictLock {
 export function serializeVerdictLock(lock: VerdictLock): string {
     checkVerdictLock(lock);
     const readings = sortedReadings(lock.readings);
-    const examIds = sortedExamIds(lock.examIds);
+    const examIds = sortedIds(lock.examIds);
     const corrections = sortedCorrections(lock.corrections);
+    const sealedIds = sortedIds(lock.sealedIds);
     return `${JSON.stringify(
         {
             packHash: lock.packHash,
             ...(readings === undefined ? {} : { readings }),
             ...(examIds === undefined ? {} : { examIds }),
             ...(corrections === undefined ? {} : { corrections }),
+            ...(sealedIds === undefined ? {} : { sealedIds }),
             verdictIds: lock.verdictIds,
         },
         null,
