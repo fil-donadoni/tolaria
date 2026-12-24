@@ -434,10 +434,21 @@ export function lowerCostOrMana(
     const costs = lowerAdditionalCosts(atoms);
     if (!costs.ok) return costs;
     const { discard, sacrificeFilter } = costs.value;
-    const leg =
-        sacrificeFilter !== undefined
-            ? { id: "sacrifice", label: printedCost, sacrificeFilter }
-            : { id: "discard", label: printedCost, discard };
+    let leg: NonNullable<AdditionalCosts["oneOf"]>[number];
+    if (sacrificeFilter !== undefined) {
+        leg = { id: "sacrifice", label: printedCost, sacrificeFilter };
+    } else if (typeof discard?.count === "number") {
+        leg = {
+            id: "discard",
+            label: printedCost,
+            discard: { filter: discard.filter, count: discard.count },
+        };
+    } else {
+        return {
+            ok: false,
+            reason: `"${printedCost}" is not a leg of "… or pay" (CR 601.2b)`,
+        };
+    }
     return {
         ok: true,
         value: {

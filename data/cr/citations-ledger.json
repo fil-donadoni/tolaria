@@ -52834,6 +52834,7 @@
         {"id":"702.50a","line":"/** CR 702.50a — \"at the beginning of each of your upkeeps for the rest of","sites":1,"status":"confirmed","ruleHash":"587ca9352964f7fb"},
         {"id":"704.5n","line":"it(\"checkAttachmentSBA (CR 704.5n) detaches Lion Sash in place — NOT to the graveyard — when its host stops being a creature\", () => {","sites":1,"status":"baseline"},
         {"id":"605.3a","line":"* (CR 605.3a), so they are never a legal target regardless. Ignored for","sites":1,"status":"baseline"},
+        {"id":"601.2b","line":"reason: `\"${printedCost}\" is not a leg of \"… or pay\" (CR 601.2b)`,","sites":1,"status":"confirmed","ruleHash":"b29d06932bab0594"},
         {"id":"202.1b","line":"/** See {@link TokenSpec.manaCost} (CR 202.1b). Passed verbatim to","sites":1,"status":"confirmed","ruleHash":"4606deff073de260"},
         {"id":"707.2","line":"// CR 707.2: \"Other effects (including … text-changing effects) … are","sites":1,"status":"confirmed","ruleHash":"8e880a8e7a4e3e3e"},
         {"id":"701.23a","line":"/** CR 701.23a — the quantity classes the search frame reads. */","sites":1,"status":"confirmed","ruleHash":"f420684504dbcbb4"},

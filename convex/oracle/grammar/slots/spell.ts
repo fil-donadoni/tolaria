@@ -382,7 +382,7 @@ const FORAGE_OR_PAY = /^forage or pay (\{.+\})\.$/;
  *  half is read by the shared cost sub-grammar. */
 const COST_OR_PAY = /^(.+) or pay (\{.+\})\.$/;
 
-function readCostAtoms(span: string, ctx: ParseContext) {
+function readCostAtoms(span: string, ctx: unknown) {
     return activationCostRule.run(
         span.charAt(0).toUpperCase() + span.slice(1),
         ctx
@@ -432,23 +432,27 @@ const additionalCostLine: Rule<SlotIR> = rule<SlotIR>(
                   })
                 : fail(read.reason, read.fragment);
         }
+        // A left half the form does not accept falls through to the generic
+        // parse, so its gap stays attributed to the cost grammar.
         const costOr = body.match(COST_OR_PAY);
         if (costOr !== null) {
             const mana = readManaCost(costOr[2]!);
-            if (!mana.ok) return fail(mana.reason, mana.fragment);
             const left = readCostAtoms(costOr[1]!, ctx);
-            if (!left.ok) return left;
-            const [atom, ...rest] = left.value.atoms;
-            if (rest.length > 0 || !isCostOrPayAtom(atom!))
-                return fail(`no "… or pay" form for this cost`, costOr[1]!);
-            return ok({
-                kind: "additional-cost-or-mana" as const,
-                cost: left.value,
-                printedCost:
-                    costOr[1]!.charAt(0).toUpperCase() + costOr[1]!.slice(1),
-                mana: mana.cost,
-                printed: costOr[2]!,
-            });
+            if (
+                mana.ok &&
+                left.ok &&
+                left.value.atoms.length === 1 &&
+                isCostOrPayAtom(left.value.atoms[0]!)
+            )
+                return ok({
+                    kind: "additional-cost-or-mana" as const,
+                    cost: left.value,
+                    printedCost:
+                        costOr[1]!.charAt(0).toUpperCase() +
+                        costOr[1]!.slice(1),
+                    mana: mana.cost,
+                    printed: costOr[2]!,
+                });
         }
         const parsed = terminated(
             ".",
