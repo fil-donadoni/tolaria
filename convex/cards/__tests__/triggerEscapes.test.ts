@@ -186,7 +186,9 @@ describe("trigger escape census (ADR 0182 §5)", () => {
 
 describe("the trigger perimeter (ADR 0182 §7)", () => {
     it("every trigger a card carries exposes a head, or is counted", () => {
-        const unheaded = cataloguePerimeter()
+        const perimeter = cataloguePerimeter();
+        expect(perimeter.length, "no trigger was read").toBeGreaterThan(0);
+        const unheaded = perimeter
             .filter((t) => t.class === "unheaded")
             .map((t) => `${t.card}: ${t.slot} trigger "${t.id}"`);
         expect(

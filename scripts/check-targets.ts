@@ -12,7 +12,8 @@
  *   - a `hand-tail:` marker on a card whose lockfile row is `ready` — retire
  *     the hand-written twin (ADR 0114);
  *   - a `hand-tail:` marker on a card whose residual gaps now include one at
- *     or above the floor — flip the marker to `compiler-gap:`.
+ *     or above the floor — flip the marker to `compiler-gap:`;
+ *   - a registry without ONE active Target (`activeTargetReds`).
  *
  * Only an UNPLAYABLE card (neither `ready` nor hand-written) is asked for a
  * claim — the scope `gaps:sync` creates issues by (issue #14056). So of the
@@ -45,6 +46,7 @@ import { resolve as resolvePath } from "node:path";
 import { buildCoverageContext } from "./lib/coverage-context";
 import { parseLockfile } from "./lib/oracle-lockfile";
 import {
+    activeTargetReds,
     coverageReds,
     readTargetRegistry,
     resolveContext,
@@ -71,6 +73,15 @@ function main(): void {
         readFileSync(resolvePath(root, LOCKFILE_PATH), "utf8")
     );
     const registry = readTargetRegistry(root);
+    const active = activeTargetReds(registry.targets);
+    if (active.length > 0) {
+        process.stderr.write(
+            "check:targets — data/targets.json must have ONE active Target:\n" +
+                active.map((r) => `  ${r}`).join("\n") +
+                "\n"
+        );
+        process.exit(1);
+    }
     const resolve = resolveContext(root, lock);
     const ctx = buildCoverageContext(root, lock, registry, resolve);
     const coverages = registry.targets.map((row) =>
@@ -84,14 +95,6 @@ function main(): void {
                 `${c.unclaimed.length} unclaimed, ${c.migrable.length} migrable hand-tail\n`
         );
     }
-    if (enforced.length === 0) {
-        process.stdout.write(
-            "check:targets — no Target is enforced yet (data/targets.json `enforced: true`); " +
-                "nothing to red\n"
-        );
-        return;
-    }
-
     const reds = auditCoverage(coverages);
     if (reds.length > 0) {
         process.stderr.write(
