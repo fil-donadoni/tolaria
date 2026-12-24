@@ -30,8 +30,8 @@
 // A game on the exam side of the split (`playbookSideOfGame`) is never
 // played for the Playbook: its id is computed first and the game is skipped,
 // so no position of it exists to be judged. Asked for the EXAM (issue #13801),
-// only such a game is played: its positions are the owner's to rule, never a
-// model's.
+// only such a game is played: its positions are the owner's to rule, and no
+// round's model sees them.
 
 import { createInitialGameState, search, type GameState } from "@convex/gre";
 import { PLACEHOLDER_CARD_ID } from "@convex/gre/constants";

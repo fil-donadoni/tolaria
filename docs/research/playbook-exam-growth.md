@@ -17,9 +17,10 @@ Two things stand between a played game and that door:
 - **The sampler and the renderer refused the exam side.** Both now take it
   when asked (`PLAYBOOK_SYNTHETIC_SIDE=exam`, `PLAYBOOK_SYNTH_SIDE=exam`), and
   refuse a playbook-side game there. `plan` and `judge` still refuse the exam
-  side, so no model rules on it.
-- **Nothing keeps a ruling sealed.** `verdicts:exam` puts every stored Verdict
-  the lock does not name on the one exam there is. The second, sealed exam
+  side, so no round's model sees it. Once a ruling is in the lock,
+  `verdicts:judge` asks a model about it, as about any exam Verdict.
+- **Nothing keeps a ruling sealed.** `verdicts:exam` puts every promotable
+  Verdict the lock does not name on the one exam there is. The second, sealed exam
   agreed on 2026-12-24 needs a mark the lock carries before any ruling meant
   for it is submitted.
 

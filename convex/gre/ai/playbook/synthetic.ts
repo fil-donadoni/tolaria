@@ -7,8 +7,10 @@
 //   - THE EXAM SIDE. A position from a game on the exam side of the split
 //     (`playbookSideOfGame`) is never judged and never an entry: the exam is
 //     what the Playbook has never seen (ADR 0187 Decision 8). The generator
-//     skips such a game before playing it; this module refuses again, so a
-//     positions file written by hand or by an older generator cannot leak one.
+//     skips such a game unless asked to play it for the exam (issue #13801);
+//     this module refuses again, so a positions file written by hand or for
+//     the exam cannot leak one. `examVerdictOf` is the exam's own door, for
+//     the owner's ruling.
 //   - THE CLASS. A Synthetic Verdict exists only in a Decision Class the
 //     Judge gate's rule admitted. The class is the JUDGEMENT's — the class of
 //     the move the model picked (`verdictDecisionClass`), as an exam
