@@ -8,7 +8,7 @@
 // Brain's seed-averaged agreement by at least `JUDGE_MARGIN_POINTS` points —
 // applied to `ADMISSION_READING`, the last reading of it.
 //
-// THE VOLUME goes where the Brain is weak (PRD issue #11330, user story 15):
+// THE VOLUME goes where the Brain is weak (user story 15):
 // an admitted class weighs `1 − Brain agreement`, so the lower the Brain's
 // exam agreement the more positions the class gets, and a class the Brain
 // already wins gets none — it fails admission, the model not leading it. Within a
