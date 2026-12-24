@@ -33,6 +33,39 @@ Bot activated, 8 where it cast, one each of `pass`, `land-drop`,
 `declare-attackers` and `declare-blockers`. All 20 rebuilt. The owner's file
 hides the Bot's move, and no model was asked.
 
+## What the owner's rulings yielded
+
+The owner ruled two files blind, 33 positions, every one of them usable. The
+first took at most 11 minutes for 20, the second at most 8 for 13: **about half
+a minute a ruling**. The dry run with the 20 real rulings of the first file put
+all 20 in `examIds`.
+
+| Drawn where the Bot | Positions | The owner's right move |
+| --- | --- | --- |
+| activated, any phase | 8 | `activate` 1, `pass` 7 |
+| cast | 8 | `cast` 2, `pass` 4, `land-drop` 2 |
+| anything else | 4 | the class drawn, 4 of 4 |
+| activated, in the phases below | 13 | `activate` 4, `pass` 6, `cast` 2, `land-drop` 1 |
+
+**The Bot's move does not aim at a class.** A Verdict's class is that of the
+right move, and where the Bot activates, passing is usually right. The breadth
+round says the same on the Playbook side, with the model as judge: 51 of 284
+(18%).
+
+**The phase does, a little.** On that round, an activation in the Bot's own
+main phase, at an end step or in the opponent's declare-blockers step was right
+39 times in 107 (36%). The second file was drawn by that rule: 4 of 13. The
+rule was read on the Playbook side alone, so no model saw an exam position.
+
+**The supply is the limit, not the owner's time.** The 12 games held 19 such
+positions, 13 once near-copies (same game and turn) were left out. At one in
+three, `activate` goes from 15 to 50 with the 7 waiting Verdicts below and
+about 85 more rulings, some 45 minutes; the 69 games not played yet should
+hold roughly that many positions, for two to three hours of the MacBook.
+
+**Two of the first 20 had several right moves.** The review file takes one, so
+the others went in the note. A stored Verdict can name them all.
+
 ## The exam already has 51 Verdicts waiting
 
 The lock was last widened on 2026-12-07. The same dry run, with no ruling
