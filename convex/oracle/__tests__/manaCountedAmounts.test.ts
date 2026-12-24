@@ -340,7 +340,7 @@ describe("refusals — the neighbours stay unparsed (ADR 0105 § 2)", () => {
             ),
         ],
         [
-            "an X the cost already defines (CR 107.3)",
+            "an X the cost already defines (CR 107.3i)",
             creature(
                 "{X}, {T}: Add X mana of any one color, where X is this creature's power."
             ),

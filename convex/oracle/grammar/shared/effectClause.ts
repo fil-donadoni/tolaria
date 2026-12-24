@@ -7739,7 +7739,7 @@ const ADD_MANA =
 /** CR 106.1 + CR 107.1 — "Add {R} for each creature you control": the pips,
  *  then the counted-set clause `countedSetRule` reads. */
 const ADD_MANA_FOR_EACH = /^Add ((?:\{[WUBRGC]\})+) (for each .+)$/;
-/** CR 608.2d + CR 107.1 — "Add {R} or {G} for each Raccoon you control": two
+/** CR 608.2d + CR 608.2h — "Add {R} or {G} for each Raccoon you control": two
  *  coloured pips, one of them picked per member of the counted set. */
 const ADD_EITHER_MANA_FOR_EACH =
     /^Add \{([WUBRG])\} or \{([WUBRG])\} (for each .+)$/;

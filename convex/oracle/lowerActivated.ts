@@ -794,7 +794,7 @@ function lowerUngatedManaAbility(input: {
             };
         }
     }
-    // CR 107.3 — one X per ability: an {X} the cost announces cannot also be
+    // CR 107.3i — one X per ability: an {X} the cost announces cannot also be
     // the source's power. No card prints both.
     if (
         input.produces.kind === "scaled-choice" &&
