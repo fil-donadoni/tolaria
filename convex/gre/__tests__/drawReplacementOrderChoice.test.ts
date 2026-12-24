@@ -32,6 +32,7 @@ import {
     isDrawReplacementChoiceOwed,
     type ReplacementCandidate,
 } from "../replacements";
+import { compactState, expandState } from "../serialize";
 import { resolveTopOfStack, type GameState } from "../state";
 
 /** Grizzly Bears — a creature on top of the library (Enduring Renewal bins it). */
@@ -569,5 +570,92 @@ describe("CR 616.1f — a resized draw asks one individual draw's pick at a time
             "p1-lib-1"
         );
         expect(state.players[0].library).toHaveLength(3);
+    });
+});
+
+describe("CR 616.1 / 614.5 — an armed next-draw look (Aladdin's Lamp) joins the draw step's pick", () => {
+    // p1's draw step: p1 armed a "look at the top 2" next-draw replacement
+    // this turn, and p1's Enduring Renewal reveals the top card instead,
+    // binning it if it is a creature (the library is all Grizzly Bears).
+    // Both are draw replacements of the same draw: p1, the drawing (affected)
+    // player, chooses one (CR 616.1); whichever applies ends the draw.
+    const LAMP = "drawLookReplacements|0";
+    const RENEWAL = "renewal|enduring-renewal-draw";
+    function lampBoard(withRenewal = true): GameState {
+        const state = makeState({
+            turn: 2,
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    library: library("p1", 4),
+                    battlefield: withRenewal
+                        ? [permanent(enduringRenewal().id, "p1", "renewal")]
+                        : [],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        state.drawLookReplacements = [{ playerId: "p1", x: 2 }];
+        advancePhase(state); // → DRAW
+        return state;
+    }
+
+    it("raises one replacement-order pick for the drawing player, labelling the look option", () => {
+        const state = lampBoard();
+        expect(state.phase).toBe("DRAW");
+        expect(state.pendingChoices).toHaveLength(1);
+        const head = state.pendingChoices![0];
+        expect(head.kind).toBe("replacement-order");
+        expect(head.playerId).toBe("p1");
+        expect(head.replacementOrder?.resume).toBe("draw-step");
+        expect(head.options?.map((o) => o.id)).toEqual([LAMP, RENEWAL]);
+        expect(head.options?.[0].label).toBe(
+            "Next draw this turn: look at the top 2 cards of your library, put all but one of them on the bottom in a random order, then draw a card."
+        );
+        // Nothing happened yet: the arming stands, nothing left the library.
+        expect(state.drawLookReplacements).toEqual([{ playerId: "p1", x: 2 }]);
+        expect(state.players[0].library).toHaveLength(4);
+        expect(state.players[0].graveyard).toHaveLength(0);
+    });
+
+    it("the look picked: the arming is spent and the keep prompt opens, nothing binned", () => {
+        const state = lampBoard();
+        answer(state, LAMP);
+        expect(state.drawLookReplacements).toBeUndefined();
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("draw-look-keep");
+        expect(head?.playerId).toBe("p1");
+        expect(head?.candidateIds).toEqual(["p1-lib-0", "p1-lib-1"]);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(state.players[0].graveyard).toHaveLength(0);
+    });
+
+    it("CR 614.5 / 614.6 — Enduring Renewal picked: the creature is binned, no card, and the look stays armed (it never applied)", () => {
+        const state = lampBoard();
+        answer(state, RENEWAL);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].graveyard.map((c) => c.id)).toEqual([
+            "p1-lib-0",
+        ]);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(state.drawLookReplacements).toEqual([{ playerId: "p1", x: 2 }]);
+        expect(state.priorityPlayerId).toBe("p1");
+    });
+
+    it("alone, the armed look replaces the draw with no order prompt", () => {
+        const state = lampBoard(false);
+        expect(state.pendingChoices).toHaveLength(1);
+        expect(state.pendingChoices![0].kind).toBe("draw-look-keep");
+        expect(state.drawLookReplacements).toBeUndefined();
+    });
+
+    it("the suspended pick survives a serialize round-trip and resumes", () => {
+        const state = expandState(compactState(lampBoard()));
+        answer(state, LAMP);
+        expect(state.pendingChoices?.[0]?.kind).toBe("draw-look-keep");
+        expect(state.drawLookReplacements).toBeUndefined();
+        expect(state.players[0].graveyard).toHaveLength(0);
     });
 });

@@ -105,6 +105,8 @@ function label(c: ReplacementCandidate): string {
         case "replacement":
         case "draw-replacement":
             return c.source.id;
+        case "draw-look":
+            return `draw-look:${c.slot}`;
         case "source-prevention":
             return `shield:${c.slot}`;
         case "one-shot-replacement":
