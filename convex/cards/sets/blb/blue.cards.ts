@@ -270,8 +270,8 @@ export const kitnap = defineCard(() => {
                         op: "if",
                         predicate: {
                             left: { additionalCostPaid: gift.costId },
-                            op: "eq",
-                            right: 0,
+                            op: "lt",
+                            right: 1,
                         },
                         then: [
                             {
