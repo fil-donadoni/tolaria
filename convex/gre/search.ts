@@ -2722,7 +2722,7 @@ function answeredCopyDepth(
 }
 
 /** The stack depth of the object `move` announced — the spell a cast put
- *  there, or the top for anything else.
+ *  there, the ability an activation put there, or the top for anything else.
  *
  *  Not simply the top: CR 601.2i triggers a "when you cast" ability as the
  *  spell becomes cast, and CR 603.3 puts it ABOVE the spell. Storm (CR
@@ -2730,9 +2730,24 @@ function answeredCopyDepth(
  *  probe that read the top as the announcement resolved the copies' trigger,
  *  saw the spell still sitting below it, and scored a mill spell as the mana
  *  it cost. The triggers above the spell are the cast's own consequences, so
- *  the spell's depth is the floor the probe settles to. */
+ *  the spell's depth is the floor the probe settles to.
+ *
+ *  An activation has the same shape through its cost (CR 602.2b applies
+ *  601.2i to an activated ability): a creature sacrificed to pay it dies, and
+ *  its dies or persist trigger goes on the stack ABOVE the ability (CR
+ *  603.3). The ability is found by its `abilityId`, topmost match first,
+ *  never a triggered ability: the trigger above it is the activation's own
+ *  consequence, the ability's depth the floor. */
 function announcementDepth(probe: GameState, move: Move): number {
     const top = probe.stack.length - 1;
+    if (move.kind === "activate-ability") {
+        for (let i = top; i >= 0; i--) {
+            const item = probe.stack[i];
+            if (item.abilityId === move.abilityId && !item.triggeredAbilityId)
+                return i;
+        }
+        return top;
+    }
     if (move.kind !== "cast-spell") return top;
     const spellDepth = probe.stack.findIndex(
         (item) =>
