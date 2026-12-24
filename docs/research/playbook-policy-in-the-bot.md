@@ -179,6 +179,9 @@ activate 16.7 / 44.4 on 18 positions (first run).
   buys for the proposed move are taken from the others, whose values get
   noisier, and one of them wins the final pick. A larger budget, or a pull that
   adds visits instead of taking them, would tell.
+  **Measured since, and not the cause** (issue #14269,
+  `playbook-policy-pull-added-visits.md`): the pick moves as often with another
+  seed and no Policy.
 - **Limits**: the same class is not always the same move, so 57% is an upper
   bound on proposals followed; and the judge's reading of single moves is not a
   win rate.

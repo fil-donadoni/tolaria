@@ -137,6 +137,12 @@ export type SearchVariant = {
      *  Line. Never a root rule: `selectRootMove` still picks by the search's
      *  own statistics, so a forced move that loses on the engine loses. */
     forcedGuide?: ForcedGuideConfig;
+    /** The visits the Playbook's root term buys (`Edge.pulledVisits`) are
+     *  ADDED to the iteration budget instead of taken from the root's other
+     *  moves (issue #14269): the search runs until the budget is EARNED, and
+     *  never past this multiple of it. Read only when a proposal pulls.
+     *  Absent = production: a bought visit spends the budget as any other. */
+    playbookAddedVisitsCap?: number;
 };
 
 /** Where a search stands on a Line (`LineGuide`): `step` is the index of the
@@ -777,6 +783,14 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
     "playbook-policy-weight-1": {
         name: "playbook-policy-weight-1",
         evalWeights: { playbookRootWeight: 1 },
+    },
+    // Issue #14269 — the same pull with its bought visits added to the budget:
+    // does the pull spoil the pick by starving the other moves? A measuring
+    // arm, never a shipping candidate as it stands: it searches longer.
+    "playbook-policy-weight-1-added-visits": {
+        name: "playbook-policy-weight-1-added-visits",
+        evalWeights: { playbookRootWeight: 1 },
+        playbookAddedVisitsCap: 2,
     },
     "playbook-policy-weight-2": {
         name: "playbook-policy-weight-2",

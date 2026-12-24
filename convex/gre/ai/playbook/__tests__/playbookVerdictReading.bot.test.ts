@@ -58,8 +58,11 @@ describe("a verdict read with a Playbook (ADR 0187 Decision 9)", () => {
         expect(verdict.candidates[reading.proposed!].description).toMatch(
             /Grizzly Bears/
         );
+        expect(reading.proposal).toMatch(/Grizzly Bears/);
         expect(reading.agrees).toBe(false);
         expect(reading.nearestDistance).toBe(0);
+        // Nothing was handed to the search, so nothing was bought.
+        expect(read.boughtVisits).toEqual(SEEDS.map(() => 0));
         expect(reading.pickIsProposal).toEqual(SEEDS.map(() => false));
     }, 240_000);
 
@@ -84,6 +87,12 @@ describe("a verdict read with a Playbook (ADR 0187 Decision 9)", () => {
         const read = searchVerdict(dorkVerdict(), BUDGET, bearsPlaybook());
         expect(read.agreed).toBe(SEEDS.length);
         expect(read.playbook!.pickIsProposal).toEqual(SEEDS.map(() => false));
+        // Issue #14269: what the pull cost the other moves, seed by seed.
+        expect(read.iterations).toHaveLength(SEEDS.length);
+        for (let i = 0; i < SEEDS.length; i++) {
+            expect(read.boughtVisits![i]).toBeGreaterThan(0);
+            expect(read.boughtVisits![i]).toBeLessThan(read.iterations![i]);
+        }
     }, 240_000);
 });
 
