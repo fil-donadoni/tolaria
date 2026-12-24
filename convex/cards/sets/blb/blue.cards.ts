@@ -299,8 +299,8 @@ export const kitnap = defineCard(() => {
 // CR 205.2a one card per type, a card with several types is kept for only one
 // of them) with `keepTo: "exile"` and `bind` naming the exiled cards, unkept
 // ones to the graveyard. "Four or more cards exiled this way" is `setSize` of
-// that binding (CR 107.3). "A spell from among" is one `choice` over the
-// exiled non-lands (a land is not a spell, CR 305.1) then the free
+// that binding. "A spell from among" is one `choice` over the
+// exiled non-lands (a land is not a spell) then the free
 // `castDuringResolution` (CR 608.2g — the permission lasts only for this
 // resolution, and its own Cast/Decline is the "may"). The tail moves the
 // bound cards STILL in exile to hand, so the one cast leaves the set on its
