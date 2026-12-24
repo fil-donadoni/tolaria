@@ -9718,7 +9718,7 @@ function deeperFailure(
 }
 
 export const insteadRule: Rule<SentenceIR> = rule<SentenceIR>(
-    "instead if condition",
+    "instead if you control",
     (span, ctx) => {
         const match = span.match(INSTEAD);
         if (match === null) return fail('not an "… instead" sentence', span);
