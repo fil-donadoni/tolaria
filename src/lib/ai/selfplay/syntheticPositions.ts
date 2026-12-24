@@ -28,8 +28,10 @@
 // kind is missing is the same in a game nobody won.
 //
 // A game on the exam side of the split (`playbookSideOfGame`) is never
-// played: its id is computed first and the game is skipped, so no position
-// of it exists to be judged.
+// played for the Playbook: its id is computed first and the game is skipped,
+// so no position of it exists to be judged. Asked for the EXAM (issue #13801),
+// only such a game is played: its positions are the owner's to rule, and no
+// round's model sees them.
 
 import { createInitialGameState, search, type GameState } from "@convex/gre";
 import { PLACEHOLDER_CARD_ID } from "@convex/gre/constants";
@@ -39,7 +41,10 @@ import {
     lowerDecision,
     type VerdictRefusalKind,
 } from "@convex/gre/ai/verdicts/lowering";
-import { playbookSideOfGame } from "@convex/gre/ai/playbook/split";
+import {
+    playbookSideOfGame,
+    type PlaybookSide,
+} from "@convex/gre/ai/playbook/split";
 import type { SyntheticPosition } from "@convex/gre/ai/playbook/syntheticTypes";
 import { deckToPlayerInput, type SeatableDeck } from "./decks";
 import { runHeadlessGame, type GameEndReason } from "./playGame";
@@ -166,13 +171,21 @@ function cardNames(deck: SeatableDeck): string[] {
     return deck.cards.map((c) => c.cardName);
 }
 
-/** Play `spec`'s game and return the positions of its decisions. */
+/** Play `spec`'s game and return the positions of its decisions. `playFor` is
+ *  the side the positions are for: the Playbook skips an exam-side game, and
+ *  the exam refuses a game the Playbook may already hold. */
 export function playSyntheticGame(
-    spec: SyntheticGameSpec
+    spec: SyntheticGameSpec,
+    playFor: PlaybookSide = "playbook"
 ): SyntheticGameOutcome {
     const gameId = syntheticGameIdOf(spec);
     const side = playbookSideOfGame(gameId);
-    if (side === "exam") {
+    if (playFor === "exam" && side !== "exam") {
+        throw new Error(
+            `${gameId} is on the playbook side of the split: the exam never takes its positions`
+        );
+    }
+    if (side === "exam" && playFor !== "exam") {
         return {
             gameId,
             side,

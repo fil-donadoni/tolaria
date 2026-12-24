@@ -11,6 +11,8 @@
 //           issue #12023; any other position as `judgePositionOf`): the
 //           board, the candidates as shown, and the Decision Classes they span. A position that no longer rebuilds
 //           is written to the errors line, never judged.
+//           PLAYBOOK_SYNTH_SIDE=exam renders exam-side positions instead, for
+//           the owner to rule (issue #13801): `judge` still refuses them.
 //   lower   PLAYBOOK_SYNTH_JUDGED=<judged.jsonl> PLAYBOOK_SYNTH_OUT=<entries.jsonl>
 //           PLAYBOOK_SYNTH_SUMMARY=<summary.json> PLAYBOOK_SYNTH_ADMITTED=<a,b>
 //           PLAYBOOK_SYNTH_HOLE_KINDS=<k,l> PLAYBOOK_CATALOGUE_VERSION=<hash>
@@ -27,6 +29,7 @@ import { describe, expect, it } from "vitest";
 import { playbookJsonLines } from "../../playbook/contract";
 import type { PlaybookRefusal } from "../../playbook/entry";
 import {
+    examVerdictOf,
     syntheticEntryOf,
     syntheticJudgePositionOf,
     syntheticVerdictOf,
@@ -60,11 +63,15 @@ describe.runIf(PHASE === "render" && Boolean(OUT))(
                 .split("\n")
                 .filter((l) => l.trim().length > 0)
                 .map((l) => JSON.parse(l) as { position: SyntheticPosition });
+            const verdictOf =
+                ENV.PLAYBOOK_SYNTH_SIDE === "exam"
+                    ? examVerdictOf
+                    : syntheticVerdictOf;
             const lines: string[] = [];
             const errors: { positionId: string; error: string }[] = [];
             for (const { position } of rows) {
                 const shown = syntheticJudgePositionOf(
-                    syntheticVerdictOf(
+                    verdictOf(
                         position,
                         { verdictIndexes: [position.botPickIndex] },
                         ""

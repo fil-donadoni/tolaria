@@ -796,8 +796,12 @@ owner ruled.
   Guidelines alone is given a directory that holds no `primers/`: an approved
   Archetype Primer there is read by every position of its plan.
 - **Never the exam side.** A game's side is a function of its id alone; an
-  exam-side game is never played, and `plan` and `judge` refuse a positions
-  file that holds one before any question is asked.
+  exam-side game is never played for a round, and `plan` and `judge` refuse a
+  positions file that holds one before any question is asked. The exam itself
+  can play them (issue #13801): `PLAYBOOK_SYNTHETIC_SIDE=exam` on the sample
+  worker plays exam-side games only, and `PLAYBOOK_SYNTH_SIDE=exam` on the
+  render phase renders their positions for the owner to rule. No command wraps
+  the two yet; the first trial is in `docs/research/playbook-exam-growth.md`.
 - **What the model sees** is the deciding seat's view: the opponent's hand as
   a count, both decklists granted (as the Brain's search is).
 - **Only admitted classes.** The class of a Synthetic Verdict is the class of

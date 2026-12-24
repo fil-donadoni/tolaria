@@ -23,7 +23,8 @@
 // classes do not filter it; `lower` admits its answers by kind instead.
 //
 // THE EXAM SIDE is refused twice: the generator never plays an exam-side
-// game (`playSyntheticGame`), and `assertNoExamSide` refuses a positions
+// game for a round (`playSyntheticGame` plays one only when asked for the
+// exam, issue #13801), and `assertNoExamSide` refuses a positions
 // file holding one before a single question is asked.
 
 import { moveKindOfKey } from "../../convex/gre/ai/playbook/contract";

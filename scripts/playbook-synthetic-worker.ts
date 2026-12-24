@@ -18,6 +18,9 @@
 // `PLAYBOOK_PAIRED_CALIBRATION`, or, with `PLAYBOOK_PAIRED_POLICY` (issue
 // #13712), under the Playbook Policy in that directory. It writes one `{paired}` line per game and
 // one `{position}` line per moved decision that lowered.
+//
+// `PLAYBOOK_SYNTHETIC_SIDE=exam` (issue #13801) plays exam-side games instead,
+// and only those: positions for the owner to rule, never for the Playbook.
 import {
     appendFileSync,
     existsSync,
@@ -100,6 +103,14 @@ function pairedPlaybook(storePath: string, calibrationPath: string): Playbook {
     return inMemoryPlaybook(entries, calibration.k, calibration);
 }
 
+const sampleSide = process.env.PLAYBOOK_SYNTHETIC_SIDE ?? "playbook";
+if (sampleSide !== "playbook" && sampleSide !== "exam") {
+    console.error(
+        `PLAYBOOK_SYNTHETIC_SIDE: ${sampleSide} is not playbook or exam`
+    );
+    process.exit(2);
+}
+
 const arm = process.env.PLAYBOOK_PAIRED_ARM as PairedArm | undefined;
 if (arm !== undefined) {
     if (arm !== "with" && arm !== "without") {
@@ -149,7 +160,7 @@ if (arm !== undefined) {
     }
 } else {
     for (const spec of games) {
-        const outcome = playSyntheticGame(spec);
+        const outcome = playSyntheticGame(spec, sampleSide);
         const lines = [
             JSON.stringify({
                 game: {
