@@ -1353,7 +1353,8 @@ cost-balanced part of each shard (`costBalancedSlice`, cost = the entry's
 search iterations); the part count is the matrix length. Measured on PR #10333
 (run 44746367265): parts took 21–30 min, the one holding the Oko loyalty entry
 (1914 s alone) 61 min, so the timeout is ~2× the slowest part; an entry's own
-timeout allows 200 ms a search iteration (137 ms measured on the Oko board).
+timeout allows 400 ms a search iteration (264 ms measured on the Oko
+unblockable-attacker board, issue #14290).
 Each part first re-packs `data/catalogue/*` from the tree's lockfile rows
 (`bun run catalogue:pack`, ~7 s) and uploads its log. `report` runs
 `bun run health:report` on the parts' logs (`scripts/lib/health-issues.ts`):
