@@ -92,6 +92,11 @@
         },
         {
             "entity": "rawButton",
+            "file": "src/components/bug-report/bug-report-menu-item.tsx",
+            "reason": "an overflow popover row, not a plate: it wears the row recipe `OverflowNavLink` shares (OVERFLOW_ROW_CLASS, ADR 0103 §5's 44px floor), which the shared Button's tones and radius have no form for (issue #12679)"
+        },
+        {
+            "entity": "rawButton",
             "file": "src/components/lobby/deck-tile-shelf.tsx",
             "reason": "the shared deck tile itself: the one module that builds a deck's tile-wide activation button for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 §I, issue #11639)"
         },
