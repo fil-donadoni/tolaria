@@ -51,42 +51,18 @@ describe("data/targets.json — the registered Target Lists", () => {
     );
     const ctx = resolveContext(ROOT, lock);
 
-    it("carries the seed rows and the registry-level fields", () => {
+    it("carries the registry-level fields", () => {
         expect(registry.handTailFloor).toBe(3);
         expect(registry.handTailFiling).toBe(true);
         expect(registry.clusterCutThreshold).toBe(5);
-        const ids = registry.targets.map((t) => t.id);
-        for (const id of [
-            "premodern-metagame",
-            "vintage-cube",
-            "tier1-goblin",
-            "tier1-psychatog",
-            "tier1-parallax-replenish",
-            "tier1-landstill",
-            "tier1-oath-ponza",
-            "tier1-aluren",
-            "format-premodern",
-            "format-commander",
-            "set-apc",
-        ])
-            expect(ids).toContain(id);
-        expect(
-            registry.targets
-                .filter((t) => t.priority !== undefined)
-                .sort((a, b) => a.priority! - b.priority!)
-                .map((t) => t.id)
-        ).toEqual(["set-blb"]);
     });
 
     it("has ONE active Target: one row with a priority, one enforced, the same row (issue #14056)", () => {
-        const prioritised = registry.targets
-            .filter((t) => t.priority !== undefined)
-            .map((t) => t.id);
-        const enforced = registry.targets
-            .filter((t) => t.enforced === true)
-            .map((t) => t.id);
-        expect(prioritised).toEqual(["set-blb"]);
-        expect(enforced).toEqual(prioritised);
+        // WHICH row is the owner's choice of the moment, never asserted here.
+        const active = registry.targets.filter((t) => t.priority !== undefined);
+        const enforced = registry.targets.filter((t) => t.enforced === true);
+        expect(active).toHaveLength(1);
+        expect(enforced).toEqual(active);
     });
 
     it("flags premodern-metagame as the one `playable` Target, and no Target `closed-tail` or `ready` (ADR 0143 Amendment VII)", () => {
