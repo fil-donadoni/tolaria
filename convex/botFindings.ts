@@ -38,6 +38,7 @@ import {
     seedPayloadValidator,
     storedClassValidator,
     unknownReproducers,
+    priorityTargetIds,
 } from "./botFindingsCore";
 import {
     computeFindingStatus,
@@ -55,15 +56,7 @@ const BLADE_CARD_INDEX = bladeCardIndexJson as BladeCardIndex;
  *  `targetCounts` is written sorted by target ID (`buildBotFindingsPayload`),
  *  never by priority, so the Classes tab's ranking reads the order here
  *  rather than the artifact's. */
-const PRIORITY_TARGETS: readonly string[] = targetsConfig.targets
-    .filter(
-        (
-            t
-        ): t is (typeof targetsConfig.targets)[number] & { priority: number } =>
-            t.priority !== undefined
-    )
-    .sort((a, b) => a.priority - b.priority)
-    .map((t) => t.id);
+const PRIORITY_TARGETS = priorityTargetIds(targetsConfig.targets);
 
 /** Card names carrying an ACTIVE finding under each Bot Gap key — the join
  *  {@link mustBladeEntryFor} needs, built once per read so a class's proof and

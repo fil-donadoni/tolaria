@@ -37,6 +37,20 @@ export const HUMAN_STAMP = "human-report";
  *  from the sweep's measured rows and from a human report on a card. */
 export const DRAFT_LAB_SOURCE = "draft-lab";
 
+/** The ids of the Targets that carry a `priority`, strongest first — the order
+ *  the Classes tab ranks by. Which rows carry one is the owner's choice of the
+ *  moment (`data/targets.json`). */
+export function priorityTargetIds(
+    targets: readonly { id: string; priority?: number }[]
+): string[] {
+    return targets
+        .flatMap(({ id, priority }) =>
+            priority === undefined ? [] : [{ id, priority }]
+        )
+        .sort((a, b) => a.priority - b.priority)
+        .map((t) => t.id);
+}
+
 /** What reruns a Draft Lab draft: the seed, the Pack Source key (the scope
  *  every pack slot deals from), the seat whose built deck is reported, and
  *  the scorer version the Lab picked under (`limited/scorerVersion.ts`). */

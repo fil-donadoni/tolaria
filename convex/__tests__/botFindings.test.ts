@@ -3,7 +3,7 @@
 // deactivated rather than deleted, and every read is admin-gated. Driven
 // through the registered handlers over the shared stub ctx — the project has
 // no convex-test harness.
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
     makeMutationCtx,
     runMutation,
@@ -22,19 +22,8 @@ import {
     unsnoozeFinding,
 } from "../botFindings";
 import bladeCardIndexJson from "../../data/blade-card-index.json";
-import type { SeedPayload } from "../botFindingsCore";
-
-// A made-up registry: which real Target has a priority is the owner's choice of
-// the moment, and no test here may depend on it. Rows are out of priority order.
-vi.mock("../../data/targets.json", () => ({
-    default: {
-        targets: [
-            { id: "target-unranked" },
-            { id: "target-second", priority: 2 },
-            { id: "target-first", priority: 1 },
-        ],
-    },
-}));
+import targetsConfig from "../../data/targets.json";
+import { priorityTargetIds, type SeedPayload } from "../botFindingsCore";
 
 const ADMIN: Row = {
     _id: "u-admin",
@@ -641,18 +630,23 @@ describe("botFindings — derived status and class ranking (ADR 0141 § 3, issue
         expect(findings[0]!.status).toBe("harness-bound");
     });
 
-    it("ranks by the registry's PRIORITY order, not by key or cardCount", async () => {
-        const counts = (first: number, second: number, unranked: number) => [
-            { target: "target-first", count: first },
-            { target: "target-second", count: second },
-            { target: "target-unranked", count: unranked },
-        ];
-        // Key ascending and cardCount descending both give the REVERSE of the
-        // expected order, so only the registry's priorities produce it.
+    it("reads the ranked Targets off a registry, strongest priority first, unranked ones left out", () => {
+        expect(
+            priorityTargetIds([
+                { id: "unranked" },
+                { id: "second", priority: 2 },
+                { id: "first", priority: 1 },
+            ])
+        ).toEqual(["first", "second"]);
+    });
+
+    it("ranks by the registry's active Target, not by key or cardCount", async () => {
+        // The registry says which Target is active; this test must not.
+        const [active] = priorityTargetIds(targetsConfig.targets);
+        // Key ascending and cardCount descending both put "aaa" first.
         const rows = [
-            ["aaa", 9, counts(0, 0, 9)],
-            ["mmm", 5, counts(0, 1, 0)],
-            ["zzz", 1, counts(1, 0, 0)],
+            ["aaa", 9, [{ target: "no-such-target", count: 9 }]],
+            ["zzz", 1, [{ target: active, count: 1 }]],
         ] as const;
         const { ctx } = makeMutationCtx("u-admin", [
             ADMIN,
@@ -667,7 +661,7 @@ describe("botFindings — derived status and class ranking (ADR 0141 § 3, issue
             })),
         ]);
         const classes = await runMutation<unknown, Row[]>(listClasses, ctx, {});
-        expect(classes.map((c) => c.key)).toEqual(["zzz", "mmm", "aaa"]);
+        expect(classes.map((c) => c.key)).toEqual(["zzz", "aaa"]);
     });
 });
 
