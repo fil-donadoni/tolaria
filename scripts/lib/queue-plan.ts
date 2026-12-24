@@ -240,8 +240,7 @@ function parentGoverns(
  * mis-marked `P0` under a correctly-`P1` PRD were outranking unprioritized
  * children of a `P0` umbrella. Taking the stronger of the two makes every such
  * slip a board-wide override that nobody rules on again. The child's own value
- * is not discarded: it is the comparator key right below the competed priority, ordering
- * the slices INSIDE their umbrella's turn.
+ * is not discarded: it orders the slices of one umbrella among themselves.
  *
  * A parent with no board value makes no statement, so the priority degrades to the
  * child's own — an unprioritized umbrella must not bury its children. A CLOSED
@@ -263,25 +262,6 @@ export function effectivePriority(
         ? (priority[issue.parent.number] ?? null)
         : null;
     return parent ?? own;
-}
-
-/** True when the priority came from the parent PRD rather than the issue itself —
- *  the comparator key right under the competed priority (issue #4371).
- *
- *  Inside one priority, a standalone issue leads the children of a PRD that landed
- *  in the same priority: `P0` set on an issue with no umbrella is the maintainer
- *  pointing at that issue and nothing else, while a `P0` slice is one of many
- *  ways into the same epic. Without this key the two tie on own priority and
- *  the order falls to the lineage tie-break, which is a creation date.
- *
- *  A parent that carries no board value governs nothing, so its children are
- *  `false` here and compete as standalones — the same degradation
- *  `effectivePriority` makes. */
-export function priorityIsInherited(
-    issue: PrioritizedIssue,
-    priority: Record<number, BoardPriority>
-): boolean {
-    return parentGoverns(issue.parent) && priority[issue.parent.number] != null;
 }
 
 export interface PlanConfig {
@@ -1240,15 +1220,14 @@ export function planBatch(
               );
 
     // ── Stage 1: order ──────────────────────────────────────────────────────
-    // Priority first, then standalone-before-slice, then own priority,
-    // then bugs, then oldest LINEAGE, then the issue's own number so the order
-    // is total (a comparator with ties is not reproducible).
+    // Priority, then bugs, then oldest LINEAGE, then own priority, then the
+    // issue's own number so the order is total (a comparator with ties is not
+    // reproducible). The owner's list (ADR 0143 Amendment XV): P0 bugs, other
+    // P0, P1 bugs, other P1, … P3 — whether or not an issue sits under a PRD.
     //
-    // Priority is the ZEROTH key, above `bug`, and that is the whole point: it
-    // is the maintainer's live override, the one input whose criteria change
-    // week to week. A P2 outranking an unprioritized `bug` is correct — the
-    // human looked at the board and said so. Every key below it is a default
-    // for the issues nobody has ruled on, which is the vast majority.
+    // Priority is the ZEROTH key, above `bug`: it is the maintainer's live
+    // override. A P2 outranking an unprioritized `bug` is correct — the human
+    // looked at the board and said so.
     //
     // The priority is the parent PRD's (`effectivePriority`, issue #3212, issue
     // #4371): a P0 umbrella closes only when its last child does, so its
@@ -1256,12 +1235,9 @@ export function planBatch(
     // moves the priority, because the umbrella is the ruling that gets maintained
     // and a per-slice `Priority` is the one that rots.
     //
-    // The three keys, in the order the maintainer enumerated them (issue
-    // #4371): no PRD + `P0` · PRD `P0` + `P0` · PRD `P0` + anything weaker ·
-    // `P1` with no PRD · PRD `P1` + … `priorityIsInherited` is what separates the
-    // first two, and own priority is what orders the slices inside one
-    // umbrella's turn. `bug` sits below all three — it is the default for what
-    // nobody ruled on, and a ruling outranks a default.
+    // Own priority sits BELOW lineage on purpose: it only ever orders the
+    // slices of one umbrella. Above it, a slice would lose to a standalone
+    // issue of the same priority just for sitting under a PRD.
     //
     // A BLOCKER competes in the priority of what it blocks (issue #4752), when
     // that is stronger than its own: a P0 issue waiting on an
@@ -1279,22 +1255,18 @@ export function planBatch(
     };
     const competedRank = (issue: QueueIssue): number =>
         priorityRank(priorityCompetedAt(issue));
-    const inherited = (issue: QueueIssue): number =>
-        priorityIsInherited(issue, port.priority) ? 1 : 0;
     const own = (issue: QueueIssue): number =>
         priorityRank(port.priority[issue.number]);
     const order = (a: QueueIssue, b: QueueIssue): number => {
         const rankDelta = competedRank(a) - competedRank(b);
         if (rankDelta !== 0) return rankDelta;
-        const inheritedDelta = inherited(a) - inherited(b);
-        if (inheritedDelta !== 0) return inheritedDelta;
-        const ownDelta = own(a) - own(b);
-        if (ownDelta !== 0) return ownDelta;
         const bugA = hasLabel(a, "bug") ? 0 : 1;
         const bugB = hasLabel(b, "bug") ? 0 : 1;
         if (bugA !== bugB) return bugA - bugB;
         const lineageDelta = lineage(a) - lineage(b);
         if (lineageDelta !== 0) return lineageDelta;
+        const ownDelta = own(a) - own(b);
+        if (ownDelta !== 0) return ownDelta;
         return a.number - b.number;
     };
     candidates.sort(order);

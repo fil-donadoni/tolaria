@@ -603,6 +603,19 @@ The owner's rulings of 2026-12-22:
   construct, so whoever cuts the tickets decides, and a `grammar` claim on the
   key records it (`/new-card`, `/new-set`, `/cluster-gaps`).
 
+### Bugs first inside each priority — Amendment XV (2026-12-24)
+
+The owner's ruling, which replaces the order enumerated in Amendment II (issue
+#4371), where `bug` sat below every priority key: **`P0` bugs · other `P0` ·
+`P1` bugs · other `P1` · `P2` bugs · other `P2` · `P3` bugs · other `P3`**,
+whether or not an issue sits under a PRD.
+
+- The **standalone before slice** key is retired.
+- A child's own value only orders the slices of one umbrella.
+- **Unchanged**: an open parent's `Priority` governs its child, a blocker
+  competes in the priority of what it blocks, and a ruled-on issue leads an
+  unprioritised bug.
+
 ### Format Tiers
 
 What a player is told about a format is derived from the Target registry,

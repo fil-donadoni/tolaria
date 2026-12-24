@@ -15,7 +15,6 @@ import {
     planFilename,
     priorityRank,
     effectivePriority,
-    priorityIsInherited,
     lineageRefusal,
     repairItems,
     parkedPrItems,
@@ -391,20 +390,6 @@ describe("priority axis — the parent PRD governs the priority (issue #3212, is
         expectBand({ 100: "P3" }, "P3");
     });
 
-    it("reports the priority as inherited only when the parent carries a value", () => {
-        // The key that puts a standalone ahead of a slice in the same priority.
-        // An unprioritised umbrella governs nothing, so its children compete
-        // as standalones — the same degradation the priority itself makes.
-        expect(priorityIsInherited(P3_CHILD, { 100: "P0", 20: "P1" })).toBe(
-            true
-        );
-        expect(priorityIsInherited(P3_CHILD, { 20: "P1" })).toBe(false);
-        expect(priorityIsInherited({ number: 20 }, { 20: "P1" })).toBe(false);
-        expect(
-            priorityIsInherited({ number: 20, parent: null }, { 20: "P1" })
-        ).toBe(false);
-    });
-
     // ── A CLOSED parent governs nothing (issue #4105) ───────────────────────
     //
     // `gh issue list --json parent` returns the parent whether it is open or
@@ -438,12 +423,6 @@ describe("priority axis — the parent PRD governs the priority (issue #3212, is
         // a P0.
         expect(effectivePriority(DEAD_PARENT, { 100: "P3", 20: "P0" })).toBe(
             "P0"
-        );
-    });
-
-    it("reports a closed parent's priority as NOT inherited — the child competes as a standalone", () => {
-        expect(priorityIsInherited(DEAD_PARENT, { 100: "P0", 20: "P3" })).toBe(
-            false
         );
     });
 });
@@ -674,44 +653,34 @@ describe("queue planner — the PRD-governed priority (issue #3212, issue #4371)
         expect(numbers(plan)).toEqual([20, 30]);
     });
 
-    it("orders INSIDE the priority: standalone first, then the slices by their own priority", () => {
-        // The maintainer's enumeration (issue #4371), read off one batch:
-        // no PRD + P0, then PRD P0 + P0, then PRD P0 + anything weaker.
+    it("orders the slices of ONE umbrella by their own priority", () => {
         const issues = [
             issue(20, { parent: 100 }), // P1 slice of P0 PRD
             issue(30, { parent: 100 }), // unprioritized slice of the same PRD
-            issue(40), // standalone P0
             issue(50, { parent: 100 }), // P0 slice of the same PRD
         ];
         const plan = planBatch(
             issues,
             { ...CONFIG, batchCap: 5 },
-            makePort(disjoint(20, 30, 40, 50), [], {
+            makePort(disjoint(20, 30, 50), [], {
                 100: "P0",
                 20: "P1",
-                40: "P0",
                 50: "P0",
             })
         );
-        // #40 leads on standalone-before-slice, not on the lineage tie-break:
-        // its priority is its own, #50's is the umbrella's. Then the slices by
-        // own priority — P0, P1, unprioritized.
-        expect(numbers(plan)).toEqual([40, 50, 20, 30]);
+        expect(numbers(plan)).toEqual([50, 20, 30]);
     });
 
-    it("puts a standalone P0 ahead of a P0 PRD's P0 slice, whatever the lineage says", () => {
-        // The discriminating pair for the standalone key: the slice's parent
-        // is #10, OLDER than the standalone #40, so the lineage tie-break
-        // would hand it the lead. `P0` on an issue with no umbrella points at
-        // that issue and nothing else; a P0 slice is one of several ways into
-        // the same epic.
+    it("gives a standalone issue no lead over a PRD's slice of the same priority — the older lineage goes first", () => {
+        // The slice's PRD #10 is older than the standalone #40, and the
+        // slice's own value is weaker: neither fact may push it back.
         const issues = [issue(50, { parent: 10 }), issue(40)];
         const plan = planBatch(
             issues,
             { ...CONFIG, batchCap: 5 },
-            makePort(disjoint(40, 50), [], { 10: "P0", 50: "P0", 40: "P0" })
+            makePort(disjoint(40, 50), [], { 10: "P0", 50: "P2", 40: "P0" })
         );
-        expect(numbers(plan)).toEqual([40, 50]);
+        expect(numbers(plan)).toEqual([50, 40]);
     });
 
     it("DEMOTES: a P0 child of a P2 umbrella competes as P2 (issue #4371)", () => {
@@ -753,27 +722,36 @@ describe("queue planner — the PRD-governed priority (issue #3212, issue #4371)
         expect(numbers(plan)).toEqual([20, 30]);
     });
 
-    it("keeps bug-first BELOW all three priority keys", () => {
-        // The priority, the standalone key and own priority are the maintainer's;
-        // `bug` is the default for what nobody ruled on. A P1 slice of a P0
-        // PRD outranks a standalone P1 bug, and inside the priority the bug still
-        // leads.
+    it("puts the bugs of each priority before the rest of it, under a PRD or not", () => {
+        // The owner's order: P0 bugs, other P0, P1 bugs, other P1, … In every
+        // priority the bug is a slice of the YOUNGEST PRD and the other issue
+        // is an older standalone, so lineage alone gives the reverse.
+        const bug = ["bug", "ready-for-agent"];
         const issues = [
-            issue(30, { labels: ["bug", "ready-for-agent"] }), // standalone P1 bug
-            issue(20, { parent: 100 }), // P1 slice of a P0 PRD
-            issue(40, { parent: 100, labels: ["bug", "ready-for-agent"] }), // P1 bug slice
+            issue(10),
+            issue(11),
+            issue(12),
+            issue(13),
+            issue(20, { parent: 900, labels: bug }),
+            issue(21, { parent: 901, labels: bug }),
+            issue(22, { parent: 902, labels: bug }),
+            issue(23, { parent: 903, labels: bug }),
         ];
         const plan = planBatch(
             issues,
-            { ...CONFIG, batchCap: 5 },
-            makePort(disjoint(20, 30, 40), [], {
-                100: "P0",
-                20: "P1",
-                30: "P1",
-                40: "P1",
+            { ...CONFIG, batchCap: 8 },
+            makePort(disjoint(10, 11, 12, 13, 20, 21, 22, 23), [], {
+                10: "P0",
+                11: "P1",
+                12: "P2",
+                13: "P3",
+                900: "P0",
+                901: "P1",
+                902: "P2",
+                903: "P3",
             })
         );
-        expect(numbers(plan)).toEqual([40, 20, 30]);
+        expect(numbers(plan)).toEqual([20, 10, 21, 11, 22, 12, 23, 13]);
     });
 
     it("echoes `competedPriority` only when the parent MOVED the issue off its own value", () => {
