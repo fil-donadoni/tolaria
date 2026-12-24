@@ -101,7 +101,7 @@ const DRAW_PRIMITIVE_ALLOWLIST: readonly AllowlistEntry[] = [
         file: "blb/multicolor.cards.ts",
         count: 1,
         cards: "Alania, Divergent Storm",
-        reason: "protocol card: the copied spell is the TRIGGERING spell, named by the cast event, which no Effect Script ref reaches (copySpell takes an announced target slot, and slot 0 is the opponent) -- no missing Op.",
+        reason: "protocol card: the copied spell is the TRIGGERING spell, named by the cast event, and hand-written before `copySpell` took `$event.spell` -- no missing Op.",
         classification: "protocol",
     },
     {

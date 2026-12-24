@@ -3490,7 +3490,7 @@ const SCENARIO_SKIPS = {
     // and answers no pending target, so it is an explicit skip.
     copySpell: {
         code: "op-own-tests",
-        reason: `Op "copySpell" copies a target spell on the stack — covered by the Op's interpreter tests`,
+        reason: `Op "copySpell" copies a target or event spell on the stack — covered by the Op's interpreter tests`,
     },
     // `retarget` (CR 115.7a) targets a SPELL on the stack and raises a
     // `retarget` selection for a player; the canned generator seeds no second

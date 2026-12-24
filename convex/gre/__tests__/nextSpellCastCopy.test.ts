@@ -55,6 +55,15 @@ const GAIN = card(
     ["Sorcery"],
     [{ op: "gainLife", player: "controller", amount: 3 }]
 );
+const DRAIN: CardDefinition = {
+    ...card(
+        "test-next-cast-drain",
+        ["Sorcery"],
+        [{ op: "loseLife", player: { target: 0 }, amount: 3 }]
+    ),
+    targetRequirement: { type: "player", count: 1 },
+};
+registerTokenDefinition(DRAIN);
 const BEAR = card("test-next-cast-creature", ["Creature"], []);
 registerTokenDefinition(ITERATION);
 registerTokenDefinition(GAIN);
@@ -89,6 +98,17 @@ describe("when you next cast an instant or sorcery spell this turn (CR 603.7b, C
         expect(state.delayedTriggers).toBeUndefined();
         while (state.stack.length > 0) resolveTopOfStack(state);
         expect(life(state)).toBe(before + 6);
+    });
+
+    it("offers new targets for the copy (CR 707.10c)", () => {
+        const state = armed();
+        const spell = pushSpell(state, DRAIN.id, "p1", [
+            { type: "player", id: "p2" },
+        ]);
+        emitSpellCastEvent(state, spell);
+        processPendingActionTriggers(state);
+        resolveTopOfStack(state);
+        expect(state.pendingTarget?.kind).toBe("copy-retarget");
     });
 
     it("waits past a creature spell and an opponent's sorcery", () => {
