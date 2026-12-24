@@ -882,6 +882,9 @@ const hasLabel = (issue: QueueIssue, name: string): boolean =>
 const lineage = (issue: QueueIssue): number =>
     issue.parent?.number ?? issue.number;
 
+/** Bugs lead inside one priority (ADR 0143 Amendment XV). */
+const bugRank = (issue: QueueIssue): number => (hasLabel(issue, "bug") ? 0 : 1);
+
 function hoursBetween(fromIso: string, toIso: string): number {
     return (Date.parse(toIso) - Date.parse(fromIso)) / 3_600_000;
 }
@@ -1260,9 +1263,8 @@ export function planBatch(
     const order = (a: QueueIssue, b: QueueIssue): number => {
         const rankDelta = competedRank(a) - competedRank(b);
         if (rankDelta !== 0) return rankDelta;
-        const bugA = hasLabel(a, "bug") ? 0 : 1;
-        const bugB = hasLabel(b, "bug") ? 0 : 1;
-        if (bugA !== bugB) return bugA - bugB;
+        const bugDelta = bugRank(a) - bugRank(b);
+        if (bugDelta !== 0) return bugDelta;
         const lineageDelta = lineage(a) - lineage(b);
         if (lineageDelta !== 0) return lineageDelta;
         const ownDelta = own(a) - own(b);
@@ -1860,7 +1862,7 @@ export interface ResumeItem {
  * route by and is left out rather than guessed.
  *
  * Ordered by priority first (`effectivePriority`, the batch's own key), then
- * oldest issue: the dispatcher takes `resume` before a fresh pick, and a dead
+ * bugs, then oldest issue: the dispatcher takes `resume` before a fresh pick, and a dead
  * P0 claim waiting behind a resumed P2 is the inversion issue #5174 is about.
  * An `orphan` is not here: nothing to resume, `afk-dispatch` drops
  * its label and it competes in its priority like any unclaimed issue.
@@ -1904,7 +1906,13 @@ export function resumeItems(
                 },
             ];
         })
-        .sort((a, b) => rank(a.number) - rank(b.number) || a.number - b.number);
+        .sort(
+            (a, b) =>
+                rank(a.number) - rank(b.number) ||
+                bugRank(byNumber.get(a.number)!) -
+                    bugRank(byNumber.get(b.number)!) ||
+                a.number - b.number
+        );
 }
 
 /** A parked PR whose issue wears `ready-for-human` (issue #7646). */

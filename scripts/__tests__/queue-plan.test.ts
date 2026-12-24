@@ -3014,6 +3014,25 @@ describe("resumeItems — dead passes' claims go to the next pass (issue #4763, 
         expect(items.map((r) => r.number)).toEqual([4862, 4142, 4143]);
     });
 
+    it("resumes the bugs of a priority before the rest of it, never across priorities", () => {
+        const items = resumeItems(
+            [
+                row(10, "stranded", 5160),
+                row(20, "stranded", 5161),
+                row(30, "recoverable", null),
+            ],
+            [
+                issue(10),
+                issue(20, { labels: ["bug", "ready-for-agent"] }),
+                issue(30, { labels: ["bug", "ready-for-agent"] }),
+            ],
+            CONFIG,
+            () => "",
+            { 10: "P1", 20: "P2", 30: "P1" }
+        );
+        expect(items.map((r) => r.number)).toEqual([30, 10, 20]);
+    });
+
     it("drops a stranded issue the queue read no longer carries — no labels to route by", () => {
         expect(resumeItems([row(4506, "stranded", 4760)], [], CONFIG)).toEqual(
             []
