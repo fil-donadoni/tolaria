@@ -3465,6 +3465,7 @@ export function finalizeCleanup(state: GameState): void {
                 t.timing !== "this-turn-watched-creature-deals-combat-damage" &&
                 t.timing !== "this-turn-watched-creature-attacks-monarch" &&
                 t.timing !== "this-turn-you-attack" &&
+                t.timing !== "this-turn-next-instant-sorcery-cast" &&
                 t.timing !== "this-turn-damage-prevented-this-way" &&
                 t.timing !== "this-turn-creature-deals-combat-damage-to-player"
         );

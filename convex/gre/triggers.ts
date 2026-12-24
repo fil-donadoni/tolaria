@@ -1267,6 +1267,48 @@ export function collectTriggers(
         }
     }
 
+    // CR 603.7b — a `timing: "this-turn-next-instant-sorcery-cast"` instance
+    // fires on the FIRST instant or sorcery its controller casts after it was
+    // created, and is dequeued by firing ("when", not "whenever"). The cast
+    // spell is snapshotted so a copy still exists if it is countered before
+    // the ability resolves (CR 608.2h).
+    if (state.delayedTriggers?.length) {
+        for (let j = 0; j < events.length; j++) {
+            const event = events[j];
+            if (event.type !== "SPELL_CAST") continue;
+            if (
+                !event.spellTypes.includes("Instant") &&
+                !event.spellTypes.includes("Sorcery")
+            ) {
+                continue;
+            }
+            const spell = state.stack.find(
+                (s) => s.id === event.spellInstanceId
+            );
+            const remaining: DelayedTriggerInstance[] = [];
+            const tList8 = state.delayedTriggers ?? [];
+            for (let k = 0; k < tList8.length; k++) {
+                const t = tList8[k];
+                if (
+                    t.timing !== "this-turn-next-instant-sorcery-cast" ||
+                    t.controller !== event.casterId
+                ) {
+                    remaining.push(t);
+                    continue;
+                }
+                out.push({
+                    ...buildDelayedTriggerStackItem(state, t),
+                    triggerEvent: event,
+                    ...(spell
+                        ? { castCopySnapshot: structuredClone(spell) }
+                        : {}),
+                });
+            }
+            state.delayedTriggers =
+                remaining.length > 0 ? remaining : undefined;
+        }
+    }
+
     // CR 603.7b (Forth Eorlingas!, issue #1199) — repeating combat-damage-to-
     // player delayed triggers: a `timing:
     // "this-turn-creature-deals-combat-damage-to-player"` instance fires AT

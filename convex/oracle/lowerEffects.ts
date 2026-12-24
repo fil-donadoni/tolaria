@@ -8548,6 +8548,27 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 603.7b — the delayed body copies the spell the cast event
+            // names (CR 707.10); only the form with the offer has a fixture.
+            case "copyNextCast":
+                if (frame.newTargets !== true)
+                    return unlowerable(
+                        "a next-cast copy is read only with its new-targets offer"
+                    );
+                ops.push({
+                    op: "delayedTrigger",
+                    timing: "this-turn-next-instant-sorcery-cast",
+                    oracleText:
+                        "When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
+                    effects: [
+                        {
+                            op: "copySpell",
+                            target: { ref: "$event.spell" },
+                            newTargets: true,
+                        },
+                    ],
+                });
+                break;
             case "chooseNewTargetsForCopy":
                 return unlowerable(
                     '"new targets for the copy" follows no copy of a target spell'
