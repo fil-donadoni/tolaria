@@ -141,6 +141,22 @@ describe("Bug-report entry on a phone (issue #12679)", () => {
     );
 });
 
+// The entry took the width of the two labels: with them, at 667px wide an
+// admin's header ran the search button under the profile medallion (measured
+// in a browser; happy-dom has no layout).
+describe("Landscape header makes room for the entry (issue #12679)", () => {
+    it.each(["Settings", "Sign out"])(
+        "%s is icon-only there, and keeps its name",
+        (name) => {
+            mountRoute("/", "landscape-compact");
+            expect(screen.getByRole("button", { name }).textContent).toBe("");
+            cleanup();
+            mountRoute("/", "desktop");
+            expect(screen.getByRole("button", { name }).textContent).toBe(name);
+        }
+    );
+});
+
 describe("Bug-report entry off the phone (issue #12679)", () => {
     it.each([
         ["/", null],

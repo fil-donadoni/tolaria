@@ -23,7 +23,9 @@ const NICKNAME_MAX = 32;
 export default function AppHeaderProfile() {
     const user = useCurrentUser();
     const navigate = useNavigate();
-    const viewport = useViewportMode();
+    // Icon-only buttons on a landscape phone: with the bug-report entry the
+    // row has no width left for two labels at 667px (issue #12679).
+    const compact = useViewportMode() === "landscape-compact";
     const { signOut } = useAuthActions();
     const updateNickname = useMutation(api.users.updateNickname);
     const [editing, setEditing] = useState(false);
@@ -142,7 +144,7 @@ export default function AppHeaderProfile() {
             {/* The bug-report trigger's home on a landscape phone (issue
                 #12679). In portrait this block sits in the bottom nav's "Me"
                 popover, which carries its own row; on desktop it floats. */}
-            {viewport === "landscape-compact" && (
+            {compact && (
                 <BugReportButton
                     iconClassName="size-3.5"
                     className={buttonVariants({
@@ -181,11 +183,14 @@ export default function AppHeaderProfile() {
                     <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        className="min-h-[var(--control-h)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        aria-label="Settings"
                         onClick={() => void navigate({ to: "/settings" })}
                     >
                         <Settings className="size-3.5" />
-                        <span className="hidden sm:inline">Settings</span>
+                        {!compact && (
+                            <span className="hidden sm:inline">Settings</span>
+                        )}
                     </Button>
                 }
             />
@@ -195,14 +200,17 @@ export default function AppHeaderProfile() {
                     <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        className="min-h-[var(--control-h)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        aria-label={signingOut ? "Signing out…" : "Sign out"}
                         onClick={() => void handleSignOut()}
                         disabled={signingOut}
                     >
                         <LogOut className="size-3.5" />
-                        <span className="hidden sm:inline">
-                            {signingOut ? "Signing out…" : "Sign out"}
-                        </span>
+                        {!compact && (
+                            <span className="hidden sm:inline">
+                                {signingOut ? "Signing out…" : "Sign out"}
+                            </span>
+                        )}
                     </Button>
                 }
             />

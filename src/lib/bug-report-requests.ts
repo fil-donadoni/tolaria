@@ -49,9 +49,10 @@ export const BOARD_PATHNAME = "/game";
 
 /** Whether the router-root floating trigger renders on `pathname`: everywhere
  *  except the board, and never on a phone in either orientation (issue
- *  #12679), where it covered whatever control scrolled under it. Deliberately not `resolveShellChrome(...).ownChrome` —
- *  the Draft Room owns its chrome too, but carries no controller to host the
- *  trigger, so off the phone it keeps the floating one. */
+ *  #12679), where it covered whatever control scrolled under it.
+ *  Deliberately not `resolveShellChrome(...).ownChrome`: the Draft Room owns
+ *  its chrome too, but carries no controller to host the trigger, so off the
+ *  phone it keeps the floating one. */
 export function bugReportTriggerFloats(
     pathname: string,
     viewport: ViewportMode
