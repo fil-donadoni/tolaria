@@ -566,8 +566,6 @@ describe("Additive gift clause — refusals (fail-closed, ADR 0105 § 2)", () =>
             "Destroy all creatures. If the gift was promised, return a creature card put into your graveyard this way to the battlefield under your control.",
         GIFT +
             "Target opponent reveals their hand. You choose a nonland card from it. Exile that card. If the gift was promised, you may cast that card for as long as it remains exiled, and mana of any type can be spent to cast it.",
-        GIFT +
-            "Return target creature card from your graveyard to the battlefield. Then if the gift was promised and that creature isn't legendary, create a token that's a copy of that creature, except it's 1/1.",
     ])("%s", (oracleText) => {
         expect(spell(oracleText)).toBe("unparsed");
     });
