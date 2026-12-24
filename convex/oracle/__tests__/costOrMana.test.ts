@@ -112,7 +112,7 @@ describe("<cost> or pay {…} — refused neighbours (fail-closed)", () => {
         "pay {4} or sacrifice an artifact or creature",
         "reveal a Goblin card from your hand or pay {3}",
         "pay 5 life or pay {2}",
-        "discard a red card or pay {2}",
+        "discard a creature card or pay {2}",
         "discard a card or pay 3 life",
     ])("refuses %s", (cost) => {
         const outcome = compileCard(
