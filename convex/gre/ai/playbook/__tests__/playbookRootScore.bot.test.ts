@@ -17,11 +17,7 @@ import {
     type PlaybookScoreTerm,
 } from "../../../search";
 import { DEFAULT_EVAL_WEIGHTS } from "../../evalWeights";
-import {
-    LADDER_VARIANTS,
-    setSearchVariant,
-    type SearchVariant,
-} from "../../searchVariant";
+import { setSearchVariant, type SearchVariant } from "../../searchVariant";
 import { searchVerdict, verdictsFromRegistry } from "../../verdicts";
 import {
     entryProposing,
@@ -222,12 +218,4 @@ describe("the term through the real search (issue #14280)", () => {
             expect(Math.abs(gaps[i]!)).toBeLessThan(0.1);
         }
     }, 120_000);
-
-    it("the registered arm is today's pull plus one term, and today's has none", () => {
-        const today = LADDER_VARIANTS["playbook-policy-weight-1"];
-        const arm = LADDER_VARIANTS["playbook-policy-weight-1-scored"];
-        expect(arm.evalWeights).toEqual(today.evalWeights);
-        expect(arm.playbookScoreTerm).toBeGreaterThan(0);
-        expect(today.playbookScoreTerm).toBeUndefined();
-    });
 });

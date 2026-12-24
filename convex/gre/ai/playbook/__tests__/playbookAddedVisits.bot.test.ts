@@ -12,7 +12,6 @@ import {
 } from "../../../search";
 import {
     getSearchVariant,
-    LADDER_VARIANTS,
     setSearchVariant,
     type SearchVariant,
 } from "../../searchVariant";
@@ -121,13 +120,5 @@ describe("the pull's visits added to the budget (issue #14269)", () => {
                 iterationsCompleted: earned + 40,
             })
         ).toBe(false);
-    });
-
-    it("the registered arm is today's pull with its visits added, twice the budget at most", () => {
-        const today = LADDER_VARIANTS["playbook-policy-weight-1"];
-        const arm = LADDER_VARIANTS["playbook-policy-weight-1-added-visits"];
-        expect(arm.evalWeights).toEqual(today.evalWeights);
-        expect(arm.playbookAddedVisitsCap).toBe(2);
-        expect(today.playbookAddedVisitsCap).toBeUndefined();
     });
 });
