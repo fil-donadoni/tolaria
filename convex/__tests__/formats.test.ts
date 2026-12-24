@@ -1117,15 +1117,10 @@ describe("validateDeck — the canonical Premodern Tier 1 lists (issue #2719)", 
         expect(isLegal).toBe(true);
     });
 
-    it("names the three already-shipped presets by slug only", () => {
+    it("names the already-shipped presets by slug only", () => {
         // The join key to the `presetDecks` table, and the reason the block
         // above asserts six lists rather than nine. A card list appearing here
         // would be the drift the `ShippedPreset` type exists to prevent.
-        expect(tier1.shippedPresets.map((p) => p.slug)).toEqual([
-            "deck-1",
-            "burn",
-            "enchantress",
-        ]);
         for (const preset of tier1.shippedPresets) {
             expect(Object.keys(preset).sort()).toEqual(["name", "slug"]);
         }

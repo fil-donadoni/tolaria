@@ -166,10 +166,11 @@ export function validatePickRatingFile(
  *
  *  Pure — no I/O — `buildCubePool` is memoized off the static card registry. */
 export function validateCubePickRatingFile(
-    file: PickRatingFile
+    file: PickRatingFile,
+    poolCardIds: readonly string[] = buildCubePool()
 ): PickRatingValidationResult {
     const errors: string[] = [];
-    const validCardIds = new Set(buildCubePool());
+    const validCardIds = new Set(poolCardIds);
 
     for (const [cardId, rating] of Object.entries(file.ratings)) {
         if (!validCardIds.has(cardId)) {
@@ -204,7 +205,12 @@ export interface PickRatingReading {
  *  `PICK_RATING_EMPTY_SCOPE_FALLBACK` when the scope has none. Even count →
  *  mean of the two middle values. */
 export function getScopeMedianRating(setCode: string): number {
-    const file = getPickRatingFile(setCode);
+    return medianRatingOf(getPickRatingFile(setCode));
+}
+
+/** `getScopeMedianRating`'s rule over a given file (pure: the test passes a
+ *  fixture instead of the checked-in one). */
+export function medianRatingOf(file: PickRatingFile | null): number {
     const values = file
         ? Object.values(file.ratings)
               .filter(isValidRating)
@@ -227,7 +233,16 @@ export function readPickRating(
     setCode: string,
     cardId: string
 ): PickRatingReading {
-    const rating = getPickRating(setCode, cardId);
-    if (rating !== null) return { rating, fallback: false };
-    return { rating: getScopeMedianRating(setCode), fallback: true };
+    return readRatingFrom(getPickRatingFile(setCode), cardId);
+}
+
+/** `readPickRating`'s rule over a given file (pure: the test passes a fixture
+ *  instead of the checked-in one). */
+export function readRatingFrom(
+    file: PickRatingFile | null,
+    cardId: string
+): PickRatingReading {
+    const rating = file?.ratings[cardId];
+    if (rating !== undefined) return { rating, fallback: false };
+    return { rating: medianRatingOf(file), fallback: true };
 }

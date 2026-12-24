@@ -7,6 +7,7 @@ import {
     getRuntimeBoosterConfig,
     getSheetPrintCardId,
     isDraftableSet,
+    isPackSourceUsableFor,
     listDraftableSets,
     listPackSources,
     resolveFeatureCardId,
@@ -14,109 +15,97 @@ import {
     type PackSourceEntry,
 } from "../registry";
 import { tryGetDefinition } from "../../cards";
+import { computeDraftability } from "../draftable";
+
+// Whatever sets the registry holds today: the rules below are asked of each,
+// never of a named one (issue #14386).
+const SET_CODES = listDraftableSets()
+    .filter((s) => !s.isCube)
+    .map((s) => s.setCode);
 
 describe("registry (ADR 0056/0059)", () => {
-    it("resolves LEA's checked-in Booster Config", () => {
-        const config = getBoosterConfig("lea");
-        expect(config).not.toBeNull();
-        expect(config!.setCode).toBe("lea");
+    it("resolves every listed set's checked-in Booster Config, case-insensitively", () => {
+        expect(SET_CODES.length).toBeGreaterThan(0);
+        for (const code of SET_CODES) {
+            expect(getBoosterConfig(code)!.setCode).toBe(code);
+            expect(getBoosterConfig(code.toUpperCase())).toBe(
+                getBoosterConfig(code)
+            );
+        }
     });
 
-    it("is case-insensitive on the set code", () => {
-        expect(getBoosterConfig("LEA")).not.toBeNull();
-        expect(getBoosterConfig("Lea")).not.toBeNull();
+    it("returns null for a set with no checked-in config, and such a set is not Draftable", () => {
+        expect(getBoosterConfig("madeupset")).toBeNull();
+        expect(getRuntimeBoosterConfig("madeupset")).toBeNull();
+        expect(isDraftableSet("madeupset")).toBe(false);
     });
 
-    it("returns null for a set with no checked-in config", () => {
-        expect(getBoosterConfig("arn")).toBeNull();
-    });
-
-    it("LEA is Draftable", () => {
-        expect(isDraftableSet("lea")).toBe(true);
-    });
-
-    it("an unregistered set is not Draftable", () => {
-        expect(isDraftableSet("arn")).toBe(false);
-    });
-
-    it("ICE and DRK are checked in and Draftable under the per-sheet ≥80% gate (ADR 0059, PRD #1242)", () => {
-        expect(getBoosterConfig("ice")).not.toBeNull();
-        expect(getBoosterConfig("drk")).not.toBeNull();
-        expect(isDraftableSet("ice")).toBe(true);
-        expect(isDraftableSet("drk")).toBe(true);
+    it("isDraftableSet agrees with the per-sheet verdict of every listed set", () => {
+        for (const info of listDraftableSets().filter((s) => !s.isCube)) {
+            expect(isDraftableSet(info.setCode)).toBe(info.draftable);
+            expect(info.draftable).toBe(info.sheets.every((s) => s.passes));
+        }
     });
 
     it("lists every checked-in set with its Draftability, missing-card count, and per-sheet verdict", () => {
-        const sets = listDraftableSets();
-        expect(sets.length).toBeGreaterThan(0);
-        const lea = sets.find((s) => s.setCode === "lea");
-        expect(lea).toEqual({
-            setCode: "lea",
-            draftable: true,
-            missingCardCount: 0,
-            sheets: [
-                { sheetName: "common", coverage: 1, passes: true },
-                { sheetName: "rare", coverage: 1, passes: true },
-                { sheetName: "uncommon", coverage: 1, passes: true },
-            ],
-        });
-    });
-
-    it("ICE and DRK show a positive missing-card count with a per-sheet breakdown (Incompleteness Notice source, PRD #1242 AC5)", () => {
-        const sets = listDraftableSets();
-        for (const code of ["ice", "drk"]) {
-            const info = sets.find((s) => s.setCode === code);
-            expect(info).toBeDefined();
-            expect(info!.draftable).toBe(true);
-            expect(info!.missingCardCount).toBeGreaterThan(0);
-            expect(info!.sheets.length).toBeGreaterThan(0);
-            for (const sheet of info!.sheets) {
-                expect(sheet.passes).toBe(true);
-                expect(sheet.coverage).toBeGreaterThanOrEqual(0.8);
+        for (const code of SET_CODES) {
+            const info = listDraftableSets().find((s) => s.setCode === code)!;
+            const result = computeDraftability(getBoosterConfig(code)!);
+            expect(info.draftable).toBe(result.draftable);
+            expect(info.missingCardCount).toBe(result.missingCardIds.length);
+            expect(info.sheets).toEqual(
+                result.sheets.map((s) => ({
+                    sheetName: s.sheetName,
+                    coverage: s.coverage,
+                    passes: s.passes,
+                }))
+            );
+            // The ≥80% gate: a passing sheet has at least that coverage.
+            for (const sheet of info.sheets) {
+                expect(sheet.passes).toBe(sheet.coverage >= 0.8);
             }
         }
     });
 
     describe("getRuntimeBoosterConfig (ADR 0059)", () => {
-        it("returns null when there is no checked-in config", () => {
-            expect(getRuntimeBoosterConfig("arn")).toBeNull();
-        });
-
         it("drops every unimplemented Scryfall id from every sheet, read against the LIVE registry (never baked into checked-in JSON)", () => {
-            const raw = getBoosterConfig("ice")!;
-            const runtime = getRuntimeBoosterConfig("ice")!;
+            for (const code of SET_CODES) {
+                const raw = getBoosterConfig(code)!;
+                const runtime = getRuntimeBoosterConfig(code)!;
 
-            for (const [sheetName, sheet] of Object.entries(runtime.sheets)) {
-                for (const scryfallId of Object.keys(sheet.cards)) {
-                    expect(
-                        tryGetDefinition(
-                            getSheetPrintCardId(scryfallId) ?? scryfallId
-                        )
-                    ).not.toBeNull();
+                for (const [sheetName, sheet] of Object.entries(
+                    runtime.sheets
+                )) {
+                    for (const scryfallId of Object.keys(sheet.cards)) {
+                        expect(
+                            tryGetDefinition(
+                                getSheetPrintCardId(scryfallId) ?? scryfallId
+                            )
+                        ).not.toBeNull();
+                        // Every survivor is still present on the RAW sheet —
+                        // nothing invented, only removed.
+                        expect(raw.sheets[sheetName].cards).toHaveProperty(
+                            scryfallId
+                        );
+                    }
                 }
-                // Every survivor is still present on the RAW sheet — nothing
-                // invented, only removed.
-                for (const scryfallId of Object.keys(sheet.cards)) {
-                    expect(raw.sheets[sheetName].cards).toHaveProperty(
-                        scryfallId
-                    );
-                }
+
+                // The raw checked-in config is untouched by this call (the
+                // drop happens at read time, not baked into the JSON file).
+                expect(getBoosterConfig(code)).toEqual(raw);
             }
-
-            // The raw checked-in config is untouched by this call (the drop
-            // happens at read time, not baked into the JSON file).
-            const rawAgain = getBoosterConfig("ice")!;
-            expect(rawAgain).toEqual(raw);
         });
 
         it("renormalizes each sheet's totalWeight to match its surviving cards", () => {
-            const runtime = getRuntimeBoosterConfig("drk")!;
-            for (const sheet of Object.values(runtime.sheets)) {
-                const sum = Object.values(sheet.cards).reduce(
-                    (a, b) => a + b,
-                    0
-                );
-                expect(sheet.totalWeight).toBe(sum);
+            for (const code of SET_CODES) {
+                const runtime = getRuntimeBoosterConfig(code)!;
+                for (const sheet of Object.values(runtime.sheets)) {
+                    const sum = Object.values(sheet.cards).reduce(
+                        (a, b) => a + b,
+                        0
+                    );
+                    expect(sheet.totalWeight).toBe(sum);
+                }
             }
         });
     });
@@ -124,8 +113,35 @@ describe("registry (ADR 0056/0059)", () => {
 
 // Pack Source catalogue (PRD #5383, issue #5385).
 describe("Pack Source catalogue (issue #5385)", () => {
-    it("lists every source in its explicit order, Vintage Cube first, with key, name, description and Feature Card", () => {
-        const sources = listPackSources();
+    // A catalogue written here, in a deliberate non-alphabetical order, over
+    // whatever sets the registry holds.
+    const [SET_X, SET_Y, SET_Z] = SET_CODES;
+    const FIXTURE_CATALOGUE: PackSourceEntry[] = [
+        {
+            key: "zz-block",
+            name: "ZZ Block",
+            description: "One set per pack.",
+            packs: [SET_X, SET_Y, SET_Z],
+            featureCardId: "hand-picked-1",
+        },
+        {
+            key: "aa-single",
+            name: "AA Single",
+            description: "Three of one set.",
+            packs: [SET_Y, SET_Y, SET_Y],
+            featureCardId: "hand-picked-2",
+        },
+        {
+            key: "mm-ghost",
+            name: "MM Ghost",
+            description: "A set nobody checked in.",
+            packs: ["madeupset", "madeupset", "madeupset"],
+            featureCardId: "hand-picked-3",
+        },
+    ];
+
+    it("lists the catalogue in the order it is written, with key, name, description and Feature Card", () => {
+        const sources = listPackSources(FIXTURE_CATALOGUE);
         expect(
             sources.map(({ key, name, featureCardId }) => ({
                 key,
@@ -134,101 +150,138 @@ describe("Pack Source catalogue (issue #5385)", () => {
             }))
         ).toEqual([
             {
-                key: "vintage-cube",
-                name: "Vintage Cube",
-                featureCardId: "b0faa7f2-b547-42c4-a810-839da50dadfe",
+                key: "zz-block",
+                name: "ZZ Block",
+                featureCardId: "hand-picked-1",
             },
             {
-                key: "lea",
-                name: "Limited Edition Alpha",
-                featureCardId: "82da0972-b17b-4600-9efd-e9430a0db04b",
+                key: "aa-single",
+                name: "AA Single",
+                featureCardId: "hand-picked-2",
             },
             {
-                key: "ice",
-                name: "Ice Age",
-                featureCardId: "54d7a0c1-efb4-4a8d-ad92-a96d43835052",
-            },
-            {
-                key: "drk",
-                name: "The Dark",
-                featureCardId: "42dcceee-2a47-4eaa-a6a3-2931b3d50244",
-            },
-            {
-                key: "inv",
-                name: "Invasion",
-                featureCardId: "7fd4d018-dcf3-4439-8445-02d66e44f7d3",
-            },
-            {
-                key: "invasion-block",
-                name: "Invasion Block",
-                featureCardId: "cfcc3c72-fff5-454c-814c-eb952fd23ba9",
+                key: "mm-ghost",
+                name: "MM Ghost",
+                featureCardId: "hand-picked-3",
             },
         ]);
-        for (const source of sources) {
-            expect(source.description.length).toBeGreaterThan(0);
-            expect(source.draftable).toBe(true);
-            // Every Feature Card renders: it is an implemented card.
-            expect(tryGetDefinition(source.featureCardId!)).not.toBeNull();
-        }
-        expect(sources[0].draftOnly).toBe(true);
-        expect(sources.slice(1).every((s) => !s.draftOnly)).toBe(true);
+        expect(sources.every((s) => s.description.length > 0)).toBe(true);
     });
 
-    it("annotates each source with the live Draftability of its sets", () => {
-        const ice = listPackSources().find((s) => s.key === "ice")!;
-        expect(ice.sets).toEqual([
-            listDraftableSets().find((s) => s.setCode === "ice"),
-        ]);
+    it("annotates each source with the live Draftability of its distinct sets, in first-pack order", () => {
+        const [block, single, ghost] = listPackSources(FIXTURE_CATALOGUE);
+        const live = (code: string) =>
+            listDraftableSets().find((s) => s.setCode === code)!;
+        expect(block.sets).toEqual([live(SET_X), live(SET_Y), live(SET_Z)]);
+        expect(single.sets).toEqual([live(SET_Y)]);
+        // A set with no checked-in config contributes nothing, so the
+        // source can never be draftable.
+        expect(ghost.sets).toEqual([]);
+        expect(ghost.draftable).toBe(false);
+        expect(single.draftable).toBe(live(SET_Y).draftable);
+        expect(block.draftable).toBe(
+            [SET_X, SET_Y, SET_Z].every((c) => live(c).draftable)
+        );
     });
 
-    it("looks a source up by key, case-insensitively, and returns null for an unknown key", () => {
-        expect(getPackSource("LEA")?.key).toBe("lea");
-        expect(getPackSource("INV")?.key).toBe("inv");
-        expect(getPackSource("nope")).toBeNull();
-    });
-
-    it("the Invasion Block entry resolves to INV, PLS, APC in pack order, each a Draftable Set", () => {
-        const block = getPackSource("invasion-block")!;
-        expect(resolvePackSlots(block, "draft")).toEqual(["inv", "pls", "apc"]);
+    it("a source is Draft-only exactly when one of its packs is the cube", () => {
+        const withCube: PackSourceEntry = {
+            key: "c",
+            name: "C",
+            description: "d",
+            packs: ["vintage-cube", "vintage-cube", "vintage-cube"],
+            featureCardId: "x",
+        };
+        const [cube] = listPackSources([withCube]);
+        expect(cube.draftOnly).toBe(true);
         expect(
-            listPackSources()
-                .find((s) => s.key === "invasion-block")!
-                .sets.map((s) => s.setCode)
-        ).toEqual(["inv", "pls", "apc"]);
-        for (const code of ["inv", "pls", "apc"]) {
-            expect(isDraftableSet(code)).toBe(true);
-        }
-        expect(resolvePackSlots(getPackSource("inv")!, "draft")).toEqual([
-            "inv",
-            "inv",
-            "inv",
-        ]);
+            listPackSources(FIXTURE_CATALOGUE).every((s) => !s.draftOnly)
+        ).toBe(true);
+        expect(isPackSourceUsableFor(withCube, "sealed")).toBe(false);
+        expect(isPackSourceUsableFor(withCube, "draft")).toBe(true);
+    });
+
+    describe("the live catalogue holds its rules, whatever it lists", () => {
+        it("every source has a unique key, a description, a Draftable status matching its sets, and a Feature Card that renders", () => {
+            const sources = listPackSources();
+            expect(sources.length).toBeGreaterThan(0);
+            expect(new Set(sources.map((s) => s.key)).size).toBe(
+                sources.length
+            );
+            for (const source of sources) {
+                expect(source.name.length).toBeGreaterThan(0);
+                expect(source.description.length).toBeGreaterThan(0);
+                // Every Feature Card renders: it is an implemented card.
+                expect(source.featureCardId).not.toBeNull();
+                expect(tryGetDefinition(source.featureCardId!)).not.toBeNull();
+                // Every listed source resolves: each distinct set of its packs has
+                // a checked-in Booster Config (or is the cube).
+                const entry = getPackSource(source.key)!;
+                expect(source.sets).toHaveLength(new Set(entry.packs).size);
+                expect(source.draftable).toBe(
+                    source.sets.every((info) => info.draftable)
+                );
+            }
+        });
+
+        it("looks a source up by key, case-insensitively, and returns null for an unknown key", () => {
+            for (const source of listPackSources()) {
+                expect(getPackSource(source.key.toUpperCase())?.key).toBe(
+                    source.key
+                );
+            }
+            expect(getPackSource("nope")).toBeNull();
+        });
+
+        it("each source's draft slots resolve to Draftable sets or the cube, and its sets annotate in pack order", () => {
+            for (const info of listPackSources()) {
+                const entry = getPackSource(info.key)!;
+                const slots = resolvePackSlots(entry, "draft");
+                expect(slots).toEqual([...entry.packs]);
+                for (const slot of slots)
+                    expect(isDraftableSet(slot)).toBe(true);
+                expect(info.sets.map((s) => s.setCode)).toEqual([
+                    ...new Set(slots),
+                ]);
+            }
+        });
     });
 
     describe("Feature Card fallback — the highest-Pick-Rating rare", () => {
-        // Card ids of LEA's implemented rares, through the same Print ID →
-        // Card ID mapping the resolver applies.
-        const LEA_RARES = Object.keys(
-            getBoosterConfig("lea")!.sheets.rare.cards
-        )
-            .map((printId) => getSheetPrintCardId(printId) ?? printId)
-            .filter((cardId) => tryGetDefinition(cardId) !== null);
+        // Any registered set with enough implemented rares and a non-rare
+        // sheet card; its rares go through the same Print ID → Card ID
+        // mapping the resolver applies.
+        const rareIdsOf = (code: string) =>
+            Object.keys(getBoosterConfig(code)?.sheets.rare?.cards ?? {})
+                .map((printId) => getSheetPrintCardId(printId) ?? printId)
+                .filter((cardId) => tryGetDefinition(cardId) !== null);
+        const RARE_SET = SET_CODES.find(
+            (code) =>
+                rareIdsOf(code).length >= 3 &&
+                Object.keys(getBoosterConfig(code)!.sheets).some(
+                    (name) => name !== "rare"
+                )
+        )!;
+        const LEA_RARES = rareIdsOf(RARE_SET);
+        const NON_RARE_SHEET = Object.keys(
+            getBoosterConfig(RARE_SET)!.sheets
+        ).find((name) => name !== "rare")!;
         const LEA_UNCOMMON = Object.keys(
-            getBoosterConfig("lea")!.sheets.uncommon.cards
+            getBoosterConfig(RARE_SET)!.sheets[NON_RARE_SHEET].cards
         )[0];
         const UNPICKED: PackSourceEntry = {
             key: "fixture",
             name: "Fixture",
             description: "No hand-picked Feature Card.",
-            packs: ["lea", "lea", "lea"],
+            packs: [RARE_SET, RARE_SET, RARE_SET],
         };
 
         it("resolves to the rare with the highest Pick Rating, ignoring a higher-rated non-rare", () => {
-            const best = LEA_RARES[7];
+            const best = LEA_RARES[2];
             const ratings: Record<string, number> = {
                 [LEA_RARES[0]]: 3,
                 [best]: 4.5,
-                [LEA_RARES[12]]: 4,
+                [LEA_RARES[1]]: 4,
                 [LEA_UNCOMMON]: 5,
             };
             expect(
@@ -277,17 +330,21 @@ describe("Pack Source catalogue (issue #5385)", () => {
                 "pls",
                 "apc",
             ]);
-            expect(resolvePackSlots(getPackSource("lea")!, "sealed")).toEqual([
-                "lea",
-            ]);
+            expect(
+                resolvePackSlots(
+                    { ...BLOCK, packs: ["inv", "inv", "inv"] },
+                    "sealed"
+                )
+            ).toEqual(["inv"]);
         });
 
         it("a single-set source drafts three boosters of that set", () => {
-            expect(resolvePackSlots(getPackSource("drk")!, "draft")).toEqual([
-                "drk",
-                "drk",
-                "drk",
-            ]);
+            expect(
+                resolvePackSlots(
+                    { ...BLOCK, packs: ["drk", "drk", "drk"] },
+                    "draft"
+                )
+            ).toEqual(["drk", "drk", "drk"]);
         });
     });
 });
