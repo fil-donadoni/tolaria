@@ -1,6 +1,7 @@
 // blb (Bloomburrow) — blue cards (ADR 0043 colour split).
 
-import { defineCard, type SpellContext } from "../../types";
+import { AURA_AFFECTS_HOST, defineCard, type SpellContext } from "../../types";
+import { giftCost, giftTriggerParts } from "../../abilities/gift";
 
 // Azure Beastbinder — {1}{U} Creature — Rat Rogue, 1/3, vigilance (Vintage
 // Cube FREE: ETB/dies/attack triggers, issue #679). "Vigilance. This creature
@@ -209,3 +210,76 @@ export const waterspoutWarden = defineCard(() => ({
         },
     ],
 }));
+
+// Kitnap — {2}{U}{U} Enchantment — Aura, Gift a card (issue #13503).
+//
+// "Gift a card" — CR 702.174a/b: the cost half is the `giftCost` kicker
+// entry, the twin "when this permanent enters, if its gift cost was paid, the
+// chosen player draws a card" trigger comes from `giftTriggerParts`.
+// "Enchant creature" / "You control enchanted creature." — the Control Magic
+// shape (`lea/blue.cards.ts`): CR 303.4 attachment, CR 613.1b layer-2 control.
+//
+// "When this Aura enters, tap enchanted creature. If the gift wasn't
+// promised, put three stun counters on it." — CR 603.6a entry trigger with NO
+// target: the creature is named by the Aura's own text, so it is read off
+// the attachment (`$host`, CR 115.10), not chosen. The tap is CR 701.26a; the
+// stun counters are CR 122.1d, gated at resolution on the gift record
+// (CR 702.174k: "the gift was promised" reads the cost's payment record).
+// hand-tail: When this Aura enters, tap enchanted creature. If the gift wasn't promised, put three stun counters on it. (#13503)
+export const kitnap = defineCard(() => {
+    const gift = giftTriggerParts({ cardName: "Kitnap", kind: "card" });
+    return {
+        id: "085be5d1-fd85-46d1-ad39-a8aa75a06a96",
+        name: "Kitnap",
+        rarity: "rare",
+        manaCost: { X: 2, U: 2 },
+        types: ["Enchantment"],
+        subtypes: ["Aura"],
+        oracleText:
+            "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, when it enters, they draw a card.)\nEnchant creature\nWhen this Aura enters, tap enchanted creature. If the gift wasn't promised, put three stun counters on it.\nYou control enchanted creature.",
+        kickers: [giftCost("card")],
+        targetRequirement: { type: "Creature", count: 1 },
+        staticEffects: [
+            {
+                kind: "control-change",
+                applies: AURA_AFFECTS_HOST,
+            },
+        ],
+        triggerDescriptors: [
+            {
+                id: gift.id,
+                oracleText: gift.oracleText,
+                head: { kind: "entered", scope: "self" },
+                condition: { kind: "kicker-paid", kickerId: gift.costId },
+                effects: gift.effects,
+                additionalCostTwin: { keyword: "gift", costId: gift.costId },
+            },
+            {
+                id: "kitnap-etb",
+                oracleText:
+                    "When this Aura enters, tap enchanted creature. If the gift wasn't promised, put three stun counters on it.",
+                head: { kind: "entered", scope: "self" },
+                effects: [
+                    { op: "tapUntap", action: "tap", target: { ref: "$host" } },
+                    {
+                        op: "if",
+                        predicate: {
+                            left: { additionalCostPaid: gift.costId },
+                            op: "eq",
+                            right: 0,
+                        },
+                        then: [
+                            {
+                                op: "counters",
+                                action: "add",
+                                counter: "stun",
+                                target: { ref: "$host" },
+                                count: 3,
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    };
+});

@@ -3,11 +3,12 @@
 
 import { describe, it, expect } from "vitest";
 import { preloadDefinitions } from "../../../registry";
-import { waterspoutWarden } from "../blue.cards";
+import { kitnap, waterspoutWarden } from "../blue.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
+    resolveTriggerOrder,
 } from "../../../__tests__/setup.helper";
 import {
     beginApplyingStaticEffects,
@@ -576,5 +577,85 @@ describe("Waterspout Warden (CR 603.4 intervening-if over CR 400.7 entry stamp)"
 
     it("does not count the Warden itself, even if it entered this turn", () => {
         expect(attackWith(null).items).toHaveLength(0);
+    });
+});
+
+// Kitnap — gift a card; ETB taps the enchanted creature and, only when the
+// gift was NOT promised, puts three stun counters on it (CR 702.174k, 122.1d).
+describe("Kitnap (CR 702.174, CR 122.1d, CR 303.4)", () => {
+    preloadDefinitions([kitnap()]);
+
+    function castKitnap(promised: boolean) {
+        const aura = makeInstance("085be5d1-fd85-46d1-ad39-a8aa75a06a96", {
+            id: "kitnap",
+            controllerId: "p1",
+            ownerId: "p1",
+            zone: "hand",
+        });
+        const victim = makeInstance("ce2d603a-3231-4a8c-bf39-1617586ea870", {
+            id: "victim",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "battlefield",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [aura],
+                    manaPool: { W: 0, U: 2, B: 0, R: 0, G: 0, C: 2 },
+                }),
+                makePlayer("p2", {
+                    battlefield: [victim],
+                    library: [
+                        makeInstance("ce2d603a-3231-4a8c-bf39-1617586ea870", {
+                            id: "gifted",
+                            controllerId: "p2",
+                            ownerId: "p2",
+                            zone: "library",
+                        }),
+                    ],
+                }),
+            ],
+        });
+        finalizeTargetSelection(
+            state,
+            {
+                playerId: "p1",
+                cardInstanceId: "kitnap",
+                targetType: "Creature",
+                count: 1,
+                selected: [{ type: "permanent", id: "victim" }],
+                ...(promised ? { kickerPayments: { gift: 1 } } : {}),
+            },
+            "p1"
+        );
+        let guard = 0;
+        while (state.stack.length > 0 && guard++ < 6) {
+            resolveTopOfStack(state);
+            resolveTriggerOrder(state);
+        }
+        return state;
+    }
+
+    const stunOf = (state: ReturnType<typeof castKitnap>) =>
+        state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === "victim")!;
+
+    it("not promised: taps the creature, puts three stun counters, no draw", () => {
+        const state = castKitnap(false);
+        const victim = stunOf(state);
+        expect(victim.controllerId).toBe("p1");
+        expect(victim.isTapped).toBe(true);
+        expect(victim.counters?.stun).toBe(3);
+        expect(state.players[1].hand).toHaveLength(0);
+    });
+
+    it("promised: taps the creature, no stun counters, the opponent draws", () => {
+        const state = castKitnap(true);
+        const victim = stunOf(state);
+        expect(victim.isTapped).toBe(true);
+        expect(victim.counters?.stun ?? 0).toBe(0);
+        expect(state.players[1].hand.map((c) => c.id)).toContain("gifted");
     });
 });
