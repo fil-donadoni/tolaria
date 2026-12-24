@@ -2566,14 +2566,8 @@ function isHostRef(selector: EffectObjectSelector): boolean {
     return "ref" in selector && selector.ref === "$host";
 }
 
-/** The Ops whose `$host` subject the canned run asserts. */
-const OPS_MODELLED_ON_HOST: ReadonlySet<string> = new Set([
-    "counters",
-    "tapUntap",
-]);
-
 /** CR 303.4 — whether `selector` is the creature the script's own Aura
- *  enchants, on an Op that models it: the scenario attaches the seeded source
+ *  enchants, tapped by the script: the scenario attaches the seeded source
  *  to a filler creature. An Equipment's host stays unmodelled. */
 function hostSubjectModelled(
     req: Requirements,
@@ -2582,8 +2576,7 @@ function hostSubjectModelled(
     return (
         isHostRef(selector) &&
         seedableSource(req)?.subtypes?.includes("Aura") === true &&
-        req.currentOp !== undefined &&
-        OPS_MODELLED_ON_HOST.has(req.currentOp.op)
+        req.currentOp?.op === "tapUntap"
     );
 }
 

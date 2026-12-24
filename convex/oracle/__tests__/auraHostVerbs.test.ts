@@ -119,9 +119,18 @@ function refusal(card: OracleCard): string {
     return JSON.stringify(outcome.gaps);
 }
 
+/** Runs in the smoke scenario, so it is no golden fixture. */
+const WATERKNOT = oracleCard({
+    name: "Waterknot",
+    manaCost: "{1}{U}{U}",
+    typeLine: "Enchantment — Aura",
+    oracleText:
+        "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+});
+
 describe("enchanted creature — golden fixtures (CR 303.4b)", () => {
     it.each([
-        ["Waterknot", "effect clause"],
+        ["Bubble Snare", "effect clause"],
         ["Freed from the Real", "effect clause"],
         ["Keldon Mantle", "effect clause"],
         ["Cooped Up", "effect clause"],
@@ -146,7 +155,7 @@ describe("enchanted creature — golden fixtures (CR 303.4b)", () => {
 
     it("each form lowers onto `$host`, never an announced target", () => {
         const scripts = [
-            fixture("Waterknot").expected.triggerDescriptors?.[0]?.effects,
+            compiled(WATERKNOT).triggerDescriptors?.[0]?.effects,
             fixture("Freed from the Real").expected.activatedAbilities?.[1]
                 ?.effects,
             fixture("Keldon Mantle").expected.activatedAbilities?.[0]?.effects,
@@ -160,7 +169,7 @@ describe("enchanted creature — golden fixtures (CR 303.4b)", () => {
             [{ op: "exile", target: { ref: "$host" } }],
             [{ op: "moveZone", target: { ref: "$host" }, to: "hand" }],
         ]);
-        expect(fixture("Waterknot").expected.compiledStaticEffects).toEqual([
+        expect(compiled(WATERKNOT).compiledStaticEffects).toEqual([
             {
                 kind: "keyword-grant",
                 appliesTo: "host",
@@ -443,7 +452,7 @@ function fires(
 
 describe("enchanted creature — behaviour through the interpreter (CR 303.4b)", () => {
     it("the enters trigger taps the host, not the bystander (Waterknot)", () => {
-        const definition = fixture("Waterknot").expected;
+        const definition = compiled(WATERKNOT);
         const state = hostBoard(definition);
         creature(state, "bear1")!.isTapped = false;
         creature(state, "bear2")!.isTapped = false;
