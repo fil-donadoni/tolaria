@@ -10856,8 +10856,10 @@ function lowerMillPick(
             zone: "graveyard",
             candidates: [{ ref: milled }],
             filter: pick.pick.filter,
-            count: { min: 0, max: 1 },
-            prompt: `You may put ${pick.pick.card} from among the milled cards into your hand.`,
+            // CR 608.2d — a mandatory pick of a set with no match does
+            // nothing; the count is clamped to what the set holds.
+            count: pick.mandatory === true ? 1 : { min: 0, max: 1 },
+            prompt: `${pick.mandatory === true ? "Put" : "You may put"} ${pick.pick.card} from among the milled cards into your hand.`,
             bind: picked,
         },
         {

@@ -5065,7 +5065,12 @@ export function assembleSentences(
         if (window !== null) {
             // CR 608.2c — the three-sentence form: "them" in the pick is the
             // window, and the window is not routed until "Put the rest …".
-            if (sentence.role === "among-pick" && windowPick === null) {
+            // "the milled cards" names no window.
+            if (
+                sentence.role === "among-pick" &&
+                windowPick === null &&
+                sentence.pick.milled !== true
+            ) {
                 windowPick = sentence.pick;
                 continue;
             }
