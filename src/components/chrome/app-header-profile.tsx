@@ -10,10 +10,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { LogOut, Settings } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import ProfileMedallion from "./profile-medallion";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import BugReportButton from "~/components/bug-report/bug-report-button";
+import { useViewportMode } from "~/hooks/useViewportMode";
 
 const NICKNAME_MIN = 1;
 const NICKNAME_MAX = 32;
@@ -21,6 +23,9 @@ const NICKNAME_MAX = 32;
 export default function AppHeaderProfile() {
     const user = useCurrentUser();
     const navigate = useNavigate();
+    // Icon-only buttons on a landscape phone: with the bug-report entry the
+    // row has no width left for two labels at 667px (issue #12679).
+    const compact = useViewportMode() === "landscape-compact";
     const { signOut } = useAuthActions();
     const updateNickname = useMutation(api.users.updateNickname);
     const [editing, setEditing] = useState(false);
@@ -136,6 +141,18 @@ export default function AppHeaderProfile() {
                     </span>
                 </div>
             )}
+            {/* The bug-report trigger's home on a landscape phone (issue
+                #12679). In portrait this block sits in the bottom nav's "Me"
+                popover, which carries its own row; on desktop it floats. */}
+            {compact && (
+                <BugReportButton
+                    iconClassName="size-3.5"
+                    className={buttonVariants({
+                        variant: "secondary",
+                        size: "icon-large",
+                    })}
+                />
+            )}
             {/* Settings entry point (issue #2595) — density, motion, phase
                 stops, preview default. Kept as a minimal, additive icon-only
                 link here rather than a full nav item: #2582's AppShell owns
@@ -166,11 +183,14 @@ export default function AppHeaderProfile() {
                     <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        className="min-h-[var(--control-h)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        aria-label="Settings"
                         onClick={() => void navigate({ to: "/settings" })}
                     >
                         <Settings className="size-3.5" />
-                        <span className="hidden sm:inline">Settings</span>
+                        {!compact && (
+                            <span className="hidden sm:inline">Settings</span>
+                        )}
                     </Button>
                 }
             />
@@ -180,14 +200,17 @@ export default function AppHeaderProfile() {
                     <Button
                         type="button"
                         variant="secondary"
-                        className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        className="min-h-[var(--control-h)] short-viewport:min-w-[var(--touch-min)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        aria-label={signingOut ? "Signing out…" : "Sign out"}
                         onClick={() => void handleSignOut()}
                         disabled={signingOut}
                     >
                         <LogOut className="size-3.5" />
-                        <span className="hidden sm:inline">
-                            {signingOut ? "Signing out…" : "Sign out"}
-                        </span>
+                        {!compact && (
+                            <span className="hidden sm:inline">
+                                {signingOut ? "Signing out…" : "Sign out"}
+                            </span>
+                        )}
                     </Button>
                 }
             />

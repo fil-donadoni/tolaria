@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { cn } from "~/lib/utils";
+import { OVERFLOW_ROW_CLASS } from "./overflow-row-class";
 
 /**
  * One navigation row inside an overflow popover (issue #3681): the
@@ -37,10 +38,7 @@ export default function OverflowNavLink({
             activeProps={
                 activeClassName ? { className: activeClassName } : undefined
             }
-            className={cn(
-                "flex min-h-[var(--menu-row-h)] items-center rounded-sm px-3 py-1.5 text-xs text-text-muted transition-colors hover:bg-surface-raised hover:text-parchment",
-                className
-            )}
+            className={cn(OVERFLOW_ROW_CLASS, className)}
         >
             {children}
         </Link>

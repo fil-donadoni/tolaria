@@ -39,6 +39,7 @@ import {
 import OverflowNavLink from "./overflow-nav-link";
 import ContextualBarFrame from "./contextual-bar-frame";
 import ContextBarActionsSlot from "./context-bar-actions-slot";
+import BugReportMenuItem from "~/components/bug-report/bug-report-menu-item";
 import { useViewportMode } from "~/hooks/useViewportMode";
 import { useCloseOnDialogFocus } from "~/hooks/useCloseOnDialogFocus";
 
@@ -103,6 +104,11 @@ export default function AppContextBar({
                         >
                             Limited
                         </OverflowNavLink>
+                        {folded && (
+                            <BugReportMenuItem
+                                onSelect={() => setOpen(false)}
+                            />
+                        )}
                     </nav>
                 </PopoverContent>
             </Popover>

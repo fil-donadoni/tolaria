@@ -44,8 +44,9 @@ const rootRoute = createRootRoute({
             <UserPreferencesEffect />
             <AppShell />
             {/* Issue #3419: the dialog's owner is always mounted; its
-                floating trigger stands down on the board, where the
-                controller surface hosts the trigger instead. */}
+                floating trigger stands down on the board and on a phone
+                (issue #12679), where the controller surface or the
+                route's own chrome hosts the trigger instead. */}
             <BugReportHost />
             <BugReportFloatingButton />
             <OfflineBanner />

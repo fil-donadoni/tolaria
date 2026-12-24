@@ -3,7 +3,6 @@ import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import { Button } from "@/components/ui/button";
 import LimitedTableAvatarRow from "./limited-table-avatar-row";
 import { tableSummaryLine } from "~/lib/limitedTableRing";
-import { FLOATING_TRIGGER_PHONE_CLEARANCE } from "~/lib/floating-trigger-clearance";
 import LimitedTableRing from "./limited-table-ring";
 import LimitedTableRingView from "./limited-table-ring-view";
 
@@ -70,11 +69,9 @@ export default function LimitedTablePanel({
                 <LimitedTableRingView event={event} round={round} />
             </div>
 
-            {/* The phone clearance keeps `View Table` out from under the
-                floating bug-report trigger (issue #12666). */}
             <div
                 data-slot="table-tile"
-                className={`flex items-center justify-between gap-3 md:hidden ${FLOATING_TRIGGER_PHONE_CLEARANCE}`}
+                className="flex items-center justify-between gap-3 md:hidden"
             >
                 <div className="flex min-w-0 flex-col gap-1.5">
                     <LimitedTableAvatarRow seats={event.seats} />
