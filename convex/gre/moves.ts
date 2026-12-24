@@ -260,9 +260,11 @@ import {
     isAppendedSacrificeManaTapOption,
 } from "./constants";
 import {
+    costedManaOptionKey,
     costedManaUpgradeCandidates,
     costedManaUpgradeSets,
     isTapAndGenericManaOnly,
+    type CostedManaUpgrades,
 } from "./manaAvailability";
 import {
     getRequiredAttackerIds,
@@ -1343,7 +1345,7 @@ type PlanManaPass = {
     /** Issue #14529 — `costedManaUpgradeCandidates`, and the ones this pass
      *  plans through their costed ability. */
     upgradeCandidates: ReadonlySet<string>;
-    upgraded: ReadonlySet<string>;
+    upgraded: CostedManaUpgrades;
 };
 
 type PlanSource = {
@@ -1817,7 +1819,8 @@ function planManaPaymentPass(
          *  ended up storing, so the selection below can take it first. */
         let sourceIsCosted = false;
         const upgradeCandidate = pass.upgradeCandidates.has(perm.id);
-        const upgraded = pass.upgraded.has(perm.id);
+        const upgradedKey = pass.upgraded.get(perm.id);
+        const upgraded = upgradedKey !== undefined;
         const options = new Map<Color, PlanOption>();
         /** The largest yield of any ONE realisation stored on this permanent —
          *  its whole contribution to `capacity`, since only one activation per
@@ -1928,7 +1931,12 @@ function planManaPaymentPass(
                     src.kind === "activated" &&
                     isTapAndGenericManaOnly(perm, src.abilityId);
                 if (upgraded) {
-                    if (!manaOnly || src.kind !== "activated") continue;
+                    if (
+                        !manaOnly ||
+                        src.kind !== "activated" ||
+                        costedManaOptionKey(src) !== upgradedKey
+                    )
+                        continue;
                     const mana = (
                         abilities ??
                         (permAbilities ??= getEffectiveActivatedAbilities(perm))
@@ -2928,7 +2936,7 @@ export function planManaPayment(
     // Issue #14529 — the free side of every candidate first; only a cost no
     // such plan pays reaches for a costed one, the same order as the gate.
     const sets = [
-        new Set<string>(),
+        new Map<string, string>(),
         ...costedManaUpgradeSets(upgradeCandidates),
     ];
     for (let i = 0; i < sets.length; i++) {
@@ -2938,7 +2946,7 @@ export function planManaPayment(
                 higherYieldOptionSeen: false,
                 admitSacrificeAlternatives: false,
                 sacrificeAlternativeSeen: false,
-                upgradeCandidates: new Set(upgradeCandidates),
+                upgradeCandidates: new Set(upgradeCandidates.map((c) => c.id)),
                 upgraded: sets[i],
             },
             args

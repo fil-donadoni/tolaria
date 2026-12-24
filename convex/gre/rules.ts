@@ -83,6 +83,7 @@ import {
     costedManaUpgradeCandidates,
     costedManaUpgradeSets,
     producesUncostedMana,
+    type CostedManaUpgrades,
 } from "./manaAvailability";
 import type { ManaReplacementView, ManaTapOption } from "./constants";
 import { foldHybridGenericLegs, hybridGenericPipCount } from "./hybridGeneric";
@@ -3144,7 +3145,7 @@ export function buildManaSourceUnits(
         printedManaCostOnly?: boolean;
         /** Issue #14529 — permanents read through their costed mana ability
          *  instead of their free one. */
-        upgraded?: ReadonlySet<string>;
+        upgraded?: CostedManaUpgrades;
     } = {}
 ): ReadonlySet<Color>[] {
     const includePayWith = opts.payWith ?? true;
@@ -3458,7 +3459,7 @@ function coloredCostLeftover(
     // the leftover sources the generic portion ({cost.X}) draws from — or null
     // when no assignment covers every coloured/hybrid pip. The one shared primitive (`gre/payWith.ts`) the convoke
     // coverage computation reuses (primitive-reuse rule).
-    const cover = (upgraded?: ReadonlySet<string>): number | null =>
+    const cover = (upgraded?: CostedManaUpgrades): number | null =>
         coverColoredAndHybridPips(
             buildManaSourceUnits(player, card, { ...opts, upgraded }),
             priced,

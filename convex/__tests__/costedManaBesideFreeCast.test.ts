@@ -138,6 +138,7 @@ const SPELLS = {
     oneUU: creature("test-14529-1uu", { X: 1, U: 2 }),
     g: creature("test-14529-g", { G: 1 }),
     u: creature("test-14529-u", { U: 1 }),
+    threeGU: creature("test-14529-3gu", { X: 3, G: 1, U: 1 }),
     tooBig: creature("test-14529-big", { X: 20 }),
 };
 const DEFS = [
@@ -296,6 +297,8 @@ describe("a costed mana ability beside a free one (issue #14529)", () => {
     it("does not offer a spell neither ability can pay (CR 601.2h)", () =>
         withDefs(() => {
             expect(offersCast(treeBoard(SPELLS.tooBig))).toBe(false);
+            // One tap adds ONE chosen colour, never {G} and {U} together.
+            expect(offersCast(treeBoard(SPELLS.threeGU))).toBe(false);
             // Two frogs: {2} for the ability nets less than it costs.
             expect(offersCast(treeBoard(SPELLS.fourG, 2))).toBe(false);
         }));
