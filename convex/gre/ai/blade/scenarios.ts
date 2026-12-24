@@ -40557,4 +40557,28 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #14198. The controller chooses which copy to keep (CR 704.5j): keeping the untapped one leaves a blocker for the lethal Bears. Passing, or keeping the tapped copy, dies on the opponent's turn.",
     },
+    {
+        label: "costed mana ability: casts the eight-drop only Cabal Stronghold's Swamp count pays",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Griselbrand", owner: "me", zone: "hand" },
+                { name: "Cabal Stronghold", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 6 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 9,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Griselbrand" }],
+        },
+        note: "Issue #14529. Seven mana with the plain {C}, nine with the {3} ability: the cast exists only if the planner reaches for the costed one (CR 605.1a / 601.2g).",
+    },
 ];

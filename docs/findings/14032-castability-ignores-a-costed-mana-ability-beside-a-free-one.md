@@ -1,7 +1,8 @@
 ---
 title: Castability ignores a costed mana ability beside a free one
 discoveredBy: 14032
-status: draft
+status: triaged
+issue: 14529
 confidence: high
 ---
 
