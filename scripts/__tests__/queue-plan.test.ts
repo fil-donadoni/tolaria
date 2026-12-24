@@ -2980,7 +2980,7 @@ describe("resumeItems — dead passes' claims go to the next pass (issue #4763, 
             [
                 issue(4761),
                 issue(4506, {
-                    labels: ["bug", "ready-for-agent", "model:opus"],
+                    labels: ["ready-for-agent", "model:opus"],
                 }),
                 issue(4470),
                 issue(4117),
