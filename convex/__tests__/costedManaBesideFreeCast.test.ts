@@ -137,6 +137,7 @@ const SPELLS = {
     sevenBB: creature("test-14529-6bb", { X: 6, B: 2 }),
     oneUU: creature("test-14529-1uu", { X: 1, U: 2 }),
     g: creature("test-14529-g", { G: 1 }),
+    u: creature("test-14529-u", { U: 1 }),
     tooBig: creature("test-14529-big", { X: 20 }),
 };
 const DEFS = [
@@ -258,6 +259,13 @@ describe("a costed mana ability beside a free one (issue #14529)", () => {
             }));
     }
 
+    it("Three Tree City: a colour only the costed ability makes is funded, not tapped bare", () =>
+        withDefsAsync(async () => {
+            const after = await payThroughMutations(treeBoard(SPELLS.u));
+            expect(after.pendingCast).toBeUndefined();
+            expect(after.stack.map((i) => i.id)).toContain("spell");
+        }));
+
     it("Cabal Stronghold: still offers a spell payable only without the costed ability", async () => {
         const make = () =>
             board([on(STRONGHOLD), ...times(3, ISLAND)], SPELLS.oneUU);
@@ -274,7 +282,10 @@ describe("a costed mana ability beside a free one (issue #14529)", () => {
             expect(offersCast(board([on(GROTTO), on(FOREST)], SPELLS.g))).toBe(
                 true
             );
-            // The filter nets nothing, so the board stays {C} + nothing blue.
+            // The filter nets nothing: the census still reads it as {C}.
+            expect(offersCast(board([on(GROTTO), on(FOREST)], SPELLS.u))).toBe(
+                false
+            );
             expect(
                 offersCast(
                     board([on(GROTTO), ...times(2, FOREST)], SPELLS.oneUU)
