@@ -73391,6 +73391,16 @@
         "source": "compiled"
     },
     {
+        "name": "Oakhollow Village",
+        "scryfallId": "0d49b016-b02b-459f-85e9-c04f6bdcb94e",
+        "oracleId": "177b7fe4-8565-4631-b4d9-8b2b4282f3ac",
+        "firstSet": "blb",
+        "firstPrintId": "0d49b016-b02b-459f-85e9-c04f6bdcb94e",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Oakshade Stalker // Moonlit Ambusher",
         "scryfallId": "8bcaa944-4e45-457c-be9c-07377b6ed08b",
         "oracleId": "1b639537-a8fe-4615-b937-afa478fdec0f",
@@ -85252,6 +85262,16 @@
         "firstPrintId": "49b0a5d5-99d7-492b-bd85-77c3cee12c8d",
         "firstPrintSet": "aer",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Renet, Temporal Apprentice",
+        "scryfallId": "2ae30766-c858-4f4e-a042-14af55698cb2",
+        "oracleId": "6c754808-86a6-43d3-8aeb-96ec19f7396c",
+        "firstSet": "tmt",
+        "firstPrintId": "2ae30766-c858-4f4e-a042-14af55698cb2",
+        "firstPrintSet": "tmt",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
