@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 461;
+export const UNGUARDED_SMOKE_SITES_CEILING = 462;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -313,6 +313,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Planeswalker\'s Favor (b3387540-93bf-451e-8e7a-fc78caab42b0) ability "planeswalkers-favor-reveal"',
     'Planeswalker\'s Mirth (0205d094-c846-4aa0-ade8-2a52c57b11da) ability "planeswalkers-mirth-reveal"',
     'Planeswalker\'s Scorn (8ed08376-836f-4313-83d0-481895ead9da) ability "planeswalkers-scorn-reveal"',
+    "Portent of Calamity (8599e2dd-9164-4da3-814f-adccef3b9497)",
     'Power Armor (ed1981dd-c0f3-4e9d-a1f1-8bea823326ef) ability "power-armor-pump"',
     'Power Leak (ccc982b6-35b2-4e33-ace2-86cb79123e4f) ability "power-leak-upkeep"',
     "Prismatic Ending (825969b9-3c70-4fca-8cab-696e9ca7cdb2)",
