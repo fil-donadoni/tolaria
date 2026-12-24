@@ -68150,6 +68150,7 @@
         {"id":"614.1c","line":"// The Mercadian Masques DEPLETION LANDS, end to end — CR 614.1c / 122.6 /","sites":1,"status":"baseline"},
         {"id":"122","line":"/** Counters on this permanent (CR 122). Map of counter type → count.","sites":3,"status":"baseline"},
         {"id":"603.3d","line":"it(\"raises a player choice when 2+ defender lands are legal (CR 603.3d), then steals the chosen one\", () => {","sites":1,"status":"baseline"},
+        {"id":"707.10c","line":"it(\"offers new targets for the copy (CR 707.10c)\", () => {","sites":1,"status":"confirmed","ruleHash":"c3a057dc786440a2"},
         {"id":"607.2a","line":"/** CR 607.2a + CR 205.2 — the ability SOURCE of an `activated-grant`'s","sites":1,"status":"baseline"},
         {"id":"514.2","line":"/** Turn-scoped, parametrized land-mana riders (CR 614 / 514.2 — \"until end","sites":1,"status":"baseline"},
         {"id":"702.175a","line":"/** Builds the Offspring token-copy trigger (CR 702.175a's second ability). Add","sites":1,"status":"confirmed","ruleHash":"cde0eb789243781a"},
