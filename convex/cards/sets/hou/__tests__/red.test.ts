@@ -11,6 +11,7 @@ import { resolveTopOfStack } from "../../../../gre/state";
 import { getDefinition, preloadDefinitions } from "../../../index";
 import { chandrasDefeat as chandrasDefeatCard } from "../red.cards";
 import { checkStateBasedActions } from "../../../../gre/sba";
+import { getLegalTargets, NO_TARGETING_SOURCE } from "../../../../gre/rules";
 
 const abrade = getDefinition("84319dfb-eaf7-4b98-8c4f-30f5e779591b");
 
@@ -141,5 +142,49 @@ describe("Chandra's Defeat (CR 608.2 — 5 damage, loot only off a Chandra plane
         });
         const state = castDefeatOn("ral-1", ral);
         expect(state.pendingChoices?.length ?? 0).toBe(0);
+    });
+
+    it("deals 5 damage (CR 120.3): a 5-toughness red creature dies (CR 704.5g)", () => {
+        const creature = makeInstance(CREATURE_ID, {
+            id: "big-1",
+            controllerId: "p2",
+            ownerId: "p2",
+            toughness: 5,
+        });
+        const state = castDefeatOn("big-1", creature);
+        checkStateBasedActions(state);
+        expect(state.players[1].battlefield.some((c) => c.id === "big-1")).toBe(
+            false
+        );
+    });
+
+    it("offers only red creatures and red planeswalkers as targets (CR 115.1)", () => {
+        const red = makeInstance(CREATURE_ID, {
+            id: "red-1",
+            controllerId: "p2",
+        });
+        const green = makeInstance("21551cb6-3a53-42dd-9bbd-4bc56304d6d3", {
+            id: "green-1",
+            controllerId: "p2",
+        });
+        const chandra = makeInstance(CHANDRA_ID, {
+            id: "chandra-1",
+            controllerId: "p2",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", { battlefield: [red, green, chandra] }),
+            ],
+        });
+        const offered = getLegalTargets(
+            state,
+            chandrasDefeat.targetRequirement!,
+            NO_TARGETING_SOURCE,
+            "p1"
+        )
+            .map((t) => t.id)
+            .sort();
+        expect(offered).toEqual(["chandra-1", "red-1"]);
     });
 });
