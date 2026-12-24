@@ -18,7 +18,12 @@
 //     the mill's own binding, never the whole graveyard.
 
 import { describe, expect, it } from "vitest";
-import type { CardDefinition, CardType } from "../../cards/types";
+import type {
+    CardDefinition,
+    CardType,
+    EffectCardFilter,
+    EffectOp,
+} from "../../cards/types";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import type { OracleCard } from "../types";
@@ -649,6 +654,128 @@ describe("From among them — a mandatory pick onto the battlefield (CR 608.2c)"
         [
             "an instant card (cannot be put onto the battlefield)",
             "Mill seven cards. Then put an instant card from among them onto the battlefield.",
+        ],
+    ];
+    for (const [why, text] of refused) {
+        it(`refuses ${why}`, () => {
+            expect(
+                compileCard(spell("Refusal Probe", "{4}{G}", text, "Instant"))
+                    .state
+            ).toBe("unparsed");
+        });
+    }
+});
+
+describe("From among the milled cards — the named set (CR 608.2c, CR 701.17a)", () => {
+    /** The mill, the pick scoped to it, and the move — the whole shape. */
+    function millPick(
+        count: number,
+        filter: EffectCardFilter,
+        pickCount: 1 | { min: number; max: number },
+        prompt: string
+    ): EffectOp[] {
+        return [
+            { op: "mill", player: "controller", count, bindAll: "$milled1" },
+            {
+                op: "choice",
+                kind: "choose-graveyard-card",
+                player: "controller",
+                zone: "graveyard",
+                candidates: [{ ref: "$milled1" }],
+                filter,
+                count: pickCount,
+                prompt,
+                bind: "$pick2",
+            },
+            {
+                op: "moveZone",
+                cards: { ref: "$pick2" },
+                player: "controller",
+                from: "graveyard",
+                to: "hand",
+            },
+        ];
+    }
+
+    it("a mandatory pick with a type-or-subtype union: Free the Fae (Picklock Prankster)", () => {
+        const text =
+            "Mill four cards. Then put an instant, sorcery, or Faerie card from among the milled cards into your hand.";
+        expectDefinition(spell("Free the Fae", "{1}{U}", text, "Instant"), {
+            name: "Free the Fae",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 1 },
+            oracleText: text,
+            effects: millPick(
+                4,
+                {
+                    any: [
+                        { type: ["Instant", "Sorcery"] },
+                        { subtype: "Faerie" },
+                    ],
+                },
+                1,
+                "Put an instant, sorcery, or Faerie card from among the milled cards into your hand."
+            ),
+        });
+    });
+
+    it('"You may put … from among the milled cards": Rapid Rescue', () => {
+        const text =
+            "Mill two cards. You may put a permanent card from among the milled cards into your hand. You gain 2 life.";
+        expectDefinition(spell("Rapid Rescue", "{1}{G}", text), {
+            name: "Rapid Rescue",
+            types: ["Sorcery"],
+            manaCost: { X: 1, G: 1 },
+            oracleText: text,
+            effects: [
+                ...millPick(
+                    2,
+                    { type: PERMANENT_CARD },
+                    { min: 0, max: 1 },
+                    "You may put a permanent card from among the milled cards into your hand."
+                ),
+                { op: "gainLife", player: "controller", amount: 2 },
+            ],
+        });
+    });
+
+    it('"You may put … from among the cards milled this way": Wasteful Harvest', () => {
+        const text =
+            "Mill five cards. You may put a permanent card from among the cards milled this way into your hand.";
+        expectDefinition(spell("Wasteful Harvest", "{2}{G}", text, "Instant"), {
+            name: "Wasteful Harvest",
+            types: ["Instant"],
+            manaCost: { X: 2, G: 1 },
+            oracleText: text,
+            effects: millPick(
+                5,
+                { type: PERMANENT_CARD },
+                { min: 0, max: 1 },
+                "You may put a permanent card from among the milled cards into your hand."
+            ),
+        });
+    });
+
+    const refused: [string, string][] = [
+        [
+            "a milled back-reference behind a look, which milled nothing",
+            "Look at the top four cards of your library. You may put a creature card from among the milled cards into your hand. Put the rest on the bottom of your library in any order.",
+        ],
+        [
+            "a mandatory pick behind a look",
+            "Look at the top four cards of your library. Then put a creature card from among the milled cards into your hand. Put the rest on the bottom of your library in any order.",
+        ],
+        [
+            "a mandatory pick behind no mill",
+            "Draw two cards. Then put a creature card from among the milled cards into your hand.",
+        ],
+        [
+            "a type-or-subtype union over 'them'",
+            "Mill four cards. You may put an instant, sorcery, or Faerie card from among them into your hand.",
+        ],
+        [
+            "a mandatory pick over 'them' (no fixture)",
+            "Mill four cards. Then put a creature card from among them into your hand.",
         ],
     ];
     for (const [why, text] of refused) {

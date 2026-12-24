@@ -810,6 +810,7 @@ function readNoun(
     admits: {
         readonly typeOrSubtype?: true;
         readonly subtypeUnion?: true;
+        readonly serialTypeOrSubtype?: true;
     } = {}
 ): string | null {
     let phrase = tokens.join(" ");
@@ -835,6 +836,20 @@ function readNoun(
     // shared-"card" list below, three subtypes or more.
     const serialCard = phrase.match(/^(\S+(?:, \S+)+, or \S+) (cards?)$/);
     if (serialCard !== null) {
+        // CR 205.2a + CR 205.3 — "instant, sorcery, or Faerie card": card
+        // types and subtypes in one serial list, a UNION the consumers of
+        // `types` and `subtypes` (which AND them) cannot say.
+        if (admits.serialTypeOrSubtype === true) {
+            const mixed = readSerialTypeOrSubtype(serialCard[1]!);
+            if (mixed !== null) {
+                if (into.subtypes.length > 0 || into.typeAdjectives.length > 0)
+                    return "an adjective before a mixed or-list";
+                into.typeOrSubtype = mixed;
+                into.card = true;
+                if (serialCard[2] === "cards") into.plural = true;
+                return null;
+            }
+        }
         const list = readSubtypeList(serialCard[1]!);
         if (list === null || list.number !== "singular")
             return `"${serialCard[1]}" is not a list of CR 205.3 subtypes`;
@@ -990,6 +1005,21 @@ function readNoun(
     }
     into.types = dedupe(types);
     return null;
+}
+
+/** "instant, sorcery, or Faerie" → its card types and subtypes, or `null`
+ *  unless the list holds BOTH and every element is one word of either. */
+function readSerialTypeOrSubtype(list: string): TypeOrSubtypeFilter | null {
+    const types: CardType[] = [];
+    const subtypes: string[] = [];
+    for (const part of list.replace(", or ", ", ").split(", ")) {
+        const nounTypes = TYPE_NOUNS.get(part.toLowerCase());
+        if (nounTypes !== undefined) types.push(...nounTypes);
+        else if (isPermanentSubtype(part)) subtypes.push(part);
+        else return null;
+    }
+    if (types.length === 0 || subtypes.length === 0) return null;
+    return { types: dedupe(types), subtypes };
 }
 
 function dedupe(types: readonly CardType[]): CardType[] {
@@ -1279,6 +1309,18 @@ export const targetDescriptorRule: Rule<DescriptorIR> = subGrammar(
     descriptorRuleWith({
         adjective: readAdjective,
         noun: (tokens, into) => readNoun(tokens, into, { typeOrSubtype: true }),
+    })
+);
+
+/** The descriptor rule of a pick out of the cards a mill named
+ *  (`fromAmong.ts`), where a serial type-and-subtype list lowers to the
+ *  `EffectCardFilter.any` union. */
+export const serialUnionDescriptorRule: Rule<DescriptorIR> = subGrammar(
+    DESCRIPTOR,
+    descriptorRuleWith({
+        adjective: readAdjective,
+        noun: (tokens, into) =>
+            readNoun(tokens, into, { serialTypeOrSubtype: true }),
     })
 );
 

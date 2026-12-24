@@ -30,7 +30,11 @@ import {
     subGrammar,
 } from "../../rule";
 import { PERMANENT_TYPES, type EffectCardFilter } from "../../../cards/types";
-import { descriptorRule, type DescriptorIR } from "./targetFilter";
+import {
+    descriptorRule,
+    serialUnionDescriptorRule,
+    type DescriptorIR,
+} from "./targetFilter";
 
 export const FROM_AMONG = "from among";
 
@@ -55,12 +59,21 @@ export interface AmongPickSentenceIR {
      *  battlefield, never cast; absent = into the hand. A permanent is public,
      *  so this pick prints no "reveal it". */
     readonly to?: "battlefield";
+    /** CR 701.17a — the set is NAMED as the milled cards ("from among the
+     *  milled cards"), so only a mill can be the antecedent. */
+    readonly milled?: true;
+    /** CR 608.2c — "Then put …", no "You may": one card must be taken when
+     *  the set holds a match. */
+    readonly mandatory?: true;
     /** CR 110.5b — "onto the battlefield tapped". Only with `to`. */
     readonly tapped?: true;
 }
 
 /** The printed back-reference: the antecedent's set. */
 const BACK_REFERENCE = "from among them";
+/** CR 701.17a — the same set, named by the action that put it there. */
+const MILLED_REFERENCE =
+    "from among (?:the milled cards|the cards milled this way)";
 /** The card phrase: "a <descriptor> card", optionally followed by a power
  *  comparison (CR 208.1) — the one trailing qualifier a fixture pins. Which
  *  comparison is readable is `pickFilter`'s call. */
@@ -76,7 +89,12 @@ const PICK_REVEAL = new RegExp(
 );
 /** "You may put <pick> into your hand". */
 const PICK_PUT = new RegExp(
-    `^You may put (${CARD_PHRASE} ${BACK_REFERENCE}) into your hand$`
+    `^You may put (${CARD_PHRASE}) (${BACK_REFERENCE}|${MILLED_REFERENCE}) into your hand$`
+);
+/** "Then put <pick> into your hand" — mandatory, over the NAMED milled set
+ *  only (the one form a fixture pins). */
+const PICK_THEN_PUT = new RegExp(
+    `^Then put (${CARD_PHRASE}) from among the milled cards into your hand$`
 );
 /** "You may put <pick> onto the battlefield [tapped]". */
 const PICK_ONTO_BATTLEFIELD = new RegExp(
@@ -92,6 +110,7 @@ const PICK_FIELDS: ReadonlySet<string> = new Set([
     "excludeSubtypes",
     "colors",
     "powerFilter",
+    "typeOrSubtype",
 ]);
 
 /**
@@ -100,23 +119,34 @@ const PICK_FIELDS: ReadonlySet<string> = new Set([
  * Only the singular "a/an … card" is read: a plural ("any number of … cards",
  * "up to two … cards") is a different pick count, and its own form.
  */
-export const amongPickRule: Rule<AmongPickIR> = subGrammar(
-    FROM_AMONG,
-    rule<AmongPickIR>(FROM_AMONG, (span, ctx) => {
-        const match = span.match(AMONG_PICK);
-        if (match === null) return fail('not "a <card> from among them"', span);
-        const card = match[1]!;
-        // CR 110.4a — "permanent card" is a defined term, not a type: any of
-        // the card types that could be put onto the battlefield.
-        if (card === "a permanent card")
-            return ok({ filter: { type: [...PERMANENT_TYPES] }, card });
-        const descriptor = descriptorRule.run(card.replace(/^an? /, ""), ctx);
-        if (!descriptor.ok) return descriptor;
-        const filter = pickFilter(descriptor.value, / or /.test(card));
-        if (typeof filter === "string") return fail(filter, card);
-        return ok({ filter, card });
-    })
+export const amongPickRule: Rule<AmongPickIR> = pickRuleWith(descriptorRule);
+
+/** The pick over the NAMED milled cards, the one that reads a serial
+ *  type-and-subtype union. */
+const milledPickRule: Rule<AmongPickIR> = pickRuleWith(
+    serialUnionDescriptorRule
 );
+
+function pickRuleWith(descriptors: Rule<DescriptorIR>): Rule<AmongPickIR> {
+    return subGrammar(
+        FROM_AMONG,
+        rule<AmongPickIR>(FROM_AMONG, (span, ctx) => {
+            const match = span.match(AMONG_PICK);
+            if (match === null)
+                return fail('not "a <card> from among them"', span);
+            const card = match[1]!;
+            // CR 110.4a — "permanent card" is a defined term, not a type: any of
+            // the card types that could be put onto the battlefield.
+            if (card === "a permanent card")
+                return ok({ filter: { type: [...PERMANENT_TYPES] }, card });
+            const descriptor = descriptors.run(card.replace(/^an? /, ""), ctx);
+            if (!descriptor.ok) return descriptor;
+            const filter = pickFilter(descriptor.value, / or /.test(card));
+            if (typeof filter === "string") return fail(filter, card);
+            return ok({ filter, card });
+        })
+    );
+}
 
 /**
  * The category axis of a per-category pick of a revealed window: one keep per
@@ -185,13 +215,26 @@ export function readAmongPickSentence(
         revealed === null && put === null
             ? span.match(PICK_ONTO_BATTLEFIELD)
             : null;
-    const match = revealed ?? put ?? onto;
+    const then =
+        revealed === null && put === null && onto === null
+            ? span.match(PICK_THEN_PUT)
+            : null;
+    const match = revealed ?? put ?? onto ?? then;
     if (match === null) return null;
-    const pick = amongPickRule.run(match[1]!, ctx);
+    const milled = then !== null || (put !== null && put[2] !== BACK_REFERENCE);
+    // `PICK_REVEAL` / `PICK_ONTO_BATTLEFIELD` capture the back-reference with
+    // the card phrase; the two "put" patterns capture the phrase alone.
+    const phrase =
+        put !== null || then !== null
+            ? `${match[1]!} ${BACK_REFERENCE}`
+            : match[1]!;
+    const pick = (milled ? milledPickRule : amongPickRule).run(phrase, ctx);
     if (!pick.ok) return pick;
     return ok({
         pick: pick.value,
         reveal: revealed !== null,
+        ...(milled ? { milled: true as const } : {}),
+        ...(then !== null ? { mandatory: true as const } : {}),
         ...(onto !== null ? { to: "battlefield" as const } : {}),
         ...(onto?.[2] !== undefined ? { tapped: true as const } : {}),
     });
@@ -207,6 +250,19 @@ function pickFilter(
             return `"${field}" is not a clause a pick from among them reads`;
     if (descriptor.card !== true) return 'the pick names a "card"';
     const filter: EffectCardFilter = {};
+    // CR 205.2a + CR 205.3 — "instant, sorcery, or Faerie card": either
+    // clause admits the card.
+    const mixed = descriptor.typeOrSubtype;
+    if (mixed !== undefined) {
+        const { types: anyType, subtypes: anySubtype } = mixed;
+        filter.any = [
+            { type: anyType.length === 1 ? anyType[0]! : [...anyType] },
+            {
+                subtype:
+                    anySubtype.length === 1 ? anySubtype[0]! : [...anySubtype],
+            },
+        ];
+    }
     // CR 205.2a — "a creature or land card": an or-list of types is a union,
     // which is what `EffectCardFilter.type` reads a list as.
     const types = descriptor.types;
