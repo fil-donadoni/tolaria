@@ -385,6 +385,16 @@ export type SlotIR =
           /** The printed symbols, for the leg's picker label. */
           readonly printed: string;
       }
+    /** CR 601.2b — "discard a card or pay {5}", "sacrifice a creature or pay
+     *  {3}": the caster announces which. */
+    | {
+          readonly kind: "additional-cost-or-mana";
+          readonly cost: ActivationCostIR;
+          /** The printed halves, for the two legs' picker labels. */
+          readonly printedCost: string;
+          readonly mana: ManaCost;
+          readonly printed: string;
+      }
     /** CR 702.34a — a "Flashback [cost]" line (a graveyard-cast permission). */
     | { readonly kind: "flashback"; readonly cost: FlashbackCostIR }
     /**
