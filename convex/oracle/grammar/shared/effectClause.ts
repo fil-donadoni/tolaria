@@ -607,6 +607,9 @@ export type SubjectIR =
 export interface CardCountConditionIR {
     readonly zone: "graveyard";
     readonly atLeast: number;
+    /** CR 205.2a — only cards of any one of these types are counted; absent,
+     *  every card is. */
+    readonly types?: readonly CardType[];
 }
 
 /**
@@ -2657,7 +2660,8 @@ export type EffectSentenceIR =
     | {
           /**
            * CR 608.2c — "<base>. If you control a <A> and a <B>, <upgraded>
-           * instead." Two printed sentences, one effect: the second REPLACES
+           * instead.", or the same pair behind a graveyard count (spell
+           * mastery). Two printed sentences, one effect: the second REPLACES
            * the first when every condition holds as the ability resolves, and
            * leaves it alone otherwise. `upgraded` is the base effect with only
            * its magnitude changed, sharing the base's subject objects — the
@@ -2669,7 +2673,7 @@ export type EffectSentenceIR =
            * permanent" — a blue-black permanent is each of those).
            */
           readonly kind: "upgrade-if-controls";
-          readonly conditions: readonly ConditionIR[];
+          readonly conditions: readonly UpgradeConditionIR[];
           readonly base: EffectSentenceIR;
           readonly upgraded: EffectSentenceIR;
       };
@@ -3264,15 +3268,15 @@ export type SentenceIR =
     | { readonly role: "search-pile-route-chosen" }
     | { readonly role: "search-pile-shuffle" }
     /**
-     * CR 608.2c — "If you control a <A> and a <B>, <effect> instead": the
-     * replacement half of an `upgrade-if-controls`, folded onto the effect in
+     * CR 608.2c — "If <condition>, <effect> instead": the replacement half of
+     * an `upgrade-if-controls`, folded onto the effect in
      * front of it by `assembleSentences`. `body` is the replacement clause
      * WITHOUT "instead"; it is read against that effect, whose referents it
      * reuses ("that creature", an elided damage recipient).
      */
     | {
           readonly role: "instead";
-          readonly conditions: readonly ConditionIR[];
+          readonly conditions: readonly UpgradeConditionIR[];
           readonly body: string;
       }
     /**
@@ -8213,7 +8217,12 @@ const PAIR_FIGHT = "Then those creatures fight each other";
 /** CR 614.1 — the exile rider of a graveyard cast grant (`cast-exile-rider`). */
 const CAST_EXILE_RIDER =
     /^If that spell would be put into your graveyard, exile it instead$/;
-const INSTEAD = /^If (you control .+?), (?:instead (.+)|(.+) instead)$/;
+const INSTEAD =
+    /^If (you control .+?|there are .+? in your graveyard), (?:instead (.+)|(.+) instead)$/;
+/** CR 608.2c — spell mastery's count, the one card filter the corpus prints in
+ *  front of a magnitude replacement. */
+const GRAVEYARD_INSTANT_SORCERY_COUNT =
+    /^there are (\S+) or more instant and\/or sorcery cards in your graveyard$/;
 
 /** The window: "Look at [or Reveal] the top four cards of your library". */
 const LIBRARY_LOOK = /^(Look at|Reveal) the top (\S+) cards of your library$/;
@@ -9607,10 +9616,14 @@ function readThenSentence(
     return rest.ok && rest.value.role === "effect" ? rest : null;
 }
 
+/** What an "… instead" replacement is gated on (CR 608.2c). */
+export type UpgradeConditionIR = ConditionIR | CardCountConditionIR;
+
 /**
  * CR 608.2c — the replacement sentence: "If you control a <A> and a <B>,
- * <body> instead", or the one-clause "If you control a Bird, <body>
- * instead".
+ * <body> instead", the one-clause "If you control a Bird, <body> instead",
+ * or "If there are two or more instant and/or sorcery cards in your
+ * graveyard, <body> instead".
  *
  * One or two controls clauses, each read by the shared `controlsRule`: the
  * shapes the printed cards of this family have, and "and" between two
@@ -9709,6 +9722,27 @@ export const insteadRule: Rule<SentenceIR> = rule<SentenceIR>(
     (span, ctx) => {
         const match = span.match(INSTEAD);
         if (match === null) return fail('not an "… instead" sentence', span);
+        const body = match[2] ?? match[3]!;
+        if (match[1]!.startsWith("there are ")) {
+            const count = match[1]!.match(GRAVEYARD_INSTANT_SORCERY_COUNT);
+            const atLeast = count === null ? null : readNumberWord(count[1]!);
+            if (atLeast === null || atLeast < 1)
+                return fail(
+                    `"${match[1]}" is not a graveyard count this rule reads`,
+                    span
+                );
+            return ok({
+                role: "instead" as const,
+                conditions: [
+                    {
+                        zone: "graveyard" as const,
+                        atLeast,
+                        types: ["Instant", "Sorcery"] as const,
+                    },
+                ],
+                body,
+            } satisfies SentenceIR);
+        }
         const clauses = match[1]!
             .slice("you control ".length)
             .split(/ and (?=an? )/);
@@ -9726,7 +9760,7 @@ export const insteadRule: Rule<SentenceIR> = rule<SentenceIR>(
         return ok({
             role: "instead" as const,
             conditions,
-            body: match[2] ?? match[3]!,
+            body,
         } satisfies SentenceIR);
     }
 );
