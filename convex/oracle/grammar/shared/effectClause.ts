@@ -2140,8 +2140,8 @@ export type EffectSentenceIR =
           /**
            * CR 608.2h — the sentence printed "that creature" or "that token",
            * not "it": the object an earlier sentence put onto the battlefield
-           * must be a creature (a token, CR 111.1), and the trigger's shown
-           * text keeps the printed words.
+           * must be a creature, or a token one created (CR 111.1), and the
+           * trigger's shown text keeps the printed words.
            */
           readonly printed?: "that creature" | "that token";
       }
