@@ -800,23 +800,45 @@ export function deviceLine(issue: number, route: DeviceRoute): string | null {
 /**
  * The picker's `placeRefusal` (issue #13902): an issue that cannot run
  * anywhere gets no batch place; a device issue takes one of ITS host's free
- * slots, so it never costs another host's issue a place. Stateful — one
- * instance per pick.
+ * slots, so it never costs another host's issue a place. With `load`, that
+ * host must also admit the issue's weight (issue #14282): `planDispatch` would
+ * refuse it after it had shaped the batch. Stateful — one instance per pick;
+ * only a `take` call counts the place.
  */
 export function devicePlacement(
     deviceHosts: Readonly<Record<string, string>>,
     freeHosts: readonly string[],
-    labelsOf: (issue: { labels: { name: string }[] }) => string[]
-): (issue: { number: number; labels: { name: string }[] }) => string | null {
+    labelsOf: (issue: { labels: { name: string }[] }) => string[],
+    load?: HostLoadInput
+): (
+    issue: { number: number; labels: { name: string }[] },
+    take?: boolean
+) => string | null {
     const left = new Map<string, number>();
     for (const h of freeHosts) left.set(h, (left.get(h) ?? 0) + 1);
-    return (issue) => {
+    const running = [...(load?.running ?? [])];
+    return (issue, take = false) => {
         const route = deviceRoute(labelsOf(issue), deviceHosts);
         if (route.kind === "none") return null;
         if (route.kind !== "host") return deviceLine(issue.number, route);
         const n = left.get(route.host) ?? 0;
         if (n === 0) return deviceLine(issue.number, route);
-        left.set(route.host, n - 1);
+        if (load) {
+            const weight = load.weightOf(issue.number);
+            const v = hostAdmission(
+                load.reports[route.host] ?? "stale",
+                running
+                    .filter((r) => r.host === route.host)
+                    .map((r) => r.weight),
+                weight,
+                load.config,
+                route.host
+            );
+            if (!v.admit)
+                return `${deviceLine(issue.number, route)}; ${hostNotAdmittedLine(route.host, v, issue.number, weight)}`;
+            if (take) running.push({ host: route.host, weight });
+        }
+        if (take) left.set(route.host, n - 1);
         return null;
     };
 }
