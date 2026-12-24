@@ -2,7 +2,7 @@
 
 ## Status
 
-**superseded** by ADR 0143 Amendment XIV (issue #14056, 2026-12-24): one
+Superseded by ADR 0143 Amendment XIV (issue #14056, 2026-12-24): one
 active Target at a time, so there is no second or third rank.
 
 accepted (2026-11-08, issue #8725; owner ruling given in the session that
