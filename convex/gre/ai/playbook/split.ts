@@ -39,7 +39,6 @@
 // every Test Position is fit-side by rule, and stays so.)
 
 import { HELD_OUT_SPLIT_MODULUS, heldOutBucketOf } from "../verdicts/heldOut";
-import { heldOutVerdicts } from "../verdicts/heldOutAgreement";
 import { scenarioKeyOf } from "../verdicts/identity";
 import { sha256Hex } from "../verdicts/sha256";
 import type { Verdict } from "../verdicts/types";
@@ -105,24 +104,6 @@ export function playbookSidesOf(
         out.set(verdict.id, playbookSideOfVerdict(verdict, examVerdictIds));
     }
     return out;
-}
-
-/** The Verdict Store's Verdicts of `verdicts` on the Playbook side — what the
- *  export writes, and the only player Verdicts a constant may be set on
- *  (issue #14280). `verdicts` is the WHOLE corpus, so a Minimal Pair stays one
- *  unit; the registry's are left out. */
-export function playbookSideStoreVerdicts(
-    verdicts: readonly Verdict[],
-    testPositions: ReadonlySet<string>
-): Verdict[] {
-    const examIds = new Set(
-        heldOutVerdicts(verdicts, testPositions).map((v) => v.id)
-    );
-    return verdicts.filter(
-        (v) =>
-            v.source === "store" &&
-            playbookSideOfVerdict(v, examIds) === "playbook"
-    );
 }
 
 /** Which side of the must tier's cut a position is on: in the store, or in

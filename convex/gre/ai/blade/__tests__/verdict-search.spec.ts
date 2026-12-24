@@ -48,7 +48,7 @@ import { BLADE_SCENARIOS } from "../registry";
 import { DEFAULT_BLADE_SEED } from "../runner";
 import { LADDER_VARIANTS, setSearchVariant } from "../../searchVariant";
 import { committedVerdictCorpus } from "../../__tests__/committedVerdictCorpus.fixture";
-import { playbookSideStoreVerdicts } from "../../playbook/split";
+import { playbookSideStoreVerdicts } from "../../playbook/storeSide";
 import { playbookOfEnv } from "./playbookFiles.helper";
 import {
     burnedCountOf,

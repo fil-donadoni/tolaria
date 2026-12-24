@@ -9,8 +9,8 @@ import {
     PLAYBOOK_EXAM_MODULUS,
     playbookSidesOf,
     playbookSideOfGame,
-    playbookSideStoreVerdicts,
 } from "../split";
+import { playbookSideStoreVerdicts } from "../storeSide";
 
 type Decision = Pick<Verdict, "id" | "origin">;
 

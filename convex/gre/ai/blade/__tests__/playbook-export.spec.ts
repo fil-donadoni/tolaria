@@ -88,7 +88,7 @@ import {
     separabilityRefusalReason,
     type DeclaredPair,
 } from "../../playbook/separability";
-import { playbookSideStoreVerdicts } from "../../playbook/split";
+import { playbookSideStoreVerdicts } from "../../playbook/storeSide";
 import type { PlaybookEntry } from "../../playbook/types";
 
 const ENV: Record<string, string | undefined> =

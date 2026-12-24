@@ -799,6 +799,15 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
         evalWeights: { playbookRootWeight: 1 },
         playbookAddedVisitsCap: 2,
     },
+    // Issue #14280 — the same pull, plus the proposal's confidence in the final
+    // root score. κ is the median root-score gap between the Bot's best move
+    // and the proposal over the disagreements on the Playbook side, measured
+    // before the exam was read. A measuring arm.
+    "playbook-policy-weight-1-scored": {
+        name: "playbook-policy-weight-1-scored",
+        evalWeights: { playbookRootWeight: 1 },
+        playbookScoreTerm: 0.02,
+    },
     "playbook-policy-weight-2": {
         name: "playbook-policy-weight-2",
         evalWeights: { playbookRootWeight: 2 },

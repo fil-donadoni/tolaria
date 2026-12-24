@@ -95,9 +95,19 @@ const SURE: PlaybookScoreTerm = { key: "proposal", bonus: KAPPA };
 afterEach(() => setSearchVariant(null));
 
 describe("the Playbook's term in the root score (issue #14280)", () => {
-    it("a sure proposal within κ of the best mean wins the pick", () => {
+    it("a sure proposal within κ of the best mean, past the outcome band, wins the pick", () => {
         const root = rootWithGap(0.12);
         expect(pickWith(root, null)).toBe(SIBLING);
+        expect(pickWith(root, SURE)).toBe(PROPOSAL);
+    });
+
+    it("raised to within `outcomeEps` of the best, it is a tie the margin settles", () => {
+        // 0.18 below, raised by 0.2: 0.02 above the sibling, inside the band,
+        // and the sibling has the better margin.
+        const root = rootWithGap(0.18);
+        expect(KAPPA - 0.18).toBeLessThan(DEFAULT_EVAL_WEIGHTS.outcomeEps);
+        expect(pickWith(root, SURE)).toBe(SIBLING);
+        root.children.get("proposal")!.totalMargin = 90 * 60;
         expect(pickWith(root, SURE)).toBe(PROPOSAL);
     });
 
