@@ -3,9 +3,9 @@
 //  1. GOLDEN fixtures — real corpus cards compiled whole: Bark-Knuckle Boxer
 //     (N = 4, a self-referring body) and Trailtracker Scout (N = 8, a targeted
 //     body: the head passes the trigger's target through).
-//  2. REFUSALS — the neighbours no fixture reads: the enters-and-expend line
-//     (Hoarder's Overflow, one ability over two events), another player
-//     expending, and a numeral no card prints.
+//  2. REFUSALS — the neighbours no fixture reads: another player expending,
+//     and a numeral no card prints. The enters-and-expend union (Hoarder's
+//     Overflow) compiles; its golden is `comparedToValueDescriptors.test.ts`.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -139,13 +139,6 @@ describe("Expend — golden fixtures (CR 700.14)", () => {
 
 describe("Expend — refused neighbours (fail-closed, ADR 0105 § 2)", () => {
     it.each([
-        // CR 603.2 — one ability over the source's entry AND the expend
-        // event: no compiled head spans both (Hoarder's Overflow).
-        [
-            "Hoarder's Overflow",
-            "Enchantment",
-            "When this enchantment enters and whenever you expend 4, put a stash counter on it.",
-        ],
         // CR 700.14 — only "you" is printed; another player's tally is no head
         // this rule reads.
         [
