@@ -9,7 +9,7 @@ import { defineCard } from "../../types";
 // one Waterbend, CR 701.67a, rides), narrowed to creatures: each picked
 // creature pays one generic pip of the {4}, up to four. The {T} is the
 // source's own tap (`tap: true`), not a substitutable mana. Timing is
-// `sorcerySpeedOnly` (CR 602.3b).
+// `sorcerySpeedOnly` (CR 602.5d).
 // hand-tail: {4}, {T}: Draw a card. For each mana in this ability's activation cost, you may tap an untapped creature you control rather than pay that mana. Activate only as a sorcery. (#13499)
 export const heirloomEpic = defineCard(() => ({
     id: "7839ce48-0175-494a-ab89-9bdfb7a50cb1",
