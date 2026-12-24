@@ -48,8 +48,8 @@ export const thingInTheIce = defineCard(() => ({
                         left: {
                             counters: { of: { ref: "$source" }, type: "ice" },
                         },
-                        op: "eq",
-                        right: 0,
+                        op: "lt",
+                        right: 1,
                     },
                     then: [{ op: "transform", target: { ref: "$source" } }],
                 },
