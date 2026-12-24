@@ -126,7 +126,7 @@ the Policy's on that row's decisions, mean of 5 seeds.
 | Blind spot | What the vector reads | What it misses | Column family | Decisions | Policy right | Red `must` entry | Issue |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
 | Cost at full price (mana abilities apart) | the cost: the sacrificed, tapped or discarded object at full worth | that the object was leaving anyway | what a cost really costs | 78 (41%) | 7.9% | Goblin Bombardment | #13933 |
-| Hidden-zone effect | the zone counts, and in 64–100% of `libraryLook`, `reveal`, `scryReorder` nothing but the cost | the card found, the cards now known on top | the hidden-zone outcome | 48 (25%) | 9.2% | — | #13934 |
+| Hidden-zone effect | the zone counts, and in 64–100% of `libraryLook`, `reveal`, `scryReorder` nothing but the cost | nothing a column holds: the rebuilt library was filler, so the search found nothing (§ The seat's real library) | none: the rebuild; the cards now known in the library are left (5 decisions) | 48 (25%) | 9.2% | — | #13934 |
 | Value in a later step (`animate`, `grantAbility`, `pump`, characteristics) | the readied body and its power, through `combat.blockPower.self` (cost-only 4%) | nothing found: the Policy does not use the fact (§ The attack readied) | none: a duplicate | 33 (17%) | 4.8% | Sneak Attack | #13935 |
 | Suspended in the probe | the announcement only | the effect, never resolved in the probe | none: the probe, not a column | 21 (11%) | 13.3% | — | none (below) |
 | Mana ability | the pool (cost-only 0%), but the source outweighs it in 94% | that the tapped land is about to leave (§ What the mana buys) | none: the proposed one never changes | 21 (11%) | 41.0% | Lava Axe | #13936 |
@@ -141,7 +141,9 @@ the Policy's on that row's decisions, mean of 5 seeds.
   pays for was taken as the missing fact, and it is not (§ What the mana
   buys). Row "mana ability", issue #13936.
 - *A tutor, scry, mill or other hidden-zone effect shows only as a zone
-  count*: **confirmed**. Row "hidden-zone effect", issue #13934.
+  count*: **confirmed, and the cause was the rebuilt position**, not a
+  missing column (§ The seat's real library). Row "hidden-zone effect", issue
+  #13934.
 - *The paid cost is as large in the vector as the effect it buys*:
   **confirmed**: 40.2% of activations, and the largest row. Issue #13933.
 - *An activation in response settles differently* (issue #10992):
@@ -356,6 +358,69 @@ The three reds are each a column: Sneak Attack (issue #13935), Lava Axe
 (issue #13936), Fastbond (issue #13882, landed after this reading). Sneak Attack read green with the
 first lesson alone and red with both: it moves with the fit, and its remedy
 is its column.
+
+## The seat's real library (issue #13934)
+
+> **Dated:** 2026-12-24, Rome. Before: Tolaria `92b4783cf5`. After: the same
+> tree plus the rebuild of issue #13934 (`923a5f85ae`). The store of both
+> lessons (4,992 entries) rebuilt with each, no entry refused; private
+> `ffc0c38` for the picks, `e210d8b` for the unserved export. Seeds
+> 12505–12509, fingerprints `store-13542`.
+
+**What changed.** A rebuilt entry's library was the builder's filler: 53
+Plains for every decision from a game. The deciding seat now has what the live
+Bot's adapter gives it, its recorded list minus its cards elsewhere. No column
+was added.
+
+- **Size.** No game entry states a library size, so the library is as large as
+  what is left of the list: `cards.library.self` stops reading 53 everywhere.
+- **The other seat** holds opaque cards, as in the adapter. Its size is not
+  recorded and stays 53, where the live Bot reads the real one.
+- **No list, no change**: 637 entries (574 Parallel Scenarios, 63 of the
+  owner's) keep the filler. The 1,154 mulligan entries read their own path.
+
+**Before and after**, mean of 5 seeds (range per seed):
+
+| Decisions | count | before | after |
+| --- | ---: | ---: | ---: |
+| every read decision | 4,355 | 67.6% (67.2–67.9) | 67.9% (67.7–68.2) |
+| `mulligan` (vectors untouched) | 1,153 | 50.6% (49.4–51.3) | 51.2% (50.3–52.0) |
+| `pass` | 1,125 | 89.0% (88.4–89.3) | 89.0% (88.8–89.2) |
+| `land-drop` | 816 | 75.5% (74.9–75.9) | 75.9% (75.2–76.3) |
+| `cast` | 546 | 54.9% (53.1–57.3) | 55.4% (54.8–55.9) |
+| `declare-attackers` | 524 | 79.3% (78.4–80.0) | 79.2% (77.9–80.2) |
+| `activate` | 191 | 14.6% (10.5–18.3) | 15.4% (13.6–17.8) |
+| row "hidden-zone effect" | 48 | 10.4% (8.3–12.5) | 12.1% (10.4–12.5) |
+
+- **Agreement does not move**: every difference is inside the seeds' spread.
+  The rebuild is kept anyway, by the rule written before the reading.
+- **The effect is now in the vector.** On the row's 48, the right activation
+  reads as cost-only in 2 decisions (16 before), read in 30 (22) and suspended
+  in 16 (10).
+- **The 6 newly suspended** are one shape: a search whose script then makes
+  the seat sacrifice. With a real card found, the probe stops at that
+  sacrifice pick. The live Bot's probe does the same on the same library.
+- **Known cards in the library** change in 5 of the 48. The Policy is right on
+  9 of their 25 reads, always on one, never on two. By the rule, a column for
+  them is proposed to the owner; it is not built.
+
+**The floor at weight 1**: 1 red of 813 before and 1 after, the
+same entry: `decision-cost mana: converts two creatures into a lethal Lava Axe
+(#3990)`, `pass` on 5 of 5 search seeds both times (issue #13936). No `must`
+entry is gained and none is lost. Each side is one fit, exported `--unserved`
+on its own store; the readings of 3 red above were taken on earlier trees and
+fits, so the difference from them is not this change's.
+
+**The probe that did not finish** at triage was not reproduced. All 4,355
+decisions with a list were rebuilt at the triage's own commit
+(`82b19dfac7`, store `reading-13933`, this rebuild applied) and at the new one:
+the slowest takes under 0.7 s. The probe alone, with the list left whole and
+with it shuffled (half the store each), never took a second. So no candidate's
+probe is known to run away, and the live Bot is not known to meet one. The
+triage's scripts were not kept, so what stopped its half stays unknown.
+
+**Eval Pairs** and the Weight Fit rebuild positions through the same builder
+and still read filler libraries. Not changed here.
 
 ## Reproducing
 
