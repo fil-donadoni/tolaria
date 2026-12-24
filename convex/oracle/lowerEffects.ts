@@ -8376,9 +8376,7 @@ function lowerFrameChain(
                         basePower: frame.except.power,
                         baseToughness: frame.except.toughness,
                     };
-                if (frame.count?.kind === "fixed")
-                    copy.count = frame.count.value;
-                else if (frame.count?.kind === "announced-x") {
+                if (frame.count?.kind === "announced-x") {
                     // CR 107.3 — the count is the spell's own announced X.
                     const x = lowerAmount({ kind: "x" }, site);
                     if (!x.ok) return x;

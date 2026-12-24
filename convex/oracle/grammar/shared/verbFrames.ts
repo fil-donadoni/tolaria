@@ -953,11 +953,9 @@ export type FrameIR =
            */
           readonly frame: "copyToken";
           readonly source: SubjectIR;
-          /** CR 107.3 — absent: one token; a printed count or the spell's
+          /** CR 107.3 — absent: one token; `announced-x`: the spell's
            *  announced X. */
-          readonly count?:
-              | { readonly kind: "fixed"; readonly value: number }
-              | { readonly kind: "announced-x" };
+          readonly count?: { readonly kind: "announced-x" };
           /** CR 707.9b — "except it's N/N": the copy's base power and
            *  toughness override the copied values. */
           readonly except?: {
@@ -1600,7 +1598,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "copyToken",
-        opens: /^[cC]reate (?:a token that's a copy|(?:X|[a-z]+) tokens that are copies) of /,
+        opens: /^[cC]reate (?:a token that's a copy|X tokens that are copies) of /,
     },
     {
         name: "becomeCopy",
@@ -1753,10 +1751,12 @@ const PLAYER_AND_PERMANENTS_KEYWORD =
  *  this turn. */
 const SPELL_COUNTER_IMMUNITY =
     "spells you control can't be countered this turn";
-/** CR 707.2 + CR 707.9b — the copy-token clause, whole: a count, the copied
- *  object, and the one "except" form read ("it's N/N"). */
+/** CR 707.2 + CR 707.9b — the copy-token clause, whole: one token or the
+ *  spell's X, the copied object, and the one "except" form read ("it's
+ *  N/N"). A printed number ("two tokens that are copies") has no fixture and
+ *  opens no frame. */
 const COPY_TOKEN =
-    /^create (?:a token that's a copy|(X|[a-z]+) tokens that are copies) of (.+?)(?:, except it's (\d+)\/(\d+))?$/;
+    /^create (?:a token that's a copy|(X) tokens that are copies) of (.+?)(?:, except it's (\d+)\/(\d+))?$/;
 /** CR 707.2 — "<recipient> becomes a copy of <source>[ <duration>]". */
 const BECOME_COPY =
     /^(.+?) becomes a copy of (.+?)(?: (until end of turn|until your next turn))?$/;
@@ -3856,16 +3856,11 @@ function readMember(
         const copy = lower.match(COPY_TOKEN);
         if (copy === null)
             return { refused: `"${member}" is not a token copy clause` };
-        // CR 107.3 — "X tokens" is the spell's announced X; a printed number
-        // word is a fixed count of two or more ("a token" is the singular).
-        let count: Extract<FrameIR, { frame: "copyToken" }>["count"];
-        if (copy[1] === "X") count = { kind: "announced-x" };
-        else if (copy[1] !== undefined) {
-            const value = readNumberWord(copy[1]);
-            if (value === null || value < 2)
-                return { refused: `"${copy[1]}" is not a count of tokens` };
-            count = { kind: "fixed", value };
-        }
+        // CR 107.3 — "X tokens" is the spell's announced X.
+        const count =
+            copy[1] === undefined
+                ? undefined
+                : { kind: "announced-x" as const };
         const objectSpan = copy[2]!;
         const subject = subjectRule.run(objectSpan, ctx);
         if (!subject.ok) return { refused: subject.reason, failure: subject };
