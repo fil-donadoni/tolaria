@@ -22,7 +22,8 @@ Two things stand between a played game and that door:
 - **Nothing keeps a ruling sealed.** `verdicts:exam` puts every promotable
   Verdict the lock does not name on the one exam there is. The second, sealed exam
   agreed on 2026-12-24 needs a mark the lock carries before any ruling meant
-  for it is submitted.
+  for it is submitted. (Added the same day:
+  `bun run verdicts:seal`, which sealed the 51 below.)
 
 ## What the games yield
 

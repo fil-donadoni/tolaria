@@ -244,20 +244,24 @@ export type DesignatedSelection = {
     admitted: { record: DesignatedDecision; ruling: DesignatedRuling }[];
     records: number;
     exam: number;
+    /** Records of a game with a sealed Verdict (`./sealedGames`). */
+    sealed: number;
     unmoderated: number;
     rejected: number;
 };
 
-/** The records the export may lower: Playbook side, admitted. An exam-side
- *  record never leaves, whatever its ruling. */
+/** The records the export may lower: Playbook side, of no sealed game,
+ *  admitted. An exam-side record never leaves, whatever its ruling. */
 export function selectAdmittedDesignated(
     records: readonly DesignatedDecision[],
-    rulings: ReadonlyMap<string, DesignatedRuling>
+    rulings: ReadonlyMap<string, DesignatedRuling>,
+    sealedGames: ReadonlySet<string>
 ): DesignatedSelection {
     const out: DesignatedSelection = {
         admitted: [],
         records: records.length,
         exam: 0,
+        sealed: 0,
         unmoderated: 0,
         rejected: 0,
     };
@@ -265,6 +269,10 @@ export function selectAdmittedDesignated(
         const record = records[i];
         if (record.side !== "playbook") {
             out.exam++;
+            continue;
+        }
+        if (sealedGames.has(record.gameId)) {
+            out.sealed++;
             continue;
         }
         const ruling = rulings.get(record.id);

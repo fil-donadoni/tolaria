@@ -225,8 +225,8 @@ Hand the reviewer, per preference row:
 
 **Until ADR 0186's Prototype gate is read** (no `data/prototype-gate-read.json`
 committed, PRD issue #10849), `verdicts:promote` refuses: run
-`bun run verdicts:exam` instead and commit the lock diff it writes. The pair
-lands on the exam side, the fit never reads it, so there is no Minimal Pair
+`bun run verdicts:seal` instead and commit the lock diff it writes. The pair
+lands on the Sealed Exam, the fit never reads it, so there is no Minimal Pair
 outcome to read and no `preference` issue from this door (Decision 8's
 freeze). With the marker committed, the rest of this section applies.
 

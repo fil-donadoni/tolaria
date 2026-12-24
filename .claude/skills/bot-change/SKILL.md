@@ -62,7 +62,7 @@ REPORTED as a missing term. `RootDecisionMechanism` is FROZEN behind
 covers any hand-written weight or preference (root rule, rollout priority, dominance prune, hand-picked
 constant); a bug, a Bot Gap, a `must` forced loss and a missing QUANTITY still
 get code. Run no `verdicts:promote` (it refuses): player Verdicts outside the
-lock are the exam, taken in by `bun run verdicts:exam`.
+lock are the exam, sealed by `bun run verdicts:seal`.
 
 **1. Capture the position — do not reconstruct it from memory.** A symptom you
 cannot re-run is an anecdote, and a board rebuilt from recollection is a
