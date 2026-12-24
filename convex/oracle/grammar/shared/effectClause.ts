@@ -7187,7 +7187,7 @@ function withoutAlso(clause: string): string {
  * A combinator like `kickedSentenceRule`, and as fail-closed.
  */
 export function giftSentenceRule(inner: Rule<SentenceIR>): Rule<SentenceIR> {
-    return rule(`gift ${inner.label}`, (span, ctx) => {
+    return rule(`gift ${inner.label}`, (span, ctx): RuleResult<SentenceIR> => {
         const conjoined = span.match(GIFT_PROMISED_AND);
         if (conjoined !== null) {
             const gated = inner.run(
