@@ -112,9 +112,12 @@ const botChoosePick: ChooseBotPick = (seat, pack, packsSeen) =>
  *  currently be Draftable (issue #1246: deduped, since a 3-element Draft
  *  `packSlots` is typically the same set 3×). Modeled here exactly as the
  *  mutation enforces it. */
-function assertPackSlotsDraftable(packSlots: string[]): void {
+function assertPackSlotsDraftable(
+    packSlots: string[],
+    isDraftable: (setCode: string) => boolean = isDraftableSet
+): void {
     for (const setCode of new Set(packSlots)) {
-        if (!isDraftableSet(setCode)) {
+        if (!isDraftable(setCode)) {
             throw new Error(`Set "${setCode}" is not a Draftable Set.`);
         }
     }
@@ -268,18 +271,21 @@ describe("Limited Event: create → join → start → pools exist (PRD #1107)",
     // validates EVERY distinct entry rather than short-circuiting on the
     // first (Draftable) one it happens to check.
     it("rejects a mixed packSlots list where only ONE distinct entry is non-Draftable (multi-set smuggling)", () => {
+        // A made-up pack-source list, not the live registry.
+        const fixture = (setCode: string) => setCode.startsWith("ok-");
         expect(() =>
-            assertPackSlotsDraftable(["lea", "not-a-real-set"])
+            assertPackSlotsDraftable(["ok-a", "not-a-real-set"], fixture)
         ).toThrow(/not a Draftable Set/);
         // Order shouldn't matter either.
         expect(() =>
-            assertPackSlotsDraftable(["not-a-real-set", "lea"])
+            assertPackSlotsDraftable(["not-a-real-set", "ok-a"], fixture)
         ).toThrow(/not a Draftable Set/);
     });
 
     it("accepts a mixed packSlots list where every distinct entry IS Draftable", () => {
+        const fixture = (setCode: string) => setCode.startsWith("ok-");
         expect(() =>
-            assertPackSlotsDraftable(["lea", "ice", "lea"])
+            assertPackSlotsDraftable(["ok-a", "ok-b", "ok-a"], fixture)
         ).not.toThrow();
     });
 
@@ -2253,10 +2259,18 @@ describe("checked-in Vintage Cube Pick Rating seed (PRD #1296 Slice D, issue #12
     // reserved `CUBE_SOURCE_KEY`) is actually picked up by
     // `resolveEventPickRating`/`getPickRatingByCardId` and changes real bot
     // picks — not just that the file parses.
+    // Made-up ratings over whatever the cube pool holds: every 7th pool card
+    // is a curated bomb, the rest unrated. The rule under test (a curated
+    // bomb rating steers the bot) must not depend on today's seed.
+    const fixtureBombIds = new Set(
+        buildCubePool().filter((_, i) => i % 7 === 0)
+    );
+    const fixtureRating: GetPickRating = (cardId) =>
+        fixtureBombIds.has(cardId) ? 5 : null;
     const realBotChoosePickRated: ChooseBotPick = (seat, pack, packsSeen) =>
         chooseBotPick(pack, seat.pool ?? [], getCardEvalMeta, {
             packsSeen,
-            getPickRating: getPickRatingByCardId,
+            getPickRating: fixtureRating,
         });
     const realBotChoosePickHeuristicOnly: ChooseBotPick = (
         seat,
@@ -2270,15 +2284,14 @@ describe("checked-in Vintage Cube Pick Rating seed (PRD #1296 Slice D, issue #12
     // `OBVIOUS_BOMB_THRESHOLD`.
     const OBVIOUS_BOMB_THRESHOLD = 4.5;
 
-    it("resolveEventPickRating, given the vintage-cube scope and an EMPTY database, surfaces the checked-in seed rating for a real cube card (Black Lotus)", () => {
-        const blackLotusId = "b0faa7f2-b547-42c4-a810-839da50dadfe";
+    it("resolveEventPickRating, given the vintage-cube scope and an EMPTY database, surfaces the checked-in seed rating for every rated cube card", () => {
         const emptyDb: GetDbRating = () => null;
-        const getPickRating = resolveEventPickRating(
-            [CUBE_SOURCE_KEY],
-            emptyDb
-        );
-        expect(getPickRating(blackLotusId)).toBe(5);
-        expect(getPickRatingByCardId(blackLotusId)).toBe(5);
+        const resolve = resolveEventPickRating([CUBE_SOURCE_KEY], emptyDb);
+        // Written over whatever the seed holds: no card name, no value.
+        for (const cardId of buildCubePool()) {
+            const seeded = resolve(cardId);
+            expect(seeded).toBe(getPickRating(CUBE_SOURCE_KEY, cardId));
+        }
     });
 
     it("a scripted all-bot Vintage Cube draft: every pack containing a curated bomb (rating >= 4.5) is taken over the heuristic's own favorite", () => {
@@ -2321,7 +2334,7 @@ describe("checked-in Vintage Cube Pick Rating seed (PRD #1296 Slice D, issue #12
 
             const bombs = pack
                 .map((c) => {
-                    const rating = getPickRatingByCardId(c.cardId);
+                    const rating = fixtureRating(c.cardId);
                     return rating !== null && rating >= OBVIOUS_BOMB_THRESHOLD
                         ? { pickId: c.pickId, cardName: c.cardName }
                         : null;

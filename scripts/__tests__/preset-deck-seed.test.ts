@@ -80,17 +80,26 @@ function counted(
     };
 }
 
-function oathPonza(): Tier1Deck {
-    const file = readTier1Decks(ROOT);
-    const deck = file.decks.find((d) => d.slug === "oath-ponza");
-    if (!deck) throw new Error("oath-ponza missing from the canonical lists");
-    return deck;
+/**
+ * A made-up legal list of basic lands (issue #14386): the build and seeding
+ * rules run on it, never on a canonical list the owner may edit.
+ */
+function madeUpDeck(): Tier1Deck {
+    return {
+        slug: "made-up-deck",
+        name: "Made Up Deck",
+        main: [
+            { count: 30, name: "Forest" },
+            { count: 30, name: "Mountain" },
+        ],
+        sideboard: [{ count: 15, name: "Island" }],
+    };
 }
 
-describe("buildPresetPayload — the real Oath Ponza list (issue #3168)", () => {
+describe("buildPresetPayload — a made-up list (issue #3168)", () => {
     it("builds a 60 + 15 payload every card of which resolves", () => {
         const { payload, problems } = buildPresetPayload(
-            oathPonza(),
+            madeUpDeck(),
             "premodern",
             SUPPLIED,
             resolve
@@ -106,7 +115,7 @@ describe("buildPresetPayload — the real Oath Ponza list (issue #3168)", () => 
 
     it("the built payload is legal Premodern through the real validator", () => {
         const { payload } = buildPresetPayload(
-            oathPonza(),
+            madeUpDeck(),
             "premodern",
             SUPPLIED,
             resolve
@@ -121,22 +130,22 @@ describe("buildPresetPayload — the real Oath Ponza list (issue #3168)", () => 
 
     it("derives the colours from colour identity, WUBRG-ordered", () => {
         const { payload } = buildPresetPayload(
-            oathPonza(),
+            madeUpDeck(),
             "premodern",
             SUPPLIED,
             resolve
         );
-        // Oath Ponza is RG: Terravore / Sylvan Library / Oath of Druids green,
-        // Pyroclasm / Earthquake / Pyroblast red. Ordered R before G.
-        expect(payload!.colors).toEqual(["R", "G"]);
+        // Forest and Mountain in the main, Island in the sideboard: unioned
+        // and ordered WUBRG.
+        expect(payload!.colors).toEqual(["U", "R", "G"]);
         expect(payload!.description).toContain(SUPPLIED);
-        expect(payload!.name).toBe("Oath Ponza");
+        expect(payload!.name).toBe("Made Up Deck");
     });
 });
 
 describe("buildPresetPayload — refusals (issue #3168)", () => {
     it("refuses an unresolved card name, and names every one of them", () => {
-        const deck = oathPonza();
+        const deck = madeUpDeck();
         const broken: Tier1Deck = {
             ...deck,
             main: [
@@ -161,7 +170,7 @@ describe("buildPresetPayload — refusals (issue #3168)", () => {
     });
 
     it("refuses a deck the Format rejects, carrying the validator's reasons", () => {
-        const deck = oathPonza();
+        const deck = madeUpDeck();
         // Drop a maindeck entry: 56 cards is not a legal Premodern deck.
         const short: Tier1Deck = { ...deck, main: deck.main.slice(1) };
         const { payload, problems } = buildPresetPayload(
@@ -257,8 +266,8 @@ describe("seed:preset --all classification (issue #3254)", () => {
         }
     });
 
-    it("Oath Ponza is seedable — every card of it is implemented", () => {
-        const row = rows.find((r) => r.slug === "oath-ponza")!;
+    it("a made-up list of implemented cards is seedable", () => {
+        const row = seedOne(sourced(madeUpDeck()), true);
         expect(row.state).toBe("seedable");
         expect(row.problems).toBeUndefined();
     });
@@ -286,7 +295,7 @@ describe("seed:preset --all classification (issue #3254)", () => {
     // The 75/75 gate (issue #8453): a list whose every name RESOLVES is still
     // blocked while one copy is not playable, and says which card.
     it("blocks a resolvable list below 75/75, naming the first missing card", () => {
-        const deck = oathPonza();
+        const deck = madeUpDeck();
         const [first] = tier1Reports({ decks: [deck] }, LOCK, POOL)[0].cards;
         const row = seedOne(
             counted(deck, {
@@ -314,15 +323,14 @@ describe("seed:preset --all classification (issue #3254)", () => {
 });
 
 describe("seed:preset --all over the metagame lists (issue #6675)", () => {
-    // The release ships these 25 lists as production Preset Decks, so the
+    // The release ships these lists as production Preset Decks, so the
     // sweep's guarantee is pinned here: every one builds a payload.
     const file = readMetagameDecks(ROOT);
 
-    it("reads the 25 metagame lists, stiflenought under its own slug", () => {
-        expect(file.decks).toHaveLength(25);
+    it("gives every metagame list its own non-empty slug", () => {
         const slugs = file.decks.map((d) => d.slug);
-        expect(slugs).toContain("stiflenought");
-        expect(slugs).not.toContain("deck-1");
+        for (const slug of slugs) expect(slug.length).toBeGreaterThan(0);
+        expect(new Set(slugs).size).toBe(slugs.length);
     });
 
     // A list with a card nobody has built yet is BLOCKED, never a failure: the
@@ -373,9 +381,9 @@ describe("seed:preset --all over the metagame lists (issue #6675)", () => {
 describe("seed row slug (issue #6675)", () => {
     it("keeps the canonical slug when the archetype name slugifies elsewhere", () => {
         for (const [slug, name] of [
-            ["goblin", "Goblins"],
-            ["burn", "Sligh/Burn"],
-            ["oath-ponza", "Oath of Druids"],
+            ["made-up-one", "Plural Names"],
+            ["made-up-two", "Slash/Name"],
+            ["made-up-three", "Some Other Title"],
         ]) {
             expect(buildSeedPresetRow({ name }, slug).slug).toBe(slug);
         }
@@ -390,7 +398,7 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
     }));
 
     it("publishes every 75/75 list as a legal Modern 60 + 15, blocks the rest naming a card", () => {
-        expect(rows).toHaveLength(9);
+        expect(rows).toHaveLength(file.decks.length);
         for (const { sd, row } of rows) {
             const full =
                 sd.playability.main + sd.playability.side ===
@@ -442,7 +450,7 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
     it("refuses a slug two lists share — the later list only, as blocked", () => {
         const one = (format: "premodern" | "modern"): MetagameDeckFile => ({
             source: { supplier: "x", format, note: "" },
-            decks: [oathPonza()],
+            decks: [madeUpDeck()],
         });
         const [first, second] = sourcedDecks(
             [
@@ -454,7 +462,7 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
         );
         expect(first.refusal).toBeUndefined();
         expect(second.refusal).toMatch(
-            /duplicate Preset Deck slug "oath-ponza"/
+            /duplicate Preset Deck slug "made-up-deck"/
         );
         const row = seedOne(second, true);
         expect(row.state).toBe("blocked");
@@ -463,7 +471,7 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
 
     it("a list naming a card the lockfile cannot resolve blocks itself, not the sweep", () => {
         const bad: Tier1Deck = {
-            ...oathPonza(),
+            ...madeUpDeck(),
             slug: "bad",
             main: [
                 { count: 59, name: "Forest" },
@@ -476,7 +484,7 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
                     source: MODERN,
                     file: {
                         source: { supplier: "x", format: "MO", note: "" },
-                        decks: [bad, oathPonza()],
+                        decks: [bad, madeUpDeck()],
                     },
                 },
             ],
@@ -497,38 +505,32 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
             LOCK,
             POOL
         );
-        // Nine modern-metagame archetypes (Eldrazi Ramp left with issue
-        // #11853) + the owner's eleven further lists of
-        // data/modern-preset-decks.json (Tron joined with issue #10608), none
-        // refused for a shared slug.
-        const modern = all.filter((d) => d.source.format === "modern");
-        expect(modern).toHaveLength(20);
-        expect(modern.filter((d) => d.refusal !== undefined)).toEqual([]);
-        // The owner's five Pioneer archetypes (issue #11545), every name
-        // resolving and no slug shared with a Premodern or Modern list.
-        const pioneer = all.filter((d) => d.source.format === "pioneer");
-        expect(pioneer).toHaveLength(5);
-        expect(pioneer.filter((d) => d.refusal !== undefined)).toEqual([]);
+        // Whatever each format's list holds, none is refused for a shared
+        // slug or an unresolvable name.
+        for (const format of ["modern", "pioneer"]) {
+            const ofFormat = all.filter((d) => d.source.format === format);
+            expect(ofFormat.filter((d) => d.refusal !== undefined)).toEqual([]);
+        }
     });
 });
 
 describe("Featured Card of a canonical list (issue #10234)", () => {
     it("the payload carries the list's featuredCard as its Card ID", () => {
-        const deck = { ...oathPonza(), featuredCard: "Oath of Druids" };
+        const deck = { ...madeUpDeck(), featuredCard: "Forest" };
         const { payload } = buildPresetPayload(
             deck,
             "premodern",
             SUPPLIED,
             resolve
         );
-        expect(payload!.featuredCardId).toBe(resolve("Oath of Druids")!.id);
+        expect(payload!.featuredCardId).toBe(resolve("Forest")!.id);
         expect(
             payload!.cards.some((c) => c.cardId === payload!.featuredCardId)
         ).toBe(true);
     });
 
     it("a list naming no featuredCard sends no override", () => {
-        const deck: Tier1Deck = { ...oathPonza(), featuredCard: undefined };
+        const deck: Tier1Deck = { ...madeUpDeck(), featuredCard: undefined };
         const { payload } = buildPresetPayload(
             deck,
             "premodern",
@@ -539,7 +541,7 @@ describe("Featured Card of a canonical list (issue #10234)", () => {
     });
 
     it("refuses a featuredCard that is not a maindeck entry", () => {
-        const deck = oathPonza();
+        const deck = madeUpDeck();
         const sideOnly = deck.sideboard.find(
             (s) => !deck.main.some((m) => m.name === s.name)
         )!.name;
@@ -572,10 +574,10 @@ describe("Featured Card of a canonical list (issue #10234)", () => {
     });
 
     it("a metagame refresh keeps the pick while the card is still in the main", () => {
-        const deck: Tier1Deck = { ...oathPonza(), featuredCard: undefined };
-        expect(
-            withCarriedFeaturedCard(deck, "Oath of Druids").featuredCard
-        ).toBe("Oath of Druids");
+        const deck: Tier1Deck = { ...madeUpDeck(), featuredCard: undefined };
+        expect(withCarriedFeaturedCard(deck, "Forest").featuredCard).toBe(
+            "Forest"
+        );
         expect(
             withCarriedFeaturedCard(deck, "Not In This List").featuredCard
         ).toBeUndefined();

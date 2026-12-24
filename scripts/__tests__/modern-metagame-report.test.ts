@@ -26,10 +26,10 @@ const lock = parseLockfile(
 describe("modern metagame report rows", () => {
     const file = readModernMetagameDecks(ROOT);
 
-    it("prints one row per archetype, nine in all (Eldrazi Ramp left with issue #11853)", () => {
+    it("prints one row per archetype", () => {
         const reports = tier1Reports(file, lock, new Set());
         const lines = file.decks.map((d, i) => modernDeckLine(d, reports[i]));
-        expect(lines).toHaveLength(9);
+        expect(lines).toHaveLength(file.decks.length);
         for (const [i, line] of lines.entries())
             expect(line).toMatch(
                 new RegExp(
@@ -39,7 +39,16 @@ describe("modern metagame report rows", () => {
     });
 
     it("counts a copy playable only when its card's state is", () => {
-        const deck = file.decks[0];
+        // Made-up deck: the rule is checked here, not on a live archetype.
+        const deck: Tier1Deck = {
+            slug: "fixture",
+            name: "Fixture",
+            main: [{ count: 60, name: "Forest" }],
+            sideboard: [
+                { count: 10, name: "Mountain" },
+                { count: 5, name: "Island" },
+            ],
+        };
         // Every oracle id of the list in the pool => every card is `ours`.
         const all = new Set(
             tier1Reports({ decks: [deck] }, lock, new Set())[0].cards.map(
@@ -75,7 +84,9 @@ describe("modern metagame report rows", () => {
 
     it("fails closed on a name the lockfile cannot resolve", () => {
         const bad: Tier1Deck = {
-            ...file.decks[0],
+            slug: "fixture",
+            name: "Fixture",
+            sideboard: [],
             main: [
                 { count: 59, name: "Forest" },
                 { count: 1, name: "Not A Real Card" },
