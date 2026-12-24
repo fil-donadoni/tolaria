@@ -9,7 +9,7 @@
 // (`playbook:export` writes one next to the entries) gives every proposal its
 // pull; with none, proposals are read and pull nothing.
 //
-// The Playbook Policy (contract 7, issue #13809) rides beside them too: a
+// The Playbook Policy (contract 7) rides beside them too: a
 // directory holding the private export's `policy-model.json` and
 // `policy-curve.json` makes the in-memory Playbook propose as the remote one
 // does — the Policy's top candidate, its pull off the margin curve — the

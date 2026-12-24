@@ -235,7 +235,7 @@ function cardIdOf(c: NamedCard): string {
  *  replaces was silent — nothing threw, and the count always reconciled.
  *
  *  Exported because a Playbook entry's rebuilt position owes its deciding
- *  seat this same library (`playbook/rebuiltLibrary.ts`, issue #13934). */
+ *  seat this same library (`playbook/rebuiltLibrary.ts`). */
 export function makeRealLibrary(
     stack: readonly (NamedCard & { ownerId: string })[],
     player: SeatZones,

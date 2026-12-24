@@ -15,14 +15,14 @@
 //     gets BLADE_VERDICT_SEARCH_ITERATIONS (default 400, the registry's most
 //     common budget) on the blade's five seeds.
 //     BLADE_VERDICT_SEARCH_SIDE=held-out restricts the run to the Verdicts the
-//     Weight Fit never read and prints held-out pick agreement (issue #3982):
+//     Weight Fit never read and prints held-out pick agreement:
 //     `bun run verdicts:pick-agreement`, run by hand after `verdicts:promote`.
-//     BLADE_VERDICT_SEARCH_SIDE=playbook (issue #14280) reads the store's
+//     BLADE_VERDICT_SEARCH_SIDE=playbook reads the store's
 //     Verdicts on the Playbook side instead, never the exam: where a constant
 //     is set before the exam is read. The held-out
 //     run fails unless it searched a verdict and every one searched
 //     (`heldOutReceiptRefusals`), so its exit 0 makes the block a receipt.
-//     BLADE_VERDICT_SEARCH_SEEDS=<n>[,<n>…] (issue #14269) replaces the locked
+//     BLADE_VERDICT_SEARCH_SEEDS=<n>[,<n>…] replaces the locked
 //     verdicts' five seeds: a second seed set reads how often a pick moves by
 //     chance.
 //     Options: BLADE_VERDICT_SEARCH_LABEL=<substring> (filter verdict ids),
