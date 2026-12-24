@@ -62,6 +62,7 @@ import {
     getManaTapOptionsDetailed,
     isTapLockedBySummoningSickness,
     manaGateBattlefields,
+    mayHaveCostedManaTapOption,
     pureGenericManaSubCost,
     scanManaBoard,
 } from "./constants";
@@ -218,7 +219,10 @@ function producibleManaUnitsWithDebt(
      *  are the mana a tap WOULD add (`getManaTapOptionsDetailed`). */
     replacements?: ManaReplacementView,
     /** The census's one walk over `battlefields`, see `ManaBoardScan`. */
-    boardScan?: ManaBoardScan
+    boardScan?: ManaBoardScan,
+    /** Issue #14529 — read the COSTED side of a permanent that also has a free
+     *  option, see {@link costedManaUpgradeCandidates}. */
+    preferCosted?: boolean
 ): { units: ReadonlySet<Color>[]; debt: number } {
     // requireTap: only a genuine {T} ability counts as an auto-payable "unit"
     // — the SAME `requireTap: true` invariant `getProducibleManaOptions` (the
@@ -293,6 +297,10 @@ function producibleManaUnitsWithDebt(
     // `netFundingDebts` settles it against the rest of the board. The option
     // that carries the least debt wins (a free alternative has none).
     const optionDebts: number[] = [];
+    /** Parallel to the options: the cost is `{T}` plus generic mana, nothing
+     *  else — the only costed shape {@link costedManaUpgradeCandidates} swaps
+     *  in for a free one. */
+    const manaOnlyCost: boolean[] = [];
     const perOptionUnits: ColorMask[][] = detailed.map((opt) => {
         const units: ColorMask[] = [];
         const cList = MANA_COLORS;
@@ -336,20 +344,38 @@ function producibleManaUnitsWithDebt(
             }
         }
         optionDebts.push(units.length > 0 ? optionDebt : -1);
+        manaOnlyCost.push(
+            optionDebt > 0 &&
+                opt.source.kind === "activated" &&
+                isTapAndGenericManaOnly(card, opt.source.abilityId)
+        );
         return units;
     });
     // A free option beside a costed one (Shimmering Grotto's "{T}: Add {C}" and
     // "{1},{T}: Add one mana of any color"): the costed colours must not merge
     // into the free option's slot, or they would be spent without the funder.
+    // The two are alternatives (one tap, CR 605.1a), so a census reads one side:
+    // the free one, or — `preferCosted` — the costed one.
     const hasFree = optionDebts.some((d) => d === 0);
-    if (hasFree) {
+    if (preferCosted) {
+        optionDebts.forEach((_d, i) => {
+            if (!manaOnlyCost[i]) {
+                optionDebts[i] = -1;
+                perOptionUnits[i] = [];
+            }
+        });
+    } else if (hasFree) {
         optionDebts.forEach((d, i) => {
             if (d > 0) perOptionUnits[i] = [];
         });
     }
-    const debt = hasFree
-        ? 0
-        : optionDebts.reduce((m, d) => (d > 0 ? Math.min(m, d) : m), Infinity);
+    const debt =
+        hasFree && !preferCosted
+            ? 0
+            : optionDebts.reduce(
+                  (m, d) => (d > 0 ? Math.min(m, d) : m),
+                  Infinity
+              );
 
     const maxLen = perOptionUnits.reduce((m, u) => Math.max(m, u.length), 0);
     const best: ReadonlySet<Color>[] = [];
@@ -362,6 +388,82 @@ function producibleManaUnitsWithDebt(
         best.push(unitOfMask(mask));
     }
     return { units: best, debt: Number.isFinite(debt) ? debt : 0 };
+}
+
+/** True when activated ability `abilityId` of `card` costs `{T}` and generic
+ *  mana and nothing else. */
+export function isTapAndGenericManaOnly(
+    card: CardInstanceState,
+    abilityId: string
+): boolean {
+    const cost = getEffectiveActivatedAbilities(card).find(
+        (r) => r.ability.id === abilityId
+    )?.ability.cost;
+    if (!cost?.tap || !cost.mana) return false;
+    if ((pureGenericManaSubCost(cost.mana) ?? 0) <= 0) return false;
+    return Object.entries(cost).every(
+        ([leg, value]) => leg === "tap" || leg === "mana" || !value
+    );
+}
+
+/** Subsets grow as 2^n: past this many candidates the census under-reads, which
+ *  never offers an unpayable cast. */
+const MAX_COSTED_UPGRADES = 4;
+
+/** The untapped permanents whose costed mana ability is worth reading INSTEAD
+ *  of their free one (issue #14529: Three Tree City, Cabal Stronghold's
+ *  "{T}: Add {C}" beside "{N}, {T}: Add …"): it nets strictly more mana, or as
+ *  much in a colour the free one lacks. A filter that nets less (Shimmering
+ *  Grotto) is never one.
+ *
+ *  "More" does not make the costed side the only reading: its `{N}` comes out
+ *  of other sources, so a spell may be payable only with the free one. Every
+ *  caller asks "payable with EITHER" — the free census first, then each of
+ *  {@link costedManaUpgradeSets}. */
+export function costedManaUpgradeCandidates(
+    battlefield: readonly CardInstanceState[],
+    controllerId: string,
+    battlefields: BattlefieldsView,
+    replacements?: ManaReplacementView
+): string[] {
+    const out: string[] = [];
+    for (let j = 0; j < battlefield.length; j++) {
+        const perm = battlefield[j];
+        if (perm.isTapped || isTapLockedBySummoningSickness(perm)) continue;
+        if (!mayHaveCostedManaTapOption(perm)) continue;
+        const read = (preferCosted: boolean) =>
+            producibleManaUnitsWithDebt(
+                perm,
+                controllerId,
+                battlefields,
+                undefined,
+                replacements,
+                undefined,
+                preferCosted
+            );
+        const free = read(false);
+        if (free.debt !== 0 || free.units.length === 0) continue;
+        const costed = read(true);
+        if (costed.units.length === 0) continue;
+        const gain = costed.units.length - costed.debt - free.units.length;
+        const freeColors = free.units.reduce((m, u) => m | maskOfColors(u), 0);
+        const newColor = costed.units.some(
+            (u) => (maskOfColors(u) & ~freeColors) !== 0
+        );
+        if (gain > 0 || (gain === 0 && newColor)) out.push(perm.id);
+    }
+    return out;
+}
+
+/** Every non-empty choice of which candidates use their costed ability. */
+export function costedManaUpgradeSets(
+    candidates: readonly string[]
+): ReadonlySet<string>[] {
+    const ids = candidates.slice(0, MAX_COSTED_UPGRADES);
+    return Array.from(
+        { length: (1 << ids.length) - 1 },
+        (_, i) => new Set(ids.filter((_id, bit) => ((i + 1) >> bit) & 1))
+    );
 }
 
 /** True when the permanent makes mana with no funding leg of its own — the
@@ -484,6 +586,8 @@ export function boardManaCensus(
         spell?: ManaSpellContext;
         /** CR 106.7 / 614 — see `producibleManaUnitsWithDebt`. */
         replacements?: ManaReplacementView;
+        /** Issue #14529 — permanents read through their costed ability. */
+        upgraded?: ReadonlySet<string>;
     } = {}
 ): { now: ReadonlySet<Color>[]; base: ReadonlySet<Color>[] } {
     const converters = opts.converters;
@@ -518,7 +622,8 @@ export function boardManaCensus(
             opts.battlefields,
             opts.spell,
             opts.replacements,
-            boardScan
+            boardScan,
+            opts.upgraded?.has(perm.id)
         );
         const row: ReadonlySet<Color>[] = [];
         if (widenMask !== 0) {
@@ -568,6 +673,7 @@ export function boardManaUnits(
         battlefields?: BattlefieldsView;
         spell?: ManaSpellContext;
         replacements?: ManaReplacementView;
+        upgraded?: ReadonlySet<string>;
     } = {}
 ): ReadonlySet<Color>[] {
     return boardManaCensus(battlefield, { ...opts, wantBase: false }).now;

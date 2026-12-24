@@ -260,6 +260,11 @@ import {
     isAppendedSacrificeManaTapOption,
 } from "./constants";
 import {
+    costedManaUpgradeCandidates,
+    costedManaUpgradeSets,
+    isTapAndGenericManaOnly,
+} from "./manaAvailability";
+import {
     getRequiredAttackerIds,
     pinnedAttackDefenderOf,
     getMaxBlockTargets,
@@ -1335,6 +1340,10 @@ type PlanManaPass = {
      *  thrown away only for a cost no plan without it pays. */
     admitSacrificeAlternatives: boolean;
     sacrificeAlternativeSeen: boolean;
+    /** Issue #14529 — `costedManaUpgradeCandidates`, and the ones this pass
+     *  plans through their costed ability. */
+    upgradeCandidates: ReadonlySet<string>;
+    upgraded: ReadonlySet<string>;
 };
 
 type PlanSource = {
@@ -1355,6 +1364,10 @@ type PlanSource = {
      *  ever set under the `spend` policy, which is the only policy that builds
      *  such a realisation at all, so an ordinary plan carries no flag. */
     costed?: boolean;
+    /** Issue #14529 — this source is planned through its costed mana ability
+     *  instead of its free one, and is taken first so its funders are still
+     *  unspent. */
+    upgraded?: boolean;
 };
 
 /** What a plan does about a FINITE mana source — one whose mana ability pays by
@@ -1803,6 +1816,8 @@ function planManaPaymentPass(
         /** Issue #3359 — set when a COSTED realisation is what this source
          *  ended up storing, so the selection below can take it first. */
         let sourceIsCosted = false;
+        const upgradeCandidate = pass.upgradeCandidates.has(perm.id);
+        const upgraded = pass.upgraded.has(perm.id);
         const options = new Map<Color, PlanOption>();
         /** The largest yield of any ONE realisation stored on this permanent —
          *  its whole contribution to `capacity`, since only one activation per
@@ -1904,7 +1919,32 @@ function planManaPaymentPass(
                 // kept the boolean) while the castability census it mirrors
                 // has counted one unit per individual mana since issue #132.
                 let realisation: PlanOption;
-                if (!ability || ability.cost.tap) {
+                // Issue #14529 — a candidate is planned through ONE side: its
+                // costed ability when this pass upgrades it, the free one
+                // otherwise. An unfunded costed option is a plan the server
+                // refuses.
+                const manaOnly =
+                    upgradeCandidate &&
+                    src.kind === "activated" &&
+                    isTapAndGenericManaOnly(perm, src.abilityId);
+                if (upgraded) {
+                    if (!manaOnly || src.kind !== "activated") continue;
+                    const mana = (
+                        abilities ??
+                        (permAbilities ??= getEffectiveActivatedAbilities(perm))
+                    ).find(({ ability: a }) => a.id === src.abilityId)?.ability
+                        .cost.mana;
+                    if (!mana) continue;
+                    const produces = explicitYield(opt.mana);
+                    realisation = {
+                        via: "costed-tap",
+                        manaChoiceIndex,
+                        leg: normalizeManaCost(mana),
+                        ...(produces ? { produces } : {}),
+                    };
+                } else if (manaOnly && !preferCosted) {
+                    continue;
+                } else if (!ability || ability.cost.tap) {
                     // A gross yield is credited only when the tap pays the
                     // WHOLE cost — see `tapActivationExecutesWholeCost`.
                     //
@@ -2103,6 +2143,7 @@ function planManaPaymentPass(
             options,
             ...(sourceIsFinite ? { finite: true } : {}),
             ...(sourceIsCosted ? { costed: true } : {}),
+            ...(upgraded ? { upgraded: true } : {}),
         });
         // Issue #3027 — the cheap early reject must count what the board can
         // actually MAKE, not how many permanents it has: `sources.length` is
@@ -2167,6 +2208,7 @@ function planManaPaymentPass(
             // the same reason the finite one does: the `spend` selection key
             // below reads it off `remaining`, not off `sources`.
             ...(s.costed ? { costed: true } : {}),
+            ...(s.upgraded ? { upgraded: true } : {}),
         };
     });
     const taps: ManaTapPlan = [];
@@ -2615,7 +2657,9 @@ function planManaPaymentPass(
                 // the same reason: taking it last would leave its own mana
                 // leg with no unspent funder and fail the plan outright.
                 const pref =
-                    (preferFinite && s.finite) || (preferCosted && s.costed)
+                    s.upgraded ||
+                    (preferFinite && s.finite) ||
+                    (preferCosted && s.costed)
                         ? 0
                         : 1;
                 const rank = planOptionRank(s, c);
@@ -2786,7 +2830,8 @@ function planManaPaymentPass(
                 // leave the costed option unreached and the two plans identical,
                 // so the second candidate would be dropped as a duplicate.
                 (preferCosted &&
-                    remaining.some((s) => s.costed && !excluded.has(s)));
+                    remaining.some((s) => s.costed && !excluded.has(s))) ||
+                remaining.some((s) => s.upgraded && !excluded.has(s));
             let idx = holdForFinite ? -1 : poolUnitForGeneric(excluded);
             if (idx !== -1) {
                 const color = remaining[idx].options.keys().next().value as
@@ -2811,7 +2856,9 @@ function planManaPaymentPass(
                 // Same finite-first / costed-first key as the coloured loop
                 // (issue #3530, issue #3359).
                 const pref =
-                    (preferFinite && s.finite) || (preferCosted && s.costed)
+                    s.upgraded ||
+                    (preferFinite && s.finite) ||
+                    (preferCosted && s.costed)
                         ? 0
                         : 1;
                 let rank = Infinity;
@@ -2871,12 +2918,40 @@ function planManaPaymentPass(
 export function planManaPayment(
     ...args: PlanManaPaymentArgs
 ): ManaTapPlan | null {
-    const pass: PlanManaPass = {
-        fundHigherYield: false,
-        higherYieldOptionSeen: false,
-        admitSacrificeAlternatives: false,
-        sacrificeAlternativeSeen: false,
-    };
+    const [state, player] = args;
+    const upgradeCandidates = costedManaUpgradeCandidates(
+        player.battlefield,
+        player.id,
+        manaGateBattlefields(state),
+        state
+    );
+    // Issue #14529 — the free side of every candidate first; only a cost no
+    // such plan pays reaches for a costed one, the same order as the gate.
+    const sets = [
+        new Set<string>(),
+        ...costedManaUpgradeSets(upgradeCandidates),
+    ];
+    for (let i = 0; i < sets.length; i++) {
+        const plan = planManaPaymentPasses(
+            {
+                fundHigherYield: false,
+                higherYieldOptionSeen: false,
+                admitSacrificeAlternatives: false,
+                sacrificeAlternativeSeen: false,
+                upgradeCandidates: new Set(upgradeCandidates),
+                upgraded: sets[i],
+            },
+            args
+        );
+        if (plan !== null) return plan;
+    }
+    return null;
+}
+
+function planManaPaymentPasses(
+    pass: PlanManaPass,
+    args: PlanManaPaymentArgs
+): ManaTapPlan | null {
     const plan = planManaPaymentPass(pass, ...args);
     if (plan !== null) return plan;
     if (pass.higherYieldOptionSeen) {
