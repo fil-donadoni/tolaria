@@ -30,7 +30,7 @@ function fixture(name: string) {
 function compiled(card: Parameters<typeof compileCard>[0]) {
     const out = compileCard(card);
     if (out.state === "unparsed")
-        throw new Error(`did not compile: ${JSON.stringify(out.failures)}`);
+        throw new Error(`did not compile: ${JSON.stringify(out.gaps)}`);
     return out.definition;
 }
 

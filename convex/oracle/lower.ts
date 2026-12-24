@@ -43,6 +43,7 @@ import type {
     TriggerDescriptor,
     TriggerCondition,
 } from "../cards/compiledTriggers";
+import { MODAL_TRIGGER_HEADS } from "../cards/compiledTriggers";
 import { affinity } from "../cards/abilities/affinity";
 import { asEntersColorModes } from "../cards/abilities/chooseColor";
 import { lowerActivatedAbility, lowerManaAbility } from "./lowerActivated";
@@ -819,8 +820,6 @@ function lowerLine(
             // CR 700.2b / 603.3c — each bullet lowers as a triggered body of
             // its own (its target, its ops); the descriptor keeps the bodies
             // as `modes` and no ability-level `effects`.
-            if (ir.head.kind !== "enters" || ir.head.scope !== "self")
-                return "a modal trigger is read behind an enters-this-permanent head only";
             const index = acc.triggerDescriptors.length;
             const slug = slugify(card.name);
             const id =
@@ -837,6 +836,11 @@ function lowerLine(
                 ...linkedCostKickers(acc),
             });
             if (!lowered.ok) return lowered.reason;
+            // CR 700.2b — modes are chosen as the ability is put on the
+            // stack, whatever its trigger event; the gate is the engine's:
+            // only the trigger factories that carry modes take them.
+            if (!MODAL_TRIGGER_HEADS.has(lowered.ability.head.kind))
+                return "a modal trigger is read behind an entered, attacks, enters-or-attacks, tapped or damage-dealt head only";
             const modes: AbilityMode[] = [];
             for (const [at, mode] of ir.modes.entries()) {
                 censusGrantedKeywords(mode.effects, acc);
