@@ -15,9 +15,10 @@
 // PLACED CARDS. A library card the spec names, or a setup step put there,
 // keeps its instance and its depth, counted from the nearer end of the pile.
 //
-// THE OTHER SEAT gets opaque cards at the size it has, as in the adapter: its
-// list, even when recorded, is not read here. The entry does not state the
-// size its library had in play, so the builder's stands.
+// THE OTHER SEAT gets opaque cards at the size it has, as the adapter gives a
+// seat with a hidden hand: its list, even when recorded, is not read here (the
+// adapter reads one when that hand is empty or fully shown). The entry does
+// not state the size its library had in play, so the builder's stands.
 
 import type { KnownLibraryCard } from "../../../gameProjections";
 import type { ScenarioSpec } from "../../../debugScenarioSpec";
