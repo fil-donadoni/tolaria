@@ -21,7 +21,10 @@
 
 import { describe, expect, it } from "vitest";
 import { registerTokenDefinition } from "../../cards";
-import { withTemporaryDefinition } from "../../cards/registry";
+import {
+    expandDefinition,
+    withTemporaryDefinition,
+} from "../../cards/registry";
 import {
     makeInstance,
     makePlayer,
@@ -32,8 +35,10 @@ import type { CardDefinition } from "../../cards/types";
 import { applyPendingChoiceSubmit } from "../../gre/pendingChoiceSubmit";
 import { getPlayer, resolveTopOfStack } from "../../gre/state";
 import { compileCard } from "../compile";
+import { roundTripCard } from "../gold";
 import { sortKeys } from "../gates";
 import { GOLDEN_FIXTURES } from "../grammar/fixtures";
+import { seasonOfLoss } from "../../cards/sets/blb/black.cards";
 import { oracleCard } from "./oracle.fixture";
 
 const SEASON_OF_THE_BURROW_TEXT =
@@ -490,5 +495,54 @@ describe("pawprint mode bodies (issue #11074) — the copy pair resolves (CR 608
             expect(tokens[0]!.power).toBe(2);
             expect(getPlayer(state, "p2").battlefield).toHaveLength(1);
         });
+    });
+});
+
+// CR 700.4 + CR 603.10a — "Draw a card for each creature that died under your
+// control this turn": the controller's own per-turn tally of creatures that
+// died while they controlled them, tokens included, read as the draw resolves.
+const DRAW_PER_DEATH = {
+    op: "draw",
+    player: "controller",
+    count: { creaturesDiedUnderControlThisTurn: { of: "controller" } },
+};
+
+describe("pawprint mode bodies (issue #11200) — died under your control this turn", () => {
+    const refused = (text: string) => compileCard(sorcery("Probe", text)).state;
+
+    it("Season of Loss compiles whole to its golden, and the hand-written card round-trips", () => {
+        const fixture = GOLDEN_FIXTURES.find(
+            (row) => row.card.name === "Season of Loss"
+        )!;
+        const outcome = compileCard(fixture.card);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys(fixture.expected)
+        );
+        expect(outcome.definition.modes![1]!.effects).toEqual([DRAW_PER_DEATH]);
+        expect(roundTripCard(expandDefinition(seasonOfLoss())).verdict).toEqual(
+            { ok: true, kind: "equal" }
+        );
+    });
+    it('Body Count: "Draw a card for each creature that died under your control this turn" draws the tally', () => {
+        const outcome = compileCard(
+            sorcery(
+                "Body Count",
+                "Spectacle {B} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nDraw a card for each creature that died under your control this turn."
+            )
+        );
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.definition.effects).toEqual([DRAW_PER_DEATH]);
+    });
+    it("another player's tally, a multiplied draw, or the global death count is not read", () => {
+        for (const text of [
+            "Draw a card for each creature that died under an opponent's control this turn.",
+            "Draw two cards for each creature that died under your control this turn.",
+            "Draw a card for each creature that died this turn.",
+            "Draw a card for each nontoken creature that died under your control this turn.",
+        ])
+            expect(refused(text)).toBe("unparsed");
     });
 });

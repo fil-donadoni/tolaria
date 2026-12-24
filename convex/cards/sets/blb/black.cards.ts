@@ -264,8 +264,6 @@ export const cruelclawsHeist = defineCard(() => ({
 // second (CR 700.4, "dies") and read by the third from the graveyard. CR
 // 101.4: the sacrifice picks are made in APNAP order, then happen
 // simultaneously.
-//
-// hand-tail: Choose up to five {P} worth of modes. You may choose the same mode more than once. {P} — Each player sacrifices a creature of their choice. {P}{P} — Draw a card for each creature that died under your control this turn. {P}{P}{P} — Each opponent loses X life, where X is the number of creature cards in your graveyard. (#13474)
 export const seasonOfLoss = defineCard(() => ({
     id: "cc540652-916b-45c5-ae5a-0a0bc557cee1",
     name: "Season of Loss",

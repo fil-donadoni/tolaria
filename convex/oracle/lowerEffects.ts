@@ -510,6 +510,12 @@ function lowerAmount(
     // CR 702.179f — "your speed" is the speed of the effect's controller.
     if (amount.kind === "speed")
         return lowered({ speed: { of: "controller" } });
+    // CR 700.4 — the effect controller's tally of creatures that died
+    // while they controlled them this turn.
+    if (amount.kind === "creatures-died-under-your-control-this-turn")
+        return lowered({
+            creaturesDiedUnderControlThisTurn: { of: "controller" },
+        });
     // CR 207.2c + CR 305.6 — Domain is the effect controller's tally.
     if (amount.kind === "domain")
         return lowered({ domain: { of: "controller" } });
