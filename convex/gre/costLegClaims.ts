@@ -200,6 +200,14 @@ export const COST_LEG_CLAIMS = {
         why: "CR 701.21 — for a BATTLEFIELD-source ability, always payable (the permanent is there by definition), so there is nothing for the enumerator to gate; the search-side application sacrifices it exactly as the mutation does. A hand- or graveyard-source ability declaring this leg would be neither gated nor paid — unreachable today, and the shape to check if one ever ships.",
         autoPayable: false,
     },
+    forage: {
+        paidBy: {
+            file: "convex/gre/forage.ts",
+            symbol: "flattenForageCost",
+        },
+        why: "CR 701.61a — flattened onto `exileFromGraveyard` or `sacrificeFilter` for the chosen half before any gate or payer reads it; the Bot enumerates one move per open half.",
+        autoPayable: false,
+    },
     sacrificeFilter: {
         paidBy: {
             file: "convex/gre/activationCostPicks.ts",

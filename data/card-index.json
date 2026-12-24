@@ -1522,6 +1522,16 @@
         "source": "compiled"
     },
     {
+        "name": "Agent Phil Coulson",
+        "scryfallId": "1383e587-df58-4b45-9067-b9399e90b9ed",
+        "oracleId": "dae20bcd-dc24-4f9d-9400-a6f013b49f14",
+        "firstSet": "msh",
+        "firstPrintId": "1383e587-df58-4b45-9067-b9399e90b9ed",
+        "firstPrintSet": "msh",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Agents of HYDRA",
         "scryfallId": "857fef2e-df1f-4ec6-a262-f6fa52389cf9",
         "oracleId": "31816924-1430-4581-86e8-325e2ca16217",
@@ -4145,6 +4155,16 @@
         "firstPrintId": "5fc0d1f7-c81c-4329-92b7-c4df227cc56c",
         "firstPrintSet": "kld",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Aragorn and Arwen, Wed",
+        "scryfallId": "d7d4c97a-9319-4534-9a49-da000f41a02d",
+        "oracleId": "b8a3440a-03c5-444c-a1de-252524c3db82",
+        "firstSet": "ltr",
+        "firstPrintId": "d7d4c97a-9319-4534-9a49-da000f41a02d",
+        "firstPrintSet": "ltr",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -9073,6 +9093,16 @@
         "firstPrintId": "a5b5b7d2-acb8-4aca-b9e7-67e59aeb384b",
         "firstPrintSet": "bfz",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Bellowing Aegisaur",
+        "scryfallId": "c3e3b6c5-fd30-4d45-a122-ce60d5707357",
+        "oracleId": "7063abe1-87dd-4526-9867-f7ce255b2cf0",
+        "firstSet": "xln",
+        "firstPrintId": "c3e3b6c5-fd30-4d45-a122-ce60d5707357",
+        "firstPrintSet": "xln",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -15094,6 +15124,16 @@
         "firstSet": "arn",
         "firstPrintId": "e0078aa8-bfb8-43b0-a6b7-1991596c21e1",
         "firstPrintSet": "arn"
+    },
+    {
+        "name": "Camellia, the Seedmiser",
+        "scryfallId": "2c16eaec-924c-42f6-9fea-07edd7ed93b9",
+        "oracleId": "312c7a7b-2084-42b0-9b13-0a6d3e43a73d",
+        "firstSet": "blb",
+        "firstPrintId": "2c16eaec-924c-42f6-9fea-07edd7ed93b9",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Camera Launcher",
@@ -24484,6 +24524,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dawnstrike Vanguard",
+        "scryfallId": "5a041722-9483-469f-9c17-7f0253b0db50",
+        "oracleId": "69892dc7-4087-447c-a41c-99cf3d5c0c12",
+        "firstSet": "eoe",
+        "firstPrintId": "5a041722-9483-469f-9c17-7f0253b0db50",
+        "firstPrintSet": "eoe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dawntreader Elk",
         "scryfallId": "127c969b-1c9a-4265-af0e-5b9dbe136064",
         "oracleId": "de6d0248-79f6-48df-bdca-8ce207b2ec08",
@@ -30718,6 +30768,16 @@
         "source": "compiled"
     },
     {
+        "name": "Earth King's Lieutenant",
+        "scryfallId": "4533d155-5c56-41a5-9d76-2d1414ac47c9",
+        "oracleId": "9da9248d-1201-447f-b6c2-2b64af4f71c4",
+        "firstSet": "tla",
+        "firstPrintId": "4533d155-5c56-41a5-9d76-2d1414ac47c9",
+        "firstPrintSet": "tla",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Earth Kingdom Jailer",
         "scryfallId": "9207362c-3605-4794-803f-ad1d0175fcca",
         "oracleId": "1b799c30-4a43-403d-b822-0555bd513913",
@@ -36221,6 +36281,16 @@
         "firstPrintId": "1ba2660d-b661-4266-b7e5-07bb8b72bce6",
         "firstPrintSet": "tsp",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Feed the Cycle",
+        "scryfallId": "7e017ff8-2936-4a1b-bece-00004cfbad06",
+        "oracleId": "c338eedb-9b70-4b77-b5d6-8ea74b7bea3e",
+        "firstSet": "blb",
+        "firstPrintId": "7e017ff8-2936-4a1b-bece-00004cfbad06",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -51692,6 +51762,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hulk, Brutal Brawler",
+        "scryfallId": "46d9f159-715e-4450-9f83-0fd050e2382e",
+        "oracleId": "6a953b71-2994-4c08-9602-b2bbce5b5b4f",
+        "firstSet": "msc",
+        "firstPrintId": "46d9f159-715e-4450-9f83-0fd050e2382e",
+        "firstPrintSet": "msc",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Hulking Bugbear",
         "scryfallId": "f55d43d4-5f63-45c3-b8f8-0aebd23750a5",
         "oracleId": "c336eb5b-e185-4d4b-b106-3a641ba9aad1",
@@ -56961,6 +57041,16 @@
         "firstPrintId": "a5c99ac4-6551-4cc2-9a70-6e66b259b2a2",
         "firstPrintSet": "sok",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Katara, Heroic Healer",
+        "scryfallId": "bc2ec498-54eb-41a7-bdf2-8772430e177f",
+        "oracleId": "703032eb-98b3-4ecf-8b92-4f4f1551c5d7",
+        "firstSet": "tle",
+        "firstPrintId": "bc2ec498-54eb-41a7-bdf2-8772430e177f",
+        "firstPrintSet": "tle",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -67027,6 +67117,16 @@
         "firstSet": "arn",
         "firstPrintId": "d3ddbe51-cd1a-4b2c-849a-7c82d622122a",
         "firstPrintSet": "arn"
+    },
+    {
+        "name": "Mikaeus, the Lunarch",
+        "scryfallId": "77976ca8-7c7a-469c-a99a-808de1b8bf71",
+        "oracleId": "82f3faa8-39fa-450b-843f-d60a4c36d8f7",
+        "firstSet": "v11",
+        "firstPrintId": "77976ca8-7c7a-469c-a99a-808de1b8bf71",
+        "firstPrintSet": "v11",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Mikokoro, Center of the Sea",
@@ -85906,6 +86006,16 @@
         "firstPrintId": "5f663a4a-592a-4a3b-bbaf-e9c5c3049021",
         "firstPrintSet": "pcy",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Ridgescale Tusker",
+        "scryfallId": "84b689cc-35ef-4a23-bb1e-4d81b9fb8455",
+        "oracleId": "4eef2f24-6a5c-4bc7-b316-dd818dc2741a",
+        "firstSet": "aer",
+        "firstPrintId": "84b689cc-35ef-4a23-bb1e-4d81b9fb8455",
+        "firstPrintSet": "aer",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -105873,6 +105983,16 @@
         "source": "compiled"
     },
     {
+        "name": "Supply Runners",
+        "scryfallId": "f8c10c77-1446-4581-9587-dc2860fe78fe",
+        "oracleId": "4d6da25d-7b62-4a64-bbaa-ae8edab1dd51",
+        "firstSet": "jmp",
+        "firstPrintId": "f8c10c77-1446-4581-9587-dc2860fe78fe",
+        "firstPrintSet": "jmp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Supply-Line Cranes",
         "scryfallId": "764bd86e-4156-4c58-9ce0-ca3dffbc7298",
         "oracleId": "bf3811b3-f3d2-4ffb-8019-e403a2cc1d81",
@@ -108979,6 +109099,16 @@
         "source": "compiled"
     },
     {
+        "name": "Terrarion",
+        "scryfallId": "8e1463d9-ef8d-4a27-81eb-b237a79bcb82",
+        "oracleId": "9e7ade56-ab68-42ab-8a6f-bc38957f1563",
+        "firstSet": "psal",
+        "firstPrintId": "8e1463d9-ef8d-4a27-81eb-b237a79bcb82",
+        "firstPrintSet": "psal",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Terrasymbiosis",
         "scryfallId": "26008c7d-5dbe-4da2-b475-4dd307e7bc68",
         "oracleId": "4ac94586-3ac7-4ade-af31-ad0d0e3ffc4a",
@@ -109323,6 +109453,16 @@
         "source": "compiled"
     },
     {
+        "name": "Thalia's Lieutenant",
+        "scryfallId": "fe162594-2332-4816-a9e1-57eb19b12651",
+        "oracleId": "91508175-fa1d-4c51-99d4-036a2de6abb0",
+        "firstSet": "soi",
+        "firstPrintId": "fe162594-2332-4816-a9e1-57eb19b12651",
+        "firstPrintSet": "soi",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Thallid",
         "scryfallId": "4caaf31b-86a9-485b-8da7-d5b526ed1233",
         "oracleId": "46abaabe-7015-4d82-a5aa-2706b1f51bed",
@@ -109624,6 +109764,16 @@
         "firstPrintId": "81313ac5-ee30-4ac4-ad5f-e9dbda46b2b0",
         "firstPrintSet": "fic",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "The Falcon, Sam Wilson",
+        "scryfallId": "781828a9-dfec-4cf0-9c30-ff519af8fd59",
+        "oracleId": "359332d6-c42a-4dfa-b148-3296d7e74661",
+        "firstSet": "msc",
+        "firstPrintId": "781828a9-dfec-4cf0-9c30-ff519af8fd59",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -110459,6 +110609,16 @@
         "firstSet": "dsk",
         "firstPrintId": "7e1cdc03-6faa-4138-9a52-caafbe34fb59",
         "firstPrintSet": "dsk"
+    },
+    {
+        "name": "Thornvault Forager",
+        "scryfallId": "8c2d6b02-a453-40f9-992a-5c5542987cfb",
+        "oracleId": "7b18cfad-a1cf-46c2-bcdd-7762c13d50e5",
+        "firstSet": "blb",
+        "firstPrintId": "8c2d6b02-a453-40f9-992a-5c5542987cfb",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Thornweald Archer",
@@ -111384,6 +111544,16 @@
         "firstPrintId": "9cf3af94-b7c8-415c-a5a1-d89967fd0bba",
         "firstPrintSet": "blb",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Thunderwolf Cavalry",
+        "scryfallId": "64e64ac3-2e13-4a16-993b-095cb2dabaa1",
+        "oracleId": "3b36df26-6a41-4714-95a8-fd02e2fc845f",
+        "firstSet": "40k",
+        "firstPrintId": "64e64ac3-2e13-4a16-993b-095cb2dabaa1",
+        "firstPrintSet": "40k",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -118795,6 +118965,16 @@
         "source": "compiled"
     },
     {
+        "name": "Victory's Envoy",
+        "scryfallId": "7e7fa9e2-4c16-4e94-9b0e-09657303132c",
+        "oracleId": "fbdff913-8f86-4fcb-87c3-de2011fd036d",
+        "firstSet": "thb",
+        "firstPrintId": "7e7fa9e2-4c16-4e94-9b0e-09657303132c",
+        "firstPrintSet": "thb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "View from Above",
         "scryfallId": "0dc73034-4886-4855-b6de-392fa053fe9e",
         "oracleId": "3a128587-c751-4b27-b608-d4e47646b80e",
@@ -122446,6 +122626,16 @@
         "firstPrintId": "1ab7c1e6-54af-4002-8a81-23a1ccafa3ff",
         "firstPrintSet": "spm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Web-Warriors",
+        "scryfallId": "741f5373-b51a-421a-9a74-326f0575c99b",
+        "oracleId": "3b23e4f8-882d-4cce-9b61-171ae2cc3a18",
+        "firstSet": "spm",
+        "firstPrintId": "741f5373-b51a-421a-9a74-326f0575c99b",
+        "firstPrintSet": "spm",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

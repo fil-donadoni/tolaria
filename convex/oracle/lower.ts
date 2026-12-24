@@ -48,6 +48,7 @@ import { asEntersColorModes } from "../cards/abilities/chooseColor";
 import { lowerActivatedAbility, lowerManaAbility } from "./lowerActivated";
 import {
     lowerAdditionalCosts,
+    lowerForageOrMana,
     lowerFlashback,
     lowerKickers,
     lowerOverloadSweep,
@@ -1189,6 +1190,12 @@ function lowerLine(
             const costs = lowerAdditionalCosts(ir.cost.atoms);
             if (!costs.ok) return costs.reason;
             acc.additionalCosts = costs.value;
+            return null;
+        }
+        case "additional-forage-or-mana": {
+            if (acc.additionalCosts !== undefined)
+                return "a card declares an additional cost twice (CR 601.2f)";
+            acc.additionalCosts = lowerForageOrMana(ir.mana, ir.printed);
             return null;
         }
         case "alternative-cost": {

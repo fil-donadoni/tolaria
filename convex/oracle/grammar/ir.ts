@@ -359,6 +359,13 @@ export type SlotIR =
      * the wrong player at the wrong time.
      */
     | { readonly kind: "additional-cost"; readonly cost: ActivationCostIR }
+    /** CR 701.61a + 601.2b — "forage or pay {B}": the caster announces which. */
+    | {
+          readonly kind: "additional-forage-or-mana";
+          readonly mana: ManaCost;
+          /** The printed symbols, for the leg's picker label. */
+          readonly printed: string;
+      }
     /** CR 702.34a — a "Flashback [cost]" line (a graveyard-cast permission). */
     | { readonly kind: "flashback"; readonly cost: FlashbackCostIR }
     /**

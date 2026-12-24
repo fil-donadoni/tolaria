@@ -376,6 +376,8 @@ const modalSpell: Rule<SlotIR> = rule<SlotIR>("modal spell", (span, ctx) => {
 // ── 3. Additional costs (CR 601.2f / 118.8) ────────────────────────────────
 
 const ADDITIONAL_COST_HEAD = "As an additional cost to cast this spell, ";
+/** CR 701.61a — the one printed disjunction with forage. */
+const FORAGE_OR_PAY = /^forage or pay (\{.+\})\.$/;
 
 /**
  * "As an additional cost to cast this spell, [cost]."
@@ -398,6 +400,17 @@ const additionalCostLine: Rule<SlotIR> = rule<SlotIR>(
         if (!span.startsWith(ADDITIONAL_COST_HEAD))
             return fail("not an additional-cost line", span);
         const body = span.slice(ADDITIONAL_COST_HEAD.length);
+        const forageOr = body.match(FORAGE_OR_PAY);
+        if (forageOr !== null) {
+            const read = readManaCost(forageOr[1]!);
+            return read.ok
+                ? ok({
+                      kind: "additional-forage-or-mana" as const,
+                      mana: read.cost,
+                      printed: forageOr[1]!,
+                  })
+                : fail(read.reason, read.fragment);
+        }
         const parsed = terminated(
             ".",
             rule("additional cost atoms", (costSpan, costCtx) =>

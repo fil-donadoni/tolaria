@@ -9,7 +9,10 @@
 // (`gre/effects/interpreter.ts`) asks, picks and performs. Nothing here moves
 // a card.
 
+import { ConvexError } from "convex/values";
 import type { PermanentFilter } from "../cards/filters";
+import type { ActivatedAbility } from "../cards/types";
+import type { GameState } from "./state/declarations";
 
 /** CR 701.61a — the cards the graveyard half exiles. */
 export const FORAGE_EXILE_COUNT = 3;
@@ -38,4 +41,48 @@ export function openForageHalves(
     if (graveyardCount >= FORAGE_EXILE_COUNT) halves.push("exile");
     if (foodCount >= 1) halves.push("sacrifice");
     return halves;
+}
+
+/** CR 701.61a — a cost that carries `forage: true`, flattened onto the leg the
+ *  chosen half pays with: the graveyard half is an ordinary "exile three cards
+ *  from your graveyard" leg, the Food half an ordinary "sacrifice a Food" leg.
+ *  `forage` STAYS on the result: it is how the commit knows the payment was a
+ *  forage ("Whenever you forage"). Every picker, gate and payer downstream
+ *  reads the flat legs and needs no forage branch of its own. */
+export function flattenForageCost(
+    cost: ActivatedAbility["cost"],
+    half: ForageHalf
+): ActivatedAbility["cost"] {
+    return half === "exile"
+        ? {
+              ...cost,
+              exileFromGraveyard: { count: FORAGE_EXILE_COUNT, owner: "you" },
+          }
+        : { ...cost, sacrificeFilter: FORAGE_FOOD_FILTER };
+}
+
+/** CR 602.2b / 118.3 — the half a forage cost is paid with: the announced one
+ *  when it is open, the only open one when nothing was announced. Two open
+ *  halves and no announcement is refused — the choice is the payer's. */
+export function chooseForageHalf(
+    open: readonly ForageHalf[],
+    announced: ForageHalf | undefined
+): ForageHalf {
+    if (announced !== undefined) {
+        if (!open.includes(announced))
+            throw new ConvexError("You can't forage that way");
+        return announced;
+    }
+    if (open.length === 0) throw new ConvexError("You can't forage");
+    if (open.length > 1) throw new ConvexError("Choose how to forage");
+    return open[0];
+}
+
+/** CR 701.61a — a half has been performed: queue FORAGED so "Whenever you
+ *  forage" sees it in the next trigger scan. The one emitter, shared by the
+ *  `forage` Op and every forage cost. */
+export function queueForaged(state: GameState, playerId: string): void {
+    state.pendingEvents = (state.pendingEvents ?? []).concat([
+        { type: "FORAGED", playerId },
+    ]);
 }

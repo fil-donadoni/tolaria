@@ -52,7 +52,7 @@ import {
     subGrammar,
 } from "../../rule";
 import { isSelfPhrase } from "./cost";
-import { CREATURE_SUBTYPES } from "./subtypes";
+import { CREATURE_SUBTYPES, singularOfPermanentSubtype } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
 import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
 import { matchSubjectHead, matchUnionHead } from "./triggerSubjectHeads";
@@ -241,6 +241,10 @@ export type TriggerHeadIR =
           readonly kind: "sacrificed";
           readonly scope: "yours";
           readonly permanentType?: "Land";
+          /** CR 205.3g — "a Food" / "one or more Foods". */
+          readonly subtype?: string;
+          /** CR 603.2c — "one or more": one firing per event batch. */
+          readonly oncePerEventBatch?: true;
       }
     /**
      * CR 701.23a — "whenever an opponent searches their library": the act of
@@ -1998,10 +2002,28 @@ const YOU_CAST_SUBTYPE_SPELL = /^whenever you cast an? (\S+) spell$/i;
 const YOU_CAST_NONCREATURE_OR_SUBTYPE_SPELL =
     /^whenever you cast a noncreature or (\S+) spell$/i;
 
-/** The subtype-narrowed cast heads above, or null when the span is none of
+/**
+ * CR 701.21a + 603.2c — "whenever you sacrifice one or more Foods": the
+ * subtype-narrowed twin of the sacrifice heads, firing once per event batch.
+ */
+const YOU_SACRIFICE_ONE_OR_MORE = /^whenever you sacrifice one or more (\S+)$/i;
+
+/** The subtype-narrowed sacrifice and cast heads above, or null when the span is none of
  *  them. A subtype-narrowed SUBJECT ("another Elf you control enters") is the
  *  shared trigger subject's (`triggerSubjectHeads.ts`). */
 function matchSubtypeHead(span: string): TriggerHeadIR | null {
+    const sacrificed = YOU_SACRIFICE_ONE_OR_MORE.exec(span);
+    if (sacrificed !== null) {
+        const subtype = singularOfPermanentSubtype(sacrificed[1]!);
+        return subtype === null
+            ? null
+            : {
+                  kind: "sacrificed",
+                  scope: "yours",
+                  subtype,
+                  oncePerEventBatch: true,
+              };
+    }
     const union = YOU_CAST_NONCREATURE_OR_SUBTYPE_SPELL.exec(span);
     if (union !== null)
         return CREATURE_SUBTYPES.has(union[1]!)

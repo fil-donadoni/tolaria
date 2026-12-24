@@ -2561,6 +2561,9 @@ function probeEligible(
             cost.discardLastDrawn ||
             cost.discardAtRandom !== undefined ||
             cost.exileFromGraveyard ||
+            // CR 701.61a — forage spends a Food or three graveyard cards, and
+            // either can be the payoff.
+            cost.forage ||
             // CR 118.1 / 701.13a — the probe does not pay "Exile the top card
             // of your library", and the exiled card can BE the payoff (its mana
             // value read back as X).

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { CardInstance, Player } from "~/types/game";
 import type { AbilityMode, ModeSelection } from "@convex/cards/types";
+import { FORAGE_HALF_LABEL, type ForageHalf } from "@convex/gre/forage";
+import { openForageHalvesInView } from "~/lib/forage-halves";
 import { useGameContext } from "~/hooks/useGameContext";
 import { recordShortcutStep } from "~/lib/shortcut-recorder";
 import { viewerOwesInput } from "~/lib/expected-input";
@@ -43,6 +45,8 @@ import {
     matchesPermanentFilter,
     pendingCastHasImprovise,
     displayCardId,
+    abilityCostsForage,
+    manaOptionAbilityId,
 } from "~/lib/card-utils";
 import { libraryCount } from "~/lib/library-knowledge";
 import {
@@ -278,6 +282,11 @@ export function useBattlefieldInteraction(player: Player) {
     // A mana choice that no card click opened (those live in the card's own
     // Card Menu): the colour owed after a tap-other pick, or a source clicked in
     // a pile dialog. Drawn by the same menu, over the source's card.
+    /** CR 701.61a — a forage cost waiting for its half. */
+    const [forageChoiceState, setForageChoiceState] = useState<{
+        cardId: string;
+        dispatch: (forageHalf: ForageHalf) => void;
+    } | null>(null);
     const [manaChoiceState, setManaChoiceState] = useState<{
         cardId: string;
         plan: ClickPlan & { kind: "menu" };
@@ -1072,11 +1081,27 @@ export function useBattlefieldInteraction(player: Player) {
             );
             return;
         }
+        withForageHalf(
+            cardInstanceId,
+            option.index === undefined
+                ? undefined
+                : manaTapAbilityId(cardInstanceId, option.index),
+            (forageHalf) => tapManaOption(cardInstanceId, option, forageHalf)
+        );
+    }
+
+    /** The tap-route mana mutation for whichever window is open. */
+    function tapManaOption(
+        cardInstanceId: string,
+        option: MenuManaOption,
+        forageHalf: ForageHalf | undefined
+    ) {
         const args = {
             gameId,
             playerId,
             cardInstanceId,
             manaChoiceIndex: option.index,
+            ...(forageHalf ? { forageHalf } : {}),
         };
         if (isPayingCast) {
             // issue #1779 / PRD #1776 T4 — batched shape.
@@ -1085,7 +1110,11 @@ export function useBattlefieldInteraction(player: Player) {
                     gameId,
                     playerId,
                     payments: [
-                        { cardInstanceId, manaChoiceIndex: option.index },
+                        {
+                            cardInstanceId,
+                            manaChoiceIndex: option.index,
+                            ...(forageHalf ? { forageHalf } : {}),
+                        },
                     ],
                 })
             );
@@ -1125,6 +1154,40 @@ export function useBattlefieldInteraction(player: Player) {
             inPayment: false,
             tapOtherIds,
         });
+    }
+
+    /** CR 701.61a — runs `dispatch` with the forage half: asked when both are
+     *  payable, otherwise left to the server (one open half is no choice). */
+    function withForageHalf(
+        cardInstanceId: string,
+        abilityId: string | undefined,
+        dispatch: (forageHalf?: ForageHalf) => void
+    ) {
+        const card = allPlayers
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === cardInstanceId);
+        const forages =
+            card !== undefined && abilityCostsForage(card, abilityId);
+        if (
+            !forages ||
+            openForageHalvesInView(card.controllerId, card.id, abilityStateView)
+                .length < 2
+        ) {
+            dispatch();
+            return;
+        }
+        setForageChoiceState({ cardId: cardInstanceId, dispatch });
+    }
+
+    /** The mana ability a unified choice index of a permanent belongs to. */
+    function manaTapAbilityId(
+        cardInstanceId: string,
+        index: number
+    ): string | undefined {
+        const card = manaPlayers
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === cardInstanceId);
+        return card && manaOptionAbilityId(card, index, manaPlayers);
     }
 
     // --- Activated abilities ---
@@ -1543,15 +1606,18 @@ export function useBattlefieldInteraction(player: Player) {
             { kind: "activate-ability", cardInstanceId, abilityId },
             game.stackCount === 0
         );
-        guardMutation(
-            activateAbility({
-                gameId,
-                playerId,
-                cardInstanceId,
-                abilityId,
-                keepPriority: keepPriority || undefined,
-                chosenX: undefined,
-            })
+        withForageHalf(cardInstanceId, abilityId, (forageHalf) =>
+            guardMutation(
+                activateAbility({
+                    gameId,
+                    playerId,
+                    cardInstanceId,
+                    abilityId,
+                    keepPriority: keepPriority || undefined,
+                    chosenX: undefined,
+                    ...(forageHalf ? { forageHalf } : {}),
+                })
+            )
         );
     }
 
@@ -1567,6 +1633,23 @@ export function useBattlefieldInteraction(player: Player) {
                         (c) => c.id === manaTapOtherPick.sourceId
                     )}
                     onCancel={() => setManaTapOtherPick(null)}
+                />
+            )}
+            {forageChoiceState && (
+                <CardChoiceMenu
+                    items={(["exile", "sacrifice"] as const).map((half) => ({
+                        id: half,
+                        oracleText: FORAGE_HALF_LABEL[half],
+                        mana: [],
+                    }))}
+                    anchor={permanentElement(forageChoiceState.cardId)}
+                    title="Forage"
+                    onSelect={(item) => {
+                        const { dispatch } = forageChoiceState;
+                        setForageChoiceState(null);
+                        dispatch(item.id as ForageHalf);
+                    }}
+                    onClose={() => setForageChoiceState(null)}
                 />
             )}
             {manaChoiceState && (

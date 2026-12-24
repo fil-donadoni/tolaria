@@ -2120,7 +2120,13 @@ export function handDiscardCostsNothing(
  *  (`getManaCostMenuAbility`, `src/lib/card-utils.ts`) — a private copy in any
  *  one of them is how a "clickable but rejected" mana source ships. */
 export function hasFilteredGiveUpCost(cost: ActivatedAbility["cost"]): boolean {
-    return permanentGiveUpCostLegs(cost).length > 0 || !!cost.discardFilter;
+    // CR 701.61a — forage's half is the payer's choice too, and its picks ride
+    // the same window once the half is flattened (`flattenForageCost`).
+    return (
+        permanentGiveUpCostLegs(cost).length > 0 ||
+        !!cost.discardFilter ||
+        !!cost.forage
+    );
 }
 
 /** CR 602.1a / 118.3 — one activation-cost leg that gives up CHOSEN
