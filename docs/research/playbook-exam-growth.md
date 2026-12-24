@@ -85,6 +85,22 @@ added, names 51 Verdicts the owner has given since, from 10 games.
 The step would also drop 7 retired Verdicts, correct 8 and regrade 4, so the
 exam changes under every number read on it so far.
 
+## The Sealed Exam on its first day
+
+The 33 rulings were submitted on 2026-12-24 and sealed after the 51: 84
+Verdicts, none on today's exam. The two positions with several right moves
+carry them all.
+
+| Class of the right move | Waiting, now sealed | Ruled here | Sealed |
+| --- | --- | --- | --- |
+| `pass` | 12 | 18 | 30 |
+| `land-drop` | 11 | 4 | 15 |
+| `activate` | 7 | 5 | 12 |
+| `cast` | 7 | 4 | 11 |
+| `declare-attackers` | 7 | 1 | 8 |
+| `declare-blockers` | 2 | 1 | 3 |
+| other | 5 | 0 | 5 |
+
 ## How many rulings make a class worth reading
 
 From the rows of issue #14280 (177 Verdicts, five seeds, three fits): the
