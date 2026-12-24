@@ -26068,6 +26068,8 @@ export function planDrawStep(
     // otherwise the conservative order applies. Every count outcome it applied
     // folds into `count`; a terminal one decides the draw alone.
     const resolved = resolveDrawReplacements(state, event, applied);
+    if (resolved.drawLook !== undefined)
+        return { kind: "look-keep", ...resolved.drawLook };
     const terminal = resolved.terminal;
     if (terminal === undefined) {
         if (resolved.count === 1) return { kind: "normal", count: 1 };
@@ -26159,6 +26161,12 @@ export function commitDrawPlan(
             emitCardDrawn(state, playerId, drawn, isTurnBasedDrawStepDraw);
             return drawn;
         }
+        case "look-keep":
+            // Planned only for the draw step's draw, which applies it with a
+            // keep prompt before any commit (`performDrawStepDraw`).
+            throw new Error(
+                "commitDrawPlan: a look-keep plan is the draw step's to apply"
+            );
         case "may-pay-bin":
             if (paid) {
                 binRevealedTopCard(state, player);

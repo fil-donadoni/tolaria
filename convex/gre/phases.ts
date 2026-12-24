@@ -933,11 +933,9 @@ export function untapStep(state: GameState): void {
 
 /** Draw step: active player draws a card. Skipped on turn 1 (CR 103.8).
  *
- *  CR 614 — Aladdin's Lamp: if the active player has an armed draw-look
- *  replacement, the natural draw is replaced. The step consumes the first
- *  matching entry and suspends on a `draw-look-keep` `PendingChoice`
- *  (mirroring the untap step's phase-level prompt); `finalizeDrawLookKeep`
- *  reorders the library and performs the actual draw on commit.
+ *  CR 614.1a / 616.1 — an armed draw look (`drawLookReplacements`) is one
+ *  of the draw seam's replacements (`resolveDrawReplacements`), chosen
+ *  among the others by the drawing player; `applyDrawLook` applies it.
  *
  *  CR 504.1 / 500.8 (issue #1097 — Elfhame Sanctuary): a player whose
  *  `state.skipDrawStepThisTurn` flag is armed never reaches this function at
@@ -953,48 +951,7 @@ function drawStep(state: GameState): void {
     if (state.turn === 1) return;
     if (hasDrawSkipReplacement(state, state.activePlayerId)) return;
 
-    const armed = state.drawLookReplacements ?? [];
-    const idx = armed.findIndex((r) => r.playerId === state.activePlayerId);
     const player = getPlayer(state, state.activePlayerId);
-    if (idx !== -1) {
-        const repl = armed[idx];
-        // One-shot: consume the replacement now whether or not it finds cards.
-        const remaining = armed.slice(0, idx).concat(armed.slice(idx + 1));
-        state.drawLookReplacements =
-            remaining.length > 0 ? remaining : undefined;
-
-        const x = Math.min(repl.x, player.library.length);
-        if (x <= 0) {
-            // No cards to look at — the replacement does nothing beyond the
-            // normal draw (which itself flags hasDrawnFromEmpty if empty).
-            // CR 504.1 — still the draw step's turn-based draw: the draw-look
-            // replacement (Aladdin's Lamp) replaced it, it did not add a
-            // second draw.
-            const drawnBefore = drawnThisTurnCount(state, player.id);
-            if (drawCard(player) !== null)
-                emitCardDrawn(state, player.id, 1, true);
-            // CR 702.94a — the miracle reveal window, as the card is drawn.
-            offerStacklessMiracleReveal(state, player.id, drawnBefore);
-            return;
-        }
-        const topIds = player.library.slice(0, x).map((c) => c.id);
-        state.pendingChoices = state.pendingChoices ?? [];
-        state.pendingChoices.push({
-            stackItemId: "",
-            step: 0,
-            choiceId: `draw-look-${state.activePlayerId}`,
-            playerId: state.activePlayerId,
-            zoneOwnerId: state.activePlayerId,
-            kind: "draw-look-keep",
-            zone: "library",
-            candidateIds: topIds,
-            count: 1,
-            prompt: `Look at the top ${x} card${x === 1 ? "" : "s"} of your library. Keep one to draw; put the rest on the bottom in a random order.`,
-        });
-        state.priorityPlayerId = state.activePlayerId;
-        return;
-    }
-
     // CR 504.1 — the turn-based draw for the draw step, routed through the
     // unified draw seam (CR 614, ADR 0061 — Zur's Weirding / Enduring Renewal).
     // Emits CARD_DRAWN so "when you draw a card" triggers (Fasting) fire; the
@@ -1016,7 +973,7 @@ function drawStep(state: GameState): void {
  *  Zur's Weirding is raised by that re-run, after the order is settled.
  *  Returns false when the draw suspended on an order choice. */
 function performDrawStepDraw(state: GameState, playerId: string): boolean {
-    if (drawReplacementChoicePossible(state)) {
+    if (drawReplacementChoicePossible(state, playerId)) {
         const requests = probeReplacementOrderChoices(state, (probe) => {
             const plan = planDrawStep(probe, playerId, 1, true);
             // CR 121.2 / 616.1f — a resized draw's individual draws are
@@ -1044,6 +1001,10 @@ function performDrawStepDraw(state: GameState, playerId: string): boolean {
             enqueueDrawReplacementPay(state, playerId, plan);
             return;
         }
+        if (plan.kind === "look-keep") {
+            applyDrawLook(state, playerId, plan);
+            return;
+        }
         // Deterministic / no replacement — commit and emit CARD_DRAWN inline.
         // CR 504.1 — this IS the draw step's turn-based draw.
         commitDrawPlan(state, playerId, plan, {
@@ -1053,6 +1014,51 @@ function performDrawStepDraw(state: GameState, playerId: string): boolean {
         offerStacklessMiracleReveal(state, playerId, drawnBefore);
     });
     return true;
+}
+
+/** CR 614.1a / 614.5 — the armed draw look replaced the draw step's draw:
+ *  "instead look at the top X cards of your library, put all but one of them
+ *  on the bottom of your library in a random order, then draw a card". The
+ *  one-shot entry is spent here, as it applies — never when another
+ *  replacement replaced the draw instead (CR 614.6: that draw never
+ *  happened, so it was not the next draw). Suspends on a `draw-look-keep`
+ *  `PendingChoice`; `finalizeDrawLookKeep` reorders the library and draws. */
+function applyDrawLook(
+    state: GameState,
+    playerId: string,
+    plan: Extract<DrawStepPlan, { kind: "look-keep" }>
+): void {
+    const armed = state.drawLookReplacements ?? [];
+    const remaining = armed.filter((_, i) => i !== plan.slot);
+    state.drawLookReplacements = remaining.length > 0 ? remaining : undefined;
+    const player = getPlayer(state, playerId);
+    const x = Math.min(plan.x, player.library.length);
+    if (x <= 0) {
+        // No cards to look at — the "then draw a card" is the whole effect
+        // (it flags hasDrawnFromEmpty on an empty library). CR 504.1 — still
+        // the draw step's turn-based draw: the look replaced it, it did not
+        // add a second draw.
+        const drawnBefore = drawnThisTurnCount(state, playerId);
+        if (drawCard(player) !== null) emitCardDrawn(state, playerId, 1, true);
+        // CR 702.94a — the miracle reveal window, as the card is drawn.
+        offerStacklessMiracleReveal(state, playerId, drawnBefore);
+        return;
+    }
+    const topIds = player.library.slice(0, x).map((c) => c.id);
+    state.pendingChoices = state.pendingChoices ?? [];
+    state.pendingChoices.push({
+        stackItemId: "",
+        step: 0,
+        choiceId: `draw-look-${playerId}`,
+        playerId,
+        zoneOwnerId: playerId,
+        kind: "draw-look-keep",
+        zone: "library",
+        candidateIds: topIds,
+        count: 1,
+        prompt: `Look at the top ${x} card${x === 1 ? "" : "s"} of your library. Keep one to draw; put the rest on the bottom in a random order.`,
+    });
+    state.priorityPlayerId = playerId;
 }
 
 /** Resumes the draw step's turn-based draw once every `replacement-order`
