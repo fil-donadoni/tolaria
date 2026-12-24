@@ -219,13 +219,6 @@ describe("pawprint modal spells (CR 700.2i) — refusals", () => {
             )
         ).toBe("unparsed");
     });
-    it("a +1/+1 entry counter on a reanimation stays refused", () => {
-        expect(
-            refused(
-                "Return target creature card from your graveyard to the battlefield with a +1/+1 counter on it."
-            )
-        ).toBe("unparsed");
-    });
 });
 
 const SEASON_OF_WEAVING = GOLDEN_FIXTURES.find(

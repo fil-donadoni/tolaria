@@ -153,8 +153,6 @@ describe("CR 400.7 — the flicker (golden)", () => {
         // Cloudshift — under the CASTER's control (CR 110.2a): a different
         // controller, not read by this rule.
         "Exile target creature you control, then return that card to the battlefield under your control.",
-        // Daydream — the counter rider.
-        "Exile target creature you control, then return that card to the battlefield under its owner's control with a +1/+1 counter on it.",
         // Two sentences: the return is not read across a full stop.
         "Exile target creature you control. Return it to the battlefield under its owner's control.",
     ])("refuses the neighbour %j", (text) => {

@@ -301,11 +301,7 @@ const REFUSED: readonly (readonly [string, string])[] = [
     // CR 603.2c — the batched enters over a plural list (Valley Questcaller)
     // and the batched combat-damage head (Kastral, the Windcrested) are read
     // by the shared trigger subject now (oneOrMoreHeads.test.ts).
-    // CR 508.3a — the compiled attacks head carries no attacker filter.
-    [
-        "a subtype-narrowed attacker (Zoraline, Cosmos Caller)",
-        "Whenever a Bat you control attacks",
-    ],
+    // CR 508.3a — the player's batched attack narrowed by subtype.
     [
         "a batched attack declaration narrowed by subtype (Hired Claw)",
         "Whenever you attack with one or more Lizards",

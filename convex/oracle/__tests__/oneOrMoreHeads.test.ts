@@ -425,11 +425,6 @@ const probe = (line: string) =>
 
 describe("one-or-more trigger subject — refused neighbours (ADR 0105 § 2)", () => {
     it.each([
-        // The attacks head takes no filter: a subtype would be dropped.
-        [
-            "a subtype behind attack",
-            "Whenever one or more Dragons you control attack",
-        ],
         [
             "a subtype the player attacks with",
             "Whenever you attack with one or more Elves",

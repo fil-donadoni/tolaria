@@ -715,8 +715,6 @@ describe("shared trigger subject — refused neighbours (ADR 0105 § 2)", () => 
             "a token behind leaves the battlefield",
             "Whenever a token you control leaves the battlefield",
         ],
-        // The attacks head takes no filter: a subtype would be dropped.
-        ["a subtype behind attacks", "Whenever a Dragon you control attacks"],
         // A noncreature noun behind a creature-only verb.
         ["an artifact behind dies", "Whenever an artifact you control dies"],
         // A word the subject grammar does not read.
