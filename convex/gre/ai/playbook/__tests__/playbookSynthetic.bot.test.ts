@@ -18,6 +18,7 @@ import {
 import { playbookSideOfGame } from "../split";
 import {
     assertPlaybookSideGame,
+    examVerdictOf,
     syntheticEntryOf,
     syntheticJudgePositionOf,
     syntheticVerdictOf,
@@ -112,6 +113,28 @@ describe("Synthetic Verdicts (ADR 0187 Decision 5)", () => {
         expect(() =>
             syntheticVerdictOf(position, ANSWER, OPTIONS.createdAt)
         ).toThrow(/exam side/);
+    });
+
+    it("makes the owner's ruling on an exam-side position a Verdict of its own game, and refuses a playbook-side one (issue #13801)", () => {
+        const position = positionIn(gameOnSide("exam"));
+        const verdict = examVerdictOf(position, ANSWER, OPTIONS.createdAt);
+        expect(verdict.answer).toEqual({
+            kind: "right",
+            rightIndexes: ANSWER.verdictIndexes,
+        });
+        expect(verdict.origin).toEqual({
+            gameId: position.gameId,
+            seq: position.seq,
+        });
+        // It rebuilds and renders as any Verdict does.
+        expect("error" in syntheticJudgePositionOf(verdict)).toBe(false);
+        expect(() =>
+            examVerdictOf(
+                positionIn(gameOnSide("playbook")),
+                ANSWER,
+                OPTIONS.createdAt
+            )
+        ).toThrow(/playbook side/);
     });
 
     it("refuses an answer whose Decision Class is not admitted", () => {

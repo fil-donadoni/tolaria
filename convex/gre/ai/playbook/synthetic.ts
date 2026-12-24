@@ -98,6 +98,31 @@ export function syntheticVerdictOf(
     createdAt: string
 ): Verdict {
     assertPlaybookSideGame(position.gameId);
+    return verdictOfPosition(position, answer, createdAt, "synthetic");
+}
+
+/** The owner's ruling on an exam-side position as a Verdict (issue #13801):
+ *  the other half of the split, so a position the Playbook may hold is
+ *  refused. */
+export function examVerdictOf(
+    position: SyntheticPosition,
+    answer: Pick<SyntheticAnswer, "verdictIndexes">,
+    createdAt: string
+): Verdict {
+    if (playbookSideOfGame(position.gameId) !== "exam") {
+        throw new Error(
+            `game ${position.gameId} is on the playbook side: the exam never takes a position of it (ADR 0187 Decision 8)`
+        );
+    }
+    return verdictOfPosition(position, answer, createdAt, "owner");
+}
+
+function verdictOfPosition(
+    position: SyntheticPosition,
+    answer: Pick<SyntheticAnswer, "verdictIndexes">,
+    createdAt: string,
+    author: string
+): Verdict {
     const judgement = {
         spec: position.spec,
         seat: "me" as const,
@@ -114,7 +139,7 @@ export function syntheticVerdictOf(
         id: verdictIdOf(judgement),
         ...judgement,
         botPickIndex: position.botPickIndex,
-        author: "synthetic",
+        author,
         createdAt,
         source: "authored",
         origin: { gameId: position.gameId, seq: position.seq },
