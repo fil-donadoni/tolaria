@@ -596,7 +596,7 @@ function unionAntecedents(
 ): SiteAntecedents {
     const first = headAntecedents(head.heads[0]) as Record<string, unknown>;
     const second = headAntecedents(head.heads[1]) as Record<string, unknown>;
-    return Object.fromEntries(
+    const shared = Object.fromEntries(
         Object.entries(first).filter(
             ([key, value]) =>
                 key in second &&
@@ -604,6 +604,18 @@ function unionAntecedents(
                 !JSON.stringify(value).includes("$event")
         )
     ) as SiteAntecedents;
+    // CR 608.2h — when one half names the SOURCE and the other names no
+    // object at all ("When this enchantment enters and whenever you expend
+    // 4, put a stash counter on it"), the source is the only object the head
+    // prints, so "it" is the source whichever event fired.
+    const sourceOnly = [first, second].filter(
+        (half) => half.object !== undefined
+    );
+    return sourceOnly.length === 1 &&
+        JSON.stringify(sourceOnly[0]!.object) ===
+            JSON.stringify({ ref: "$source" })
+        ? { ...shared, object: { ref: "$source" } }
+        : shared;
 }
 
 /**

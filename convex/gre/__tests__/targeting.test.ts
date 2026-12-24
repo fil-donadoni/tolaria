@@ -1476,6 +1476,40 @@ describe("target-filter registry — checkPermanentTargetFilters (ADR 0068, #140
         );
     });
 
+    // CR 208.1 / CR 613.4c — the lower bound: power OR toughness at least
+    // `min` ("with power or toughness 4 or greater", Repel Calamity); only a
+    // creature under it on BOTH values is illegal.
+    it("powerOrToughnessFilter: a lower bound accepts a creature with either value at it, counters included", () => {
+        const highPower = makeCard({
+            types: ["Creature"],
+            power: 4,
+            toughness: 1,
+        });
+        const highToughness = makeCard({
+            types: ["Creature"],
+            power: 1,
+            toughness: 4,
+        });
+        const both = makeCard({ types: ["Creature"], power: 3, toughness: 3 });
+        // Printed 3/3 lifted to 4/4 by a +1/+1 counter (layer 7c): now at it.
+        const countered = makeCard({
+            types: ["Creature"],
+            power: 3,
+            toughness: 3,
+            counters: { "+1/+1": 1 },
+        });
+        const ctx = baseCtx();
+        const values = { powerOrToughnessFilter: { min: 4 } };
+        expect(checkPermanentTargetFilters(ctx, highPower, values)).toBeNull();
+        expect(
+            checkPermanentTargetFilters(ctx, highToughness, values)
+        ).toBeNull();
+        expect(checkPermanentTargetFilters(ctx, both, values)).toBe(
+            "Target must have power or toughness ≥ 4"
+        );
+        expect(checkPermanentTargetFilters(ctx, countered, values)).toBeNull();
+    });
+
     it("mvFilter: accepts a permanent matching the mana-value bound, rejects one that doesn't", () => {
         const cheap = makeCard({
             types: ["Creature"],
