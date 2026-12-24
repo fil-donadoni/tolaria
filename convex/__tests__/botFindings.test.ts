@@ -3,7 +3,7 @@
 // deactivated rather than deleted, and every read is admin-gated. Driven
 // through the registered handlers over the shared stub ctx — the project has
 // no convex-test harness.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
     makeMutationCtx,
     runMutation,
@@ -21,9 +21,20 @@ import {
     snoozeFinding,
     unsnoozeFinding,
 } from "../botFindings";
-import targetsConfig from "../../data/targets.json";
 import bladeCardIndexJson from "../../data/blade-card-index.json";
 import type { SeedPayload } from "../botFindingsCore";
+
+// A made-up registry: which real Target has a priority is the owner's choice of
+// the moment, and no test here may depend on it. Rows are out of priority order.
+vi.mock("../../data/targets.json", () => ({
+    default: {
+        targets: [
+            { id: "target-unranked" },
+            { id: "target-second", priority: 2 },
+            { id: "target-first", priority: 1 },
+        ],
+    },
+}));
 
 const ADMIN: Row = {
     _id: "u-admin",
@@ -630,43 +641,33 @@ describe("botFindings — derived status and class ranking (ADR 0141 § 3, issue
         expect(findings[0]!.status).toBe("harness-bound");
     });
 
-    it("ranks by PRIORITY order, not by key or cardCount — the active Target (the one `priority` row of data/targets.json) beats an unranked Target despite a higher key and a lower cardCount", async () => {
-        // Read from the registry: the active Target rotates (ADR 0143
-        // Amendment XIV). Order AMONG several priorities is
-        // `rankFindingClasses`' own test.
-        const active = targetsConfig.targets.find((t) => "priority" in t)!.id;
-        const counts = (ofActive: number, ofUnranked: number) => [
-            { target: active, count: ofActive },
-            { target: "format-premodern", count: ofUnranked },
+    it("ranks by the registry's PRIORITY order, not by key or cardCount", async () => {
+        const counts = (first: number, second: number, unranked: number) => [
+            { target: "target-first", count: first },
+            { target: "target-second", count: second },
+            { target: "target-unranked", count: unranked },
         ];
+        // Key ascending and cardCount descending both give the REVERSE of the
+        // expected order, so only the registry's priorities produce it.
+        const rows = [
+            ["aaa", 9, counts(0, 0, 9)],
+            ["mmm", 5, counts(0, 1, 0)],
+            ["zzz", 1, counts(1, 0, 0)],
+        ] as const;
         const { ctx } = makeMutationCtx("u-admin", [
             ADMIN,
-            {
-                _id: "c-unranked",
+            ...rows.map(([key, cardCount, targetCounts]) => ({
+                _id: `c-${key}`,
                 __table: "botFindingClasses",
                 ...CLASS,
-                key: "aaa-unranked-only",
-                cardCount: 9,
-                targetCounts: counts(0, 9),
+                key,
+                cardCount,
+                targetCounts,
                 active: true,
-            },
-            {
-                _id: "c-active",
-                __table: "botFindingClasses",
-                ...CLASS,
-                key: "zzz-active-only",
-                cardCount: 1,
-                targetCounts: counts(1, 0),
-                active: true,
-            },
+            })),
         ]);
         const classes = await runMutation<unknown, Row[]>(listClasses, ctx, {});
-        // Sorting by key ASCENDING or by cardCount DESCENDING would both put
-        // "aaa-unranked-only" first — only the active Target's count does not.
-        expect(classes.map((c) => c.key)).toEqual([
-            "zzz-active-only",
-            "aaa-unranked-only",
-        ]);
+        expect(classes.map((c) => c.key)).toEqual(["zzz", "mmm", "aaa"]);
     });
 });
 
