@@ -1,51 +1,66 @@
-// Draftable-Set gate tests (ADR 0059, supersedes ADR 0056; PRD #1242). LEA —
-// checked-in Booster Config, ADR exclusions already stripped at import time —
-// must compute as fully Draftable. A partial set (LEG: the catalogue census
-// is far from complete, per `project_leg_batch_plan` — LEG isn't a shipped
-// Draftable Set config, so its Booster Config is built in-memory here
-// straight from the vendored MTGJSON snapshot via the same pure transform
-// the importer uses) must compute as NOT Draftable under the per-sheet ≥80%
-// gate, with the missing cards reported per sheet.
-//
-// Was INV until issue #2702: the Oracle compiler's `ready` rows now also
-// resolve through `tryGetDefinition` (ADR 0046 — the single registry seam
-// makes no distinction), which pushed INV's real per-sheet coverage to
-// 86%/80%/81% — genuinely Draftable now, not a test bug. LEG is a safer
-// long-term fixture for "still partial": 76%/52%/71% at issue #2702's
-// landing, with the weakest sheet 28 points under the gate — much more
-// headroom against future compiled-card growth eroding this fixture the
-// same way. ARN (61%/84%) and ATQ (78%/86%) are also still under threshold
-// today but with less margin.
+// Draftable-Set gate tests (ADR 0059, supersedes ADR 0056; PRD #1242). The
+// per-sheet >=80% rule runs on Booster Configs written here (issue #14386):
+// real implemented ids are borrowed from the checked-in LEA config only as a
+// supply of cards the registry resolves, and fake ids stand for unimplemented
+// ones, so no live set's completeness is pinned.
 import { describe, it, expect } from "vitest";
 import leaConfigJson from "../../../data/boosters/lea.json";
-import legRaw from "../../../data/json/LEG.json";
 import { computeDraftability, dropUnimplementedCards } from "../draftable";
-import { buildBoosterConfig, type MtgjsonSetData } from "../mtgjsonImport";
 import { tryGetDefinition } from "../../cards";
 import type { BoosterConfig } from "../boosterTypes";
 
 const leaConfig = leaConfigJson as BoosterConfig;
 
+// Ids the registry resolves (a supply, whatever LEA holds today).
+const IMPLEMENTED_IDS = [
+    ...new Set(
+        Object.values(leaConfig.sheets).flatMap((sheet) =>
+            Object.keys(sheet.cards)
+        )
+    ),
+].filter((id) => tryGetDefinition(id) !== null);
+
+function sheetOf(ids: string[]) {
+    return {
+        totalWeight: ids.length,
+        cards: Object.fromEntries(ids.map((id) => [id, 1])),
+    };
+}
+
 describe("computeDraftability (ADR 0059 — per-sheet ≥80%)", () => {
-    it("LEA (complete minus ADR 0010 exclusions) is Draftable, every sheet at 100%", () => {
-        const result = computeDraftability(leaConfig);
+    it("a config whose every card is implemented is Draftable, every sheet at 100%", () => {
+        const config: BoosterConfig = {
+            setCode: "tst",
+            boostersTotalWeight: 1,
+            boosters: [{ contents: { common: 1, rare: 1 }, weight: 1 }],
+            sheets: {
+                common: sheetOf(IMPLEMENTED_IDS.slice(0, 5)),
+                rare: sheetOf(IMPLEMENTED_IDS.slice(5, 8)),
+            },
+        };
+        const result = computeDraftability(config);
         expect(result.draftable).toBe(true);
         expect(result.missingCardIds).toEqual([]);
+        expect(result.sheets).toHaveLength(2);
         for (const sheet of result.sheets) {
             expect(sheet.coverage).toBe(1);
             expect(sheet.passes).toBe(true);
         }
     });
 
-    it("a partial set (LEG) is NOT Draftable, and reports the missing cards per sheet", () => {
-        const legConfig = buildBoosterConfig(
-            legRaw.data as unknown as MtgjsonSetData,
-            { boosterType: "default" }
-        );
+    it("a partial config is NOT Draftable, and reports the missing cards per sheet", () => {
+        // 1 implemented card + 4 fake ones: 20% coverage, well under the gate.
+        const fakes = ["fake1", "fake2", "fake3", "fake4"];
+        const legConfig: BoosterConfig = {
+            setCode: "tst",
+            boostersTotalWeight: 1,
+            boosters: [{ contents: { common: 1 }, weight: 1 }],
+            sheets: { common: sheetOf([IMPLEMENTED_IDS[0], ...fakes]) },
+        };
         const result = computeDraftability(legConfig);
 
         expect(result.draftable).toBe(false);
-        expect(result.missingCardIds.length).toBeGreaterThan(0);
+        expect([...result.missingCardIds].sort()).toEqual(fakes);
         expect(result.sheets.some((s) => !s.passes)).toBe(true);
         // Every reported id must actually be a member of the config's own
         // sheets — the reason has to point at a real gap, not noise.
@@ -107,15 +122,9 @@ describe("computeDraftability (ADR 0059 — per-sheet ≥80%)", () => {
         // common 10/10 (100%), rare 6/10 real, 4 fake (60%) → average
         // (10+6)/20 = 80% exactly, which a per-set-average gate would admit,
         // but the per-sheet gate must still reject on the rare sheet's 60%.
-        const realIds = Object.keys(leaConfig.sheets.common.cards).slice(0, 10);
+        const realIds = IMPLEMENTED_IDS.slice(0, 10);
         expect(realIds.length).toBe(10);
-        for (const id of realIds) {
-            expect(tryGetDefinition(id)).not.toBeNull();
-        }
-        const rareRealIds = Object.keys(leaConfig.sheets.rare.cards).slice(
-            0,
-            6
-        );
+        const rareRealIds = IMPLEMENTED_IDS.slice(10, 16);
         expect(rareRealIds.length).toBe(6);
 
         const config: BoosterConfig = {
@@ -165,7 +174,7 @@ describe("dropUnimplementedCards (ADR 0059)", () => {
                 common: {
                     totalWeight: 4,
                     cards: {
-                        [Object.keys(leaConfig.sheets.common.cards)[0]]: 3,
+                        [IMPLEMENTED_IDS[0]]: 3,
                         "not-a-real-scryfall-id": 1,
                     },
                 },
@@ -180,11 +189,7 @@ describe("dropUnimplementedCards (ADR 0059)", () => {
             "not-a-real-scryfall-id"
         );
         expect(dropped.sheets.common.totalWeight).toBe(3);
-        expect(
-            dropped.sheets.common.cards[
-                Object.keys(leaConfig.sheets.common.cards)[0]
-            ]
-        ).toBe(3);
+        expect(dropped.sheets.common.cards[IMPLEMENTED_IDS[0]]).toBe(3);
 
         // Never mutates the input config.
         expect(config.sheets.common.cards).toHaveProperty(
@@ -192,10 +197,16 @@ describe("dropUnimplementedCards (ADR 0059)", () => {
         );
     });
 
-    it("is a no-op on a fully-implemented config (LEA)", () => {
+    it("is a no-op on a fully-implemented config", () => {
+        const config: BoosterConfig = {
+            setCode: "tst",
+            boostersTotalWeight: 1,
+            boosters: [{ contents: { common: 1 }, weight: 1 }],
+            sheets: { common: sheetOf(IMPLEMENTED_IDS.slice(0, 5)) },
+        };
         const { config: dropped, missingCardIds } =
-            dropUnimplementedCards(leaConfig);
+            dropUnimplementedCards(config);
         expect(missingCardIds).toEqual([]);
-        expect(dropped).toEqual(leaConfig);
+        expect(dropped).toEqual(config);
     });
 });

@@ -112,7 +112,7 @@ describe("the committed metagame import", () => {
     const deckFile = readMetagameDecks(ROOT);
     const pin = readMetagamePin(ROOT);
 
-    it("carries exactly the 25 archetypes named in issue #3855", () => {
+    it("carries exactly the archetypes the importer names (issue #3855)", () => {
         expect(deckFile.decks.map((d) => d.slug).sort()).toEqual(
             ARCHETYPES.map((a) => a.slug).sort()
         );
@@ -126,8 +126,8 @@ describe("the committed metagame import", () => {
 
     it("pins each archetype id under its OWN slug, never a transposed one", () => {
         // The two bijection tests above only check the SETS of ids and slugs
-        // match — this pins the PAIRING, so a swap (archetype 1479 pinned
-        // under "psychatog" instead of "goblin") reds here.
+        // match — this pins the PAIRING, so a swap (one archetype pinned
+        // under another archetype's slug) reds here.
         for (const spec of ARCHETYPES) {
             const entry = pin.decks.find(
                 (e) => e.archetypeId === spec.archetypeId
@@ -178,7 +178,7 @@ describe("the committed metagame import", () => {
 });
 
 describe("the metagame union — v1 exit threshold's denominator (roadmap #3846)", () => {
-    it("reports a non-trivial ready percentage over the union of all 25 lists", () => {
+    it("reports a non-trivial ready percentage over the union of all lists", () => {
         const reports = tier1Reports(
             readMetagameDecks(ROOT),
             parseLockfile(

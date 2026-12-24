@@ -297,26 +297,7 @@ describe("deckReport", () => {
 describe("the committed Tier 1 lists", () => {
     const file = readTier1Decks(ROOT);
 
-    it("carries the six supplied lists, each 60 + 15", () => {
-        // parseTier1Decks enforces the sizes; this pins the SET of decks, so
-        // dropping one from the canonical file is a red rather than a quietly
-        // shorter report.
-        expect(file.decks.map((d) => d.slug)).toEqual([
-            "goblin",
-            "psychatog",
-            "parallax-replenish",
-            "landstill",
-            "oath-ponza",
-            "aluren",
-        ]);
-    });
-
-    it("references the shipped Premodern presets by slug, with no card list", () => {
-        expect(file.shippedPresets.map((p) => p.slug)).toEqual([
-            "deck-1",
-            "burn",
-            "enchantress",
-        ]);
+    it("references each shipped Premodern preset by slug and name only, with no card list", () => {
         for (const preset of file.shippedPresets) {
             expect(Object.keys(preset).sort()).toEqual(["name", "slug"]);
         }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { LADDER_PAIRINGS } from "../lib/ladder/pairings";
+import { LADDER_PAIRINGS, type LadderPairing } from "../lib/ladder/pairings";
 import {
     buildGamePlan,
     buildHeader,
@@ -27,6 +27,18 @@ import { PRESET_DECKS } from "../../convex/deckPresets";
 
 const K_SMOKE = TIER_SEEDS.smoke;
 
+// Made-up registry: the plan/filter rules are checked on this, never on the
+// live LADDER_PAIRINGS, which the owner may edit (issue #14386).
+const FIXTURE_PAIRINGS: LadderPairing[] = [
+    { deckA: "d-a", deckB: "d-b", dynamics: ["race"], rung: "R0" },
+    { deckA: "d-c", deckB: "d-d", dynamics: ["race", "combo"], rung: "R0" },
+    { deckA: "d-e", deckB: "d-f", dynamics: ["stack"], rung: "R1" },
+    { deckA: "d-g", deckB: "d-h", dynamics: ["combo"], rung: "R1" },
+    { deckA: "d-i", deckB: "d-j", dynamics: ["stack"], rung: "R1" },
+    { deckA: "d-k", deckB: "d-l", dynamics: ["combo"], rung: "R2" },
+    { deckA: "d-m", deckB: "d-n", dynamics: ["race"], rung: "R2" },
+];
+
 function record(gameIndex: number): LadderGameRecord {
     return {
         kind: "game",
@@ -48,8 +60,7 @@ function record(gameIndex: number): LadderGameRecord {
 }
 
 describe("ladder pairing registry (decision #1895 §1)", () => {
-    it("has 17 rows after the R1/R2 rungs (issue #2689), every row tagged", () => {
-        expect(LADDER_PAIRINGS.length).toBe(17);
+    it("every row is tagged with a rung", () => {
         for (const row of LADDER_PAIRINGS) {
             expect(row.rung).toBeDefined();
         }
@@ -70,23 +81,23 @@ describe("ladder game plan (decision #1895 §2)", () => {
         // Registry-size-independent on purpose (issue #2689 grew the pool
         // from 6 to 17 rows) — the formula is the thing under test, not a
         // hardcoded pool size.
-        expect(buildGamePlan(LADDER_PAIRINGS, TIER_SEEDS.smoke, 1).length).toBe(
-            LADDER_PAIRINGS.length * TIER_SEEDS.smoke * 2
-        );
         expect(
-            buildGamePlan(LADDER_PAIRINGS, TIER_SEEDS.decision, 1).length
-        ).toBe(LADDER_PAIRINGS.length * TIER_SEEDS.decision * 2);
+            buildGamePlan(FIXTURE_PAIRINGS, TIER_SEEDS.smoke, 1).length
+        ).toBe(FIXTURE_PAIRINGS.length * TIER_SEEDS.smoke * 2);
+        expect(
+            buildGamePlan(FIXTURE_PAIRINGS, TIER_SEEDS.decision, 1).length
+        ).toBe(FIXTURE_PAIRINGS.length * TIER_SEEDS.decision * 2);
     });
 
     it("derives seeds as baseSeed + pairing*K + seedIndex", () => {
-        const plan = buildGamePlan(LADDER_PAIRINGS, K_SMOKE, 100);
+        const plan = buildGamePlan(FIXTURE_PAIRINGS, K_SMOKE, 100);
         for (const g of plan) {
             expect(g.seed).toBe(100 + g.pairingIndex * K_SMOKE + g.seedIndex);
         }
     });
 
     it("pairs games: both orientations share seed and seating, agents swap", () => {
-        const plan = buildGamePlan(LADDER_PAIRINGS, K_SMOKE, 7);
+        const plan = buildGamePlan(FIXTURE_PAIRINGS, K_SMOKE, 7);
         for (let i = 0; i < plan.length; i += 2) {
             const [a, b] = [plan[i], plan[i + 1]];
             expect(a.seed).toBe(b.seed);
@@ -98,16 +109,16 @@ describe("ladder game plan (decision #1895 §2)", () => {
     });
 
     it("alternates deck seating by seed parity so both decks play on the play", () => {
-        const plan = buildGamePlan(LADDER_PAIRINGS, 2, 1);
+        const plan = buildGamePlan(FIXTURE_PAIRINGS, 2, 1);
         const p1 = plan.filter((g) => g.pairingIndex === 1);
-        expect(p1[0].deckSeat0).toBe(LADDER_PAIRINGS[1].deckA);
-        expect(p1[2].deckSeat0).toBe(LADDER_PAIRINGS[1].deckB);
+        expect(p1[0].deckSeat0).toBe(FIXTURE_PAIRINGS[1].deckA);
+        expect(p1[2].deckSeat0).toBe(FIXTURE_PAIRINGS[1].deckB);
     });
 
     it("is bit-deterministic: same inputs, identical plan", () => {
         expect(
-            JSON.stringify(buildGamePlan(LADDER_PAIRINGS, K_SMOKE, 42))
-        ).toBe(JSON.stringify(buildGamePlan(LADDER_PAIRINGS, K_SMOKE, 42)));
+            JSON.stringify(buildGamePlan(FIXTURE_PAIRINGS, K_SMOKE, 42))
+        ).toBe(JSON.stringify(buildGamePlan(FIXTURE_PAIRINGS, K_SMOKE, 42)));
     });
 });
 
@@ -117,11 +128,11 @@ describe("ladder resume (decision #1895 §3)", () => {
         1,
         null,
         LADDER_ITERATIONS,
-        LADDER_PAIRINGS
+        FIXTURE_PAIRINGS
     );
 
     it("remainingGames returns exactly the not-yet-played entries, in order", () => {
-        const plan = buildGamePlan(LADDER_PAIRINGS, K_SMOKE, 1);
+        const plan = buildGamePlan(FIXTURE_PAIRINGS, K_SMOKE, 1);
         const rest = remainingGames(plan, [record(0), record(2)]);
         expect(rest.length).toBe(plan.length - 2);
         expect(rest[0].gameIndex).toBe(1);
@@ -150,7 +161,7 @@ describe("ladder resume (decision #1895 §3)", () => {
             2,
             "x",
             8,
-            LADDER_PAIRINGS.slice(0, 1)
+            FIXTURE_PAIRINGS.slice(0, 1)
         );
         const mismatches = headerMismatches(header, drifted);
         expect(mismatches.join("\n")).toMatch(/tier/);
@@ -178,9 +189,9 @@ describe("ladder resume (decision #1895 §3)", () => {
 
 describe("pairing-subset filter (issue #2681)", () => {
     it("null filter selects every registry index", () => {
-        const idx = selectPairingIndices(LADDER_PAIRINGS, null);
-        expect(idx.size).toBe(LADDER_PAIRINGS.length);
-        for (let i = 0; i < LADDER_PAIRINGS.length; i++)
+        const idx = selectPairingIndices(FIXTURE_PAIRINGS, null);
+        expect(idx.size).toBe(FIXTURE_PAIRINGS.length);
+        for (let i = 0; i < FIXTURE_PAIRINGS.length; i++)
             expect(idx.has(i)).toBe(true);
     });
 
@@ -189,9 +200,9 @@ describe("pairing-subset filter (issue #2681)", () => {
             kind: "dynamics",
             values: ["combo"],
         };
-        const idx = selectPairingIndices(LADDER_PAIRINGS, filter);
+        const idx = selectPairingIndices(FIXTURE_PAIRINGS, filter);
         const expected = new Set(
-            LADDER_PAIRINGS.map((p, i) =>
+            FIXTURE_PAIRINGS.map((p, i) =>
                 p.dynamics.includes("combo") ? i : -1
             ).filter((i) => i >= 0)
         );
@@ -200,12 +211,12 @@ describe("pairing-subset filter (issue #2681)", () => {
     });
 
     it("selects by deckA:deckB, in either order", () => {
-        const row = LADDER_PAIRINGS[2];
-        const forward = selectPairingIndices(LADDER_PAIRINGS, {
+        const row = FIXTURE_PAIRINGS[2];
+        const forward = selectPairingIndices(FIXTURE_PAIRINGS, {
             kind: "pairings",
             values: [`${row.deckA}:${row.deckB}`],
         });
-        const reversed = selectPairingIndices(LADDER_PAIRINGS, {
+        const reversed = selectPairingIndices(FIXTURE_PAIRINGS, {
             kind: "pairings",
             values: [`${row.deckB}:${row.deckA}`],
         });
@@ -215,13 +226,13 @@ describe("pairing-subset filter (issue #2681)", () => {
 
     it("throws on a value that matches no row — never runs an empty plan silently", () => {
         expect(() =>
-            selectPairingIndices(LADDER_PAIRINGS, {
+            selectPairingIndices(FIXTURE_PAIRINGS, {
                 kind: "dynamics",
                 values: ["nonexistent-dynamic"],
             })
         ).toThrow(/no registry row matches/);
         expect(() =>
-            selectPairingIndices(LADDER_PAIRINGS, {
+            selectPairingIndices(FIXTURE_PAIRINGS, {
                 kind: "pairings",
                 values: ["nope:nope"],
             })
@@ -235,7 +246,7 @@ describe("pairing-subset filter (issue #2681)", () => {
         () => {
             const seedsPerPairing = TIER_SEEDS.smoke;
             const fullPlan = buildGamePlan(
-                LADDER_PAIRINGS,
+                FIXTURE_PAIRINGS,
                 seedsPerPairing,
                 100
             );
@@ -243,7 +254,7 @@ describe("pairing-subset filter (issue #2681)", () => {
                 kind: "dynamics",
                 values: ["combo"],
             };
-            const allowed = selectPairingIndices(LADDER_PAIRINGS, filter);
+            const allowed = selectPairingIndices(FIXTURE_PAIRINGS, filter);
             // Snapshot an INDEPENDENT copy of the full plan before filtering.
             // filterGamePlan returns the same object references it was given
             // (a plain Array#filter), so building byGameIndex from fullPlan
@@ -280,58 +291,58 @@ describe("pairing-subset filter (issue #2681)", () => {
             kind: "dynamics",
             values: ["combo"],
         };
-        const allowed = selectPairingIndices(LADDER_PAIRINGS, filter);
+        const allowed = selectPairingIndices(FIXTURE_PAIRINGS, filter);
         const header = buildHeader(
             "smoke",
             1,
             null,
             LADDER_ITERATIONS,
-            LADDER_PAIRINGS,
+            FIXTURE_PAIRINGS,
             filter
         );
         expect(header.filter).toEqual(filter);
         expect(header.totalGames).toBe(allowed.size * TIER_SEEDS.smoke * 2);
         // The registry itself is still recorded in full (drift detection needs it).
-        expect(header.pairings.length).toBe(LADDER_PAIRINGS.length);
+        expect(header.pairings.length).toBe(FIXTURE_PAIRINGS.length);
     });
 
     it(
         "selects by rung, preserving the FULL registry's index identity — " +
-            "R1 is indices 6-13, not renumbered 0-7 (issue #2689)",
+            "R1 keeps its registry positions, not renumbered from 0 (issue #2689)",
         () => {
-            const r1Indices = LADDER_PAIRINGS.map((p, i) =>
+            const r1Indices = FIXTURE_PAIRINGS.map((p, i) =>
                 p.rung === "R1" ? i : -1
             ).filter((i) => i >= 0);
-            const idx = selectPairingIndices(LADDER_PAIRINGS, {
+            const idx = selectPairingIndices(FIXTURE_PAIRINGS, {
                 kind: "rung",
                 values: ["R1"],
             });
             expect(idx).toEqual(new Set(r1Indices));
             // The hard-part identity contract, spelled out: every selected
-            // index must be its row's own position in LADDER_PAIRINGS, not a
+            // index must be its row's own position in FIXTURE_PAIRINGS, not a
             // position in some re-packed R1-only subset.
-            for (const i of idx) expect(LADDER_PAIRINGS[i].rung).toBe("R1");
+            for (const i of idx) expect(FIXTURE_PAIRINGS[i].rung).toBe("R1");
         }
     );
 
-    it("R1 has 8 rows and R2 has 3 rows, per the registry (issue #2689)", () => {
+    it("a rung selects exactly the rows tagged with it (issue #2689)", () => {
         expect(
-            selectPairingIndices(LADDER_PAIRINGS, {
+            selectPairingIndices(FIXTURE_PAIRINGS, {
                 kind: "rung",
                 values: ["R1"],
-            }).size
-        ).toBe(8);
+            })
+        ).toEqual(new Set([2, 3, 4]));
         expect(
-            selectPairingIndices(LADDER_PAIRINGS, {
+            selectPairingIndices(FIXTURE_PAIRINGS, {
                 kind: "rung",
                 values: ["R2"],
-            }).size
-        ).toBe(3);
+            })
+        ).toEqual(new Set([5, 6]));
     });
 
     it("an unknown rung value throws, like an unknown pairing/dynamics value", () => {
         expect(() =>
-            selectPairingIndices(LADDER_PAIRINGS, {
+            selectPairingIndices(FIXTURE_PAIRINGS, {
                 kind: "rung",
                 values: ["R99"],
             })
@@ -339,7 +350,7 @@ describe("pairing-subset filter (issue #2681)", () => {
     });
 
     it("every row carries a rung", () => {
-        for (const row of LADDER_PAIRINGS) {
+        for (const row of FIXTURE_PAIRINGS) {
             expect(["R0", "R1", "R2"]).toContain(row.rung);
         }
     });
@@ -350,7 +361,7 @@ describe("pairing-subset filter (issue #2681)", () => {
             1,
             null,
             LADDER_ITERATIONS,
-            LADDER_PAIRINGS,
+            FIXTURE_PAIRINGS,
             null
         );
         const withFilter = buildHeader(
@@ -358,7 +369,7 @@ describe("pairing-subset filter (issue #2681)", () => {
             1,
             null,
             LADDER_ITERATIONS,
-            LADDER_PAIRINGS,
+            FIXTURE_PAIRINGS,
             { kind: "dynamics", values: ["combo"] }
         );
         expect(headerMismatches(noFilter, noFilter)).toEqual([]);
@@ -380,12 +391,12 @@ describe("pairing-subset filter (issue #2681)", () => {
  */
 describe("corpus mode: orientation-0-only plan (issue #1929)", () => {
     const K = TIER_SEEDS.smoke;
-    const full = buildGamePlan(LADDER_PAIRINGS, K, 1);
+    const full = buildGamePlan(FIXTURE_PAIRINGS, K, 1);
 
     it("keeps exactly half the games — one per (pairing, seed) pair", () => {
         const corpus = orientationZeroOnly(full);
         expect(corpus.length).toBe(full.length / 2);
-        expect(corpus.length).toBe(LADDER_PAIRINGS.length * K);
+        expect(corpus.length).toBe(FIXTURE_PAIRINGS.length * K);
         expect(corpus.every((g) => g.orientation === 0)).toBe(true);
         // Every pair is represented exactly once.
         const keys = corpus.map((g) => `${g.pairingIndex}|${g.seedIndex}`);
@@ -413,7 +424,7 @@ describe("corpus mode: orientation-0-only plan (issue #1929)", () => {
             1,
             null,
             LADDER_ITERATIONS,
-            LADDER_PAIRINGS,
+            FIXTURE_PAIRINGS,
             null,
             2
         );
@@ -422,7 +433,7 @@ describe("corpus mode: orientation-0-only plan (issue #1929)", () => {
             1,
             null,
             LADDER_ITERATIONS,
-            LADDER_PAIRINGS,
+            FIXTURE_PAIRINGS,
             null,
             1
         );
@@ -448,7 +459,7 @@ describe("corpus mode: orientation-0-only plan (issue #1929)", () => {
             1,
             null,
             LADDER_ITERATIONS,
-            LADDER_PAIRINGS,
+            FIXTURE_PAIRINGS,
             null,
             1
         );
@@ -457,7 +468,7 @@ describe("corpus mode: orientation-0-only plan (issue #1929)", () => {
             fromFile.baseSeed,
             fromFile.variant,
             fromFile.iterations,
-            LADDER_PAIRINGS,
+            FIXTURE_PAIRINGS,
             fromFile.filter ?? null,
             fromFile.orientations ?? 2
         );
@@ -470,7 +481,7 @@ describe("corpus mode: orientation-0-only plan (issue #1929)", () => {
             1,
             null,
             LADDER_ITERATIONS,
-            LADDER_PAIRINGS
+            FIXTURE_PAIRINGS
         );
         const withoutField = { ...legacy };
         delete withoutField.orientations;
@@ -486,7 +497,7 @@ describe("corpus mode: orientation-0-only plan (issue #1929)", () => {
  * made a 680-game corpus useless.
  */
 describe("toGameRecordFields (issue #1929)", () => {
-    const plan = buildGamePlan(LADDER_PAIRINGS, TIER_SEEDS.smoke, 1)[0];
+    const plan = buildGamePlan(FIXTURE_PAIRINGS, TIER_SEEDS.smoke, 1)[0];
     const outcome = {
         winnerSeat: "S0" as const,
         candidateWon: false,

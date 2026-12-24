@@ -74,12 +74,6 @@ describe("buildCubePool (ADR 0062: implemented subset of the cube list)", () => 
         );
     });
 
-    it("includes a canonical always-implemented cube card (Black Lotus)", () => {
-        const lotus = tryGetCardByName("Black Lotus");
-        expect(lotus).not.toBeNull();
-        expect(buildCubePool()).toContain(lotus!.id);
-    });
-
     it("is deduplicated by id and matches cubePoolSize()", () => {
         const pool = buildCubePool();
         expect(new Set(pool).size).toBe(pool.length);
@@ -218,13 +212,6 @@ describe("dealCubeRoundPacks (ADR 0062)", () => {
 
     it("throws only on a genuinely empty pool", () => {
         expect(() => dealCubeRoundPacks([], 2, 15, 0, 1)).toThrow(/empty/);
-    });
-
-    it("deals the live implemented pool into 15-card packs", () => {
-        const pool = buildCubePool();
-        const packs = dealCubeRoundPacks(pool, 8, CUBE_PACK_SIZE, 0, 1);
-        expect(packs).toHaveLength(8);
-        for (const p of packs) expect(p).toHaveLength(CUBE_PACK_SIZE);
     });
 });
 
