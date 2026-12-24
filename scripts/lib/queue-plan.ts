@@ -287,11 +287,13 @@ export function priorityIsInherited(
 export interface PlanConfig {
     batchCap: number;
     /** A reason this issue cannot take a batch place, or `null` (issue
-     *  #13902): the dispatcher's device pin. Asked once per issue that every
-     *  other admission check passed, in batch order, so it may count a
-     *  device host's free slots; a refusal defers the issue and takes no
-     *  place. */
-    placeRefusal?: (issue: QueueIssue) => string | null;
+     *  #13902): the dispatcher's device pin. Asked without `take` before any
+     *  reservation, so an issue with no place holds nothing (issue #14282);
+     *  with `take` once every other check passed, to count the place. */
+    placeRefusal?: (issue: QueueIssue, take?: boolean) => string | null;
+    /** Admit issues of different lanes together (issue #14282): the
+     *  dispatcher starts one pass per issue. Absent = one lane per batch. */
+    mixedLanes?: boolean;
     staleClaimHours: number;
     defaultImplModel: string;
     /** `area:*` label → tier for an issue with no `model:*` label (issue
@@ -720,6 +722,7 @@ export interface BatchPlan {
      * lane. A `full` batch pays neither of those rules; an issue inside one
      * that itself reaches `src/**` still owes its own per-PR check under
      * `.claude/rules/chrome-debug.md`, unchanged by this field.
+     * Under `mixedLanes` it is the first admission's lane only.
      */
     lane?: Lane;
     batch: PlannedIssue[];
@@ -1524,6 +1527,18 @@ export function planBatch(
             continue;
         }
 
+        // No place for it this run (issue #13902): deferred before the checks
+        // below, which would hold files or slots for it (issue #14282).
+        const noPlace = config.placeRefusal?.(issue) ?? null;
+        if (noPlace !== null) {
+            deferred.push({
+                number: issue.number,
+                reason: noPlace,
+                conflictsWith: null,
+            });
+            continue;
+        }
+
         const comparable = targetFiles.filter(
             (p) => !appendOnly.some((a) => isAppendOnlyPath(p, a))
         );
@@ -1682,7 +1697,7 @@ export function planBatch(
             // cross-lane candidate, and every OTHER issue in the batch is
             // admitted or deferred exactly as if the mislabelled one had
             // never been in the queue (acceptance criterion 2).
-            if (batch[0].lane !== lane) {
+            if (!config.mixedLanes && batch[0].lane !== lane) {
                 const reason = `lane mismatch — batch is ${batch[0].lane} (from #${batch[0].number}), this issue's target files land in ${lane}`;
                 holdLowerPriorities(issue, reason);
                 deferred.push({
@@ -1710,19 +1725,8 @@ export function planBatch(
             }
         }
 
-        // Device pin (issue #13902): the dispatcher's last word on whether
-        // this issue has a place. Called only for an issue every other check
-        // admitted, so it may keep state (a device host's free slots) —
-        // a refusal defers the issue and the batch fills with the next.
-        const noPlace = config.placeRefusal?.(issue) ?? null;
-        if (noPlace !== null) {
-            deferred.push({
-                number: issue.number,
-                reason: noPlace,
-                conflictsWith: null,
-            });
-            continue;
-        }
+        // Every check passed: the issue takes the place it was offered above.
+        config.placeRefusal?.(issue, true);
 
         const { model, ambiguity, routedBy } = resolveModel(issue, config);
         const competed = priorityCompetedAt(issue);

@@ -886,8 +886,8 @@ HITL excluded):
    (`afkDispatch.deviceHosts`) — resume, repair or fresh pick — is dispatched
    only with `host` set to that device's host, and only when that host has a
    free slot its load admits; otherwise it waits (a summary line names the
-   issue and the device) and takes no batch place from an issue another host
-   could run. An unmapped `device:*` label, or two device labels, is never
+   issue and the device) and takes no batch place, and reserves no files or
+   slots, from an issue another host could run (issue #14282). An unmapped `device:*` label, or two device labels, is never
    dispatched anywhere. `/next-ticket` runs `bun run device:preflight <N>`
    first and stops on another machine's issue.
 2. **Release** an orphan: a claim whose last `afk-pass` run ended with

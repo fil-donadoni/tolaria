@@ -870,17 +870,42 @@ async function main(): Promise<void> {
     const claimed = issues.filter((i) =>
         i.labels.some((l) => l.name === CLAIM_LABEL)
     );
+    // Admission by host load (ADR 0156 Amendment X, issue #12060).
+    const weights = new Map<number, number>();
+    const weightOf = (n: number): number => {
+        if (!weights.has(n)) weights.set(n, issueWeight(n));
+        return weights.get(n) as number;
+    };
+    const loadInput: HostLoadInput = {
+        config: dispatchConfig.hostBudget,
+        reports: Object.fromEntries(
+            slots.online.map((h) => [h, readHostReport(h)])
+        ),
+        running: passRuns
+            .filter((r) => r.status === "in_progress")
+            .flatMap((r) => {
+                const host = hostOfPass(r);
+                const n = passRunIssue(r.title);
+                return host === null || n === null
+                    ? []
+                    : [{ host, weight: weightOf(n) }];
+            }),
+        weightOf,
+    };
     const deviceDeferred = new Map<number, string>();
     const placeDevice = devicePlacement(
         dispatchConfig.deviceHosts,
         slots.free,
-        (i) => i.labels.map((l) => l.name)
+        (i) => i.labels.map((l) => l.name),
+        loadInput
     );
     const config: PlanConfig = {
         batchCap: slots.free.length,
+        // One pass and one PR per issue: lanes need not match (issue #14282).
+        mixedLanes: true,
         // A device issue takes a slot of ITS host only (issue #13902).
-        placeRefusal: (i) => {
-            const why = placeDevice(i);
+        placeRefusal: (i, take) => {
+            const why = placeDevice(i, take);
             if (why !== null) deviceDeferred.set(i.number, why);
             return why;
         },
@@ -931,28 +956,6 @@ async function main(): Promise<void> {
     const broken = breakResumes(pickedRaw, repairs, records, dispatchConfig);
     const { picked, trips } = broken;
     repairs = broken.repairs;
-    // Admission by host load (ADR 0156 Amendment X, issue #12060).
-    const weights = new Map<number, number>();
-    const weightOf = (n: number): number => {
-        if (!weights.has(n)) weights.set(n, issueWeight(n));
-        return weights.get(n) as number;
-    };
-    const loadInput: HostLoadInput = {
-        config: dispatchConfig.hostBudget,
-        reports: Object.fromEntries(
-            slots.online.map((h) => [h, readHostReport(h)])
-        ),
-        running: passRuns
-            .filter((r) => r.status === "in_progress")
-            .flatMap((r) => {
-                const host = hostOfPass(r);
-                const n = passRunIssue(r.title);
-                return host === null || n === null
-                    ? []
-                    : [{ host, weight: weightOf(n) }];
-            }),
-        weightOf,
-    };
     // A device label's route (issue #13902): the ready queue's labels, else
     // one read; an unreadable issue is kept, never sent anywhere.
     const labelCache = new Map(
