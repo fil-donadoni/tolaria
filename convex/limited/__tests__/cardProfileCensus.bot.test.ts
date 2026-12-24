@@ -168,11 +168,6 @@ describe("Vintage Cube Card Profile census (issue #1614): every seeded Capabilit
         expect(wurm.payoff).not.toContain("reanimatable");
     });
 
-    it("Blightsteel Colossus: the same shuffle-out clause, the same verdict", () => {
-        const colossus = censusProfile("Blightsteel Colossus");
-        expect(colossus.payoff).not.toContain("reanimatable");
-    });
-
     it("Griselbrand: reanimatable, but NOT value-on-attack (its ability is not gated on attacking)", () => {
         const griselbrand = censusProfile("Griselbrand");
         expect(griselbrand.payoff).toContain("reanimatable");

@@ -324,11 +324,6 @@
             "payoff": ["value-on-attack"],
             "reviewed": false
         },
-        "e755bbef-bf34-49c0-ae72-d70e3599de52": {
-            "enabler": ["value-on-cast"],
-            "payoff": [],
-            "reviewed": false
-        },
         "a3012af9-621d-4fae-b00d-079a89ae35fe": {
             "enabler": [],
             "payoff": ["value-on-etb"],
@@ -388,11 +383,6 @@
             "reviewed": true,
             "judged": ["discard.payoff"],
             "affirmed": []
-        },
-        "ac506c17-adc8-49c6-9d8d-43db7cb1ec9d": {
-            "enabler": ["discard-outlet"],
-            "payoff": [],
-            "reviewed": false
         },
         "891a92d7-9ccf-4de1-8286-aa5254f27ba9": {
             "enabler": ["go-wide", "sacrifice-fodder"],
@@ -676,11 +666,6 @@
             "payoff": ["value-on-etb"],
             "reviewed": false
         },
-        "19557351-b65f-4b04-b971-66abdc07000a": {
-            "enabler": [],
-            "payoff": ["value-on-etb"],
-            "reviewed": false
-        },
         "701256d5-1389-48b7-9581-d6037209bd06": {
             "enabler": [],
             "payoff": ["value-on-etb"],
@@ -710,12 +695,6 @@
             "enabler": [],
             "payoff": ["value-on-cast"],
             "reviewed": false
-        },
-        "f1a21287-e244-4960-84fb-c4f6e5c346d9": {
-            "enabler": ["go-wide"],
-            "payoff": ["value-on-cast", "cheap-spell"],
-            "reviewed": false,
-            "rationale": "oracle: a Soldier token on each noncreature spell cast; cheap spells make the bodies"
         },
         "88bf1ebb-9d85-4b9b-a614-c7f965c0893d": {
             "enabler": ["self-mills", "value-on-cast", "cheap-spell"],
@@ -948,17 +927,6 @@
             "reviewed": false,
             "rationale": "oracle: its enters trigger pumps every creature you control, worth more the more bodies there are"
         },
-        "6bcafc2e-cef6-412d-8c5d-1658c3337292": {
-            "enabler": [],
-            "payoff": [
-                "value-on-etb",
-                "value-on-attack",
-                "reanimatable",
-                "cheat-target"
-            ],
-            "reviewed": false,
-            "rationale": "oracle: a seven-drop whose enters and attack trigger makes two flying Insects, kept as a creature when not cast for impending; reanimatable on its size, so also a cheat-target"
-        },
         "1bd3fa8a-6c50-4f7f-9ae3-0810eec5e3db": {
             "enabler": ["value-on-cast", "cheap-spell"],
             "payoff": [],
@@ -997,11 +965,6 @@
         "02d6d693-f1f3-4317-bcc0-c21fa8490d38": {
             "enabler": ["discard-outlet"],
             "payoff": [],
-            "reviewed": false
-        },
-        "726e8b29-13e9-4138-b6a9-d2a0d8188d1c": {
-            "enabler": [],
-            "payoff": ["value-on-etb"],
             "reviewed": false
         },
         "484e80a4-1d5f-4c27-98a8-ee2ef9d6cbdc": {
@@ -1052,11 +1015,6 @@
             "reviewed": false,
             "rationale": "oracle: each noncreature spell flickers a nonland permanent you control, re-buying its enters trigger; cheap spells drive the loop"
         },
-        "08ffbd51-2bd3-4262-8809-09576ce2b6f5": {
-            "enabler": ["discard-outlet"],
-            "payoff": ["value-on-attack", "value-on-death"],
-            "reviewed": false
-        },
         "9e7fb3c0-5159-4d1f-8490-ce4c9a60f567": {
             "enabler": [],
             "payoff": ["cheap-artifact", "value-on-etb"],
@@ -1077,11 +1035,6 @@
         "777fcc21-2856-4181-8ecd-c272f9769e36": {
             "enabler": [],
             "payoff": ["value-on-etb"],
-            "reviewed": false
-        },
-        "6adb7d73-4482-4930-8497-cffd169b57e2": {
-            "enabler": ["self-mills"],
-            "payoff": [],
             "reviewed": false
         },
         "17e50157-bf49-4c5f-9b8a-bf73484e63a5": {
@@ -1130,11 +1083,6 @@
             "affirmed": ["in-graveyard.payoff", "cheat.enabler"]
         },
         "7c024bae-5631-4e20-ac69-df392ac9e109": {
-            "enabler": [],
-            "payoff": ["value-on-etb"],
-            "reviewed": false
-        },
-        "2185c08f-bb4d-49d5-8b6c-c629a48bb61c": {
             "enabler": [],
             "payoff": ["value-on-etb"],
             "reviewed": false
@@ -1343,12 +1291,6 @@
             "payoff": ["self-mills", "discard-outlet"],
             "reviewed": false
         },
-        "9b0d29a1-7da9-4fb3-8536-8ff8d8acae0b": {
-            "enabler": [],
-            "payoff": ["value-on-cast", "cheap-spell"],
-            "reviewed": false,
-            "rationale": "oracle: grows and pings each opponent on each noncreature spell cast"
-        },
         "3d8ca18d-9099-4f1e-95c1-f04da58a26bd": {
             "enabler": ["value-on-death"],
             "payoff": ["sacrifice-fodder", "value-on-attack"],
@@ -1496,11 +1438,6 @@
             "payoff": [],
             "reviewed": false
         },
-        "f4ff6bf9-89a9-4c2a-84a2-d4ceb7168adf": {
-            "enabler": [],
-            "payoff": ["value-on-etb"],
-            "reviewed": false
-        },
         "b0ae94ed-7314-470b-baba-f2f58bbc894a": {
             "enabler": ["go-wide"],
             "payoff": [
@@ -1587,16 +1524,6 @@
             "payoff": ["value-on-etb"],
             "reviewed": false
         },
-        "361c2f3b-f04e-446b-a683-9195e238daf0": {
-            "enabler": [],
-            "payoff": ["cheap-artifact"],
-            "reviewed": false
-        },
-        "4a0bb5dc-75a6-4bd6-81f8-611197fb0fba": {
-            "enabler": [],
-            "payoff": ["cheap-artifact"],
-            "reviewed": false
-        },
         "6efb6a69-562c-4d95-858d-b067444cfd7e": {
             "enabler": ["self-mills"],
             "payoff": [],
@@ -1677,11 +1604,6 @@
             "judged": ["discard.payoff"],
             "affirmed": []
         },
-        "b9f71c3b-0840-475f-9c17-fdacbc7f3213": {
-            "enabler": [],
-            "payoff": ["value-on-etb"],
-            "reviewed": false
-        },
         "ad8b8518-c09e-4cb7-95b2-08e4e370d89c": {
             "enabler": ["land-enters", "lands-in-graveyard"],
             "payoff": ["self-mills", "lands-in-graveyard"],
@@ -1724,12 +1646,6 @@
             "judged": ["in-graveyard.payoff"],
             "affirmed": []
         },
-        "ca4c8b04-66af-4cb3-8003-9088d8344b20": {
-            "enabler": [],
-            "payoff": ["value-on-etb", "reanimatable", "cheat-target"],
-            "reviewed": false,
-            "rationale": "oracle: a six-drop menace trampler destroying a permanent on entering; reanimatable on its size, so also a cheat-target"
-        },
         "80c72839-0fa6-4b5f-83b7-6553ebf09bef": {
             "enabler": ["go-wide"],
             "payoff": ["value-on-attack"],
@@ -1741,11 +1657,6 @@
             "payoff": [],
             "reviewed": true,
             "judged": ["in-graveyard.land.enabler"]
-        },
-        "db9aa986-ac2a-44bb-a88b-04c5d0d502b2": {
-            "enabler": ["discard-outlet"],
-            "payoff": ["value-on-etb"],
-            "reviewed": false
         },
         "42b8d797-b01d-49cf-9818-d84bba17029d": {
             "enabler": [],
@@ -1894,11 +1805,6 @@
             "reviewed": false
         },
         "fce07335-cc78-4683-b2f0-9c98a06ea1d8": {
-            "enabler": [],
-            "payoff": [],
-            "reviewed": false
-        },
-        "5ceacc7d-d407-4f82-af58-9bdf8426924e": {
             "enabler": [],
             "payoff": [],
             "reviewed": false
@@ -2062,12 +1968,6 @@
             "payoff": [],
             "reviewed": false,
             "rationale": "rubric+oracle: instant at mana value 1, the cheap-spell ENABLER clause"
-        },
-        "522aa72b-2b8c-484c-872b-f082101cee35": {
-            "enabler": ["cheap-spell"],
-            "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: instant at mana value 2, the cheap-spell ENABLER clause"
         },
         "6dff437b-ef68-48f7-afd3-3b72d3c56187": {
             "enabler": ["cheap-spell"],
@@ -2253,18 +2153,6 @@
             "judged": ["in-graveyard.enabler", "discard.enabler"],
             "affirmed": []
         },
-        "61f0c6f6-b90d-4eb1-a5db-86e0a3997501": {
-            "enabler": ["cheap-spell"],
-            "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: sorcery at mana value 2, the cheap-spell ENABLER clause"
-        },
-        "992bd991-7cfb-459f-bafd-9a44f3c925c5": {
-            "enabler": ["cheap-spell"],
-            "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: sorcery at mana value 2, the cheap-spell ENABLER clause"
-        },
         "2dc16614-5cf8-444d-a5ae-cac25018af68": {
             "enabler": ["cheap-spell"],
             "payoff": [],
@@ -2314,12 +2202,6 @@
             "rationale": "rubric+oracle: sorcery at mana value 1, the cheap-spell ENABLER clause"
         },
         "006d2bf1-20f7-4b09-8d98-8233d91682bd": {
-            "enabler": ["cheap-spell"],
-            "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: sorcery at mana value 1, the cheap-spell ENABLER clause"
-        },
-        "39a816b4-39b8-421c-b828-68db901d34b7": {
             "enabler": ["cheap-spell"],
             "payoff": [],
             "reviewed": false,
@@ -2380,12 +2262,6 @@
             "reviewed": false,
             "rationale": "rubric+oracle: instant at mana value 2, the cheap-spell ENABLER clause"
         },
-        "fa3b415f-7901-4ab4-84fe-60b90d40ac90": {
-            "enabler": ["cheap-spell"],
-            "payoff": [],
-            "reviewed": false,
-            "rationale": "rubric+oracle: sorcery at mana value 2, the cheap-spell ENABLER clause"
-        },
         "629aa907-9533-4681-9bf2-9e56450a4cc2": {
             "enabler": ["cheap-spell"],
             "payoff": [],
@@ -2403,18 +2279,6 @@
             "payoff": ["cheap-spell"],
             "reviewed": false,
             "rationale": "oracle: copies an instant or sorcery you control when cast; needs a cheap spell on the stack"
-        },
-        "7928bb14-7631-4830-a756-26d1ea832ba2": {
-            "enabler": [],
-            "payoff": ["cheat-target", "big-artifact"],
-            "reviewed": false,
-            "rationale": "oracle: a twelve-drop 11/11 infect indestructible; shuffles itself out of the graveyard, so a cheat-target from hand or library but never reanimatable; a twelve-drop artifact, Tinker's best target (big-artifact)"
-        },
-        "87cc2855-6b14-44dd-a398-7dc2bbae081f": {
-            "enabler": [],
-            "payoff": ["cheat-target", "big-artifact"],
-            "reviewed": false,
-            "rationale": "oracle: a seven-drop living-weapon Equipment making a 5/5 indestructible haste germ; an artifact worth having for good without paying its cost; a seven-drop artifact, a Tinker target (big-artifact)"
         },
         "4b851c17-55ed-4671-b471-dc7b34944432": {
             "enabler": ["cheat-target", "land-enters"],
@@ -2470,12 +2334,6 @@
             "payoff": ["land-enters"],
             "reviewed": true,
             "judged": ["land-enters.payoff"]
-        },
-        "5905995b-7a20-4602-a7cc-90aa5089a082": {
-            "enabler": [],
-            "payoff": ["land-enters"],
-            "reviewed": false,
-            "rationale": "oracle: landfall — empowers Jace per land entering"
         },
         "5da578b8-19e6-4068-9336-e7cd33c585f1": {
             "enabler": ["sacrifice-fodder", "cheap-artifact"],
