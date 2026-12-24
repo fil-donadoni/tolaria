@@ -19,7 +19,7 @@
 //     are dropped whole.
 //
 // Every decision is also COUNTED under the kind of the move the Bot played
-// (`byKind`, issue #12173): how many the game asked, how many became
+// (`byKind`): how many the game asked, how many became
 // positions, why the rest did not, and — on a `stack-not-lowerable` refusal —
 // which field blocked the stack. At a pending choice every candidate is of
 // that kind, so this is the supply a hole round (`plan --kind`) draws on, and
