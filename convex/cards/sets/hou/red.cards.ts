@@ -37,3 +37,56 @@ export const abrade = defineCard(() => ({
         },
     ],
 }));
+
+// hand-tail: Chandra's Defeat deals 5 damage to target red creature or red planeswalker. If that permanent is a Chandra planeswalker, you may discard a card. If you do, draw a card. (#11605)
+// Chandra's Defeat — CR 608.2h: the "that permanent is a Chandra planeswalker"
+// check reads the target as it is when the spell resolves (damage does not
+// remove it — a 0-loyalty planeswalker leaves via SBA only after resolution,
+// CR 704.5i). "You may discard a card. If you do, draw a card" is the
+// 0-or-1-pick `choice` + `discard` + `forEach(draw)` loot shape (a 0 pick
+// makes both no-ops: that IS "if you do").
+export const chandrasDefeat = defineCard(() => ({
+    id: "f38c6613-b1f7-4b38-b956-7860d041e593",
+    rarity: "uncommon",
+    name: "Chandra's Defeat",
+    oracleText:
+        "Chandra's Defeat deals 5 damage to target red creature or red planeswalker. If that permanent is a Chandra planeswalker, you may discard a card. If you do, draw a card.",
+    manaCost: { R: 1 },
+    types: ["Instant"],
+    targetRequirement: {
+        type: ["Creature", "Planeswalker"],
+        count: 1,
+        colorFilter: "R",
+    },
+    effects: [
+        { op: "dealDamage", amount: 5, to: { target: 0 } },
+        {
+            op: "if",
+            predicate: {
+                objectMatchesFilter: { target: 0 },
+                filter: { type: "Planeswalker", subtype: "Chandra" },
+            },
+            then: [
+                {
+                    op: "choice",
+                    kind: "discard-hand",
+                    player: "controller",
+                    zone: "hand",
+                    count: { min: 0, max: 1 },
+                    prompt: "You may discard a card. If you do, draw a card.",
+                    bind: "$disc",
+                },
+                {
+                    op: "discard",
+                    player: "controller",
+                    cards: { ref: "$disc" },
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$disc" },
+                    effects: [{ op: "draw", player: "controller", count: 1 }],
+                },
+            ],
+        },
+    ],
+}));
