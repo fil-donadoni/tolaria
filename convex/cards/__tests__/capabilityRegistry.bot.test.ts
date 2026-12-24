@@ -378,7 +378,7 @@ describe("the two sides are named by meaning (ADR 0192 Amendment I, point 2)", (
         expect(byName("Griselbrand").payoff).toContain("reanimatable");
         expect(byName("Sneak Attack").enabler).toContain("value-on-attack");
         expect(byName("Tinker").enabler).toContain("big-artifact");
-        expect(byName("Blightsteel Colossus").payoff).toContain("big-artifact");
+        expect(byName("Myr Battlesphere").payoff).toContain("big-artifact");
         expect(byName("Knight of the Reliquary").payoff).toContain(
             "lands-in-graveyard"
         );
