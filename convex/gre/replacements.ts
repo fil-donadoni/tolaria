@@ -218,6 +218,7 @@ export type ReplacementCandidateClass =
     | "source-prevention"
     | "replacement"
     | "draw-replacement"
+    | "draw-look"
     | "one-shot-replacement"
     | "destroy-shield"
     | "target-prevention";
@@ -229,6 +230,7 @@ const CANDIDATE_CLASS_RANK: Record<ReplacementCandidateClass, number> = {
     "source-prevention": 0,
     replacement: 1,
     "draw-replacement": 1,
+    "draw-look": 1,
     "one-shot-replacement": 2,
     "destroy-shield": 2,
     "target-prevention": 3,
@@ -326,6 +328,14 @@ export type ReplacementCandidate =
           candidateClass: "draw-replacement";
           source: CardInstanceState;
           effect: DrawReplacementEffect;
+      })
+    /** CR 614.1a — an armed one-shot draw look (`drawLookReplacements`,
+     *  "the next time you would draw a card this turn, instead look at the
+     *  top X cards…"): a draw replacement held by the game, not a permanent.
+     *  `slot` is its index in the store; `x` how many cards it looks at. */
+    | (CandidateOrderKey & {
+          candidateClass: "draw-look";
+          x: number;
       })
     | (CandidateOrderKey & {
           candidateClass: "one-shot-replacement";
@@ -489,11 +499,31 @@ export function isReplacementChoiceOwed(
 
 type DrawCandidate = Extract<
     ReplacementCandidate,
+    { candidateClass: "draw-replacement" | "draw-look" }
+>;
+
+type CardDrawCandidate = Extract<
+    ReplacementCandidate,
     { candidateClass: "draw-replacement" }
 >;
 
 function isDrawCandidate(c: ReplacementCandidate): c is DrawCandidate {
-    return c.candidateClass === "draw-replacement";
+    return (
+        c.candidateClass === "draw-replacement" ||
+        c.candidateClass === "draw-look"
+    );
+}
+
+/** What a draw candidate does to the draw: a card's declared outcome, or the
+ *  armed look's — terminal, it replaces the draw outright. */
+type DrawCandidateOutcome =
+    | DrawReplacementOutcome
+    | { kind: "look-keep"; x: number };
+
+function drawCandidateOutcome(c: DrawCandidate): DrawCandidateOutcome {
+    return c.candidateClass === "draw-look"
+        ? { kind: "look-keep", x: c.x }
+        : c.effect.outcome;
 }
 
 /** CR 616.1e — do two TERMINAL draw replacements end the draw the same way?
@@ -502,6 +532,8 @@ function isDrawCandidate(c: ReplacementCandidate): c is DrawCandidate {
  *  kind has one. The `reveal-others-may-pay-life` chooser is the drawing
  *  player's opponent whichever source it comes from (`planDrawStep`). */
 function drawTerminalsEquivalent(a: DrawCandidate, b: DrawCandidate): boolean {
+    if (a.candidateClass === "draw-look" || b.candidateClass === "draw-look")
+        return false;
     const x = a.effect.outcome;
     const y = b.effect.outcome;
     switch (x.kind) {
@@ -554,7 +586,7 @@ export function isDrawReplacementChoiceOwed(
     let multiplies = false;
     for (let i = 0; i < choices.length; i++) {
         const c = choices[i];
-        const outcome = c.effect.outcome;
+        const outcome = drawCandidateOutcome(c);
         if (outcome.kind === "modify-count") {
             adds ||= outcome.delta !== 0;
             continue;
@@ -1069,16 +1101,16 @@ function applicableDrawCandidates(
     event: DrawReplacementEvent,
     /** Built only when a candidate exists (default: the live view). */
     view: ReplacementStateView | undefined
-): DrawCandidate[] {
+): CardDrawCandidate[] {
     const collected: ReplacementCandidate[] = [];
     collectDrawCandidates(state, event.drawingPlayer, collected);
     if (collected.length === 0) return [];
     const candidates = orderReplacementCandidates(collected);
     view ??= buildStateView(state);
-    const out: DrawCandidate[] = [];
+    const out: CardDrawCandidate[] = [];
     for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
-        if (!isDrawCandidate(c)) continue;
+        if (c.candidateClass !== "draw-replacement") continue;
         if (!c.effect.applies(event, buildPermanentView(c.source), view))
             continue;
         out.push(c);
@@ -1095,8 +1127,36 @@ function applicableDrawCandidates(
 export type DrawReplacementResolution = {
     count: number;
     terminal?: { source: CardInstanceState; effect: DrawReplacementEffect };
+    /** The armed draw look that replaced the draw outright: its index in
+     *  `drawLookReplacements` and how many cards it looks at. */
+    drawLook?: { slot: number; x: number };
     applied?: readonly string[];
 };
+
+/** CR 614.1a — the armed draw look ("the next time you would draw a card
+ *  this turn, instead look at the top X cards…") applicable to `event`: the
+ *  drawing player's first armed entry (FIFO, one per draw). Offered on the
+ *  draw step's turn-based draw only, and not on an individual draw of a
+ *  resized one: those are the draws whose keep prompt the engine can suspend
+ *  on (`drawStep`). Seated ahead of every card replacement, so the
+ *  conservative order applies it first. */
+function armedDrawLookCandidate(
+    state: GameState,
+    event: DrawReplacementEvent,
+    applied: readonly string[]
+): DrawCandidate | undefined {
+    if (!event.isTurnBasedDrawStepDraw || applied.length > 0) return undefined;
+    const armed = state.drawLookReplacements ?? [];
+    const slot = armed.findIndex((r) => r.playerId === event.drawingPlayer);
+    if (slot === -1) return undefined;
+    return {
+        candidateClass: "draw-look",
+        x: armed[slot].x,
+        damageEffectKind: undefined,
+        seat: -1,
+        slot,
+    };
+}
 
 /** CR 616.1 — applies the draw replacements applicable to `event`, one per
  *  CR 616.1f round, each at most once (CR 614.5). Each round narrows the
@@ -1118,11 +1178,17 @@ export function resolveDrawReplacements(
     event: DrawReplacementEvent,
     applied: readonly string[] = []
 ): DrawReplacementResolution {
-    let remaining = applicableDrawCandidates(state, event, undefined);
+    let remaining: DrawCandidate[] = applicableDrawCandidates(
+        state,
+        event,
+        undefined
+    );
     if (applied.length > 0)
         remaining = remaining.filter(
             (c) => !applied.includes(replacementCandidateId(c))
         );
+    const look = armedDrawLookCandidate(state, event, applied);
+    if (look !== undefined) remaining = [look, ...remaining];
     if (remaining.length === 0) return { count: 1 };
     const appliedHere = applied.slice();
     const session = replacementChoiceSession(state);
@@ -1166,15 +1232,19 @@ export function resolveDrawReplacements(
             }
             round++;
         }
-        const outcome = pick.effect.outcome;
+        const outcome = drawCandidateOutcome(pick);
+        const resizes =
+            outcome.kind === "modify-count" ||
+            outcome.kind === "multiply-count";
         // CR 121.2 — a resized draw is individual draws; a terminal replaces
         // each of them, never the resized event whole.
-        if (!isDrawCountOutcome(outcome) && count !== 1)
-            return { count, applied: appliedHere };
+        if (!resizes && count !== 1) return { count, applied: appliedHere };
         // CR 614.5 — each effect gets one opportunity per event.
         remaining = remaining.filter((c) => c !== pick);
         if (outcome.kind === "modify-count") count += outcome.delta;
         else if (outcome.kind === "multiply-count") count *= outcome.factor;
+        else if (pick.candidateClass === "draw-look")
+            return { count, drawLook: { slot: pick.slot, x: pick.x } };
         else
             return {
                 count,
@@ -1201,10 +1271,18 @@ function buildDrawReplacementOrderRequest(
         chooserId: event.drawingPlayer,
         options: choices.map((c) => ({
             id: replacementCandidateId(c),
-            label: `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`,
+            label: drawCandidateLabel(state, c),
         })),
         prompt: "You would draw a card. Choose which effect applies first.",
     };
+}
+
+/** A draw candidate's option label: its card and clause, or the armed
+ *  look's own instruction (it has no permanent to name). */
+function drawCandidateLabel(state: GameState, c: DrawCandidate): string {
+    if (c.candidateClass === "draw-look")
+        return `Next draw this turn: look at the top ${c.x} card${c.x === 1 ? "" : "s"} of your library, put all but one of them on the bottom in a random order, then draw a card.`;
+    return `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`;
 }
 
 /** CR 614.1a / 104.3c — would `playerId`'s next draw, attempted from an EMPTY
@@ -1561,10 +1639,21 @@ function carriesOwnGraveyardClause(card: CardInstanceState): boolean {
 }
 
 /** CR 616.1e — could a draw owe the drawing player a choice now? True when
- *  at least two permanents carry a draw replacement. A cheap
- *  over-approximation, like `damageReplacementChoicePossible`. */
-export function drawReplacementChoicePossible(state: GameState): boolean {
-    let carriers = 0;
+ *  at least two permanents carry a draw replacement — or one does beside an
+ *  armed draw look of `drawStepPlayerId`, the draw step's drawing player
+ *  (`armedDrawLookCandidate`). A cheap over-approximation, like
+ *  `damageReplacementChoicePossible`. */
+export function drawReplacementChoicePossible(
+    state: GameState,
+    drawStepPlayerId?: string
+): boolean {
+    let carriers =
+        drawStepPlayerId !== undefined &&
+        (state.drawLookReplacements ?? []).some(
+            (r) => r.playerId === drawStepPlayerId
+        )
+            ? 1
+            : 0;
     const playerList = state.players;
     for (let i = 0; i < playerList.length; i++) {
         const cardList = playerList[i].battlefield;
@@ -1590,6 +1679,8 @@ export function replacementCandidateId(c: ReplacementCandidate): string {
         case "replacement":
         case "draw-replacement":
             return `${c.source.id}|${c.effect.id}`;
+        case "draw-look":
+            return `drawLookReplacements|${c.slot}`;
         case "one-shot-replacement":
         case "target-prevention":
             return `${c.store}|${c.slot}`;
@@ -1739,7 +1830,7 @@ function applicableCandidates(
             !(offerOneShot && kind === "damage")
         )
             break;
-        if (c.candidateClass === "draw-replacement") continue;
+        if (isDrawCandidate(c)) continue;
         if (
             c.candidateClass === "one-shot-replacement" &&
             !loopAppliesOneShot(kind, c, offerOneShot)

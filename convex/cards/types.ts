@@ -16737,7 +16737,12 @@ export type DrawStepPlan =
     /** Deterministic win (Jace, Wielder of Mysteries): the drawing player
      *  draws nothing and `winnerId` (the replacement source's controller)
      *  wins the game. Commits inline, like `create-token`. */
-    | { kind: "win"; winnerId: string };
+    | { kind: "win"; winnerId: string }
+    /** CR 614.1a — the armed draw look at `slot` of `drawLookReplacements`
+     *  replaced the draw: look at the top `x` cards, keep one to draw. Only
+     *  the draw step's turn-based draw plans it; the draw step applies it
+     *  (a keep prompt), `commitDrawPlan` never sees it. */
+    | { kind: "look-keep"; slot: number; x: number };
 
 /** Side-effect mutators handed to a `ReplacementEffect.replace` body. Lets
  *  the effect issue follow-up actions ("draw N cards instead", "sacrifice
