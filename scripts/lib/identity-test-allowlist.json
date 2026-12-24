@@ -676,8 +676,8 @@
     },
     {
         "file": "scripts/__tests__/ladder-plan.test.ts",
-        "test": "ladder pairing registry (decision #1895 §1) > has 17 rows after the R1/R2 rungs (issue #2689), every row tagged",
-        "reason": "Pins exact row count but also checks every row declares a rung (completeness)"
+        "test": "ladder pairing registry (decision #1895 §1) > every row is tagged with a rung",
+        "reason": "Every LADDER_PAIRINGS row declares a rung (completeness census)"
     },
     {
         "file": "scripts/__tests__/ladder-plan.test.ts",
