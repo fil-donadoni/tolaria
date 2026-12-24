@@ -125,8 +125,17 @@ describe("Bug-report entry on a phone (issue #12679)", () => {
             fireEvent.click(entries()[0]);
 
             await waitFor(() => expect(dialog()).toBeTruthy());
-            // The menu is gone and the dialog outlives it.
-            if (menu) await waitFor(() => expect(entries()).toHaveLength(0));
+            // The menu closed and the dialog outlives it. Read off the
+            // trigger: an open modal hides the menu from role queries whether
+            // or not it closed.
+            if (menu)
+                await waitFor(() =>
+                    expect(
+                        screen
+                            .getByRole("button", { name: menu, hidden: true })
+                            .getAttribute("aria-expanded")
+                    ).toBe("false")
+                );
             expect(dialog()).toBeTruthy();
         }
     );
