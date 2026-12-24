@@ -117,6 +117,15 @@ export const quantityRule: Rule<QuantityIR> = subGrammar(
 export const YOUR_SPEED = "your speed";
 
 /**
+ * CR 700.4 — the noun behind "for each creature that died under your control
+ * this turn": a death the controller controlled, tokens included. A player's
+ * per-turn tally rather than a set of objects still on the battlefield, so no
+ * `CountedSetIR`; the effect site reads it as an amount.
+ */
+export const CREATURE_DIED_UNDER_YOUR_CONTROL_THIS_TURN =
+    "creature that died under your control this turn";
+
+/**
  * The SET an effect site counts (CR 107.1) — the noun phrase behind
  * "N life for each …". Two shapes, and only the two the corpus prints at a
  * life-change site: the controller's permanents a descriptor names ("for each

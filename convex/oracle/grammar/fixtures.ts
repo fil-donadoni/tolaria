@@ -44,6 +44,8 @@ const VEIL_OF_SUMMER_TEXT =
 
 const SEASON_OF_WEAVING_TEXT =
     "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Draw a card.\n{P}{P} — Choose an artifact or creature you control. Create a token that's a copy of it.\n{P}{P}{P} — Return each nonland, nontoken permanent to its owner's hand.";
+const SEASON_OF_LOSS_TEXT =
+    "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Each player sacrifices a creature of their choice.\n{P}{P} — Draw a card for each creature that died under your control this turn.\n{P}{P}{P} — Each opponent loses X life, where X is the number of creature cards in your graveyard.";
 const SEASON_OF_THE_BURROW_TEXT =
     "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Create a 1/1 white Rabbit creature token.\n{P}{P} — Exile target nonland permanent. Its controller draws a card.\n{P}{P}{P} — Return target permanent card with mana value 3 or less from your graveyard to the battlefield with an indestructible counter on it.";
 
@@ -17045,6 +17047,116 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                     to: "hand",
                                 },
                             ],
+                        },
+                    ],
+                    pawprints: 3,
+                },
+            ],
+            modeSelection: {
+                min: 1,
+                max: 5,
+                repeats: true,
+                pawprintBudget: 5,
+            },
+        },
+    },
+    // CR 700.4 — a pawprint modal spell (Season of Loss): its second mode
+    // draws one card per creature that died under the controller's control
+    // this turn, a per-turn tally the canned smoke scenario never fills (it
+    // kills nothing before resolving).
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "31b5d0ad-3a4d-4f43-b0a9-c9f7a362680f",
+            name: "Season of Loss",
+            manaCost: "{3}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText: SEASON_OF_LOSS_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Season of Loss",
+            types: ["Sorcery"],
+            manaCost: {
+                X: 3,
+                B: 2,
+            },
+            oracleText: SEASON_OF_LOSS_TEXT,
+            modes: [
+                {
+                    id: "season-of-loss-mode-1",
+                    label: "Each player sacrifices a creature of their choice",
+                    oracleText:
+                        "Each player sacrifices a creature of their choice.",
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "players",
+                            },
+                            simultaneous: true,
+                            effects: [
+                                {
+                                    op: "choice",
+                                    kind: "sacrifice-permanents",
+                                    player: {
+                                        ref: "$each",
+                                    },
+                                    zone: "battlefield",
+                                    filter: {
+                                        type: "Creature",
+                                    },
+                                    count: 1,
+                                    prompt: "Sacrifice a creature.",
+                                    bind: "$sacrifice1",
+                                },
+                                {
+                                    op: "sacrifice",
+                                    permanents: {
+                                        ref: "$sacrifice1",
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                    pawprints: 1,
+                },
+                {
+                    id: "season-of-loss-mode-2",
+                    label: "Draw a card for each creature that died under your control this turn",
+                    oracleText:
+                        "Draw a card for each creature that died under your control this turn.",
+                    effects: [
+                        {
+                            op: "draw",
+                            player: "controller",
+                            count: {
+                                creaturesDiedUnderControlThisTurn: {
+                                    of: "controller",
+                                },
+                            },
+                        },
+                    ],
+                    pawprints: 2,
+                },
+                {
+                    id: "season-of-loss-mode-3",
+                    label: "Each opponent loses X life, where X is the number of creature cards in your graveyard",
+                    oracleText:
+                        "Each opponent loses X life, where X is the number of creature cards in your graveyard.",
+                    effects: [
+                        {
+                            op: "loseLife",
+                            player: "opponent",
+                            amount: {
+                                count: {
+                                    zone: "graveyard",
+                                    controller: "controller",
+                                    filter: {
+                                        type: ["Creature"],
+                                    },
+                                },
+                            },
                         },
                     ],
                     pawprints: 3,
