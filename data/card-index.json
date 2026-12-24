@@ -32858,6 +32858,16 @@
         "source": "compiled"
     },
     {
+        "name": "End-Raze Forerunners",
+        "scryfallId": "a50d79fe-6d37-42f3-b7b0-0c3018282fa2",
+        "oracleId": "69b52907-8aff-4f2a-a391-7d1ab2669b5c",
+        "firstSet": "rna",
+        "firstPrintId": "a50d79fe-6d37-42f3-b7b0-0c3018282fa2",
+        "firstPrintSet": "rna",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Endless Cockroaches",
         "scryfallId": "0d3d18b9-ad59-435b-934b-703e10287e32",
         "oracleId": "9f31dbb1-c350-46f8-bd1d-9f23a073d2f1",
@@ -92279,6 +92289,16 @@
         "firstSet": "fem",
         "firstPrintId": "c5266aa1-e2ea-46b9-91ab-b94a7bb7e9f9",
         "firstPrintSet": "fem"
+    },
+    {
+        "name": "Season of Gathering",
+        "scryfallId": "71dd3c27-e0d5-434e-a0f3-4a95245e21c2",
+        "oracleId": "3ea060d8-449c-4a5e-8883-b45bd7707b5b",
+        "firstSet": "blb",
+        "firstPrintId": "71dd3c27-e0d5-434e-a0f3-4a95245e21c2",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Season of Loss",

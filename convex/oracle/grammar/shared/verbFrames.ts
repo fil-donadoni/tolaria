@@ -965,6 +965,19 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 608.2d + CR 205.2a + CR 701.8a — "Choose artifact or
+           * enchantment. Destroy all permanents of the chosen type.": the
+           * controller picks one of the printed card `types` as the effect
+           * applies, then every permanent of that type is destroyed. Folded
+           * from the two sentences by `assembleSentences`; `prompt` is the
+           * printed choose sentence.
+           */
+          readonly frame: "destroyAllOfChosenCardType";
+          readonly types: readonly CardType[];
+          readonly prompt: string;
+      }
+    | {
+          /**
            * CR 707.2 + CR 611.2a — "<this permanent|target X> becomes a copy
            * of <target Y>[ until end of turn]": an EXISTING permanent takes
            * the copiable values of another. The recipient is the source or an

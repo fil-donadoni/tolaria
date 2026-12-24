@@ -342,7 +342,15 @@ export type AmountIR =
      * controller's lands carry between them, read as the effect resolves.
      * A player's number rather than a set of objects, so no `CountedSetIR`.
      */
-    | { readonly kind: "domain" };
+    | { readonly kind: "domain" }
+    /**
+     * CR 208.1 — "the greatest power among creatures you control": the
+     * largest live power among the creatures of the controller's own set the
+     * descriptor names, read as the effect resolves. `set` is
+     * `numberOfSetRule`'s read of the same plural noun phrase; the lowering
+     * decides which of its clauses the value can carry.
+     */
+    | { readonly kind: "greatest-power"; readonly set: CountedSetIR };
 
 /**
  * CR 202.3 — the head noun of "<phrase> mana value": the pronoun, a card, or a
@@ -3045,6 +3053,20 @@ export type SentenceIR =
       }
     | { readonly role: "copy-chosen-permanent" }
     /**
+     * CR 608.2d + CR 205.2a — "Choose artifact or enchantment.": a pick among
+     * the printed card types, made as the effect applies, that the next
+     * sentence ("Destroy all permanents of the chosen type.",
+     * `destroy-chosen-card-type`) sweeps. The pair folds into one
+     * `destroyAllOfChosenCardType` frame; either alone is refused. `prompt` is
+     * the printed choose sentence.
+     */
+    | {
+          readonly role: "choose-card-type";
+          readonly types: readonly CardType[];
+          readonly prompt: string;
+      }
+    | { readonly role: "destroy-chosen-card-type" }
+    /**
      * CR 701.21a + CR 608.2b (issue #7206) — "Choose target <type> a player
      * controls and target <type> card in that player's graveyard.": the two
      * announced targets the next sentence ("If both targets are still legal
@@ -3621,6 +3643,11 @@ export function assembleSentences(
     let chosenOwnPermanent: Extract<
         SentenceIR,
         { role: "choose-own-permanent" }
+    > | null = null;
+    // CR 608.2d — a chosen card type waits for the sweep that reads it.
+    let chosenCardType: Extract<
+        SentenceIR,
+        { role: "choose-card-type" }
     > | null = null;
     // CR 701.21a — two chosen targets wait for the swap that acts on them.
     let chosenSwap: Extract<
@@ -4510,6 +4537,29 @@ export function assembleSentences(
                 ok: false,
                 reason: '"Create a token that\'s a copy of it" follows no chosen permanent',
             };
+        if (chosenCardType !== null) {
+            if (sentence.role !== "destroy-chosen-card-type")
+                return {
+                    ok: false,
+                    reason: "a chosen card type is not followed by the sweep it feeds",
+                };
+            effects.push({
+                frames: [
+                    {
+                        frame: "destroyAllOfChosenCardType",
+                        types: chosenCardType.types,
+                        prompt: chosenCardType.prompt,
+                    },
+                ],
+            });
+            chosenCardType = null;
+            continue;
+        }
+        if (sentence.role === "destroy-chosen-card-type")
+            return {
+                ok: false,
+                reason: '"Destroy all permanents of the chosen type" follows no chosen card type',
+            };
         if (chosenWatched !== null) {
             if (sentence.role !== "dies-return-next-end-step")
                 return {
@@ -4668,6 +4718,20 @@ export function assembleSentences(
                     reason: "a chosen permanent follows an unfinished sentence run",
                 };
             chosenOwnPermanent = sentence;
+            continue;
+        }
+        if (sentence.role === "choose-card-type") {
+            if (
+                window !== null ||
+                awaitingColorChoice ||
+                restrictions.length > 0 ||
+                coinFlip.length > 0
+            )
+                return {
+                    ok: false,
+                    reason: "a chosen card type follows an unfinished sentence run",
+                };
+            chosenCardType = sentence;
             continue;
         }
         if (sentence.role === "creature-damage-lock") {
@@ -5934,6 +5998,11 @@ export function assembleSentences(
         return {
             ok: false,
             reason: "a chosen permanent is not followed by the copy it feeds",
+        };
+    if (chosenCardType !== null)
+        return {
+            ok: false,
+            reason: "a chosen card type is not followed by the sweep it feeds",
         };
     if (chosenSwap !== null)
         return {
@@ -7641,6 +7710,9 @@ const DRAW_PLAYER = /^(.+) draws (\S+) cards?$/;
 const TARGET_PLAYER_MAY_DRAW = /^(.+) may draw (\S+) (cards?)$/;
 /** CR 121.1 + CR 107.1 — "Draw cards equal to the number of <set>". */
 const DRAW_EQUAL_COUNT = /^Draw cards equal to (the number of .+)$/;
+/** CR 121.1 + CR 208.1 — "Draw cards equal to the greatest power among <set>". */
+const DRAW_EQUAL_GREATEST_POWER =
+    /^Draw cards equal to the greatest power among (.+)$/;
 /** CR 121.1 + CR 107.1 — "Draw N card(s) for each <set>", whole. */
 const DRAW_FOR_EACH = /^Draw (\S+) (cards?) for each (.+)$/;
 const LIFE = /^(.+) (gain|gains|lose|loses) (\S+|that much) life$/;
@@ -8219,6 +8291,10 @@ const CHOOSE_GRAVEYARD_CARD = /^Choose (target .+ card in your graveyard)$/;
 const CHOOSE_OWN_PERMANENT = /^Choose (an? .+ you control)$/;
 /** CR 707.2 — the copy of the permanent the choose sentence picked. */
 const COPY_CHOSEN_PERMANENT = "Create a token that's a copy of it";
+/** CR 205.2a — "Choose artifact or enchantment": bare card-type words, no article. */
+const CHOOSE_CARD_TYPE = /^Choose ([a-z]+(?:, [a-z]+)*,? or [a-z]+)$/;
+/** CR 701.8a — the sweep reading the card type the sentence before chose. */
+const DESTROY_ALL_OF_CHOSEN_TYPE = "Destroy all permanents of the chosen type";
 /**
  * CR 701.21a + CR 608.2b (issue #7206) — the announcing half of a swap:
  * "Choose target <type> a player controls and target <type> card in that
@@ -9382,6 +9458,26 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             });
         if (span === COPY_CHOSEN_PERMANENT)
             return ok({ role: "copy-chosen-permanent" as const });
+
+        // CR 608.2d + CR 205.2a — "Choose artifact or enchantment." and its
+        // "Destroy all permanents of the chosen type." (the roles' doc
+        // comments). A word that is not a permanent card type is refused.
+        const chosenType = span.match(CHOOSE_CARD_TYPE);
+        if (chosenType !== null) {
+            const types = permanentCardTypeList(chosenType[1]!);
+            if (types === null)
+                return fail(
+                    `"${chosenType[1]}" is not a list of permanent card types`,
+                    span
+                );
+            return ok({
+                role: "choose-card-type" as const,
+                types,
+                prompt: span,
+            });
+        }
+        if (span === DESTROY_ALL_OF_CHOSEN_TYPE)
+            return ok({ role: "destroy-chosen-card-type" as const });
 
         // CR 701.21a + CR 608.2b + CR 400.7 (issue #7206) — "Choose target
         // <type> a player controls and target <type> card in that player's
@@ -12299,6 +12395,31 @@ function effectSentence(
             player: { kind: "you" as const },
             count: { kind: "fixed" as const, value: count },
             additional: true as const,
+        } satisfies EffectSentenceIR);
+    }
+    // CR 208.1 — the greatest power among the controller's own creatures. The
+    // noun phrase is the counted set's ("creatures you control"), and only a
+    // creature set has power to read.
+    const drawGreatest = span.match(DRAW_EQUAL_GREATEST_POWER);
+    if (drawGreatest !== null) {
+        const set = numberOfSetRule.run(
+            `the number of ${drawGreatest[1]!}`,
+            ctx
+        );
+        if (!set.ok) return set;
+        if (
+            set.value.kind !== "permanents" ||
+            set.value.wholeBoard === true ||
+            set.value.descriptor.types?.join() !== "Creature"
+        )
+            return fail(
+                "a greatest power is read over the controller's own creatures only",
+                span
+            );
+        return ok({
+            kind: "draw" as const,
+            player: { kind: "you" as const },
+            count: { kind: "greatest-power" as const, set: set.value },
         } satisfies EffectSentenceIR);
     }
     const drawCount = span.match(DRAW_EQUAL_COUNT);

@@ -1443,6 +1443,28 @@ function resolveValue(
         if (playerId === undefined) return undefined;
         return ctx.getOpponentsAttackedThisCombat(playerId);
     }
+    // greatestPower (CR 208.1) — the largest live power among the creatures
+    // a PLAYER controls that `filter` matches; only creatures, whatever the
+    // filter says (CR 208.3: a noncreature has no power). None reads 0; an
+    // unresolvable `of` is undefined (CR 608.2b).
+    if ("greatestPower" in value) {
+        const playerId = resolvePlayerRef(ctx, value.greatestPower.of);
+        if (playerId === undefined) return undefined;
+        const filter = toPermanentFilter(ctx, value.greatestPower.filter);
+        if (filter === UNMATCHABLE_FILTER) return 0;
+        const creatures = new Set(
+            ctx.getBattlefieldIds(playerId, { types: ["Creature"] })
+        );
+        let greatest: number | undefined;
+        const ids = ctx.getBattlefieldIds(playerId, filter);
+        for (let i = 0; i < ids.length; i++) {
+            const id = ids[i]!;
+            if (!creatures.has(id)) continue;
+            const power = ctx.getPower({ type: "permanent", id });
+            if (greatest === undefined || power > greatest) greatest = power;
+        }
+        return greatest ?? 0;
+    }
     // speed (CR 702.179f) — a thin skin over the player's speed, 0 when the
     // player has none. `of` resolves through the SAME resolvePlayerRef path;
     // undefined when it cannot be resolved (CR 608.2b).

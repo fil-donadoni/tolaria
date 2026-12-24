@@ -35,6 +35,7 @@ import {
 import type { CardDefinition } from "../../cards/types";
 import { applyPendingChoiceSubmit } from "../../gre/pendingChoiceSubmit";
 import { getPlayer, resolveTopOfStack } from "../../gre/state";
+import type { GameState } from "../../gre/state";
 import { compileCard } from "../compile";
 import { roundTripCard } from "../gold";
 import { sortKeys } from "../gates";
@@ -682,5 +683,280 @@ describe("pawprint mode bodies (issue #11200) — died under your control this t
             "Draw a card for each nontoken creature that died under your control this turn.",
         ])
             expect(refused(text)).toBe("unparsed");
+    });
+});
+
+// CR 608.2d + CR 608.2c — Season of Gathering's three mode bodies: the
+// untargeted own-creature pick whose "It" in the NEXT sentence names the picked
+// creature (the grant rides the same `forEach` over the pick); "Choose artifact
+// or enchantment." read by the sweep after it as "the chosen type" (one
+// `optionChoice` mode per printed card type, CR 205.2a); and "the greatest
+// power among creatures you control" (CR 208.1), the `greatestPower` value.
+const SEASON_OF_GATHERING_TEXT =
+    "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Put a +1/+1 counter on a creature you control. It gains vigilance and trample until end of turn.\n{P}{P} — Choose artifact or enchantment. Destroy all permanents of the chosen type.\n{P}{P}{P} — Draw cards equal to the greatest power among creatures you control.";
+
+const COUNTER_ON_CHOSEN_CREATURE_THEN_GRANT = [
+    {
+        op: "choice",
+        kind: "choose-permanents",
+        player: "controller",
+        zone: "battlefield",
+        filter: { type: "Creature" },
+        count: 1,
+        prompt: "Put a +1/+1 counter on a creature you control.",
+        bind: "$chosen1",
+    },
+    {
+        op: "forEach",
+        select: { set: "bound", ref: "$chosen1" },
+        effects: [
+            {
+                op: "counters",
+                action: "add",
+                counter: "+1/+1",
+                target: { ref: "$each" },
+                count: 1,
+            },
+            {
+                op: "grantAbility",
+                target: { ref: "$each" },
+                ability: "vigilance",
+                duration: { phase: "end-of-turn" },
+            },
+            {
+                op: "grantAbility",
+                target: { ref: "$each" },
+                ability: "trample",
+                duration: { phase: "end-of-turn" },
+            },
+        ],
+    },
+];
+
+const destroyAllOfType = (type: string) => ({
+    id: type,
+    label: type,
+    effects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type },
+            },
+            effects: [{ op: "destroy", target: { ref: "$each" } }],
+        },
+    ],
+});
+
+const DRAW_GREATEST_POWER = {
+    op: "draw",
+    player: "controller",
+    count: {
+        greatestPower: { of: "controller", filter: { type: ["Creature"] } },
+    },
+};
+
+describe("pawprint mode bodies (issue #14316) — Season of Gathering", () => {
+    const refused = (text: string) => compileCard(sorcery("Probe", text)).state;
+    const effectsOf = (name: string, text: string) => {
+        const outcome = compileCard(sorcery(name, text));
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        return outcome.definition.effects;
+    };
+
+    it("Season of Gathering compiles whole to its golden and reaches ready", () => {
+        const fixture = GOLDEN_FIXTURES.find(
+            (row) => row.card.name === "Season of Gathering"
+        )!;
+        expect(fixture.card.oracleText).toBe(SEASON_OF_GATHERING_TEXT);
+        const outcome = compileCard(fixture.card);
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.state).toBe("ready");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys(fixture.expected)
+        );
+        const [pick, sweep, draw] = outcome.definition.modes!;
+        expect(pick!.effects).toEqual(COUNTER_ON_CHOSEN_CREATURE_THEN_GRANT);
+        expect(sweep!.effects).toEqual([
+            {
+                op: "optionChoice",
+                prompt: "Choose artifact or enchantment (Season of Gathering).",
+                modes: [
+                    destroyAllOfType("Artifact"),
+                    destroyAllOfType("Enchantment"),
+                ],
+            },
+        ]);
+        expect(draw!.effects).toEqual([DRAW_GREATEST_POWER]);
+    });
+
+    it("Kayla's Command's mode: \"It\" after the own-creature pick names the picked creature", () => {
+        const effects = effectsOf(
+            "Probe",
+            "Put a +1/+1 counter on a creature you control. It gains double strike until end of turn."
+        );
+        expect(effects).toEqual([
+            COUNTER_ON_CHOSEN_CREATURE_THEN_GRANT[0],
+            {
+                op: "forEach",
+                select: { set: "bound", ref: "$chosen1" },
+                effects: [
+                    COUNTER_ON_CHOSEN_CREATURE_THEN_GRANT[1]!.effects![0],
+                    {
+                        op: "grantAbility",
+                        target: { ref: "$each" },
+                        ability: "double strike",
+                        duration: { phase: "end-of-turn" },
+                    },
+                ],
+            },
+        ]);
+    });
+
+    it('Garruk, Primal Hunter: "Draw cards equal to the greatest power among creatures you control"', () => {
+        expect(
+            effectsOf(
+                "Probe",
+                "Draw cards equal to the greatest power among creatures you control."
+            )
+        ).toEqual([DRAW_GREATEST_POWER]);
+    });
+
+    it("refuses the neighbours: no pick before It, a choice with no sweep, a sweep with no choice, another player's creatures", () => {
+        for (const text of [
+            // "It" with no antecedent at all.
+            "It gains vigilance until end of turn.",
+            // A pick of several: "It" names no one object.
+            "Put a +1/+1 counter on each creature you control. It gains vigilance until end of turn.",
+            // An intervening sentence: the pick is no longer the antecedent.
+            "Put a +1/+1 counter on a creature you control. Draw a card. It gains vigilance until end of turn.",
+            "Choose artifact or enchantment.",
+            "Destroy all permanents of the chosen type.",
+            "Choose artifact or enchantment. Draw a card.",
+            "Choose artifact or banana. Destroy all permanents of the chosen type.",
+            "Draw cards equal to the greatest power among creatures target opponent controls.",
+            "Draw cards equal to the greatest toughness among creatures you control.",
+            "Draw cards equal to the greatest power among creature cards in your graveyard.",
+        ])
+            expect(refused(text), text).toBe("unparsed");
+    });
+});
+
+describe("pawprint mode bodies (issue #14316) — the picked creature and the chosen type resolve", () => {
+    const BEAR = "t14316-bear";
+    const RELIC = "t14316-relic";
+    const AURA = "t14316-aura";
+    registerTokenDefinition({
+        id: BEAR,
+        name: BEAR,
+        rarity: "common",
+        manaCost: { G: 2 },
+        types: ["Creature"],
+        subtypes: ["Bear"],
+        power: 2,
+        toughness: 2,
+    });
+    registerTokenDefinition({
+        id: RELIC,
+        name: RELIC,
+        rarity: "common",
+        manaCost: { X: 1 },
+        types: ["Artifact"],
+    });
+    registerTokenDefinition({
+        id: AURA,
+        name: AURA,
+        rarity: "common",
+        manaCost: { W: 1 },
+        types: ["Enchantment"],
+    });
+
+    function compiledMode(index: number) {
+        const outcome = compileCard(
+            sorcery("Season of Gathering", SEASON_OF_GATHERING_TEXT)
+        );
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        return outcome.definition.modes![index]!.effects;
+    }
+
+    function cast(effects: unknown, run: (state: GameState) => void) {
+        const spell = {
+            id: "t14316-spell",
+            name: "t14316-spell",
+            rarity: "common",
+            manaCost: { G: 1 },
+            types: ["Sorcery"],
+            effects,
+        } as unknown as CardDefinition;
+        withTemporaryDefinition(spell, () => {
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        battlefield: [
+                            makeInstance(BEAR, { id: "bear" }),
+                            makeInstance(BEAR, { id: "other-bear" }),
+                            makeInstance(RELIC, { id: "relic" }),
+                        ],
+                    }),
+                    makePlayer("p2", {
+                        battlefield: [
+                            makeInstance(AURA, {
+                                id: "aura",
+                                controllerId: "p2",
+                                ownerId: "p2",
+                            }),
+                            makeInstance(RELIC, {
+                                id: "their-relic",
+                                controllerId: "p2",
+                                ownerId: "p2",
+                            }),
+                        ],
+                    }),
+                ],
+            });
+            pushSpell(state, spell.id, "p1");
+            expect(resolveTopOfStack(state)).toBeNull();
+            run(state);
+        });
+    }
+
+    function submit(state: GameState, cardInstanceIds: string[]) {
+        const head = state.pendingChoices![0]!;
+        applyPendingChoiceSubmit(state, {
+            playerId: "p1",
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds,
+        });
+    }
+
+    it("the counter and both keywords land on the picked creature only (CR 608.2c)", () => {
+        cast(compiledMode(0), (state) => {
+            submit(state, ["bear"]);
+            const battlefield = getPlayer(state, "p1").battlefield;
+            const picked = battlefield.find((c) => c.id === "bear")!;
+            const other = battlefield.find((c) => c.id === "other-bear")!;
+            expect(picked.counters?.["+1/+1"]).toBe(1);
+            expect(picked.staticAbilities).toEqual(
+                expect.arrayContaining(["vigilance", "trample"])
+            );
+            expect(other.counters?.["+1/+1"]).toBeUndefined();
+            expect(other.staticAbilities).not.toContain("vigilance");
+            expect(other.staticAbilities).not.toContain("trample");
+        });
+    });
+
+    it("destroys every permanent of the chosen type, on both sides, and nothing else (CR 205.2a)", () => {
+        cast(compiledMode(1), (state) => {
+            submit(state, ["Artifact"]);
+            const ids = (p: string) =>
+                getPlayer(state, p).battlefield.map((c) => c.id);
+            expect(ids("p1")).toEqual(["bear", "other-bear"]);
+            expect(ids("p2")).toEqual(["aura"]);
+        });
     });
 });
