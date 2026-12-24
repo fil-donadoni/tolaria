@@ -58288,6 +58288,14 @@
         "source": "compiled"
     },
     {
+        "name": "Kitnap",
+        "scryfallId": "085be5d1-fd85-46d1-ad39-a8aa75a06a96",
+        "oracleId": "a1bd1e83-40ac-449f-838c-ef308f275a5d",
+        "firstSet": "blb",
+        "firstPrintId": "085be5d1-fd85-46d1-ad39-a8aa75a06a96",
+        "firstPrintSet": "blb"
+    },
+    {
         "name": "Kitsune Diviner",
         "scryfallId": "c50fb007-d1fd-4b61-91c3-4863e40472ed",
         "oracleId": "2281ab3f-fad7-4b42-9621-5c35fec4c0f6",
@@ -79451,6 +79459,14 @@
         "firstSet": "ice",
         "firstPrintId": "e040be83-3fb5-4da5-ba7a-4923b8854b74",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Portent of Calamity",
+        "scryfallId": "8599e2dd-9164-4da3-814f-adccef3b9497",
+        "oracleId": "0d49187a-1c37-4c3a-afc2-fac2bbc6b29a",
+        "firstSet": "blb",
+        "firstPrintId": "8599e2dd-9164-4da3-814f-adccef3b9497",
+        "firstPrintSet": "blb"
     },
     {
         "name": "Postmortem Lunge",
