@@ -50846,6 +50846,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hoarder's Overflow",
+        "scryfallId": "c2ed5079-07b4-4575-a2c8-5f0cbff888c3",
+        "oracleId": "75f7d9c7-5d52-4bfe-a730-62fef187b8b8",
+        "firstSet": "blb",
+        "firstPrintId": "c2ed5079-07b4-4575-a2c8-5f0cbff888c3",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hoarding Recluse",
         "scryfallId": "6559afec-6bb8-4501-8805-4eb108443048",
         "oracleId": "5fc09704-56cf-4e47-bd96-27ac34434941",
@@ -85322,6 +85332,16 @@
         "firstPrintId": "68ea14a6-539a-47eb-9147-a310be7b63fe",
         "firstPrintSet": "ody",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Repel Calamity",
+        "scryfallId": "d068192a-6270-4981-819d-4945fa4a2b83",
+        "oracleId": "ba58f508-8036-496c-8a2f-c1e410165e93",
+        "firstSet": "blb",
+        "firstPrintId": "d068192a-6270-4981-819d-4945fa4a2b83",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
