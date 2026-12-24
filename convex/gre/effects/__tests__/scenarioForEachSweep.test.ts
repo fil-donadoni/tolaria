@@ -1265,3 +1265,45 @@ describe("a damage sweep whose amount counts the battlefield (CR 608.2h)", () =>
         expect(failures(plan)).not.toEqual([]);
     });
 });
+
+// CR 400.7 + CR 122.1 — "Put a +1/+1 counter on each Frog, Rabbit, Raccoon, or
+// Squirrel you control that entered the battlefield this turn": the sweep's
+// `enteredThisTurn` clause is seeded, members stamped as entered on the
+// scenario's turn and one bystander that was not.
+describe("a sweep over permanents that entered this turn (CR 400.7)", () => {
+    const COUNTER = {
+        op: "counters",
+        action: "add",
+        counter: "+1/+1",
+        target: { ref: "$each" },
+        count: 1,
+    };
+    const ENTERED = {
+        type: "Creature",
+        subtype: ["Frog", "Rabbit"],
+        enteredThisTurn: true,
+    } as EffectCardFilter;
+    const effects = [sweep(COUNTER, ENTERED, { controller: "controller" })];
+
+    it("plans a run, and the board it seeds mispredicts a no-op", () => {
+        const plan = runPlan(effects);
+        expect(failures(plan)).not.toEqual([]);
+    });
+
+    it("holds once the real selector resolves", () => {
+        const plan = runPlan(effects);
+        resolveSpell(plan, effects);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    it("a selector that drops the entry clause breaks the plan", () => {
+        const plan = runPlan(effects);
+        const { enteredThisTurn: _dropped, ...wider } = ENTERED;
+        resolveSpell(plan, [
+            sweep(COUNTER, wider as EffectCardFilter, {
+                controller: "controller",
+            }),
+        ]);
+        expect(failures(plan)).not.toEqual([]);
+    });
+});
