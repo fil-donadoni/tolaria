@@ -2953,6 +2953,12 @@ function isPickCategoryList(value: unknown): boolean {
     });
 }
 
+/** The `keepTo` of a `revealAndCategorize` Op — where the kept cards land:
+ *  `"hand"` (Atraxa, the default) or `"exile"` (Portent of Calamity). */
+function isCategorizedKeepTo(value: unknown): boolean {
+    return value === "hand" || value === "exile";
+}
+
 /** The `zone` of a `chooseCategorized` Op (issue #1945) — the already-visible
  *  domain to choose from: the chooser's own hand or own battlefield. Distinct
  *  from `isChoiceZone` (which also allows library/graveyard/exile — zones a
@@ -7144,6 +7150,10 @@ const OP_SCHEMAS: OpSchemaTable = {
             randomBottom: isBoolean,
             reveal: isRevealScope,
             prompt: isNonEmptyString,
+            // Portent of Calamity — the kept cards go to exile, and a PICKS
+            // binding names them for the clauses that follow.
+            keepTo: isCategorizedKeepTo,
+            bind: bindingDeclaration("picks"),
         },
     },
     // CR 601.2b / 701.9 (issue #1945) — per-category choice from an
@@ -10008,7 +10018,11 @@ function checkOpListRefs(
     declared: Map<string, BindingKind>,
     eventScope: EventScope,
     removed: RemovedTargets,
-    iterationCarry?: Map<string, BindingKind>
+    iterationCarry?: Map<string, BindingKind>,
+    inheritedPublicZones?: {
+        owners: ReadonlyMap<string, string>;
+        zones: ReadonlyMap<string, "graveyard" | "exile">;
+    }
 ): void {
     // CR 701.20a (issue #3205) — the binding names a PRECEDING `reveal` Op in
     // THIS op list showed to all players. It is what makes a
@@ -10045,14 +10059,23 @@ function checkOpListRefs(
     // picks binding this pass never saw (a `nameCard` bind stores a card NAME,
     // not an instance id, and is family-indistinguishable) can never be a
     // candidate source. Same list scoping as `revealedBindings` above.
-    const publicZoneBindings = new Map<string, string>();
+    // An `if` branch INHERITS the enclosing list's sets (a clone): unlike a
+    // reveal, a public-zone set is a fact about where the bound cards ARE —
+    // a binding the enclosing Op never captured is empty at runtime and the
+    // pick finds nothing (Portent of Calamity: "if you exiled four or more
+    // cards this way, you may cast a spell from among the exiled cards").
+    const publicZoneBindings = new Map<string, string>(
+        inheritedPublicZones?.owners
+    );
     // Which public ZONE a `publicZoneBindings` set sits in, recorded only
     // where the destination is certain: an exile set read by a graveyard
     // pick intersects with nothing (the zone-owner mismatch's silent
     // half-effect). A move INTO a graveyard is not recorded — a CR 614.1a
     // replacement can send it to exile instead (a mill read by an exile pick
     // stays legal).
-    const publicZoneBindingZones = new Map<string, "graveyard" | "exile">();
+    const publicZoneBindingZones = new Map<string, "graveyard" | "exile">(
+        inheritedPublicZones?.zones
+    );
     // CR 402.3 / 701.20a (issue #2150) — whose HAND this list has already
     // revealed, serialized exactly as `revealedBindings` serializes a reveal's
     // player ref. A filtered hand `count` reads characteristics of cards in a
@@ -10362,7 +10385,11 @@ function checkOpListRefs(
                         branchScope,
                         eventScope,
                         branchRemoved,
-                        iterationCarry
+                        iterationCarry,
+                        {
+                            owners: publicZoneBindings,
+                            zones: publicZoneBindingZones,
+                        }
                     );
                     nestedRemovals.push(branchRemoved);
                     // A branch bind inside a `forEach` body is one more
@@ -10727,6 +10754,21 @@ function checkOpListRefs(
                 JSON.stringify(entry.player ?? null)
             );
             publicZoneBindingZones.set(entry.bindAll, "exile");
+        }
+        // CR 400.2 — `revealAndCategorize { keepTo: "exile", bind }` puts the
+        // kept cards in the player's exile, an open zone: its `bind` is a
+        // public-zone set ("cast a spell from among the exiled cards").
+        if (
+            entry.op === "revealAndCategorize" &&
+            entry.keepTo === "exile" &&
+            typeof entry.bind === "string" &&
+            newlyDeclared.has(entry.bind)
+        ) {
+            publicZoneBindings.set(
+                entry.bind,
+                JSON.stringify(entry.player ?? null)
+            );
+            publicZoneBindingZones.set(entry.bind, "exile");
         }
         // CR 400.2 — a `moveZone` of a bound picks set into a graveyard or
         // exile makes THAT binding a public-zone set: the cards it names now

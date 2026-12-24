@@ -22440,6 +22440,16 @@ export type EffectOp =
           reveal?: "window" | "kept";
           /** Optional prompt header on the pick. */
           prompt?: string;
+          /** Where the KEPT cards go — `"hand"` (default, Atraxa) or
+           *  `"exile"` (Portent of Calamity: "you may exile a card of that
+           *  type from among them"). Orthogonal to `destination`, which only
+           *  ever names where the UNKEPT cards go. */
+          keepTo?: "hand" | "exile";
+          /** A PICKS binding of the kept card ids (set only when at least one
+           *  card was kept), so a later Op reads "the cards exiled this way":
+           *  `setSize` for the count, `choice`/`castDuringResolution`/`moveZone`
+           *  for the cards themselves. */
+          bind?: string;
       }
     /** CR 601.2b / 701.9 (issue #1945) — per-category choice from an
      *  ALREADY-VISIBLE set: the chooser's own hand or own battlefield, unlike
