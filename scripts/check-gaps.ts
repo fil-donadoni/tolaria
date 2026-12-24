@@ -31,7 +31,7 @@
  *
  * Every Bot Gap key an UNPLAYABLE card of the active Target carries
  * (`inScopeBotGapKeys` over `unplayableActiveIds` — the scope `gaps:sync`
- * creates issues by, issue #14056) must have its `bot` claim row with an issue
+ * creates issues by) must have its `bot` claim row with an issue
  * number. Not shrink-only — the sweep's verdicts move with the Bot — just
  * filed. A key no such card carries is reported in the lockfile's table and
  * owed nothing here.

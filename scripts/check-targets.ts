@@ -16,7 +16,7 @@
  *   - a registry without ONE active Target (`activeTargetReds`).
  *
  * Only an UNPLAYABLE card (neither `ready` nor hand-written) is asked for a
- * claim — the scope `gaps:sync` creates issues by (issue #14056). So of the
+ * claim — the scope `gaps:sync` creates issues by. So of the
  * two marker reds, only the `ready` one reds; a hand-written card whose gap
  * climbed to the floor is reported migrable and no more.
  *
