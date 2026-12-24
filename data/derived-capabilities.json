@@ -1,9 +1,9 @@
 {
-  "cardsRead": 13083,
+  "cardsRead": 13087,
   "rules": [
-    {"rule":"in-graveyard.any.enabler","fires":2219,"unread":57},
-    {"rule":"in-graveyard.land.enabler","fires":1126,"unread":57},
-    {"rule":"in-graveyard.creature.enabler","fires":1475,"unread":57},
+    {"rule":"in-graveyard.any.enabler","fires":2223,"unread":57},
+    {"rule":"in-graveyard.land.enabler","fires":1130,"unread":57},
+    {"rule":"in-graveyard.creature.enabler","fires":1479,"unread":57},
     {"rule":"in-graveyard.any.payoff","fires":331,"unread":92},
     {"rule":"in-graveyard.land.payoff","fires":43,"unread":92},
     {"rule":"in-graveyard.creature.payoff","fires":203,"unread":92},
@@ -43,7 +43,7 @@
     {"rule":"spells-cast.payoff","fires":144,"unread":0},
     {"rule":"artifact-count.enabler","fires":1490,"unread":0},
     {"rule":"artifact-count.payoff","fires":44,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":2741,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":2744,"unread":0},
     {"rule":"cheap-spell.payoff","fires":202,"unread":0},
     {"rule":"go-wide.enabler","fires":663,"unread":33},
     {"rule":"go-wide.payoff","fires":367,"unread":0},
@@ -64,7 +64,7 @@
     {"rule":"ramp.hate","fires":259,"unread":10},
     {"rule":"go-wide.hate","fires":256,"unread":21},
     {"rule":"mass-removal.hate","fires":26,"unread":7},
-    {"rule":"aggro.hate","fires":1180,"unread":35}
+    {"rule":"aggro.hate","fires":1182,"unread":35}
   ],
   "cards": [
     {"id":"e882c9f9-bf30-46b6-bedc-379d2c80e5cb","name":"+2 Mace","enabler":["artifact-count"],"payoff":[]},
@@ -7437,6 +7437,7 @@
     {"id":"ff0bc30f-9d20-458e-808f-bdc2825905a5","name":"Pia, Aether Ascetic","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","discard"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters"]},
     {"id":"dd3faaf4-45ca-4714-8dbe-37102ec131cf","name":"Pia, Determined Rebuilder","enabler":["go-wide","sacrifice-fodder"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters","artifact-count"]},
     {"id":"ddfbfc4f-eeea-4b49-92c2-3060e2cef830","name":"Picard, Steadfast Captain","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters","trigger.attacks","ramp"]},
+    {"id":"5ebac73a-1ecf-4e6d-87b1-ea560bfeb064","name":"Picklock Prankster","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature"],"payoff":[]},
     {"id":"88b449a5-634f-47b1-a757-86a6849f6777","name":"Pierce Strider","enabler":["artifact-count","direct-damage"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.artifact-from-hand","cheat.artifact-from-library","cheat.artifact-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters","ramp"]},
     {"id":"df491512-ba8a-4ba5-ad42-338190201170","name":"Pierce the Sky","enabler":["cheap-spell","removal.creature"],"payoff":[]},
     {"id":"54cc4e2b-1497-4788-afb4-9e42b7683b5a","name":"Piercing Light","enabler":["cheap-spell","removal.creature"],"payoff":[]},
@@ -7932,6 +7933,7 @@
     {"id":"f24c90c8-ed04-4b4e-8b19-c7d07a90c6b8","name":"Raphael, Tough Turtle","enabler":["direct-damage"],"payoff":[]},
     {"id":"1678d911-1456-4631-a2f4-d7de4906644b","name":"Rapid Decay","enabler":["in-graveyard.any","discard","cheap-spell"],"payoff":[],"hate":["in-graveyard.any","in-graveyard.land","in-graveyard.creature"]},
     {"id":"e26e7c9c-e6de-47f4-8394-7e853408f84c","name":"Rapid Fire","enabler":["cheap-spell"],"payoff":["ramp"]},
+    {"id":"d739e636-681e-4423-84e3-91efd02b2c94","name":"Rapid Rescue","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","cheap-spell"],"payoff":[],"hate":["aggro"]},
     {"id":"113b8366-e6d0-423e-af4b-52c1e08ed446","name":"Rappelling Scouts","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
     {"id":"2d37fc42-0a7c-46b3-9270-333d370e479f","name":"Raptor Companion","enabler":["aggro"],"payoff":[]},
     {"id":"8093e88d-fd3c-43d3-a025-9ebb9f02a84f","name":"Raptor Hatchling","enabler":["go-wide","sacrifice-fodder"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
@@ -8802,6 +8804,7 @@
     {"id":"e900c1eb-968b-4046-b824-c167a7a5b682","name":"Sedgemoor Witch","enabler":["go-wide","sacrifice-fodder","aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","cheap-spell"]},
     {"id":"7fbbc5d7-86d0-4e09-b37c-e40eb88f3f33","name":"Sedraxis Alchemist","enabler":["removal.permanent"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters"]},
     {"id":"c6ca8f2a-ee0e-4708-97d8-c1836d824d4e","name":"Sedraxis Specter","enabler":["aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","direct-damage"]},
+    {"id":"084a8b94-0c5d-41e0-88e4-fe91ab92c09d","name":"Seed of Hope","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","cheap-spell"],"payoff":[],"hate":["aggro"]},
     {"id":"a0ae8525-ce10-40bd-8980-a05fb81a0fac","name":"Seedcradle Witch","enabler":["aggro"],"payoff":[]},
     {"id":"d21c3e41-0636-49a3-8c9c-384c5e5c9c3e","name":"Seedglaive Mentor","enabler":["aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"eca605c0-6270-4238-bb77-0bbfd7568807","name":"Seedguide Ash","enabler":["land-enters","ramp"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.dies","ramp"]},
@@ -11596,6 +11599,7 @@
     {"id":"7719d043-5827-4479-825b-23d9e979ead7","name":"Wash Out","enabler":["cheap-spell","removal.permanent","mass-removal"],"payoff":["ramp"],"hate":["go-wide","aggro"]},
     {"id":"ac48a4ff-433b-4fd0-b0d1-43b188ee81b6","name":"Wasp Lancer","enabler":["aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"78e859c2-3457-4c4c-9b1c-0db647dcf259","name":"Waste Away","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","discard","cheap-spell","removal.creature"],"payoff":["ramp"]},
+    {"id":"00a0c819-36d1-442b-bec5-e6df58a122c0","name":"Wasteful Harvest","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","cheap-spell"],"payoff":[]},
     {"id":"99ff731b-8399-40c8-b539-ba6ba5783771","name":"Wasteland","enabler":["in-graveyard.any","in-graveyard.land","removal.land"],"payoff":[],"hate":["ramp"]},
     {"id":"2bab1782-498c-40fc-bf2e-5c991d0c3501","name":"Wasteland Scorpion","enabler":["in-graveyard.any","in-graveyard.creature","discard"],"payoff":[]},
     {"id":"e4a5b2b8-3890-485f-8731-8f178a2da3d7","name":"Wasteland Viper","enabler":["in-graveyard.any","in-graveyard.creature","discard","aggro"],"payoff":[]},
