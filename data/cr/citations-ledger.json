@@ -4974,6 +4974,7 @@
         {"id":"202.2","line":"// omitted below, derived from the pips (CR 202.2). 11 shipped free (Sterling","sites":1,"status":"baseline"},
         {"id":"400.7","line":"// CR 608.2h / 400.7 (issue #2384) — persist an in-script snapshot binding","sites":2,"status":"baseline"},
         {"id":"608.2","line":"// CR 120.3a / 119.3 / 700.4 / 508.1a / 608.2 (issue #3453) — the GAME-level","sites":1,"status":"baseline"},
+        {"id":"400.7","line":"// CR 400.7 — \"each <creature> that entered this turn\": a put on a sweep,","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
         {"id":"702.5d","line":"[\"Enchant opponent\", \"a player, CR 702.5d\"],","sites":1,"status":"confirmed","ruleHash":"6305801b7adb5cf1"},
         {"id":"614","line":"// CR 614 / issue #735 — Zur's Weirding pay-choice: same yes-no Pay/Skip UI","sites":1,"status":"baseline"},
         {"id":"511.3","line":"// so the second combat never sees combat #1's attackers (CR 511.3).","sites":1,"status":"baseline"},
