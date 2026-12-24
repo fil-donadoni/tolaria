@@ -194,6 +194,7 @@ export const ACTIVATION_KEY_CENSUS: Record<keyof PendingActivation, ParkClass> =
         abilityId: "non-park",
         manaCost: "non-park",
         tappedLandIds: "non-park",
+        forage: "non-park",
         keepPriority: "non-park",
         /** CR 113.6 — where the source lives; a lookup hint, not a decision. */
         fromGraveyard: "non-park",

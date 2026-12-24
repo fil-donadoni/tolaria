@@ -28,6 +28,7 @@ import type {
 import { matchesPermanentFilter } from "../cards/filters";
 import type { PlayerState } from "./state/declarations";
 import { STATIC_EFFECT_CTX } from "./layers";
+import { normalizeManaCost } from "./state";
 import { canPayHandCost, matchingHandCardsForAltCost } from "./alternativeCost";
 
 /** CR 601.2b — flatten the caster's chosen `oneOf` leg onto the declared spec,
@@ -70,6 +71,10 @@ export function resolveAdditionalCosts(
         delete flat.sacrificeFilterCount;
     }
     if (leg.exileFilter !== undefined) flat.exileFilter = leg.exileFilter;
+    if (leg.exileFromGraveyard !== undefined)
+        flat.exileFromGraveyard = leg.exileFromGraveyard;
+    if (leg.forage !== undefined) flat.forage = leg.forage;
+    if (leg.mana !== undefined) flat.mana = leg.mana;
     return flat;
 }
 
@@ -100,6 +105,22 @@ export function additionalCostLifePayment(
     return (spec.payXLife === true ? (chosenX ?? 0) : 0) + (spec.payLife ?? 0);
 }
 
+/** CR 601.2f — the MANA an additional-cost leg adds to the total ("forage or
+ *  pay {B}"), folded in place. Takes the ALREADY-FLATTENED spec; the one seam
+ *  every pricing path (announcement, commit, the Bot's enumerator) calls, so
+ *  the tap plan and the charged total cannot disagree. */
+export function foldAdditionalCostMana(
+    cost: Record<string, number>,
+    spec: AdditionalCostSpec | undefined
+): void {
+    if (!spec?.mana) return;
+    const entries = Object.entries(normalizeManaCost(spec.mana));
+    for (let i = 0; i < entries.length; i++) {
+        const [sym, amount] = entries[i];
+        cost[sym] = (cost[sym] ?? 0) + amount;
+    }
+}
+
 /** Every COST-bearing key {@link resolveAdditionalCosts} projects off a leg
  *  (i.e. `AdditionalCostLeg` minus its `id`/`label` metadata). Exported purely
  *  so a catalogue guard can fail when the type grows a leg the projection
@@ -110,6 +131,9 @@ export const LEG_COST_KEYS = [
     "payLife",
     "sacrificeFilter",
     "exileFilter",
+    "exileFromGraveyard",
+    "forage",
+    "mana",
 ] as const;
 
 /** The declared `oneOf` legs, or `[]` for a card with no caster-chosen

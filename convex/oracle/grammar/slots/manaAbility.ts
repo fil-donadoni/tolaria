@@ -195,6 +195,35 @@ const anyOneColorTripleProduction: Rule<ManaProductionIR> = rule(
 );
 
 /**
+ * CR 106.1a / 605.1a — "Add two mana in any combination of colors": each of the
+ * two is picked separately, so the options are every unordered PAIR of the five
+ * colours, a repeated colour included (fifteen). Other counts stay refused.
+ */
+const ANY_COMBINATION_PAIR_SPAN = "two mana in any combination of colors";
+
+const anyCombinationPairProduction: Rule<ManaProductionIR> = rule(
+    "mana two in any combination",
+    (span) => {
+        if (span !== ANY_COMBINATION_PAIR_SPAN)
+            return fail(
+                `production is not "${ANY_COMBINATION_PAIR_SPAN}"`,
+                span
+            );
+        const options: ManaCost[] = [];
+        COLORED_MANA_COLORS.forEach((first, i) => {
+            COLORED_MANA_COLORS.slice(i).forEach((second) => {
+                options.push(
+                    first === second
+                        ? ({ [first]: 2 } as ManaCost)
+                        : ({ [first]: 1, [second]: 1 } as ManaCost)
+                );
+            });
+        });
+        return ok({ kind: "choice" as const, options });
+    }
+);
+
+/**
  * CR 608.2h / 605.1a — "{G} for each creature you control", "{G} for each Elf
  * on the battlefield" (Gaea's Cradle, Serra's Sanctum, Priest of Titania):
  * one unit of mana per permanent the descriptor names when the ability
@@ -326,6 +355,7 @@ const production: Rule<ManaProductionIR> = subGrammar(
         choiceProduction,
         anyColorProduction,
         anyOneColorTripleProduction,
+        anyCombinationPairProduction,
         forEachProduction,
         boardChoiceProduction,
         chosenColorProduction,

@@ -242,6 +242,10 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.permanentType !== undefined
                     ? { filter: { types: [head.permanentType] } }
                     : {}),
+                ...(head.subtype !== undefined
+                    ? { filter: { subtypes: head.subtype } }
+                    : {}),
+                ...(head.oncePerEventBatch ? { oncePerEventBatch: true } : {}),
             };
         case "library-searched":
             return { kind: "library-searched", scope: head.scope };

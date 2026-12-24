@@ -956,6 +956,8 @@ export type TriggerHead =
           readonly kind: "sacrificed";
           readonly scope: LeftScope;
           readonly filter?: PermanentFilter;
+          /** CR 603.2c — "you sacrifice one or more <X>". */
+          readonly oncePerEventBatch?: true;
       }
     /**
      * CR 701.23a — "whenever an opponent searches their library"
@@ -2791,6 +2793,7 @@ function resolveTriggerHead(
                 scope: head.scope,
                 toZone: "graveyard",
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.oncePerEventBatch ? { oncePerEventBatch: true } : {}),
             });
         }
         case "library-searched":

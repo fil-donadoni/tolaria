@@ -87,6 +87,9 @@ export interface LeftTriggerArgs {
      *  Clue", and keywords for `requireAbility` / `excludeAbility`, CR
      *  603.10a). */
     filter?: PermanentFilter;
+    /** CR 603.2c — "one or more": every matching departure of one event batch
+     *  fires the ability once. */
+    oncePerEventBatch?: boolean;
     /** CR 701.8a — only a departure that was a DESTRUCTION by a spell or
      *  ability an opponent of the source's controller controls. Part of the
      *  trigger event (CR 603.2), tested once as the permanent leaves; a
@@ -360,6 +363,8 @@ export function leftTrigger(args: LeftTriggerArgs): TriggeredAbility {
     if (aiEffects !== undefined && effects === undefined) {
         ability.aiEffects = aiEffects;
     }
+
+    if (args.oncePerEventBatch) ability.oncePerEventBatch = true;
 
     return withTriggerGate(ability, args);
 }

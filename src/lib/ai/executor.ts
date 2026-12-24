@@ -156,6 +156,8 @@ export type MoveMutations = {
             chosenModeIds?: string[];
             /** CR 107.4f — Phyrexian pips paid with 2 life each. */
             phyrexianLifePips?: number;
+            /** CR 701.61a — the half of a forage cost. */
+            forageHalf?: "exile" | "sacrifice";
         }
     ) => Promise<unknown>;
     /** CR 113.1b (issue #2903) — activates a PLAYER-level granted ability
@@ -784,6 +786,7 @@ export async function executeMove(
                 ...base,
                 cardInstanceId: move.cardInstanceId,
                 abilityId: move.abilityId,
+                ...(move.forageHalf ? { forageHalf: move.forageHalf } : {}),
                 chosenX: move.chosenX,
                 // CR 700.2c (issue #1341) — a modal activated ability locks its
                 // mode as it is announced, before targets are selected below.

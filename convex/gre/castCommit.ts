@@ -27,6 +27,8 @@
 // answered makes the commit STALE (`null`, nothing reaches the stack), which is
 // the caller's vanished-card policy to act on.
 
+import { resolveAdditionalCosts } from "./additionalCost";
+import { queueForaged } from "./forage";
 import { placePriorityAfterStackPush } from "./stackPushPriority";
 import { getPermanentManaValueCost } from "../cards";
 import type {
@@ -154,6 +156,9 @@ export type CastCommitRecord = {
      *  by keyword at the write (`additionalCostPaymentSnapshot`, ADR 0085). */
     kickerPayments?: KickerPayments;
     buybackPaid?: boolean;
+    /** CR 601.2b — the announced `additionalCosts.oneOf` leg: a forage leg
+     *  makes this cast a forage (CR 701.61a). */
+    additionalCostLegId?: string;
     /** CR 700.2 — the announced modes. */
     chosenModeIds?: readonly string[];
     modeTargetCounts?: readonly number[];
@@ -433,6 +438,15 @@ export function commitCast(
             }
         });
         castExiledCardIds.push(...exilePickIds);
+    }
+    // CR 701.61a — a forage additional cost was just paid.
+    if (
+        resolveAdditionalCosts(
+            plan.cardDef?.additionalCosts,
+            record.additionalCostLegId
+        )?.forage
+    ) {
+        queueForaged(state, plan.casterId);
     }
     // CR 702.51a (issue #1338) — pay Convoke: TAP each chosen creature as the
     // spell moves to the stack. Deferred to commit so a cancelled cast leaves
