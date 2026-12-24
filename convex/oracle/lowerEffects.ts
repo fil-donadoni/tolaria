@@ -1753,7 +1753,7 @@ export class TargetSlots {
 /**
  * CR 601.2c — the SAME announced targets, read a second time.
  *
- * An `upgrade-if-controls` lowers its base effect and its upgraded twin, and
+ * An `upgrade-if` lowers its base effect and its upgraded twin, and
  * both name the one target the ability announced. The twin is lowered through
  * these slots: each allocation must be the requirement the base allocated at
  * that position, and gets the base's index back — never a second slot.
@@ -5227,7 +5227,7 @@ function lowerSentenceBody(
                     : []),
             ]);
         }
-        case "upgrade-if-controls":
+        case "upgrade-if":
             return lowerUpgrade(sentence, walk, site);
         case "mill": {
             // CR 701.17a — the top cards of the player's library go to their
@@ -9771,7 +9771,7 @@ function lowerExiledCreatureCards(
  * (`validateEffectScript`), so a bind inside it is legal in both.
  */
 function lowerUpgrade(
-    sentence: Extract<EffectSentenceIR, { kind: "upgrade-if-controls" }>,
+    sentence: Extract<EffectSentenceIR, { kind: "upgrade-if" }>,
     walk: SentenceWalk,
     site: SiteOptions
 ): Lowered<EffectOp[]> {
@@ -9787,6 +9787,24 @@ function lowerUpgrade(
         );
     const predicates: EffectPredicate[] = [];
     for (const condition of sentence.conditions) {
+        if ("zone" in condition) {
+            // CR 608.2c + CR 404.1 — the controller's own graveyard, counted
+            // as the spell resolves (it is still on the stack, CR 608.2n).
+            predicates.push({
+                left: {
+                    count: {
+                        zone: condition.zone,
+                        controller: "controller",
+                        ...(condition.types === undefined
+                            ? {}
+                            : { filter: { type: [...condition.types] } }),
+                    },
+                },
+                op: "ge",
+                right: condition.atLeast,
+            });
+            continue;
+        }
         const filter = countFilterOf(condition.filter, { subtypes: true });
         if (!filter.ok) return filter;
         predicates.push({
