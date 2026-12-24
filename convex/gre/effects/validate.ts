@@ -4820,7 +4820,8 @@ function isReflexiveCaptureMap(value: unknown): boolean {
 }
 
 /** SHAPE of a `TargetRequirement` carried inline on an Op (CR 603.3d — the
- *  `reflexiveTrigger` Op's own announced targets). Structural only: a plain
+ *  `reflexiveTrigger` and `delayedTrigger` Ops' own announced targets).
+ *  Structural only: a plain
  *  object with a `type` (a non-empty string or array of strings) and a
  *  `count` (a non-negative int, `"X"`, or a `{ min, max? }` range). The FIELD
  *  vocabulary itself is enforced by `tsc` against `TargetRequirement` at
@@ -10581,7 +10582,7 @@ function checkOpListRefs(
             }
             // "this-turn-creature-blocks" and
             // "until-next-turn-creature-attacks-you" are the
-            // TWO delayed timings whose firing event is still live at fire
+            // first two delayed timings whose firing event is still live at fire
             // time: each re-fires per its own combat event, and
             // `triggers.ts` threads that event onto the built StackItem
             // exactly like a normal triggered ability — so the body may read
@@ -10592,7 +10593,10 @@ function checkOpListRefs(
             // "becomes-blocked-by" is the third: it fires per
             // BLOCKERS_CONFIRMED pair and threads that event the same way.
             // "this-turn-watched-creature-deals-combat-damage"
-            // is the fourth: it fires per combat DAMAGE_DEALT event.
+            // is the fourth: it fires per combat DAMAGE_DEALT event. The two
+            // cast watches ("this-turn-next-instant-sorcery-cast",
+            // "until-end-of-your-next-turn-spell-cast") thread their
+            // SPELL_CAST.
             const isAttackWatchBody =
                 UNTIL_NEXT_TURN_ATTACK_WATCHES[
                     entry.timing as DelayedTriggerTiming

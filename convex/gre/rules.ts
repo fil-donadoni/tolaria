@@ -5627,7 +5627,8 @@ export function raiseTriggerTargetSelection(state: GameState): boolean {
         if (item.targets !== undefined) continue;
         // CR 603.12/603.3d — a REFLEXIVE triggered ability has no card-def
         // ability row to read a `targetRequirement` from; its requirement
-        // rides on the stack item itself (`reflexiveTrigger` Op). Everything
+        // rides on the stack item itself (`reflexiveTrigger` Op, and a
+        // `delayedTrigger` that declares one). Everything
         // downstream — legality, auto-select, the `kind:"trigger"`
         // PendingTarget — is the same path a card-def trigger takes.
         const announced: ReturnType<typeof triggerAnnouncedGroups> =

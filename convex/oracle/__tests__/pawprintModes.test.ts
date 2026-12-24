@@ -459,16 +459,30 @@ describe("the cast watch until the end of your next turn (issue #14320) — refu
         ],
         ["another body", `${HEAD} draw a card.`],
         [
-            "an amount the spell announced",
-            `${HEAD} Probe deals X damage to up to one target creature.`,
-        ],
-        [
             "damage to no target",
             `${HEAD} Probe deals 2 damage to each opponent.`,
         ],
         ["a sentence after it", `${HEAD} ${DEALS} Draw a card.`],
     ])("refuses %s", (_label, text) => {
         expect(compileCard(sorcery("Probe", text)).state).toBe("unparsed");
+    });
+
+    // CR 107.3 — on an {X} cost the spell does announce X, so only the watch's
+    // own fixed-amount guard refuses it: the fired ability has no X to read.
+    it("refuses an amount the spell announced", () => {
+        const probe = (amount: string) =>
+            compileCard(
+                oracleCard({
+                    name: "Probe",
+                    manaCost: "{X}{R}",
+                    typeLine: "Sorcery",
+                    oracleText: `${HEAD} Probe deals ${amount} damage to up to one target creature.`,
+                    power: undefined,
+                    toughness: undefined,
+                })
+            ).state;
+        expect(probe("2")).toBe("ready");
+        expect(probe("X")).toBe("unparsed");
     });
 
     it("refuses it from a permanent, whose ability names another source", () => {

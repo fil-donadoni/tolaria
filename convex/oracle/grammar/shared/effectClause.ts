@@ -735,7 +735,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "explore",
     "discard-at-random",
     "delayed-draw-next-upkeep",
-    "until-next-turn-end-cast-trigger",
     "delayed-removal",
     "delayed-return",
     "name-card",
@@ -2101,21 +2100,6 @@ export type EffectSentenceIR =
            */
           readonly kind: "delayed-draw-next-upkeep";
           readonly count: AmountIR;
-      }
-    | {
-          /**
-           * CR 603.7a + CR 603.7b — "Until the end of your next turn, whenever
-           * you cast a spell, {self} deals N damage to <target>": a delayed
-           * triggered ability with a stated duration, created by the resolving
-           * spell and announcing its own targets at each firing (CR 603.3d).
-           * The body is the source's own fixed damage alone, and the sentence
-           * is the last of its clause: anything after it would be part of the
-           * delayed ability's text. Other bodies, spell filters ("a creature
-           * spell") and durations ("this turn") are neighbours, refused.
-           */
-          readonly kind: "until-next-turn-end-cast-trigger";
-          readonly text: string;
-          readonly effect: Extract<EffectSentenceIR, { kind: "deal-damage" }>;
       }
     | {
           /**
@@ -6085,7 +6069,11 @@ export function assembleSentences(
     if (
         effects
             .slice(0, -1)
-            .some((e) => e.kind === "until-next-turn-end-cast-trigger")
+            .some(
+                (e) =>
+                    e.kind === undefined &&
+                    isLoneFrame(e, "untilNextTurnEndCastTrigger")
+            )
     )
         return {
             ok: false,
@@ -9094,7 +9082,7 @@ function readDelayedUpkeepPayment(
 
 /**
  * CR 603.7a + CR 603.7b — "Until the end of your next turn, whenever you cast a
- * spell, {self} deals N damage to <target>" (the kind's own doc comment).
+ * spell, {self} deals N damage to <target>" (the frame's own doc comment).
  * `null` when the sentence has another head.
  */
 function readUntilNextTurnEndCastTrigger(
@@ -9121,9 +9109,9 @@ function readUntilNextTurnEndCastTrigger(
     return ok({
         role: "effect" as const,
         effect: {
-            kind: "until-next-turn-end-cast-trigger" as const,
-            text: span,
-            effect,
+            frames: [
+                { frame: "untilNextTurnEndCastTrigger", text: span, effect },
+            ],
         },
     });
 }

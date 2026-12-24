@@ -6103,6 +6103,7 @@
         {"id":"106.6","line":"/** Spend restriction the payment may additionally draw on (CR 106.6) —","sites":1,"status":"baseline"},
         {"id":"701.3a","line":"* CR 701.3a — \"attach any number of target Equipment you control to it\", where","sites":1,"status":"confirmed","ruleHash":"429a0d4fcf8b1ed6"},
         {"id":"702.30a","line":"/** CR 702.30a — Echo: true while this permanent still owes its echo cost","sites":1,"status":"baseline"},
+        {"id":"107.3","line":"// CR 107.3 — on an {X} cost the spell does announce X, so only the watch's","sites":1,"status":"confirmed","ruleHash":"7f7a58c8b2f02ca8"},
         {"id":"702.9","line":"// CR 702.9 flying; CR 702.16a protection from spells that are one or more","sites":1,"status":"baseline"},
         {"id":"701.23b","line":"* CR 701.23a (search) + CR 701.23b (stated quality) + CR 406.1 /","sites":1,"status":"confirmed","ruleHash":"26f4429a4a5f8488"},
         {"id":"708.4","line":"describe(\"the CR 708.4 cast-face-down turn-up replacements (issue #2072)\", () => {","sites":1,"status":"confirmed","ruleHash":"f6063059564ec331"},
