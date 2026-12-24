@@ -49708,6 +49708,16 @@
         "source": "compiled"
     },
     {
+        "name": "Helga, Skittish Seer",
+        "scryfallId": "40339715-22d0-4f99-822b-a00d9824f27a",
+        "oracleId": "0a0d25a8-4f28-453b-9270-4d449fe0ca65",
+        "firstSet": "blb",
+        "firstPrintId": "40339715-22d0-4f99-822b-a00d9824f27a",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Helionaut",
         "scryfallId": "3a4d395e-d7d6-4e93-9761-b0bae63b7b1c",
         "oracleId": "8d4de785-20e9-430e-8df1-f39dac0ef07d",
@@ -50214,6 +50224,16 @@
         "firstSet": "emn",
         "firstPrintId": "6448b2e2-01b2-4693-b41e-263909dc6a95",
         "firstPrintSet": "emn",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Heronblade Elite",
+        "scryfallId": "36938a8e-8da0-4f27-86c3-6032aa7642b5",
+        "oracleId": "e3e255e0-ab04-4488-bdc1-bb1542f51e16",
+        "firstSet": "mic",
+        "firstPrintId": "36938a8e-8da0-4f27-86c3-6032aa7642b5",
+        "firstPrintSet": "mic",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -68945,6 +68965,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mona Lisa, Science Geek",
+        "scryfallId": "c2164204-120c-4dff-86ac-46ca9012ccd9",
+        "oracleId": "e6490e98-37a9-4a8b-a04c-cceeb22b0c35",
+        "firstSet": "tmt",
+        "firstPrintId": "c2164204-120c-4dff-86ac-46ca9012ccd9",
+        "firstPrintSet": "tmt",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Monastery Flock",
         "scryfallId": "e53c0e50-4b0b-43d8-80c0-2c216722c87a",
         "oracleId": "fd05f23e-8974-445d-9059-d706a3740d89",
@@ -70025,6 +70055,16 @@
         "firstSet": "ice",
         "firstPrintId": "65acce56-8674-471e-9d5e-91b7e3f672c1",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Muerra, Trash Tactician",
+        "scryfallId": "b40e4658-fd68-46d0-9a89-25570a023d19",
+        "oracleId": "c115159c-6991-4812-b3b6-6ed80221cab4",
+        "firstSet": "blb",
+        "firstPrintId": "b40e4658-fd68-46d0-9a89-25570a023d19",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Mugato",
@@ -111012,6 +111052,16 @@
         "firstPrintId": "42acaa44-15d5-4760-9aa8-b44eda9ed98a",
         "firstPrintSet": "bok",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Three Tree City",
+        "scryfallId": "56f88a48-cced-4a9d-8c19-e4f105f0d8a2",
+        "oracleId": "da3b17a2-e1e1-44e9-b9b1-ae54a92037db",
+        "firstSet": "blb",
+        "firstPrintId": "56f88a48-cced-4a9d-8c19-e4f105f0d8a2",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

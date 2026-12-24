@@ -34,7 +34,7 @@
  *
  * ── What v0 deliberately refuses ───────────────────────────────────────────
  *
- * "Add three mana of any color" and "Add {G} for each Forest you control"
+ * "Add three mana of any color" and "Add X mana in any combination of colors"
  * need a mana DESCRIPTOR the engine models with `manaColorSource` /
  * `getManaChoices` rather than with a fixed `ManaCost`, so the shared quantity
  * sub-grammar landing in #2697 is necessary but not sufficient for them. They
@@ -62,7 +62,8 @@
  */
 
 import { PERMANENT_TYPES } from "../../../cards/types";
-import type { ManaCost } from "../../../cards/types";
+import { isOwnName } from "../shared/characteristicStatic";
+import type { BoardManaAmountSource, ManaCost } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
 import {
     fail,
@@ -283,6 +284,71 @@ const forEachProduction: Rule<ManaProductionIR> = rule(
     }
 );
 
+/** One of the five colours, picked at activation, times a counted amount. */
+function scaledAnyColor(amount: BoardManaAmountSource): ManaProductionIR {
+    return { kind: "scaled-choice", options: anyColorOptions(), amount };
+}
+
+/**
+ * CR 608.2h + CR 208.1 — "X mana of any one color, where X is <self>'s power"
+ * (Helga, Skittish Seer; Heronblade Elite): the source's own power, so the
+ * card must be a creature — a source printed without a power defines no X.
+ * "…in any combination of colors" picks each mana apart, and "the greatest
+ * power among …" reads other objects: both stay refused.
+ */
+const X_OF_ONE_COLOR_BY_POWER =
+    /^X mana of any one color, where X is (.+)(?:'|’)s power$/;
+
+const sourcePowerProduction: Rule<ManaProductionIR> = rule(
+    "mana of one color by the source's power",
+    (span, ctx) => {
+        const m = X_OF_ONE_COLOR_BY_POWER.exec(span);
+        if (m === null)
+            return fail(
+                'production is not "X mana of any one color, where X is <self>\'s power"',
+                span
+            );
+        // CR 201.5 — a possessive keeps the printed name out of `normalize`'s
+        // substitution, so it is compared here.
+        if (!isOwnName(m[1]!, ctx))
+            return fail(`"${m[1]}" is not the source`, m[1]!);
+        if (!(ctx as ParseContext).typeLine.types.includes("Creature"))
+            return fail("the source prints no power (CR 208.1)", span);
+        return ok(scaledAnyColor({ characteristic: "source-power" }));
+    }
+);
+
+/**
+ * CR 608.2c + CR 608.2h — "Choose a color. Add an amount of mana of that color
+ * equal to the number of <permanents you control>" (Three Tree City): two
+ * sentences, one production, the second reading the first's pick. The set is
+ * the shared descriptor's, whole; a count of anything but permanents you
+ * control ("your devotion to that color", "creature types among …") is
+ * refused.
+ */
+const CHOSEN_COLOR_BY_COUNT =
+    /^Choose a color\. Add an amount of mana of that color equal to the number of (.+)$/;
+
+const chosenColorByCount: Rule<ManaProductionIR> = rule(
+    "mana of a chosen color by a count",
+    (span, ctx) => {
+        const m = CHOSEN_COLOR_BY_COUNT.exec(span);
+        if (m === null)
+            return fail(
+                'effect is not "Choose a color. Add an amount of mana of that color equal to the number of …"',
+                span
+            );
+        const descriptor = descriptorRule.run(m[1]!, ctx);
+        if (!descriptor.ok) return descriptor;
+        const { plural, ...counted } = descriptor.value;
+        if (plural !== true)
+            return fail('"the number of …" names a plural descriptor', m[1]!);
+        const filter = boardManaFilterFromDescriptor(counted, "you");
+        if (!filter.ok) return filter;
+        return ok(scaledAnyColor({ filter: filter.value }));
+    }
+);
+
 /**
  * CR 106.7 — "one mana of any type that a land you control could produce"
  * (Reflecting Pool, Naga Vitalist): the offered set is every TYPE of mana the
@@ -357,6 +423,7 @@ const production: Rule<ManaProductionIR> = subGrammar(
         anyOneColorTripleProduction,
         anyCombinationPairProduction,
         forEachProduction,
+        sourcePowerProduction,
         boardChoiceProduction,
         chosenColorProduction,
     ])
@@ -455,6 +522,14 @@ const INSTANT_OR_SORCERY_SPELL_RIDER =
     "Spend this mana only to cast an instant or sorcery spell";
 
 /**
+ * CR 106.6 — the two-clause creature permission after a counted production
+ * (Helga, Skittish Seer), whole: the mana-value floor is part of the engine's
+ * restriction, so any other number is another restriction.
+ */
+const CREATURE_SPELL_MV4_OR_X_RIDER =
+    "Spend this mana only to cast creature spells with mana value 4 or greater or creature spells with {X} in their mana costs";
+
+/**
  * CR 122.1 / 701.21a — "If there are no depletion counters on this land,
  * sacrifice it", the Mercadian Masques depletion lands' second sentence
  * (`sacrificesSourceWhenNoCountersRemain`). The counter kind is read, not
@@ -502,6 +577,11 @@ function readManaRider(
             (head.kind === "fixed" || head.kind === "choice")
         )
             return { kind: "instant-or-sorcery-spells-only" };
+        if (
+            span === CREATURE_SPELL_MV4_OR_X_RIDER &&
+            head.kind === "scaled-choice"
+        )
+            return { kind: "creature-spells-mv4-or-x-only" };
         if (span === NEXT_UNTAP_RETURN_RIDER)
             return { kind: "return-source-at-next-untap" };
         const sacrifice = NO_COUNTERS_SACRIFICE_RIDER.exec(span);
@@ -523,6 +603,8 @@ function readManaRider(
 
 /** CR 106.1 / 605.1a — the effect half: "Add <mana>". */
 const addEffect: Rule<ManaProductionIR> = rule("add effect", (span, ctx) => {
+    const counted = chosenColorByCount.run(span, ctx);
+    if (counted.ok) return counted;
     if (!span.startsWith("Add "))
         return fail('effect does not begin with "Add "', span);
     const body = span.slice("Add ".length);

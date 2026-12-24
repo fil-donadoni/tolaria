@@ -5013,6 +5013,11 @@ export const MIRROR_CENSUS: Record<keyof PermanentFilter, MirrorStatus> = {
     // server's trigger-condition count threads; it fails closed anywhere
     // else, and no shipped may-pay or board-highlight filter uses it.
     colorChosenBySource: "intentionally-absent",
+    // CR 607.2d — "of the chosen type" reads the SOURCE's stored creature type
+    // through `FilterMatchContext.selfChosenSubtypes`, which only the shared
+    // mana-count matcher (`boardPermanentsMatching`, `gre/constants.ts`, the
+    // client's own reader too) threads; it fails closed anywhere else.
+    subtypeChosenBySource: "intentionally-absent",
     // CR 607.2d / 709.4a — "with the chosen name" reads the SOURCE's stored
     // `chosenName` through `FilterMatchContext.selfChosenName` + `hasName`,
     // which only the compiled-static scope (`cards/compiledStatics.ts`)
@@ -5143,6 +5148,11 @@ export const TRIGGER_STATE_VIEW_CENSUS: Record<
     // server's trigger-condition count threads; it fails closed anywhere
     // else, and no shipped may-pay or board-highlight filter uses it.
     colorChosenBySource: "intentionally-absent",
+    // CR 607.2d — "of the chosen type" reads the SOURCE's stored creature type
+    // through `FilterMatchContext.selfChosenSubtypes`, which only the shared
+    // mana-count matcher (`boardPermanentsMatching`, `gre/constants.ts`, the
+    // client's own reader too) threads; it fails closed anywhere else.
+    subtypeChosenBySource: "intentionally-absent",
     // CR 607.2d / 709.4a — "with the chosen name" reads the SOURCE's stored
     // `chosenName` through `FilterMatchContext.selfChosenName` + `hasName`,
     // which only the compiled-static scope (`cards/compiledStatics.ts`)

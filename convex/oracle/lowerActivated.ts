@@ -775,7 +775,10 @@ function lowerUngatedManaAbility(input: {
     // are paid, would not see it), and the no-tap route (`activateManaAbility`)
     // never reads `manaAmountSource` at all. So the count admits {T} plus the
     // legs that move no permanent — mana and life — and refuses the rest.
-    if (input.produces.kind === "for-each") {
+    if (
+        input.produces.kind === "for-each" ||
+        input.produces.kind === "scaled-choice"
+    ) {
         const legs = Object.keys(cost.value);
         const unscalable = legs.filter(
             (leg) => !BOARD_COUNT_COST_LEGS.has(leg)
@@ -791,6 +794,16 @@ function lowerUngatedManaAbility(input: {
             };
         }
     }
+    // CR 107.3i — one X per ability: an {X} the cost announces cannot also be
+    // the source's power. No card prints both.
+    if (
+        input.produces.kind === "scaled-choice" &&
+        typeof cost.value.mana?.X === "string"
+    )
+        return {
+            ok: false,
+            reason: "a counted mana amount beside an {X} in the cost",
+        };
     const ability: ActivatedAbility = {
         id: input.id,
         oracleText: input.oracleText,
@@ -818,6 +831,12 @@ function lowerUngatedManaAbility(input: {
         case "for-each":
             ability.manaProduced = input.produces.unit;
             ability.manaAmountSource = { filter: input.produces.filter };
+            break;
+        // CR 608.2d + CR 608.2h — each option is a unit the count multiplies;
+        // the units alone are the no-board fallback.
+        case "scaled-choice":
+            ability.manaChoices = input.produces.options as ManaCost[];
+            ability.manaAmountSource = input.produces.amount;
             break;
         // CR 106.7 (issue #5195) — the offered set is the board's; the static
         // list is the six-type no-board fallback every descriptor twin in the
@@ -942,6 +961,10 @@ function lowerUngatedManaAbility(input: {
             // sorcery spell (`restrictionAllowsSpell`).
             case "instant-or-sorcery-spells-only":
                 ability.manaRestriction = "instant-or-sorcery-spell";
+                break;
+            // CR 106.6 — the same deposit, judged on the spell's mana cost.
+            case "creature-spells-mv4-or-x-only":
+                ability.manaRestriction = "creature-spell-mv4-or-x";
                 break;
             // CR 122.1 / 701.21a — the engine sacrifices once the cost's
             // counter leg has been paid and none of that kind remain, so a

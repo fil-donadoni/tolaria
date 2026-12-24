@@ -865,6 +865,13 @@ export type EffectSentenceIR =
            */
           readonly perSet?: CountedSetIR;
           /**
+           * CR 608.2d — "Add {R} or {G} for each Raccoon you control" (Muerra,
+           * Trash Tactician): one mana per member of `perSet`, each picked
+           * apart from these colours as the effect resolves. `mana` is then
+           * empty: which pip a member adds is not printed.
+           */
+          readonly pickPerMember?: readonly Color[];
+          /**
            * CR 106.1a + CR 107.3 — "Add X mana of any one color, where X is
            * …" (Carpet of Flowers): this many mana, all of ONE colour the
            * controller picks as the effect resolves. `mana` is then empty: the
@@ -7732,6 +7739,10 @@ const ADD_MANA =
 /** CR 106.1 + CR 107.1 — "Add {R} for each creature you control": the pips,
  *  then the counted-set clause `countedSetRule` reads. */
 const ADD_MANA_FOR_EACH = /^Add ((?:\{[WUBRGC]\})+) (for each .+)$/;
+/** CR 608.2d + CR 608.2h — "Add {R} or {G} for each Raccoon you control": two
+ *  coloured pips, one of them picked per member of the counted set. */
+const ADD_EITHER_MANA_FOR_EACH =
+    /^Add \{([WUBRG])\} or \{([WUBRG])\} (for each .+)$/;
 /** CR 106.1a + CR 107.3 — "Add X mana of any one color": X is the "where X
  *  is …" tail's, bound by `bindWhereX`; a bare X stays unbound and refused. */
 const ADD_X_MANA_OF_ANY_ONE_COLOR = /^Add X mana of any one color$/;
@@ -7976,6 +7987,16 @@ const TAP_CHOSEN_PER_COUNTER =
  */
 const YOU_DRAW_AND_LOSE_LIFE =
     /^You (draw \S+ cards?) and (?:you )?(lose \S+ life)$/;
+/**
+ * CR 608.2c — "You draw a card, gain 1 life, and put a +1/+1 counter on
+ * <self>" (Helga, Skittish Seer), "…, lose 1 life, and put a plan counter on
+ * <self>" (Robot Domination), "You draw three cards, gain 6 life, and create
+ * three … tokens" (Greed's Gambit): three instructions under one printed
+ * "you", in order. The verbs are the ones the corpus prints; every other list
+ * stays refused.
+ */
+const YOU_DRAW_LIFE_AND =
+    /^You (draw \S+ cards?), ((?:gain|lose) \S+ life), and ((?:put|create) .+)$/;
 /**
  * CR 608.2c — "You draw a card and that opponent discards a card": a draw by
  * the controller, then a discard by the player the head named. Pinned to
@@ -11142,6 +11163,21 @@ function effectSentence(
         });
     }
 
+    const addEitherEach = span.match(ADD_EITHER_MANA_FOR_EACH);
+    if (addEitherEach !== null) {
+        const set = countedSetRule.run(addEitherEach[3]!, ctx);
+        if (!set.ok) return set;
+        return ok({
+            kind: "add-mana" as const,
+            mana: {},
+            perSet: set.value,
+            pickPerMember: [
+                addEitherEach[1] as Color,
+                addEitherEach[2] as Color,
+            ],
+        });
+    }
+
     // ── add X mana of one chosen colour (CR 106.1a, CR 107.3) ──────────────
     if (ADD_X_MANA_OF_ANY_ONE_COLOR.test(span))
         return ok({
@@ -12028,6 +12064,27 @@ function effectSentence(
             return fail(`"${sameName[1]}" is not the player just named`, span);
         return ok({
             kind: "exile-same-name-library-copies" as const,
+        } satisfies EffectSentenceIR);
+    }
+
+    // ── draw, a life change, and a third instruction (CR 608.2c) ───────────
+    const drawLifeAnd = span.match(YOU_DRAW_LIFE_AND);
+    if (drawLifeAnd !== null) {
+        const effects: EffectSentenceIR[] = [];
+        for (const clause of [
+            capitalise(drawLifeAnd[1]!),
+            `You ${drawLifeAnd[2]!}`,
+            capitalise(drawLifeAnd[3]!),
+        ]) {
+            const read = wholeSentence(clause, ctx).result;
+            if (!read.ok) return read;
+            if (read.value.role !== "effect")
+                return fail(`"${clause}" is not an effect`, span);
+            effects.push(read.value.effect);
+        }
+        return ok({
+            kind: "conjunction" as const,
+            effects,
         } satisfies EffectSentenceIR);
     }
 

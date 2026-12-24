@@ -1257,6 +1257,8 @@ export function spendableManaForAssist(
         | "spellSupertypes"
         | "spellColors"
         | "spellSubtypes"
+        | "spellManaValue"
+        | "spellHasVariableCost"
     >
 ): number {
     let total = 0;
@@ -1267,7 +1269,12 @@ export function spendableManaForAssist(
             spell.spellCardId,
             spell.spellSupertypes,
             spell.spellColors && spell.spellSubtypes
-                ? { colors: spell.spellColors, subtypes: spell.spellSubtypes }
+                ? {
+                      colors: spell.spellColors,
+                      subtypes: spell.spellSubtypes,
+                      manaValue: spell.spellManaValue,
+                      hasVariableCost: spell.spellHasVariableCost,
+                  }
                 : undefined
         )
     );
@@ -27831,7 +27838,10 @@ export function manaSpentDelta(
  *    Weakstone, issue #3341).
  *  - `chosen-type-creature-spell` — a creature spell whose subtypes include
  *    `chosenCreatureType`, the type the producing source chose (Cavern of
- *    Souls). Absent type or subject → fails closed. */
+ *    Souls). Absent type or subject → fails closed.
+ *  - `creature-spell-mv4-or-x` — a creature spell whose mana value is 4 or
+ *    greater or whose mana cost prints {X} (Helga). Absent subject → fails
+ *    closed. */
 export function restrictionAllowsSpell(
     restriction: ManaRestriction,
     spellTypes: readonly string[],
@@ -27880,6 +27890,14 @@ export function restrictionAllowsSpell(
                 chosenCreatureType !== undefined &&
                 spellSubject !== undefined &&
                 spellSubject.subtypes.includes(chosenCreatureType)
+            );
+        case "creature-spell-mv4-or-x":
+            // CR 106.6 / 202.3 — either printed clause admits the spell.
+            return (
+                spellTypes.includes("Creature") &&
+                spellSubject !== undefined &&
+                (spellSubject.hasVariableCost === true ||
+                    (spellSubject.manaValue ?? 0) >= 4)
             );
     }
 }
@@ -27933,13 +27951,15 @@ export function restrictedManaMayPay(
 }
 
 /** The subject of a spell being cast, read off its definition (a card in hand
- *  or on the stack has its printed colour and subtypes). */
+ *  or on the stack has its printed colour, subtypes and mana cost). */
 export function spellRestrictionSubject(
     def: Pick<CardDefinition, "manaCost" | "subtypes" | "staticAbilities">
 ): RestrictionSubject {
     return {
         colors: getCardColors(def as CardDefinition),
         subtypes: def.subtypes ?? [],
+        manaValue: manaValue(def.manaCost),
+        hasVariableCost: typeof def.manaCost?.X === "string",
     };
 }
 
@@ -27977,6 +27997,7 @@ export function restrictionAllowsAbility(
         case "legendary-spell":
         case "chosen-type-creature-spell":
         case "instant-or-sorcery-spell":
+        case "creature-spell-mv4-or-x":
             // CR 106.6 (issue #1559) — a SPELL-cast restriction, like
             // creature-spell/artifact-spell, never permits an ACTIVATION.
             return false;

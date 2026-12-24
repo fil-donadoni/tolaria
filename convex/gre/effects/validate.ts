@@ -1151,6 +1151,7 @@ const MANA_RESTRICTIONS: Record<ManaRestriction, true> = {
     "colorless-eldrazi": true,
     "chosen-type-creature-spell": true,
     "instant-or-sorcery-spell": true,
+    "creature-spell-mv4-or-x": true,
 };
 
 function isTokenActivatedAbility(value: unknown): boolean {

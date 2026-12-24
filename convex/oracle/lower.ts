@@ -532,6 +532,12 @@ function lowerQuotedAbility(
             ...(ir.maxSpeed === true ? { maxSpeed: true as const } : {}),
             ...(ir.exhaust === true ? { exhaust: true as const } : {}),
         });
+        // CR 607.2d — a granted line would read the HOST's choice.
+        if (lowered.ok && manaReadsChosenType(lowered.ability))
+            return {
+                ok: false,
+                reason: '"the chosen type" in a granted ability reads no choice the host made',
+            };
         return lowered.ok
             ? { ok: true, kind: "activated", ability: lowered.ability }
             : lowered;
@@ -667,6 +673,8 @@ function lowerLine(
             const ability = lowered.ability;
             if (ir.produces.kind === "chosen-color")
                 acc.readsChosenColorLines.push(parsed.line);
+            if (manaReadsChosenType(ability))
+                acc.readsChosenTypeLines.push(parsed.line);
             // See `isPainlessColorlessTap`'s doc comment — the painland merge.
             if (
                 ir.produces.kind === "choice" &&
@@ -1563,6 +1571,17 @@ function readsChosenColor(condition: TriggerCondition | undefined): boolean {
     return (
         condition.kind === "chosen-color-not-most-common" ||
         ("filter" in condition && condition.filter.colorChosenBySource === true)
+    );
+}
+
+/** CR 607.2d — the mana ability counts, or reads the mana of, permanents "of
+ *  the chosen type". */
+function manaReadsChosenType(ability: ActivatedAbility): boolean {
+    return [ability.manaAmountSource, ability.manaColorSource].some(
+        (source) =>
+            source !== undefined &&
+            "filter" in source &&
+            source.filter.subtypeChosenBySource === true
     );
 }
 

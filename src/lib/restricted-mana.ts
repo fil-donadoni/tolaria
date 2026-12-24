@@ -57,6 +57,8 @@ export function restrictedManaLabel(
                 return "Legendary spells only";
             case "instant-or-sorcery-spell":
                 return "Instant and sorcery spells only";
+            case "creature-spell-mv4-or-x":
+                return "Creature spells of mana value 4+ or with {X} only";
             case "not-nonartifact-spell":
                 return "Not for nonartifact spells";
             case "colorless-eldrazi":
