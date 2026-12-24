@@ -14606,6 +14606,7 @@ function isBranchPredicate(
     reads: PickReads
 ): boolean {
     if ("targetIsAnother" in predicate) return true;
+    if (targetTypeSubtypeRead(predicate) !== undefined) return true;
     if (askedPickRead(predicate, reads) !== undefined) return true;
     if (sacrificedAnyRead(predicate, reads.sacrificed) !== undefined)
         return true;
@@ -14773,6 +14774,33 @@ function bindingRead(
     return undefined;
 }
 
+/** CR 608.2h — "if that permanent is a <subtype> <type>": an `objectMatchesFilter`
+ *  on an announced target slot whose filter asks only for one card type and
+ *  one subtype. Its truth is read off the canned target the scenario seeded
+ *  (the interpreter reads the same permanent at resolution). */
+function targetTypeSubtypeRead(
+    predicate: EffectPredicate
+):
+    | { readonly slot: number; readonly type: string; readonly subtype: string }
+    | undefined {
+    if (!("objectMatchesFilter" in predicate)) return undefined;
+    const selector = predicate.objectMatchesFilter;
+    const { filter } = predicate;
+    if (
+        !("target" in selector) ||
+        !holdsOnlyKeys(predicate, ["objectMatchesFilter", "filter"]) ||
+        !holdsOnlyKeys(filter, ["type", "subtype"]) ||
+        typeof filter.type !== "string" ||
+        typeof filter.subtype !== "string"
+    )
+        return undefined;
+    return {
+        slot: selector.target,
+        type: filter.type,
+        subtype: filter.subtype,
+    };
+}
+
 function branchPredicateHolds(
     predicate: EffectPredicate,
     scenario: Scenario,
@@ -14827,6 +14855,10 @@ function branchPredicateHolds(
         const answer = scenario.mayPayAnswers?.[read.binding];
         return answer === undefined ? null : answer !== read.negated;
     }
+    // The branch-operand scenario seeds no announced target of its own: the
+    // canned target is a generic filler of the announced type, which carries
+    // no subtype, so "that permanent is a <subtype> <type>" reads false.
+    if (targetTypeSubtypeRead(predicate) !== undefined) return false;
     if ("targetIsAnother" in predicate) {
         // CR 702.165a — "another" permanent: the announced target is a
         // permanent other than the source. The canned target is a filler on
