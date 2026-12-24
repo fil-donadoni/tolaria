@@ -20338,4 +20338,314 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             flashback: { X: 1, U: 1, R: 1 },
         },
     },
+    // CR 122.6 + CR 122.1h — the entry-counter rider on a reanimation: "return target creature card from your graveyard to the battlefield with a finality counter on it", the counter placed as the card enters (`entersWithCounters`).
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "a7fea839-d7d7-48b4-aeaf-133767532e32",
+            name: "Rite of the Moth",
+            manaCost: "{1}{W}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)\nFlashback {3}{W}{W}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Rite of the Moth",
+            types: ["Sorcery"],
+            manaCost: { X: 1, W: 1, B: 2 },
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)\nFlashback {3}{W}{W}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    entersWithCounters: { finality: 1 },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
+            flashback: { X: 3, W: 2, B: 1 },
+        },
+    },
+    // CR 122.6 + CR 122.1a — the same rider with a -1/-1 counter: each counter kind is its own `entersWithCounters` key, so its own form.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "367d4cf2-270f-4236-af10-7d5e8ea8c9fe",
+            name: "Persist",
+            manaCost: "{1}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return target nonlegendary creature card from your graveyard to the battlefield with a -1/-1 counter on it.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Persist",
+            types: ["Sorcery"],
+            manaCost: { X: 1, B: 1 },
+            oracleText:
+                "Return target nonlegendary creature card from your graveyard to the battlefield with a -1/-1 counter on it.",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    entersWithCounters: { "-1/-1": 1 },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                excludeSupertypes: ["Legendary"],
+                zone: "graveyard",
+                controller: "you",
+            },
+        },
+    },
+    // CR 122.6 + CR 122.1b — the same rider with a keyword counter (lifelink), granting its keyword as the card enters.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "36cfdbd6-f971-4ee5-aa1b-fa3ddad5b4b1",
+            name: "Unbreakable Bond",
+            manaCost: "{4}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield with a lifelink counter on it.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Unbreakable Bond",
+            types: ["Sorcery"],
+            manaCost: { X: 4, B: 1 },
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield with a lifelink counter on it.",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    entersWithCounters: { lifelink: 1 },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
+        },
+    },
+    // CR 400.7 + CR 122.6 — the flicker with an entry counter: "Exile <target>, then return it to the battlefield under its owner's control with a +1/+1 counter on it".
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "20194297-f2a4-4473-95bc-7c6835e5b6b3",
+            name: "Lilysplash Mentor",
+            manaCost: "{2}{G}{U}",
+            typeLine: "Creature — Frog Druid",
+            oracleText:
+                "Reach\n{1}{G}{U}: Exile another target creature you control, then return it to the battlefield under its owner's control with a +1/+1 counter on it. Activate only as a sorcery.",
+            power: "4",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Lilysplash Mentor",
+            types: ["Creature"],
+            subtypes: ["Frog", "Druid"],
+            manaCost: { X: 2, U: 1, G: 1 },
+            power: 4,
+            toughness: 4,
+            oracleText:
+                "Reach\n{1}{G}{U}: Exile another target creature you control, then return it to the battlefield under its owner's control with a +1/+1 counter on it. Activate only as a sorcery.",
+            staticAbilities: ["reach"],
+            activatedAbilities: [
+                {
+                    id: "lilysplash-mentor-ability",
+                    oracleText:
+                        "{1}{G}{U}: Exile another target creature you control, then return it to the battlefield under its owner's control with a +1/+1 counter on it. Activate only as a sorcery.",
+                    cost: { mana: { X: 1, U: 1, G: 1 } },
+                    useStack: true,
+                    effects: [
+                        { op: "exile", target: { target: 0 }, bind: "$that1" },
+                        {
+                            op: "moveZone",
+                            target: { ref: "$that1" },
+                            from: "exile",
+                            to: "battlefield",
+                            entersWithCounters: { "+1/+1": 1 },
+                        },
+                    ],
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                        excludeSource: true,
+                    },
+                    sorcerySpeedOnly: true,
+                },
+            ],
+        },
+    },
+    // CR 603.7a + CR 122.6 + CR 122.1b — the delayed return of an exiled card "with a flying counter on it at the beginning of the next end step".
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "0f68ae67-1671-4281-8b6b-3e52fdd4915f",
+            name: "Salvation Swan",
+            manaCost: "{3}{W}",
+            typeLine: "Creature — Bird Cleric",
+            oracleText:
+                "Flash\nFlying\nWhenever this creature or another Bird you control enters, exile up to one target creature you control without flying. Return it to the battlefield under its owner's control with a flying counter on it at the beginning of the next end step.",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Salvation Swan",
+            types: ["Creature"],
+            subtypes: ["Bird", "Cleric"],
+            manaCost: { X: 3, W: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Flash\nFlying\nWhenever this creature or another Bird you control enters, exile up to one target creature you control without flying. Return it to the battlefield under its owner's control with a flying counter on it at the beginning of the next end step.",
+            staticAbilities: ["flash", "flying"],
+            triggerDescriptors: [
+                {
+                    id: "salvation-swan-trigger",
+                    oracleText:
+                        "Whenever this creature or another Bird you control enters, exile up to one target creature you control without flying. Return it to the battlefield under its owner's control with a flying counter on it at the beginning of the next end step.",
+                    head: {
+                        kind: "entered",
+                        scope: "yours",
+                        filter: { subtypes: ["Bird"] },
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: { min: 0, max: 1 },
+                        excludeAbility: "flying",
+                        controller: "you",
+                    },
+                    effects: [
+                        { op: "exile", target: { target: 0 }, bind: "$that1" },
+                        {
+                            op: "delayedTrigger",
+                            timing: "next-end-step",
+                            oracleText:
+                                "Return that card to the battlefield under its owner's control with a flying counter on it at the beginning of the next end step.",
+                            capture: { $c: { ref: "$that1" } },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$c" },
+                                    from: "exile",
+                                    to: "battlefield",
+                                    entersWithCounters: { flying: 1 },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.12 + CR 122.6 + CR 122.1h — the entry-counter rider inside a reflexive trigger ("When you do, return target … card from your graveyard to the battlefield with a finality counter on it"): the reflexive ability announces its own graveyard target, a form the host-level fixture above does not exhibit.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "5a775f50-20f8-4a8f-868c-8907305bfad6",
+            name: "Zoraline, Cosmos Caller",
+            manaCost: "{1}{W}{B}",
+            typeLine: "Legendary Creature — Bat Cleric",
+            oracleText:
+                "Flying, vigilance\nWhenever a Bat you control attacks, you gain 1 life.\nWhenever Zoraline enters or attacks, you may pay {W}{B} and 2 life. When you do, return target nonland permanent card with mana value 3 or less from your graveyard to the battlefield with a finality counter on it.",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Zoraline, Cosmos Caller",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Bat", "Cleric"],
+            manaCost: { X: 1, W: 1, B: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "Flying, vigilance\nWhenever a Bat you control attacks, you gain 1 life.\nWhenever Zoraline enters or attacks, you may pay {W}{B} and 2 life. When you do, return target nonland permanent card with mana value 3 or less from your graveyard to the battlefield with a finality counter on it.",
+            staticAbilities: ["flying", "vigilance"],
+            triggerDescriptors: [
+                {
+                    id: "zoraline-cosmos-caller-trigger",
+                    oracleText:
+                        "Whenever a Bat you control attacks, you gain 1 life.",
+                    head: {
+                        kind: "attacks",
+                        scope: "yours",
+                        filter: { subtypes: ["Bat"] },
+                    },
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 1 },
+                    ],
+                },
+                {
+                    id: "zoraline-cosmos-caller-trigger-2",
+                    oracleText:
+                        "Whenever Zoraline enters or attacks, you may pay {W}{B} and 2 life. When you do, return target nonland permanent card with mana value 3 or less from your graveyard to the battlefield with a finality counter on it.",
+                    head: { kind: "enters-or-attacks" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            cost: { mana: { W: 1, B: 1 }, life: 2 },
+                            prompt: "You may pay {W}{B} and 2 life. When you do, return target nonland permanent card with mana value 3 or less from your graveyard to the battlefield with a finality counter on it",
+                            bind: "$paid1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$paid1" },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you do, return target nonland permanent card with mana value 3 or less from your graveyard to the battlefield with a finality counter on it.",
+                                    targetRequirement: {
+                                        type: [
+                                            "Artifact",
+                                            "Battle",
+                                            "Creature",
+                                            "Enchantment",
+                                            "Land",
+                                            "Planeswalker",
+                                        ],
+                                        count: 1,
+                                        excludeTypes: ["Land"],
+                                        mvFilter: { max: 3 },
+                                        zone: "graveyard",
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "moveZone",
+                                            target: { target: 0 },
+                                            to: "battlefield",
+                                            entersWithCounters: { finality: 1 },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

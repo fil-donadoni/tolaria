@@ -84,8 +84,7 @@ describe("Gift clauses — refusals (fail-closed, ADR 0105 § 2)", () => {
         // A nearby count nobody prints.
         GIFT +
             "Destroy target artifact. If the gift was promised, instead destroy three target artifacts and/or enchantments.",
-        // The counter rider names one card and one counter.
-        "Exile target nontoken creature. Return it to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.",
+        // The counter rider names one counter.
         "Exile target nontoken creature. Return that card to the battlefield under its owner's control with two +1/+1 counters on it at the beginning of the next end step.",
         // The two-amount damage pins both recipients.
         "Test Gift Spell deals 1 damage to any target and 2 damage to each player.",
