@@ -61,6 +61,13 @@ objects. `mechanic` / `scenario` glob the key too, but most quarantine classes
 have no real family — say so and reach for §3's Standalone Gap instead of
 forcing one.
 
+**Grammar vs Hand Tail, every Target** (ADR 0143 Amendment XIV): a construct
+shared by 3 or more unparsed corpus cards, partial benefit included, is
+grammar; Hand Tail is only the rest. `gaps:sync` counts the near-exact gap key
+and cannot see the construct, so the cut decides it: a
+`hand-tail` single whose construct reaches 3 is not clustered as Hand Tail —
+give its gap key a `grammar` claim and cut it with the grammar family.
+
 ## §3 — Cutting rules (shared across all five kinds)
 
 The same three heuristics `/new-set` Phase 3 used to restate for `grammar`

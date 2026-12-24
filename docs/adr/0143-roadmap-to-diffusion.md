@@ -581,6 +581,28 @@ issues only, and no rule computes one:
   in the band of what it blocks, a waiting `P0` reserves; `prd:copy` carries
   the original PRD's value to the copy.
 
+### One active Target — Amendment XIV (issue #14056, 2026-12-24)
+
+The owner's rulings of 2026-12-22:
+
+- **One active Target at a time**: the one row of `data/targets.json` with a
+  `priority` and `enforced: true`. After the Vintage Cube swap it is `set-blb`.
+  `vintage-cube`, `modern-metagame`, `format-premodern` and `set-apc` lose
+  priority and enforcement; every row stays registered as a measure. This
+  replaces the multi-Target order (§ Milestones, Amendment IX's open integer
+  2, ADR 0175).
+- **No issue for a playable card.** `gaps:sync` creates a gap issue only when
+  the gap reaches a card of the active Target that is neither `ready` nor
+  hand-written; an issue already filed still reconciles. The Coverage
+  Invariant asks a claim of the same cards only. A hand-written card migrates
+  if a rule written for other cards happens to cover it: a `hand-tail:` marker
+  on a `ready` card still reds, a gap that climbed to the floor does not.
+- **Grammar vs Hand Tail, every Target.** A construct shared by 3 or more
+  unparsed corpus cards, partial benefit included, is grammar; Hand Tail is
+  only the rest. `gaps:sync` counts the near-exact gap key and cannot see the
+  construct, so whoever cuts the tickets decides, and a `grammar` claim on the
+  key records it (`/new-card`, `/new-set`, `/cluster-gaps`).
+
 ### Format Tiers
 
 What a player is told about a format is derived from the Target registry,

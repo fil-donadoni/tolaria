@@ -110,6 +110,12 @@ floor is compared against (`C` is the subset this gap is the card's ONLY gap
 for, i.e. the cards the rule alone graduates). An ambiguous substring exits 1
 and lists the candidates; pick one, never the first.
 
+**Grammar vs Hand Tail, every Target** (ADR 0143 Amendment XIV): a construct
+shared by 3 or more unparsed corpus cards, partial benefit included, is
+grammar; Hand Tail is only the rest. `gaps:sync` counts the near-exact gap key
+and cannot see the construct, so you decide it here: read the construct, not only the
+`R` of this key, and record a `grammar` verdict as a `grammar` claim on the key.
+
 `handTailFloor` is `data/targets.json`'s (3 today). A rule that pays for fewer
 than the floor is a per-card script in grammar's clothing (wayfinder issue
 #3848), which is why the floor, not the card's urgency, decides §5 vs §6.
@@ -130,8 +136,8 @@ States are `ready` / `quarantine` / `gap-pending` / `hand-tail` / `unclaimed`
 (`scripts/lib/targets.ts` § `coverageVerdict`). `check:targets` reds on two of
 them: **`unclaimed`** — no issue stands behind the card's state, and closing
 that is part of whichever branch you take — and a **migrable `hand-tail:`
-marker**, one on a card whose row is now `ready` (retire the twin, ADR 0114) or
-whose gap has climbed back to the floor (flip it to `compiler-gap:`).
+marker**, one on a card whose row is now `ready` (retire the twin, ADR 0114).
+Only a card that does not play is asked for a claim.
 
 ### 2b. Not in the corpus
 
@@ -251,9 +257,7 @@ comment paragraph directly above the card's `x = defineCard(…)` anchor
 // compiler-gap: <the exact Oracle fragment> (#<grammar gap issue>)
 ```
 
-`check:targets` keeps it honest in both directions: the marker goes stale when
-the card compiles, and a `hand-tail:` marker whose gap climbs back to the floor
-must be flipped to this one.
+The marker goes stale when the card compiles.
 
 ## 6. Every residual gap below the floor — the hand tail
 
@@ -262,9 +266,9 @@ protocol (`resolve()`) card is hand tail by construction.
 
 ### 6a. The marker and its issue
 
-`gaps:sync` files a hand-tail issue only for a card of an `enforced` Target
-(`data/targets.json`, issue #4219) — for an `enforced` Target's card the issue
-exists already, find it under `Hand Tail: <Card Name>`. Any other card's filing
+`gaps:sync` files a hand-tail issue only for an unplayable card of the active
+(`enforced`) Target (`data/targets.json`, issues #4219, #14056) — for such a
+card the issue exists already, find it under `Hand Tail: <Card Name>`. Any other card's filing
 is COMPUTED and reported without filing: read the plan from the primary
 checkout, then open the issue yourself with the same shape —
 `Hand Tail: <Card Name>`, labels `enhancement` + `ready-for-agent` + `area:cards` + `hand-tail` (`GAP_LABELS`' own set),

@@ -12,15 +12,12 @@
         {
             "id": "vintage-cube",
             "kind": "name-list",
-            "source": "data/worklists/vintage-cube.txt",
-            "priority": 1
+            "source": "data/worklists/vintage-cube.txt"
         },
         {
             "id": "modern-metagame",
             "kind": "deck-list",
-            "source": "data/modern-metagame-decks.json",
-            "priority": 2,
-            "enforced": true
+            "source": "data/modern-metagame-decks.json"
         },
         {
             "id": "modern-living-end",
@@ -151,13 +148,13 @@
             "id": "set-blb",
             "kind": "set",
             "source": "data/json/BLB.json",
+            "priority": 1,
             "enforced": true
         },
         {
             "id": "set-apc",
             "kind": "set",
-            "source": "data/json/APC.json",
-            "enforced": true
+            "source": "data/json/APC.json"
         },
         {
             "id": "set-arn",
@@ -202,8 +199,7 @@
         {
             "id": "format-premodern",
             "kind": "format",
-            "source": "premodern",
-            "priority": 3
+            "source": "premodern"
         },
         {
             "id": "format-pauper",

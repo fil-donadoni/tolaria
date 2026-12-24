@@ -130,8 +130,9 @@ Missing → it is **ticket T0** of this rollout (Phase 3), a one-line row
 (`{ "id": "set-<code>", "kind": "set", "source": "data/json/<CODE_UPPER>.json" }`)
 plus the committed blob. Leave `priority` unset: a priority is the
 maintainer's call in the grill (an unprioritised Target is measured, not ranked
-by). `enforced: true` is flipped by T0 in the SAME PR as the cluster claim
-rows (Phase 3), never before them. Every other ticket is blocked-by T0.
+by). Only ONE row may carry `priority` and `enforced` (a test reds on a
+second), so T0 moves both off the previous Target, in the SAME PR as the
+cluster claim rows (Phase 3), never before them. Every other ticket is blocked-by T0.
 
 ### 0.3 The ranked backlog — this IS the scope
 
@@ -184,6 +185,13 @@ count is what the Phase 3 gap tickets must claim, the `hand-tail` count is what
 whose below-floor gap a cluster claims (it turns `gap-pending`). This manifest is the **contract the rollout closes
 against** (Phase 4); persist it in the PRD body, it is not a throwaway tally.
 ICE skipped the v1 equivalent and silently lost ~26 cards to untracked stubs.
+
+**Grammar vs Hand Tail, every Target** (ADR 0143 Amendment XIV): a construct
+shared by 3 or more unparsed corpus cards, partial benefit included, is
+grammar; Hand Tail is only the rest. `gaps:sync` counts the near-exact gap key
+and cannot see the construct, so the cut decides it: group
+the backlog by construct before counting, and give every such key a `grammar`
+claim.
 
 **The cut line.** Take gaps by rank until the set's cumulative
 `compiles` reaches the acceptance target agreed in the grill (default 80 %
@@ -266,9 +274,10 @@ One question per turn, recommended answer stated each time. Drive it to:
   because the second set inherits the first rule for free. Where a gap's rule
   belongs to a shared sub-grammar that another gap's slot routes through, the
   shared one goes first and the dependant is **blocked-by** it.
-- **Target priority.** Whether this set gets a `priority` in `data/targets.json`
-  (it then ranks `gaps:sync`'s filings ahead of unprioritised Targets) — the
-  maintainer's call, default unset.
+- **Target priority.** Whether this set becomes the ONE active Target (`priority`
+  and `enforced`, taken from the current one) in `data/targets.json`
+  (`gaps:sync` creates issues for it alone) — the maintainer's call, default
+  unset.
 - **Priority.** The umbrella goes on the "Tolaria Backlog" board with no
   `Priority` — the owner sets it by hand; children take it via the mirror and
   are not prioritised individually.
@@ -452,8 +461,8 @@ Three layers, all computed; wire all three:
 
 1. **`bun run check:targets`** (the Coverage Invariant, issue #3868) — reds on
    any `unclaimed` card of an ENFORCED Target, on a `hand-tail:` marker whose
-   card is now `ready` (retire the hand-written twin, ADR 0114), and on one
-   whose residual gaps have risen above the floor (flip it to `compiler-gap:`).
+   card is now `ready` (retire the hand-written twin, ADR 0114). A playable
+   card is asked for no claim.
    Offline, runs in `health` only — it reports, never blocks (ADR 0191). T0
    flips `enforced: true` with the claim rows; the set's `unclaimed` stays red
    in `health` only until the next post-merge `gaps:sync` files it.

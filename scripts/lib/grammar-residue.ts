@@ -33,7 +33,7 @@ export type Tracking =
     | { readonly via: "cluster"; readonly issue: number }
     | { readonly via: "none" }
     | { readonly via: "closed"; readonly issue: number }
-    /** No issue, but no card of an enforced Target carries it: the long tail
+    /** No issue, but no unplayable card of the active Target carries it: the long tail
      *  `gaps:sync` deliberately files only above its floor (ADR 0137). Listed,
      *  never a hole. */
     | { readonly via: "tail" };
@@ -92,7 +92,7 @@ export interface ResidueInput {
     readonly clusters: readonly ClusterRow[];
     /** Whether the issue is OPEN. Asked only about issues a residual gap names. */
     readonly isOpen: (issue: number) => boolean;
-    /** Oracle ids of the enforced Targets' cards — what a hole is measured
+    /** Oracle ids of the active Target's unplayable cards — what a hole is measured
      *  against. `null` = every considered card counts (replay, tests). */
     readonly target?: ReadonlySet<string> | null;
 }
@@ -203,7 +203,7 @@ function trackingText(t: Tracking): string {
         case "none":
             return "**HOLE** — no issue";
         case "tail":
-            return "untracked long tail (no enforced Target carries it)";
+            return "untracked long tail (no unplayable card of the active Target)";
     }
 }
 

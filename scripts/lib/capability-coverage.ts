@@ -40,9 +40,9 @@
 // cannot supply is uncovered in every deck drafted from it.
 //
 // WHICH TARGETS. Read from the registry (`data/targets.json`), never from a
-// list here: every ranked deck Target down to `--max-priority` (2 by default, the
-// two ADR 0192 Decision 9 measures — ADR 0175's P1 and P2), or the ones
-// `--target` names.
+// list here: every deck Target (ADR 0143 Amendment XIV left only one ranked
+// Target, a set), or — narrowed by `--max-priority` to the ranked ones — or the
+// ones `--target` names.
 
 import {
     capabilityGoal,
@@ -238,14 +238,14 @@ const DECK_KINDS: ReadonlySet<TargetRow["kind"]> = new Set([
     "name-list",
 ]);
 
-/** The registry rows the report reads: the named ones, else every ranked
- *  deck Target (`DECK_KINDS`) with `priority` at most `maxPriority`, in rank
- *  order. */
+/** The registry rows the report reads: the named ones, else every deck Target
+ *  (`DECK_KINDS`) — only the ranked ones with `priority` at most `maxPriority`
+ *  when it is given — in rank order, then registry order. */
 export function coverageTargets(
     registry: TargetRegistry,
     options: {
         readonly targets?: readonly string[];
-        readonly maxPriority: number;
+        readonly maxPriority?: number;
     }
 ): TargetRow[] {
     const named = options.targets ?? [];
@@ -257,19 +257,22 @@ export function coverageTargets(
             return row;
         });
     }
-    const ranked = registry.targets
+    const { maxPriority } = options;
+    const rank = (row: TargetRow) => row.priority ?? Number.MAX_SAFE_INTEGER;
+    const decks = registry.targets
         .filter(
             (row) =>
                 DECK_KINDS.has(row.kind) &&
-                row.priority !== undefined &&
-                row.priority <= options.maxPriority
+                (maxPriority === undefined || rank(row) <= maxPriority)
         )
-        .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
-    if (ranked.length === 0)
+        .sort((a, b) => rank(a) - rank(b));
+    if (decks.length === 0)
         throw new Error(
-            `no deck Target in the registry ranks at priority ${options.maxPriority} or above`
+            maxPriority === undefined
+                ? "the registry holds no deck Target"
+                : `no deck Target in the registry ranks at priority ${maxPriority} or above`
         );
-    return ranked;
+    return decks;
 }
 
 /** A deck of a Target, as card names. */
@@ -446,14 +449,14 @@ export function formatCoverageReport(reports: readonly TargetReport[]): string {
 
 export interface CapabilityCoverageArgs {
     readonly targets: readonly string[];
-    readonly maxPriority: number;
+    readonly maxPriority?: number;
 }
 
 export function parseCapabilityCoverageArgs(
     argv: readonly string[]
 ): CapabilityCoverageArgs {
     const targets: string[] = [];
-    let maxPriority = 2;
+    let maxPriority: number | undefined;
     for (let i = 0; i < argv.length; i++) {
         const flag = argv[i];
         const value = argv[i + 1];
@@ -473,5 +476,8 @@ export function parseCapabilityCoverageArgs(
             );
         }
     }
-    return { targets, maxPriority };
+    return {
+        targets,
+        ...(maxPriority === undefined ? {} : { maxPriority }),
+    };
 }

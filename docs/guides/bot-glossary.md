@@ -618,7 +618,7 @@ Sample** filter walks them, and `capability:sample -- read` prints pass or
 miss. Every judged card is a reviewed Card Capabilities row the derivator must
 keep agreeing with (`reviewedRows.bot.test.ts`; the disagreements a passing
 sample leaves are listed in `reviewedDisagreements.ts`). `bun run
-capability:coverage` lists, on the ranked Target decks, every need no
+capability:coverage` lists, on the Target decks, every need no
 card of the deck meets, each with its cause (a missing row, an unread shape,
 an unmigrated trigger, or genuinely uncovered). `bun run capability:goals`
 counts, on real lists, the cards on each side of every goal: the reading owed
