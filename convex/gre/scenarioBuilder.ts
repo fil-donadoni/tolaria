@@ -1739,6 +1739,14 @@ function seedDelayedTriggers(
         if (entry.scheduledOnTurn !== undefined) {
             instance.scheduledOnTurn = entry.scheduledOnTurn;
         }
+        if (entry.expiresAfterOwnTurn !== undefined) {
+            instance.expiresAfterOwnTurn = entry.expiresAfterOwnTurn;
+        }
+        if (entry.targetRequirement) {
+            instance.targetRequirement = structuredClone(
+                entry.targetRequirement
+            );
+        }
         if (entry.watch)
             instance.watchInstanceId = resolve(entry.watch, "watch");
         if (entry.source) {
@@ -1946,6 +1954,12 @@ function lowerDelayedTrigger(
     }
     if (t.scheduledOnTurn !== undefined) {
         out.scheduledOnTurn = t.scheduledOnTurn;
+    }
+    if (t.expiresAfterOwnTurn !== undefined) {
+        out.expiresAfterOwnTurn = t.expiresAfterOwnTurn;
+    }
+    if (t.targetRequirement) {
+        out.targetRequirement = structuredClone(t.targetRequirement);
     }
     if (t.blockerColors) out.blockerColors = t.blockerColors.slice();
     if (t.preventedSourceColors) {

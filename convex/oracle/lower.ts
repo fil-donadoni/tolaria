@@ -1179,6 +1179,8 @@ function lowerLine(
                 {
                     allowX: announcesX(card.manaCost, acc),
                     selfName: card.name,
+                    // CR 700.2 — a mode is the resolving spell's own text.
+                    resolvingSpell: true,
                     ...(acc.kickers !== undefined
                         ? { kickers: acc.kickers }
                         : {}),

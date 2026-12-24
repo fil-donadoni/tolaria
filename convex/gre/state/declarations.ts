@@ -3209,6 +3209,15 @@ export type DelayedTriggerInstance = {
      *  that begins after this one, so `fireDelayedTriggers` refuses to fire
      *  it while `state.turn` still equals this value. */
     scheduledOnTurn?: number;
+    /** CR 514.2 / 500.7 — set only for `until-end-of-your-next-turn-spell-cast`:
+     *  the CONTROLLER's own {@link PlayerState.turnsTaken} count whose cleanup
+     *  ends the instance ("until the end of YOUR next turn"), the same stamp as
+     *  {@link CardInstanceState.castableFromExileUntilOwnTurn}. */
+    expiresAfterOwnTurn?: number;
+    /** CR 603.3d — the targets the fired ability announces as it goes on the
+     *  stack (the `delayedTrigger` Op's `targetRequirement`), copied onto the
+     *  stack item's `inlineTargetRequirement` at each firing. */
+    targetRequirement?: TargetRequirement;
     /** For the `leaves-battlefield` timing (CR 603.7a / 603.10): the specific
      *  instance whose `PERMANENT_LEFT` event fires this delayed trigger ("when
      *  THAT creature leaves the battlefield this turn, …"). Undefined for every

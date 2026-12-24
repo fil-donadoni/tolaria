@@ -1823,6 +1823,9 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         // future body refers to; nothing acts on them at resolution, so a
         // `$source` there is not a subject the canned scenario must seed.
         if (op.op === "delayedTrigger" && key === "capture") continue;
+        // CR 603.3d — nor is its `targetRequirement`: those targets are
+        // announced when the ability triggers, so its count sizes nothing here.
+        if (op.op === "delayedTrigger" && key === "targetRequirement") continue;
         if (isChosenSourceShieldSource(op, key, req)) continue;
         if (key === "predicate" && isSourceMoveGate(op, req)) continue;
         if (isMilledCardGrant(op, key, req)) continue;

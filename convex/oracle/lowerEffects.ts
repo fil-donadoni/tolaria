@@ -5762,6 +5762,33 @@ function lowerSentenceBody(
                 },
             ]);
         }
+        case "until-next-turn-end-cast-trigger": {
+            // CR 603.7d — the source of the ability is the resolving spell,
+            // whose card the fired ability still deals its damage from. A
+            // permanent's ability would name a permanent as its source, which
+            // the body does not carry across: refused.
+            if (site.resolvingSpell !== true)
+                return unlowerable(
+                    "a cast watch is created only by a resolving spell"
+                );
+            // CR 603.3d — its targets are announced at each firing, on the
+            // delayed ability's own slots, never on the spell's.
+            const inner = walk.reflexive();
+            const body = lowerSentence(sentence.effect, inner, site);
+            if (!body.ok) return body;
+            const requirements = inner.targets.requirements();
+            if (requirements.length !== 1)
+                return unlowerable("a cast watch announces one target group");
+            return lowered([
+                {
+                    op: "delayedTrigger",
+                    timing: "until-end-of-your-next-turn-spell-cast",
+                    oracleText: `${sentence.text.split(SELF_MARKER).join(site.selfName)}.`,
+                    targetRequirement: requirements[0]!,
+                    effects: body.value,
+                },
+            ]);
+        }
         case "delayed-removal": {
             // CR 603.7a — the delayed trigger is created now; its body acts on
             // the object an earlier sentence put onto the battlefield
