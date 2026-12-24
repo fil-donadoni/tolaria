@@ -170,6 +170,7 @@
         "verdicts:validate": "bun scripts/verdicts-validate.ts",
         "verdicts:promote": "bun scripts/verdicts-promote.ts",
         "verdicts:exam": "bun scripts/verdicts-exam.ts",
+        "verdicts:seal": "bun scripts/verdicts-seal.ts",
         "verdicts:testers": "bun scripts/verdicts-testers.ts",
         "verdicts:gate1": "bun scripts/verdicts-gate1.ts",
         "verdicts:judge": "bun scripts/verdicts-judge.ts",

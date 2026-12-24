@@ -34,6 +34,8 @@ import {
     parseVerdictLock,
     planPromotion,
     planExam,
+    planSeal,
+    formatSealReport,
     formatExamReport,
     formatTesterQuality,
     rewriteDefaultEvalWeights,
@@ -131,6 +133,9 @@ export function runVerdictPromotionStep(
         };
     }
 
+    if (input.mode === "seal") {
+        return sealStep(input, validation, scenarios);
+    }
     if (input.mode === "exam") {
         return examStep(input, validation, validationText, scenarios, memo);
     }
@@ -271,6 +276,31 @@ export function runVerdictPromotionStep(
  *  committed lock: information, never a refusal (issue #13849). */
 export const WEIGHTS_LAG_NOTE =
     "note: the committed weights are not the fit of the committed lock — `derive:sync` refits them on the base; the held-out block below is read at the fit";
+
+/** The seal (`planSeal`, issue #13801): no pack, no fit, no reading. */
+function sealStep(
+    input: VerdictPromotionInput,
+    validation: StoreValidation,
+    scenarios: readonly BladeScenario[]
+): VerdictPromotionOutput {
+    if (input.lock === null) {
+        throw new Error("no committed Verdict Lock — nothing to seal beside");
+    }
+    const plan = planSeal(
+        parseVerdictLock(input.lock),
+        validation,
+        testPositionKeysOf(scenarios)
+    );
+    const text = formatSealReport(plan);
+    return plan.noop
+        ? { mode: "seal", noop: true, text }
+        : {
+              mode: "seal",
+              noop: false,
+              text,
+              lockText: serializeVerdictLock(plan.lock),
+          };
+}
 
 /**
  * `bun run verdicts:exam` (ADR 0186 Decision 7, issue #10851): widen the lock

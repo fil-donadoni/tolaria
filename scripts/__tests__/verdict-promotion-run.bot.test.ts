@@ -38,6 +38,7 @@ import { PROMOTION_STREAK_PATH } from "../../convex/gre/ai/verdicts/promotionStr
 import {
     EVAL_WEIGHTS_PATH,
     planExam,
+    planSeal,
     planPromotion,
     validateStoreObjects,
     type VerdictPromotionInput,
@@ -59,6 +60,7 @@ import {
     PICK_AGREEMENT_POINTER,
     PROTOTYPE_GATE_MARKER_PATH,
     runVerdictsExam,
+    runVerdictsSeal,
     runVerdictsPromote,
     runVerdictsTesters,
     snapshotVerdictStore,
@@ -360,6 +362,66 @@ describe("verdicts:exam — writes the lock alone (issue #10851)", () => {
         );
         expect(again).toEqual({ text: "noop", wrote: false });
         expect(read(root, VERDICT_LOCK_PATH)).toBe(lockText);
+    });
+});
+
+describe("verdicts:seal — names the Sealed Exam in the lock, and nothing else (issue #13801)", () => {
+    it("writes the lock alone, no pack; a re-run writes nothing", async () => {
+        const store = createMemoryVerdictStore();
+        const id = await attested(store, 1);
+        const root = checkout();
+        const empty = serializeVerdictLock({
+            verdictIds: [],
+            packHash: "0".repeat(64),
+        });
+        writeFileSync(join(root, VERDICT_LOCK_PATH), empty);
+        const before = [...store.objects.keys()].sort();
+        const sealStep = async (
+            input: VerdictPromotionInput
+        ): Promise<VerdictPromotionOutput> => {
+            const decode = (objects: VerdictPromotionInput["verdictObjects"]) =>
+                objects.map(({ name, base64 }) => ({
+                    name,
+                    bytes: new Uint8Array(Buffer.from(base64, "base64")),
+                }));
+            const plan = planSeal(
+                parseVerdictLock(input.lock!),
+                validateStoreObjects(
+                    decode(input.verdictObjects),
+                    decode(input.attestationObjects),
+                    () => null,
+                    []
+                ),
+                new Set()
+            );
+            return plan.noop
+                ? { mode: "seal", noop: true, text: "noop" }
+                : {
+                      mode: "seal",
+                      noop: false,
+                      text: "sealed",
+                      lockText: serializeVerdictLock(plan.lock),
+                  };
+        };
+        const { ports: p, calls } = ports(root, store, {
+            engineStep: sealStep,
+        });
+
+        expect(await runVerdictsSeal(p)).toEqual({
+            text: "sealed",
+            wrote: true,
+        });
+        expect(parseVerdictLock(read(root, VERDICT_LOCK_PATH)!)).toEqual({
+            ...parseVerdictLock(empty),
+            sealedIds: [id],
+        });
+        expect([...store.objects.keys()].sort()).toEqual(before);
+        expect(read(root, EVAL_WEIGHTS_PATH)).toBe(WEIGHTS);
+        expect(calls).toEqual({ writePack: 0, blade: 0 });
+        expect(await runVerdictsSeal(p)).toEqual({
+            text: "noop",
+            wrote: false,
+        });
     });
 });
 

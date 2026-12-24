@@ -100,7 +100,7 @@ export const VERDICT_PROMOTION_OUT_ENV = "VERDICT_PROMOTION_OUT";
 export type VerdictPromotionInput = {
     /** `testers` is `bun run verdicts:testers` (issue #3585): read-only, like
      *  `validate`, plus the fit report over the committed lock. */
-    mode: "validate" | "promote" | "testers" | "exam";
+    mode: "validate" | "promote" | "testers" | "exam" | "seal";
     /** The committed lock file's contents, `null` when there is none. */
     lock: string | null;
     /** The contents of `EVAL_WEIGHTS_PATH`. */
@@ -133,6 +133,15 @@ export type VerdictPromotionOutput =
     | { mode: "testers"; text: string }
     | { mode: "promote"; noop: true; text: string }
     | { mode: "exam"; noop: true; text: string }
+    | { mode: "seal"; noop: true; text: string }
+    | {
+          /** `bun run verdicts:seal` (issue #13801): only `sealedIds` moves,
+           *  so there is no pack to write and no weight to fit. */
+          mode: "seal";
+          noop: false;
+          text: string;
+          lockText: string;
+      }
     | {
           /** `bun run verdicts:exam` (issue #10851): the lock widens on the
            *  exam side only, so no weight moves and only the lock is written. */
@@ -634,8 +643,9 @@ export function planPromotion(
     }
 
     const keptIds = new Set(kept.map((e) => e.verdictId));
+    const sealed = new Set(current?.sealedIds ?? []);
     const appended = validation.promotable.filter(
-        (e) => !keptIds.has(e.verdictId)
+        (e) => !keptIds.has(e.verdictId) && !inSealedUnit(e, sealed)
     );
     const entries = kept.concat(appended);
     const verdictIds = entries.map((e) => e.verdictId);
@@ -659,6 +669,7 @@ export function planPromotion(
         ...(Object.keys(readings).length === 0 ? {} : { readings }),
         ...(examIds.length === 0 ? {} : { examIds }),
         ...(Object.keys(corrections).length === 0 ? {} : { corrections }),
+        ...(sealed.size === 0 ? {} : { sealedIds: [...sealed] }),
     };
     // A regrade is a change: the fit reads the grade off the lock, so a lock
     // whose readings moved is rewritten even when no id did.
@@ -678,6 +689,18 @@ export function planPromotion(
     };
 }
 
+/** The verdict a Minimal Pair unit is keyed by: a half's anchor, else the
+ *  verdict itself. */
+const unitAnchorOf = (e: StoredVerdictPayload): string =>
+    (e.payload as PairedPayload).pairOf?.anchorId ?? e.verdictId;
+
+/** The entry is sealed, or is a half of a sealed unit: either way no corpus
+ *  takes it (issue #13801). */
+const inSealedUnit = (
+    e: StoredVerdictPayload,
+    sealed: ReadonlySet<string>
+): boolean => sealed.has(e.verdictId) || sealed.has(unitAnchorOf(e));
+
 /** The lock's corrections that still hold: the corrected Verdict is on the
  *  exam side, and the one it replaced has not come back into the lock (a
  *  newer resolution re-accepting it reverses the correction). */
@@ -691,6 +714,86 @@ function carriedCorrections(
             ([id, c]) => exam.has(id) && !named.has(c.replaces)
         )
     );
+}
+
+export type SealPlan = {
+    /** The committed lock with its `sealedIds` rewritten, nothing else. */
+    lock: VerdictLock;
+    /** Ids this plan seals, sorted. */
+    sealed: string[];
+    /** Sealed ids that may no longer be, each with why. */
+    unsealed: { verdictId: string; why: string }[];
+    /** Verdicts neither locked nor sealed, each with why. */
+    skipped: { verdictId: string; why: string }[];
+    noop: boolean;
+};
+
+/**
+ * The seal (issue #13801): every Verdict the exam step would put on today's
+ * exam is named in `sealedIds` instead. The candidates ARE `planExam`'s, so
+ * the two never disagree on what an exam Verdict is — a conceded Verdict's
+ * correction still belongs to today's exam, and a Minimal Pair is sealed
+ * whole. A sealed Verdict that is no longer a candidate (contested, retired,
+ * now a Test Position) leaves the seal. Ids, pack, exam side and readings are
+ * the committed ones: nothing a fit or an exam reads moves.
+ */
+export function planSeal(
+    current: VerdictLock,
+    validation: StoreValidation,
+    testPositions: ReadonlySet<string>
+): SealPlan {
+    const { sealedIds: before = [], ...open } = current;
+    const exam = planExam(open, validation, testPositions);
+    const candidates = new Set(exam.named);
+    const was = new Set(before);
+    const why = new Map(
+        validation.rows
+            .filter((row) => row.verdictId !== null)
+            .map((row) => [row.verdictId as string, row.reasons.join("; ")])
+    );
+    for (let i = 0; i < exam.skipped.length; i++) {
+        why.set(exam.skipped[i].verdictId, exam.skipped[i].why);
+    }
+    const sealed = exam.named.filter((id) => !was.has(id)).sort(byString);
+    const unsealed = before
+        .filter((id) => !candidates.has(id))
+        .map((verdictId) => ({
+            verdictId,
+            why:
+                why.get(verdictId) ||
+                "the store no longer offers it as an exam Verdict",
+        }));
+    const sealedIds = exam.named.slice().sort(byString);
+    return {
+        lock: { ...open, ...(sealedIds.length === 0 ? {} : { sealedIds }) },
+        sealed,
+        unsealed,
+        skipped: exam.skipped,
+        noop: sealed.length === 0 && unsealed.length === 0,
+    };
+}
+
+/** What `verdicts:seal` prints. Counts and ids only: what a sealed Verdict
+ *  says stays unread until the exam is opened. */
+export function formatSealReport(plan: SealPlan): string {
+    const out = [
+        `== Sealed Exam (issue #13801) — player Verdicts no fit, Playbook or exam reading sees`,
+        `  sealed                 : ${plan.lock.sealedIds?.length ?? 0} verdicts (+${plan.sealed.length}, -${plan.unsealed.length})`,
+        `  today's exam           : ${plan.lock.examIds?.length ?? 0} verdicts by rule, unchanged`,
+        `\n== verdicts sealed (${plan.sealed.length})`,
+        ...plan.sealed.map((id) => `  ${id}`),
+    ];
+    const lists = [
+        ["no longer sealed", plan.unsealed],
+        ["left out", plan.skipped],
+    ] as const;
+    for (let i = 0; i < lists.length; i++) {
+        const [title, rows] = lists[i];
+        if (rows.length === 0) continue;
+        out.push(`\n== ${title} (${rows.length})`);
+        out.push(...rows.map((row) => `  ${row.verdictId}\n    ${row.why}`));
+    }
+    return out.join("\n");
 }
 
 /** A locked exam Verdict a Verdict Resolution conceded, with the Verdict
@@ -932,21 +1035,22 @@ export function planExam(
         kept.push(entry);
     }
     const locked = new Set(kept.map((e) => e.verdictId));
-    const fresh = validation.promotable.filter((e) => !locked.has(e.verdictId));
+    const sealed = new Set(current?.sealedIds ?? []);
+    const fresh = validation.promotable.filter(
+        (e) => !locked.has(e.verdictId) && !sealed.has(e.verdictId)
+    );
     const freshIds = new Set(fresh.map((e) => e.verdictId));
-    const anchorOf = (e: StoredVerdictPayload): string =>
-        (e.payload as PairedPayload).pairOf?.anchorId ?? e.verdictId;
     const skippedWhy = new Map<string, string>();
     // A unit is keyed by its anchor's id: refuse it whole when its anchor is
     // already on a side, or any member sits at a Test Position.
     const refusedUnits = new Map<string, string>();
     for (let i = 0; i < fresh.length; i++) {
         const e = fresh[i];
-        const anchor = anchorOf(e);
+        const anchor = unitAnchorOf(e);
         if (!freshIds.has(anchor)) {
             skippedWhy.set(
                 e.verdictId,
-                `its Minimal Pair anchor ${anchor} is already on a side — the half enters with a Promotion, never apart from its unit (ADR 0148)`
+                `its Minimal Pair anchor ${anchor} is already on a side, or sealed — the half enters with a Promotion, never apart from its unit (ADR 0148)`
             );
             continue;
         }
@@ -964,7 +1068,7 @@ export function planExam(
     for (let i = 0; i < fresh.length; i++) {
         const e = fresh[i];
         if (skippedWhy.has(e.verdictId)) continue;
-        const unitRefusal = refusedUnits.get(anchorOf(e));
+        const unitRefusal = refusedUnits.get(unitAnchorOf(e));
         if (unitRefusal !== undefined) {
             skippedWhy.set(e.verdictId, unitRefusal);
             continue;
@@ -972,7 +1076,13 @@ export function planExam(
         named.push(e);
     }
     const namedIds = named.map((e) => e.verdictId);
+    if (sealed.size > 0 && namedIds.length > 0) {
+        throw new Error(
+            `${namedIds.length} promotable verdict(s) are neither locked nor sealed, and this lock holds a Sealed Exam: a new Verdict goes there, never on today's exam — run \`bun run verdicts:seal\` first (issue #13801); nothing written`
+        );
+    }
     const entries = kept.concat(named);
+    const sealedIds = [...sealed].filter((id) => !locked.has(id));
     const replacedIds = new Set(
         corrected.map((c) => c.replaces).concat(retired.map((r) => r.verdictId))
     );
@@ -1029,6 +1139,7 @@ export function planExam(
         ...(Object.keys(readings).length === 0 ? {} : { readings }),
         ...(examIds.length === 0 ? {} : { examIds }),
         ...(Object.keys(corrections).length === 0 ? {} : { corrections }),
+        ...(sealedIds.length === 0 ? {} : { sealedIds }),
     };
     const noop =
         named.length === 0 &&
