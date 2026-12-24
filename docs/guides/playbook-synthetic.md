@@ -438,6 +438,15 @@ bun run playbook:synthetic paired-report --run $RUN --also <run>,<run>
   `BLADE_VERDICT_SEARCH_SEEDS=101,102,…` replaces the five seeds: the same arm
   on a second set reads how often a pick moves by chance
   (`docs/research/playbook-policy-pull-added-visits.md`).
+- **The confidence in the final score.** By default the proposal only buys
+  visits: the pick reads the rollouts' own scores.
+  `BLADE_VARIANT=playbook-policy-weight-1-scored` also adds `κ · pull` to the
+  proposal's root score, and lets it compete whatever its visits: a measuring
+  arm (`docs/research/playbook-policy-root-score.md`).
+- **Set a constant on the Playbook side, never on the exam.**
+  `BLADE_VERDICT_SEARCH_SIDE=playbook` reads the player Verdicts
+  `playbook:export` writes, no exam one. Each row's `playbook.scoreGaps` says,
+  per seed, how far the proposal's root score sat below the best move's.
 
 ## The exam for the Playbook Policy
 
