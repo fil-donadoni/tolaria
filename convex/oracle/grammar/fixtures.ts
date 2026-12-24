@@ -46,6 +46,8 @@ const SEASON_OF_WEAVING_TEXT =
     "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Draw a card.\n{P}{P} — Choose an artifact or creature you control. Create a token that's a copy of it.\n{P}{P}{P} — Return each nonland, nontoken permanent to its owner's hand.";
 const SEASON_OF_LOSS_TEXT =
     "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Each player sacrifices a creature of their choice.\n{P}{P} — Draw a card for each creature that died under your control this turn.\n{P}{P}{P} — Each opponent loses X life, where X is the number of creature cards in your graveyard.";
+const SEASON_OF_GATHERING_TEXT =
+    "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Put a +1/+1 counter on a creature you control. It gains vigilance and trample until end of turn.\n{P}{P} — Choose artifact or enchantment. Destroy all permanents of the chosen type.\n{P}{P}{P} — Draw cards equal to the greatest power among creatures you control.";
 const SEASON_OF_THE_BURROW_TEXT =
     "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Create a 1/1 white Rabbit creature token.\n{P}{P} — Exile target nonland permanent. Its controller draws a card.\n{P}{P}{P} — Return target permanent card with mana value 3 or less from your graveyard to the battlefield with an indestructible counter on it.";
 
@@ -17173,6 +17175,159 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                     filter: {
                                         type: ["Creature"],
                                     },
+                                },
+                            },
+                        },
+                    ],
+                    pawprints: 3,
+                },
+            ],
+            modeSelection: {
+                min: 1,
+                max: 5,
+                repeats: true,
+                pawprintBudget: 5,
+            },
+        },
+    },
+    // CR 608.2d + CR 608.2c + CR 208.1 — a pawprint modal spell (Season of
+    // Gathering): its first mode picks ONE own creature as the effect applies
+    // and the next sentence's "It" names the pick (keyword grants on `$each`
+    // of the pick's `forEach`), its second picks a card type and sweeps it,
+    // its third draws the greatest power among the controller's creatures —
+    // a pick, an option and a board read the canned smoke scenario cannot
+    // stage or size.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "3ea060d8-449c-4a5e-8883-b45bd7707b5b",
+            name: "Season of Gathering",
+            manaCost: "{4}{G}{G}",
+            typeLine: "Sorcery",
+            oracleText: SEASON_OF_GATHERING_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Season of Gathering",
+            types: ["Sorcery"],
+            manaCost: {
+                X: 4,
+                G: 2,
+            },
+            oracleText: SEASON_OF_GATHERING_TEXT,
+            modes: [
+                {
+                    id: "season-of-gathering-mode-1",
+                    label: "Put a +1/+1 counter on a creature you control. It gains vigilance and trample until end of turn",
+                    oracleText:
+                        "Put a +1/+1 counter on a creature you control. It gains vigilance and trample until end of turn.",
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-permanents",
+                            player: "controller",
+                            zone: "battlefield",
+                            filter: { type: "Creature" },
+                            count: 1,
+                            prompt: "Put a +1/+1 counter on a creature you control.",
+                            bind: "$chosen1",
+                        },
+                        {
+                            op: "forEach",
+                            select: { set: "bound", ref: "$chosen1" },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$each" },
+                                    count: 1,
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "vigilance",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                                {
+                                    op: "grantAbility",
+                                    target: { ref: "$each" },
+                                    ability: "trample",
+                                    duration: { phase: "end-of-turn" },
+                                },
+                            ],
+                        },
+                    ],
+                    pawprints: 1,
+                },
+                {
+                    id: "season-of-gathering-mode-2",
+                    label: "Choose artifact or enchantment. Destroy all permanents of the chosen type",
+                    oracleText:
+                        "Choose artifact or enchantment. Destroy all permanents of the chosen type.",
+                    effects: [
+                        {
+                            op: "optionChoice",
+                            prompt: "Choose artifact or enchantment (Season of Gathering).",
+                            modes: [
+                                {
+                                    id: "Artifact",
+                                    label: "Artifact",
+                                    effects: [
+                                        {
+                                            op: "forEach",
+                                            select: {
+                                                set: "permanents",
+                                                zone: "battlefield",
+                                                filter: { type: "Artifact" },
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "destroy",
+                                                    target: { ref: "$each" },
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                                {
+                                    id: "Enchantment",
+                                    label: "Enchantment",
+                                    effects: [
+                                        {
+                                            op: "forEach",
+                                            select: {
+                                                set: "permanents",
+                                                zone: "battlefield",
+                                                filter: { type: "Enchantment" },
+                                            },
+                                            effects: [
+                                                {
+                                                    op: "destroy",
+                                                    target: { ref: "$each" },
+                                                },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                    pawprints: 2,
+                },
+                {
+                    id: "season-of-gathering-mode-3",
+                    label: "Draw cards equal to the greatest power among creatures you control",
+                    oracleText:
+                        "Draw cards equal to the greatest power among creatures you control.",
+                    effects: [
+                        {
+                            op: "draw",
+                            player: "controller",
+                            count: {
+                                greatestPower: {
+                                    of: "controller",
+                                    filter: { type: ["Creature"] },
                                 },
                             },
                         },
