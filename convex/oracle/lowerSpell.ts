@@ -420,6 +420,43 @@ export function lowerForageOrMana(
     };
 }
 
+/**
+ * CR 601.2b — "[cost] or pay {…}" → two announced legs, so the existing
+ * picker, legality gate and Bot enumerator offer each on its own payability
+ * (CR 118.3).
+ */
+export function lowerCostOrMana(
+    atoms: readonly CostAtomIR[],
+    printedCost: string,
+    mana: ManaCost,
+    printed: string
+): LowerSpellResult<AdditionalCosts> {
+    const costs = lowerAdditionalCosts(atoms);
+    if (!costs.ok) return costs;
+    const { discard, sacrificeFilter } = costs.value;
+    let leg: NonNullable<AdditionalCosts["oneOf"]>[number];
+    if (sacrificeFilter !== undefined) {
+        leg = { id: "sacrifice", label: printedCost, sacrificeFilter };
+    } else if (typeof discard?.count === "number") {
+        leg = {
+            id: "discard",
+            label: printedCost,
+            discard: { filter: discard.filter, count: discard.count },
+        };
+    } else {
+        return {
+            ok: false,
+            reason: `"${printedCost}" is not a leg of "… or pay" (CR 601.2b)`,
+        };
+    }
+    return {
+        ok: true,
+        value: {
+            oneOf: [leg, { id: "pay-mana", label: `Pay ${printed}`, mana }],
+        },
+    };
+}
+
 /** CR 702.34a — the flashback IR onto `CardDefinition.flashback`. */
 export function lowerFlashback(
     cost: FlashbackCostIR
