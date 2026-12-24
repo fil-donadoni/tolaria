@@ -67,6 +67,9 @@ export type GroupResult =
       };
 
 const MANA_REPLACEMENT_LINE = /^Add (?:\{[WUBRGC]\})+ instead if /;
+/** CR 608.2c — spell mastery's replacement, the same printing shape. */
+const GRAVEYARD_REPLACEMENT_LINE =
+    /^If there are \S+ or more instant and\/or sorcery cards in your graveyard, .+ instead\.$/;
 
 /** Attach every bullet line to the line it follows (CR 700.2). */
 export function groupLines(lines: readonly string[]): GroupResult {
@@ -91,11 +94,14 @@ export function groupLines(lines: readonly string[]): GroupResult {
             // graveyard.") is printed as a line of its own but is a SENTENCE of
             // the effect above it: it replaces that "Add {B}{B}{B}". Rejoined
             // with the space the sentence splitter reads as a boundary. Scoped
-            // to mana — the wider "<ability word> — … instead if …" family
-            // (damage, destroy, counters) is left to the corpus ranking.
+            // to mana and to spell mastery's graveyard count — the rest of the
+            // "<ability word> — … instead …" family is left to the corpus
+            // ranking.
+            const headless = withoutAbilityWord(line);
             if (
                 grouped.length > 0 &&
-                MANA_REPLACEMENT_LINE.test(withoutAbilityWord(line))
+                (MANA_REPLACEMENT_LINE.test(headless) ||
+                    GRAVEYARD_REPLACEMENT_LINE.test(headless))
             ) {
                 grouped[grouped.length - 1] += ` ${line}`;
                 continue;

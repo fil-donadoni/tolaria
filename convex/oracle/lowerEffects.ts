@@ -9787,6 +9787,24 @@ function lowerUpgrade(
         );
     const predicates: EffectPredicate[] = [];
     for (const condition of sentence.conditions) {
+        if ("zone" in condition) {
+            // CR 608.2c + CR 404.1 — the controller's own graveyard, counted
+            // as the spell resolves (it is still on the stack, CR 608.2n).
+            predicates.push({
+                left: {
+                    count: {
+                        zone: condition.zone,
+                        controller: "controller",
+                        ...(condition.types === undefined
+                            ? {}
+                            : { filter: { type: [...condition.types] } }),
+                    },
+                },
+                op: "ge",
+                right: condition.atLeast,
+            });
+            continue;
+        }
         const filter = countFilterOf(condition.filter, { subtypes: true });
         if (!filter.ok) return filter;
         predicates.push({

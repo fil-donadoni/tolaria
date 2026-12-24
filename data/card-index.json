@@ -37008,6 +37008,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fiery Impulse",
+        "scryfallId": "5b81a589-44bf-4441-9079-1ae66d067519",
+        "oracleId": "27c84ad1-1491-459b-bf8a-0146062084dc",
+        "firstSet": "ori",
+        "firstPrintId": "5b81a589-44bf-4441-9079-1ae66d067519",
+        "firstPrintSet": "ori",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Fiery Intervention",
         "scryfallId": "67f36a25-3692-4f2e-a25e-84b90656e6a4",
         "oracleId": "a8cd3a52-1056-4664-ae55-eb0ba3a43a15",
