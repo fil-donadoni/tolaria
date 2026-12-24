@@ -389,8 +389,7 @@ export type TriggerHeadIR =
           readonly scope: TriggerSubjectScope;
           /** CR 508.3a — the attacking subject's characteristics ("a Samurai
            *  or Warrior you control"), the creature type the event's own.
-           *  Read only behind "attacks alone"; lowers to the compiled head's
-           *  `filter`. */
+           *  Lowers to the compiled head's `filter`. */
           readonly filter?: SubjectFilterIR;
           /** CR 508.3d + CR 603.2c — "whenever YOU attack", "whenever ONE OR
            *  MORE creatures you control attack": one firing for the whole

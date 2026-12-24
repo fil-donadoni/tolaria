@@ -84,6 +84,16 @@ function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
     };
 }
 
+/** CR 508.3a — an attack head's attacker type line, tested per declared
+ *  attacker (or, batched, on any of them). */
+function attackerFilter(head: Extract<TriggerHeadIR, { kind: "attacks" }>): {
+    filter?: PermanentFilter;
+} {
+    return head.filter !== undefined
+        ? { filter: subjectFilter(head.filter) }
+        : {};
+}
+
 /**
  * CR 603.2c — a "one or more" head fires once per event batch: the compiled
  * head's `oncePerEventBatch`, omitted (never `false`) on every other head.
@@ -392,14 +402,24 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             if (head.scope === "self") return { kind: "attacks" };
             // CR 508.3d + CR 603.2c — one firing for the declaration.
             if (head.oneOrMore === true)
-                return { kind: "attacks", scope: head.scope, ...batched(head) };
+                return {
+                    kind: "attacks",
+                    scope: head.scope,
+                    ...attackerFilter(head),
+                    ...batched(head),
+                };
             return head.withCounter !== undefined
                 ? {
                       kind: "attacks",
                       scope: head.scope,
+                      ...attackerFilter(head),
                       withCounter: head.withCounter,
                   }
-                : { kind: "attacks", scope: head.scope };
+                : {
+                      kind: "attacks",
+                      scope: head.scope,
+                      ...attackerFilter(head),
+                  };
         case "attacks-or-blocks":
             return { kind: "attacks-or-blocks", scope: head.scope };
         case "blocks":

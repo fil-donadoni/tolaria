@@ -295,26 +295,39 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
             host: () => ({ kind: "becomes-tapped", scope: "host" }),
         },
     ],
-    // CR 508.3a — per attacking creature. The engine head takes a scope and
-    // no filter, so only the bare creature noun is read.
+    // CR 508.3a — per attacking creature. The engine head reads the
+    // attacker's type line off the board as it is declared, so a subtype
+    // narrows it ("a Bat you control attacks"); the creature type is the
+    // event's own.
     [
         "attacks",
         {
-            fields: new Set<SubjectFilterKey>(["types"]),
+            fields: TYPE_FIELDS,
             scopes: ALL_SCOPES,
             creatureNoun: true,
-            build: (subject) => ({ kind: "attacks", scope: subject.scope }),
+            build: (subject) => {
+                const filter = withoutCreatureType(subject.filter);
+                return {
+                    kind: "attacks",
+                    scope: subject.scope,
+                    ...(isEmpty(filter) ? {} : { filter }),
+                };
+            },
             // CR 301.5a / CR 303.4b — the host declared as an attacker.
             host: () => ({ kind: "attacks", scope: "host" }),
             // CR 508.1m + CR 603.2c — the declaration is ONE event carrying
             // every attacker, so the head fires once when any matches.
             oneOrMore: {
                 words: "attack",
-                build: (subject) => ({
-                    kind: "attacks",
-                    scope: subject.scope,
-                    oneOrMore: true,
-                }),
+                build: (subject) => {
+                    const filter = withoutCreatureType(subject.filter);
+                    return {
+                        kind: "attacks",
+                        scope: subject.scope,
+                        ...(isEmpty(filter) ? {} : { filter }),
+                        oneOrMore: true,
+                    };
+                },
             },
         },
     ],
