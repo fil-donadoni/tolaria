@@ -350,7 +350,14 @@ export type AmountIR =
      * `numberOfSetRule`'s read of the same plural noun phrase; the lowering
      * decides which of its clauses the value can carry.
      */
-    | { readonly kind: "greatest-power"; readonly set: CountedSetIR };
+    | { readonly kind: "greatest-power"; readonly set: CountedSetIR }
+    /**
+     * CR 122.1 + CR 608.2h — "the number of <kind> counters on this
+     * <permanent>": the tally of one counter kind on the ability's own
+     * source, read as the effect resolves — its last known information when
+     * a cost already sacrificed it.
+     */
+    | { readonly kind: "source-counters"; readonly counter: string };
 
 /**
  * CR 202.3 — the head noun of "<phrase> mana value": the pronoun, a card, or a
@@ -7710,6 +7717,9 @@ const DRAW_PLAYER = /^(.+) draws (\S+) cards?$/;
 const TARGET_PLAYER_MAY_DRAW = /^(.+) may draw (\S+) (cards?)$/;
 /** CR 121.1 + CR 107.1 — "Draw cards equal to the number of <set>". */
 const DRAW_EQUAL_COUNT = /^Draw cards equal to (the number of .+)$/;
+/** CR 121.1 + CR 122.1 — "Draw cards equal to the number of <kind> counters on this <permanent>". */
+const DRAW_EQUAL_SOURCE_COUNTERS =
+    /^Draw cards equal to the number of (\S+) counters on (this \S+)$/;
 /** CR 121.1 + CR 208.1 — "Draw cards equal to the greatest power among <set>". */
 const DRAW_EQUAL_GREATEST_POWER =
     /^Draw cards equal to the greatest power among (.+)$/;
@@ -12420,6 +12430,24 @@ function effectSentence(
             kind: "draw" as const,
             player: { kind: "you" as const },
             count: { kind: "greatest-power" as const, set: set.value },
+        } satisfies EffectSentenceIR);
+    }
+    // CR 122.1 — the counted object must be the ability's own source, the
+    // only "this <noun>" there is.
+    const drawCounters = span.match(DRAW_EQUAL_SOURCE_COUNTERS);
+    if (drawCounters !== null) {
+        if (!isSelfPhrase(drawCounters[2]!))
+            return fail(
+                `"${drawCounters[2]}" is not the source of the ability`,
+                span
+            );
+        return ok({
+            kind: "draw" as const,
+            player: { kind: "you" as const },
+            count: {
+                kind: "source-counters" as const,
+                counter: drawCounters[1]!,
+            },
         } satisfies EffectSentenceIR);
     }
     const drawCount = span.match(DRAW_EQUAL_COUNT);

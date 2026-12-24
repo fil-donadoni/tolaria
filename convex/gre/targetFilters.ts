@@ -1220,16 +1220,31 @@ const totalPowerToughnessFilterDescriptor = defineFilter<{
     },
 });
 
-// CR 208.1 / CR 613.4c — effective power OR effective toughness at most `max`
-// ("power or toughness 1 or less", Warping Wail, issue #8645).
-const powerOrToughnessFilterDescriptor = defineFilter<{ max: number }>({
+// CR 208.1 / CR 613.4c — effective power OR effective toughness inside the
+// bound: at most `max` ("power or toughness 1 or less", Warping Wail) or at
+// least `min` ("power or toughness 4 or greater", Repel Calamity). One value
+// inside is enough.
+const powerOrToughnessFilterDescriptor = defineFilter<{
+    min?: number;
+    max?: number;
+}>({
     lower: (req) => req.powerOrToughnessFilter,
     checks: {
         permanent: (card, value, ctx) => {
             const power = getEffectivePower(ctx.state, card);
             const toughness = getEffectiveToughness(ctx.state, card);
-            if (power > value.max && toughness > value.max)
+            if (
+                value.max !== undefined &&
+                power > value.max &&
+                toughness > value.max
+            )
                 return `Target must have power or toughness ≤ ${value.max}`;
+            if (
+                value.min !== undefined &&
+                power < value.min &&
+                toughness < value.min
+            )
+                return `Target must have power or toughness ≥ ${value.min}`;
             return null;
         },
     },
@@ -1963,7 +1978,7 @@ export type PermanentFilterValues = Partial<{
     powerFilter: { min?: number; max?: number };
     toughnessFilter: { min?: number; max?: number };
     totalPowerToughnessFilter: { min?: number; max?: number };
-    powerOrToughnessFilter: { max: number };
+    powerOrToughnessFilter: { min?: number; max?: number };
     mvFilter: { min?: number; max?: number; equals?: number };
     sameController: boolean;
     controlledByPlayerId: string;

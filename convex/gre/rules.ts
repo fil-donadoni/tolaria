@@ -4188,7 +4188,7 @@ export interface IntrinsicPermanentTargetFilters {
     powerFilter?: { min?: number; max?: number };
     toughnessFilter?: { min?: number; max?: number };
     totalPowerToughnessFilter?: { min?: number; max?: number };
-    powerOrToughnessFilter?: { max: number };
+    powerOrToughnessFilter?: { min?: number; max?: number };
     mvFilter?: { min?: number; max?: number; equals?: number };
     isToken?: boolean;
     attachedToFilter?: {
