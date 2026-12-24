@@ -14806,6 +14806,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cabaretti Confluence",
+        "scryfallId": "374198ef-91b6-45ad-acc9-adf659b5763b",
+        "oracleId": "99c32f20-da98-477d-9eb2-9c0b189d8d88",
+        "firstSet": "ncc",
+        "firstPrintId": "374198ef-91b6-45ad-acc9-adf659b5763b",
+        "firstPrintSet": "ncc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cabaretti Initiate",
         "scryfallId": "6c691f62-009b-4178-8e8b-d6e88229a282",
         "oracleId": "5e0d877c-6ce3-462b-9746-7fc921c93be9",
@@ -14831,6 +14841,16 @@
         "firstPrintId": "fe945308-f103-4d36-b279-98102e3de123",
         "firstPrintSet": "eve",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Cackling Counterpart",
+        "scryfallId": "8a2a2b93-94dc-4285-a6fd-455a796426bc",
+        "oracleId": "9e2adca5-f39c-4a09-bcce-8238ebac2c4a",
+        "firstSet": "isd",
+        "firstPrintId": "8a2a2b93-94dc-4285-a6fd-455a796426bc",
+        "firstPrintSet": "isd",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -18308,6 +18328,16 @@
         "source": "compiled"
     },
     {
+        "name": "City of Death",
+        "scryfallId": "bd4d9b25-02ea-4ce3-a35f-7f427a74f591",
+        "oracleId": "313c6b29-c488-4b4b-af16-f82717f59a5d",
+        "firstSet": "who",
+        "firstPrintId": "bd4d9b25-02ea-4ce3-a35f-7f427a74f591",
+        "firstPrintSet": "who",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "City of Shadows",
         "scryfallId": "76e5ee8a-34e5-4a2e-a04e-9fcdc7e53dda",
         "oracleId": "043192d8-6077-46c3-b43f-b7caf6762869",
@@ -19361,6 +19391,16 @@
         "firstPrintId": "426a28bd-033d-41af-b577-ece73cbd7b3a",
         "firstPrintSet": "tmp",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Coiling Rebirth",
+        "scryfallId": "96d5de3e-0440-4dd1-899c-ab40c0752343",
+        "oracleId": "27a91ebd-39f4-432d-b6cc-cd86b4a3979a",
+        "firstSet": "blb",
+        "firstPrintId": "96d5de3e-0440-4dd1-899c-ab40c0752343",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -32190,6 +32230,16 @@
         "firstPrintSet": "fem"
     },
     {
+        "name": "Elvish Hydromancer",
+        "scryfallId": "90dc4122-4f7a-4d9f-8427-de36e3e8a913",
+        "oracleId": "9a708f82-a4a1-47f9-8ff3-65608269eebd",
+        "firstSet": "dmu",
+        "firstPrintId": "90dc4122-4f7a-4d9f-8427-de36e3e8a913",
+        "firstPrintSet": "dmu",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Elvish Lookout",
         "scryfallId": "d9a8a0e2-311a-4627-8a48-43df045c3112",
         "oracleId": "9e9aea99-1eee-4bb6-9043-a1ac2884d071",
@@ -32671,6 +32721,16 @@
         "firstPrintId": "fdf6016e-71e7-4339-80f9-78e9aa44c54b",
         "firstPrintSet": "zen",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Emeria's Call // Emeria, Shattered Skyclave",
+        "scryfallId": "c470539a-9cc7-4175-8f7c-c982b6072b6d",
+        "oracleId": "6ec2a242-9068-4ee2-8ac8-8341cc570f56",
+        "firstSet": "znr",
+        "firstPrintId": "c470539a-9cc7-4175-8f7c-c982b6072b6d",
+        "firstPrintSet": "znr",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -39457,6 +39517,16 @@
         "firstPrintId": "8c604697-5c81-4329-9b16-f19bd90ba08c",
         "firstPrintSet": "rna",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "For the Common Good",
+        "scryfallId": "3ec72a27-b622-47d7-bdf3-970ccaef0d2a",
+        "oracleId": "de6e4aa2-23f1-46e5-a061-05522944e0c6",
+        "firstSet": "blb",
+        "firstPrintId": "3ec72a27-b622-47d7-bdf3-970ccaef0d2a",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -59341,6 +59411,16 @@
         "firstPrintId": "f71da8cc-8773-4dcb-aca8-50a000142218",
         "firstPrintSet": "dgm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Kraul Whipcracker",
+        "scryfallId": "1ceb4988-0a79-4757-9fcc-381ee8643d0f",
+        "oracleId": "b563ae31-338e-4bcc-a05f-d7ed7c3fe46e",
+        "firstSet": "mkm",
+        "firstPrintId": "1ceb4988-0a79-4757-9fcc-381ee8643d0f",
+        "firstPrintSet": "mkm",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -81853,6 +81933,16 @@
         "source": "compiled"
     },
     {
+        "name": "Quasiduplicate",
+        "scryfallId": "f069646c-fae2-40bd-92bc-35459a84d847",
+        "oracleId": "76b709ae-5765-4b7a-99c9-89eade7c8cb8",
+        "firstSet": "grn",
+        "firstPrintId": "f069646c-fae2-40bd-92bc-35459a84d847",
+        "firstPrintSet": "grn",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Queen's Agent",
         "scryfallId": "3562f65a-bd69-47e4-9d9d-ab5c2c6ceb35",
         "oracleId": "59104038-28c0-4ebd-9201-d7ae60d79c1c",
@@ -82992,6 +83082,16 @@
         "firstPrintId": "926ce53e-8e30-4018-a9e7-7266791b5d27",
         "firstPrintSet": "afr",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Rally the Galadhrim",
+        "scryfallId": "009a2276-0014-45c2-90b7-064594009780",
+        "oracleId": "84b2d0f6-ad98-4a71-a3d5-645b0f2db6c6",
+        "firstSet": "ltc",
+        "firstPrintId": "009a2276-0014-45c2-90b7-064594009780",
+        "firstPrintSet": "ltc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -85211,6 +85311,16 @@
         "source": "compiled"
     },
     {
+        "name": "Relm's Sketching",
+        "scryfallId": "6aedac12-3714-4a81-bd4d-1d2555c66f78",
+        "oracleId": "dd6601c6-810d-4883-89d2-5d31419fb1cc",
+        "firstSet": "fin",
+        "firstPrintId": "6aedac12-3714-4a81-bd4d-1d2555c66f78",
+        "firstPrintSet": "fin",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Remand",
         "scryfallId": "581f3780-c480-48c6-b15c-1618f2feccb9",
         "oracleId": "d71cd08e-3e84-41ff-b9db-9e343c0af6b4",
@@ -85483,6 +85593,16 @@
         "firstPrintSet": "uds"
     },
     {
+        "name": "Replication Technique",
+        "scryfallId": "bf4341ec-027d-47eb-b2ca-f18f9885d82d",
+        "oracleId": "163baf58-b35d-4f2b-aa53-8384b8b5800a",
+        "firstSet": "c21",
+        "firstPrintId": "bf4341ec-027d-47eb-b2ca-f18f9885d82d",
+        "firstPrintSet": "c21",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Reprieve",
         "scryfallId": "1bd3fa8a-6c50-4f7f-9ae3-0810eec5e3db",
         "oracleId": "f0449cbd-855c-4c20-a1f5-f76a395d8d39",
@@ -85498,6 +85618,16 @@
         "firstPrintId": "179f50be-6658-42f4-b9b9-c97c7d3f239a",
         "firstPrintSet": "all",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Repudiate // Replicate",
+        "scryfallId": "f6200937-3146-4972-ab83-051ade3b7a52",
+        "oracleId": "a43ecf8b-5dc9-4ac4-ae1f-b663aa8c9d7b",
+        "firstSet": "rna",
+        "firstPrintId": "f6200937-3146-4972-ab83-051ade3b7a52",
+        "firstPrintSet": "rna",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -93168,6 +93298,16 @@
         "firstPrintId": "3d05c6c2-4bb3-468a-b23c-b0425a9982f1",
         "firstPrintSet": "kld",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Self-Reflection",
+        "scryfallId": "1242203d-c9b5-4ab6-802e-e222f92291e9",
+        "oracleId": "5c68853e-4fb8-465e-b262-e6dbaf972533",
+        "firstSet": "lci",
+        "firstPrintId": "1242203d-c9b5-4ab6-802e-e222f92291e9",
+        "firstPrintSet": "lci",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -101917,6 +102057,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spitting Image",
+        "scryfallId": "a3d60c0c-1bc8-4962-9205-4645db7fb26e",
+        "oracleId": "a30dee74-86e3-4888-980e-b22437fbbb66",
+        "firstSet": "eve",
+        "firstPrintId": "a3d60c0c-1bc8-4962-9205-4645db7fb26e",
+        "firstPrintSet": "eve",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Spitting Sliver",
         "scryfallId": "cd07649e-c7fc-44f7-ab23-0fb935aff8c7",
         "oracleId": "8415a482-3957-4c00-9015-99defc049877",
@@ -104015,6 +104165,16 @@
         "source": "compiled"
     },
     {
+        "name": "Stolen Identity",
+        "scryfallId": "4e058447-7cee-4670-b86b-c95bd6b68144",
+        "oracleId": "30b533a3-afc3-4500-a8f0-54e84301988f",
+        "firstSet": "gtc",
+        "firstPrintId": "4e058447-7cee-4670-b86b-c95bd6b68144",
+        "firstPrintSet": "gtc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Stomp and Howl",
         "scryfallId": "be523140-7c68-4231-a692-7b3af417d858",
         "oracleId": "7cc809ed-5ce1-40d1-896d-014ca8e2b5a6",
@@ -104693,6 +104853,16 @@
         "firstSet": "inv",
         "firstPrintId": "9b704165-4587-48f1-8830-c5a07ec666cc",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Stormsplitter",
+        "scryfallId": "56f214d3-6b93-40db-a693-55e491c8a283",
+        "oracleId": "4a9ae0d9-5ee7-4289-9333-ef0bcc3079ca",
+        "firstSet": "blb",
+        "firstPrintId": "56f214d3-6b93-40db-a693-55e491c8a283",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Stormwatch Eagle",
@@ -110249,6 +110419,16 @@
         "firstPrintSet": "msc"
     },
     {
+        "name": "The Fire Crystal",
+        "scryfallId": "ea430b17-2014-4b8e-b53f-43bcfc06f7cd",
+        "oracleId": "57276db8-9d8d-4587-ae88-dfdc44343f17",
+        "firstSet": "fin",
+        "firstPrintId": "ea430b17-2014-4b8e-b53f-43bcfc06f7cd",
+        "firstPrintSet": "fin",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "The Gold Saucer",
         "scryfallId": "5363c881-443d-43df-afd8-f81e1a1741a2",
         "oracleId": "93e38650-ce22-4ab9-b79d-cc7b6477c075",
@@ -111465,6 +111645,16 @@
         "firstSet": "bok",
         "firstPrintId": "999440a5-9659-4218-8594-1950f1155975",
         "firstPrintSet": "bok",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Three Blind Mice",
+        "scryfallId": "0d2ba371-854c-4529-b72b-e4a1887e33ab",
+        "oracleId": "e5926e14-d30a-4f81-803c-f36542df2db3",
+        "firstSet": "woe",
+        "firstPrintId": "0d2ba371-854c-4529-b72b-e4a1887e33ab",
+        "firstPrintSet": "woe",
         "rarity": "rare",
         "source": "compiled"
     },
