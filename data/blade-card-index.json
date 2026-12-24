@@ -657,6 +657,11 @@
     ],
     "Griselbrand": [
         {
+            "label": "costed mana ability: casts the eight-drop only Cabal Stronghold's Swamp count pays",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
             "label": "pay life: Griselbrand pays 7 and draws seven with life to spare",
             "tier": "must",
             "needsSetup": true
