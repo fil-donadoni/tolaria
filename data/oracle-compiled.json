@@ -5,7 +5,7 @@
         "compilerHash": "sha256:4befa1f2acd1769adfbc52be9866b8755d9296a4c174492f412735c6a9f281be",
         "registryHash": "sha256:7faf53c9b90ca6bc5d836b8e1b1a28a4fb6e0d6271b372bf0112d816ca6fa124",
         "botHash": "sha256:7bf0dbe21f3844281d65711b43c16bca2e0240de8b69523399863d1e2a2353a5",
-        "poolHash": "sha256:315e27044a5dc09c18180cb6f8458dbe8a1815d0ed6150ba7980cab7480c8a92",
+        "poolHash": "sha256:3fb94fbf5a5265200272bca0b82e6d7bf7ae3d9186cdb3537b5087f32dd022a1",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
             "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261220220214.jsonl.gz",
