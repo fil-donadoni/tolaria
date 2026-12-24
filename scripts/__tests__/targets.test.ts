@@ -2,38 +2,30 @@
  * Target Lists — `data/targets.json`, the fail-closed resolver and the five
  * coverage states (issue #3867, wayfinder issue #3848).
  *
- * The registry test runs against the COMMITTED lockfile: every registered
- * Target must resolve, card for card, to oracle ids of the pinned corpus. The
- * rest runs on fixtures, because each rule is a denominator guard whose red
- * has to be reachable on purpose.
+ * Everything runs on made-up registries and lockfiles: which Targets exist and
+ * which one is active are the owner's to change. The real registry is
+ * `check:targets`' to judge.
  */
 
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import { fragmentRow, type CardRow } from "../lib/oracle-lockfile";
 import {
-    fragmentRow,
-    parseLockfile,
-    type CardRow,
-} from "../lib/oracle-lockfile";
-import {
+    activeTargetReds,
     claimId,
     coverageState,
     coverageVerdict,
     quarantineClass,
     gapIndex,
-    parseNameList,
     parseTargetRegistry,
-    readTargetRegistry,
     resolveContext,
     resolveTarget,
     targetCoverage,
     type CoverageContext,
     type TargetRow,
 } from "../lib/targets";
-
-const ROOT = join(dirname(new URL(import.meta.url).pathname), "..", "..");
 
 function row(
     oracleId: string,
@@ -44,55 +36,49 @@ function row(
     return { oracleId, name, state, ...extra };
 }
 
-describe("data/targets.json — the registered Target Lists", () => {
-    const registry = readTargetRegistry(ROOT);
-    const lock = parseLockfile(
-        readFileSync(join(ROOT, "data", "oracle-compiled.json"), "utf8")
-    );
-    const ctx = resolveContext(ROOT, lock);
-
-    it("carries the registry-level fields", () => {
-        expect(registry.handTailFloor).toBe(3);
-        expect(registry.handTailFiling).toBe(true);
-        expect(registry.clusterCutThreshold).toBe(5);
+describe("activeTargetReds — ONE active Target (ADR 0143 Amendment XIV)", () => {
+    const target = (id: string, extra: Partial<TargetRow> = {}): TargetRow => ({
+        id,
+        kind: "name-list",
+        source: `${id}.txt`,
+        ...extra,
     });
 
-    it("has ONE active Target: one row with a priority, one enforced, the same row (issue #14056)", () => {
-        // WHICH row is the owner's choice of the moment, never asserted here.
-        const active = registry.targets.filter((t) => t.priority !== undefined);
-        const enforced = registry.targets.filter((t) => t.enforced === true);
-        expect(active).toHaveLength(1);
-        expect(enforced).toEqual(active);
+    it("is green when one row carries both the priority and `enforced`", () => {
+        expect(
+            activeTargetReds([
+                target("a"),
+                target("b", { priority: 1, enforced: true }),
+            ])
+        ).toEqual([]);
     });
 
-    it("flags premodern-metagame as the one `playable` Target, and no Target `closed-tail` or `ready` (ADR 0143 Amendment VII)", () => {
-        const ids = (mode: string): string[] =>
-            registry.targets
-                .filter((t) => t.completion === mode)
-                .map((t) => t.id);
-        expect(ids("playable")).toEqual(["premodern-metagame"]);
-        expect(ids("closed-tail")).toEqual([]);
-        expect(ids("ready")).toEqual([]);
+    it("reds no active row, naming both missing marks", () => {
+        expect(activeTargetReds([target("a")])).toEqual([
+            "`priority` must be on exactly one Target, found on none",
+            "`enforced` must be on exactly one Target, found on none",
+        ]);
     });
 
-    it("resolves every registered Target to 100% oracle ids of the pinned corpus", () => {
-        for (const target of registry.targets) {
-            const resolved = resolveTarget(target, ctx);
-            expect(resolved.cards.length, target.id).toBeGreaterThan(0);
-            const missing = resolved.cards.filter(
-                (c) => !ctx.byOracleId.has(c.oracleId)
-            );
-            expect(missing, target.id).toEqual([]);
-        }
+    it("reds two active rows, naming them", () => {
+        expect(
+            activeTargetReds([
+                target("a", { priority: 1, enforced: true }),
+                target("b", { priority: 2, enforced: true }),
+            ])
+        ).toEqual([
+            "`priority` must be on exactly one Target, found on a, b",
+            "`enforced` must be on exactly one Target, found on a, b",
+        ]);
     });
 
-    it("resolves a whole list, not a subset: the cube's 542 names are 542 cards", () => {
-        const cube = registry.targets.find((t) => t.id === "vintage-cube")!;
-        const names = parseNameList(
-            readFileSync(join(ROOT, cube.source), "utf8"),
-            cube.id
-        );
-        expect(resolveTarget(cube, ctx).cards).toHaveLength(names.length);
+    it("reds a priority and an `enforced` on different rows", () => {
+        expect(
+            activeTargetReds([
+                target("a", { priority: 1 }),
+                target("b", { enforced: true }),
+            ])
+        ).toEqual(["`priority` is on a but `enforced` is on b"]);
     });
 });
 
@@ -184,17 +170,33 @@ describe("the resolver is fail-closed", () => {
         ).toThrow(/already names/);
     });
 
-    it("throws on a deck slug the file does not hold", () => {
-        expect(() =>
-            resolveTarget(
-                {
-                    id: "tier1-nope",
-                    kind: "deck-list",
-                    source: "data/premodern-tier1-decks.json#nope",
-                },
-                resolveContext(ROOT, LOCK)
-            )
-        ).toThrow(/names deck `nope`/);
+    it("resolves the deck a slug names, and throws on a slug the file does not hold", () => {
+        const deck = (slug: string, name: string) => ({
+            slug,
+            name: slug,
+            main: [{ count: 60, name }],
+            sideboard: [],
+        });
+        writeFileSync(
+            join(root, "decks.json"),
+            JSON.stringify({
+                decks: [
+                    deck("bolts", "Lightning Bolt"),
+                    deck("bears", "Grizzly Bears"),
+                ],
+            })
+        );
+        const target = (slug: string): TargetRow => ({
+            id: "some-deck",
+            kind: "deck-list",
+            source: `decks.json#${slug}`,
+        });
+        expect(
+            resolveTarget(target("bears"), ctx).cards.map((c) => c.oracleId)
+        ).toEqual(["id-bear"]);
+        expect(() => resolveTarget(target("nope"), ctx)).toThrow(
+            /names deck `nope`/
+        );
     });
 
     it("resolves a set card by name when MTGJSON's oracle id is not the corpus's, and throws when neither resolves", () => {

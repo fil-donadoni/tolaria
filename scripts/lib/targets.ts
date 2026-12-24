@@ -124,6 +124,30 @@ export interface TargetRegistry {
     readonly targets: readonly TargetRow[];
 }
 
+/** Why `targets` does not have ONE active Target — one row with the
+ *  `priority`, `enforced` on the same row (ADR 0143 Amendment XIV). Empty =
+ *  green. Which row it is stays the owner's choice. */
+export function activeTargetReds(targets: readonly TargetRow[]): string[] {
+    const ranked = targets.filter((t) => t.priority !== undefined);
+    const enforced = targets.filter((t) => t.enforced === true);
+    const reds = (
+        [
+            ["priority", ranked],
+            ["enforced", enforced],
+        ] as const
+    )
+        .filter(([, rows]) => rows.length !== 1)
+        .map(
+            ([mark, rows]) =>
+                `\`${mark}\` must be on exactly one Target, found on ${rows.map((t) => t.id).join(", ") || "none"}`
+        );
+    if (reds.length === 0 && ranked[0]!.id !== enforced[0]!.id)
+        reds.push(
+            `\`priority\` is on ${ranked[0]!.id} but \`enforced\` is on ${enforced[0]!.id}`
+        );
+    return reds;
+}
+
 /** Parse and VALIDATE the registry. Every rule is a denominator guard. */
 export function parseTargetRegistry(
     text: string,

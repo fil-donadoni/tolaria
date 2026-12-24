@@ -29,8 +29,8 @@ lines were found only by the Target milestone guard of issue #9782
 (`triggerHeadTargets.test.ts`). They were rewritten by hand and compared with
 `compareAbilities` from `scripts/lib/trigger-migrate/equivalence.ts`.
 
-**Why it may not deserve its own issue.** The milestone guard finds these on
-the Targets, and the batch cut is nearly drained. This matters only if a later
+**Why it may not deserve its own issue.** `triggerEscapes.test.ts` finds these
+on the whole catalogue (the milestone guard, its subset, is removed), and the batch cut is nearly drained. This matters only if a later
 sweep relies on the dry run's count of the catalogue outside the Targets. In
 that case the dry run under-reports. `classifyPerimeter`
 (`scripts/lib/trigger-escape-markers.ts`) over the expanded catalogue counts
