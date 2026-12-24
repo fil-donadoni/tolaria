@@ -1443,9 +1443,6 @@ function resolveValue(
         if (playerId === undefined) return undefined;
         return ctx.getOpponentsAttackedThisCombat(playerId);
     }
-    // speed (CR 702.179f) — a thin skin over the player's speed, 0 when the
-    // player has none. `of` resolves through the SAME resolvePlayerRef path;
-    // undefined when it cannot be resolved (CR 608.2b).
     // greatestPower (CR 208.1) — the largest live power among the creatures
     // a PLAYER controls that `filter` matches; only creatures, whatever the
     // filter says (CR 208.3: a noncreature has no power). None reads 0; an
@@ -1468,6 +1465,9 @@ function resolveValue(
         }
         return greatest ?? 0;
     }
+    // speed (CR 702.179f) — a thin skin over the player's speed, 0 when the
+    // player has none. `of` resolves through the SAME resolvePlayerRef path;
+    // undefined when it cannot be resolved (CR 608.2b).
     if ("speed" in value) {
         const playerId = resolvePlayerRef(ctx, value.speed.of);
         if (playerId === undefined) return undefined;
