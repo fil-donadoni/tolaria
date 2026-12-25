@@ -207,6 +207,7 @@ import {
     lowerPlayerFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindSourceCounterBounds,
     siblingControllerIdFor,
     pickedControllerIdsFor,
     targetsAnnounceableTogether,
@@ -5173,6 +5174,21 @@ export function getTriggerSourcePower(
     return 0;
 }
 
+/** The live counters on a triggered ability's source permanent (CR 122.1),
+ *  `undefined` when it is on no battlefield. */
+function getTriggerSourceCounters(
+    state: GameState,
+    triggerSourceId: string
+): Readonly<Record<string, number>> | undefined {
+    for (let i = 0; i < state.players.length; i++) {
+        const card = state.players[i]!.battlefield.find(
+            (c) => c.id === triggerSourceId
+        );
+        if (card) return card.counters ?? {};
+    }
+    return undefined;
+}
+
 /** Validates that a specific action is legal for a card. Throws if not. */
 export function assertLegalAction(
     state: GameState,
@@ -5393,9 +5409,15 @@ function triggerDivideTotal(
  *  and an opaque closure is not data any static reader can inspect. */
 export function applySourceDirectives(
     req: TargetRequirement,
-    sourceInstanceId: string
+    sourceInstanceId: string,
+    /** The source's counters, live or last known (CR 608.2h). `undefined` =
+     *  no source to count on: a counter-tally bound stays unbound. */
+    sourceCounters?: Readonly<Record<string, number>>
 ): TargetRequirement {
-    let out = req;
+    let out =
+        sourceCounters === undefined
+            ? req
+            : bindSourceCounterBounds(req, sourceCounters);
     if (req.excludeSource) {
         out = {
             ...out,
@@ -5494,7 +5516,10 @@ export function triggerTargetLegality(
     if (item.triggerSourceId) {
         effectiveReq = applySourceDirectives(
             effectiveReq,
-            item.triggerSourceId
+            item.triggerSourceId,
+            item.sourceLki
+                ? (item.sourceLki.counters ?? {})
+                : getTriggerSourceCounters(state, item.triggerSourceId)
         );
     }
     // CR 601.2c — "other than that creature" / "another target": the object

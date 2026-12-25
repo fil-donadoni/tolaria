@@ -82,6 +82,9 @@ const THOUGHT_STALKER_WARLOCK_TRIGGER =
     "When this creature enters, choose target opponent. If they lost life this turn, they reveal their hand, you choose a nonland card from it, and they discard that card. Otherwise, they discard a card.";
 const THOUGHT_STALKER_WARLOCK_TEXT = `Menace (This creature can't be blocked except by two or more creatures.)\n${THOUGHT_STALKER_WARLOCK_TRIGGER}`;
 
+const WISHING_WELL_TEXT =
+    "{T}: Put a coin counter on this artifact. When you do, you may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead. Activate only as a sorcery.";
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 const BESEECH_THE_MIRROR_TEXT =
@@ -23805,6 +23808,79 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             op: "moveZone",
                             target: { ref: "$each" },
                             to: "battlefield",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 122.1 + CR 603.12 — a target bounded by the source's counter tally, in
+    // the reflexive ability a counter put triggers: the `counters` bind the
+    // gate reads is a runtime amount the smoke scenario cannot stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "78dbbc15-9304-4178-b9b2-1db6c64ca11a",
+            name: "Wishing Well",
+            manaCost: "{3}{U}",
+            typeLine: "Artifact",
+            oracleText: WISHING_WELL_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Wishing Well",
+            types: ["Artifact"],
+            manaCost: { X: 3, U: 1 },
+            oracleText: WISHING_WELL_TEXT,
+            activatedAbilities: [
+                {
+                    id: "wishing-well-ability",
+                    oracleText: WISHING_WELL_TEXT,
+                    cost: { tap: true },
+                    useStack: true,
+                    sorcerySpeedOnly: true,
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "coin",
+                            target: { ref: "$source" },
+                            count: 1,
+                            bindCount: "$placed1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { ref: "$placed1" },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "reflexiveTrigger",
+                                    oracleText:
+                                        "When you do, you may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.",
+                                    targetRequirement: {
+                                        type: ["Instant", "Sorcery"],
+                                        count: 1,
+                                        mvFilter: {
+                                            equals: { sourceCounters: "coin" },
+                                        },
+                                        zone: "graveyard",
+                                        controller: "you",
+                                    },
+                                    effects: [
+                                        {
+                                            op: "castDuringResolution",
+                                            card: { target: 0 },
+                                            player: "controller",
+                                            source: "graveyard",
+                                            free: true,
+                                            exilesOnResolve: true,
+                                        },
+                                    ],
+                                },
+                            ],
                         },
                     ],
                 },
