@@ -61866,6 +61866,7 @@
         {"id":"708.2","line":"it(\"a face-down permanent has no text (CR 708.2)\", () => {","sites":1,"status":"confirmed","ruleHash":"4fdb94b946fc354c"},
         {"id":"302.6","line":"/** CR 302.6 — a TAPPING converter's fodder must not be a mana source the","sites":1,"status":"confirmed","ruleHash":"c432b8106e4836fc"},
         {"id":"608.2b","line":"it(\"Confound stops offering a spell whose creature target has LEFT the battlefield (CR 608.2b)\", () => {","sites":1,"status":"baseline"},
+        {"id":"611.2c","line":"// CR 611.2c — the template the declined branch grants (`grantedTriggeredId`).","sites":1,"status":"confirmed","ruleHash":"eb5cc884f54a8ee4"},
         {"id":"702.139a","line":"describe(\"companion.ts — deckHasTwentyOverMinimum (CR 702.139a + CR 100.2a, Yorion, Sky Nomad)\", () => {","sites":1,"status":"confirmed","ruleHash":"df4655b1d77e45d4"},
         {"id":"702.26f","line":"it(\"a timed control change expires while out; it phases in under the old player, then reverts (CR 702.26a, 702.26d, 702.26f)\", () => {","sites":1,"status":"confirmed","ruleHash":"ac450a2cd4992e00"},
         {"id":"613.1d","line":"// CR 205.1a / 613.1d — \"If an object's card type is removed, the subtypes","sites":1,"status":"confirmed","ruleHash":"a35adc2c8389013b"},
