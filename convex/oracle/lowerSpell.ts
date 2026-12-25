@@ -337,6 +337,30 @@ export function lowerSpellModes(
     return { ok: true, value: out };
 }
 
+/**
+ * CR 700.2h / 702.172a — the cost each spree mode lists, as the cost entry owed
+ * when that mode is chosen. Empty for every other mode list. The description is
+ * the cost as printed, plus sign included (CR 702.172b).
+ */
+export function lowerSpreeCosts(
+    modes: readonly SpellModeIR[],
+    lowered: readonly SpellMode[]
+): KickerCost[] {
+    return modes.flatMap(({ spreeCost }, index) =>
+        spreeCost === undefined
+            ? []
+            : [
+                  {
+                      id: `spree-${index + 1}`,
+                      keyword: "spree" as const,
+                      description: `+ ${spreeCost.printed}`,
+                      mana: spreeCost.mana,
+                      forMode: lowered[index]!.id,
+                  },
+              ]
+    );
+}
+
 type AdditionalCosts = NonNullable<CardDefinition["additionalCosts"]>;
 
 /**

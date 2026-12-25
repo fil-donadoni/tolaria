@@ -21,6 +21,8 @@ instance now that ADR 0094 lets a mode list choose several.
    `chosenModeIds: [id]` to `castChosenSpell`. A card whose `modeSelection`
    demands two modes would be cast with one, bypassing
    `validateChosenModeIds` entirely.
+   A spree spell (CR 702.172a, issue #14378) cast this way takes one mode, a
+   legal cast whose cost is charged, but its caster is never offered a second.
 
 **Evidence.** `soleChosenModeId(copy.chosenModeIds)` is the guard in both
 retarget producers; `castChosenSpell` writes `opts.chosenModeIds` straight onto

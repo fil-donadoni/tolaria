@@ -56,6 +56,7 @@ import {
     lowerOverloadSweep,
     lowerSpellBody,
     lowerSpellModes,
+    lowerSpreeCosts,
 } from "./lowerSpell";
 import {
     isDefinitionLevelKeyword,
@@ -329,6 +330,9 @@ interface Accumulator {
      * reason `offspring` is; a spell's "if this spell was bargained" reads it
      * (`linkedCostKickers`). */
     bargain?: KickerCost;
+    /** CR 702.172a — a spree spell's cost entries, one per mode, kept apart
+     * from `kickers` for the reason `offspring` is. */
+    spree?: KickerCost[];
 }
 
 /**
@@ -1228,6 +1232,8 @@ function lowerLine(
             );
             if (!modes.ok) return modes.reason;
             acc.spellModes = modes.value;
+            const spree = lowerSpreeCosts(ir.modes, modes.value);
+            if (spree.length > 0) acc.spree = spree;
             if (ir.selection !== undefined)
                 acc.spellModeSelection = ir.selection;
             return null;
@@ -2108,6 +2114,7 @@ export function lowerCard(
         acc.conspire,
         acc.gift?.cost,
         acc.bargain,
+        ...(acc.spree ?? []),
     ].filter((cost): cost is KickerCost => cost !== undefined);
     const castKickers =
         keywordCosts.length === 0

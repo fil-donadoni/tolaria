@@ -114,12 +114,14 @@ export type KickerPayments = Record<string, number>;
  *    issue #962) and any future renderer read the same answer instead of
  *    each branching on `multi`. `repeated` present ⟺ `allowsMulti`, asserted
  *    in `additionalCostKeywords.test.ts` so the two cannot drift.
- *  - `paidPerExtraMode` — CR 702.120a: is the payment count
- *    DERIVED from the announced mode list ("for each mode you choose beyond
- *    the first … you pay an additional [cost]") rather than chosen by the
- *    caster? Escalate is. Such an entry is never a toggle: the caster names
- *    the modes and {@link withPerExtraModePayments} writes the count, so the
- *    client's dialog ({@link isCasterChosenCostEntry}) and the Bot's kicker
+ *  - `countFromModes` — is the payment count DERIVED from the announced mode
+ *    list rather than chosen by the caster? `"per-extra-mode"` is escalate
+ *    (CR 702.120a: "for each mode you choose beyond the first … you pay an
+ *    additional [cost]"); `"per-chosen-mode"` is spree (CR 702.172a: "pay the
+ *    costs associated with those modes"), whose entries each name their mode
+ *    ({@link KickerCost.forMode}). Such an entry is never a toggle: the caster
+ *    names the modes and {@link withModeDerivedPayments} writes the count, so
+ *    the client's dialog ({@link isCasterChosenCostEntry}) and the Bot's kicker
  *    axis ({@link enumerateKickerVariants}) both leave it out. */
 export const ADDITIONAL_COST_KEYWORDS: Record<
     AdditionalCostKeyword,
@@ -130,7 +132,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: boolean;
         allowsMulti: boolean;
         printedLabel: { single?: string; repeated?: string };
-        paidPerExtraMode: boolean;
+        countFromModes: false | "per-extra-mode" | "per-chosen-mode";
     }
 > = {
     // CR 702.33a/d — the original, and the only identity "kicked" is defined
@@ -144,7 +146,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: false,
         allowsMulti: true,
         printedLabel: { single: "Kicker", repeated: "Multikicker" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 702.175a — same cost half word for word, a DIFFERENT consequence, and
     // never "kicked". Its twin trigger is what issue #2079 ships; until then
@@ -156,7 +158,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: false,
         allowsMulti: false,
         printedLabel: { single: "Offspring" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 702.157a (issue #3220) — the family's third member, and the first to
     // set BOTH repeatability flags: "you may pay [cost] any number of times"
@@ -183,7 +185,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         // `multi`-less squad entry is a mis-declared card with no printed
         // form at all, which is exactly what an absent `single` says.
         printedLabel: { repeated: "Squad" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 702.56a/b (issue #2100) — repeatable like Multikicker, never
     // "kicked": the payment count buys COPIES, not a bigger effect, so a
@@ -201,7 +203,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         // CR 702.56a — "any number of times" is in the keyword's definition,
         // exactly as for squad: only the repeated form exists.
         printedLabel: { repeated: "Replicate" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 702.47a/b (issue #2394) — the first member whose entries are
     // SYNTHESIZED rather than declared: the cost prices a card revealed from
@@ -220,14 +222,14 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: false,
         allowsMulti: false,
         printedLabel: { single: "Splice" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 702.120a (issue #2267) — "For each mode you choose beyond the first
     // as you cast this spell, you pay an additional [cost]." The cost half is
     // this family's verbatim (any leg kind: Collective Brutality's discard,
     // Collective Defiance's mana), so it rides the same `kickers[]` entry,
     // folds and pickers. What differs is WHO sets the count: the mode list
-    // does, so `paidPerExtraMode` makes `withPerExtraModePayments` write it
+    // does, so `countFromModes` makes `withModeDerivedPayments` write it
     // and keeps it out of every caster-chosen axis. Never "kicked" (CR 702.33d
     // is kicker costs only), no twin trigger, and no "any number of times"
     // clause — so `allowsMulti: false`, and the derived count is admitted by
@@ -239,7 +241,22 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: false,
         allowsMulti: false,
         printedLabel: { single: "Escalate" },
-        paidPerExtraMode: true,
+        countFromModes: "per-extra-mode",
+    },
+    // CR 702.172a — "Choose one or more modes. As an additional cost to cast
+    // this spell, pay the costs associated with those modes." One entry per
+    // mode, each owed exactly when its mode is chosen; the head's "one or more"
+    // is the list's own `ModeSelection`. Never "kicked" (CR 702.33d is kicker
+    // costs only) and no twin trigger. CR 702.172b — each cost prints behind a
+    // plus sign, not behind the keyword's name.
+    spree: {
+        countsAsKicked: false,
+        gatesTargets: false,
+        requiresTrigger: false,
+        castCopyTrigger: false,
+        allowsMulti: false,
+        printedLabel: { single: "+" },
+        countFromModes: "per-chosen-mode",
     },
     // CR 702.78a/b (issue #4012) — an optional cost whose twin is the synthesized
     // cast-copy trigger, with no "any number of times" clause: each instance is
@@ -252,7 +269,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: true,
         allowsMulti: false,
         printedLabel: { single: "Conspire" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 701.59c (issue #7723) — "As an additional cost to cast this spell, you
     // may collect evidence N". The linked "if evidence was collected" ability
@@ -266,7 +283,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: false,
         allowsMulti: false,
         printedLabel: { single: "Collect evidence" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 702.174a — "As an additional cost to cast this spell, you may choose
     // an opponent": an optional cost with no legs, read back by "the gift was
@@ -282,7 +299,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: false,
         allowsMulti: false,
         printedLabel: { single: "Gift" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
     // CR 702.166a/b — "As an additional cost to cast this spell, you may
     // sacrifice an artifact, enchantment, or token": one permanent leg, paid at
@@ -299,7 +316,7 @@ export const ADDITIONAL_COST_KEYWORDS: Record<
         castCopyTrigger: false,
         allowsMulti: false,
         printedLabel: { single: "Bargain" },
-        paidPerExtraMode: false,
+        countFromModes: false,
     },
 };
 
@@ -336,59 +353,115 @@ export function costEntryCountsAsKicked(
         .countsAsKicked;
 }
 
-/** CR 702.120a (issue #2267) — is THIS cost entry's payment count derived
- *  from the announced mode list (escalate) rather than chosen by the caster?
- *  Answered only through {@link ADDITIONAL_COST_KEYWORDS}. */
+/** Which announced modes set THIS cost entry's payment count, or `false` when
+ *  the caster chooses it. Answered only through
+ *  {@link ADDITIONAL_COST_KEYWORDS}. */
+function countFromModesOf(
+    kicker: Pick<KickerCost, "keyword">
+): false | "per-extra-mode" | "per-chosen-mode" {
+    return ADDITIONAL_COST_KEYWORDS[additionalCostKeywordOf(kicker)]
+        .countFromModes;
+}
+
+/** CR 702.120a (issue #2267) — is THIS entry owed once per mode chosen beyond
+ *  the first (escalate)? */
 export function isPaidPerExtraMode(
     kicker: Pick<KickerCost, "keyword">
 ): boolean {
-    return ADDITIONAL_COST_KEYWORDS[additionalCostKeywordOf(kicker)]
-        .paidPerExtraMode;
+    return countFromModesOf(kicker) === "per-extra-mode";
 }
 
-/** The cost entries the CASTER decides on — every entry but the
- *  per-extra-mode ones (CR 702.120a). The cast-cost dialog renders one control
- *  per entry this admits; an escalate entry is not a decision, so offering a
- *  toggle for it would let the caster announce a count the mode list then
- *  contradicts. */
+/** CR 702.172a — is THIS entry the cost associated with one mode (spree), owed
+ *  exactly when that mode ({@link KickerCost.forMode}) is chosen? */
+export function isPaidPerChosenMode(
+    kicker: Pick<KickerCost, "keyword">
+): boolean {
+    return countFromModesOf(kicker) === "per-chosen-mode";
+}
+
+/** The cost entries the CASTER decides on — every entry but the ones whose
+ *  count the mode list sets (CR 702.120a, CR 702.172a). The cast-cost dialog
+ *  renders one control per entry this admits; a mode-derived entry is not a
+ *  decision, so offering a toggle for it would let the caster announce a count
+ *  the mode list then contradicts. */
 export function isCasterChosenCostEntry(
     kicker: Pick<KickerCost, "keyword">
 ): boolean {
-    return !isPaidPerExtraMode(kicker);
+    return countFromModesOf(kicker) === false;
 }
 
-/** CR 702.120a / 601.2b (issue #2267) — write every per-extra-mode entry's
- *  DERIVED count into a requested payment record: `chosenModeCount - 1` (none
- *  at all for a single mode). Escalate's cost is announced in the SAME CR
- *  601.2b step as the mode choice, so the count is known exactly when the
- *  modes are, and it is the one cost the caster never names separately.
+/** How many times the announced modes make the caster pay one mode-derived
+ *  entry: once per mode beyond the first (CR 702.120a), or once per time the
+ *  entry's own mode was chosen (CR 702.172a; CR 700.2d treats a repeated mode
+ *  as appearing that many times). */
+function modeDerivedCount(
+    entry: Pick<KickerCost, "keyword" | "forMode">,
+    chosenModeIds: readonly string[]
+): number {
+    return isPaidPerExtraMode(entry)
+        ? Math.max(0, chosenModeIds.length - 1)
+        : chosenModeIds.filter((id) => id === entry.forMode).length;
+}
+
+/** CR 601.2b — write every mode-derived entry's count
+ *  ({@link modeDerivedCount}) into a requested payment record. These costs are
+ *  announced in the SAME CR 601.2b step as the mode choice, so the count is
+ *  known exactly when the modes are, and the caster never names it separately.
  *
- *  Throws when the request names a per-extra-mode entry with any OTHER
- *  count: a client or Bot that sends one disagreeing with its own mode list
- *  has announced an impossible cast. Sending none is the normal case. The
- *  result is still RAW — it goes through {@link resolveKickerPayments} like
- *  any requested record. Identity for a card with no per-extra-mode entry. */
-export function withPerExtraModePayments(
+ *  Throws when the request names a mode-derived entry with any OTHER count: a
+ *  client or Bot that sends one disagreeing with its own mode list has
+ *  announced an impossible cast. Sending none is the normal case. The result is
+ *  still RAW — it goes through {@link resolveKickerPayments} like any requested
+ *  record. Identity for a card with no mode-derived entry. */
+export function withModeDerivedPayments(
     cardDef: Pick<CardDefinition, "kickers">,
     requested: KickerPayments | undefined,
-    chosenModeCount: number
+    chosenModeIds: readonly string[]
 ): KickerPayments | undefined {
-    const perMode = (cardDef.kickers ?? []).filter(isPaidPerExtraMode);
-    if (perMode.length === 0) return requested;
-    const owed = Math.max(0, chosenModeCount - 1);
+    const derived = (cardDef.kickers ?? []).filter(
+        (k) => !isCasterChosenCostEntry(k)
+    );
+    if (derived.length === 0) return requested;
     const out: KickerPayments = { ...(requested ?? {}) };
-    for (let i = 0; i < perMode.length; i++) {
-        const entry = perMode[i];
+    for (let i = 0; i < derived.length; i++) {
+        const entry = derived[i];
+        const owed = modeDerivedCount(entry, chosenModeIds);
         const sent = out[entry.id];
         if (sent !== undefined && sent !== 0 && sent !== owed) {
             throw new Error(
-                "Escalate is paid once for each mode chosen beyond the first (CR 702.120a)"
+                isPaidPerExtraMode(entry)
+                    ? "Escalate is paid once for each mode chosen beyond the first (CR 702.120a)"
+                    : "A mode's additional cost is paid exactly when that mode is chosen (CR 702.172a)"
             );
         }
         if (owed > 0) out[entry.id] = owed;
         else delete out[entry.id];
     }
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 702.172a — whether every announcement of this spell owes at least one
+ *  mode's cost, so the printed cost alone never casts it. */
+export function owesChosenModeCost(
+    cardDef: Pick<CardDefinition, "kickers"> | undefined | null
+): boolean {
+    return (cardDef?.kickers ?? []).some(isPaidPerChosenMode);
+}
+
+/** CR 601.2f — the mana the announced modes add to the total. Empty for a card
+ *  with no mode-derived mana cost. */
+export function modeDerivedManaCost(
+    cardDef: Pick<CardDefinition, "kickers">,
+    chosenModeIds: readonly string[]
+): Record<string, number> {
+    const cost: Record<string, number> = {};
+    foldKickerCosts(
+        cost,
+        cardDef as CardDefinition,
+        withModeDerivedPayments(cardDef, undefined, chosenModeIds),
+        undefined
+    );
+    return cost;
 }
 
 /** CR 702.120a / 601.2h (issue #2267) — the largest mode count, up to
@@ -411,7 +484,10 @@ export function perExtraModeAffordableModeCap(
     if (!(cardDef.kickers ?? []).some(isPaidPerExtraMode)) return upTo;
     let cap = 1;
     for (let n = 2; n <= upTo; n++) {
-        const payments = withPerExtraModePayments(cardDef, undefined, n);
+        const payments: KickerPayments = {};
+        (cardDef.kickers ?? []).filter(isPaidPerExtraMode).forEach((k) => {
+            payments[k.id] = n - 1;
+        });
         // An escalate cost is priced here, and no such entry has a tap leg.
         if (
             !canPayKickerLegs(
@@ -559,11 +635,10 @@ export function resolveKickerPayments(
         }
         const kicker = findKicker(cardDef, id);
         if (!kicker) throw new Error("This spell has no kicker");
-        // CR 702.120a (issue #2267) — a per-extra-mode entry (escalate) is
-        // paid once per mode beyond the first, so its count may exceed one
-        // without being "any number of times": the count was written by
-        // `withPerExtraModePayments`, never chosen.
-        if (!kicker.multi && n > 1 && !isPaidPerExtraMode(kicker)) {
+        // CR 702.120a / 702.172a — a mode-derived entry (escalate, spree) may
+        // be owed more than once without being "any number of times": the count
+        // was written by `withModeDerivedPayments`, never chosen.
+        if (!kicker.multi && n > 1 && isCasterChosenCostEntry(kicker)) {
             throw new Error("This spell's kicker can only be paid once");
         }
         // CR 702.33c / 702.175a (ADR 0085) — repeatability is a property of the
@@ -1516,12 +1591,12 @@ export function enumerateKickerVariants(
     const kickers = cardDef.kickers ?? [];
     if (kickers.length === 0) return [undefined];
 
-    // CR 702.120a (issue #2267) — a per-extra-mode entry (escalate) is not a
+    // CR 702.120a / 702.172a — a mode-derived entry (escalate, spree) is not a
     // caster choice: its count follows the mode combination, which `moves.ts`
-    // writes per combination through `withPerExtraModePayments`. Its axis here
+    // writes per combination through `withModeDerivedPayments`. Its axis here
     // is pinned at 0 so the kicker cross-product never invents one.
     const axisStates: number[][] = kickers.map((k) =>
-        isPaidPerExtraMode(k)
+        !isCasterChosenCostEntry(k)
             ? [0]
             : k.multi
               ? [0, ...MULTIKICKER_REPEAT_SAMPLES]

@@ -682,6 +682,10 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
         source: "702.171a",
         text: "Tap any number of other untapped creatures you control with total power N or more, only as a sorcery, to make this Mount saddled until end of turn.",
     },
+    spree: {
+        source: "702.172a",
+        text: "Choose one or more modes as you cast this spell, and pay the cost listed before each one as an additional cost.",
+    },
     gift: {
         source: "702.174a",
         text: "You may promise an opponent a gift as you cast this spell, and if you do, they get the gift and the spell gets its extra effect.",

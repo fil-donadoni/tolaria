@@ -12121,7 +12121,10 @@ function castPickedCard(
 ): PickedCastOutcome {
     // MODE (CR 700.2c) — a modal card's chosen mode drives its targeting
     // (CR 700.2d). Non-modal cards skip this.
-    const modes = ctx.getCardModes(playerId, cardInstanceId, faceId);
+    const modes = ctx.getCardModes(playerId, cardInstanceId, faceId, {
+        free,
+        alternativeCost,
+    });
     let chosenModeId: string | undefined;
     if (modes.length > 0) {
         const pickedMode = ctx.requestOptionChoice({

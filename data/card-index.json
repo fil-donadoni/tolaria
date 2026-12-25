@@ -36966,6 +36966,16 @@
         "source": "compiled"
     },
     {
+        "name": "Explosive Derailment",
+        "scryfallId": "f0e3df9c-0a86-4e6f-a3c7-84a883328a3d",
+        "oracleId": "b23dc81d-01bb-4bf0-9932-5d32a6b22cf7",
+        "firstSet": "otj",
+        "firstPrintId": "f0e3df9c-0a86-4e6f-a3c7-84a883328a3d",
+        "firstPrintSet": "otj",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Explosive Getaway",
         "scryfallId": "a876edac-b8c8-4994-94f5-548e0fe70fe4",
         "oracleId": "c844cc98-b8b9-447d-92ee-64f4a4906e7c",
@@ -59100,6 +59110,16 @@
         "firstSet": "wwk",
         "firstPrintId": "bd4e933b-de65-4089-877f-c598004b8e7e",
         "firstPrintSet": "wwk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Jailbreak Scheme",
+        "scryfallId": "a4be8e47-9006-4770-8d99-68a684064a43",
+        "oracleId": "bc7f39e1-97bf-4725-a84a-2a04121530c6",
+        "firstSet": "otj",
+        "firstPrintId": "a4be8e47-9006-4770-8d99-68a684064a43",
+        "firstPrintSet": "otj",
         "rarity": "common",
         "source": "compiled"
     },
@@ -81998,6 +82018,16 @@
         "firstPrintId": "11f42791-070a-4e3a-91c8-b801980abb76",
         "firstPrintSet": "rtr",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Phantom Interference",
+        "scryfallId": "00bf4dd1-5468-4594-9c7b-0737610f19d4",
+        "oracleId": "0db20037-35b3-4b1f-8dd6-3ee797c421ca",
+        "firstSet": "otj",
+        "firstPrintId": "00bf4dd1-5468-4594-9c7b-0737610f19d4",
+        "firstPrintSet": "otj",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -117701,6 +117731,16 @@
         "firstSet": "woe",
         "firstPrintId": "0d2ba371-854c-4529-b72b-e4a1887e33ab",
         "firstPrintSet": "woe",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Three Steps Ahead",
+        "scryfallId": "8fffd839-2337-4a14-9312-cee085a17f4b",
+        "oracleId": "282dfeaa-6243-4f92-838a-5cb54fa85184",
+        "firstSet": "otj",
+        "firstPrintId": "8fffd839-2337-4a14-9312-cee085a17f4b",
+        "firstPrintSet": "otj",
         "rarity": "rare",
         "source": "compiled"
     },
