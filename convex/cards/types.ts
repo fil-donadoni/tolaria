@@ -893,6 +893,14 @@ export type DivideTotal = number | "X" | "X+1" | TargetCountQuantity;
  *  or tapped creature"), which the ANDed `tappedFilter` cannot say. */
 export type CombatRole = "attacking" | "blocking" | "blocked" | "tapped";
 
+/** One bound of `TargetRequirement.mvFilter`: a printed number, or a value the
+ *  announcement / the source supplies (see the field's doc). */
+export type ManaValueBound =
+    | number
+    | "X"
+    | "sourcePower"
+    | { sourceCounters: string };
+
 /** CR 508.4 / 110.5 — how the effect putting a permanent onto the battlefield
  *  says it enters: "tapped and attacking". Read as it enters, ahead of the entry
  *  announcement, by both entry tails (a token's, and the non-cast funnel's). */
@@ -1053,11 +1061,19 @@ export interface TargetRequirement {
      *  effective power to read); every current caller of `getLegalTargets`
      *  besides the trigger/activated-ability paths simply omits the
      *  `sourcePower` argument, so an unthreaded call resolves `"sourcePower"`
-     *  to 0 rather than silently misreading an unrelated value. */
+     *  to 0 rather than silently misreading an unrelated value.
+     *
+     *  `{ sourceCounters: <kind> }` (issue #14673) resolves to the number of
+     *  counters of that kind on the source permanent (CR 122.1): Wishing
+     *  Well's "mana value equal to the number of coin counters on this
+     *  artifact". Bound into the requirement by `applySourceDirectives` as the
+     *  target is chosen (CR 603.3d / 601.2c) and RE-READ at resolution (CR
+     *  608.2b), from last known information if the source has left (CR
+     *  608.2h). An unbound one matches nothing. */
     mvFilter?: {
-        min?: number | "X" | "sourcePower";
-        max?: number | "X" | "sourcePower";
-        equals?: number | "X" | "sourcePower";
+        min?: ManaValueBound;
+        max?: ManaValueBound;
+        equals?: ManaValueBound;
     };
     /** Zone the target lives in (CR 109.2 — objects can exist in zones other
      *  than the battlefield). Default "battlefield". When set to "graveyard",

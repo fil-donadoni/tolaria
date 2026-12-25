@@ -172,8 +172,10 @@ export interface DescriptorIR {
          *  chosen. */
         readonly max?: number | "X";
         /** CR 107.3 — "with mana value X": the X the ability's own cost
-         *  announced, resolved when the target is chosen. */
-        readonly equals?: "X";
+         *  announced, resolved when the target is chosen. Or CR 122.1 — the
+         *  source's counter tally ("equal to the number of coin counters on
+         *  this artifact"). */
+        readonly equals?: "X" | { sourceCounters: string };
     };
     /** CR 202.3 — "with lesser mana value": less than that of the permanent the
      *  trigger head saw enter or die (`TargetRequirement.mvBelowEventObject`).
@@ -348,7 +350,11 @@ export interface DescriptorState {
     toughnessFilter?: { min?: number; max?: number };
     /** See `DescriptorIR.powerOrToughnessFilter`. */
     powerOrToughnessFilter?: { min?: number; max?: number };
-    mvFilter?: { min?: number; max?: number | "X"; equals?: "X" };
+    mvFilter?: {
+        min?: number;
+        max?: number | "X";
+        equals?: "X" | { sourceCounters: string };
+    };
     /** See `DescriptorIR.mvBelowHeadObject`. */
     mvBelowHeadObject?: true;
     /** See `DescriptorIR.dealtDamageThisTurn`. */
@@ -732,6 +738,10 @@ const POWER_OR_TOUGHNESS_COMPARISON =
 const MANA_VALUE_X = /^ with mana value X$/;
 /** CR 107.3 — `"with mana value X or less"`: an upper bound at the announced X. */
 const MANA_VALUE_X_OR_LESS = /^ with mana value X or less$/;
+/** CR 122.1 + CR 202.3 — "with mana value equal to the number of coin counters
+ *  on this artifact": the source's live tally. */
+const MANA_VALUE_EQUALS_SOURCE_COUNTERS =
+    /^ with mana value equal to the number of (\S+) counters on (this \S+)$/;
 
 /** `"with flying"` / `"without flying"` (CR 702). */
 function readKeywordQualifier(
@@ -807,6 +817,16 @@ function readComparison(
     if (MANA_VALUE_X_OR_LESS.test(head.slice(at))) {
         if (into.mvFilter !== undefined) return "error";
         into.mvFilter = { max: "X" };
+        return head.slice(0, at);
+    }
+    // The tail holds its own " on ", never a second " with ".
+    const tally = head.slice(at).match(MANA_VALUE_EQUALS_SOURCE_COUNTERS);
+    if (tally !== null) {
+        // CR 115.1 — only the announced graveyard card has a fixture, and the
+        // zone clause is peeled before this one.
+        if (into.zone !== "graveyard" || !isSelfPhrase(tally[2]!)) return null;
+        if (into.mvFilter !== undefined) return "error";
+        into.mvFilter = { equals: { sourceCounters: tally[1]! } };
         return head.slice(0, at);
     }
     const either = head.slice(at).match(POWER_OR_TOUGHNESS_COMPARISON);

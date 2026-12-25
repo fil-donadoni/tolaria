@@ -60,6 +60,7 @@ import {
     type StaticEffect,
     type MustBlockScope,
     type TargetCountQuantity,
+    type ManaValueBound,
     type TargetRequirement,
     type TargetSelection,
     type TextChange,
@@ -264,6 +265,8 @@ import {
     checkSpellTargetFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindSourceCounterBounds,
+    hasSourceCounterBound,
     lowerPermanentFilters,
     pickedControllerIdsFor,
     siblingControllerIdFor,
@@ -2993,18 +2996,38 @@ function resolvingAbilitySourcePower(
  *  `values` just lowered from `req`. An announced one (`"X"`,
  *  `"sourcePower"`) is not known here and is dropped (see
  *  `permanentTargetStillMeetsRestrictions`); "lesser than the event's object"
- *  is on the item itself, and is compared again. */
+ *  is on the item itself, and is compared again; so is a source-counter
+ *  bound `manaValueRecheck` re-read (`recheck`), kept as lowered. */
 function rebindManaValueBound(
     state: GameState,
     item: StackItem,
     req: TargetRequirement,
-    values: { mvFilter?: { min?: number; max?: number; equals?: number } }
+    values: { mvFilter?: { min?: number; max?: number; equals?: number } },
+    recheck: boolean
 ): void {
+    if (recheck) return;
     delete values.mvFilter;
     if (req.mvBelowEventObject)
         values.mvFilter = {
             max: manaValueBelowEventObject(state, item.triggerEvent),
         };
+}
+
+/** CR 608.2b — the requirement a resolving item's mana-value filter is
+ *  re-checked under. A bound counting the source's counters (CR 122.1) is read
+ *  again now, from last known information if the source has left (CR 608.2h);
+ *  `recheck` is false for every other bound, fixed at announcement. */
+function manaValueRecheck(
+    state: GameState,
+    item: StackItem,
+    req: TargetRequirement
+): { req: TargetRequirement; recheck: boolean } {
+    if (!hasSourceCounterBound(req)) return { req, recheck: false };
+    const counters = counterRecordOf(state, item, {
+        type: "permanent",
+        id: item.triggerSourceId ?? item.id,
+    });
+    return { req: bindSourceCounterBounds(req, counters), recheck: true };
 }
 
 /** CR 608.2b — does the graveyard card still satisfy the resolving item's own
@@ -3023,8 +3046,9 @@ function graveyardTargetStillMeetsRestrictions(
     // CR 601.2c — independent groups share one flat `item.targets`, so one
     // group's filters cannot be applied here (see the permanent sibling below).
     if (!resolved || resolved.hasAdditionalGroups) return true;
-    const values = lowerCardFilters(resolved.req, undefined, undefined);
-    rebindManaValueBound(state, item, resolved.req, values);
+    const bound = manaValueRecheck(state, item, resolved.req);
+    const values = lowerCardFilters(bound.req, undefined, undefined);
+    rebindManaValueBound(state, item, bound.req, values, bound.recheck);
     if (Object.keys(values).length === 0) return true;
     return !checkCardTargetFilters(
         {
@@ -3099,7 +3123,8 @@ function permanentTargetStillMeetsRestrictions(
     // half). See `resolvingTargetRequirement`'s own doc for why this can't
     // be disambiguated from here.
     if (resolved.hasAdditionalGroups) return true;
-    const { req } = resolved;
+    const bound = manaValueRecheck(state, item, resolved.req);
+    const { req } = bound;
     const values = lowerPermanentFilters(
         req,
         undefined,
@@ -3107,7 +3132,7 @@ function permanentTargetStillMeetsRestrictions(
             ? resolvingAbilitySourcePower(state, item)
             : undefined
     );
-    rebindManaValueBound(state, item, req, values);
+    rebindManaValueBound(state, item, req, values, bound.recheck);
     if (Object.keys(values).length === 0) return true;
     const others = (item.targets ?? []).filter((t) => t.id !== candidate.id);
     const ctx: TargetFilterCtx = {
@@ -15798,7 +15823,8 @@ export function requestCopyRetargetOn(
     // that has one (the walk skips later empty ones the same way).
     const first = holdsCount ? current.findIndex((g) => g.length > 0) : 0;
     if (first < 0) return; // no targets to choose
-    const req = requirements[first]!;
+    // CR 122.1 — a bound counting the source's counters is read now.
+    const req = manaValueRecheck(state, copy, requirements[first]!).req;
     const additionalGroups = requirements.slice(first + 1);
     // CR 107.3 / 601.2c — resolve an "X" target count (exact `"X"` or an "up
     // to X" `{min, max: "X"}` range, issue #2365) against the copy's X via
@@ -15824,16 +15850,16 @@ export function requestCopyRetargetOn(
     // battlefield permanent — issue #1378's `"sourcePower"` sentinel has no
     // live power to read here, so it falls back to 0, same as every other
     // unthreaded `resolveMvFilter` caller (CR 608.2b convention).
-    const resolveMv = (
-        v: number | "X" | "sourcePower" | undefined
-    ): number | undefined =>
+    const resolveMv = (v: ManaValueBound | undefined): number | undefined =>
         v === undefined
             ? undefined
-            : v === "X"
-              ? (copy.chosenX ?? 0)
-              : v === "sourcePower"
-                ? 0
-                : v;
+            : typeof v === "object"
+              ? -1
+              : v === "X"
+                ? (copy.chosenX ?? 0)
+                : v === "sourcePower"
+                  ? 0
+                  : v;
     const mvFilter = req.mvFilter
         ? {
               ...(req.mvFilter.min !== undefined

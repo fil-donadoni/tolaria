@@ -5150,13 +5150,33 @@ function lowerSentenceBody(
                 return unlowerable(
                     '"other" beside counters on an object that is not the source'
                 );
+            const put: EffectOp = {
+                op: "counters",
+                action: "add",
+                counter: sentence.counter,
+                target: target.value,
+                count: count.value,
+            };
+            if (sentence.then === undefined || sentence.reflexive === undefined)
+                return lowered([put]);
+            // CR 603.12 — "When you do": triggers only if a counter was put, so
+            // the source gone (CR 608.2b) or a placement replaced to nothing
+            // (CR 614.16) leaves no reflexive ability.
+            const reflexive = lowerReflexive(
+                sentence.reflexive,
+                sentence.then,
+                sentence.reflexiveFollowers,
+                walk,
+                site
+            );
+            if (!reflexive.ok) return reflexive;
+            const placed = walk.nextBind("placed");
             return lowered([
+                { ...put, bindCount: placed },
                 {
-                    op: "counters",
-                    action: "add",
-                    counter: sentence.counter,
-                    target: target.value,
-                    count: count.value,
+                    op: "if",
+                    predicate: { left: { ref: placed }, op: "ge", right: 1 },
+                    then: reflexive.value,
                 },
             ]);
         }

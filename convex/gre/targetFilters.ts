@@ -54,6 +54,7 @@ import type {
     CardType,
     Color,
     CombatRole,
+    ManaValueBound,
     TargetRequirement,
     TypeOrSubtypeFilter,
 } from "../cards/types";
@@ -107,10 +108,11 @@ export function resolveMvFilter(
     sourcePower?: number
 ): { min?: number; max?: number; equals?: number } | undefined {
     if (!filter) return undefined;
-    const resolveOne = (
-        v: number | "X" | "sourcePower" | undefined
-    ): number | undefined => {
+    const resolveOne = (v: ManaValueBound | undefined): number | undefined => {
         if (v === undefined) return undefined;
+        // Unbound source tally (no source to count on): no mana value is
+        // negative (CR 202.3), so the filter matches nothing.
+        if (typeof v === "object") return -1;
         if (v === "X") return chosenX ?? 0;
         if (v === "sourcePower") return sourcePower ?? 0;
         return v;
@@ -121,6 +123,35 @@ export function resolveMvFilter(
         ...(filter.equals !== undefined
             ? { equals: resolveOne(filter.equals)! }
             : {}),
+    };
+}
+
+/** Does `req` bound a mana value by a counter tally on the ability's source? */
+export function hasSourceCounterBound(req: TargetRequirement): boolean {
+    const f = req.mvFilter;
+    if (f === undefined) return false;
+    return [f.min, f.max, f.equals].some((v) => typeof v === "object");
+}
+
+/** CR 122.1 — replaces every `{ sourceCounters }` bound of `req.mvFilter` with
+ *  the number of those counters the source carries, so every consumer reads a
+ *  plain number. `counters` is the source's live record, or its last known one
+ *  (CR 608.2h). */
+export function bindSourceCounterBounds(
+    req: TargetRequirement,
+    counters: Readonly<Record<string, number>>
+): TargetRequirement {
+    if (req.mvFilter === undefined || !hasSourceCounterBound(req)) return req;
+    const bind = (v: ManaValueBound | undefined): ManaValueBound | undefined =>
+        typeof v === "object" ? (counters[v.sourceCounters] ?? 0) : v;
+    const { min, max, equals } = req.mvFilter;
+    return {
+        ...req,
+        mvFilter: {
+            ...(min !== undefined ? { min: bind(min)! } : {}),
+            ...(max !== undefined ? { max: bind(max)! } : {}),
+            ...(equals !== undefined ? { equals: bind(equals)! } : {}),
+        },
     };
 }
 

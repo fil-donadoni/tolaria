@@ -6575,7 +6575,9 @@ function enumerateAbilityMoves(
         // ability whose only other legal target is itself must yield NO move
         // here, not a move the server then rejects.
         const selfExcluded = (req: TargetRequirement | undefined) =>
-            req ? applySourceDirectives(req, perm.id) : req;
+            req
+                ? applySourceDirectives(req, perm.id, perm.counters ?? {})
+                : req;
         // CR 601.2c via CR 602.2b (issue #2361) — an activated ability may
         // declare ADDITIONAL independent target groups beyond its primary
         // requirement (Oko, Thief of Crowns' −5, whose two groups differ in
