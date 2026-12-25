@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { VerdictJudgement } from "@convex/gre/ai/verdicts/identity";
 import ScenarioSpecBoard from "@/components/debug/scenario-spec-board";
 import StaticBoardView from "@/components/board/static-board-view";
+import { cn } from "@/lib/utils";
 import { useDefinitionsResident } from "~/hooks/useDefinitionsResident";
 import { useVerdictPositionView } from "~/hooks/useVerdictPositionView";
 import { publicStateDefinitionIds } from "~/lib/publicStateDefinitionIds";
@@ -20,9 +21,13 @@ import { decidingSeatLabels } from "./verdict-review-model";
  */
 export default function VerdictRealBoard({
     judgement,
+    fill = false,
 }: {
     judgement: Pick<VerdictJudgement, "spec" | "setup" | "seat"> &
         Partial<Pick<VerdictJudgement, "candidates">>;
+    /** Take the parent's whole height on a desktop, edge to edge, instead of
+     *  the framed fixed box a reading page wants. */
+    fill?: boolean;
 }) {
     const view = useVerdictPositionView(judgement);
     const built = view?.ok ? view : null;
@@ -69,7 +74,10 @@ export default function VerdictRealBoard({
     return (
         <div
             data-testid="verdict-real-board"
-            className="relative h-[max(420px,min(80dvh,760px))] min-h-[420px] w-full overflow-hidden rounded-sm border border-border-subtle"
+            className={cn(
+                "relative h-[max(420px,min(80dvh,760px))] min-h-[420px] w-full overflow-hidden",
+                fill ? "lg:h-full" : "rounded-sm border border-border-subtle"
+            )}
         >
             <StaticBoardView
                 state={view.state as StaticBoardState}

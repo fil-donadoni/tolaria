@@ -1,5 +1,5 @@
-// The Playbook review's view state (issue #11779): pure functions the panel,
-// the row and the detail read, so each component only draws.
+// The Playbook review's view state (issue #11779): pure functions its
+// components read, so each one only draws.
 import {
     candidateIndexOf,
     type ReviewPosition,
@@ -38,31 +38,49 @@ export function reviewCandidateMarks(
     }));
 }
 
-/** The model's move as its candidate label. */
-export function modelMoveLabel(position: ReviewPosition): string {
-    const at = candidateIndexOf(
-        position.candidates,
-        position.model.verdictIndexes
-    );
-    return at < 0 ? "(no candidate)" : position.candidates[at].label;
+/** Whether a model was asked about this position: a blind file names none. */
+export function modelAnswered(position: ReviewPosition): boolean {
+    return position.model.verdictIndexes.length > 0;
 }
 
-/** The two moves the owner rules between, in one line: "Model: X · Bot: Y",
- *  or "Model and Bot: X" when they are the same candidate. A move in no
- *  candidate (a hand-edited or stale file) never reads as agreement. */
-export function movesLine(position: ReviewPosition): string {
-    const modelAt = candidateIndexOf(
-        position.candidates,
-        position.model.verdictIndexes
-    );
-    const botAt = candidateIndexOf(position.candidates, [
-        position.botPickIndex,
-    ]);
-    const label = (at: number) =>
-        at < 0 ? "(no candidate)" : position.candidates[at].label;
-    return modelAt >= 0 && modelAt === botAt
-        ? `Model and Bot: ${label(modelAt)}`
-        : `Model: ${label(modelAt)} · Bot: ${label(botAt)}`;
+function noteOf(note: string): Pick<ReviewRuling, "note"> {
+    const trimmed = note.trim();
+    return trimmed ? { note: trimmed } : {};
+}
+
+/** Pressing candidate `index`: the model was right when the move is its own,
+ *  else that move is right instead. */
+export function rulingOfMove(
+    position: ReviewPosition,
+    index: number,
+    note: string
+): ReviewRuling {
+    const { positionId } = position;
+    return reviewCandidateMarks(position, undefined)[index].model
+        ? { positionId, ruling: "model", ...noteOf(note) }
+        : {
+              positionId,
+              ruling: "other",
+              ownerIndexes: position.candidates[index].verdictIndexes,
+              ...noteOf(note),
+          };
+}
+
+/** "Both stand": candidate `index` beside the model's move. Null when there
+ *  is no model's move to stand beside, or `index` is that move. */
+export function bothStandRuling(
+    position: ReviewPosition,
+    index: number,
+    note: string
+): ReviewRuling | null {
+    const marks = reviewCandidateMarks(position, undefined);
+    if (!marks.some((m) => m.model) || marks[index].model) return null;
+    return {
+        positionId: position.positionId,
+        ruling: "both",
+        ownerIndexes: position.candidates[index].verdictIndexes,
+        ...noteOf(note),
+    };
 }
 
 /** A ruling in a few words, or "Not ruled". */

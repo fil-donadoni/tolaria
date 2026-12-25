@@ -27,7 +27,11 @@ export type HotkeyKey =
     | "Escape"
     | "Mod"
     | "`"
+    | HotkeyDigit
     | HotkeyLetter;
+
+/** A digit key: a numbered choice, never a remap target. */
+export type HotkeyDigit = "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 
 /** A letter key — every one a user can remap an action to. */
 export type HotkeyLetter =
@@ -64,7 +68,13 @@ export type HotkeyLetter =
 export type HotkeyGesture = "click" | "scroll";
 
 /** Which surface a binding is live on — the legend lists one scope. */
-export type HotkeyScope = "board" | "manual" | "draft" | "debug" | "app";
+export type HotkeyScope =
+    | "board"
+    | "manual"
+    | "draft"
+    | "review"
+    | "debug"
+    | "app";
 
 export interface Hotkey {
     /** Pressed together, in order: `["Mod", "click"]`. */
@@ -153,6 +163,13 @@ export const HOTKEYS = {
         label: "Resize the whole pack",
         scopes: ["draft"],
     },
+    // Playbook review — `usePlaybookReviewHotkeys` (issue #13801); its
+    // numbered moves are `REVIEW_MOVE_HOTKEYS`.
+    reviewBothStand: {
+        keys: ["B"],
+        label: "Both stand",
+        scopes: ["review"],
+    },
     // App shell — `CardSearchProvider` (issue #12184). `Mod` + K: ⌘K on a Mac,
     // Ctrl+K elsewhere.
     searchCards: {
@@ -167,6 +184,16 @@ export const HOTKEYS = {
         scopes: ["debug"],
     },
 } as const satisfies Record<string, Hotkey>;
+
+/** The Playbook review's numbered moves (issue #13801): 1 to 9, by row. A
+ *  move past the ninth has a button and no key. */
+export const REVIEW_MOVE_HOTKEYS: readonly Hotkey[] = (
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const
+).map((digit) => ({
+    keys: [digit],
+    label: `Rule move ${digit} right`,
+    scopes: ["review"],
+}));
 
 export type HotkeyId = keyof typeof HOTKEYS;
 

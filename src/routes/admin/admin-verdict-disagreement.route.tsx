@@ -21,7 +21,11 @@ export default function AdminVerdictDisagreementRoute() {
     const rulings = useQuery(api.verdictResolutions.judgeRulings, {});
     const disagreement =
         loaded?.disagreements.find((d) => d.verdictId === verdictId) ?? null;
-    const backToList = () => void navigate({ to: "/admin/verdicts" });
+    const backToList = () =>
+        void navigate({
+            to: "/admin/verdicts",
+            search: { tab: "disagreements" },
+        });
 
     return (
         <AdminPageFrame title="Disagreement with the model">
@@ -35,6 +39,7 @@ export default function AdminVerdictDisagreementRoute() {
                             ({verdictId}).{" "}
                             <Link
                                 to="/admin/verdicts"
+                                search={{ tab: "disagreements" }}
                                 className="text-text underline underline-offset-4"
                             >
                                 Back to the Verdict Review
