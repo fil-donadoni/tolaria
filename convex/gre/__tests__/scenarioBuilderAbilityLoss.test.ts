@@ -68,6 +68,17 @@ function lowerAndRebuild(state: GameState) {
     };
 }
 
+/** The rebuilt Angel has the live one's abilities, and nothing was refused. */
+function expectSameAngel(
+    state: GameState,
+    angel: CardInstanceState
+): GameState {
+    const { refused, rebuilt, rebuiltAngel } = lowerAndRebuild(state);
+    expect(refused).not.toContain("abilityLossHolds");
+    expect(rebuiltAngel.staticAbilities).toEqual(angel.staticAbilities);
+    return rebuilt;
+}
+
 describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
     it("for good: the rebuilt Angel has neither flying nor vigilance", () => {
         const { state, angel } = board();
@@ -99,15 +110,15 @@ describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
         expect(rebuiltAngel.staticAbilities).toEqual(["reach"]);
     });
 
-    it("one gained before it refuses by name, never comes back (CR 613.7)", () => {
+    it("one gained before it stays lost (CR 613.7)", () => {
         const { state, angel } = board();
         grantReach(state, angel);
         strip(state, angel, "indefinite");
         expect(angel.staticAbilities).toEqual([]);
-        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+        expectSameAngel(state, angel);
     });
 
-    it("a static ability that began applying after it refuses by name (CR 613.7)", () => {
+    it("a static ability that began applying after it keeps its place (CR 613.7)", () => {
         const { state, angel } = board();
         strip(state, angel, "indefinite");
         const later = buildStateFromScenario(
@@ -118,18 +129,21 @@ describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
         ).players[0].battlefield[0];
         later.staticSeq = allocStaticTimestamp(state);
         state.players[0].battlefield.push(later);
-        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+        const rebuilt = expectSameAngel(state, angel);
+        const master = rebuilt.players[0].battlefield[1];
+        const loss = rebuilt.players[1].battlefield[0].abilityLossHolds![0];
+        expect(master.staticSeq!).toBeGreaterThan(loss.seq);
     });
 
     // Each stamped on the LIVE state after the loss, so the live permanent keeps
-    // what it grants; the rebuild stamps all three first.
-    it("a keyword counter put on after it refuses by name (CR 613.7)", () => {
+    // what it grants; a rebuild without ranks would stamp all three first.
+    it("a keyword counter put on after it is kept (CR 613.7)", () => {
         const { state, angel } = board();
         strip(state, angel, "indefinite");
         addCounterToCard(state, angel, "flying", 1);
         syncLayer6(state);
         expect(angel.staticAbilities).toEqual(["flying"]);
-        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+        expectSameAngel(state, angel);
     });
 
     it("a keyword counter it already had stays lost (CR 613.7)", () => {
@@ -141,7 +155,7 @@ describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
         expect(rebuiltAngel.staticAbilities).toEqual([]);
     });
 
-    it("an ability that began functioning from a graveyard after it refuses by name (CR 113.6b)", () => {
+    it("an ability that began functioning from a graveyard after it is kept (CR 113.6b)", () => {
         const { state, angel } = board();
         strip(state, angel, "indefinite");
         const anger = buildStateFromScenario(
@@ -153,10 +167,14 @@ describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
         delete anger.zoneStaticSeq;
         state.players[0].graveyard.push(anger);
         stampGraveyardStaticSources(state);
-        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+        const rebuilt = expectSameAngel(state, angel);
+        const loss = rebuilt.players[1].battlefield[0].abilityLossHolds![0];
+        expect(rebuilt.players[0].graveyard[0].zoneStaticSeq!).toBeGreaterThan(
+            loss.seq
+        );
     });
 
-    it("an emblem created after it refuses by name (CR 613.7d)", () => {
+    it("an emblem created after it keeps its place (CR 613.7d)", () => {
         const { state, angel } = board();
         strip(state, angel, "indefinite");
         putEmblemIntoCommandZone(
@@ -164,7 +182,9 @@ describe("a permanent that lost its abilities round-trips (CR 613.1f)", () => {
             "nissa-who-shakes-the-world-emblem",
             state.players[0].id
         );
-        expect(lowerAndRebuild(state).refused).toContain("abilityLossHolds");
+        const rebuilt = expectSameAngel(state, angel);
+        const loss = rebuilt.players[1].battlefield[0].abilityLossHolds![0];
+        expect(rebuilt.emblems![0].staticSeq!).toBeGreaterThan(loss.seq);
     });
 
     it("a source the spec cannot place refuses by name", () => {

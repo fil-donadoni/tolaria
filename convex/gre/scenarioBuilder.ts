@@ -114,13 +114,7 @@ function placedCard(
     }
     return { def: front, backFaceUp: zone === "battlefield" };
 }
-import {
-    ensureLayer6Base,
-    INDEFINITE_SOURCE_ID,
-    layer6StaticBeganAfter,
-    syncLayer6,
-} from "./layer6";
-import type { LayerStateView } from "./layers";
+import { ensureLayer6Base, INDEFINITE_SOURCE_ID, syncLayer6 } from "./layer6";
 import { COLOR_OVERRIDE_SOURCE_ID } from "../cards/effectiveColors";
 import { stampWorldPermanents } from "./sba";
 import { ensureLayers2to5Base, syncLayers2to5 } from "./layers2to5";
@@ -128,7 +122,7 @@ import { CREATURE_SUBTYPES } from "../oracle/grammar/shared/subtypes";
 import { basicLandsForColors, getColorsFromCost } from "../cards/colors";
 import { findTokenSpec, listTokenCatalogue } from "../cards/tokenCatalogue";
 import { currentAbilityId } from "../cards/retiredAbilityIds";
-import { isRegisteredEmblem, tryGetEmblemDefinition } from "../cards/emblems";
+import { isRegisteredEmblem } from "../cards/emblems";
 import type {
     AnimateSpec,
     AnimateSpecWithPT,
@@ -188,6 +182,7 @@ import {
     SCENARIO_CARD_CHOICE_VALUE_KEYS,
     type ScenarioCardChoices,
     type ScenarioCardOverlays,
+    type ScenarioCardTimestamps,
     type ScenarioColorSet,
     type ScenarioControlLedger,
     type ScenarioEnchantRestriction,
@@ -238,6 +233,7 @@ import {
     mintDepartedCombatantId,
     putEmblemIntoCommandZone,
     pushContinuousEffect,
+    recomputeContinuousEffects,
     refreshLandPlayLock,
     resolveTopOfStack,
     stampGraveyardStaticSources,
@@ -299,6 +295,11 @@ import {
 import { resolveEntersWithCounters } from "../cards/entersWith";
 import { turnFaceDown, isFaceDownExile } from "./faceDown";
 import { startFirstTurn } from "./mulligan";
+import {
+    lowerTimestampOrder,
+    restampInSpecOrder,
+    stampRankedSources,
+} from "./scenarioTimestamps";
 import { computeExpectedInput } from "./expectedInput";
 import { buildActivatedAbilityStackItem } from "./activationCommit";
 import {
@@ -917,8 +918,8 @@ function carriesOverlayRefs(
  *    id.
  *  - `abilityLosses` — CR 613.1f: the holds, each stamped NOW (CR 613.7):
  *    above every static ability and keyword counter of the placed board, below
- *    every registry entry seeded after it. `abilityLossesOutOfOrder` refuses
- *    the rest. */
+ *    every registry entry seeded after it, until `restampInSpecOrder` puts it
+ *    where the spec ranks it. */
 function seedOverlayRefs(
     state: GameState,
     pending: PendingOverlayLedgers[],
@@ -1186,11 +1187,9 @@ function seedColorSets(
  *  {@link seedOverlayLedgers}: the overlays a battlefield permanent carries, or
  *  `undefined` when it carries none. The added subtypes are lowered in
  *  CR 613.7 timestamp order without their stamps, which the rebuild
- *  re-mints above the board's own sources; where a stored layer-4 effect
- *  also names the permanent, that order is a loss and `dropped` says so (the
- *  animation's `reportAnimationOrderLoss` reason). */
+ *  re-mints above the board's own sources, or where `lowerTimestampOrder`
+ *  ranks them. */
 function lowerOverlays(
-    state: GameState,
     card: CardInstanceState,
     label: string,
     mySeatId: string,
@@ -1234,25 +1233,6 @@ function lowerOverlays(
         notCaptured
     );
     if (subtypeSets) out.subtypeSets = subtypeSets;
-    if (
-        holds.length +
-            supertypeHolds.length +
-            typeLineHolds.length +
-            (subtypeSets?.length ?? 0) >
-        0
-    ) {
-        const competing = (state.continuousEffects ?? []).filter(
-            (entry) =>
-                entry.layer === 4 &&
-                entry.affected.kind === "instances" &&
-                entry.affected.instanceIds.includes(card.id)
-        );
-        if (competing.length > 0) {
-            dropped.push(
-                `${label}: a layer 4 ledger (added subtypes, supertypes, a type-line or subtype set) AND affected by ${competing.length} other layer 4 continuous effect(s) — the rebuild re-mints the ledger's CR 613.7 timestamps above them whatever the live order was`
-            );
-        }
-    }
     if (card.monstrous) out.monstrous = true;
     if (card.saddled) out.saddled = true;
     if (card.classLevel !== undefined) out.classLevel = card.classLevel;
@@ -1335,35 +1315,6 @@ const OVERLAY_REF_KEYS = [
     "abilityLossHolds",
 ] as const;
 
-/** CR 613.7 — whether a rebuild would put one of `card`'s ability losses on
- *  the wrong side of another layer-6 effect. `seedOverlayRefs` stamps a loss
- *  above every static ability of the board, its emblems and its graveyards,
- *  above the card's keyword counters and its re-executed animation, and below
- *  every other registry entry: a live order that disagrees would strip what the
- *  live card kept, or hand back what it lost. */
-function abilityLossesOutOfOrder(
-    state: GameState,
-    card: CardInstanceState,
-    holds: NonNullable<CardInstanceState["abilityLossHolds"]>
-): boolean {
-    if (card.animation) return true;
-    const first = Math.min(...holds.map((h) => h.seq));
-    const last = Math.max(...holds.map((h) => h.seq));
-    const misplaced = (state.continuousEffects ?? []).some(
-        (entry) =>
-            entry.layer === 6 &&
-            entry.affected.kind === "instances" &&
-            entry.affected.instanceIds.includes(card.id) &&
-            (entry.expiry.kind === "counter"
-                ? entry.timestamp > first
-                : entry.timestamp < last)
-    );
-    return (
-        misplaced ||
-        layer6StaticBeganAfter(state as unknown as LayerStateView, first)
-    );
-}
-
 /** Issue #12835 — the overlays on a battlefield permanent that name ANOTHER
  *  object, each lowered with that object as a zone reference
  *  (`lowerZoneObjectRef`), or refused by name when the spec cannot carry it:
@@ -1376,8 +1327,7 @@ function abilityLossesOutOfOrder(
  *  - `sourceTappedPTMods` — CR 611.2b: refused when a source sits where the
  *    spec places nothing.
  *  - `grantedEnchantRestriction` — CR 303.4: refused when its host does.
- *  - `abilityLossHolds` — CR 613.1f: refused when its source does, or when the
- *    rebuild would order it wrongly (CR 613.7). */
+ *  - `abilityLossHolds` — CR 613.1f: refused when its source does. */
 function lowerOverlayRefs(
     state: GameState,
     card: CardInstanceState,
@@ -1444,11 +1394,6 @@ function lowerOverlayRefs(
             refuse(
                 "abilityLossHolds",
                 "names a source in no zone the spec places (CR 611.2b)"
-            );
-        } else if (abilityLossesOutOfOrder(state, card, holds)) {
-            refuse(
-                "abilityLossHolds",
-                "stands in a timestamp order the rebuild does not reproduce (CR 613.7)"
             );
         } else out.abilityLosses = rows;
     }
@@ -3766,6 +3711,8 @@ export function buildStateFromScenario(
     // The mana a battery noted, for the same reason
     // (`seedNotedMana`).
     const pendingNotedMana: PendingNotedMana[] = [];
+    // CR 613.7 — the timestamp ranks each placed card's entry carries.
+    const placedTimestamps = new Map<string, ScenarioCardTimestamps>();
 
     // Place requested cards
     const entryList2 = spec.cards;
@@ -3792,6 +3739,9 @@ export function buildStateFromScenario(
                 const token = tokenList[k];
                 if (entry.prepared !== undefined) {
                     declaredPrepared.set(token.id, entry.prepared);
+                }
+                if (entry.timestamps) {
+                    placedTimestamps.set(token.id, entry.timestamps);
                 }
                 if (entry.history) {
                     pendingHistoryRefs.push({
@@ -3901,6 +3851,9 @@ export function buildStateFromScenario(
             // Issue #12465 — its history's values now, its references once
             // the whole board is placed.
             applyCardHistoryValues(instance as CardInstanceState, entry);
+            if (entry.timestamps) {
+                placedTimestamps.set(instance.id, entry.timestamps);
+            }
             if (entry.history) {
                 pendingHistoryRefs.push({
                     card: instance as CardInstanceState,
@@ -4433,17 +4386,22 @@ export function buildStateFromScenario(
     // CR 611.2 — replay continuous keyword-grant / activated-grant static
     // effects across the freshly-built battlefield. The placement loop
     // bypasses `finalizeSpellResolution`'s entry hooks, so a Zombie Master
-    // dropped via the scenario doesn't naturally reach its Zombies. One
-    // pass per source is enough: each call walks every permanent and
-    // pushes matching grants — order-independent because the predicate is
-    // a function of subtype/id, not of timestamp.
-    const playerList = state.players;
-    for (let j = 0; j < playerList.length; j++) {
-        const player = playerList[j];
-        const sourceList = player.battlefield;
+    // dropped via the scenario doesn't naturally reach its Zombies. One pass
+    // per source is enough, but the ORDER counts: each source takes its CR
+    // 613.7a timestamp here, and between two that neither depends on the other
+    // (Blood Moon, Prismatic Omen) the later one wins. The spec ranks them when
+    // it matters (`ScenarioCard.timestamps`); otherwise `me`'s come first,
+    // whichever seat of the loaded game `me` is.
+    stampRankedSources(state, placedTimestamps);
+    const seatList = [p1, p2];
+    for (let j = 0; j < seatList.length; j++) {
+        const sourceList = seatList[j].battlefield;
         for (let k = 0; k < sourceList.length; k++) {
             const source = sourceList[k];
-            beginApplyingStaticEffects(state, source);
+            beginApplyingStaticEffects(state, source, {
+                preserveTimestamp:
+                    placedTimestamps.get(source.id)?.static !== undefined,
+            });
         }
     }
 
@@ -4842,7 +4800,8 @@ export function buildStateFromScenario(
     seedGrantedAbilities(state, p1, p2, spec.grantedAbilities);
     // CR 613.7d — after the board's sources are stamped, so each emblem's
     // fresh timestamp sorts above them, and before the lowered registry
-    // entries (`reportEmblemOrderLoss` declares that order).
+    // entries. An order the live game had otherwise is in the ranks
+    // (`restampInSpecOrder`).
     seedPlayerDesignations(state, p1, p2, spec);
     seedPlayerRestrictions(state, p1, p2, spec);
 
@@ -5091,7 +5050,13 @@ export function buildStateFromScenario(
     // reads a permanent's CHARACTERISTICS (`validateDeclaredBlockers`), and it
     // must read the ones the captured position had rather than the printed
     // ones. Nothing here needs the combat.
-    seedContinuousEffects(state, spec, mySeatId, handles);
+    const seededEffects = seedContinuousEffects(state, spec, mySeatId, handles);
+    // CR 613.7 (issue #14687) — every timestamp of the board exists now: put
+    // them in the live order, where the spec states one, and derive the
+    // characteristics again from it.
+    if (restampInSpecOrder(state, spec, placedTimestamps, seededEffects)) {
+        recomputeContinuousEffects(state);
+    }
     // CR 704.5k (issue #12830) — `worldSeq` is rebuild behaviour: a stable
     // board holds at most one world permanent (the world rule leaves no
     // other), and the stamp the sweep gave it on arrival is minted afresh,
@@ -5811,9 +5776,10 @@ function seedContinuousEffects(
     spec: ScenarioSpec,
     mySeatId: string,
     handles: ReadonlyMap<string, CardInstanceState>
-): void {
+): (ContinuousEffect | undefined)[] {
     const entries = spec.continuousEffects;
-    if (!entries?.length) return;
+    const seeded: (ContinuousEffect | undefined)[] = [];
+    if (!entries?.length) return seeded;
     const p1 = state.players.find((p) => p.id === mySeatId)!;
     const p2 = state.players.find((p) => p.id !== mySeatId)!;
     let seededLayer6 = false;
@@ -5857,7 +5823,7 @@ function seedContinuousEffects(
             entry.layer === 7
                 ? ({ layer: 7, sublayer: entry.sublayer } as const)
                 : ({ layer: entry.layer } as const);
-        pushContinuousEffect(state, {
+        seeded[i] = pushContinuousEffect(state, {
             ...slot,
             affected: {
                 kind: "instances",
@@ -5876,6 +5842,7 @@ function seedContinuousEffects(
     // CR 613.1d / 613.1e — the supertypes and colours are the derivation's
     // output too (`grantedSupertypes`, `colorSet`, …).
     if (seededLayers2to5) syncLayers2to5(state);
+    return seeded;
 }
 
 /**
@@ -7336,67 +7303,6 @@ function lowerAnimation(
     return lowered;
 }
 
-/** CR 613.7 (issue #3459) — the ORDER loss a re-executed animation cannot avoid.
- *
- *  Re-running the animate call mints a FRESH layer timestamp, and the minter is
- *  monotonic over the rebuilt board, so the animation always lands above the
- *  entries the rebuild generated before it. Live it may have sat below one
- *  (Mishra's Factory animated on turn 4, Blood Moon resolving on turn 5 — in
- *  layer 4 that order decides whether the Assembly-Worker subtype survives).
- *
- *  Pinning the animation's own stamp would conserve nothing: every SOURCE stamp
- *  around it is re-minted too (that is pre-existing rebuild behaviour, not
- *  something this field introduced), so one preserved absolute number inside a
- *  renumbered space says nothing about relative order. Preserving the ORDER
- *  means lowering the registry's whole ordering, which is a different and much
- *  larger piece of work. So the loss is DECLARED, and only where it can bite: a
- *  competing registry entry in layers 2-5 or sublayer 7b that names this
- *  permanent.
- *
- *  LAYER 6 is scanned too, though decision 4 on the issue named only layers 2-5
- *  and 7b: an animate clause's `grantedAbilities` become layer-6 entries, and
- *  their order against an ability-stripper (Humility) decides whether the
- *  keyword survives at all — a grant stamped below the stripper derives nothing
- *  live and derives the keyword on the rebuilt board, which is a different board
- *  with no line of its own. The blunt
- *  `game state: live-only state not captured (continuousEffects)` residue does
- *  cover it today, but that line is what the sibling slice (the registry's own
- *  duration entries) exists to retire, and this report must not be what makes
- *  retiring it lossy.
- *
- *  Two shapes are deliberately not scanned. The animation's own layer-4 and
- *  layer-7b halves are DERIVED from the record (`gre/layers2to5.ts`), never
- *  stored, so they cannot be mistaken for a competitor — and the animation's
- *  layer-7b P/T is the permanent's BASE (`card.power`), under every stored
- *  layer-7 entry, so a board source setting P/T (Humility) needs no order report
- *  at all. And a board source's own entry (Blood Moon's "all lands are
- *  Mountains") is synthesized per derivation from the live source, never stored
- *  either — where it actually changes a characteristic the animation also
- *  touches, the characteristic-drift report above is what names it, because the
- *  drift baseline is the printed card plus the animation and nothing else. */
-function reportAnimationOrderLoss(
-    state: GameState,
-    card: CardInstanceState,
-    label: string,
-    dropped: string[]
-): void {
-    const competing = (state.continuousEffects ?? []).filter(
-        (entry) =>
-            (entry.layer >= 2 && entry.layer <= 6) ||
-            (entry.layer === 7 && entry.sublayer === "7b")
-    );
-    const names = competing.filter(
-        (entry) =>
-            entry.affected.kind === "instances" &&
-            entry.affected.instanceIds.includes(card.id)
-    );
-    if (names.length > 0) {
-        dropped.push(
-            `${label}: animated AND affected by ${names.length} other layer 2-6 / 7b continuous effect(s) — re-executing the animation re-mints its CR 613.7 timestamp, so the rebuilt board applies it ABOVE them whatever the live order was`
-        );
-    }
-}
-
 /** The card allowlist, DERIVED from `CARD_STATE_DISPOSITIONS`
  *  (`gre/loweringDispositions.ts`, ADR 0189): lowered + inert + the wire-only
  *  tail. Re-exported here, where its readers have always imported it. */
@@ -7777,7 +7683,6 @@ function lowerCard(
     // (CR 400.7).
     if (zone === "battlefield") {
         const overlays = lowerOverlays(
-            state,
             card,
             label,
             mySeatId,
@@ -7990,10 +7895,7 @@ function lowerCard(
             dropped,
             notCaptured
         );
-        if (animated) {
-            entry.animated = animated;
-            reportAnimationOrderLoss(state, card, label, dropped);
-        }
+        if (animated) entry.animated = animated;
         // Issue #12830 — CR 105.3 / 613.1e: the colour ledger, once the
         // animation and the copy that may restate it are known.
         colorLedgerRebuilt = lowerColorLedger(
@@ -8160,8 +8062,8 @@ function unionKeys(
  *  every field either rides in that call or is regenerated by it
  *  (`savedPower`/`savedToughness` are the pre-animation anchor — undo
  *  bookkeeping, the class the tap trio rejected in issue #3451; `seq` is a
- *  CR 613.7 stamp the rebuild re-mints, the loss `reportAnimationOrderLoss`
- *  declares). A global row would also cover a record on a card OUTSIDE the
+ *  CR 613.7 stamp the rebuild re-mints, in the order `lowerTimestampOrder`
+ *  carries). A global row would also cover a record on a card OUTSIDE the
  *  battlefield, where `lowerAnimation` never runs: that cannot happen today
  *  (`resetBattlefieldTransientState` reverts an animation on the way out,
  *  CR 400.7), but it would be an invariant in another module silently holding
@@ -10850,48 +10752,6 @@ function lowerablePayload(
         : undefined;
 }
 
-/** CR 613.7 — true when the rebuild will INVERT this entry against another
- *  registry entry it can actually be ordered against.
- *
- *  "Actually" is three conditions, all of them CR 613.7's own: the two must be
- *  in the same LAYER (and, in layer 7, the same SUBLAYER — CR 613.4 orders
- *  within sublayers, so a 7b set and a 7c modify have no contested order at
- *  all), they must share an affected OBJECT (two effects on different
- *  permanents never compete), and the rebuild must actually reorder them. A
- *  board-wide "is any stamp higher than this one" test satisfies none of the
- *  three: it fires for a layer-6 grant on one creature and a layer-7c pump on
- *  another, where nothing is lost — which is the blunt line issue #3488
- *  retired, reintroduced one field over.
- *
- *  The rebuild's order is fixed and known: sources are stamped first
- *  (`beginApplyingStaticEffects` over both battlefields), the keyword-counter
- *  replay second, and the lowered entries last, in lowering order. So lowered
- *  entries keep their relative order for free, and the ONE pair the rebuild
- *  can inverts is a lowered entry the live board stamped BELOW a
- *  counter-borne entry — live the counter applies later and wins; rebuilt it
- *  applies first and loses.
- *
- *  What this deliberately does NOT detect is an inversion against a
- *  SOURCE-derived effect, which needs the layer derivations to say which
- *  sources reach which permanents — the "much larger piece of work" issue
- *  #3488 declares out of scope, and the same scoping #3459's triage decision 4
- *  took (its report is over REGISTRY entries too). */
-function rebuildInvertsOrder(
-    entry: ContinuousEffect,
-    rebuiltFirst: readonly ContinuousEffect[]
-): ContinuousEffect | undefined {
-    if (entry.affected.kind !== "instances") return undefined;
-    const affected = new Set(entry.affected.instanceIds);
-    return rebuiltFirst.find(
-        (rival) =>
-            rival.layer === entry.layer &&
-            rival.sublayer === entry.sublayer &&
-            rival.timestamp > entry.timestamp &&
-            rival.affected.kind === "instances" &&
-            rival.affected.instanceIds.some((id) => affected.has(id))
-    );
-}
-
 /** CR 122.1b — true when `buildStateFromScenario`'s keyword-counter replay
  *  would reproduce this entry exactly: the counter it is gated on is on a
  *  permanent the spec lowers, and the keyword it grants is the one the
@@ -11087,6 +10947,9 @@ function affectedNames(
  * instance id, because the rebuild reassigns every id from scratch. Per seat,
  * the `combat.attackedThisTurn` shape: an entry can name permanents on either
  * battlefield and a flat list could not say whose.
+ *
+ * Returns the registry entries it lowered, in the order of
+ * `spec.continuousEffects`, for `lowerTimestampOrder` to rank.
  */
 function lowerContinuousEffects(
     state: GameState,
@@ -11094,15 +10957,10 @@ function lowerContinuousEffects(
     dropped: string[],
     me: PlayerState,
     opp: PlayerState
-): void {
+): ContinuousEffect[] {
     const entries = state.continuousEffects ?? [];
-    if (entries.length === 0) return;
-    // CR 613.7 — the entries the REBUILD stamps before every lowered one: the
-    // keyword-counter replay, which runs over the placed counters long before
-    // `seedContinuousEffects` does anything.
-    const rebuiltFirst = entries.filter((candidate) =>
-        rebuiltByCounterReplay(state, candidate)
-    );
+    const carried: ContinuousEffect[] = [];
+    if (entries.length === 0) return carried;
     const lowered: ScenarioContinuousEffect[] = [];
     for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
@@ -11203,15 +11061,10 @@ function lowerContinuousEffects(
             loweredEntry.duration = duration;
         }
         lowered.push(loweredEntry);
-        // CR 613.7 (issue #3459 triage decision 4) — declared, never pinned.
-        const inverted = rebuildInvertsOrder(entry, rebuiltFirst);
-        if (inverted) {
-            dropped.push(
-                `continuousEffects: ${label} — the rebuild re-mints every layer timestamp and seeds this entry AFTER the counter-borne ${inverted.payload.kind} on the same object, inverting the order they apply in (CR 613.7); the relative order is not preserved`
-            );
-        }
+        carried.push(entry);
     }
     if (lowered.length > 0) spec.continuousEffects = lowered;
+    return carried;
 }
 
 /** CR 601.3b — lower `state.castTimingFlashGrants` into the spec, grantee by
@@ -11346,7 +11199,6 @@ function lowerPlayerDesignations(
         notCaptured.push({ where: "game state", field: "emblems" });
     } else if (loweredEmblems.length > 0) {
         spec.emblems = loweredEmblems;
-        reportEmblemOrderLoss(state, dropped);
     }
 
     if (state.monarchId !== undefined) spec.monarch = seatOf(state.monarchId);
@@ -11381,34 +11233,6 @@ function lowerPlayerDesignations(
         for (let i = 0; i < blessed.length; i++) {
             spec.cityBlessing[seatOf(blessed[i])] = true;
         }
-    }
-}
-
-/** CR 613.7 — the ORDER loss re-minting an emblem's timestamp can cause. The
- *  rebuild mints the emblems' stamps after the board's sources and before the
- *  lowered registry entries (`seedContinuousEffects`), so an emblem the live
- *  game stamped ABOVE a registry entry lands below it. Declared, not refused,
- *  for the reason `reportAnimationOrderLoss` gives: preserving the order means
- *  lowering the registry's whole ordering. Only an emblem with a static
- *  ability outside sublayer 7c has an order to lose; its inversion against a
- *  SOURCE's stamp is the out-of-scope class `rebuildInvertsOrder` names. */
-function reportEmblemOrderLoss(state: GameState, dropped: string[]): void {
-    const entries = state.continuousEffects ?? [];
-    const emblems = state.emblems ?? [];
-    let inverted = 0;
-    for (let i = 0; i < emblems.length; i++) {
-        const emblem = emblems[i];
-        const statics = tryGetEmblemDefinition(emblem.emblemId)?.staticEffects;
-        // CR 613.4c — a sublayer-7c modification commutes with every other
-        // one, so an emblem that only pumps (Sorin's) has no order to lose.
-        if (!statics || statics.every((e) => e.kind === "pt-buff")) continue;
-        const stamp = emblem.staticSeq ?? 0;
-        if (entries.some((entry) => entry.timestamp < stamp)) inverted++;
-    }
-    if (inverted > 0) {
-        dropped.push(
-            `emblems: ${inverted} emblem(s) with static abilities stamped after a lowered continuous effect — the rebuild re-mints the emblem's CR 613.7 timestamp BELOW it`
-        );
     }
 }
 
@@ -11664,51 +11488,38 @@ export function specFromState(
     const notCaptured: UncapturedField[] = [];
     const cards: ScenarioCard[] = [];
     const handles = faceDownHandles(me, opp);
+    /** CR 613.7 — each timestamped card's entry, for the order between them. */
+    const entryOf = new Map<string, ScenarioCard>();
 
     const zoneList = ["battlefield", "graveyard", "exile"] as const;
+    const seatEntries = [
+        ["me", me],
+        ["opp", opp],
+    ] as const;
     for (let i = 0; i < zoneList.length; i++) {
         const zone = zoneList[i];
-        const cardList2 = nameableCards(
-            zoneCards(me, zone),
-            zone,
-            "me",
-            dropped
-        );
-        for (let j = 0; j < cardList2.length; j++) {
-            const card = cardList2[j];
-            cards.push(
-                lowerCard(
+        for (let j = 0; j < seatEntries.length; j++) {
+            const [seat, player] = seatEntries[j];
+            const named = nameableCards(
+                zoneCards(player, zone),
+                zone,
+                seat,
+                dropped
+            );
+            for (let k = 0; k < named.length; k++) {
+                const entry = lowerCard(
                     state,
-                    me,
-                    card,
+                    player,
+                    named[k],
                     zone,
-                    "me",
+                    seat,
                     dropped,
                     notCaptured,
                     handles
-                )
-            );
-        }
-        const cardList3 = nameableCards(
-            zoneCards(opp, zone),
-            zone,
-            "opp",
-            dropped
-        );
-        for (let j = 0; j < cardList3.length; j++) {
-            const card = cardList3[j];
-            cards.push(
-                lowerCard(
-                    state,
-                    opp,
-                    card,
-                    zone,
-                    "opp",
-                    dropped,
-                    notCaptured,
-                    handles
-                )
-            );
+                );
+                cards.push(entry);
+                entryOf.set(named[k].id, entry);
+            }
         }
     }
 
@@ -12052,7 +11863,13 @@ export function specFromState(
     // left behind. Runs after `lowerCombat` for readability only; it reads the
     // registry and the two battlefields, neither of which the combat lowering
     // touches.
-    lowerContinuousEffects(state, spec, dropped, me, opp);
+    const loweredEffects = lowerContinuousEffects(
+        state,
+        spec,
+        dropped,
+        me,
+        opp
+    );
     lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
     lowerGrantedAbilities(spec, dropped, notCaptured, me, opp);
     lowerPlayerDesignations(state, spec, opts.mySeatId, dropped, notCaptured);
@@ -12263,6 +12080,8 @@ export function specFromState(
     }
 
     reportGameStateResidue(state, dropped, notCaptured);
+    // CR 613.7 (issue #14687) — last: it ranks what the steps above lowered.
+    lowerTimestampOrder(state, spec, [me, opp], entryOf, loweredEffects);
 
     return { spec, dropped, stackBlockers, notCaptured };
 }

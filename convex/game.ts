@@ -40,6 +40,7 @@ import {
     scenarioZoneChangeValidator,
     scenarioCardChoicesValidator,
     scenarioCardOverlaysValidator,
+    scenarioCardTimestampsValidator,
     scenarioCardCombatRulesValidator,
     scenarioCombatRulesValidator,
     scenarioCardTurnStructureValidator,
@@ -16428,6 +16429,9 @@ export const debugSetupScenario = mutation({
                  *  INDEFINITE (CR 611.2a — earthbend), not "until end of turn".
                  *  Battlefield only. */
                 animated: v.optional(scenarioAnimationValidator),
+                // CR 613.7 — the order its continuous effects apply in; see
+                // `scenarioCardTimestampsValidator`.
+                timestamps: v.optional(scenarioCardTimestampsValidator),
             })
         ),
         phase: v.optional(v.string()),

@@ -746,6 +746,9 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // re-derived: a `duration`-scoped (temporary) grant.
     enteredOnTurn: LOWERED,
     chosenPlayerId: LOWERED,
+    // CR 613.7 (issue #14687) — the stamp is minted afresh; its place among the
+    // board's others is `ScenarioCard.timestamps`, written where the rebuild
+    // would mint another order (`gre/scenarioTimestamps.ts`).
     staticSeq: LOWERED,
     grantedActivatedAbilities: LOWERED,
     grantedTriggeredAbilities: LOWERED,
@@ -755,7 +758,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // The base is re-captured from the reloaded `staticAbilities` at the first
     // `syncLayer6`, so it is rebuild behaviour, never spec-keyed data. The
     // ledger is `ScenarioCard.overlays.abilityLosses`, refused by name in
-    // `lowerOverlayRefs` when its source or its order cannot be said.
+    // `lowerOverlayRefs` when its source cannot be said.
     baseStaticAbilities: LOWERED,
     abilityLossHolds: LOWERED,
     // Same class again, PRD #2064 S4, for layers 2-5: `baseControllerId`,
@@ -851,7 +854,7 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // CR 613.7d (issue #12471) — rebuild behaviour, the graveyard twin of
     // `staticSeq`: `buildStateFromScenario` calls `stampGraveyardStaticSources`
     // over the placed graveyards, which mints the stamp afresh exactly as the
-    // card's arrival there did.
+    // card's arrival there did, in the order `ScenarioCard.timestamps` ranks.
     zoneStaticSeq: LOWERED,
     // CR 702.177a / 603.2 / 603.2h (issue #12465) — `ScenarioCard.history`,
     // keyed by ability id (a definition's, which the rebuild keeps): a spent

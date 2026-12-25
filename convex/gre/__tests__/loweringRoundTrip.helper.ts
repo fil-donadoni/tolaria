@@ -1,9 +1,13 @@
 // The round trip every `lowered` row of the disposition tables is held to
 // (ADR 0189, issue #12485): a position is lowered, stored as a saved scenario
 // is, rebuilt, and each field of each of the five state shapes is compared
-// with the live one across the ids and timestamps a rebuild re-mints.
+// with the live one across the ids and timestamps a rebuild re-mints. The
+// timestamps' ORDER is compared too (CR 613.7, issue #14687).
 
-import { normalizeScenarioSpec } from "../../debugScenarioSpec";
+import {
+    normalizeScenarioSpec,
+    type ScenarioSpec,
+} from "../../debugScenarioSpec";
 import { makeState } from "../../cards/__tests__/setup.helper";
 import { carriesValue } from "../loweringDispositions";
 import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
@@ -78,7 +82,9 @@ function canonicalizer(state: GameState): (key: string, v: unknown) => string {
     const walk = (key: string, v: unknown): unknown => {
         const at = objects.get(v);
         if (at !== undefined) return at;
-        if (typeof v === "number" && /seq$/i.test(key)) return "#seq";
+        if (typeof v === "number" && /(seq|^timestamp)$/i.test(key)) {
+            return "#seq";
+        }
         if (typeof v === "string") {
             if (key === "id" && /^\d+$/.test(v) && !places.has(v)) {
                 return "#id";
@@ -121,12 +127,96 @@ function openCombatFlag(shape: StateShape, fact: unknown): boolean {
     return shape === "combat" && fact === false;
 }
 
-/** Lower `live`, store the spec, rebuild it, and report every field. */
-export function roundTripReport(live: GameState): RoundTripReport {
+/** The card fields holding CR 613.7 timestamps in rows of their own. */
+const STAMPED_ROWS = [
+    "animation",
+    "subtypeAddHolds",
+    "supertypeHolds",
+    "typeLineHolds",
+    "textChangeHolds",
+    "indefiniteSubtypeSet",
+    "temporarySubtypeChange",
+    "temporaryColorOverrides",
+    "controlChanges",
+    "abilityLossHolds",
+] as const satisfies readonly (keyof CardInstanceState)[];
+
+type Stamp = { id: string; where: string; at: number };
+
+/** Every CR 613.7 timestamp of the position, named by the report row it
+ *  belongs to and by where it sits. A ledger's rows are named oldest first and
+ *  a registry entry by what it says: neither list's own order is a fact. */
+function stampsOf(state: GameState): Stamp[] {
+    const canon = canonicalizer(state);
+    const out: Stamp[] = [];
+    const add = (id: string, where: string, at: number | undefined) => {
+        if (at !== undefined) out.push({ id, where, at });
+    };
+    for (const { where, card } of cardsOf(state)) {
+        if (where.includes("graveyard")) {
+            add("card.zoneStaticSeq", where, card.zoneStaticSeq);
+        }
+        if (!where.includes("battlefield")) continue;
+        add("card.staticSeq", where, card.staticSeq);
+        add("card.colorOverrideSeq", where, card.colorOverrideSeq);
+        for (const key of STAMPED_ROWS) {
+            [card[key] ?? []]
+                .flat()
+                .map((row) => row.seq)
+                .sort((a, b) => (a ?? 0) - (b ?? 0))
+                .forEach((at, i) => add(`card.${key}`, `${where}#${i}`, at));
+        }
+    }
+    (state.emblems ?? []).forEach((emblem, i) =>
+        add("game.emblems", `emblems[${i}]`, emblem.staticSeq)
+    );
+    const seen = new Map<string, number>();
+    const entries = (state.continuousEffects ?? [])
+        .slice()
+        .sort((a, b) => a.timestamp - b.timestamp);
+    for (const entry of entries) {
+        const said = canon("", { ...entry, id: undefined });
+        const nth = seen.get(said) ?? 0;
+        seen.set(said, nth + 1);
+        add("game.continuousEffects", `${said}#${nth}`, entry.timestamp);
+    }
+    return out;
+}
+
+/** Each pair of timestamps the rebuild put in another order, or tied, on the
+ *  report row of both. */
+function reportLostOrder(
+    before: Stamp[],
+    after: Stamp[],
+    report: RoundTripReport
+): void {
+    const rebuilt = new Map(after.map((s) => [`${s.id} ${s.where}`, s.at]));
+    const kept = before.flatMap((stamp) => {
+        const now = rebuilt.get(`${stamp.id} ${stamp.where}`);
+        return now === undefined ? [] : [{ ...stamp, now }];
+    });
+    for (const older of kept) {
+        for (const newer of kept) {
+            if (older.at >= newer.at || older.now < newer.now) continue;
+            const line = `${older.where} applied before ${newer.where} (CR 613.7), and no longer does`;
+            for (const id of new Set([older.id, newer.id])) {
+                report.set(id, [...(report.get(id) ?? []), line]);
+            }
+        }
+    }
+}
+
+/** Lower `live`, store the spec, rebuild it, and report every field. `damage`
+ *  edits the stored spec, to prove a loss is seen. */
+export function roundTripReport(
+    live: GameState,
+    damage?: (spec: ScenarioSpec) => void
+): RoundTripReport {
     const before = structuredClone(live);
     const { spec } = specFromState(structuredClone(live), {
         mySeatId: live.players[0].id,
     });
+    damage?.(spec);
     const after = buildStateFromScenario(
         makeState({ nextInstanceId: FIRST_REBUILT_ID }),
         normalizeScenarioSpec(JSON.parse(JSON.stringify(spec)))
@@ -149,5 +239,6 @@ export function roundTripReport(live: GameState): RoundTripReport {
             if (was !== is) lost.push(`${where}: ${was} came back ${is}`);
         }
     }
+    reportLostOrder(stampsOf(before), stampsOf(after), report);
     return report;
 }
