@@ -314,9 +314,9 @@ describe("a counter before an `if` on a battlefield count (CR 701.6a, CR 608.2c)
         const { plans } = planSmokeBranches(
             effects,
             SPELL_HOST,
-            announcedSlotZone(TARGET_SPELL),
-            announcedTargetTypes(TARGET_SPELL),
-            announcedSpellRequirement(TARGET_SPELL)
+            announcedSlotZone(TARGET_SPELL, undefined),
+            announcedTargetTypes(TARGET_SPELL, undefined),
+            announcedSpellRequirement(TARGET_SPELL, undefined)
         );
         expect(plans.map((plan) => plan.kind)).toEqual(["run", "run"]);
         plans.forEach((plan, i) => {

@@ -1128,20 +1128,32 @@ interface CountFillerFilter {
     subtype?: string | string[] | { ref: string };
     powerAtLeast?: number;
     powerAtMost?: number;
-    color?: string | string[];
+    color?: EffectCardFilter["color"];
+}
+
+/** CR 105.2 — a filter's printed colour list (`[]` for none); undefined for a
+ *  colour read as the effect resolves (the mana spent, a sacrificed card's),
+ *  which no seeded card can be built to match. */
+function literalFilterColors(
+    color: EffectCardFilter["color"]
+): readonly string[] | undefined {
+    if (color === undefined) return [];
+    if (typeof color === "string" || Array.isArray(color))
+        return asList<string>(color);
+    return undefined;
 }
 
 /** CR 105.2 — the colour of a count filler: the filter's first listed colour
  *  (a colour list is an OR), or none for a filter that names no colour. */
 function countFillerColor(filter: CountFillerFilter): string | undefined {
-    return asList<string>(filter.color)[0];
+    return literalFilterColors(filter.color)?.[0];
 }
 
 /** CR 105.2 — the colour of the decoy a count that ignored a colour clause
  *  would read: the first colour the filter leaves out, or colourless when it
  *  lists all five (CR 105.2c). Undefined for a filter with no colour clause. */
 function outsideColor(filter: CountFillerFilter): string | null | undefined {
-    const colors = asList<string>(filter.color);
+    const colors = literalFilterColors(filter.color) ?? [];
     if (colors.length === 0) return undefined;
     return COLORED_MANA_COLORS.find((c) => !colors.includes(c)) ?? null;
 }
@@ -2613,6 +2625,18 @@ function analyseValue(
             req,
             "runtime-amount",
             `count set filters by card name "${value.count.filter.name}" — filler doesn't synthesize an exact name`
+        );
+    }
+    // CR 105.2 — a colour read as the effect resolves has no printed value
+    // to colour the filler with.
+    if (
+        value.count.filter?.color !== undefined &&
+        literalFilterColors(value.count.filter.color) === undefined
+    ) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `count set filters by a colour read on resolution — the filler is seeded with a printed colour`
         );
     }
     // The bank sizes a plain cardinality: a spec that counts something else
@@ -11684,7 +11708,8 @@ function kindMatchesCountFilter(
     if (subtypes.length > 0 && !subtypes.some((s) => own.includes(s)))
         return false;
     // CR 105.2 — a colour list is an OR: one shared colour is a match.
-    const colors = asList<string>(color);
+    const colors = literalFilterColors(color);
+    if (colors === undefined) return "undecidable";
     if (colors.length > 0) {
         if (kind.colors === undefined) return "undecidable";
         if (!colors.some((c) => kind.colors!.includes(c))) return false;

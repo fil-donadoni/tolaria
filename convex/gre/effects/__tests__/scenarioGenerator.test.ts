@@ -5442,6 +5442,18 @@ describe("count sets filtered by colour (CR 105.2)", () => {
         }
     );
 
+    it("skips a colour read on resolution — no printed colour to seed", () => {
+        const plan = planSmokeTest([
+            gainPer({
+                type: "Creature",
+                color: { manaSpent: { read: "colors" } },
+            }),
+        ]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.reason).toMatch(/colour read on resolution/);
+    });
+
     it("resolves and holds: the count reads the coloured bank, not the decoy", () => {
         const effects = [gainPer({ type: "Creature", color: "U" })];
         const plan = planSmokeTest(effects);
