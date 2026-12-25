@@ -1,6 +1,7 @@
 import type { PlaybookReviewState } from "~/hooks/usePlaybookReview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import PlaybookReviewClear from "./playbook-review-clear";
 
 /**
  * The review's file (issue #11779): load one, how far it is, hand it back
@@ -49,13 +50,10 @@ export default function PlaybookReviewFile({
                         >
                             Download with my rulings
                         </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={review.forget}
-                        >
-                            Clear saved review
-                        </Button>
+                        <PlaybookReviewClear
+                            ruled={rulings.size}
+                            onClear={review.forget}
+                        />
                     </div>
                 </>
             )}

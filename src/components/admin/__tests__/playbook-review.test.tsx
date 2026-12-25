@@ -235,6 +235,46 @@ describe("Playbook review (issue #11779)", () => {
         });
     });
 
+    it("B does nothing on a blind file: a move still rules (issue #13801)", async () => {
+        const blind = {
+            ...position("g#1"),
+            model: { ...position("g#1").model, verdictIndexes: [] },
+        };
+        await upload(reviewPositionBlock(blind));
+        fireEvent.keyDown(window, { key: "b" });
+        fireEvent.click(moves()[0]);
+        expect((await rulings()).get("g#1")?.ruling).toBe("other");
+    });
+
+    it("a correction after both stand is a plain ruling (issue #13801)", async () => {
+        await upload(reviewPositionBlock(threeMoves("g#1")));
+        fireEvent.click(both());
+        fireEvent.click(moves()[0]);
+        expect((await rulings()).get("g#1")?.ruling).toBe("both");
+        fireEvent.click(moves()[2]);
+        expect((await rulings()).get("g#1")).toEqual({
+            positionId: "g#1",
+            ruling: "other",
+            ownerIndexes: [2, 3],
+        });
+    });
+
+    it("clears only after a confirm, and no key rules behind it (issue #13801)", async () => {
+        await upload(TEXT);
+        fireEvent.click(moves()[0]);
+        const ask = () =>
+            fireEvent.click(
+                screen.getByRole("button", { name: "Clear saved review" })
+            );
+        ask();
+        const dialog = await screen.findByRole("alertdialog");
+        expect(dialog.textContent).toContain("1 ruling");
+        fireEvent.keyDown(dialog, { key: "1" });
+        expect(screen.getByText(/1 of 2 ruled/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+        expect(screen.getByText("No review is loaded")).toBeTruthy();
+    });
+
     it("goes back to a ruled position, shows its ruling and changes it", async () => {
         await upload(TEXT);
         fireEvent.click(moves()[0]);
@@ -293,6 +333,7 @@ describe("Playbook review (issue #11779)", () => {
         fireEvent.click(
             screen.getByRole("button", { name: "Clear saved review" })
         );
+        fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
         expect(screen.getByText("No review is loaded")).toBeTruthy();
         cleanup();
         render(<Harness />);

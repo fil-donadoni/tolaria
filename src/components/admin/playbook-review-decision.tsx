@@ -36,10 +36,16 @@ export default function PlaybookReviewDecision({
         const next = pairing
             ? bothStandRuling(position, index, note)
             : rulingOfMove(position, index, note);
-        if (next !== null) onRule(next);
+        if (next === null) return;
+        // The last position stays open once ruled: the next press is a plain
+        // correction, not a second "both stand".
+        setPairing(false);
+        onRule(next);
     }
 
     function bothStand() {
+        // The key works without its row: nothing to stand beside, no pairing.
+        if (!marks.some((m) => m.model)) return;
         const others = marks.flatMap((m, i) => (m.model ? [] : [i]));
         const only =
             others.length === 1

@@ -39,9 +39,9 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 /** A modal is on screen. Used as a "someone else owns the keyboard" test: the
  *  Inspect Overlay, `ui/dialog.tsx` and `ui/sheet.tsx` all render
- *  `role="dialog"`. */
+ *  `role="dialog"`, the confirm (`ui/alert-dialog.tsx`) `alertdialog`. */
 export function isDialogOpen(doc: Document = document): boolean {
-    return doc.querySelector("[role=dialog]") !== null;
+    return doc.querySelector("[role=dialog], [role=alertdialog]") !== null;
 }
 
 /** The dialogs that can own the keyboard: on screen (not inert, hidden or
