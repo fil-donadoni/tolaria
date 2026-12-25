@@ -535,13 +535,26 @@ export function matchSelfOrAnotherHead(span: string): TriggerHeadIR | null {
 }
 
 /**
+ * CR 508.3d — "you attack with one or more <objects>", the player's words for
+ * "one or more <objects> you control attack": both name the declared
+ * attackers of one declaration, so the objects are handed to the batched
+ * attack head as its subject. Any other body is returned unchanged, "two or
+ * more" and "another" included: a threshold on the declaration is a count
+ * this head does not carry.
+ */
+function attackWithAsSubject(body: string): string {
+    const objects = /^you attack with (one or more .+)$/.exec(body);
+    return objects === null ? body : `${objects[1]!} you control attack`;
+}
+
+/**
  * CR 603.2c — "whenever one or more <subject> <plural verb>", or `null` when
  * the phrase is not that subject or the verb has no batched head.
  */
 export function matchOneOrMoreHead(span: string): TriggerHeadIR | null {
     const opener = OPENER.exec(span);
     if (opener === null) return null;
-    const body = span.slice(opener[0].length);
+    const body = attackWithAsSubject(span.slice(opener[0].length));
     for (const [words, verb] of PLURAL_VERBS) {
         if (!body.endsWith(` ${words}`)) continue;
         const subject = readOneOrMoreSubject(body.slice(0, -words.length - 1));

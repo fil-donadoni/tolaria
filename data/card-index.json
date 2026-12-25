@@ -11428,6 +11428,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bloodshot Trainee",
+        "scryfallId": "b930b146-d132-454f-b35d-4a247c14c054",
+        "oracleId": "87ab1c79-79f5-48a9-af1a-7c876684c8d9",
+        "firstSet": "fut",
+        "firstPrintId": "b930b146-d132-454f-b35d-4a247c14c054",
+        "firstPrintSet": "fut",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Bloodsoaked Altar",
         "scryfallId": "b9169431-a5b1-42ea-bcf4-6c750d2a2dbb",
         "oracleId": "67631753-f37a-4f41-a6e6-1edead385acc",
@@ -35622,6 +35632,16 @@
         "source": "compiled"
     },
     {
+        "name": "Falkenrath Pit Fighter",
+        "scryfallId": "a743a3b6-3278-4644-a2d5-acf495c273ed",
+        "oracleId": "46d6bc30-9a21-4476-947b-87951cd9c882",
+        "firstSet": "mid",
+        "firstPrintId": "a743a3b6-3278-4644-a2d5-acf495c273ed",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Falkenrath Reaver",
         "scryfallId": "cd2023b3-5999-44b1-a67f-3f2a76cb2d14",
         "oracleId": "6cfd9d88-f450-4408-bbe2-94a2d295b24a",
@@ -38145,6 +38165,16 @@
         "firstPrintId": "89c1ebc5-6775-47f3-be43-e59b281eba55",
         "firstPrintSet": "who",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Fixer, Techno Terror",
+        "scryfallId": "3f888843-4bdb-438d-8fb9-968edb2713ac",
+        "oracleId": "a47b71df-9357-4118-90c0-f86fca6d362b",
+        "firstSet": "msc",
+        "firstPrintId": "3f888843-4bdb-438d-8fb9-968edb2713ac",
+        "firstPrintSet": "msc",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -46972,6 +47002,16 @@
         "source": "compiled"
     },
     {
+        "name": "Greenhilt Trainee",
+        "scryfallId": "370f8ef5-c809-43cc-903a-077fad33cd30",
+        "oracleId": "1d7d340d-fe6f-4314-97ba-e0bf36a4ef6c",
+        "firstSet": "nph",
+        "firstPrintId": "370f8ef5-c809-43cc-903a-077fad33cd30",
+        "firstPrintSet": "nph",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Greenhouse Propagator",
         "scryfallId": "a56e0f91-b128-4693-a949-53cb403f4fbf",
         "oracleId": "b6b77cb9-49a5-4d1a-ae2d-02ae176dc1fa",
@@ -51001,6 +51041,16 @@
         "firstPrintId": "7624c9aa-2f47-4fcc-a9fe-cc843e8de053",
         "firstPrintSet": "m19",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Hired Claw",
+        "scryfallId": "1ae41080-0d67-4719-adb2-49bf2a268b6c",
+        "oracleId": "031cfc7d-8bda-454b-b88a-15d3f5fe47e2",
+        "firstSet": "blb",
+        "firstPrintId": "1ae41080-0d67-4719-adb2-49bf2a268b6c",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -58574,6 +58624,16 @@
         "firstPrintSet": "blb"
     },
     {
+        "name": "Kitsa, Otterball Elite",
+        "scryfallId": "c8ff751a-ec64-41d5-b22c-2a483ad9a9b2",
+        "oracleId": "16414460-11ce-481d-ab54-6f0e0ea7d83d",
+        "firstSet": "blb",
+        "firstPrintId": "c8ff751a-ec64-41d5-b22c-2a483ad9a9b2",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Kitsune Diviner",
         "scryfallId": "c50fb007-d1fd-4b61-91c3-4863e40472ed",
         "oracleId": "2281ab3f-fad7-4b42-9621-5c35fec4c0f6",
@@ -61958,6 +62018,16 @@
         "firstPrintId": "1945fc78-8aa4-46fb-9571-eaa1c4729e3d",
         "firstPrintSet": "m21",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Lilypad Village",
+        "scryfallId": "7e95a7cc-ed77-4ca4-80db-61c0fc68bf50",
+        "oracleId": "5bb06e6f-e3af-4caa-b66d-77248ad46b61",
+        "firstSet": "blb",
+        "firstPrintId": "7e95a7cc-ed77-4ca4-80db-61c0fc68bf50",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -76920,6 +76990,16 @@
         "firstPrintId": "7f7a0810-3970-454f-8381-700d6c6aefdc",
         "firstPrintSet": "lgn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Paul Atreides, Ducal Heir",
+        "scryfallId": "30473f74-454b-4622-9c38-f71dea3b7139",
+        "oracleId": "c23ecf92-eda4-43b3-a5e7-7235b936b02b",
+        "firstSet": "sld",
+        "firstPrintId": "30473f74-454b-4622-9c38-f71dea3b7139",
+        "firstPrintSet": "sld",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -127535,6 +127615,16 @@
         "firstSet": "mir",
         "firstPrintId": "cb0e63cb-6da5-4f65-a976-e79d201e9fc7",
         "firstPrintSet": "mir",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Zhalfirin Decoy",
+        "scryfallId": "b93b824c-414d-4dd5-848f-bff678a289ba",
+        "oracleId": "b22e55ef-fb74-4991-a43b-9d3ce06c23e5",
+        "firstSet": "mh1",
+        "firstPrintId": "b93b824c-414d-4dd5-848f-bff678a289ba",
+        "firstPrintSet": "mh1",
         "rarity": "uncommon",
         "source": "compiled"
     },

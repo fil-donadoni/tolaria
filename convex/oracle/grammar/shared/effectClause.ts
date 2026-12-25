@@ -90,6 +90,8 @@ import {
     type CountedSetIR,
 } from "./quantity";
 import { isSelfPhrase } from "./cost";
+import { isOwnName } from "./ownName";
+import { readSubtypeList } from "./subtypeList";
 import { SELF_MARKER } from "../../normalize";
 import type { ParseContext } from "../../types";
 import {
@@ -2857,6 +2859,20 @@ export type RestrictionIR =
     | {
           readonly kind: "opponent-controls-more";
           readonly filter: PermanentFilter;
+      }
+    /** CR 602.5 + CR 119.3 — "Activate only if an opponent lost life this
+     *  turn." */
+    | { readonly kind: "opponent-lost-life" }
+    /** CR 602.5 + CR 208.1 — "Activate only if this creature's power is N or
+     *  greater.": the source's effective power (CR 613.4). */
+    | { readonly kind: "source-power-at-least"; readonly count: number }
+    /** CR 602.5 + CR 603.6a — "Activate only if a Bird, Frog, Otter, or Rat
+     *  entered the battlefield under your control this turn.": how many
+     *  permanents of that type line entered, whether or not they stayed. */
+    | {
+          readonly kind: "entered-under-your-control-at-least";
+          readonly filter: PermanentFilter;
+          readonly count: number;
       };
 
 /** The two turn-scoped combat restrictions one announced creature can carry. */
@@ -9095,6 +9111,90 @@ function readControlsRestriction(
     return { kind: "opponent-controls-more", filter: more.value.filter };
 }
 
+/** CR 208.1 — "<self>'s power is N or greater", the activation-time twin of
+ *  the state trigger head's `POWER_REACHED`. */
+const SOURCE_POWER_AT_LEAST = /^(.+)'s power is (\d+) or greater$/;
+
+/** CR 603.6a — the two printed word orders of one event: "<objects> entered
+ *  the battlefield under your control this turn" and "you had <an object>
+ *  enter the battlefield under your control this turn". */
+const ENTERED_UNDER_YOUR_CONTROL = [
+    /^(.+) entered the battlefield under your control this turn$/,
+    /^you had (.+) enter the battlefield under your control this turn$/,
+];
+
+/** The article or count that opens an entry clause's objects. */
+const ENTRY_COUNT_WORDS = /^(?:an?|\S+ or more) /;
+
+/** The filter clauses a per-turn entry record answers (CR 205.2a / 205.3a): it
+ *  keeps types and subtypes, no colour, token status, power or name. */
+const ENTRY_RECORD_FILTER_KEYS: ReadonlySet<string> = new Set([
+    "types",
+    "subtypes",
+]);
+
+/**
+ * CR 603.6a — "a Bird, Frog, Otter, or Rat" / "two or more creatures", the
+ * objects of an entry clause. They are read as the objects of the "you
+ * control …" clause that prints the same noun phrase, so this restriction
+ * accepts no noun the shared controls readers refuse; a clause the entry
+ * record cannot answer ("a red creature", "a nontoken artifact") fails.
+ */
+function readEnteredObjects(
+    objects: string,
+    ctx: RuleContext
+): { filter: PermanentFilter; count: number } | undefined {
+    const clause = `you control ${objects}`;
+    const counted = countedControlsRule.run(clause, ctx);
+    const one = counted.ok ? undefined : controlsRule.run(clause, ctx);
+    const read = counted.ok
+        ? { filter: counted.value.filter, count: counted.value.atLeast }
+        : one?.ok === true && one.value.kind === "controls"
+          ? { filter: one.value.filter, count: one.value.atLeast ?? 1 }
+          : undefined;
+    if (read === undefined) return undefined;
+    // The filter's subtypes are any-of, so two of them must be PRINTED as an
+    // or-list: "an Elf Warrior" is one permanent with both.
+    if ([read.filter.subtypes ?? []].flat().length > 1) {
+        const list = readSubtypeList(objects.replace(ENTRY_COUNT_WORDS, ""));
+        if (list?.conjunction !== "or") return undefined;
+    }
+    const keys = Object.keys(read.filter);
+    return keys.length > 0 && keys.every((k) => ENTRY_RECORD_FILTER_KEYS.has(k))
+        ? read
+        : undefined;
+}
+
+/**
+ * CR 602.5 — "Activate only if …" over what happened this turn or over the
+ * source's own power. Read on the PRINTED span: a subtype keeps its capital.
+ * Every form is whole: "an opponent lost 3 or more life", "its power is 3 or
+ * less" and "this artifact or another artifact entered …" match nothing here
+ * and keep their own gap keys.
+ */
+function readTurnEventRestriction(
+    span: string,
+    ctx: RuleContext
+): RestrictionIR | undefined {
+    const match = ACTIVATE_ONLY_IF.exec(span);
+    if (match === null) return undefined;
+    const clause = match[1]!;
+    if (clause === "an opponent lost life this turn")
+        return { kind: "opponent-lost-life" };
+    const power = SOURCE_POWER_AT_LEAST.exec(clause);
+    if (power !== null && isOwnName(power[1]!, ctx))
+        return { kind: "source-power-at-least", count: Number(power[2]) };
+    for (const form of ENTERED_UNDER_YOUR_CONTROL) {
+        const entry = form.exec(clause);
+        if (entry === null) continue;
+        const read = readEnteredObjects(entry[1]!, ctx);
+        return read === undefined
+            ? undefined
+            : { kind: "entered-under-your-control-at-least", ...read };
+    }
+    return undefined;
+}
+
 function readRestriction(
     span: string,
     ctx: RuleContext
@@ -9103,7 +9203,8 @@ function readRestriction(
     return (
         RESTRICTIONS.get(lower) ??
         readOwnGraveyardAtLeast(lower) ??
-        readControlsRestriction(span, ctx)
+        readControlsRestriction(span, ctx) ??
+        readTurnEventRestriction(span, ctx)
     );
 }
 
