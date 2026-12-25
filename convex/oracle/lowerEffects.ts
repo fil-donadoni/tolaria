@@ -8665,6 +8665,60 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 603.7a + CR 603.7b — the watch follows one object, and its body
+            // reads the creature that dealt the damage off the live event. CR
+            // 400.7 — the return reads the card the exile bound, so a creature
+            // already gone when the trigger resolves returns nothing.
+            case "blinkOnCombatDamageThisTurn": {
+                const requirements = walk.targets.requirements();
+                if (
+                    requirements.length !== 1 ||
+                    requirements[0]!.type !== "Creature" ||
+                    requirements[0]!.count !== 1
+                )
+                    return unlowerable(
+                        '"that creature" names one announced target creature'
+                    );
+                const watched = objectSelector(
+                    { kind: "announced-pronoun" },
+                    walk.targets,
+                    site
+                );
+                if (!watched.ok) return watched;
+                ops.push({
+                    op: "delayedTrigger",
+                    timing: "this-turn-watched-creature-deals-combat-damage",
+                    oracleText:
+                        "Whenever that creature deals combat damage this turn, you may exile it. If you do, return it to the battlefield under its owner's control.",
+                    watch: watched.value,
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Exile it? If you do, return it to the battlefield under its owner's control.",
+                            bind: "$may",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may" },
+                            then: [
+                                {
+                                    op: "exile",
+                                    target: { ref: "$event.damageSource" },
+                                    bind: "$exiled",
+                                },
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$exiled" },
+                                    from: "exile",
+                                    to: "battlefield",
+                                },
+                            ],
+                        },
+                    ],
+                });
+                break;
+            }
             // CR 601.2c + CR 608.2d — the pair and the pick between the two.
             case "chooseOneOfPair": {
                 const pair = lowerSameControllerPair(frame.fate, walk.targets);

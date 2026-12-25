@@ -209,7 +209,7 @@ describe("Jace, Telepath Unbound — the three loyalty abilities (CR 606)", () =
         }[] = []
     ): void {
         const jace = state.players[0].battlefield.find((c) => c.id === "jace")!;
-        payLoyaltyCost(jace, backFaceAbility(state, abilityId));
+        payLoyaltyCost(state, jace, backFaceAbility(state, abilityId));
         state.stack.push({
             ...jace,
             zone: "stack",
@@ -327,7 +327,7 @@ describe("Jace, Telepath Unbound — the three loyalty abilities (CR 606)", () =
         expect(() =>
             assertLoyaltyActivationLegal(state, jace, plus1)
         ).not.toThrow();
-        payLoyaltyCost(jace, plus1);
+        payLoyaltyCost(state, jace, plus1);
         expect(jace.loyaltyActivationsThisTurn).toBe(1);
         expect(() => assertLoyaltyActivationLegal(state, jace, plus1)).toThrow(
             /already been activated/

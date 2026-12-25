@@ -2858,7 +2858,7 @@ const choiceOp: Valuer<"choice"> = () => {
 // captures the picks ref under a new name. The body's OWN `choice` Ops
 // accumulate on top, as at any other level.
 const delayedTrigger: Valuer<"delayedTrigger"> = (op, ctx, scope) =>
-    restoresWatchedObject(op)
+    restoresWatchedObject(op) || blinksWatchedAttacker(op)
         ? ZERO_OP_VALUE
         : valueEffectScript(
               op.effects,
@@ -2907,6 +2907,42 @@ function restoresWatchedObject(
                 "ref" in e.target &&
                 restored.has(e.target.ref as string)
         )
+    );
+}
+
+/** Whether `op` waits for the creature it watches to deal combat damage and
+ *  does nothing but offer to exile that same creature and return it at once
+ *  ("you may exile it. If you do, return it to the battlefield", CR 603.7b).
+ *  The same two reasons as `restoresWatchedObject`: the damage may never be
+ *  dealt, and the effect puts back the board the evaluation already scores as
+ *  standing. Read as a removal and a reanimation, it made the card worth more
+ *  waiting in the hand than its body on the battlefield. */
+function blinksWatchedAttacker(
+    op: Extract<EffectOp, { op: "delayedTrigger" }>
+): boolean {
+    if (op.timing !== "this-turn-watched-creature-deals-combat-damage")
+        return false;
+    const [offer, gate, ...rest] = op.effects;
+    const accepted =
+        offer?.op === "mayPay" &&
+        offer.cost === undefined &&
+        gate?.op === "if" &&
+        gate.else === undefined &&
+        rest.length === 0
+            ? gate.then
+            : op.effects;
+    const [exiled, returned] = accepted;
+    return (
+        accepted.length === 2 &&
+        exiled?.op === "exile" &&
+        exiled.bind !== undefined &&
+        "ref" in exiled.target &&
+        exiled.target.ref === "$event.damageSource" &&
+        returned?.op === "moveZone" &&
+        "target" in returned &&
+        returned.to === "battlefield" &&
+        "ref" in returned.target &&
+        returned.target.ref === exiled.bind
     );
 }
 

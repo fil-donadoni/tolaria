@@ -1096,6 +1096,18 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 603.7a + CR 603.7b — "Whenever that creature deals combat damage
+           * this turn, you may exile it. If you do, return it to the
+           * battlefield under its owner's control.": a delayed trigger watching
+           * the ONE creature targeted before it, firing each time that object
+           * deals combat damage until the turn ends. Folded by
+           * `assembleSentences`, never read from a member, so it has no
+           * `VERB_FRAMES` opener.
+           */
+          readonly frame: "blinkOnCombatDamageThisTurn";
+      }
+    | {
+          /**
            * CR 601.2c + CR 608.2d — "Choose two target creatures controlled by
            * the same player." and the sentence naming the pair's fate: ONE
            * announced group of two creatures sharing a controller

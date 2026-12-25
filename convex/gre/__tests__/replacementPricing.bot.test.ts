@@ -13,6 +13,8 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+import { compiledCounterCountYouPutReplacement } from "../../cards/compiledReplacements";
+import { seatCounterYield } from "../ai/counterYield";
 import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import { replacementStandingWorth } from "../ai/replacementPricing";
 import {
@@ -264,6 +266,36 @@ describe("replacement pricing — token and counter counts (issue #13239)", () =
         const mikey = inst(MICHELANGELO, "p1", "mk");
         expect(worthOf(board([zone], []), zone)).toBeCloseTo(ONE_COUNTER, 6);
         expect(worthOf(board([mikey], []), mikey)).toBeCloseTo(ONE_COUNTER, 6);
+    });
+
+    it("CR 122.6: a doubler of the counters I put reads one more counter, and only my placements yield double", () => {
+        const base = getDefinition(LOADING_ZONE);
+        const byPlacer = {
+            ...base,
+            replacementEffects: [
+                compiledCounterCountYouPutReplacement({
+                    kind: "counter-count-you-put",
+                    id: "test-placer-doubler",
+                    oracleText: "",
+                    outcome: { kind: "multiply-count", factor: 2 },
+                }),
+            ],
+        };
+        const doubler = inst(LOADING_ZONE, "p1", "lz");
+        const state = board([doubler], []);
+        withTemporaryDefinition(byPlacer as never, () => {
+            expect(worthOf(state, doubler)).toBeCloseTo(ONE_COUNTER, 6);
+            // Counters I put on an opponent's creature are doubled too; the
+            // opponent's own are not, on either side.
+            const mine = seatCounterYield(state, "p1");
+            const theirs = seatCounterYield(state, "p2");
+            expect([
+                mine(true, "+1/+1", 2),
+                mine(false, "-1/-1", 2),
+                theirs(true, "+1/+1", 2),
+                theirs(false, "-1/-1", 2),
+            ]).toEqual([4, 4, 2, 2]);
+        });
     });
 
     it("under the opponent's control a doubler reads against the evaluating side", () => {

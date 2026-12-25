@@ -1010,7 +1010,7 @@ function activateAjani(state: GameState, abilityId: string): void {
     const ability = getDefinition(
         (ajani.card as { id: string }).id
     ).activatedAbilities!.find((a) => a.id === abilityId)!;
-    payLoyaltyCost(ajani, ability);
+    payLoyaltyCost(state, ajani, ability);
     state.stack.push({
         // An activated ability's stack item carries its SOURCE's id
         // (`buildActivatedAbilityStackItem`) — `excludeSource` reads it.

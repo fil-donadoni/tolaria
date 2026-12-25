@@ -15,7 +15,8 @@
 //
 // The recipient is a representative creature under the asked seat: the
 // valuer never knows the announced target, and a P/T counter is worth
-// something only on a creature.
+// something only on a creature. The placer is the player whose effect it is: a
+// replacement may read who puts the counters ("if you would put …", CR 122.6).
 //
 // The loop reads the board and writes nothing: the replacement's `replace` is
 // a pure event rewrite, and outside a decision session (the Bot never runs
@@ -28,21 +29,23 @@ import type { GameState } from "../state";
  *  family's match reads the event's own snapshot, never the battlefield. */
 const PROBE_RECIPIENT_ID = "counter-yield-probe";
 
-/** How many `counterType` counters `count` requested ones would be, put on a
- *  creature `controllerId` controls on `state`, after its CR 614
+/** How many `counterType` counters `count` requested ones would be, put by
+ *  `placedBy` on a creature `controllerId` controls on `state`, after its CR 614
  *  counter-placement replacements. A count of zero or less places nothing
  *  (the family reads "one or more counters would be put"): returned as is. */
 export function counterPlacementYield(
     state: GameState,
     controllerId: string,
     counterType: string,
-    count: number
+    count: number,
+    placedBy: string
 ): number {
     if (count <= 0) return count;
     return applyCounterPlacedReplacements(state, {
         kind: "counter-placed",
         cardInstanceId: PROBE_RECIPIENT_ID,
         controllerId,
+        placedBy,
         types: ["Creature"],
         subtypes: [],
         counterType,
@@ -63,6 +66,12 @@ export function seatCounterYield(
             ? casterId
             : state.players.find((p) => p.id !== casterId)?.id;
         if (controllerId === undefined) return count;
-        return counterPlacementYield(state, controllerId, counterType, count);
+        return counterPlacementYield(
+            state,
+            controllerId,
+            counterType,
+            count,
+            casterId
+        );
     };
 }

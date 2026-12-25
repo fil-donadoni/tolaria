@@ -148,6 +148,7 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
     "excludeSource",
     "isToken",
     "nameChosenBySource",
+    "hasCounter",
 ]);
 
 /**
@@ -425,6 +426,14 @@ export type CompiledStaticEffect =
     | ({
           readonly kind: "pt-set";
           readonly power: number;
+          readonly toughness: number;
+          readonly count?: undefined;
+      } & CompiledStaticScope)
+    /** CR 613.4b — one half alone: "Creatures your opponents control have base
+     *  toughness 1" sets toughness and leaves base power as it is. */
+    | ({
+          readonly kind: "pt-set";
+          readonly power?: undefined;
           readonly toughness: number;
           readonly count?: undefined;
       } & CompiledStaticScope)
@@ -941,6 +950,8 @@ function filterMatches(
             isTapped: target.isTapped,
             isAttacking: target.isAttacking,
             isBlocking: target.isBlocking,
+            // CR 122.1 — "with a +1/+1 counter on it".
+            counters: target.counters,
         },
         filter,
         {
@@ -1162,6 +1173,16 @@ function scopePredicate(
         filterMatches(filter, target, source, ctx, state);
 }
 
+/** CR 613.5 / 122.1 — the declaration a materialised effect owes when its
+ *  filter reads the recipient's counters (`CounterGatedStatic`). */
+function counterGate(scope: CompiledStaticScope): {
+    dependsOnCounters?: true;
+} {
+    return scope.filter?.hasCounter !== undefined
+        ? { dependsOnCounters: true }
+        : {};
+}
+
 /**
  * CR 613.8a clause (b) — the layer-4 characteristics a filter-scoped layer-4
  * effect's predicate reads, declared so a type-changing effect that changes
@@ -1246,8 +1267,12 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 : {
                       kind: "pt-set",
                       applies: scopePredicate(descriptor),
-                      power: descriptor.power,
-                      toughness: descriptor.toughness,
+                      ...(descriptor.power !== undefined
+                          ? {
+                                power: descriptor.power,
+                                toughness: descriptor.toughness,
+                            }
+                          : { toughness: descriptor.toughness }),
                   };
         case "pt-cda": {
             const { count, toughnessPlus = 0 } = descriptor;
@@ -1345,6 +1370,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 ...(descriptor.zone !== undefined
                     ? { zone: descriptor.zone }
                     : {}),
+                ...counterGate(descriptor),
                 ...conditionOf(descriptor.condition),
             };
         case "keyword-remove":
@@ -1360,12 +1386,14 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 kind: "activated-grant",
                 applies: scopePredicate(descriptor),
                 abilityId: descriptor.abilityId,
+                ...counterGate(descriptor),
             };
         case "triggered-grant":
             return {
                 kind: "triggered-grant",
                 applies: scopePredicate(descriptor),
                 abilityId: descriptor.abilityId,
+                ...counterGate(descriptor),
             };
         case "attack-restriction":
             return {

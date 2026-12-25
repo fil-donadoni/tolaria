@@ -4,7 +4,6 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard, AURA_AFFECTS_HOST } from "../../types";
-import { wardTriggerDescriptor } from "../../abilities/ward";
 import { equipAbility } from "../../abilities/equipment";
 import { makeTapForMana } from "../../abilities";
 
@@ -18,32 +17,10 @@ import { makeTapForMana } from "../../abilities";
 // +1/-1, the Equip {1} spine this card's own Equip ability reuses) already
 // prove.
 //
-// Ward is the genuinely new composition: CR 702.21a Ward is a TRIGGERED
-// ability (`wardAbility()`, `cards/abilities/ward.ts`, issue #1312 — fully
-// unit-tested there as a PRINTED keyword, `abilities/__tests__/ward.test.ts`),
-// not a plain keyword flag like haste, so a `keyword-grant` alone (which only
-// pushes a reminder STRING into `staticAbilities`) cannot make it function —
-// exactly the same reminder-vs-enforcement split shroud has (see Lightning
-// Greaves, `mrd/colorless.cards.ts`). The enforcement half needs the granted
-// permanent to gain the actual `TriggeredAbility` object, which is what
-// `StaticTriggeredGrant` (`kind: "triggered-grant"`, `cards/types.ts`) is
-// for — Energy Flux (`atq/blue.cards.ts`) and The Tabernacle at Pendrell Vale
-// (`leg/colorless.cards.ts`) already prove the mechanism (a battlefield-wide grant
-// via `triggeredGrantTemplates[]`, scanned as if printed on the recipient —
-// `self` in the granted trigger IS the recipient, per `triggers.ts`'s
-// `buildTriggerItem(state, permanent, ability.id, event)`, so `wardAbility`'s
-// `self.id === event.target.id` match and its `spellTargetsSelfSource` pin
-// (which resolves off `item.triggerSourceId`, set to the RECIPIENT's own id)
-// both resolve correctly against the EQUIPPED CREATURE, not the Equipment).
-// This card is simply the first to scope that same `applies` predicate to
-// `AURA_AFFECTS_HOST` (an attach relationship) instead of a group filter —
-// no new engine primitive, a new combination of two already-proven ones.
-//
-// The reminder string "ward {1}" is ALSO pushed via a `keyword-grant` (paired
-// with the `triggered-grant`, mirroring Sterling Grove's shroud pattern) so
-// the equipped creature's effective `staticAbilities` carries the
-// board-visible keyword the Mechanics Registry's `ward` row documents,
-// exactly as a printed ward creature would.
+// Ward (CR 702.21a) is a triggered ability, not a flag: the `keyword-grant` of
+// the string "ward {1}" is the board-visible half, and `expandWard`
+// (`cards/abilities/ward.ts`) puts the enforcing `triggered-grant` beside it,
+// scoped to the same host.
 export const lavaspurBoots = defineCard(() => ({
     id: "e50709de-e6ef-4dbc-af1e-290fed279f34",
     name: "Lavaspur Boots",
@@ -70,21 +47,6 @@ export const lavaspurBoots = defineCard(() => ({
             applies: AURA_AFFECTS_HOST,
             keyword: "ward {1}",
         },
-        {
-            kind: "triggered-grant",
-            applies: AURA_AFFECTS_HOST,
-            abilityId: "lavaspur-boots-ward",
-        },
-    ],
-    // Kept off `triggerDescriptors` so Lavaspur Boots itself (never a
-    // creature, never targetable the way its host is) doesn't fire its own
-    // copy of the granted trigger — same convention as Energy Flux.
-    triggerGrantDescriptors: [
-        wardTriggerDescriptor({
-            id: "lavaspur-boots-ward",
-            cost: { generic: 1 },
-            costLabel: "{1}",
-        }),
     ],
     activatedAbilities: [
         equipAbility({

@@ -15,6 +15,7 @@ import type {
     GameEvent,
     GateableStaticEffect,
     PermanentView,
+    ReplacementEffect,
     StaticCostModifier,
     TriggeredAbility,
     TriggerStateView,
@@ -89,6 +90,20 @@ export function gateSectionStatic(
             state?: unknown
         ) => inForce(source) && applies(target, source, ctx, state),
     } as GateableStaticEffect;
+}
+
+/** A replacement effect printed in a gated section: it replaces an event only
+ *  while the section is in force, read as the event would happen. */
+export function gateSectionReplacement(
+    effect: ReplacementEffect,
+    inForce: SectionInForce
+): ReplacementEffect {
+    const appliesTo = effect.appliesTo;
+    return {
+        ...effect,
+        appliesTo: (event, self, state) =>
+            inForce(self) && appliesTo(event, self, state),
+    };
 }
 
 /** A triggered ability printed in a gated section: it is not an ability of

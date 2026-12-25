@@ -998,8 +998,9 @@ export function buildPendingActivation(opts: {
  *  replacement-order choice is possible on the board. The immediate commit
  *  keeps nothing a suspension could re-run it from; the deferred one keeps
  *  `pendingActivation`. A loyalty ability never parks: its cost is loyalty
- *  counters only (CR 606.4), which `payLoyaltyCost` moves without an event,
- *  and the deferred commit does not pay it. */
+ *  counters only (CR 606.4) and the deferred commit does not pay it. A +N
+ *  still raises its counter-placed event (`payLoyaltyCost`), so two
+ *  replacements that both read it apply in the engine's default order. */
 export function activationCostMayOweReplacementOrder(
     state: GameState,
     ability: ActivatedAbility,
@@ -3368,7 +3369,7 @@ export function activateAbilityOnState(
     if (ability.cost.forage) queueForaged(state, player.id);
     // CR 606.4 — pay a non-targeted loyalty ability's signed loyalty cost as
     // it goes on the stack (Liliana's "+1", Garruk's "-4"). No-op otherwise.
-    payLoyaltyCost(card, ability);
+    payLoyaltyCost(state, card, ability);
     // CR 118.1 + CR 608.2h — the source's last-known characteristics, taken
     // BEFORE the sacrifice below moves it (see the deferred-commit twin).
     const selfSacrificeSnapshot = ability.cost.sacrifice

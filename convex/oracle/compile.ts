@@ -93,6 +93,7 @@ const CLASS_SECTION_FIELDS = new Set<string>([
     "oracleText",
     "triggerDescriptors",
     "compiledStaticEffects",
+    "compiledReplacements",
     "extraLandDrops",
     "looksAtLibraryTop",
 ]);
@@ -816,10 +817,12 @@ function classSectionRefusal(
         return `class level ${level} section carries ${carried.join(", ")}, which has no level gate`;
     const triggers = section.triggerDescriptors ?? [];
     const statics = section.compiledStaticEffects ?? [];
+    const replacements = section.compiledReplacements ?? [];
     // CR 717.2 — the corpus prints no bar over an empty section.
     if (
         triggers.length === 0 &&
         statics.length === 0 &&
+        replacements.length === 0 &&
         section.extraLandDrops === undefined &&
         section.looksAtLibraryTop === undefined
     )
@@ -828,6 +831,9 @@ function classSectionRefusal(
         if (!isGateableStaticEffect(resolveCompiledStatic(descriptor)))
             return `class level ${level} section holds a ${descriptor.kind} static, which has no level gate`;
     }
+    // A draw replacement is a field of the whole card, not one the bar gates.
+    if (replacements.some((r) => r.kind === "draw-count"))
+        return `class level ${level} section holds a draw replacement, which has no level gate`;
     for (const { head } of triggers) {
         if (head.kind === "class-level-gained" && head.level !== level)
             return `class level ${level} section prints a "becomes level ${head.level}" trigger`;
@@ -1091,6 +1097,7 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
         const {
             triggerDescriptors,
             compiledStaticEffects,
+            compiledReplacements,
             extraLandDrops,
             looksAtLibraryTop,
         } = outcome.definition;
@@ -1107,6 +1114,14 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
                   }
                 : {}),
             ...(compiledStaticEffects ? { compiledStaticEffects } : {}),
+            ...(compiledReplacements
+                ? {
+                      compiledReplacements: compiledReplacements.map((r) => ({
+                          ...r,
+                          id: `${r.id}-level-${bar.level}`,
+                      })),
+                  }
+                : {}),
             ...(extraLandDrops !== undefined ? { extraLandDrops } : {}),
             ...(looksAtLibraryTop !== undefined ? { looksAtLibraryTop } : {}),
         });

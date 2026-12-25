@@ -54,6 +54,7 @@ import { expandSunburst } from "../cards/abilities/sunburst";
 import { expandEquipmentAttachTokens } from "../cards/abilities/equipment";
 import { expandRavenous } from "../cards/abilities/ravenous";
 import { expandUnleash } from "../cards/abilities/unleash";
+import { expandWard } from "../cards/abilities/ward";
 import { expandRiot } from "../cards/abilities/riot";
 import { expandExtort } from "../cards/abilities/extort";
 import { expandFadingVanishing } from "../cards/abilities/fadingVanishing";
@@ -381,7 +382,9 @@ function expandKeywords(def: ExpandedCardDefinition): ExpandedCardDefinition {
                                                                 expandMentor(
                                                                     expandRiot(
                                                                         expandUnleash(
-                                                                            def
+                                                                            expandWard(
+                                                                                def
+                                                                            )
                                                                         )
                                                                     )
                                                                 )
@@ -530,12 +533,28 @@ export function lowerStaticClause(
             return {
                 ok: true,
                 lowered: {
-                    ...grantCensus([clause.keyword], true),
+                    ...grantCensus(clause.keywords, true),
+                    effects: clause.keywords.map((keyword) => ({
+                        kind: "keyword-grant" as const,
+                        filter: clause.filter,
+                        keyword: keyword.ability,
+                    })),
+                },
+            };
+        case "base-pt-set":
+            return {
+                ok: true,
+                lowered: {
                     effects: [
                         {
-                            kind: "keyword-grant",
+                            kind: "pt-set",
                             filter: clause.filter,
-                            keyword: clause.keyword.ability,
+                            ...(clause.power !== undefined
+                                ? {
+                                      power: clause.power,
+                                      toughness: clause.toughness,
+                                  }
+                                : { toughness: clause.toughness }),
                         },
                     ],
                 },
@@ -1547,6 +1566,16 @@ export function lowerStaticClause(
                             id: nextId("damage-bonus"),
                             oracleText,
                             amount: clause.amount,
+                            ...(clause.sourceSubtypes !== undefined
+                                ? {
+                                      source: {
+                                          subtypes: clause.sourceSubtypes,
+                                      },
+                                  }
+                                : {}),
+                            ...(clause.recipient !== undefined
+                                ? { recipient: clause.recipient }
+                                : {}),
                         },
                     ],
                 },
@@ -1561,6 +1590,21 @@ export function lowerStaticClause(
                             id: nextId("token-count"),
                             oracleText,
                             controller: clause.controller,
+                            // "twice that many" — CR 614.1a.
+                            outcome: { kind: "multiply-count", factor: 2 },
+                        },
+                    ],
+                },
+            };
+        case "counter-count-you-put-replacement":
+            return {
+                ok: true,
+                lowered: {
+                    replacements: [
+                        {
+                            kind: "counter-count-you-put",
+                            id: nextId("counter-count"),
+                            oracleText,
                             // "twice that many" — CR 614.1a.
                             outcome: { kind: "multiply-count", factor: 2 },
                         },
@@ -2222,7 +2266,9 @@ function lowerHostClause(
         lowered: {
             effects,
             ...(clause.kind === "enchanted-host" ? { host: clause.host } : {}),
-            ...(keywords.length > 0 ? grantCensus(keywords) : {}),
+            // A host grant carries no condition: the trigger an expander puts
+            // beside a static grant reaches the host too.
+            ...(keywords.length > 0 ? grantCensus(keywords, true) : {}),
             ...(quotedAbilities.length > 0 ? { quotedAbilities } : {}),
             ...(clause.kind === "enchanted-host" &&
             clause.keepsThisAura === true

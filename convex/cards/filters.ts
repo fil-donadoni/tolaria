@@ -219,12 +219,13 @@ export interface PermanentFilter {
      *  caller that threads no name reader, matches NOTHING. */
     nameChosenBySource?: true;
     /** At least one counter of this kind on the permanent (CR 122.1) —
-     *  "permanents with phylactery counters on them". Read off
+     *  "permanents with phylactery counters on them" — or, with no `type`, at
+     *  least one counter of any kind ("with counters on them"). Read off
      *  `MatchablePermanent.counters`; a caller that does not populate it
      *  matches nothing (fail-closed). The battlefield-side counterpart of
      *  `EffectCardFilter.hasCounter`, which `toPermanentFilter` does not
      *  propagate. AND with every other field. */
-    hasCounter?: { type: string };
+    hasCounter?: { type?: string };
     /** CR 301.5a — "equipped creature": `true` keeps only permanents an
      *  Equipment is attached to, `false` only those with none. Read off
      *  `MatchablePermanent.equipped`, which only a caller holding the BOARD can
@@ -746,9 +747,16 @@ export function matchesPermanentFilter(
     if (filter.equipped !== undefined && card.equipped !== filter.equipped) {
         return false;
     }
-    // CR 122.1 — a counter of the named kind on the permanent.
+    // CR 122.1 — a counter of the named kind, or of any, on the permanent.
     if (filter.hasCounter !== undefined) {
-        if ((card.counters?.[filter.hasCounter.type] ?? 0) < 1) return false;
+        const { type } = filter.hasCounter;
+        const held = card.counters ?? {};
+        if (
+            type !== undefined
+                ? (held[type] ?? 0) < 1
+                : !Object.values(held).some((n) => n > 0)
+        )
+            return false;
     }
     // CR 105.2b (issue #3837) — how MANY colors, not which. An absent colour
     // list counts as zero (CR 105.2c colourless), so the bound fails closed.

@@ -4528,15 +4528,7 @@ export function applyEntersWithCounters(
     if (state && !opts?.placement) {
         for (let j = 0; j < types.length; j++) {
             const type = types[j];
-            delta[type] = applyCounterPlacedReplacements(state, {
-                kind: "counter-placed",
-                cardInstanceId: card.id,
-                controllerId: card.controllerId,
-                types: card.types.slice(),
-                subtypes: card.subtypes.slice(),
-                counterType: type,
-                count: delta[type],
-            }).count;
+            delta[type] = countersPutOnEntering(state, card, type, delta[type]);
             // A rewrite to zero means no counters of that type are put on at
             // all — drop the key rather than stamping a `0` entry nothing else
             // in the engine writes and announcing a zero-count COUNTER_ADDED.
@@ -5587,12 +5579,7 @@ function finalizeSpellResolution(
         // Loyalty counters reuse the generic `counters` map (same shape as the
         // ETB counters above), so damage → loyalty removal (CR 120.3 / 704.5i)
         // and the `-N` loyalty-ability cost operate on one uniform field.
-        if (cardDef?.loyalty !== undefined && cardDef.loyalty > 0) {
-            item.counters = {
-                ...(item.counters ?? {}),
-                loyalty: (item.counters?.loyalty ?? 0) + cardDef.loyalty,
-            };
-        }
+        enterWithPrintedLoyalty(state, item, cardDef?.loyalty);
         // CR 611.2 — first absorb any existing battlefield source's
         // keyword-grant effects that match this new permanent (e.g. Goblin
         // King's "Goblins have mountainwalk" reaches a Goblin entering after
@@ -5631,7 +5618,14 @@ function finalizeSpellResolution(
         const counterRiders = item.entryCounterRiders ?? [];
         delete item.entryCounterRiders;
         for (let i = 0; i < counterRiders.length; i++) {
-            addCounterToCard(state, item, counterRiders[i], 1);
+            // CR 122.6a — no player is named: the permanent's controller.
+            addCounterToCard(
+                state,
+                item,
+                counterRiders[i],
+                1,
+                item.controllerId
+            );
         }
         emitPermanentEntered(state, item, {
             wasCast: !isCopyOfSpell,
@@ -8043,7 +8037,8 @@ export function dealDamageFromPermanentToPlayer(
             state,
             finalTarget.id,
             desc.staticAbilities,
-            reduced
+            reduced,
+            sourceControllerId
         )
     ) {
         // CR 119.3 — damage dealt to a player causes that player to lose life.
@@ -8217,7 +8212,8 @@ function markDamageFromPermanentSource(
                 state,
                 finalTarget.id,
                 desc.staticAbilities,
-                reduced
+                reduced,
+                sourceControllerId
             )
         ) {
             // CR 119.3 — damage dealt to a player causes it to lose life.
@@ -8296,7 +8292,8 @@ function markDamageFromPermanentSource(
             state,
             found.card,
             desc.staticAbilities,
-            reduced
+            reduced,
+            sourceControllerId
         )
     ) {
         found.card.damageMarked = (found.card.damageMarked ?? 0) + reduced;
@@ -10292,7 +10289,9 @@ export function returnExiledForSource(
             const entries2 = Object.entries(bundle.counters);
             for (let k = 0; k < entries2.length; k++) {
                 const [type, n] = entries2[k];
-                merged[type] = (merged[type] ?? 0) + n;
+                merged[type] =
+                    (merged[type] ?? 0) +
+                    countersPutOnEntering(state, hostCard, type, n);
             }
             hostCard.counters = merged;
         }
@@ -11546,6 +11545,78 @@ export function markDeathtouchDamage(
     recipient.dealtDeathtouchDamage = true;
 }
 
+/** CR 122.6 / 122.6a — how many counters of `type` a permanent entering with
+ *  `count` of them gets, after the CR 614 counter-placement replacements. No
+ *  entry effect here names a player, so its controller puts them on. */
+function countersPutOnEntering(
+    state: GameState,
+    card: CardInstanceState,
+    type: string,
+    count: number
+): number {
+    if (count <= 0) return 0;
+    return Math.max(
+        0,
+        applyCounterPlacedReplacements(state, {
+            kind: "counter-placed",
+            cardInstanceId: card.id,
+            controllerId: card.controllerId,
+            placedBy: card.controllerId,
+            types: card.types.slice(),
+            subtypes: card.subtypes.slice(),
+            counterType: type,
+            count,
+        }).count
+    );
+}
+
+/** CR 306.5b — a planeswalker enters with loyalty counters equal to its
+ *  printed loyalty: counters put on it as it enters (CR 122.6), so the CR 614
+ *  counter-placement replacements apply to them too. */
+function enterWithPrintedLoyalty(
+    state: GameState,
+    card: CardInstanceState,
+    printed: number | undefined
+): void {
+    if (printed === undefined || printed <= 0) return;
+    card.counters = {
+        ...(card.counters ?? {}),
+        loyalty:
+            (card.counters?.loyalty ?? 0) +
+            countersPutOnEntering(state, card, "loyalty", printed),
+    };
+}
+
+/** CR 122.1 — give a player `count` counters of `kind`: THE writer of a
+ *  player's counter totals, shared by every effect (`addPlayerCounters`) and
+ *  by infect damage (CR 120.3b), so the CR 614 counter-placement replacements
+ *  that reach a player are asked once, here. `placedBy` is the controller of
+ *  the effect or damage source that gives them. */
+export function addCountersToPlayer(
+    state: GameState,
+    playerId: string,
+    kind: PlayerCounterKind,
+    count: number,
+    placedBy: string | undefined
+): void {
+    if (count <= 0) return;
+    const placed = applyCounterPlacedReplacements(state, {
+        kind: "counter-placed",
+        cardInstanceId: playerId,
+        onPlayer: true,
+        controllerId: playerId,
+        types: [],
+        subtypes: [],
+        counterType: kind,
+        count,
+        ...(placedBy !== undefined ? { placedBy } : {}),
+    }).count;
+    if (placed <= 0) return;
+    const player = getPlayer(state, playerId);
+    const field = PLAYER_COUNTER_FIELD[kind];
+    player[field] = (player[field] ?? 0) + placed;
+}
+
 /** CR 122.1 — put `count` counters of `type` on `card`. The shared low-level
  *  mutator behind `SpellContext.addCounter` (target-resolving) AND the
  *  infect/wither damage-form choke points below, which already hold the
@@ -11583,6 +11654,7 @@ export function addCounterToCard(
         subtypes: card.subtypes.slice(),
         counterType: type,
         count,
+        ...(placedBy !== undefined ? { placedBy } : {}),
         ...(byTriggeredAbilityId !== undefined ? { byTriggeredAbilityId } : {}),
     }).count;
     if (placed <= 0) return 0;
@@ -11720,18 +11792,18 @@ export function becomeSaddledOnCard(card: CardInstanceState): void {
  *  lifelink, damage-triggered abilities): those callers are unaffected by
  *  this diversion and keep reading `amount`/`reduced` as before. Meaningless
  *  against a planeswalker (no toughness) — callers gate this out for the
- *  planeswalker branch themselves, mirroring `markDeathtouchDamage`. */
+ *  planeswalker branch themselves, mirroring `markDeathtouchDamage`.
+ *  `sourceControllerId` is the player who puts the counters on (CR 120.3d). */
 export function markInfectWitherDamage(
     state: GameState,
     recipient: CardInstanceState,
     sourceStaticAbilities: ReadonlyArray<string>,
-    amount: number
+    amount: number,
+    sourceControllerId: string
 ): boolean {
     if (amount <= 0) return false;
     if (!hasInfectOrWither(sourceStaticAbilities)) return false;
-    // CR 120.3d — the damage source's controller puts these on; no head
-    // reads a placer of -1/-1 counters, so none is recorded.
-    addCounterToCard(state, recipient, "-1/-1", amount, undefined);
+    addCounterToCard(state, recipient, "-1/-1", amount, sourceControllerId);
     return true;
 }
 
@@ -11770,17 +11842,18 @@ export function hasInfect(card: {
  *  skip its normal life-loss / LIFE_LOST-emission path (no life was actually
  *  lost, so "whenever you lose life" triggers correctly do NOT fire), but
  *  keeps every OTHER damage-dealt bookkeeping (DAMAGE_DEALT event, lifelink,
- *  monarch-steal, damage-dealt-to-player tallies) — CR 702.90c, still damage. */
+ *  monarch-steal, damage-dealt-to-player tallies): it is still damage (CR 120.3).
+ *  `sourceControllerId` is the player who gives the counters (CR 120.3b). */
 export function markInfectPoisonDamage(
     state: GameState,
     playerId: string,
     sourceStaticAbilities: ReadonlyArray<string>,
-    amount: number
+    amount: number,
+    sourceControllerId: string
 ): boolean {
     if (amount <= 0) return false;
     if (!sourceStaticAbilities.includes("infect")) return false;
-    const player = getPlayer(state, playerId);
-    player.poisonCounters = (player.poisonCounters ?? 0) + amount;
+    addCountersToPlayer(state, playerId, "poison", amount, sourceControllerId);
     return true;
 }
 
@@ -13312,12 +13385,7 @@ function stageReanimatedOnBattlefield(
     // above, mirroring `finalizeSpellResolution`'s own ordering: both are entry
     // counter placements and both must land before the ETB trigger scan
     // (`finishReanimatedEntry`) so nothing ever observes zero loyalty.
-    if (putDef?.loyalty !== undefined && putDef.loyalty > 0) {
-        card.counters = {
-            ...(card.counters ?? {}),
-            loyalty: (card.counters?.loyalty ?? 0) + putDef.loyalty,
-        };
-    }
+    enterWithPrintedLoyalty(state, card, putDef?.loyalty);
     // CR 616.1 — under an "enter untapped" replacement (Spelunking) the
     // land's "pay or enter tapped" prompt buys nothing: its controller applies
     // that replacement last, so the land enters untapped with nothing paid
@@ -16553,7 +16621,8 @@ export function buildSpellContext(
                     state,
                     target.id,
                     desc.staticAbilities,
-                    reduced
+                    reduced,
+                    item.controllerId
                 );
                 if (!infected) {
                     // CR 119.3 — damage dealt to a player causes life loss.
@@ -16655,7 +16724,8 @@ export function buildSpellContext(
                         state,
                         found.card,
                         desc.staticAbilities,
-                        reduced
+                        reduced,
+                        item.controllerId
                     )
                 ) {
                     // CR 120.3: damage is marked on the creature and accumulates
@@ -17073,10 +17143,8 @@ export function buildSpellContext(
             kind: PlayerCounterKind,
             n: number
         ) {
-            if (n <= 0) return;
-            const player = getPlayer(state, playerId);
-            const field = PLAYER_COUNTER_FIELD[kind];
-            player[field] = (player[field] ?? 0) + n;
+            // The resolving spell or ability's controller gives them.
+            addCountersToPlayer(state, playerId, kind, n, item.castById);
         },
         // CR 122.1 — THE player-counter read primitive (0 when absent).
         getPlayerCounters(playerId: string, kind: PlayerCounterKind): number {
