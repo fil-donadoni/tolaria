@@ -240,6 +240,33 @@ export function choicePicksADiscard(
     );
 }
 
+/** Whether `choice` picks the hand cards its script takes from the chooser into
+ *  exile (CR 701.13a, "target opponent exiles a card from their hand"): a pick
+ *  bound by a `choice` Op and read by a `moveZone` hand → exile whose player is
+ *  not the resolving object's controller. The controller's own exile is not
+ *  this loss: an imprint, or a card exiled to be played later, wants the best
+ *  card rather than the worst. Pure. */
+export function choicePicksAnImposedExile(
+    state: GameState,
+    choice: PendingChoice
+): boolean {
+    const item = choiceStackItem(state, choice.stackItemId);
+    const script = item && resolvingEffectScript(item);
+    if (!script) return false;
+    const ops = flattenOps(script, []);
+    const picked = choiceOpFor(ops, choice.choiceId);
+    if (!picked) return false;
+    return ops.some(
+        (op) =>
+            op.op === "moveZone" &&
+            "cards" in op &&
+            op.cards.ref === picked.bind &&
+            op.from === "hand" &&
+            op.to === "exile" &&
+            op.player !== "controller"
+    );
+}
+
 /** The zone the `moveZone` Ops consuming `bind` send the picks to, when they
  *  all agree on ONE zone. Zero consumers (the picks feed a `reveal` and nothing
  *  else) or two consumers disagreeing both read as "undeterminable": the

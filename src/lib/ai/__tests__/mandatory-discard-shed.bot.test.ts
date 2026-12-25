@@ -41,6 +41,14 @@ const CASES: { label: string; sheds: string }[] = [
         label: "enter-trigger discard: Fear of Missing Out keeps the land drop while land-light",
         sheds: "Lightning Bolt",
     },
+    {
+        label: "imposed hand exile: Yarok's Fenlurker takes the surplus land",
+        sheds: "Mountain",
+    },
+    {
+        label: "imposed hand exile: Yarok's Fenlurker leaves the land drop while land-light",
+        sheds: "Lightning Bolt",
+    },
 ];
 
 describe("mandatory own-hand discard: the client sheds what the search sheds (CR 701.9b, issue #9957)", () => {

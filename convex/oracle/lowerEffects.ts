@@ -7744,6 +7744,12 @@ function lowerFrameChain(
                 ops.push(...lowered.value);
                 break;
             }
+            case "playerExiles": {
+                const lowered = lowerPlayerExilesFrame(frame, walk, site);
+                if (!lowered.ok) return lowered;
+                ops.push(...lowered.value);
+                break;
+            }
             case "discard":
                 ops.push(...lowerDiscardFrame(frame, walk));
                 break;
@@ -9496,6 +9502,82 @@ function lowerSacrificeFrame(
 }
 
 /**
+ * CR 701.13a — the `playerExiles` frame: the named player chooses among their
+ * own permanents or cards, then those are exiled. A player with fewer than the
+ * printed number exiles what they have (CR 609.3).
+ */
+function lowerPlayerExilesFrame(
+    frame: Extract<FrameIR, { frame: "playerExiles" }>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    // CR 101.4 — every player chooses before any card moves: no walk over the
+    // players splits a pick from the exile that follows it.
+    if (frame.player.kind === "each-player")
+        return unlowerable(
+            "each player's own exile is not read as one simultaneous event (CR 101.4)"
+        );
+    const { object } = frame;
+    const player: Lowered<EffectPlayerRef> =
+        frame.player.kind === "each-opponent"
+            ? lowered("opponent")
+            : playerRef(frame.player, walk.targets, site);
+    if (!player.ok) return player;
+    const bind = walk.nextBind("exiled");
+    const prompt =
+        object.kind === "cards"
+            ? `Exile ${object.phrase} from your ${object.zone}.`
+            : // The phrase is read by the chooser: a superlative's own "among
+              // creatures they control" is second person there.
+              `Exile ${object.superlative === undefined ? `${object.phrase} you control` : object.phrase.replace(/(?:they control|that player controls)$/, "you control")}.`;
+    if (object.kind === "cards")
+        return lowered(
+            chosenMoveOps(
+                {
+                    kind: "chosen",
+                    zone: object.zone,
+                    filter: object.filter ?? {},
+                    count: object.count,
+                },
+                { zone: "exile", owner: "any" },
+                false,
+                bind,
+                prompt,
+                object.count,
+                player.value
+            )
+        );
+    let count: EffectChoiceCount;
+    if (object.count.kind === "any-number")
+        count = { min: 0, max: ANY_NUMBER_CEILING };
+    else {
+        const amount = lowerAmount(object.count, site);
+        if (!amount.ok) return amount;
+        count = amount.value;
+    }
+    return lowered([
+        {
+            op: "choice",
+            kind: "choose-permanents",
+            player: player.value,
+            zone: "battlefield",
+            filter: object.filter,
+            ...(object.superlative === undefined
+                ? {}
+                : { superlative: object.superlative }),
+            count,
+            prompt,
+            bind,
+        },
+        {
+            op: "forEach",
+            select: { set: "bound", ref: bind },
+            effects: [{ op: "exile", target: { ref: "$each" } }],
+        },
+    ]);
+}
+
+/**
  * CR 608.2g + CR 118.9 — the offer behind a chain that exiled its search's
  * find (`exiledCardOffer.ts`): a free cast during resolution of that card,
  * capped by the resulting spell's mana value (CR 406.3b) and gated by the
@@ -9784,17 +9866,14 @@ function lowerMoveFrame(
                 return unlowerable(
                     "an unconditional put from the hand onto the battlefield is not a printed form"
                 );
-            return chooserOf(object, slots, site, (chooser) =>
-                lowered(
-                    chosenMoveOps(
-                        object,
-                        to,
-                        tapped,
-                        walk.nextBind("picked"),
-                        `${capitalise(frame.phrase)}.`,
-                        object.count,
-                        chooser
-                    )
+            return lowered(
+                chosenMoveOps(
+                    object,
+                    to,
+                    tapped,
+                    walk.nextBind("picked"),
+                    `${capitalise(frame.phrase)}.`,
+                    object.count
                 )
             );
         case "own-permanent": {
@@ -10241,6 +10320,12 @@ function gatePredicate(
                     '"If this spell was cast from anywhere other than your hand" names no resolving spell (CR 601.2a)'
                 );
             return lowered({ castNotFromZone: "hand" });
+        case "cast-from":
+            if (site.resolvingSpell !== true)
+                return unlowerable(
+                    `"If this spell was cast from" a ${condition.zone} names no resolving spell (CR 601.2a)`
+                );
+            return lowered({ castFromZone: condition.zone });
         case "that-creature-had-power": {
             // CR 608.2h — "that creature" is the ONE creature the sentence
             // before exiled until the source leaves (the one antecedent the
@@ -10941,8 +11026,6 @@ function optionalChosenMove(
     // Issue #1702 — a pick at random has no chooser to decline it: its "you may"
     // stays the `mayPay` gate.
     if (frame.object.random === true) return null;
-    // A named player's pick has no controller's "you may" to fold.
-    if (frame.object.chooser !== undefined) return null;
     return frame.object.count === 1 ? frame : null;
 }
 
@@ -10991,23 +11074,6 @@ function lowerOptionalChosenMove(
  * chosen-card class of the moveZone frame lowers to — or, for a pick "at
  * random", the `selectAtRandom` of the picks in the `choice`'s place.
  */
-/**
- * CR 701.13a — the player a chosen-card pick belongs to: the named player the
- * sentence announced ("Target player exiles a card from their graveyard"), or
- * the controller when none is named.
- */
-function chooserOf(
-    object: Extract<MoveObjectIR, { kind: "chosen" }>,
-    slots: TargetSlots,
-    site: SiteOptions,
-    lower: (chooser: EffectPlayerRef) => Lowered<EffectOp[]>
-): Lowered<EffectOp[]> {
-    if (object.chooser === undefined) return lower("controller");
-    const player = playerRef(object.chooser, slots, site);
-    if (!player.ok) return player;
-    return lower(player.value);
-}
-
 function chosenMoveOps(
     object: Extract<MoveObjectIR, { kind: "chosen" }>,
     to: ZoneRefIR,

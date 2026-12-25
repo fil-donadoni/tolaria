@@ -1073,7 +1073,8 @@ function buildOwedChoice(
         // search's own shed order, not by the heuristic below it. A
         // `choose-hand-card` whose pick a `discard` Op consumes is the same
         // levy (the compiled "Discard a card", issue #12884): the authority
-        // decides, and answers nothing for any other hand pick.
+        // decides (an exile an opponent's effect imposes too, CR 701.13a), and
+        // answers nothing for any other hand pick.
         forcedDiscardIds:
             head.kind === "discard-hand" || head.kind === "choose-hand-card"
                 ? forcedDiscardIdsFor(state, head)
