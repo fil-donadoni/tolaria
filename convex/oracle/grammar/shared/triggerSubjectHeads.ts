@@ -28,7 +28,7 @@
  *  - `oneOrMore` — the plural verb words and the head for "one or more
  *    <subject> <verb>" (CR 603.2c), present only where the engine fires the
  *    head ONCE for an event however many objects qualify: the factory takes
- *    `oncePerEventBatch` (enters, dies, combat damage), or the event is
+ *    `oncePerEventBatch` (enters, dies, leaves without dying, combat damage), or the event is
  *    already one per batch (the attack declaration, CR 508.1m).
  *
  * This frame is tried AFTER every exact row of `triggerHead.ts`, so a phrase
@@ -439,6 +439,16 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 scope: subject.scope,
                 orSelf: true,
             }),
+            // CR 603.2c — creatures leaving at once, a mass bounce or exile
+            // (`leftTrigger`'s `oncePerEventBatch`).
+            oneOrMore: {
+                words: "leave the battlefield without dying",
+                build: (subject) => ({
+                    kind: "leaves-without-dying",
+                    scope: subject.scope,
+                    oneOrMore: true,
+                }),
+            },
         },
     ],
 ]);

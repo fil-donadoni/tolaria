@@ -5236,6 +5236,40 @@ function lowerSentenceBody(
                     },
                 ]);
             }
+            const sacrificed = sacrificeCost(inner.value);
+            if (sentence.then !== undefined && sacrificed !== null) {
+                // CR 118.12 + CR 118.3 — sacrificing N chosen permanents is
+                // paid in full or not at all, a `mayPay` PERMANENT leg's own
+                // contract: the leg cannot be accepted short of N, so "If you
+                // do" reads the payment, which no bind on the sacrifice could
+                // say of a count above one.
+                const gated =
+                    sentence.reflexive === undefined
+                        ? gatedSentence(sentence.then, walk, site)
+                        : lowerReflexive(
+                              sentence.reflexive,
+                              sentence.then,
+                              sentence.reflexiveFollowers,
+                              walk,
+                              site
+                          );
+                if (!gated.ok) return gated;
+                const paidBind = walk.nextBind("paid");
+                return lowered([
+                    {
+                        op: "mayPay",
+                        player: "controller",
+                        cost: { permanent: sacrificed },
+                        prompt: `${capitalise(sentence.clause.split(SELF_MARKER).join(site.selfName))}?`,
+                        bind: paidBind,
+                    },
+                    {
+                        op: "if",
+                        predicate: { binding: paidBind },
+                        then: gated.value,
+                    },
+                ]);
+            }
             const bind = walk.nextBind("may");
             // CR 118.12 — "[A player] may [do something]. If [that player]
             // does, [effect]": the optional action is a COST paid as the
@@ -9740,8 +9774,14 @@ function lowerMoveFrame(
         return unlowerable(
             `"${frame.phrase}" exiles face down an object no search found`
         );
-    // CR 122.6 — the entry counter rides only an announced card's return.
-    if (frame.withCounter !== undefined && object.kind !== "subject")
+    // CR 122.6 — the entry counter rides an announced card's return, or a
+    // card the controller picks out of their own graveyard (the `cards`
+    // shape's `entersWithCounters`).
+    if (
+        frame.withCounter !== undefined &&
+        object.kind !== "subject" &&
+        !(object.kind === "chosen" && object.zone === "graveyard")
+    )
         return unlowerable(
             `"${frame.phrase}" gives an entry counter to an object no target announced`
         );
@@ -9938,7 +9978,9 @@ function lowerMoveFrame(
                     tapped,
                     walk.nextBind("picked"),
                     `${capitalise(frame.phrase)}.`,
-                    object.count
+                    object.count,
+                    "controller",
+                    frame.withCounter
                 )
             );
         case "own-permanent": {
@@ -10005,6 +10047,52 @@ function graveyardExileCost(
         filter: pick.filter ?? {},
         count: pick.count,
     };
+}
+
+/**
+ * CR 701.21a + CR 118.3 — the controller's own edict of a fixed count above
+ * one (a `sacrifice-permanents` pick and the sacrifice of the picks), as a
+ * `mayPay` PERMANENT leg: payable only while N matching permanents remain.
+ * `null` for any other shape, a count of one included — that one leaves its
+ * evidence on the sacrifice's bind. The pick filter's clauses map onto the
+ * leg's `PermanentFilter`; a clause it cannot carry refuses the shape.
+ */
+function sacrificeCost(
+    ops: readonly EffectOp[]
+): NonNullable<CostLegs["permanent"]> | null {
+    if (ops.length !== 2) return null;
+    const [pick, sacrifice] = ops as [EffectOp, EffectOp];
+    if (pick.op !== "choice" || sacrifice.op !== "sacrifice") return null;
+    if (
+        pick.kind !== "sacrifice-permanents" ||
+        pick.player !== "controller" ||
+        typeof pick.count !== "number" ||
+        pick.count < 2
+    )
+        return null;
+    if (
+        !("permanents" in sacrifice) ||
+        sacrifice.permanents === undefined ||
+        !("ref" in sacrifice.permanents) ||
+        sacrifice.permanents.ref !== pick.bind
+    )
+        return null;
+    const from = pick.filter ?? {};
+    const known = new Set(["type", "excludeType", "excludeSource"]);
+    if (Object.keys(from).some((key) => !known.has(key))) return null;
+    if (from.type === undefined) return null;
+    const filter: PermanentFilter = {
+        types: Array.isArray(from.type) ? [...from.type] : from.type,
+        ...(from.excludeType !== undefined
+            ? {
+                  excludeTypes: Array.isArray(from.excludeType)
+                      ? [...from.excludeType]
+                      : from.excludeType,
+              }
+            : {}),
+        ...(from.excludeSource === true ? { excludeSource: true } : {}),
+    };
+    return { action: "sacrifice", filter, count: pick.count };
 }
 
 /** CR 118.12 — the optional action is ONE damage event, which nothing can
@@ -11167,7 +11255,8 @@ function chosenMoveOps(
     bind: string,
     prompt: string,
     count: Extract<EffectOp, { op: "choice" }>["count"],
-    chooser: EffectPlayerRef = "controller"
+    chooser: EffectPlayerRef = "controller",
+    withCounter?: string
 ): EffectOp[] {
     const move: EffectOp = {
         op: "moveZone",
@@ -11176,6 +11265,10 @@ function chosenMoveOps(
         from: object.zone,
         to: movableDestination(to),
         ...(tapped ? { tapped: true } : {}),
+        // CR 122.6 — "with a <kind> counter on it": given as it enters.
+        ...(withCounter !== undefined
+            ? { entersWithCounters: { [withCounter]: 1 } }
+            : {}),
     };
     // Issue #1702 — "at random": the PRNG picks the exact count
     // the frame admitted (never a range — the caller refuses one), out of

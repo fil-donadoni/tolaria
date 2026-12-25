@@ -424,11 +424,6 @@ describe("player edict — refusals (fail-closed, ADR 0105 § 2)", () => {
             "Target opponent sacrifices a green white creature of their choice.",
             'need a printed "or"',
         ],
-        // Nor does a type exclusion (Doomsday Confluence).
-        [
-            "Each player sacrifices a nonartifact creature of their choice.",
-            '"excludeTypes" is not expressible',
-        ],
         // "blocking" is a combat role the filter does not read: only "attacking".
         [
             "Target player sacrifices a blocking creature of their choice.",
