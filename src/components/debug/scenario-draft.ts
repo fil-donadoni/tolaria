@@ -130,6 +130,9 @@ export type CardDraft = {
     /** Carried opaquely like `castRoute`: the mana a battery noted,
      *  written by `specFromState`. */
     notedMana?: ScenarioCard["notedMana"];
+    /** Carried opaquely like `castRoute`: the order the card's continuous
+     *  effects apply in (CR 613.7), written by `specFromState`. */
+    timestamps?: ScenarioCard["timestamps"];
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -215,6 +218,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         combatRules: card.combatRules,
         turnStructure: card.turnStructure,
         notedMana: card.notedMana,
+        timestamps: card.timestamps,
     };
 }
 
@@ -310,6 +314,8 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.turnStructure) card.turnStructure = draft.turnStructure;
     // Re-emitted exactly as it was inflated — see `CardDraft.notedMana`.
     if (draft.notedMana) card.notedMana = draft.notedMana;
+    // Re-emitted exactly as it was inflated — see `CardDraft.timestamps`.
+    if (draft.timestamps) card.timestamps = draft.timestamps;
 
     return card;
 }

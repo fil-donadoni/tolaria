@@ -413,26 +413,6 @@ function collectLayer6Sources(state: LayerStateView): Layer6SourcePlan {
     return candidates;
 }
 
-/** CR 613.7a / 613.7d — whether some object with a layer-6 static ability began
- *  applying it after `seq`: a permanent, an emblem, a card whose ability
- *  functions from a graveyard (CR 113.6b). Its "as long as" gate is NOT read:
- *  the order stands for when the gate opens. */
-export function layer6StaticBeganAfter(
-    state: LayerStateView,
-    seq: number
-): boolean {
-    const late = (source: PermanentView): boolean =>
-        ((source as { staticSeq?: number }).staticSeq ?? 0) > seq &&
-        sourceStaticEffects(source).some(
-            (effect) => LAYER_6_STATIC_EFFECT_KINDS[effect.kind] === true
-        );
-    return (
-        state.players.some((player) => player.battlefield.some(late)) ||
-        (state.emblems ?? []).some((e) => late(emblemAsStaticSource(e))) ||
-        graveyardStaticSources(state).some(late)
-    );
-}
-
 /** Every layer-6 registry entry applying to `target`, in CR 613.7 timestamp
  *  order, paired with the live source each source-provenance entry was derived
  *  from.

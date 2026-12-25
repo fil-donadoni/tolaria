@@ -570,6 +570,7 @@ describe("scenario spec field ownership", () => {
                 ],
             },
             overlays: { subtypeAdds: ["Orc"], monstrous: true as const },
+            timestamps: { static: 2, subtypeAdds: [1] },
             notedMana: {
                 mana: { U: 2 },
                 castableCard: {
