@@ -12089,10 +12089,9 @@ function lowerMoveZone(
  * `groups` is the site's own answer to "can I carry a SECOND instance of the
  * word target?" (CR 115.3), and it is a fact about the engine shape the site
  * writes onto, not about the sentence: a spell and an activated ability each
- * lower onto an `additionalTargetRequirements` list. A TRIGGERED ability has
- * the engine field too (issue #8475), but no Grammar Rule emits it and
- * `compiledTriggers.ts` carries no such descriptor field, so the trigger site
- * keeps the one-group ceiling and says so by omitting the flag.
+ * lower onto an `additionalTargetRequirements` list, and so does a triggered
+ * ability whose head's factory forwards one (`TARGET_GROUP_HEADS`,
+ * `compiledTriggers.ts`). Every other head keeps the one-group ceiling.
  */
 export function declareTargets(
     ability: {
