@@ -1,17 +1,13 @@
 // Bot reachability for `sacrificeCostReduction` (CR 601.2f, CR 701.21a — issue
 // #14046): the enumerator takes the FORCED number of sacrifices off the tap
-// plan, the search pays exactly those permanents, and the live picker answers
-// with the same ones.
+// plan, the search pays exactly those permanents. The live picker's answer:
+// `src/lib/ai/__tests__/sacrifice-reduction-view.bot.test.ts`.
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { preloadDefinitions } from "../cards/registry";
-import { projectPublicState } from "../gameProjections";
 import { applyMoveForSearch } from "../gre/applyMove";
 import { enumerateMoves, type Move } from "../gre/moves";
-import { buildDelveExileChoice } from "../gre/payWith";
-import { castExileViewFor, chooseCastExileCost } from "../gre/paymentPicks";
 import type { GameState } from "../gre/state";
-import { buildBotView } from "../../src/lib/ai/bot-view";
 import {
     REDUCED,
     REDUCED_TWICE,
@@ -96,39 +92,5 @@ describe("the search pays the sacrifice (CR 601.2h, CR 701.21a)", () => {
             reductionBoard({ lands: 4, extras: ["Llanowar Elves"] })
         );
         expect(ids(world.players[0]!.graveyard)).toEqual(["x0"]);
-    });
-});
-
-describe("the parked picker", () => {
-    it("the live Bot answers with the permanents the search gave up", () => {
-        const state = reductionBoard({
-            lands: 4,
-            extras: ["Craw Wurm", "Grizzly Bears", "Ornithopter"],
-        });
-        const spell = state.players[0]!.hand[0]!;
-        state.pendingCast = {
-            playerId: "p1",
-            cardInstanceId: "spell",
-            manaCost: { X: 5, B: 1 },
-            tappedLandIds: [],
-            exileFromGraveyardChoice: buildDelveExileChoice(
-                state.players[0]!,
-                spell,
-                { X: 5, B: 1 },
-                "spell",
-                2
-            ),
-        };
-        const live = buildBotView(
-            projectPublicState(state, 1, "p1"),
-            "p1"
-        ).castExileChoice;
-        expect(live).toEqual(
-            castExileViewFor(
-                state.players[0]!,
-                state.pendingCast.exileFromGraveyardChoice
-            )
-        );
-        expect(chooseCastExileCost(live!).sort()).toEqual(["x1", "x2"]);
     });
 });

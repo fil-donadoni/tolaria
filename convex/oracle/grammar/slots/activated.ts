@@ -60,6 +60,7 @@ import {
     type SentenceIR,
 } from "../shared/effectClause";
 import type { SelfActivationReductionIR, SlotIR } from "../ir";
+import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import { selfIsGateRule } from "../shared/verbFrames";
 import { descriptorRule } from "../shared/targetFilter";
 
@@ -77,7 +78,7 @@ const plainActivatedSentence: Rule<SentenceIR> = disowning(
         // every mana ability would become an ambiguity (module header).
         span.startsWith("Add ")
             ? fail('"Add" opens a mana ability (CR 605.1a)', span)
-            : sentenceRule.run(span, ctx)
+            : conditionalSentenceRule(sentenceRule).run(span, ctx)
     ),
     (span) => span.startsWith("Add ")
 );

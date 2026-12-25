@@ -80,6 +80,7 @@ import {
     triggerHeadRule,
     type TriggerHeadIR,
 } from "../shared/triggerHead";
+import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import {
     controllerLifeGateRule,
     thatCreatureGateRule,
@@ -96,7 +97,7 @@ export const TRIGGERED_SLOT = "triggered";
  *  controlling the creature an earlier one targeted, or on the controller's
  *  life total (CR 119.1). */
 const gatedSentenceRule: Rule<SentenceIR> = thatCreatureGateRule(
-    controllerLifeGateRule(sentenceRule)
+    controllerLifeGateRule(conditionalSentenceRule(sentenceRule))
 );
 
 const plainSentence: Rule<SentenceIR> = rule(

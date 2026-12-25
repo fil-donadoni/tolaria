@@ -77,6 +77,7 @@ import { readNumberWord } from "../shared/quantity";
 import type { ParseContext } from "../../types";
 import type { Phase } from "../../../gre/types";
 import { controlsRule } from "../shared/condition";
+import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import { activationCostRule, type CostAtomIR } from "../shared/cost";
 import {
     announcedTargetPronounRule,
@@ -136,8 +137,10 @@ const spellSentence: Rule<SentenceIR> = giftSentenceRule(
             thatCreatureGateRule(
                 comparativeSentenceRule(
                     trailingGateSentenceRule(
-                        optionalHandDropSentenceRule(
-                            announcedTargetPronounRule(sentenceRule)
+                        conditionalSentenceRule(
+                            optionalHandDropSentenceRule(
+                                announcedTargetPronounRule(sentenceRule)
+                            )
                         )
                     )
                 )

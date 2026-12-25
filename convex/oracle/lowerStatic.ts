@@ -84,6 +84,7 @@ import type {
     AsEntersChoice,
     CardType,
     BeholdCost,
+    CardDefinition,
     ExpandedCardDefinition,
     DamageLifeFloor,
     GraveyardPlayPermission,
@@ -195,6 +196,10 @@ export interface LoweredStatic {
     readonly flashSurcharge?: ManaCost;
     /** CR 601.2f — the spell's own reduction, read as it is cast. */
     readonly selfCostReduction?: SelfCostReduction;
+    /** CR 601.2b — an optional additional cost that reduces the spell's own
+     *  cost, paid in permanents or in cards from hand. */
+    readonly sacrificeCostReduction?: CardDefinition["sacrificeCostReduction"];
+    readonly handExileCostReduction?: CardDefinition["handExileCostReduction"];
     /** CR 603.7a — triggered abilities the clause arms, as descriptors. */
     readonly triggeredAbilities?: readonly TriggerDescriptor[];
     /** CR 615 — "prevent that damage. Remove a +1/+1 counter". */
@@ -1530,6 +1535,26 @@ export function lowerStaticClause(
                     selfCostReduction: {
                         costReduction: clause.reduction,
                         ifTargets: clause.ifTargets,
+                    },
+                },
+            };
+        case "sacrifice-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    sacrificeCostReduction: {
+                        filter: clause.filter,
+                        perPermanent: clause.perPermanent,
+                    },
+                },
+            };
+        case "hand-exile-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    handExileCostReduction: {
+                        color: clause.color,
+                        perCard: clause.perCard,
                     },
                 },
             };

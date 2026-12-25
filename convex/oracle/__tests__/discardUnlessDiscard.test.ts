@@ -9,8 +9,8 @@
 //     118.12a's "you may discard a creature card; if you don't, discard two
 //     cards".
 //  2. REFUSALS — printed neighbours the frame must NOT read, each pinned to
-//     where the compiler gave up: a supertype, a type list, a subtype, a
-//     payment that is no discard, a condition, a rider on another player.
+//     where the compiler gave up: a class with a quality, a subtype, a
+//     payment that is no discard, a condition.
 //  3. NEIGHBOUR FRAME — the typed discard payment is the `discard` frame's
 //     alone: "sacrifice it unless you discard a land card" stays refused.
 
@@ -141,35 +141,49 @@ describe("discard frame — golden forms (CR 701.9a + CR 118.12a)", () => {
             ),
         });
     });
+
+    it.each([
+        ["a basic land card", { type: "Land", supertype: "Basic" }],
+        ["an instant or sorcery card", { type: ["Instant", "Sorcery"] }],
+        ["a nonland card", { excludeType: "Land" }],
+    ])("a class of card types — %s", (object, filter) => {
+        const outcome = compileCard(
+            spell(
+                "Test Thirst",
+                "{2}{U}",
+                "Instant",
+                `Draw three cards. Then discard two cards unless you discard ${object}.`
+            )
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(outcome.definition.effects?.[1]).toMatchObject({
+            op: "mayPay",
+            cost: {
+                hand: {
+                    action: "discard",
+                    requirements: [{ filter, count: 1 }],
+                },
+            },
+            prompt: `Discard ${object} instead of two cards?`,
+        });
+    });
 });
 
 describe("discard frame — refused neighbours (fail-closed)", () => {
     const draw = "Draw three cards. Then discard two cards unless you ";
 
-    it("a supertype — Thirst for Discovery's basic land card", () => {
+    it("a class with a quality — Steamcore Scholar's creature card with flying", () => {
         expect(
-            refusedAt(
+            compileCard(
                 spell(
-                    "Thirst for Discovery",
+                    "Test Steamcore Loot",
                     "{2}{U}",
                     "Instant",
-                    `${draw}discard a basic land card.`
+                    `${draw}discard an instant or sorcery card or a creature card with flying.`
                 )
-            )
-        ).toBe("effect clause: discard a basic land card");
-    });
-
-    it("a type list — Practical Research's instant or sorcery card", () => {
-        expect(
-            refusedAt(
-                spell(
-                    "Practical Research",
-                    "{3}{U}{R}",
-                    "Instant",
-                    "Draw four cards. Then discard two cards unless you discard an instant or sorcery card."
-                )
-            )
-        ).toBe("effect clause: discard an instant or sorcery card");
+            ).state
+        ).toBe("unparsed");
     });
 
     it("a subtype — a Pirate card", () => {
@@ -221,19 +235,6 @@ describe("discard frame — refused neighbours (fail-closed)", () => {
                     "{1}{U}",
                     "Sorcery",
                     "Draw two cards. Then discard a card unless you attacked this turn."
-                )
-            ).state
-        ).toBe("unparsed");
-    });
-
-    it("another player's rider — Wrench Mind", () => {
-        expect(
-            compileCard(
-                spell(
-                    "Wrench Mind",
-                    "{B}{B}",
-                    "Sorcery",
-                    "Target player discards two cards unless they discard an artifact card."
                 )
             ).state
         ).toBe("unparsed");

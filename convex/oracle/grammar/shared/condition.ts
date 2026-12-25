@@ -809,6 +809,16 @@ const NOT_A_COUNTER_KIND: ReadonlySet<string> = new Set([
     "those",
 ]);
 
+/** CR 122.1 — whether `word`, printed before "counter", names one kind: a P/T
+ *  change ("+1/+1") or a single word that is no number and no quantifier. */
+export function isCounterKind(word: string): boolean {
+    return (
+        /^(?:[a-z]+|[+-]\d+\/[+-]\d+)$/.test(word) &&
+        !NOT_A_COUNTER_KIND.has(word) &&
+        readNumberWord(word) === null
+    );
+}
+
 /** CR 201.5 — the exclusion that NAMES the source, so it means the same
  *  behind any head; a bare "other" does not. */
 const OTHER_THAN_SOURCE = / other than /;
@@ -822,7 +832,7 @@ function splitCounterClause(
     const match = noun.match(WITH_COUNTERS_ON_THEM);
     if (match === null) return ok({ noun });
     const counter = match[2]!;
-    if (NOT_A_COUNTER_KIND.has(counter) || readNumberWord(counter) !== null)
+    if (!isCounterKind(counter))
         return fail(`"${counter}" is not a kind of counter`, span);
     return ok({ noun: match[1]!, counter });
 }

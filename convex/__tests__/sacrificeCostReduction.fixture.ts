@@ -22,7 +22,7 @@ export const REDUCED: CardDefinition = {
     power: 6,
     toughness: 6,
     sacrificeCostReduction: {
-        filter: { excludeTypes: "Land" },
+        filter: { excludeTypes: ["Land"] },
         perPermanent: 1,
     },
 };
@@ -68,7 +68,6 @@ export function reductionBoard(opts: {
                         makeInstance(getCardByName(name).id, {
                             id: `x${i}`,
                             ...own,
-                            enteredThisTurn: false,
                         })
                     ),
                 ],

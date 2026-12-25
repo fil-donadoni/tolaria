@@ -19,6 +19,7 @@ import {
     assemblyTrace,
     sentenceRule,
 } from "../shared/effectClause";
+import { conditionalSentenceRule } from "../shared/conditionalSentence";
 import type { ParseContext } from "../../types";
 import type { SlotIR } from "../ir";
 
@@ -68,10 +69,11 @@ const chapterBody: Rule<SlotIR> = rule(CHAPTER_SLOT, (span, ctx) => {
     const chapters = readChapters(line[1]!);
     if (chapters === null) return fail("not a chapter numeral", span);
     const flavored = FLAVOR_WORD_HEAD.exec(line[2]!);
-    const parsed = listOf("effect sentences", ". ", sentenceRule).run(
-        flavored === null ? line[2]! : flavored[1]!,
-        ctx
-    );
+    const parsed = listOf(
+        "effect sentences",
+        ". ",
+        conditionalSentenceRule(sentenceRule)
+    ).run(flavored === null ? line[2]! : flavored[1]!, ctx);
     if (!parsed.ok) return parsed;
     const assembled = assembleSentences(parsed.value, {
         site: "chapter",
