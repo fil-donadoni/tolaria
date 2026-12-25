@@ -23,6 +23,7 @@ import {
     loseLifeEmitting,
     type GameState,
 } from "@convex/gre/state";
+import type { ContinuousEffect } from "@convex/gre/continuousEffects";
 import type { ActivationCondition, CardDefinition } from "@convex/cards/types";
 import type { CardInstance, Player } from "~/types/game";
 import { buildTriggerStateView, getStackAbilities } from "../card-utils";
@@ -113,6 +114,19 @@ function bothSides(
     });
 }
 
+/** "Source gets +1/+1" (CR 613.4c), as the continuous-effect registry holds
+ *  it. */
+const PUMP_SOURCE_BY_ONE = {
+    id: "pump",
+    layer: 7,
+    sublayer: "7c",
+    timestamp: 10,
+    expiry: { kind: "indefinite", controllerId: "p1" },
+    affected: { kind: "instances", instanceIds: ["source"] },
+    payload: { kind: "pt-modify", power: 1, toughness: 1 },
+    characteristicDefining: false,
+} as ContinuousEffect;
+
 const OFFERED = { server: true, client: true };
 const REFUSED = { server: false, client: false };
 
@@ -167,5 +181,12 @@ describe("turn-event activation conditions — server and client agree (CR 602.1
         expect(bothSides(powerAtLeast(3), () => {})).toEqual(REFUSED);
         expect(bothSides(powerAtLeast(3), oneCounter)).toEqual(OFFERED);
         expect(bothSides(powerAtLeast(4), oneCounter)).toEqual(REFUSED);
+        // A resolved pump lives in the registry, which the view
+        // does not carry: the client reads its row's already layered power.
+        const pump = (s: GameState) => {
+            s.continuousEffects = [PUMP_SOURCE_BY_ONE];
+        };
+        expect(bothSides(powerAtLeast(3), pump)).toEqual(OFFERED);
+        expect(bothSides(powerAtLeast(4), pump)).toEqual(REFUSED);
     });
 });

@@ -126,7 +126,8 @@ describe("sourcePower — activation condition (CR 208.1, CR 613.4)", () => {
 
     it("a source that is no longer a creature has no power (CR 208.3)", () => {
         const state = board();
-        source(state).counters = { "+1/+1": 1 };
+        source(state).power = 3;
+        expect(violation(state, POWER_THREE)).toBeNull();
         source(state).types = ["Artifact"];
         expect(violation(state, POWER_THREE)).toBe(REFUSED);
     });
