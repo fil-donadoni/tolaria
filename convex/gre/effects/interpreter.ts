@@ -5409,7 +5409,7 @@ export const OP_EXECUTORS: {
                     };
                     // CR 400.1 — a two-zone pick ("from your hand or
                     // graveyard") enters from whichever of the two zones
-                    // holds the card now; in neither, it is gone (CR 608.2b).
+                    // holds the card now; in neither, it is a new object (CR 400.7).
                     const from =
                         op.from === "hand-or-graveyard"
                             ? ctx
