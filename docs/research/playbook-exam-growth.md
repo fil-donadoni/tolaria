@@ -157,6 +157,40 @@ two. All 60 were submitted and sealed, three of them with several right moves:
 | `declare-blockers` | 3 | 0 | 3 |
 | other | 5 | 0 | 5 |
 
+## The last file (2026-12-25)
+
+> Rulings read on Tolaria `57e854aee9`.
+
+Forty positions from 39 games: 25 by the `cast` rule, 15 by the `activate` rule.
+Positions whose cost discards two cards were left out before the draw (issue
+#14603).
+
+| Aimed at | Ruled | The owner's right move |
+| --- | --- | --- |
+| `cast` | 24 | `cast` 20, `pass` 4 |
+| `activate` | 15 | `pass` 8, `activate` 3, `cast` 2, `land-drop` 2 |
+
+**One ruling was left out.** The board was rebuilt wrong: the saved position
+does not keep the order in which permanents entered, and two continuous effects
+applied in the wrong order (issue #14687). Reversing that order changes no other
+position of the six files.
+
+**The aim at `activate` missed this time**: 3 in 15, against one in two in the
+third and fourth files. The other 39 were submitted and sealed, two of them with
+several right moves: 212 Verdicts.
+
+| Class of the right move | Sealed before | Last file | Sealed |
+| --- | --- | --- | --- |
+| `pass` | 62 | 12 | 74 |
+| `cast` | 32 | 22 | 54 |
+| `activate` | 41 | 3 | 44 |
+| `land-drop` | 22 | 2 | 24 |
+| `declare-attackers` | 8 | 0 | 8 |
+| `declare-blockers` | 3 | 0 | 3 |
+| other | 5 | 0 | 5 |
+
+The growth stops here. `cast` passed 50 and `activate` stopped at 44, six short.
+
 ## How many rulings make a class worth reading
 
 From the rows of issue #14280 (177 Verdicts, five seeds, three fits): the
