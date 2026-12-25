@@ -5475,7 +5475,9 @@ export const OP_EXECUTORS: {
                             ctx.controller,
                             "face-down-exile"
                         );
-                    } else {
+                    } else if (op.from !== "hand-or-graveyard") {
+                        // The two-zone source enters the battlefield only
+                        // (validator-enforced); it has no plain move.
                         ctx.moveCardById(playerId, id, op.from, op.to);
                     }
                     // CR 400.7 / 607 (issue #1947) — link each just-exiled

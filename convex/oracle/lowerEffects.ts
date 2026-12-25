@@ -11275,7 +11275,11 @@ function chosenMoveOps(
     // Issue #1702 — "at random": the PRNG picks the exact count
     // the frame admitted (never a range — the caller refuses one), out of
     // the same pool.
-    if (object.random === true && typeof count === "number")
+    if (
+        object.random === true &&
+        typeof count === "number" &&
+        object.zone !== "hand-or-graveyard"
+    )
         return [
             {
                 op: "selectAtRandom",
