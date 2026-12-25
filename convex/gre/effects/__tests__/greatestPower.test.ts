@@ -1,5 +1,5 @@
-// CR 208.1 — the `greatestPower` EffectValue: the greatest live power among
-// the creatures a player controls that a filter matches, read as the effect
+// CR 208.1 — the `greatestPower` and `totalPower` EffectValues: the greatest,
+// or the summed, live power among the creatures a player controls that a filter matches, read as the effect
 // resolves (CR 208.3: a noncreature has no power, so it is never read). Driven
 // through the real stack resolution; the validator admits the shape.
 
@@ -71,6 +71,12 @@ const YOURS = script("t14316-gp-yours", {
 });
 const YOUR_BEARS = script("t14316-gp-bears", {
     greatestPower: { of: "controller", filter: { subtype: "Bear" } },
+});
+const TOTAL = script("t14047-tp-yours", {
+    totalPower: { of: "controller" },
+});
+const TOTAL_BEARS = script("t14047-tp-bears", {
+    totalPower: { of: "controller", filter: { subtype: "Bear" } },
 });
 
 function board(p1: ReturnType<typeof makeInstance>[]): GameState {
@@ -145,6 +151,50 @@ describe("greatestPower (CR 208.1)", () => {
             validateEffectScript(
                 host({ greatestPower: { of: "controller", zone: "graveyard" } })
             )
+        ).not.toEqual([]);
+    });
+});
+
+describe("totalPower (CR 208.1)", () => {
+    const mine = () => [
+        makeInstance(BEAR, { id: "bear", counters: { "+1/+1": 3 } }),
+        makeInstance(BEAR, { id: "weak", counters: { "-1/-1": 1 } }),
+        makeInstance(GIANT, { id: "giant" }),
+        makeInstance(STATUE, { id: "statue" }),
+    ];
+
+    it("adds the LIVE powers of the controller's own creatures", () => {
+        // 5 + 1 + 4; not the opponent's giant, not the noncreature statue.
+        expect(resolve(board(mine()), TOTAL)).toBe(10);
+    });
+
+    it("narrows by the filter, and reads only creatures whatever it matches (CR 208.3)", () => {
+        expect(resolve(board(mine()), TOTAL_BEARS)).toBe(6);
+    });
+
+    it("adds a negative power as it is (CR 107.1b)", () => {
+        const state = board([
+            makeInstance(GIANT, { id: "giant" }),
+            makeInstance(BEAR, { id: "drained", counters: { "-1/-0": 5 } }),
+        ]);
+        expect(resolve(state, TOTAL)).toBe(1);
+    });
+
+    it("the validator admits the shape and refuses an unknown key", () => {
+        const problems = (amount: unknown) =>
+            validateEffectScript({
+                id: "t14047-tp-host",
+                name: "t14047-tp-host",
+                types: ["Sorcery"],
+                effects: [{ op: "gainLife", player: "controller", amount }],
+            } as never);
+        expect(
+            problems({
+                totalPower: { of: "controller", filter: { subtype: "Bear" } },
+            })
+        ).toEqual([]);
+        expect(
+            problems({ totalPower: { of: "controller", zone: "graveyard" } })
         ).not.toEqual([]);
     });
 });

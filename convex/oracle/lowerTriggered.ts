@@ -1280,6 +1280,19 @@ function headHalves(head: TriggerHeadIR): readonly TriggerHeadIR[] {
     return head.kind === "union" ? head.heads : [head];
 }
 
+/**
+ * CR 608.2c — a head whose subject is ONE object other than the source, which a
+ * later "that creature" may mean. A step ("at the beginning of combat on your
+ * turn") and a declaration as a whole ("whenever you attack", CR 508.3d) name
+ * no such object.
+ */
+function subjectIsAnotherObject(head: TriggerHeadIR): boolean {
+    if (!("scope" in head) || head.scope === "self") return false;
+    return head.kind === "attacks"
+        ? head.oneOrMore !== true
+        : head.kind !== "phase";
+}
+
 /** CR 301.5a / CR 303.4b — the sentence acts on the source's host. */
 function readsHost(sentence: EffectSentenceIR): boolean {
     return namesHost(sentence);
@@ -1510,7 +1523,7 @@ export function lowerTriggeredAbility(input: {
     // CR 608.2c — a head whose subject is not the source names a creature a
     // later "that creature" may mean, beside any target the body announces.
     const antecedents: SiteAntecedents = headHalves(input.head).some(
-        (half) => "scope" in half && half.scope !== "self"
+        subjectIsAnotherObject
     )
         ? { ...headAntecedentsRead, headSubjectIsObject: true as const }
         : headAntecedentsRead;

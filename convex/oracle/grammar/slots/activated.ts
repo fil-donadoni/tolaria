@@ -55,13 +55,14 @@ import {
     assemblyTrace,
     optionalHandDropSentenceRule,
     sentenceRule,
+    pronounFollowerPart,
     sourcePronounListRule,
     withoutAbilityWord,
     type SentenceIR,
 } from "../shared/effectClause";
 import type { SelfActivationReductionIR, SlotIR } from "../ir";
 import { conditionalSentenceRule } from "../shared/conditionalSentence";
-import { selfIsGateRule } from "../shared/verbFrames";
+import { selfIsGateRule, thatCreatureGateRule } from "../shared/verbFrames";
 import { descriptorRule } from "../shared/targetFilter";
 
 export const ACTIVATED_SLOT = "activated";
@@ -88,10 +89,12 @@ const plainActivatedSentence: Rule<SentenceIR> = disowning(
  * the battlefield" (Dragon Arch): the one optional sentence this site reads,
  * the resolving controller's pick (`optionalHandDropSentenceRule`). CR 608.2c
  * — a level ladder's rung is gated on the source's own creature type ("If
- * this creature is a Spirit, …", `selfIsGateRule`).
+ * this creature is a Spirit, …", `selfIsGateRule`), and a rider on what the
+ * announced creature is ("If it's a Vampire, it also gains …",
+ * `thatCreatureGateRule`).
  */
 const activatedSentence: Rule<SentenceIR> = optionalHandDropSentenceRule(
-    selfIsGateRule(plainActivatedSentence)
+    thatCreatureGateRule(selfIsGateRule(plainActivatedSentence))
 );
 
 /**
@@ -146,7 +149,12 @@ const activatedBody: Rule<SlotIR> = rule("activated body", (span, ctx) => {
         ": ",
         activationCostRule,
         sourcePronounListRule(
-            listOf("effect sentences", EFFECT_SENTENCE_BREAK, activatedSentence)
+            listOf(
+                "effect sentences",
+                EFFECT_SENTENCE_BREAK,
+                activatedSentence,
+                { partAfter: pronounFollowerPart(activatedSentence) }
+            )
         ),
         (
             cost,

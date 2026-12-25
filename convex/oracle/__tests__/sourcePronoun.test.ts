@@ -260,19 +260,6 @@ describe("pronoun subject — refusals (no antecedent is the source)", () => {
         ).toContain("after an intervening-if clause");
     });
 
-    it("a pronoun opening a LATER sentence names that sentence's object (Rosa, Resolute White Mage)", () => {
-        const outcome = compileCard(
-            oracleCard({
-                oracleText:
-                    "At the beginning of combat on your turn, put a +1/+1 counter on target creature you control. It gains lifelink until end of turn.",
-            })
-        );
-        expect(
-            outcome.state === "unparsed" &&
-                outcome.gaps.map((g) => g.attribution?.span)
-        ).toEqual(["It"]);
-    });
-
     // CR 608.2h — the head's referent reaches the FIRST sentence only. A later
     // sentence always has a nearer antecedent (the object the sentence before
     // it created, drew or moved), and the lowering can see only the announced

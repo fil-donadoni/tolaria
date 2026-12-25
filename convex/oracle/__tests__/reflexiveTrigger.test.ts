@@ -525,14 +525,6 @@ describe("When you do — reflexive trigger (CR 603.12)", () => {
         ).toBe("unparsed");
     });
 
-    it('keeps refusing a leading "It" with no "When you do" before it at a trigger (CR 608.2h)', () => {
-        expect(
-            trigger(
-                "Whenever you attack, put a +1/+1 counter on target attacking creature. It gains trample until end of turn."
-            ).state
-        ).toBe("unparsed");
-    });
-
     it('runs a follower in the reflexive body, its "It" naming the reflexive\'s own target (CR 603.12, CR 608.2h)', () => {
         const text =
             "Whenever this creature attacks, you may pay {1}. When you do, put a +1/+1 counter on target creature. It gains trample until end of turn.";

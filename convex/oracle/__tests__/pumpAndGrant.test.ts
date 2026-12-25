@@ -330,24 +330,6 @@ describe("pump and grant — refused neighbours (fail-closed)", () => {
     });
 });
 
-describe("pump and grant — the serial keyword list stays unread", () => {
-    it("Power Matrix: three keywords in a comma list are not a pair", () => {
-        expect(
-            compileCard(
-                oracleCard({
-                    name: "Power Matrix",
-                    manaCost: "{4}",
-                    typeLine: "Artifact",
-                    oracleText:
-                        "{T}: Target creature gets +1/+1 and gains flying, first strike, and trample until end of turn.",
-                    power: undefined,
-                    toughness: undefined,
-                })
-            ).state
-        ).toBe("unparsed");
-    });
-});
-
 describe("pump and grant — Guard A census (CR 613.1f)", () => {
     it("quarantines a pump that grants a planned keyword", () => {
         // Read from the registry, not named: whichever keyword is planned

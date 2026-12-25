@@ -1307,3 +1307,52 @@ describe("a sweep over permanents that entered this turn (CR 400.7)", () => {
         expect(failures(plan)).not.toEqual([]);
     });
 });
+
+// CR 111.1 — "each other creature you control that's a token or a Rabbit": one
+// member per alternative, and a card meeting neither as the bystander.
+describe("a sweep over tokens or a subtype (CR 111.1)", () => {
+    const TOKEN_OR_RABBIT: EffectCardFilter = {
+        type: "Creature",
+        any: [{ isToken: true }, { subtype: "Rabbit" }],
+    };
+    const narrow = [sweep(GRANT, TOKEN_OR_RABBIT)];
+
+    it("holds once the real selector resolves", () => {
+        const plan = runPlan(narrow);
+        resolveSpell(plan, narrow);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    it.each<[string, EffectCardFilter]>([
+        ["both alternatives", { type: "Creature" }],
+        ["the token alternative", { type: "Creature", subtype: "Rabbit" }],
+        ["the subtype alternative", { type: "Creature", isToken: true }],
+        ["the type clause", { any: TOKEN_OR_RABBIT.any }],
+    ])("a selector dropping %s breaks the plan", (_label, other) => {
+        const plan = runPlan(narrow);
+        resolveSpell(plan, [sweep(GRANT, other)]);
+        expect(failures(plan)).not.toEqual([]);
+    });
+
+    it.each<[string, object, EffectCardFilter]>([
+        // CR 111.7 — a token gone to a zone is not there to be seen.
+        ["a body that moves a token", BOUNCE, TOKEN_OR_RABBIT],
+        [
+            "an alternative of two clauses",
+            GRANT,
+            { any: [{ isToken: true, subtype: "Rabbit" }] },
+        ],
+        [
+            "an alternative the reader does not name",
+            GRANT,
+            { any: [{ isToken: true }, { tapped: true }] },
+        ],
+        [
+            "alternatives beside a subtype",
+            GRANT,
+            { subtype: "Elf", any: [{ isToken: true }] },
+        ],
+    ])("%s keeps the skip", (_label, body, filter) => {
+        expect(planSmokeTest([sweep(body, filter)]).kind).toBe("skip");
+    });
+});
