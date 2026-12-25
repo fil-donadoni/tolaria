@@ -370,6 +370,12 @@ export type FrameIR =
           readonly to: ZoneRefIR;
           /** CR 110.5b — "onto the battlefield tapped". */
           readonly tapped: boolean;
+          /**
+           * CR 508.4 — "… to the battlefield tapped and attacking": the
+           * permanent enters attacking, its controller choosing what it
+           * attacks as it enters. Never printed without `tapped`.
+           */
+          readonly attacking?: true;
           /** CR 110.2a — "onto the battlefield under your control". */
           readonly under?: "you";
           /**
@@ -2039,6 +2045,8 @@ const PUT_SPLIT = /^(.+?) (into|onto|on) (.+)$/;
 /** "return <object> to <zone>" — the LAST " to " splits (CR 400.3 zones). */
 const UNDER_YOUR_CONTROL = " under your control";
 const TAPPED = " tapped";
+/** CR 508.4 — the entry rider that puts the permanent into the combat. */
+const TAPPED_AND_ATTACKING = " tapped and attacking";
 /** CR 400.3 — the plural owners' hands a sweep returns to. */
 const THEIR_OWNERS_HANDS = "their owners' hands";
 const THEIR_OWNERS_HAND = "their owner's hand";
@@ -2671,7 +2679,12 @@ function readMoveMember(
         under = true;
         rest = rest.slice(0, -UNDER_YOUR_CONTROL.length);
     }
-    if (rest.endsWith(TAPPED)) {
+    let attacking = false;
+    if (rest.endsWith(TAPPED_AND_ATTACKING)) {
+        tapped = true;
+        attacking = true;
+        rest = rest.slice(0, -TAPPED_AND_ATTACKING.length);
+    } else if (rest.endsWith(TAPPED)) {
         tapped = true;
         rest = rest.slice(0, -TAPPED.length);
     }
@@ -2733,6 +2746,15 @@ function readMoveMember(
         sweepDestination
     );
     if (refused !== null) return fail(refused, lower);
+    // CR 508.4 — "tapped and attacking" is read on ONE announced card returned
+    // from your graveyard: the `moveZone` target shape is the one carrier of
+    // the engine's `attacking` entry, so a card chosen out of a hand or a
+    // library is refused rather than read as entering outside the combat.
+    if (attacking && !isAnnouncedGraveyardCard(object.value))
+        return fail(
+            '"tapped and attacking" is read only on a target card returned from your graveyard (CR 508.4)',
+            lower
+        );
     // CR 122.6 — a counter a permanent enters with names a battlefield entry.
     if (withCounter !== undefined && to.value.zone !== "battlefield")
         return fail(
@@ -2744,11 +2766,23 @@ function readMoveMember(
         object: object.value,
         to: to.value,
         tapped,
+        ...(attacking ? { attacking: true as const } : {}),
         ...(under ? { under: "you" as const } : {}),
         ...(withCounter !== undefined ? { withCounter } : {}),
         ...(faceDown ? { faceDown: true as const } : {}),
         phrase: lower,
     });
+}
+
+/** CR 115.1 + CR 404.1 — one announced card in the controller's graveyard. */
+function isAnnouncedGraveyardCard(object: MoveObjectIR): boolean {
+    return (
+        object.kind === "subject" &&
+        object.subject.kind === "target" &&
+        object.subject.requirement.zone === "graveyard" &&
+        object.subject.requirement.controller === "you" &&
+        object.subject.requirement.count === 1
+    );
 }
 
 /** CR 118.12a — where the sacrifice frame's payment rider begins. */
