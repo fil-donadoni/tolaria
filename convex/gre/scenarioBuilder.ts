@@ -2814,6 +2814,14 @@ function seedSeatTurnHistory(
             subtypes: [...r.subtypes],
         }));
     }
+    if (history.enteredUnderControlThisTurn?.length) {
+        player.enteredUnderControlThisTurn =
+            history.enteredUnderControlThisTurn.map((r) => ({
+                types: [...r.types],
+                subtypes: [...r.subtypes],
+                count: r.count,
+            }));
+    }
     player.equipActivationsThisTurn = positive(
         history.equipActivationsThisTurn
     );
@@ -2871,6 +2879,14 @@ function lowerSeatTurnHistory(
             types: [...r.types],
             subtypes: [...r.subtypes],
         }));
+    }
+    if (player.enteredUnderControlThisTurn?.length) {
+        seat.enteredUnderControlThisTurn =
+            player.enteredUnderControlThisTurn.map((r) => ({
+                types: [...r.types],
+                subtypes: [...r.subtypes],
+                count: r.count,
+            }));
     }
     if (player.equipActivationsThisTurn) {
         seat.equipActivationsThisTurn = player.equipActivationsThisTurn;
@@ -4264,6 +4280,10 @@ export function buildStateFromScenario(
     // as the Revolt clear above.
     p1.landEnteredUnderYourControlThisTurn = undefined;
     p2.landEnteredUnderYourControlThisTurn = undefined;
+    // CR 603.6a — the per-type-line entry tally, raised by the same funnel;
+    // re-seeded from `spec.turnHistory`.
+    p1.enteredUnderControlThisTurn = undefined;
+    p2.enteredUnderControlThisTurn = undefined;
 
     // Add lands (only if explicitly requested)
     const landCount = spec.landCount ?? 0;

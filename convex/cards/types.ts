@@ -15,7 +15,8 @@ import type {
     CastFromZone,
     ExileUntilEvent,
     PlayerRestrictionDuration,
-    SacrificeRecord,
+    EnteredPermanentTally,
+    PermanentTypeRecord,
 } from "../gre/state/declarations";
 import type { FlipSequenceRequest } from "../gre/flipSequence";
 
@@ -15195,6 +15196,13 @@ export interface TriggerStateView {
      *  count over `enteredThisTurn` (CR 400.7). Absent on a client view, whose
      *  battlefield rows carry `enteredThisTurn` already. */
     turn?: number;
+    /** True on a view whose battlefield rows already carry EFFECTIVE power and
+     *  toughness (CR 613.4): the client's `buildTriggerStateView` and the
+     *  server's `minimalManaGateView`. `readEffectivePT` then takes the row's
+     *  numbers instead of running the layers over a view that carries neither
+     *  the continuous-effect registry nor the emblems. Absent on the raw
+     *  `GameState` the engine passes, whose rows are base values. */
+    ptIsEffective?: true;
     players: ReadonlyArray<{
         id: string;
         life: number;
@@ -15357,7 +15365,14 @@ export interface TriggerStateView {
          *  activation condition ("Activate only if you've sacrificed a Food
          *  this turn") reads the same record on the client as on the server.
          *  Mirrors `PlayerState.sacrificedThisTurn`; absent means none. */
-        sacrificedThisTurn?: ReadonlyArray<SacrificeRecord>;
+        sacrificedThisTurn?: ReadonlyArray<PermanentTypeRecord>;
+        /** The permanents that entered under this player's control this turn,
+         *  tallied by type line (CR 603.6a). Exposed so an activation condition
+         *  ("Activate only if a Bird entered the battlefield under your control
+         *  this turn") reads the same record on the client as on the server.
+         *  Mirrors `PlayerState.enteredUnderControlThisTurn`; absent means
+         *  none. */
+        enteredUnderControlThisTurn?: ReadonlyArray<EnteredPermanentTally>;
         /** Graveyard contents in stack order (index 0 = bottom, last = top).
          *  Exposed so graveyard-zone triggers can inspect card position —
          *  Nether Shadow needs "three or more creature cards above it"
@@ -25298,7 +25313,10 @@ export type ActivationConditionOperand =
     | number
     | EffectCount
     | ActivationCardsLeftGraveyardOperand
-    | ActivationSacrificedThisTurnOperand;
+    | ActivationSacrificedThisTurnOperand
+    | ActivationEnteredThisTurnOperand
+    | ActivationLifeLostThisTurnOperand
+    | ActivationSourcePowerOperand;
 
 /** CR 400.7 — how many cards left the player's graveyard this turn, to any
  *  zone: "Activate only if three or more cards left your graveyard this turn"
@@ -25318,11 +25336,46 @@ export interface ActivationCardsLeftGraveyardOperand {
 export interface ActivationSacrificedThisTurnOperand {
     sacrificedThisTurn: {
         of: "controller" | "opponent";
-        filter?: {
-            type?: CardType | CardType[];
-            subtype?: string | string[];
-        };
+        filter?: ActivationTypeLineFilter;
     };
+}
+
+/** The literal card types and subtypes a per-turn permanent record is
+ *  filtered by at activation time (CR 205.2a / 205.3a). Each field is any-of;
+ *  both present, both must match. */
+export interface ActivationTypeLineFilter {
+    type?: CardType | CardType[];
+    subtype?: string | string[];
+}
+
+/** CR 603.6a — how many permanents that entered the battlefield under the
+ *  player's control this turn had, as they entered, the types and subtypes of
+ *  `filter` (every permanent when absent), whether or not they are still
+ *  there. "Activate only if a Bird or Rat entered the battlefield under your
+ *  control this turn" is `{ left: { enteredThisTurn: { of: "controller",
+ *  filter: { subtype: ["Bird", "Rat"] } } }, op: "ge", right: 1 }`. Reads
+ *  `PlayerState.enteredUnderControlThisTurn`. */
+export interface ActivationEnteredThisTurnOperand {
+    enteredThisTurn: {
+        of: "controller" | "opponent";
+        filter?: ActivationTypeLineFilter;
+    };
+}
+
+/** CR 119.3 — how much life the player lost this turn, whatever they gained:
+ *  "Activate only if an opponent lost life this turn" is `{ left: {
+ *  lifeLostThisTurn: { of: "opponent" } }, op: "ge", right: 1 }`. Reads
+ *  `GameState.lifeLostThisTurn`. */
+export interface ActivationLifeLostThisTurnOperand {
+    lifeLostThisTurn: { of: "controller" | "opponent" };
+}
+
+/** CR 208.1 / 613.4 — the ability's source's current power, every layer
+ *  applied: "Activate only if this creature's power is 4 or greater" is `{
+ *  left: { sourcePower: true }, op: "ge", right: 4 }`. A noncreature permanent
+ *  has no power (CR 208.3) and never satisfies the comparison. */
+export interface ActivationSourcePowerOperand {
+    sourcePower: true;
 }
 
 /** Picks-nonempty predicate (issue #1287): true iff the named `choice` Op's

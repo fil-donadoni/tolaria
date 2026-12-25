@@ -8,8 +8,10 @@
  * file's header for why one walk has to own the target indexes.
  */
 
+import type { PermanentFilter } from "../cards/filters";
 import type {
     ActivatedAbility,
+    ActivationTypeLineFilter,
     CostReductionAmount,
     EffectOp,
     ManaCost,
@@ -53,6 +55,29 @@ export type LowerAbilityResult =
  *  it has no form for. */
 const TWO_CONDITIONS =
     "two conditional activation restrictions on one ability (activationCondition holds one comparison)";
+
+/** CR 205.2a / 205.3a — the filter of a per-turn permanent record: its types
+ *  and subtypes, any-of each. Every other clause is refused by name. */
+function typeLineFilterOf(
+    filter: PermanentFilter
+):
+    | { readonly ok: true; readonly value: ActivationTypeLineFilter }
+    | { readonly ok: false; readonly reason: string } {
+    const { types, subtypes, ...rest } = filter;
+    const unread = Object.keys(rest)[0];
+    if (unread !== undefined)
+        return {
+            ok: false,
+            reason: `a "${unread}" clause has no per-turn entry count (the record keeps types and subtypes)`,
+        };
+    return {
+        ok: true,
+        value: {
+            ...(types !== undefined ? { type: [types].flat() } : {}),
+            ...(subtypes !== undefined ? { subtype: [subtypes].flat() } : {}),
+        },
+    };
+}
 
 /** CR 602.5 — restriction sentences onto the ability's own fields. */
 function applyRestrictions(
@@ -163,6 +188,43 @@ function applyRestrictions(
                             filter: structuredClone(filter.value),
                         },
                     },
+                };
+                break;
+            }
+            case "opponent-lost-life":
+                if (ability.activationCondition !== undefined)
+                    return TWO_CONDITIONS;
+                ability.activationCondition = {
+                    left: { lifeLostThisTurn: { of: "opponent" } },
+                    op: "ge",
+                    right: 1,
+                };
+                break;
+            case "source-power-at-least":
+                if (ability.activationCondition !== undefined)
+                    return TWO_CONDITIONS;
+                ability.activationCondition = {
+                    left: { sourcePower: true },
+                    op: "ge",
+                    right: restriction.count,
+                };
+                break;
+            case "entered-under-your-control-at-least": {
+                // CR 603.6a — the turn's entries, not the board: a permanent
+                // that has left still counts.
+                if (ability.activationCondition !== undefined)
+                    return TWO_CONDITIONS;
+                const filter = typeLineFilterOf(restriction.filter);
+                if (!filter.ok) return filter.reason;
+                ability.activationCondition = {
+                    left: {
+                        enteredThisTurn: {
+                            of: "controller",
+                            filter: filter.value,
+                        },
+                    },
+                    op: "ge",
+                    right: restriction.count,
                 };
                 break;
             }

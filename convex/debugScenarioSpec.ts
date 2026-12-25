@@ -2520,6 +2520,17 @@ export const scenarioSeatTurnHistoryValidator = v.object({
             })
         )
     ),
+    // CR 603.6a — the permanents that entered under this seat's control this
+    // turn, one row per type line they entered with.
+    enteredUnderControlThisTurn: v.optional(
+        v.array(
+            v.object({
+                types: v.array(scenarioCardTypeValidator),
+                subtypes: v.array(v.string()),
+                count: v.number(),
+            })
+        )
+    ),
     // CR 702.6a — Equip abilities this seat activated this turn.
     equipActivationsThisTurn: v.optional(v.number()),
     // CR 702.185c — spells this seat cast for their warp cost this turn.
@@ -4523,6 +4534,11 @@ export type ScenarioSeatTurnHistory = {
     creaturesDiedUnderControlThisTurn?: number;
     leftGraveyardThisTurn?: number;
     sacrificedThisTurn?: { types: CardType[]; subtypes: string[] }[];
+    enteredUnderControlThisTurn?: {
+        types: CardType[];
+        subtypes: string[];
+        count: number;
+    }[];
     equipActivationsThisTurn?: number;
     spellsWarpedThisTurn?: number;
     manaSpentOnSpellsThisTurn?: number;
@@ -5146,19 +5162,18 @@ function normalizeSeatTurnHistory(
             }));
     }
     if (Array.isArray(raw.sacrificedThisTurn)) {
-        const knownTypes = new Set<string>(CARD_TYPES);
         seat.sacrificedThisTurn = raw.sacrificedThisTurn
-            .filter(isRecord)
-            .filter((r) => Array.isArray(r.types) && Array.isArray(r.subtypes))
-            .map((r) => ({
-                types: (r.types as unknown[]).filter(
-                    (t): t is CardType =>
-                        typeof t === "string" && knownTypes.has(t)
-                ),
-                subtypes: (r.subtypes as unknown[]).filter(
-                    (s): s is string => typeof s === "string"
-                ),
-            }));
+            .filter(isTypeLineRow)
+            .map(readTypeLineRow);
+    }
+    if (Array.isArray(raw.enteredUnderControlThisTurn)) {
+        seat.enteredUnderControlThisTurn = raw.enteredUnderControlThisTurn
+            .filter(isTypeLineRow)
+            .flatMap((r) =>
+                Number.isInteger(r.count) && (r.count as number) > 0
+                    ? [{ ...readTypeLineRow(r), count: r.count as number }]
+                    : []
+            );
     }
     if (Array.isArray(raw.spellColorsCastThisTurn)) {
         const known = new Set<string>(MANA_COLORS);
@@ -5216,6 +5231,36 @@ function normalizeTurnHistory(raw: unknown): ScenarioTurnHistory | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** One `{ types, subtypes }` row of a per-turn permanent record (CR 205.2a /
+ *  205.3a), as `ScenarioSeatTurnHistory` carries it. */
+function isTypeLineRow(value: unknown): value is Record<string, unknown> & {
+    types: unknown[];
+    subtypes: unknown[];
+} {
+    return (
+        isRecord(value) &&
+        Array.isArray(value.types) &&
+        Array.isArray(value.subtypes)
+    );
+}
+
+const KNOWN_CARD_TYPES: ReadonlySet<string> = new Set(CARD_TYPES);
+
+function readTypeLineRow(row: { types: unknown[]; subtypes: unknown[] }): {
+    types: CardType[];
+    subtypes: string[];
+} {
+    return {
+        types: row.types.filter(
+            (t): t is CardType =>
+                typeof t === "string" && KNOWN_CARD_TYPES.has(t)
+        ),
+        subtypes: row.subtypes.filter(
+            (s): s is string => typeof s === "string"
+        ),
+    };
 }
 
 function pickString(value: unknown): string | undefined {

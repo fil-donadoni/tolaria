@@ -48,6 +48,7 @@ export default function PlayerGraveyard({
         activePlayerId,
         allPlayers,
         cannotActivateAbilitiesThisTurn,
+        lifeLostThisTurn,
         continuousEffects,
         emblems,
         stackItems,
@@ -139,7 +140,8 @@ export default function PlayerGraveyard({
         emblems,
         // CR 307.1 (issue #10318) — a sorcery-speed graveyard ability is not
         // offered while the stack is non-empty or another player holds priority.
-        { stack: stackItems, priorityPlayerId }
+        { stack: stackItems, priorityPlayerId },
+        lifeLostThisTurn
     );
     const actionableIds =
         player.id === playerId && !isGraveyardChoice

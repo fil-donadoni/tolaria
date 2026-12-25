@@ -2158,6 +2158,10 @@ export function buildTriggerStateView(
              *  Same forwarding; dropped, an "Activate only if you've
              *  sacrificed a Food this turn" ability would never be offered. */
             sacrificedThisTurn?: TriggerStateView["players"][number]["sacrificedThisTurn"];
+            /** CR 603.6a — the permanents that entered under this player's
+             *  control this turn. Same forwarding, same drop symptom (Lilypad
+             *  Village's "Activate only if a Bird … entered … this turn"). */
+            enteredUnderControlThisTurn?: TriggerStateView["players"][number]["enteredUnderControlThisTurn"];
         }
     >,
     activePlayerId?: string,
@@ -2206,7 +2210,12 @@ export function buildTriggerStateView(
     turnWindow?: {
         stack?: TriggerStateView["stack"];
         priorityPlayerId?: string;
-    }
+    },
+    /** CR 119.3 — life lost by each player this turn, the wire
+     *  `GameState.lifeLostThisTurn`. Omitted, an "Activate only if an opponent
+     *  lost life this turn" ability is never offered though the server would
+     *  accept it. */
+    lifeLostThisTurn?: Readonly<Record<string, number>>
 ): TriggerStateView {
     // CR 613 — the board-wide layer state, built ONCE per call and shared by
     // every permanent's effective-P/T read below (issue #3190). The
@@ -2236,6 +2245,9 @@ export function buildTriggerStateView(
                 : {}),
             ...(p.sacrificedThisTurn !== undefined
                 ? { sacrificedThisTurn: p.sacrificedThisTurn }
+                : {}),
+            ...(p.enteredUnderControlThisTurn !== undefined
+                ? { enteredUnderControlThisTurn: p.enteredUnderControlThisTurn }
                 : {}),
             // CR 702.179b — the player's speed, read by an ability behind
             // "Max speed —" (CR 702.178a, `activationPreconditionViolation`).
@@ -2279,6 +2291,8 @@ export function buildTriggerStateView(
         activePlayerId,
         cannotActivateAbilitiesThisTurn,
         lifeGainedThisTurn,
+        lifeLostThisTurn,
+        ptIsEffective: true,
         ...(turnWindow?.stack !== undefined ? { stack: turnWindow.stack } : {}),
         ...(turnWindow?.priorityPlayerId !== undefined
             ? { priorityPlayerId: turnWindow.priorityPlayerId }

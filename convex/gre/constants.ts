@@ -2042,6 +2042,7 @@ export function minimalManaGateView(
             ),
         })),
         activePlayerId: layerView.activePlayerId,
+        ptIsEffective: true,
     };
 }
 

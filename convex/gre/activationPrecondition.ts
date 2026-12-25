@@ -1,5 +1,6 @@
 import { splitSecondSpellOnStack } from "../cards/abilities/splitSecond";
 import { countControlledMatching } from "../cards/controlledCount";
+import { readEffectivePT } from "../cards/effectivePT";
 import { CARD_TYPES, countGraveyardCardTypes } from "../cards/types";
 import type { PermanentFilter } from "../cards/filters";
 import type {
@@ -125,8 +126,9 @@ export function activationPreconditionViolation(
  * been announced or bound), so this reads only the subset
  * `activationConditionErrors` accepts: a comparison — or an `anyOf` of
  * comparisons, true when one holds — of literal integers, `count`s of a
- * public-cardinality zone or of the battlefield, and the per-turn player
- * tallies (cards that left a graveyard, permanents sacrificed). "controller"
+ * public-cardinality zone or of the battlefield, the per-turn player tallies
+ * (cards that left a graveyard, permanents sacrificed, permanents entered,
+ * life lost) and the source's own power. "controller"
  * is the SOURCE's controller (CR 109.5 — "your" on a permanent means its
  * controller); "opponent" is that controller's one opponent.
  *
@@ -178,25 +180,35 @@ function activationConditionValue(
         );
     }
     if ("sacrificedThisTurn" in value) {
-        const spec = value.sacrificedThisTurn as {
-            of?: unknown;
-            filter?: { type?: unknown; subtype?: unknown };
-        };
-        const types = anyOfList(spec.filter?.type);
-        const subtypes = anyOfList(spec.filter?.subtype);
+        const matches = typeLineMatcher(value.sacrificedThisTurn);
         return playerTally(
             state,
             source,
-            spec,
-            (p) =>
-                (p.sacrificedThisTurn ?? []).filter(
-                    (r) =>
-                        (types === undefined ||
-                            r.types.some((t) => types.includes(t))) &&
-                        (subtypes === undefined ||
-                            r.subtypes.some((s) => subtypes.includes(s)))
-                ).length
+            value.sacrificedThisTurn,
+            (p) => (p.sacrificedThisTurn ?? []).filter(matches).length
         );
+    }
+    if ("enteredThisTurn" in value) {
+        const matches = typeLineMatcher(value.enteredThisTurn);
+        return playerTally(state, source, value.enteredThisTurn, (p) =>
+            (p.enteredUnderControlThisTurn ?? [])
+                .filter(matches)
+                .reduce((n, r) => n + r.count, 0)
+        );
+    }
+    if ("lifeLostThisTurn" in value) {
+        return playerTally(
+            state,
+            source,
+            value.lifeLostThisTurn,
+            (p) => state.lifeLostThisTurn?.[p.id] ?? 0
+        );
+    }
+    if ("sourcePower" in value) {
+        // CR 208.3 — a noncreature permanent has no power to compare.
+        return source.types.includes("Creature")
+            ? readEffectivePT(source, state).power
+            : undefined;
     }
     if (!("count" in value)) return undefined;
     const spec = (value as { count: Record<string, unknown> }).count;
@@ -235,6 +247,25 @@ function playerTally(
     const players = scopedPlayers(state, source, { controller: of });
     if (players === undefined) return undefined;
     return players.reduce((n, p) => n + read(p), 0);
+}
+
+/** A validated operand's type-line `filter` as a predicate over a per-turn
+ *  permanent record (CR 205.2a / 205.3a): each field any-of, both required. */
+function typeLineMatcher(
+    spec: unknown
+): (record: {
+    types: ReadonlyArray<string>;
+    subtypes: ReadonlyArray<string>;
+}) => boolean {
+    const filter = (
+        spec as { filter?: { type?: unknown; subtype?: unknown } } | null
+    )?.filter;
+    const types = anyOfList(filter?.type);
+    const subtypes = anyOfList(filter?.subtype);
+    return (r) =>
+        (types === undefined || r.types.some((t) => types.includes(t))) &&
+        (subtypes === undefined ||
+            r.subtypes.some((s) => subtypes.includes(s)));
 }
 
 /** A literal-or-list filter field as a list, `undefined` when absent. */
@@ -340,8 +371,10 @@ const COLOR_WORDS: ReadonlySet<string> = new Set(COLORED_MANA_COLORS);
  * graveyard count carries `countTypes: true` (Delirium's "four or more card
  * types among cards in your graveyard"): a graveyard's contents are public and
  * `types` is on every view of them. An operand may also be a per-turn player
- * tally: `cardsLeftGraveyardThisTurn` (CR 400.7) or `sacrificedThisTurn`
- * (CR 701.21a, filtered by literal `type` / `subtype`). `anyOf` lists two or
+ * tally: `cardsLeftGraveyardThisTurn` (CR 400.7), `lifeLostThisTurn`
+ * (CR 119.3), `sacrificedThisTurn` (CR 701.21a) or `enteredThisTurn`
+ * (CR 603.6a), the last two filtered by literal `type` / `subtype`; or
+ * `sourcePower: true`, the source's effective power (CR 613.4). `anyOf` lists two or
  * more such comparisons for "Activate only if A or if B".
  *
  * Everything else is refused, because it means something only during
@@ -403,12 +436,21 @@ function operandErrors(value: unknown): string[] {
     const tally = tallyOperandErrors(value);
     if (tally !== undefined) return tally;
     if (
+        typeof value === "object" &&
+        value !== null &&
+        Object.keys(value).join(",") === "sourcePower"
+    ) {
+        return (value as { sourcePower: unknown }).sourcePower === true
+            ? []
+            : ["sourcePower must be the literal true"];
+    }
+    if (
         typeof value !== "object" ||
         value === null ||
         Object.keys(value).join(",") !== "count"
     ) {
         return [
-            `operand ${JSON.stringify(value)} is neither an integer, a { count }, a { cardsLeftGraveyardThisTurn } nor a { sacrificedThisTurn } — only those are readable at activation time`,
+            `operand ${JSON.stringify(value)} is neither an integer, a { count }, a { sourcePower } nor a per-turn tally (${[...TALLY_KEYS.keys()].join(", ")}) — only those are readable at activation time`,
         ];
     }
     const spec = (value as { count: unknown }).count;
@@ -468,26 +510,31 @@ function operandErrors(value: unknown): string[] {
     return errors;
 }
 
-/** The per-turn player tallies (CR 400.7 — cards that left a graveyard;
- *  CR 701.21a — permanents sacrificed, filtered by literal card type and
- *  subtype), or `undefined` when `value` is neither. */
+/** The per-turn player tallies and the keys each accepts (CR 400.7 — cards
+ *  that left a graveyard; CR 119.3 — life lost; CR 701.21a — permanents
+ *  sacrificed; CR 603.6a — permanents entered). Only the two over permanent
+ *  records take a type-line `filter`. */
+const TALLY_KEYS: ReadonlyMap<string, readonly string[]> = new Map([
+    ["cardsLeftGraveyardThisTurn", ["of"]],
+    ["lifeLostThisTurn", ["of"]],
+    ["sacrificedThisTurn", ["of", "filter"]],
+    ["enteredThisTurn", ["of", "filter"]],
+]);
+
+/** The errors of a per-turn player tally (`TALLY_KEYS`), or `undefined` when
+ *  `value` is not one. */
 function tallyOperandErrors(value: unknown): string[] | undefined {
     if (typeof value !== "object" || value === null) return undefined;
     const keys = Object.keys(value);
     if (keys.length !== 1) return undefined;
     const kind = keys[0];
-    if (
-        kind !== "cardsLeftGraveyardThisTurn" &&
-        kind !== "sacrificedThisTurn"
-    ) {
-        return undefined;
-    }
+    const allowed = TALLY_KEYS.get(kind);
+    if (allowed === undefined) return undefined;
     const spec = (value as Record<string, unknown>)[kind];
     if (typeof spec !== "object" || spec === null) {
         return [`${kind} must be an object`];
     }
     const s = spec as Record<string, unknown>;
-    const allowed = kind === "sacrificedThisTurn" ? ["of", "filter"] : ["of"];
     const errors: string[] = [];
     const specKeys = Object.keys(s);
     for (let i = 0; i < specKeys.length; i++) {
@@ -500,15 +547,17 @@ function tallyOperandErrors(value: unknown): string[] | undefined {
     if (s.of !== "controller" && s.of !== "opponent") {
         errors.push(`${kind}.of must be "controller" or "opponent"`);
     }
-    if (s.filter !== undefined) errors.push(...sacrificeFilterErrors(s.filter));
+    if (s.filter !== undefined && allowed.includes("filter")) {
+        errors.push(...typeLineFilterErrors(kind, s.filter));
+    }
     return errors;
 }
 
-/** A sacrifice record's `filter`: literal card types (CR 205.2a) and
+/** A permanent record's `filter`: literal card types (CR 205.2a) and
  *  subtypes (CR 205.3a), each a word or a non-empty list. */
-function sacrificeFilterErrors(filter: unknown): string[] {
+function typeLineFilterErrors(kind: string, filter: unknown): string[] {
     if (typeof filter !== "object" || filter === null) {
-        return ["sacrificedThisTurn.filter must be an object"];
+        return [`${kind}.filter must be an object`];
     }
     const errors: string[] = [];
     const entries = Object.entries(filter);
@@ -516,7 +565,7 @@ function sacrificeFilterErrors(filter: unknown): string[] {
         const [key, value] = entries[i];
         if (key !== "type" && key !== "subtype") {
             errors.push(
-                `sacrificedThisTurn.filter.${key} is not readable at activation time (accepted: type, subtype)`
+                `${kind}.filter.${key} is not readable at activation time (accepted: type, subtype)`
             );
             continue;
         }
@@ -530,7 +579,7 @@ function sacrificeFilterErrors(filter: unknown): string[] {
             );
         if (!ok) {
             errors.push(
-                `sacrificedThisTurn.filter.${key} must be a literal ${key === "type" ? "card type" : "subtype"} or a non-empty list of them`
+                `${kind}.filter.${key} must be a literal ${key === "type" ? "card type" : "subtype"} or a non-empty list of them`
             );
         }
     }

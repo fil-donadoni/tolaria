@@ -5894,6 +5894,42 @@ export function canLandEnterBattlefield(
     return !landPlayLockActive(state);
 }
 
+/** CR 603.6a — counts one entering permanent in its controller's per-turn
+ *  tally (`PlayerState.enteredUnderControlThisTurn`), on the row of its exact
+ *  type line. */
+function noteEntered(
+    state: GameState,
+    controllerId: string,
+    types: ReadonlyArray<CardType>,
+    subtypes: ReadonlyArray<string>
+): void {
+    const controller = state.players.find((p) => p.id === controllerId);
+    if (!controller) return;
+    const rows = controller.enteredUnderControlThisTurn ?? [];
+    const at = rows.findIndex(
+        (r) => sameWords(r.types, types) && sameWords(r.subtypes, subtypes)
+    );
+    controller.enteredUnderControlThisTurn =
+        at < 0
+            ? [
+                  ...rows,
+                  {
+                      types: types.slice(),
+                      subtypes: subtypes.slice(),
+                      count: 1,
+                  },
+              ]
+            : rows.map((r, i) => (i === at ? { ...r, count: r.count + 1 } : r));
+}
+
+/** Two word lists equal in order. */
+function sameWords(
+    a: ReadonlyArray<string>,
+    b: ReadonlyArray<string>
+): boolean {
+    return a.length === b.length && a.every((word, i) => word === b[i]);
+}
+
 /** Emits PERMANENT_ENTERED for a card that has just been placed on the
  *  battlefield (CR 603.6). Snapshots last-known type info so the trigger
  *  matcher can filter without a registry lookup. */
@@ -5980,6 +6016,7 @@ export function emitPermanentEntered(
     // path has run `applyExistingGrantsTo` (whose `syncLayer6` composes layer
     // 6 over the new arrival) before this emit, as for the P/T above.
     const keywordsOnEntry: readonly string[] = entered?.staticAbilities ?? [];
+    noteEntered(state, card.controllerId, card.types, entered?.subtypes ?? []);
     state.pendingEvents = [
         ...(state.pendingEvents ?? []),
         {

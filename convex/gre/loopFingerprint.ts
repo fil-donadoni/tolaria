@@ -410,6 +410,13 @@ export const PLAYER_SHAPE_RULES: {
     nontokenCreaturesToGraveyardThisTurn: HASH,
     creaturesDiedUnderControlThisTurn: HASH,
     sacrificedThisTurn: HASH,
+    // CR 603.6a — grows with every entry a lap makes (a token, a blinked
+    // permanent), and only ever opens an "Activate only if … entered … this
+    // turn" gate: once open it stays open, so it can never end the loop.
+    enteredUnderControlThisTurn: {
+        kind: "exclude",
+        why: "per-turn entry tally: monotone within the turn, read only as a lower bound",
+    },
     turnsTaken: HASH,
     grantedAbilities: HASH,
     skipNextTurn: HASH,

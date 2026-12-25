@@ -398,6 +398,28 @@ describe("one-or-more trigger subject — one subject, every verb that takes it"
         expect(head("Whenever you attack")).toEqual(batched);
     });
 
+    it("reads what the player attacks with as the batched attack's subject (CR 508.3d)", () => {
+        // Hired Claw, Mordor Trebuchet.
+        const pairs = [
+            ["Lizards", ["Lizard"]],
+            ["Goblins and/or Orcs", ["Goblin", "Orc"]],
+        ] as const;
+        for (const [objects, subtypes] of pairs) {
+            const read = head(
+                `Whenever you attack with one or more ${objects}`
+            );
+            expect(read).toEqual({
+                kind: "attacks",
+                scope: "yours",
+                filter: { subtypes },
+                oneOrMore: true,
+            });
+            expect(read).toEqual(
+                head(`Whenever one or more ${objects} you control attack`)
+            );
+        }
+    });
+
     it("offers one plural subject to every batched verb in the frame", () => {
         expect(ONE_OR_MORE_HEAD_VERBS.length).toBeGreaterThanOrEqual(3);
         for (const verb of ONE_OR_MORE_HEAD_VERBS)
@@ -425,9 +447,36 @@ const probe = (line: string) =>
 
 describe("one-or-more trigger subject — refused neighbours (ADR 0105 § 2)", () => {
     it.each([
+        // CR 205.3 — an irregular plural no fixture has measured.
         [
-            "a subtype the player attacks with",
+            "an unmeasured irregular plural the player attacks with",
             "Whenever you attack with one or more Elves",
+        ],
+        // The declaration carries the attackers' type line, nothing else.
+        [
+            "a supertype the player attacks with (Amazing Alliance)",
+            "Whenever you attack with one or more legendary creatures",
+        ],
+        [
+            "a negated subtype the player attacks with (Anim Pakal)",
+            "Whenever you attack with one or more non-Gnome creatures",
+        ],
+        [
+            "a power bound the player attacks with (Jolene)",
+            "Whenever you attack with one or more creatures with power 4 or greater",
+        ],
+        [
+            "a keyword the player attacks with (Lulu)",
+            "Whenever you attack with one or more other creatures with flying",
+        ],
+        [
+            "a counter clause the player attacks with (Metropolis Angel)",
+            "Whenever you attack with one or more creatures with counters on them",
+        ],
+        // CR 603.2c — a threshold on the declaration is not "one or more".
+        [
+            "a count the player attacks with (Spinneret and Spiderling)",
+            "Whenever you attack with two or more Spiders",
         ],
         // The died event snapshots no token flag.
         [

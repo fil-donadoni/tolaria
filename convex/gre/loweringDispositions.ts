@@ -561,6 +561,7 @@ export const PLAYER_STATE_DISPOSITIONS: Readonly<
     nontokenCreaturesToGraveyardThisTurn: LOWERED,
     creaturesDiedUnderControlThisTurn: LOWERED,
     sacrificedThisTurn: LOWERED,
+    enteredUnderControlThisTurn: LOWERED,
     // CR 113.1b / 611.2a (issue #12835) — `spec.grantedAbilities`, the
     // template's card by name and the duration's player by seat, re-minted
     // `grant-N` handles in order (`seedGrantedAbilities`). A grant whose card
