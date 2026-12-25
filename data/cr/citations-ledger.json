@@ -2147,6 +2147,7 @@
         {"id":"508.1k","line":"// CR 508.1k — \"attacking creatures\": the live attacker role, the filter's","sites":1,"status":"confirmed","ruleHash":"eb1b08a5d1a79510"},
         {"id":"608.2h","line":"/** CR 608.2h / 400.7 (issue #2384) — PERSIST the snapshot binding named by","sites":1,"status":"baseline"},
         {"id":"103.6","line":"/** CR 103.6 — an action a card lets its owner take with it from their","sites":1,"status":"confirmed","ruleHash":"2ab31cf0ffbd9b03"},
+        {"id":"601.3e","line":"describe(\"which spell a parked cast is of (CR 601.3e)\", () => {","sites":1,"status":"confirmed","ruleHash":"5b0b0971df4012a5"},
         {"id":"202.3e","line":"// stack value, X included (CR 202.3e), carried on `SpellCastEvent.spellManaValue`","sites":1,"status":"confirmed","ruleHash":"20a5360757711758"},
         {"id":"605.1a","line":"// activated (CR 605.1a does not forbid a pointless activation) but it","sites":1,"status":"baseline"},
         {"id":"611.2c","line":"// CR 611.2c — the permanents are the ones the controller controls","sites":1,"status":"confirmed","ruleHash":"eb5cc884f54a8ee4"},

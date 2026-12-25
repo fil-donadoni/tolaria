@@ -3,7 +3,11 @@
 // cast is what the permission is asked of, never the card in the graveyard.
 import { describe, expect, it } from "vitest";
 import { announceCast, autoTapForPayment, selectTarget } from "@convex/game";
-import { getCardByName, registerTokenDefinition } from "@convex/cards";
+import {
+    getCardByName,
+    getDefinition,
+    registerTokenDefinition,
+} from "@convex/cards";
 import type { CardDefinition } from "@convex/cards/types";
 import { projectPublicState } from "@convex/gameProjections";
 import {
@@ -12,6 +16,10 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import { adventureCastAltCostId } from "@convex/gre/adventure";
+import { parkedCastFaceId } from "@convex/gre/castMode";
+import { MORPH_CAST_ALT_COST_ID } from "@convex/gre/morph";
+import { getLegalActions } from "@convex/gre/rules";
+import { splitCastAltCostId } from "@convex/gre/splitCast";
 import { resolveTopOfStack, type GameState } from "@convex/gre/state";
 import type { Id } from "@convex/_generated/dataModel";
 import {
@@ -100,6 +108,8 @@ function board(cardId: string, ...permissions: string[]): GameState {
         ],
     });
 }
+
+const graveCard = (state: GameState) => state.players[0].graveyard[0]!;
 
 /** What the client offers: the printed cast, and each alternative row. */
 function offered(state: GameState) {
@@ -196,7 +206,13 @@ describe("an instant-and-sorcery permission that charges life (CR 601.3e)", () =
 
     it("is not castable when only the uncovered face is payable", () => {
         const state = board(giant.id, LIFE);
+        expect(
+            getLegalActions(state, state.players[0], graveCard(state))
+        ).toContain("cast");
         state.players[0].life = 0;
+        expect(
+            getLegalActions(state, state.players[0], graveCard(state))
+        ).not.toContain("cast");
         expect(offered(state)).toEqual({ printed: false, options: [] });
     });
 });
@@ -249,9 +265,35 @@ describe("a cast parked for its mana", () => {
 });
 
 describe("a noncreature card with morph (CR 601.3e, CR 702.37c)", () => {
-    it("is offered face down only", () => {
-        const { printed, options } = offered(board(MORPH_ARTIFACT, FORAGE));
-        expect(printed).toBe(false);
-        expect(options).toHaveLength(1);
+    it("is offered and cast face down only", async () => {
+        const state = board(MORPH_ARTIFACT, FORAGE);
+        expect(offered(state)).toEqual({
+            printed: false,
+            options: [MORPH_CAST_ALT_COST_ID],
+        });
+        const after = await cast(state, {
+            ...FORAGED,
+            alternativeCostId: MORPH_CAST_ALT_COST_ID,
+        });
+        expect(after.stack.map((s) => s.id)).toEqual(["card"]);
+        await expect(cast(state, FORAGED)).rejects.toThrow(/601\.3e/);
+    });
+});
+
+describe("which spell a parked cast is of (CR 601.3e)", () => {
+    const split = getCardByName("Fire // Ice")!;
+    const morph = getDefinition(MORPH_ARTIFACT);
+    it.each([
+        ["bestow", nantuko, { bestowed: true }, nantuko.bestow!.id],
+        ["morph", morph, { morphed: true }, MORPH_CAST_ALT_COST_ID],
+        [
+            "a split half",
+            split,
+            { castAsSplitHalf: "right" as const },
+            splitCastAltCostId(split, "right"),
+        ],
+        ["the printed cast", nantuko, {}, undefined],
+    ])("%s", (_mode, def, markers, id) => {
+        expect(parkedCastFaceId(def, markers)).toBe(id);
     });
 });
