@@ -10,8 +10,8 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import type { CardDefinition } from "../../cards/types";
-import { applyMoveForSearch } from "../applyMove";
 import { enumerateMoves } from "../moves";
+import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { resolveTopOfStack } from "../state";
 import type { GameState } from "../state";
 
@@ -59,9 +59,12 @@ describe("Bot — resolution cast paid with a discard", () => {
         const walk = (state: GameState, depth: number) => {
             if (state.stack.some((s) => s.id === "top")) reached.push(state);
             else if (depth > 0 && state.pendingChoices?.length)
-                enumerateMoves(state, "p1").forEach((move) =>
-                    walk(applyMoveForSearch(state, "p1", move), depth - 1)
-                );
+                enumerateMoves(state, "p1").forEach((move) => {
+                    if (move.kind !== "resolution-choice") return;
+                    const next = structuredClone(state);
+                    applyPendingChoiceSubmit(next, { playerId: "p1", ...move });
+                    walk(next, depth - 1);
+                });
         };
         walk(start, 3);
         expect(
